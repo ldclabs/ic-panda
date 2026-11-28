@@ -286,10 +286,10 @@ const DAY = 86_400_000
 let membership = 'free'
 let termEnds = 0
 const LIMITS = {
-  Free: { active_devices: 2, agent_ids: 1, team_wallets: 0, storage_bytes: 1_000_000_000, active_channels: 3, monthly_execution_units: 10 },
-  Plus: { active_devices: 3, agent_ids: 3, team_wallets: 1, storage_bytes: 50_000_000_000, active_channels: 20, monthly_execution_units: 100 },
-  Pro: { active_devices: 5, agent_ids: 5, team_wallets: 3, storage_bytes: 200_000_000_000, active_channels: 50, monthly_execution_units: 500 },
-  Max: { active_devices: 10, agent_ids: 10, team_wallets: 10, storage_bytes: 1_000_000_000_000, active_channels: 200, monthly_execution_units: 2000 }
+  Free: { active_devices: 2, agent_ids: 1, team_wallets: 0, storage_bytes: 100 * 1024 ** 2, active_channels: 3, monthly_execution_units: 10 },
+  Plus: { active_devices: 3, agent_ids: 3, team_wallets: 1, storage_bytes: 1024 ** 3, active_channels: 20, monthly_execution_units: 100 },
+  Pro: { active_devices: 5, agent_ids: 5, team_wallets: 3, storage_bytes: 10 * 1024 ** 3, active_channels: 50, monthly_execution_units: 500 },
+  Max: { active_devices: 10, agent_ids: 10, team_wallets: 10, storage_bytes: 100 * 1024 ** 3, active_channels: 200, monthly_execution_units: 2000 }
 }
 /** The catalog's storage pack. */
 const pack = 'e7'.repeat(32)
@@ -733,10 +733,10 @@ const methods = {
   'files/cloud_usage': () => ({
     reserved: 0,
     committed: 1300,
-    storage_limit: 104857600,
+    storage_limit: LIMITS.Free.storage_bytes,
     backup_max_file_bytes: 100 * 1024 * 1024,
     status: 'within_limit',
-    channel_limit: 3,
+    channel_limit: LIMITS.Free.active_channels,
     active_channels: 2,
     notice: cloudNotice,
     backups: 1,
@@ -2350,7 +2350,21 @@ smoke: try {
   if (process.env.DMSG_DESKTOP_SMOKE === 'plan-benefits') {
     await main.evaluate(() => location.hash = '/plan')
     await main.getByTestId('plan-cards').waitFor()
-    for (const tier of ['plus', 'pro', 'max']) {
+    await waitFor(async () => /100\s+MiB/.test(await main.getByTestId('usage-storage').innerText()))
+    await main.getByTestId('plan-cards').getByText('20 active channels', { exact: true }).waitFor()
+    // A refresh after the new catalog takes effect must use the returned limits.
+    LIMITS.Free.storage_bytes = 256 * 1024 ** 2
+    for (const [tier, limit] of Object.entries({ Free: 10, Plus: 100, Pro: 1000, Max: 10_000 })) {
+      LIMITS[tier].active_channels = limit
+      LIMITS[tier].monthly_execution_units = limit
+    }
+    await main.getByTestId('plan-refresh').focus()
+    await main.keyboard.press('Enter')
+    await waitFor(async () => /256\s+MiB/.test(await main.getByTestId('usage-storage').innerText()))
+    await main.getByTestId('plan-cards').getByText('100 active channels', { exact: true }).waitFor()
+    await main.getByTestId('plan-cards').getByText('100 signature units a month', { exact: true }).waitFor()
+    for (const [tier, gib] of [['plus', 1], ['pro', 10], ['max', 100]]) {
+      assert.equal(await main.getByTestId(`plan-${tier}-storage`).innerText(), `${gib}\u00a0GiB`)
       assert.match(await main.getByTestId(`plan-${tier}-agents`).innerText(), new RegExp(String({ plus: 3, pro: 5, max: 10 }[tier]) + '$'))
       assert.match(await main.getByTestId(`plan-${tier}-backup-limit`).innerText(), tier === 'max' ? /1000 MiB/ : /100 MiB/)
     }

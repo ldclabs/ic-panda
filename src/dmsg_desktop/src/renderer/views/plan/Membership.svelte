@@ -16,7 +16,7 @@
   import { toast } from '../../components/toast.svelte'
   import { buttonClass, cn } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { call, code, errorText, onChange, single, size, units, when } from '../../rpc'
+  import { call, code, errorText, onChange, single, storageSize, units, when } from '../../rpc'
   import { startLogin } from '../../shell/login.svelte'
   import Promotions from './Promotions.svelte'
   import Checkout from './Checkout.svelte'
@@ -239,7 +239,7 @@
       <Group class="mt-3">
         {#if current}<Fact label={t(pending ? 'recordedTerm' : 'term')} testid="plan-term">{when(current.term_starts_at_ms ?? current.starts_at_ms)} – {when(current.ends_at_ms)}</Fact>{/if}
         {#each plan.addons ?? [] as addon (addon.order)}
-          <Fact label={t('storagePack')}>+{size(addon.storage_bytes)} · {t('until', { time: when(addon.expires_at_ms) })}</Fact>
+          <Fact label={t('storagePack')}>+{storageSize(addon.storage_bytes)} · {t('until', { time: when(addon.expires_at_ms) })}</Fact>
         {/each}
         {#if plan.next}
           <Fact label={t('renewal')} testid="plan-next">{plan.next.plan} · {when(plan.next.starts_at_ms)} – {when(plan.next.expires_at_ms)}</Fact>
@@ -276,10 +276,10 @@
   <Section title={t('usageOverview')} icon="health" testid="plan-usage">
     <div class="grid gap-4 sm:grid-cols-3">
       {#if cloud}
-        {@render meter(t('storage'), size(cloud.reserved + cloud.committed), cloud.storage_limit != null ? size(cloud.storage_limit) : '—', share(cloud.reserved + cloud.committed, cloud.storage_limit), 'usage-storage')}
+        {@render meter(t('storage'), storageSize(cloud.reserved + cloud.committed), cloud.storage_limit != null ? storageSize(cloud.storage_limit) : '—', share(cloud.reserved + cloud.committed, cloud.storage_limit), 'usage-storage')}
         {@render meter(t('activeChannels'), String(cloud.active_channels ?? '-'), String(cloud.channel_limit ?? '-'), share(cloud.active_channels, cloud.channel_limit), 'usage-channels')}
       {:else}
-        {@render meter(t('storage'), '—', !pending && plan?.limits ? size(plan.limits.storage_bytes) : '—', 0, 'usage-storage')}
+        {@render meter(t('storage'), '—', !pending && plan?.limits ? storageSize(plan.limits.storage_bytes) : '—', 0, 'usage-storage')}
         {@render meter(t('activeChannels'), '—', String(!pending ? plan?.limits?.active_channels ?? '—' : '—'), 0, 'usage-channels')}
       {/if}
       {#if execution}
@@ -324,7 +324,7 @@
             </div>
             <p><span class="text-title-1 font-semibold tabular-nums">{price(p.price_cents)}</span> <span class="text-callout text-muted">/ {t('year')}</span></p>
             <ul class="grid gap-1 text-callout text-muted">
-              <li class="flex items-center gap-1.5"><Icon name="sync" class="size-3.5 text-faint" />{size(p.limits.storage_bytes)}</li>
+              <li class="flex items-center gap-1.5" data-testid={`plan-${value}-storage`}><Icon name="sync" class="size-3.5 text-faint" />{storageSize(p.limits.storage_bytes)}</li>
               <li class="flex items-start gap-1.5" data-testid={`plan-${value}-backup-limit`}><Icon name="file" class="mt-0.5 size-3.5 shrink-0 text-faint" /><span>{t('backupFileLimit')}: <bdi class="whitespace-nowrap">{p.plan_id === 'Max' ? '1000 MiB' : '100 MiB'}</bdi></span></li>
               <li class="flex items-center gap-1.5"><Icon name="channels" class="size-3.5 text-faint" />{t('channelSlots', { n: p.limits.active_channels })}</li>
               <li class="flex items-center gap-1.5"><Icon name="signature" class="size-3.5 text-faint" />{t('executionUnits', { n: p.limits.monthly_execution_units })}</li>
@@ -364,10 +364,10 @@
         {#each packs as pack (pack.product_id)}
           <li class="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
             <div class="min-w-0 flex-1">
-              <b class="text-title-3 font-semibold">+{size(pack.storage_bytes)}</b>
+              <b class="text-title-3 font-semibold">+{storageSize(pack.storage_bytes)}</b>
               <p class="text-callout text-faint tabular-nums">{price(pack.price_cents)} / {t('year')}</p>
             </div>
-            <button class={buttonClass('subtle', 'xs')} disabled={busy || !canChoose || !plan?.storage_available} aria-label={`${t('addStorage')} · ${size(pack.storage_bytes)}`} onclick={() => buyPack(pack)} data-testid="plan-pack-buy">{t('addStorage')}</button>
+            <button class={buttonClass('subtle', 'xs')} disabled={busy || !canChoose || !plan?.storage_available} aria-label={`${t('addStorage')} · ${storageSize(pack.storage_bytes)}`} onclick={() => buyPack(pack)} data-testid="plan-pack-buy">{t('addStorage')}</button>
           </li>
         {/each}
       </ul>

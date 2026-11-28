@@ -1,5 +1,6 @@
 import { failureLabel } from './failure'
 import { locale, t } from './i18n/index.svelte'
+import { localeDir } from '../shared/locales'
 
 export { single } from '../shared/single'
 
@@ -108,6 +109,21 @@ export function size(bytes: number): string {
     unit++
   }
   return new Intl.NumberFormat(locale(), { style: 'unit', unit: units[unit], unitDisplay: 'short', maximumFractionDigits: unit ? 1 : 0 }).format(value).replace(/ /g, '\u00a0')
+}
+
+/** Cloud storage quotas and the usage counted against them use binary units. */
+export function storageSize(bytes: number): string {
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  const language = locale()
+  const label = `${value.toLocaleString(language, { maximumFractionDigits: 1 })}\u00a0${units[unit]}`
+  // Keep the number and its Latin unit in reading order inside RTL sentences and button labels.
+  return localeDir(language) === 'rtl' ? `\u2066${label}\u2069` : label
 }
 
 /** An amount in base units as a decimal with `decimals` places. */

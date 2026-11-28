@@ -24,7 +24,7 @@
   import { iconButtonClass, buttonClass, cn, menuContentClass, menuItemClass } from '../components/ui'
   import { arrive, land } from '../components/motion'
   import { locale, t } from '../i18n/index.svelte'
-  import { bridge, call, closed, code, errorText, onChange, planAction, single, size } from '../rpc'
+  import { bridge, call, closed, code, errorText, onChange, planAction, single, size, storageSize } from '../rpc'
   import { remember, remembered, rememberedPlain, rememberPlain } from '../view-memory'
   import { added, backups, downloads, scopeJobs, dismiss, failed, forget, jobs, picked, progress, type Job } from './files/adding.svelte'
   import Cloud from './files/Cloud.svelte'
@@ -1338,7 +1338,7 @@
   {#if backing}
     <p class="text-body leading-relaxed">{t('backupHint', { n: backing.count, size: size(backing.bytes) })} {t(status?.background_online ? 'transferLockOnline' : 'transferLockPauses')}</p>
     <Notice tone={backing.usage?.storage_limit && backing.usage.reserved + backing.usage.committed + backing.bytes > backing.usage.storage_limit ? 'warn' : 'info'} class="mt-3" icon="sync">
-      {backing.usage?.storage_limit ? t('cloudRoom', { used: size(backing.usage.reserved + backing.usage.committed), limit: size(backing.usage.storage_limit) }) : t('cloudRoomUnknown')}
+      {backing.usage?.storage_limit ? t('cloudRoom', { used: storageSize(backing.usage.reserved + backing.usage.committed), limit: storageSize(backing.usage.storage_limit) }) : t('cloudRoomUnknown')}
     </Notice>
   {/if}
   {#snippet footer()}
@@ -1351,7 +1351,7 @@
 {#snippet costQuote()}
   {#if quoteError}<Notice failure={quoteError} tone="danger">{quoteError}</Notice>{/if}
   {#if quoting}<p class="text-callout text-muted">{t('loading')}</p>{:else if quote}
-    <Notice tone="info">{t('storageQuote',{bytes:size(quote.estimated_bytes),payer:quote.payer === status?.account ? t('storageMe') : quote.payer})}</Notice>
+    <Notice tone="info">{t('storageQuote',{bytes:storageSize(quote.estimated_bytes),payer:quote.payer === status?.account ? t('storageMe') : quote.payer})}</Notice>
     {#if quote.existing?.length}<p class="mt-2 text-callout text-muted">{t('storageExisting',{n:quote.existing.length})}</p>{/if}
   {/if}
 {/snippet}

@@ -5,7 +5,7 @@
   import { onMount, tick, untrack } from 'svelte'
   import { noticeVisibility } from '../notification-visibility'
   import { locale, t, stateLabel, type Label } from '../i18n/index.svelte'
-  import { bridge, call, code, errorText, onChange, single, size, units, when } from '../rpc'
+  import { bridge, call, code, errorText, onChange, single, size, storageSize, units, when } from '../rpc'
   import {
     actionValue,
     changeLabels,
@@ -404,7 +404,7 @@
   function bought(view: any) {
     const sku = skuOf(String(view.sku ?? ''), catalog)
     if (sku.kind === 'upgrade') return t('upgradeTo', { plan: sku.plan ?? '' })
-    if (sku.kind === 'storage') return sku.bytes != null ? t('storagePackOf', { size: size(sku.bytes) }) : t('storagePack')
+    if (sku.kind === 'storage') return sku.bytes != null ? t('storagePackOf', { size: storageSize(sku.bytes) }) : t('storagePack')
     return sku.plan ?? String(view.sku ?? '')
   }
 

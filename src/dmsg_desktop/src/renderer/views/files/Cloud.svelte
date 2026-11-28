@@ -8,7 +8,7 @@
   import Tooltip from '../../components/Tooltip.svelte'
   import { iconButtonClass, buttonClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { ago, size, when } from '../../rpc'
+  import { ago, size, storageSize, when } from '../../rpc'
   import { LINK_MAX_BYTES, fileIcon } from './files'
 
   /**
@@ -76,8 +76,8 @@
       <h2 class="text-title-3 font-semibold">{t('cloudBackups')}</h2>
       {#if usage}
         <p class="text-callout text-muted">
-          {t('cloudUsageLine', { backups: usage.backups, bytes: size(usage.backup_bytes) })}
-          {#if usage.storage_limit}· {t('cloudRoom', { used: size(usage.reserved + usage.committed), limit: size(usage.storage_limit) })}{/if}
+          {t('cloudUsageLine', { backups: usage.backups, bytes: storageSize(usage.backup_bytes) })}
+          {#if usage.storage_limit}· {t('cloudRoom', { used: storageSize(usage.reserved + usage.committed), limit: storageSize(usage.storage_limit) })}{/if}
         </p>
         {#if usage.status === 'over_limit'}
           <p class="mt-0.5 text-callout text-warn" data-testid="files-cloud-over">

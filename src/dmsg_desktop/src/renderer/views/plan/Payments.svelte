@@ -13,7 +13,7 @@
   import { toast } from '../../components/toast.svelte'
   import { buttonClass } from '../../components/ui'
   import { t, type Label } from '../../i18n/index.svelte'
-  import { ago, bridge, call, code, errorText, onChange, single, size, units, when } from '../../rpc'
+  import { ago, bridge, call, code, errorText, onChange, single, storageSize, units, when } from '../../rpc'
   import Operations from '../Operations.svelte'
   import { reviewApproval } from './approval'
   import { deadlineOf, quoteDeadline, quoteExpired, moving, orderActions, orderState, refundOutcome, skuOf, type OrderAction } from './plan'
@@ -232,7 +232,7 @@
   function title(job: any) {
     const sku = skuOf(job.sku, catalog)
     if (sku.kind === 'upgrade') return t('upgradeTo', { plan: sku.plan ?? '' })
-    if (sku.kind === 'storage') return sku.bytes != null ? t('storagePackOf', { size: size(sku.bytes) }) : t('storagePack')
+    if (sku.kind === 'storage') return sku.bytes != null ? t('storagePackOf', { size: storageSize(sku.bytes) }) : t('storagePack')
     return sku.plan ?? job.sku
   }
 

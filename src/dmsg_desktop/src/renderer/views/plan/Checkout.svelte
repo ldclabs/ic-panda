@@ -14,7 +14,7 @@
   import Select from '../../components/Select.svelte'
   import { buttonClass, cn } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { call, code, errorText, single, size, units, when } from '../../rpc'
+  import { call, code, errorText, single, storageSize, units, when } from '../../rpc'
   import { reviewApproval } from './approval'
   import { cashTotal, neuronUnlockAt, reusableQuote } from './plan'
 
@@ -167,7 +167,7 @@
 
   const price = (cents: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD' }).format(cents / 100)
   const title = $derived(
-    !offer ? '' : offer.kind === 'storage' ? t('storagePackOf', { size: size(offer.bytes ?? 0) }) : offer.action === 'upgrade' ? t('upgradeTo', { plan: offer.plan }) : String(offer.plan)
+    !offer ? '' : offer.kind === 'storage' ? t('storagePackOf', { size: storageSize(offer.bytes ?? 0) }) : offer.action === 'upgrade' ? t('upgradeTo', { plan: offer.plan }) : String(offer.plan)
   )
   const term = $derived(
     !offer
