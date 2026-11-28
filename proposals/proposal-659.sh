@@ -16,7 +16,7 @@ quill sns make-proposal --canister-ids-file ./sns_canister_ids.json \
         ExecuteGenericNervousSystemFunction = record {
           function_id = 3_033 : nat64;
           payload = $payload;
-        };
+        }
       };
     }
   )" > proposal-message.json
