@@ -15,6 +15,8 @@
 //! (`cargo build -p dmsg_cli`, or `DMSG_BIN`), `POCKET_IC_BIN`,
 //! `DMSG_CLOUD_DIR` pointing at the private relay checkout, and Node with
 //! `pnpm install` done for `src/dmsg_connect`.
+#[path = "desktop/android_setup.rs"]
+mod android_setup;
 #[path = "desktop/connector.rs"]
 mod connector;
 #[path = "desktop/pairing.rs"]
@@ -371,34 +373,7 @@ impl Desktop {
         assert_eq!(callback.status(), 200);
         assert!(callback.text().unwrap().contains("fetch('/auth/callback'"));
 
-        // Internet Identity signs no targets; the daemon scopes the chain.
-        let login = BasicIdentity::from_raw_key(&[seed; 32]);
-        let delegation = Delegation {
-            pubkey: request.session_pubkey.to_vec(),
-            expiration: (now_ms() + 10 * 60_000) * 1_000_000,
-            targets: None,
-            permissions: None,
-        };
-        let signature = login
-            .sign_delegation(&delegation)
-            .unwrap()
-            .signature
-            .unwrap();
-        let chain = json!({
-            "delegations": [{
-                "delegation": {
-                    "expiration": format!("{:x}", delegation.expiration),
-                    "pubkey": hex::encode(&delegation.pubkey),
-                },
-                "signature": hex::encode(signature),
-            }],
-            "publicKey": hex::encode(login.public_key().unwrap()),
-        });
-        let body = canonical(&LoginCallback::Result(LoginResult {
-            v: 1,
-            state: request.state,
-            delegation: chain.to_string().into_bytes().into(),
-        }));
+        let body = login_callback(&request, seed);
         let port = self.port();
         let posted = http
             .post(&request.next_url)
@@ -419,6 +394,37 @@ impl Desktop {
         }
         Ok(serde_json::from_str(rest.lines().last().unwrap()).unwrap())
     }
+}
+
+fn login_callback(request: &dmsg_types::login::LoginRequest, seed: u8) -> Vec<u8> {
+    // Internet Identity signs no targets; the daemon scopes the chain.
+    let login = BasicIdentity::from_raw_key(&[seed; 32]);
+    let delegation = Delegation {
+        pubkey: request.session_pubkey.to_vec(),
+        expiration: (now_ms() + 10 * 60_000) * 1_000_000,
+        targets: None,
+        permissions: None,
+    };
+    let signature = login
+        .sign_delegation(&delegation)
+        .unwrap()
+        .signature
+        .unwrap();
+    let chain = json!({
+        "delegations": [{
+            "delegation": {
+                "expiration": format!("{:x}", delegation.expiration),
+                "pubkey": hex::encode(&delegation.pubkey),
+            },
+            "signature": hex::encode(signature),
+        }],
+        "publicKey": hex::encode(login.public_key().unwrap()),
+    });
+    canonical(&LoginCallback::Result(LoginResult {
+        v: 1,
+        state: request.state,
+        delegation: chain.to_string().into_bytes().into(),
+    }))
 }
 
 /// The Principal of the Ed25519 login `seed`.
@@ -2671,6 +2677,128 @@ fn check_principal_documents(env: &Env, account: &str) {
     );
     assert!(b.run(&["profile", "resolve", account])["avatar_url"].is_null());
     assert_eq!(env.http.get(&transport).send().unwrap().status(), 200);
+}
+
+#[test]
+#[ignore = "needs the dmsg binary, PocketIC and the private relay (DMSG_CLOUD_DIR)"]
+fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
+    use dmsg_client::{Client, testing};
+    use dmsg_mobile::MobileEngine;
+    let env = Env::launch(
+        "mobile-ii-setup",
+        Options {
+            proxies: true,
+            ..Options::default()
+        },
+    );
+    let ic = env.ic_proxy.as_ref().unwrap();
+    let mut config = testing::config(false);
+    config.ic_host = ic.origin.clone();
+    config.root_key = Some(hex::decode(&env.deployment.root_key_hex).unwrap());
+    config.handle = env.deployment.handle;
+    config.relay = env.relay.clone();
+    let account_count = || {
+        let reply = env
+            .deployment
+            .ic
+            .query_call(
+                env.deployment.user,
+                Principal::anonymous(),
+                "user_stats",
+                candid::encode_args(()).unwrap(),
+            )
+            .unwrap();
+        candid::decode_one::<dmsg_types::user::UserStats>(&reply)
+            .unwrap()
+            .accounts
+    };
+    let before = account_count();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let sign_in = async |seed: u8| {
+        let client =
+            Client::open(config.clone(), &env.dir.join(format!("phone-{seed}")), None).unwrap();
+        let phone =
+            MobileEngine::integration_fixture(client, env.dir.join(format!("staging-{seed}")));
+        let start = phone.begin_login().await.unwrap();
+        let (_, fragment) = start.url.split_once('#').unwrap();
+        let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+        let callback = format!(
+            "{}#{}",
+            request.next_url,
+            URL_SAFE_NO_PAD.encode(login_callback(&request, seed))
+        );
+        let signed_in = phone.complete_login(callback).await.unwrap();
+        assert_eq!(signed_in.state, "no_account");
+        (phone, signed_in)
+    };
+    rt.block_on(async {
+        let (phone, signed_in) = sign_in(62).await;
+        // Discovery exhausts its transport retries. The next attempt reaches
+        // create_account, but the home commits it before the reply is lost.
+        for _ in 0..3 {
+            ic.lose_next("IC_QUERY", "my_account");
+        }
+        ic.lose_next("POST", &format!("/canister/{}/call", env.deployment.user));
+        let state = phone
+            .scoped(signed_in.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(state.state, "unlocked");
+        assert_eq!(state.device_id, signed_in.device_id);
+        assert_eq!(ic.pending(), 0);
+        let again = phone
+            .scoped(state.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(again.account, state.account);
+        assert_eq!(again.device_id, state.device_id);
+        let devices = phone
+            .scoped(again.generation)
+            .unwrap()
+            .devices()
+            .await
+            .unwrap();
+        let account: Value = serde_json::from_str(&devices.json).unwrap();
+        assert_eq!(account["root_generation"], 1);
+        assert_eq!(account["devices"].as_array().unwrap().len(), 1);
+        phone.shutdown().await.unwrap();
+    });
+    assert_eq!(account_count(), before + 1);
+    rt.block_on(async {
+        let (phone, signed_in) = sign_in(63).await;
+        // A longer outage outlasts all three setup attempts. The UI must
+        // still recognize this registration when the person next taps setup.
+        for _ in 0..9 {
+            ic.lose_next("IC_QUERY", "unlock_secret");
+        }
+        let active = phone.scoped(signed_in.generation).unwrap();
+        let result = active.initialize_account().await;
+        assert!(matches!(result, Err(dmsg_mobile::MobileError::Failure { code }) if code == "NETWORK_UNAVAILABLE"));
+        assert_eq!(ic.pending(), 0);
+        let pending = phone.session_state().await.unwrap();
+        assert_eq!(pending.state, "no_account");
+        assert!(pending.setup_pending);
+        let relay = env.relay_proxy.as_ref().unwrap();
+        relay.lose_next("POST", "/uploads/finalize");
+        ic.lose_root_commit();
+        let done = phone
+            .scoped(pending.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(done.state, "unlocked");
+        assert_eq!(done.device_id, signed_in.device_id);
+        assert!(!done.setup_pending);
+        assert_eq!(relay.pending(), 0);
+        assert!(!ic.root_commit.load(std::sync::atomic::Ordering::SeqCst));
+        phone.shutdown().await.unwrap();
+    });
+    assert_eq!(account_count(), before + 2);
 }
 
 #[test]

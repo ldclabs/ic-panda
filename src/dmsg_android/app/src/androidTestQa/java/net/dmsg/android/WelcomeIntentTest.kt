@@ -16,6 +16,35 @@ import org.junit.Test
 class WelcomeIntentTest {
     @get:Rule val compose = createAndroidComposeRule<QaWorkspaceActivity>()
 
+    @Test fun savedRegistrationOffersOneContinueAction() {
+        val client = compose.activity.qaClient
+        compose.waitUntil(15_000) { client.state.value.unlocked }
+        val initial = client.state.value
+        val session = initial.session!!.copy(state = "no_account", account = null, fastUnlock = false)
+        val sample = mutableStateOf(initial.copy(session = session.copy(setupPending = false)))
+        val dark = mutableStateOf(false)
+        compose.runOnUiThread {
+            compose.activity.setContent { DMsgTheme(dark.value) { EntryScreen(client, sample.value, {}, {}, remember { SnackbarHostState() }) } }
+        }
+        fun label(id: Int) = compose.activity.getString(id)
+        compose.onNodeWithText(label(R.string.join_create)).performScrollTo().assertIsEnabled()
+        compose.onNodeWithText(label(R.string.access_existing_account)).assertExists()
+        compose.runOnIdle { sample.value = sample.value.copy(session = session.copy(setupPending = true)) }
+        for (night in listOf(false, true)) {
+            compose.runOnIdle { dark.value = night }
+            compose.onNodeWithText(label(R.string.text_continue_fd19155)).performScrollTo().assertIsDisplayed().assertIsEnabled()
+            compose.onNodeWithText(label(R.string.join_create)).assertDoesNotExist()
+            compose.onNodeWithText(label(R.string.access_existing_account)).assertDoesNotExist()
+            compose.onNodeWithText(label(R.string.join_scan_hint)).assertDoesNotExist()
+            val activity = compose.activity
+            val config = activity.resources.configuration
+            captureAccountSetup(activity, "${config.locales[0].toLanguageTag()}-${config.fontScale}-${if (night) "dark" else "light"}")
+        }
+        compose.runOnIdle { sample.value = sample.value.copy(busy = true) }
+        compose.onNodeWithText(label(R.string.access_preparing_workspace)).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(label(R.string.text_switch_account_52f71df)).assertIsNotEnabled()
+    }
+
     @Test fun systemBackDuringSignInOnlyWaitsOnTheAlternateLoginPage() {
         val client = compose.activity.qaClient
         compose.waitUntil(15_000) { client.state.value.unlocked }

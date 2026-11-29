@@ -16,9 +16,10 @@ It explains that the action creates the encrypted workspace, keeps Join an
 existing account as a secondary path, and moves other sign-in choices behind
 Switch account. A renewable passkey login does not by itself enable biometric
 unlock: the account must exist and its initial setup must no longer be pending.
-Interrupted creation resumes the saved operation, including when the account
-already exists but its first content root has not been confirmed. Progress and
-slow-network guidance remain visible while the action is running.
+Workspace creation automatically resumes registration and first-root setup after
+transient read failures or lost replies. An exhausted attempt with a saved
+registration receipt offers Get started to continue on the same device. Progress
+and slow-network guidance remain visible while the action is running.
 
 ## Messaging
 

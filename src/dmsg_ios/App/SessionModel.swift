@@ -1609,29 +1609,21 @@ final class SessionModel {
         error = nil
         activity()
         defer { finishBusyOperation(operation) }
-        for attempt in 0..<2 {
-            do {
-                let state = try await initializeAccountState()
-                guard current == epoch, !Task.isCancelled else { return }
-                try adopt(state)
-                if unlocked { await refresh() }
-                return
-            } catch {
-                guard current == epoch, !Task.isCancelled else { return }
-                // Even a failed transition fences its old handle. Refresh it
-                // before reconciling, or the next attempt only returns LOCKED.
-                let refreshed = await updateSession()
-                guard current == epoch, !Task.isCancelled else { return }
-                if refreshed, attempt == 0, case MobileError.Failure(code: "EXECUTION_UNKNOWN") = error {
-                    // The core resumes the saved account/root operation and
-                    // checks its receipt; it does not create a second account.
-                    continue
-                }
-                if case MobileError.Failure(code: "EXECUTION_UNKNOWN") = error {
-                    self.error = String(localized: "Account setup is not confirmed yet. Check your connection and try again to continue the saved setup.")
-                } else { report(error) }
-                return
-            }
+        do {
+            let state = try await initializeAccountState()
+            guard current == epoch, !Task.isCancelled else { return }
+            try adopt(state)
+            if unlocked { await refresh() }
+        } catch {
+            guard current == epoch, !Task.isCancelled else { return }
+            // The core has exhausted its setup retries. Even a failed transition
+            // fences the old handle, so adopt the current one for a later tap.
+            _ = await updateSession()
+            guard current == epoch, !Task.isCancelled else { return }
+            if case MobileError.Failure(let code) = error,
+               ["NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE"].contains(code) {
+                self.error = String(localized: "Account setup is not confirmed yet. Check your connection and try again to continue the saved setup.")
+            } else { report(error) }
         }
     }
 

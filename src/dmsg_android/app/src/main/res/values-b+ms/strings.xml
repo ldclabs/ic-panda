@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"Gunakan passkey sedia ada"</string>
     <string name="access_linked_login" formatted="false">"Gunakan log masuk yang sudah dipautkan kepada akaun yang ingin dibuka."</string>
     <string name="access_new_workspace" formatted="false">"Sediakan ruang kerja baharu"</string>
+    <string name="access_preparing_workspace" formatted="false">"Menyediakan ruang kerja anda…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"Sedang menyediakan ruang kerja disulitkan anda. Sila biarkan dMsg terbuka."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"Persediaan akaun belum disahkan. Semak sambungan anda dan cuba lagi untuk meneruskan persediaan yang disimpan."</string>
     <string name="access_sign_in_another" formatted="false">"Log masuk ke akaun lain"</string>
     <string name="add_permission" formatted="false">"Tambah kebenaran"</string>
     <string name="android_purchase_privacy" formatted="false">"Jika dikonfigurasikan, pembelian Google Play menggunakan perkhidmatan akaun Google, pengebilan, dan pengesahan peranti. Token pembelian disimpan disulitkan sehingga perkhidmatan mengesahkan penyerahan hak. Kandungan dMsg tidak dihantar ke Google. Dasar perkhidmatan di bawah juga menjelaskan perkhidmatan khusus Apple yang digunakan aplikasi dMsg lain."</string>

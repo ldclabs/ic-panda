@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"Mevcut bir geçiş anahtarını kullan"</string>
     <string name="access_linked_login" formatted="false">"Açmak istediğiniz hesaba zaten bağlı bir giriş yöntemi kullanın."</string>
     <string name="access_new_workspace" formatted="false">"Yeni çalışma alanı kur"</string>
+    <string name="access_preparing_workspace" formatted="false">"Çalışma alanınız hazırlanıyor…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"Şifreli çalışma alanınız kuruluyor. Lütfen dMsg uygulamasını açık tutun."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"Hesap kurulumu henüz onaylanmadı. Bağlantınızı kontrol edip kaydedilen kuruluma devam etmek için yeniden deneyin."</string>
     <string name="access_sign_in_another" formatted="false">"Başka bir hesapta oturum açın"</string>
     <string name="add_permission" formatted="false">"İzin ekle"</string>
     <string name="android_purchase_privacy" formatted="false">"Yapılandırıldığında Google Play satın alımları, Google hesabı, faturalandırma ve cihaz doğrulama hizmetlerini kullanır. Satın alma jetonları, hizmet hakların teslimini doğrulayana kadar şifreli saklanır. dMsg içeriği Google\'a gönderilmez. Aşağıdaki hizmet politikası, diğer dMsg uygulamalarının kullandığı Apple\'a özgü hizmetleri de açıklar."</string>

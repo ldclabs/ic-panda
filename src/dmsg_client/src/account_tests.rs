@@ -1,6 +1,7 @@
 use super::*;
 use dmsg_types::{Environment, handle::HandleInit};
 use icrc_ledger_types::icrc1::account::Account;
+use std::{cell::Cell, future::ready};
 
 #[test]
 fn document_pending_reads_the_journal_and_excludes_other_account_operations() {
@@ -81,4 +82,48 @@ fn handle_config_reads_registries_with_or_without_other_fields() {
         (read.user_homes, read.ledger, read.ledger_fee),
         (old.user_homes, old.ledger, old.ledger_fee)
     );
+}
+
+#[tokio::test]
+async fn both_setup_phases_share_a_bounded_budget() {
+    let mut retries = SetupRetries([Duration::ZERO; 2].into_iter());
+    let registering = Cell::new(true);
+    retries
+        .run(|| {
+            ready(if registering.replace(false) {
+                Err(Error::Unavailable("network: ic timeout".into()))
+            } else {
+                Ok(())
+            })
+        })
+        .await
+        .unwrap();
+    let attempts = Cell::new(0);
+    let result = retries
+        .run(|| {
+            attempts.set(attempts.get() + 1);
+            ready(Err::<(), _>(Error::ExecutionUnknown))
+        })
+        .await;
+    assert_eq!(result, Err(Error::ExecutionUnknown));
+    assert_eq!(attempts.get(), 2);
+}
+
+#[tokio::test]
+async fn setup_preserves_definitive_errors_and_relay_cooldowns() {
+    for error in [
+        Error::Locked,
+        Error::AuthRequired,
+        Error::QuotaExceeded,
+        Error::DeviceNotApproved,
+        Error::IntegrityFailed,
+        Error::Forbidden,
+        Error::Unavailable("busy: 90000".into()),
+        Error::Unavailable("storage: io".into()),
+    ] {
+        let mut retries = SetupRetries([Duration::ZERO; 2].into_iter());
+        let result = retries.run(|| ready(Err::<(), _>(error.clone()))).await;
+        assert_eq!(result, Err(error));
+        assert_eq!(retries.0.len(), 2);
+    }
 }

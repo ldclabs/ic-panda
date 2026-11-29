@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"Usar uma chave de acesso existente"</string>
     <string name="access_linked_login" formatted="false">"Use um login já vinculado à conta que deseja abrir."</string>
     <string name="access_new_workspace" formatted="false">"Configurar um novo espaço de trabalho"</string>
+    <string name="access_preparing_workspace" formatted="false">"Preparando seu espaço de trabalho…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"Configurando seu espaço criptografado. Mantenha o dMsg aberto."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"A configuração da conta ainda não foi confirmada. Verifique sua conexão e tente novamente para continuar a configuração salva."</string>
     <string name="access_sign_in_another" formatted="false">"Faça login em outra conta"</string>
     <string name="add_permission" formatted="false">"Adicionar permissão"</string>
     <string name="android_purchase_privacy" formatted="false">"Quando configuradas, as compras do Google Play usam serviços de conta Google, faturamento e verificação do dispositivo. Os tokens de compra ficam armazenados com criptografia até o serviço verificar a entrega dos direitos. O conteúdo do dMsg não é enviado ao Google. A política de serviço abaixo também descreve serviços específicos da Apple usados por outros apps dMsg."</string>

@@ -28,7 +28,7 @@ use dmsg_types::{
 };
 use futures_util::future::{join, join3, try_join_all};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, time::Duration};
 
 mod prepared_approval;
 pub(crate) use prepared_approval::reconcile_one as reconcile_prepared_approval;
@@ -36,6 +36,44 @@ pub use prepared_approval::{
     HardwareAccountApproval, PreparedAccountApproval, PreparedAccountKey, ProvedAccountApproval,
     ProvedAccountKey,
 };
+
+/// Backoff shared by registration and first-root setup within one user action.
+/// Each attempt resumes the client's persisted operation. Hardware prompts run
+/// outside this loop and a definite refusal or relay cooldown stops it.
+pub struct SetupRetries(std::array::IntoIter<Duration, 2>);
+
+impl Default for SetupRetries {
+    fn default() -> Self {
+        Self([Duration::from_secs(1), Duration::from_secs(3)].into_iter())
+    }
+}
+
+impl SetupRetries {
+    /// Run a journal-aware step, releasing the host between attempts.
+    ///
+    /// # Errors
+    /// Returns a definitive error immediately, or the last transient failure
+    /// when both delays have been used.
+    pub async fn run<T, F: Future<Output = Result<T>>>(
+        &mut self,
+        attempt: impl Fn() -> F,
+    ) -> Result<T> {
+        loop {
+            let error = match attempt().await {
+                Ok(value) => return Ok(value),
+                Err(error) => error,
+            };
+            let transient = matches!(error, Error::ExecutionUnknown | Error::PolicyStale)
+                || matches!(&error, Error::Unavailable(reason)
+                    if reason.starts_with("network: ") || reason.starts_with("relay UNAVAILABLE:"));
+            if transient && let Some(delay) = self.0.next() {
+                futures_timer::Delay::new(delay).await;
+            } else {
+                return Err(error);
+            }
+        }
+    }
+}
 
 /// A home accepts approvals at most five minutes ahead; leave a skew margin.
 pub(crate) const APPROVAL_MS: u64 = 270_000;
@@ -578,6 +616,23 @@ impl Client {
     pub fn pending(&self) -> Result<Option<Journal>> {
         let journal: Option<Journal> = self.workspace.private(self.keys()?, JOURNAL)?;
         Ok(journal.filter(|j| matches!(j.stage, Stage::Prepared | Stage::Unknown)))
+    }
+
+    /// A provisional device can continue its own registration even after the
+    /// home has confirmed it and the following binding read was interrupted.
+    pub(crate) fn registration_started(&self) -> Result<bool> {
+        let (Some(keys), Some(login)) = (&self.keys, &self.login) else {
+            return Ok(false);
+        };
+        Ok(self
+            .workspace
+            .private::<Journal>(keys, JOURNAL)?
+            .is_some_and(|journal| {
+                journal.caller == login.principal
+                    && journal.stage != Stage::Rejected
+                    && matches!(journal.request, Request::Create(input)
+                    if input.device.device_id == self.workspace.meta.device_id)
+            }))
     }
 
     fn save_journal(&self, journal: &Journal) -> Result<()> {

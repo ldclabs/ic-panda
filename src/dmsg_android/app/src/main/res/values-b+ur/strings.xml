@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"موجودہ پاس کی استعمال کریں"</string>
     <string name="access_linked_login" formatted="false">"اس اکاؤنٹ سے پہلے سے منسلک لاگ ان استعمال کریں جسے آپ کھولنا چاہتے ہیں۔"</string>
     <string name="access_new_workspace" formatted="false">"نئی ورک اسپیس ترتیب دیں"</string>
+    <string name="access_preparing_workspace" formatted="false">"آپ کی ورک اسپیس تیار کی جا رہی ہے…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"آپ کی خفیہ کردہ کام کی جگہ ترتیب دی جا رہی ہے۔ براہ کرم dMsg کھلا رکھیں۔"</string>
+    <string name="access_setup_unconfirmed" formatted="false">"اکاؤنٹ کی ترتیب کی ابھی تصدیق نہیں ہوئی۔ اپنا کنکشن چیک کریں اور محفوظ شدہ ترتیب جاری رکھنے کے لیے دوبارہ کوشش کریں۔"</string>
     <string name="access_sign_in_another" formatted="false">"دوسرے اکاؤنٹ میں سائن ان کریں"</string>
     <string name="add_permission" formatted="false">"اجازت شامل کریں"</string>
     <string name="android_purchase_privacy" formatted="false">"ترتیب دیے جانے پر Google Play کی خریداری میں Google اکاؤنٹ، بلنگ اور آلے کی تصدیق کی خدمات استعمال ہوتی ہیں۔ خدمت کی طرف سے حقوق کی فراہمی کی تصدیق تک خریداری کے ٹوکن رمز شدہ حالت میں محفوظ رہتے ہیں۔ dMsg کا مواد Google کو نہیں بھیجا جاتا۔ نیچے دی گئی خدمت کی پالیسی میں دوسرے dMsg ایپس کی استعمال کردہ Apple کی مخصوص خدمات بھی بیان ہیں۔"</string>

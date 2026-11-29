@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"বিদ্যমান পাসকি ব্যবহার করুন"</string>
     <string name="access_linked_login" formatted="false">"যে অ্যাকাউন্ট খুলতে চান তার সঙ্গে আগে থেকে যুক্ত লগইন ব্যবহার করুন।"</string>
     <string name="access_new_workspace" formatted="false">"নতুন কর্মক্ষেত্র সেট আপ করুন"</string>
+    <string name="access_preparing_workspace" formatted="false">"আপনার কর্মক্ষেত্র প্রস্তুত করা হচ্ছে…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"আপনার এনক্রিপ্ট করা কর্মক্ষেত্র সেটআপ হচ্ছে। অনুগ্রহ করে dMsg খোলা রাখুন।"</string>
+    <string name="access_setup_unconfirmed" formatted="false">"অ্যাকাউন্ট সেটআপ এখনও নিশ্চিত হয়নি। সংযোগ পরীক্ষা করে সংরক্ষিত সেটআপ চালিয়ে যেতে আবার চেষ্টা করুন।"</string>
     <string name="access_sign_in_another" formatted="false">"অন্য অ্যাকাউন্টে সাইন ইন করুন"</string>
     <string name="add_permission" formatted="false">"অনুমতি যোগ করুন"</string>
     <string name="android_purchase_privacy" formatted="false">"কনফিগার করা থাকলে Google Play-এর কেনাকাটায় Google অ্যাকাউন্ট, বিলিং ও ডিভাইস যাচাই পরিষেবা ব্যবহৃত হয়। পরিষেবা অধিকার সরবরাহ যাচাই না করা পর্যন্ত ক্রয় টোকেন এনক্রিপ্ট করে রাখা হয়। dMsg-এর বিষয়বস্তু Google-এ পাঠানো হয় না। নিচের পরিষেবা নীতিতে অন্য dMsg অ্যাপে ব্যবহৃত Apple-নির্দিষ্ট পরিষেবাও বর্ণিত আছে।"</string>

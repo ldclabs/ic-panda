@@ -132,8 +132,7 @@ extension SessionModel {
         if ProcessInfo.processInfo.arguments.contains("--ui-channel-saved-attachment") { selectedTab = .messages }
     }
 
-    /// An interrupted setup binds the account before its first root is ready.
-    /// The next attempt continues that same account, as the native journal does.
+    /// Registration can be confirmed before this device finishes binding.
     func initializeAccountFixture() async throws -> SessionSnapshot {
         fixtureInitializationAttempts += 1
         let attempt = fixtureInitializationAttempts, current = epoch
@@ -141,13 +140,13 @@ extension SessionModel {
         let slow = ProcessInfo.processInfo.arguments.contains("--ui-setup-slow")
         try await Task.sleep(for: .seconds(slow && attempt == 1 ? 22 : 6))
         guard current == epoch, !Task.isCancelled else { throw CancellationError() }
-        let fails = attempt == 1 || (attempt == 2 && ProcessInfo.processInfo.arguments.contains("--ui-setup-failure"))
+        let fails = attempt == 1 && ProcessInfo.processInfo.arguments.contains("--ui-setup-failure")
         let state = SessionSnapshot(generation: UInt64(attempt * 2), sequence: UInt64(attempt),
-            state: fails ? "root_required" : "unlocked", account: "040g2081040g2081040g", deviceId: "fixture-device",
-            pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: true, loginExpiresAtMs: nil,
+            state: fails ? "no_account" : "unlocked", account: fails ? nil : "040g2081040g2081040g", deviceId: "fixture-device",
+            pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: !fails, loginExpiresAtMs: nil,
             loginRenewable: renewable, passkeyAvailable: passkey, setupPending: fails, lastSyncAtMs: nil, syncError: nil)
         installFixtures(state, items: [])
-        if fails { throw MobileError.Failure(code: "EXECUTION_UNKNOWN") }
+        if fails { throw MobileError.Failure(code: "NETWORK_UNAVAILABLE") }
         return state
     }
 

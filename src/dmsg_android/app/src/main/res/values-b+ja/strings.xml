@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"既存のパスキーを使う"</string>
     <string name="access_linked_login" formatted="false">"開きたいアカウントに連携済みのログイン方法を使ってください。"</string>
     <string name="access_new_workspace" formatted="false">"新しいワークスペースを設定"</string>
+    <string name="access_preparing_workspace" formatted="false">"ワークスペースを準備中…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"暗号化されたワークスペースを設定しています。dMsgを開いたままにしてください。"</string>
+    <string name="access_setup_unconfirmed" formatted="false">"アカウントの設定結果はまだ確認できていません。接続を確認して再試行すると、保存された設定の続きから再開します。"</string>
     <string name="access_sign_in_another" formatted="false">"別のアカウントにサインインする"</string>
     <string name="add_permission" formatted="false">"権限を追加"</string>
     <string name="android_purchase_privacy" formatted="false">"Google Play の購入機能が設定されている場合、Google アカウント、決済、デバイス検証のサービスを使用します。購入トークンは、サービスが提供を確認するまで暗号化して保存されます。dMsg のコンテンツが Google に送信されることはありません。以下のサービス方針には、ほかの dMsg アプリが使用する Apple 固有のサービスについても記載されています。"</string>

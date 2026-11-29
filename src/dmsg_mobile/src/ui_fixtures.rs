@@ -1,10 +1,56 @@
-//! Offline fixtures for the separate Android QA build. This module and its FFI
+//! Local fixtures for the separate Android QA build. This module and its FFI
 //! constructor are absent unless the explicit ui-fixtures feature is enabled.
 use super::*;
 use dmsg_client::{testing, vault::Changes};
 
+#[derive(uniffi::Record)]
+pub struct AccountSetupFixture {
+    pub ic_port: u16,
+    pub relay_port: u16,
+    pub handle: String,
+    pub root_key: Vec<u8>,
+    pub login_seed: u8,
+}
+
 #[uniffi::export]
 impl MobileEngine {
+    /// A fresh phone signed in with a synthetic delegation on a loopback PocketIC deployment.
+    #[uniffi::constructor]
+    pub async fn open_account_setup_fixture(
+        directory: String,
+        staging: String,
+        platform: Box<dyn Platform>,
+        fixture: AccountSetupFixture,
+    ) -> Result<Arc<Self>> {
+        ensure(!PathBuf::from(&directory).exists(), Error::VersionConflict)?;
+        ensure_valid(
+            fixture.ic_port != 0 && fixture.relay_port != 0,
+            "fixture ports",
+        )?;
+        let mut config = testing::config(false);
+        config.ic_host = format!("http://127.0.0.1:{}", fixture.ic_port);
+        config.relay = format!("http://127.0.0.1:{}", fixture.relay_port);
+        config.handle = fixture
+            .handle
+            .parse()
+            .map_err(|_| dmsg_types::invalid("fixture handle"))?;
+        config.root_key = Some(fixture.root_key);
+        let engine = Self::open_config(directory, staging, platform, config).await?;
+        engine
+            .host
+            .run(move |c| {
+                Box::pin(async move {
+                    let login = testing::login(c, fixture.login_seed).await;
+                    ensure(
+                        c.login(login).await?.state == "no_account",
+                        Error::VersionConflict,
+                    )
+                })
+            })
+            .await?;
+        Ok(engine)
+    }
+
     /// An existing hosted identity for local grant and key-management UI tests.
     pub async fn seed_ui_hosted_agent(&self, label: String) -> Result<ObjectSnapshot> {
         self.object(move |c| {

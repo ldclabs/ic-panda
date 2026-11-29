@@ -85,7 +85,8 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
     var slow by remember { mutableStateOf(false) }
     val status = state.session?.state
     var intent by rememberSaveable(page, status, state.session?.account, state.session?.passkeyAvailable) { mutableStateOf<PasskeyIntent?>(null) }
-    val setup = state.session?.setupPending == true || status == "no_account"
+    val resumingSetup = state.session?.setupPending == true
+    val setup = resumingSetup || status == "no_account"
     val authorize = status == "pairing_required" || status == "root_required"
     LaunchedEffect(state.busy, setup) { slow = false; if (state.busy && setup) { delay(15_000); slow = true } }
     fun backToWelcome() {
@@ -181,10 +182,23 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
                             InternetIdentityButton(primary = state.session?.passkeyAvailable != true, enabled = !state.busy) { client.login(open = openLogin) }
                         }
                         setup -> {
-                            if (status == "no_account") Button(onClick = { client.showAccountInvitation(true) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.access_existing_account)) }
-                            OutlinedButton(onClick = client::initialize, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(str(if (status == "no_account") R.string.join_create else R.string.access_new_workspace)) }
+                            val action = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                            if (resumingSetup) {
+                                Button(onClick = client::initialize, enabled = !state.busy, modifier = action) {
+                                    Text(str(if (state.busy) R.string.access_preparing_workspace else R.string.text_continue_fd19155))
+                                }
+                            } else {
+                                Button(onClick = { client.showAccountInvitation(true) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.access_existing_account)) }
+                                OutlinedButton(onClick = client::initialize, enabled = !state.busy, modifier = action) {
+                                    Text(str(if (state.busy) R.string.access_preparing_workspace else R.string.join_create))
+                                }
+                            }
                             EntryHint(if (slow) str(R.string.text_the_network_is_taking_longer_than_usual_your_setup_progress_is_ke_d703303)
-                                else str(if (status == "no_account") R.string.join_scan_hint else R.string.text_create_your_encrypted_workspace_to_start_saving_passwords_notes_a_4982122))
+                                else str(when {
+                                    state.busy -> R.string.access_setting_up_workspace
+                                    resumingSetup -> R.string.text_create_your_encrypted_workspace_to_start_saving_passwords_notes_a_4982122
+                                    else -> R.string.join_scan_hint
+                                }))
                             TextButton(onClick = client::signInToAnotherAccount, enabled = !state.busy) { Text(str(R.string.text_switch_account_52f71df)) }
                         }
                         authorize -> {

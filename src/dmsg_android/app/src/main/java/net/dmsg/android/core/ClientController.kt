@@ -761,7 +761,16 @@ class ClientController internal constructor(private val application: Application
         }
     }
 
-    fun initialize() { automaticUnlock.suppress(); perform({ it.initializeAccount() }, transition = true) { refresh("vault") } }
+    fun initialize() {
+        automaticUnlock.suppress()
+        clearNotice()
+        perform({ it.initializeAccount() }, transition = true, quiet = true, onError = { code ->
+            showError(when (code) {
+                "NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE" -> "ACCOUNT_SETUP_UNCONFIRMED"
+                else -> code
+            })
+        }) { refresh("vault") }
+    }
     fun refreshAccount() = perform({ it.refreshAccount() }, transition = true) { refresh("vault") }
     fun logout() { val account = state.value.session?.account; account?.let(push::forget); lock { perform({ systemExports.invalidate(); account?.let { owner -> backgroundFiles.forget(owner); incoming.forget(owner) }; it.logout() }, transition = true) } }
     fun switchAccount(account: String) { lock { perform({

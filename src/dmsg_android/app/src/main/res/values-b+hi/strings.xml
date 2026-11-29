@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"मौजूदा पासकी का उपयोग करें"</string>
     <string name="access_linked_login" formatted="false">"उस खाते से पहले से जुड़े लॉगिन का उपयोग करें जिसे आप खोलना चाहते हैं।"</string>
     <string name="access_new_workspace" formatted="false">"नया कार्यक्षेत्र सेट अप करें"</string>
+    <string name="access_preparing_workspace" formatted="false">"आपका कार्यक्षेत्र तैयार किया जा रहा है…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"आपका एन्क्रिप्ट किया गया कार्यस्थान सेट अप हो रहा है। कृपया dMsg खुला रखें।"</string>
+    <string name="access_setup_unconfirmed" formatted="false">"खाते के सेटअप की अभी पुष्टि नहीं हुई है। अपना कनेक्शन जाँचें और सहेजे गए सेटअप को जारी रखने के लिए फिर प्रयास करें।"</string>
     <string name="access_sign_in_another" formatted="false">"दूसरे खाते में साइन इन करें"</string>
     <string name="add_permission" formatted="false">"अनुमति जोड़ें"</string>
     <string name="android_purchase_privacy" formatted="false">"कॉन्फ़िगर होने पर Google Play खरीद में Google खाते, बिलिंग और डिवाइस सत्यापन सेवाओं का उपयोग होता है। सेवा द्वारा अधिकार मिलने की पुष्टि होने तक खरीद टोकन एन्क्रिप्ट करके रखे जाते हैं। dMsg की सामग्री Google को नहीं भेजी जाती। नीचे दी गई सेवा नीति में दूसरे dMsg ऐप द्वारा उपयोग की जाने वाली Apple-विशिष्ट सेवाएँ भी बताई गई हैं।"</string>

@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"Een bestaande passkey gebruiken"</string>
     <string name="access_linked_login" formatted="false">"Gebruik een login die al aan het gewenste account is gekoppeld."</string>
     <string name="access_new_workspace" formatted="false">"Nieuwe werkruimte instellen"</string>
+    <string name="access_preparing_workspace" formatted="false">"Je werkruimte voorbereiden…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"Je versleutelde werkruimte wordt ingesteld. Houd dMsg open."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"Het instellen van je account is nog niet bevestigd. Controleer je verbinding en probeer opnieuw om de opgeslagen configuratie voort te zetten."</string>
     <string name="access_sign_in_another" formatted="false">"Log in op een ander account"</string>
     <string name="add_permission" formatted="false">"Bevoegdheid toevoegen"</string>
     <string name="android_purchase_privacy" formatted="false">"Indien ingesteld gebruiken Google Play-aankopen de Google-diensten voor accounts, facturering en apparaatverificatie. Aankooptokens blijven versleuteld bewaard totdat de dienst de levering van rechten verifieert. dMsg-inhoud wordt niet naar Google verzonden. Het onderstaande dienstbeleid beschrijft ook Apple-specifieke diensten die andere dMsg-apps gebruiken."</string>

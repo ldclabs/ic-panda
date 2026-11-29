@@ -1,4 +1,16 @@
 {
+  "access_preparing_workspace": {
+    "en": "Preparing your workspace…",
+    "ios": "Preparing your workspace…"
+  },
+  "access_setting_up_workspace": {
+    "en": "Setting up your encrypted workspace. Please keep dMsg open.",
+    "ios": "Setting up your encrypted workspace. Please keep dMsg open."
+  },
+  "access_setup_unconfirmed": {
+    "en": "Account setup is not confirmed yet. Check your connection and try again to continue the saved setup.",
+    "ios": "Account setup is not confirmed yet. Check your connection and try again to continue the saved setup."
+  },
   "promo_granted": {
     "en": "Promotional membership",
     "ios": "Promotional membership"

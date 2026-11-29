@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"استخدام مفتاح مرور موجود"</string>
     <string name="access_linked_login" formatted="false">"استخدم وسيلة دخول مرتبطة بالفعل بالحساب الذي تريد فتحه."</string>
     <string name="access_new_workspace" formatted="false">"إعداد مساحة عمل جديدة"</string>
+    <string name="access_preparing_workspace" formatted="false">"جارٍ تجهيز مساحة عملك…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"جارٍ إعداد مساحة عملك المشفرة. يُرجى إبقاء dMsg مفتوحًا."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"لم يتم تأكيد إعداد الحساب بعد. تحقق من اتصالك وحاول مجددًا لمتابعة الإعداد المحفوظ."</string>
     <string name="access_sign_in_another" formatted="false">"تسجيل الدخول إلى حساب آخر"</string>
     <string name="add_permission" formatted="false">"إضافة إذن"</string>
     <string name="android_purchase_privacy" formatted="false">"تستخدم مشتريات Google Play خدمات حساب Google والفوترة والتحقق من الجهاز عند إعدادها. تُحفظ رموز الشراء مشفّرة حتى تتحقق الخدمة من التسليم. لا يُرسل محتوى dMsg إلى Google. تصف سياسة الخدمة أدناه أيضًا الخدمات الخاصة بـ Apple التي تستخدمها تطبيقات dMsg الأخرى."</string>

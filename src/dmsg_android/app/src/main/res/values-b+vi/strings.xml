@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"Dùng khóa truy cập hiện có"</string>
     <string name="access_linked_login" formatted="false">"Dùng phương thức đăng nhập đã liên kết với tài khoản bạn muốn mở."</string>
     <string name="access_new_workspace" formatted="false">"Thiết lập không gian làm việc mới"</string>
+    <string name="access_preparing_workspace" formatted="false">"Đang chuẩn bị không gian làm việc…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"Đang thiết lập không gian làm việc được mã hóa của bạn. Vui lòng giữ dMsg mở."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"Việc thiết lập tài khoản chưa được xác nhận. Kiểm tra kết nối và thử lại để tiếp tục quá trình thiết lập đã lưu."</string>
     <string name="access_sign_in_another" formatted="false">"Đăng nhập vào tài khoản khác"</string>
     <string name="add_permission" formatted="false">"Thêm quyền"</string>
     <string name="android_purchase_privacy" formatted="false">"Khi được cấu hình, giao dịch Google Play sử dụng dịch vụ tài khoản Google, thanh toán và xác minh thiết bị. Mã thông báo mua hàng được lưu mã hóa cho đến khi dịch vụ xác minh việc cấp quyền lợi. Nội dung dMsg không được gửi tới Google. Chính sách dịch vụ bên dưới cũng mô tả các dịch vụ riêng của Apple được những ứng dụng dMsg khác sử dụng."</string>

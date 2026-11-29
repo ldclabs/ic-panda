@@ -78,7 +78,7 @@ final class AccountInitializationUITests: XCTestCase {
         XCTAssertTrue(join.isHittable)
     }
 
-    func testUnknownOutcomeRestoresControlsAndRetryContinuesSetup() {
+    func testInterruptedRegistrationRestoresControlsAndRetryContinuesSetup() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--ui-setup", "--ui-passkey", "--ui-setup-failure",
             "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
@@ -93,16 +93,17 @@ final class AccountInitializationUITests: XCTestCase {
         XCTAssertFalse(app.buttons["login.unlock"].exists)
         capture(app, "Chinese account initialization in progress")
 
-        // Both the initial request and its one automatic reconciliation fail.
+        // The core has exhausted its retries after registration.
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 25))
         XCTAssertTrue(alert.staticTexts["工作空间尚未准备完成。请检查网络连接后重试，我们会继续上次的进度。"].exists)
+        capture(app, "Interrupted workspace registration")
         alert.buttons.firstMatch.tap()
         XCTAssertTrue(initialize.isEnabled)
         XCTAssertTrue(app.buttons["login.switch-account"].isEnabled)
         XCTAssertFalse(app.buttons["login.unlock"].exists)
         XCTAssertFalse(app.buttons["login.start"].exists)
-        XCTAssertFalse(app.buttons["login.join"].exists, "The account already exists; only its initial root remains pending")
+        XCTAssertFalse(app.buttons["login.join"].exists, "A saved registration resumes with its original device")
         initialize.tap()
         XCTAssertFalse(initialize.isEnabled)
         XCTAssertTrue(app.buttons["账户"].waitForExistence(timeout: 15))

@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"Gumamit ng kasalukuyang passkey"</string>
     <string name="access_linked_login" formatted="false">"Gumamit ng login na naka-link na sa account na gusto mong buksan."</string>
     <string name="access_new_workspace" formatted="false">"Mag-set up ng bagong workspace"</string>
+    <string name="access_preparing_workspace" formatted="false">"Inihahanda ang iyong workspace…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"Sine-set up ang iyong naka-encrypt na workspace. Panatilihing bukas ang dMsg."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"Hindi pa nakukumpirma ang setup ng account. Suriin ang iyong koneksyon at subukang muli para ipagpatuloy ang naka-save na setup."</string>
     <string name="access_sign_in_another" formatted="false">"Mag-sign in sa ibang account"</string>
     <string name="add_permission" formatted="false">"Magdagdag ng pahintulot"</string>
     <string name="android_purchase_privacy" formatted="false">"Kapag naka-configure, ginagamit ng mga pagbili sa Google Play ang mga serbisyo ng Google account, pagsingil, at pag-verify ng device. Nananatiling naka-encrypt ang mga purchase token hanggang ma-verify ng serbisyo ang paghahatid ng mga karapatan. Hindi ipinapadala sa Google ang nilalaman ng dMsg. Inilalarawan din ng patakaran sa serbisyo sa ibaba ang mga serbisyong para sa Apple na ginagamit ng ibang dMsg app."</string>

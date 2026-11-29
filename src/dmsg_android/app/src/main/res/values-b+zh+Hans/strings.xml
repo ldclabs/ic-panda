@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"使用已有通行密钥"</string>
     <string name="access_linked_login" formatted="false">"请使用已关联目标账号的登录方式。"</string>
     <string name="access_new_workspace" formatted="false">"设置新的工作区"</string>
+    <string name="access_preparing_workspace" formatted="false">"正在准备工作空间…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"正在准备加密工作空间，请保持 dMsg 打开。"</string>
+    <string name="access_setup_unconfirmed" formatted="false">"工作空间尚未准备完成。请检查网络连接后重试，我们会继续上次的进度。"</string>
     <string name="access_sign_in_another" formatted="false">"登录其他账号"</string>
     <string name="add_permission" formatted="false">"添加权限"</string>
     <string name="android_purchase_privacy" formatted="false">"启用 Google Play 购买后，会使用 Google 账号、结算和设备验证服务。购买凭证将加密保留，直到服务核验交付。dMsg 内容不会发送给 Google。下方服务政策还说明其他 dMsg 应用使用的 Apple 专属服务。"</string>

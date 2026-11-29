@@ -5,6 +5,9 @@
     <string name="access_existing_passkey" formatted="false">"Использовать существующий ключ доступа"</string>
     <string name="access_linked_login" formatted="false">"Используйте способ входа, уже связанный с нужным аккаунтом."</string>
     <string name="access_new_workspace" formatted="false">"Настроить новое рабочее пространство"</string>
+    <string name="access_preparing_workspace" formatted="false">"Подготавливаем рабочее пространство…"</string>
+    <string name="access_setting_up_workspace" formatted="false">"Настраиваем ваше зашифрованное пространство. Не закрывайте dMsg."</string>
+    <string name="access_setup_unconfirmed" formatted="false">"Настройка аккаунта ещё не подтверждена. Проверьте соединение и повторите попытку, чтобы продолжить сохранённую настройку."</string>
     <string name="access_sign_in_another" formatted="false">"Войти в другой аккаунт"</string>
     <string name="add_permission" formatted="false">"Добавить разрешение"</string>
     <string name="android_purchase_privacy" formatted="false">"После настройки покупки Google Play используют сервисы аккаунта Google, оплаты и проверки устройства. Токены покупок хранятся в зашифрованном виде, пока сервис не проверит предоставление прав. Содержимое dMsg не передаётся Google. Политика сервиса ниже также описывает сервисы Apple, используемые другими приложениями dMsg."</string>

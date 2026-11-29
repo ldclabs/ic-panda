@@ -91,10 +91,16 @@ The Android workflow runs these gates on pull requests affecting the app or shar
 
 ## Isolated UI QA
 
-The qa build type is a separate test package, using the Rust ui-fixtures feature and generated/dmsg-qa outputs. Ordinary debug and release builds have no fixture constructor. The tests open fresh encrypted offline databases through real Rust APIs; fixtures cannot authenticate or deliver content. Run on a dedicated emulator:
+The qa build type is a separate test package, using the Rust ui-fixtures feature and generated/dmsg-qa outputs. The UI fixtures open fresh encrypted offline databases. The account setup fixture uses a synthetic delegation and a loopback PocketIC deployment. Both kinds of fixture are exclusive to the QA package. Run on a dedicated emulator:
 
 ```bash
 ./gradlew :app:testProductionNoneQaUnitTest :app:connectedProductionNoneQaAndroidTest -Pdmsg.testBuildType=qa -Pdmsg.abis=arm64-v8a
+```
+
+For the workspace creation regression, install the `ProductionNoneQa` app and instrumentation APKs, set `DMSG_TEST_ANDROID_SERIAL` to the emulator, and run the following from the workspace root with the usual PocketIC test prerequisites. The test drops replies during registration and device binding, then checks the first root through the Android app.
+
+```bash
+cargo test -p dmsg_integration --features pocketic-tests --test desktop android_setup::android_recovers_workspace_creation_on_device -- --ignored --exact
 ```
 
 The default instrumentation build type remains debug. QA screenshots contain synthetic data only, and can be pulled from /sdcard/Download/dmsg-qa. Full release, network, physical-hardware and provider checks are separate gates in VALIDATION.md.

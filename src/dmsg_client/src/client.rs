@@ -382,8 +382,7 @@ pub struct Status {
     pub state: &'static str,
     /// The content-root generation in use.
     pub root_generation: Option<u64>,
-    /// This bound device still needs to create or activate its initial root.
-    /// Initialization verifies fresh state before using the saved job.
+    /// The device has a saved registration or still needs its initial root.
     pub setup_pending: bool,
     /// Local versions the relay has not accepted yet.
     pub pending_sync: u64,
@@ -1355,7 +1354,11 @@ impl Client {
             passkey_available: self.passkey_available(),
             state: session.state,
             root_generation: self.root.as_ref().map(|r| r.generation),
-            setup_pending: session.state == "root_required" && self.initial_setup_pending()?,
+            setup_pending: match session.state {
+                "no_account" => self.registration_started()?,
+                "root_required" => self.initial_setup_pending()?,
+                _ => false,
+            },
             pending_sync: self.workspace.store.count_in(LOCAL)?,
             conflicts: self.workspace.store.count_conflicts(VAULT)?,
             background_online: !self.is_local() && self.config.background_online,
@@ -1479,28 +1482,22 @@ impl Client {
     /// while it has none, and unlock it; any failure discards the login.
     pub(crate) async fn prepare_enter(&mut self) -> Result<Option<LoginUnlock>> {
         let principal = self.session()?.principal;
-        let checked = match self.locate().await {
-            Ok(found) => {
-                let slot = match found {
-                    Some((_, account)) => Slot::Account(account),
-                    None => Slot::Login(principal),
-                };
-                self.select(slot)
-                    .and_then(|_| match &self.workspace.meta.account {
-                        Some(account) => ensure(
-                            found == Some((account.home, account.id)),
-                            Error::IntegrityFailed,
-                        ),
-                        None => Ok(()),
-                    })
-            }
-            Err(error) => Err(error),
+        let found = self.locate().await.inspect_err(|_| self.lock())?;
+        let slot = match found {
+            Some((_, account)) => Slot::Account(account),
+            None => Slot::Login(principal),
         };
-        if let Err(error) = checked {
-            self.lock();
-            return Err(error);
-        }
-        self.prepare_unlock().await
+        self.select(slot)
+            .and_then(|_| match &self.workspace.meta.account {
+                Some(account) => ensure(
+                    found == Some((account.home, account.id)),
+                    Error::IntegrityFailed,
+                ),
+                None => Ok(()),
+            })
+            .inspect_err(|_| self.lock())?;
+        self.hardware_ready()?;
+        self.prepare_located_unlock(found).await
     }
 
     /// Unlock with the current login: a bound workspace through its unlock
@@ -1530,10 +1527,22 @@ impl Client {
     /// As [`Self::unlock`].
     pub async fn prepare_unlock(&mut self) -> Result<Option<LoginUnlock>> {
         self.hardware_ready()?;
+        let found = if self.workspace.provisional() {
+            self.locate().await?
+        } else {
+            None
+        };
+        self.prepare_located_unlock(found).await
+    }
+
+    async fn prepare_located_unlock(
+        &mut self,
+        found: Option<(Principal, AccountId)>,
+    ) -> Result<Option<LoginUnlock>> {
         self.session()?;
         if self.workspace.provisional() {
             self.keys = Some(self.workspace.unlock_provisional()?);
-            self.located = self.locate().await?;
+            self.located = found;
             if let Some((home, account)) = self.located {
                 let state = self.refresh(home, &account).await?;
                 if state.active(&self.workspace.meta.device_id).is_ok() {
