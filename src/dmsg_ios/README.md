@@ -147,11 +147,12 @@ with more than ten minutes remaining is reused locally, otherwise renewed on
 demand. Local content unlock remains independent of this online operation.
 
 Account setup shows a spinner and disables competing access actions while it
-runs. After 15 seconds, the screen explains that it is still waiting for network
-confirmation. An uncertain result refreshes the native session handle and makes
-one bounded attempt to reconcile the saved account/root operation. Continued
-failure restores the controls and explains how to resume after checking the
-connection; completed steps are retained.
+runs, and keeps the screen awake so Auto-Lock does not send the app to the
+background and suspend it. After 15 seconds, the screen explains that it is
+still waiting for network confirmation. The core retries each setup step after
+transient failures and resumes the saved account/root operation. Continued
+failure refreshes the native session handle, restores the controls and explains
+how to resume after checking the connection; completed steps are retained.
 
 Account groups identity and security, synchronization and storage, and app settings.
 Advanced contains agents, browser connections, hardware approval and local

@@ -907,11 +907,11 @@ impl MobileEngine {
     pub async fn initialize_account(&self) -> Result<SessionSnapshot> {
         let transition = self.transition_with_login().await?;
         let generation = transition.generation();
-        let mut retries = dmsg_client::account::SetupRetries::default();
+        let retries = dmsg_client::account::SetupRetries::default();
         let prepared = retries
             .run(|| transition.run(|c| Box::pin(async { c.prepare_initialize_account().await })))
             .await?;
-        self.finish_setup_login_unlock(generation, prepared, &mut retries)
+        self.finish_setup_login_unlock(generation, prepared, &retries)
             .await?;
         retries
             .run(|| transition.run(|c| Box::pin(async { c.finish_initialize_account().await })))

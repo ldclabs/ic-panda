@@ -45,7 +45,7 @@ impl MobileEngine {
         &self,
         generation: u64,
         prepared: Option<LoginUnlock>,
-        retries: &mut dmsg_client::account::SetupRetries,
+        retries: &dmsg_client::account::SetupRetries,
     ) -> Result<()> {
         self.finish_login_unlock_inner(generation, prepared, Some(retries))
             .await
@@ -55,7 +55,7 @@ impl MobileEngine {
         &self,
         generation: u64,
         prepared: Option<LoginUnlock>,
-        retries: Option<&mut dmsg_client::account::SetupRetries>,
+        retries: Option<&dmsg_client::account::SetupRetries>,
     ) -> Result<()> {
         let Some(prepared) = prepared else {
             return Ok(());

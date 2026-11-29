@@ -1608,7 +1608,10 @@ final class SessionModel {
         let operation = beginBusyOperation(.initializingAccount), current = epoch
         error = nil
         activity()
-        defer { finishBusyOperation(operation) }
+        // Auto-Lock would send the app to the background and suspend the core
+        // before a slow network lets setup finish.
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = false; finishBusyOperation(operation) }
         do {
             let state = try await initializeAccountState()
             guard current == epoch, !Task.isCancelled else { return }

@@ -2818,13 +2818,16 @@ fn mobile_ii_setup_with_hardware_binding_recovers_without_relogin() {
         atomic::{AtomicBool, AtomicUsize, Ordering},
     };
 
+    /// The IC proxy's pending `(method, path)` loss rules.
+    type IcRules = Arc<std::sync::Mutex<Vec<(String, String)>>>;
+
     #[derive(Default)]
     struct PhoneHardware {
         creates: AtomicUsize,
         opens: AtomicUsize,
         fail_open: AtomicBool,
         drop_batches_on_open: AtomicUsize,
-        ic_rules: Option<Arc<std::sync::Mutex<Vec<(String, String)>>>>,
+        ic_rules: Option<IcRules>,
     }
 
     impl PresenceKey for PhoneHardware {

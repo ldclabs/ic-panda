@@ -612,9 +612,11 @@ root without rotating it. A provisional workspace also keeps its confirmed
 registration receipt until it can verify the device and finish binding.
 `Status.setup_pending` identifies a provisional device with a saved registration,
 a bound device with an empty certified root, or a matching committed upload
-awaiting local activation. The desktop and mobile hosts share two backoff delays
-across registration and root setup. Each attempt checks fresh state and resumes
-the original journal.
+awaiting local activation. The desktop and mobile hosts retry each setup step
+(registration, the first hardware unlock and the initial root) after one and
+three seconds; a completed step leaves the next its full budget. Each attempt
+checks fresh state and resumes the original journal. Right after registration,
+a replica that does not list the new device yet answers `PolicyStale`.
 `create_account` alone registers and binds the device.
 
 Root, vault, account-file, backup, share and avatar upload plans leave five

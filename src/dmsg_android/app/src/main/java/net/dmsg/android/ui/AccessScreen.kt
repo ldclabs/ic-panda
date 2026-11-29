@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +90,10 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
     val setup = resumingSetup || status == "no_account"
     val authorize = !setup && (status == "pairing_required" || status == "root_required")
     LaunchedEffect(state.busy, setup) { slow = false; if (state.busy && setup) { delay(15_000); slow = true } }
+    // Turning the screen off backgrounds the app, which cancels setup on a slow network.
+    val view = LocalView.current
+    val keepAwake = state.busy && setup
+    DisposableEffect(view, keepAwake) { view.keepScreenOn = keepAwake; onDispose { view.keepScreenOn = false } }
     fun backToWelcome() {
         if (anotherAccount) {
             if (state.busy) return

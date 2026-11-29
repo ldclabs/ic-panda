@@ -37,14 +37,17 @@ pub use prepared_approval::{
     ProvedAccountKey,
 };
 
-/// Backoff shared by registration and first-root setup within one user action.
-/// Each attempt resumes the client's persisted operation. Hardware prompts run
-/// outside this loop and a definite refusal or relay cooldown stops it.
-pub struct SetupRetries(std::array::IntoIter<Duration, 2>);
+/// Backoff for each step of one setup action: registration, the first
+/// hardware unlock and the initial root. Every attempt resumes the client's
+/// persisted operation, so a completed step leaves the next one the full
+/// budget and only consecutive transient failures end the action. Hardware
+/// prompts run outside this loop and a definite refusal or relay cooldown
+/// stops it.
+pub struct SetupRetries([Duration; 2]);
 
 impl Default for SetupRetries {
     fn default() -> Self {
-        Self([Duration::from_secs(1), Duration::from_secs(3)].into_iter())
+        Self([Duration::from_secs(1), Duration::from_secs(3)])
     }
 }
 
@@ -55,9 +58,10 @@ impl SetupRetries {
     /// Returns a definitive error immediately, or the last transient failure
     /// when both delays have been used.
     pub async fn run<T, F: Future<Output = Result<T>>>(
-        &mut self,
+        &self,
         attempt: impl Fn() -> F,
     ) -> Result<T> {
+        let mut delays = self.0.into_iter();
         loop {
             let error = match attempt().await {
                 Ok(value) => return Ok(value),
@@ -66,7 +70,7 @@ impl SetupRetries {
             let transient = matches!(error, Error::ExecutionUnknown | Error::PolicyStale)
                 || matches!(&error, Error::Unavailable(reason)
                     if reason.starts_with("network: ") || reason.starts_with("relay UNAVAILABLE:"));
-            if transient && let Some(delay) = self.0.next() {
+            if transient && let Some(delay) = delays.next() {
                 futures_timer::Delay::new(delay).await;
             } else {
                 return Err(error);
@@ -1102,7 +1106,13 @@ impl Client {
                 Ok(state)
             },
         )
-        .await?;
+        .await
+        .map_err(|error| match error {
+            // The update already confirmed this device, so an answer without
+            // it comes from a replica that has not caught up yet.
+            Error::NotFound | Error::DeviceNotApproved => Error::PolicyStale,
+            error => error,
+        })?;
         self.observe(&account, &state.security)?;
         self.observe_recovery_deadline(&state)?;
         self.observe_hardware(&state.info);

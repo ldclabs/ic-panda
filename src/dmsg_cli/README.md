@@ -508,10 +508,11 @@ leave the daemon only with `vault show --reveal` (the desktop asks for one
 field at a time); file keys never do.
 
 `account create` automatically reconciles transient connection failures and
-uncertain replies during registration and initial root setup. The two phases
-share two retries, after one and three seconds. Each attempt checks the original
-session and resumes its journal. The OS handles device confirmation outside
-the retry loop.
+uncertain replies during registration and initial root setup. Registration, the
+first device unlock and the initial root each retry twice, after one and three
+seconds; a completed step does not use up the next one's retries. Each attempt
+checks the original session and resumes its journal. The OS handles device
+confirmation outside the retry loop.
 If account creation succeeds but its initial content root still fails, `status`
 shows `root_required` with `setup_pending: true`. After reconnecting or
 logging in again, repeat `account create` to finish the same account. The

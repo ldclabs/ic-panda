@@ -760,7 +760,7 @@ impl Daemon {
         &self,
         session: u64,
         prepared: Option<dmsg_client::client::LoginUnlock>,
-        retries: &mut dmsg_client::account::SetupRetries,
+        retries: &dmsg_client::account::SetupRetries,
     ) -> Result<dmsg_client::Status> {
         let Some(prepared) = prepared else {
             return self.hold().with(|client| client.status()).await;

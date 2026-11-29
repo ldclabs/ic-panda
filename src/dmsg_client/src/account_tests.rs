@@ -85,12 +85,13 @@ fn handle_config_reads_registries_with_or_without_other_fields() {
 }
 
 #[tokio::test]
-async fn both_setup_phases_share_a_bounded_budget() {
-    let mut retries = SetupRetries([Duration::ZERO; 2].into_iter());
-    let registering = Cell::new(true);
+async fn a_completed_setup_step_leaves_the_next_its_full_budget() {
+    let retries = SetupRetries([Duration::ZERO; 2]);
+    let registering = Cell::new(2);
     retries
         .run(|| {
-            ready(if registering.replace(false) {
+            ready(if registering.get() > 0 {
+                registering.set(registering.get() - 1);
                 Err(Error::Unavailable("network: ic timeout".into()))
             } else {
                 Ok(())
@@ -106,7 +107,7 @@ async fn both_setup_phases_share_a_bounded_budget() {
         })
         .await;
     assert_eq!(result, Err(Error::ExecutionUnknown));
-    assert_eq!(attempts.get(), 2);
+    assert_eq!(attempts.get(), 3);
 }
 
 #[tokio::test]
@@ -121,10 +122,15 @@ async fn setup_preserves_definitive_errors_and_relay_cooldowns() {
         Error::Unavailable("busy: 90000".into()),
         Error::Unavailable("storage: io".into()),
     ] {
-        let mut retries = SetupRetries([Duration::ZERO; 2].into_iter());
-        let result = retries.run(|| ready(Err::<(), _>(error.clone()))).await;
+        let attempts = Cell::new(0);
+        let result = SetupRetries([Duration::ZERO; 2])
+            .run(|| {
+                attempts.set(attempts.get() + 1);
+                ready(Err::<(), _>(error.clone()))
+            })
+            .await;
         assert_eq!(result, Err(error));
-        assert_eq!(retries.0.len(), 2);
+        assert_eq!(attempts.get(), 1);
     }
 }
 

@@ -26,7 +26,7 @@ impl Daemon {
         let check_session = |client: &dmsg_client::Client| {
             dmsg_types::ensure(client.session_generation() == session, Error::Locked)
         };
-        let mut retries = SetupRetries::default();
+        let retries = SetupRetries::default();
         // Registration and root mutations share the client's single persisted
         // account journal. Serialize each attempt, releasing the client during
         // backoff and while the OS confirms the device.
@@ -39,7 +39,7 @@ impl Daemon {
             })
             .await?;
         if prepared.is_some() {
-            self.finish_setup_login_unlock(session, prepared, &mut retries)
+            self.finish_setup_login_unlock(session, prepared, &retries)
                 .await?;
         }
         let (account, generation) = retries
