@@ -2,6 +2,30 @@ use super::*;
 use crate::testing::{MemoryStorage, TempDir, unlocked};
 use crate::vault::{Changes, Filter};
 
+#[test]
+fn relay_warmup_skips_precommit_evidence_and_carries_the_confirmed_version_floor() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    crate::testing::warm(&mut client);
+    client.published = None;
+    let cached = client.security.clone().unwrap();
+    let (version, epoch, generation) = cached.version();
+    let floor = (version + 1, epoch, generation);
+    let key = crate::account::observed_security_key(&cached.snapshot.account_id);
+    client.workspace.store.set_meta(&key, &floor).unwrap();
+
+    let warm = client.warmup(Warm::Relay).unwrap().unwrap();
+    assert!(warm.state.is_none());
+    assert_eq!(warm.observed, Some(floor));
+    assert_eq!(cached.check_version(warm.observed), Err(Error::PolicyStale));
+
+    client.security = None;
+    assert_eq!(
+        client.warmup(Warm::Relay).unwrap().unwrap().observed,
+        Some(floor)
+    );
+}
+
 #[tokio::test]
 async fn mobile_presence_policy_refuses_plain_keys_and_lock_invalidates_a_prompt() {
     let dir = TempDir::new();

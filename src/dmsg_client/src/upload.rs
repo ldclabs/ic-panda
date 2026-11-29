@@ -426,21 +426,6 @@ pub(crate) async fn upload_inline<H: Hold>(
         Err(error) => return Err(error),
     };
     let result = match relay.send(prepared).await {
-        Ok(result) => {
-            if let Some(certified_at) = attached_evidence {
-                h.with(|c| {
-                    if c.security
-                        .as_ref()
-                        .is_some_and(|s| s.certified_at == certified_at)
-                    {
-                        c.published = Some(certified_at);
-                    }
-                    Ok(())
-                })
-                .await?;
-            }
-            result
-        }
         Err(Error::NotFound | Error::UnsupportedProtocol) => {
             relay.disable_inline_upload();
             return upload_parts_with_start(
@@ -468,30 +453,23 @@ pub(crate) async fn upload_inline<H: Hold>(
             )
             .await;
         }
-        Err(error @ (Error::ExecutionUnknown | Error::Unavailable(_)))
-            if matches!(plan.kind.as_str(), "backup" | "root")
-                && crate::transport::retry_after(&error).is_none() =>
-        {
-            if let Ok(Some(status)) = h.find(&format!("{base}/uploads/{}", plan.upload_id)).await {
-                let status: UploadStatus =
-                    serde_json::from_value(status).map_err(|_| Error::IntegrityFailed)?;
-                ensure(status.plan == *plan, Error::IdempotencyConflict)?;
-                if status.status == "committed" {
-                    return Ok(status.public_url);
-                }
-            }
-            return Err(error);
-        }
-        Err(error) => return Err(error),
+        result => result,
     };
-    ensure(
-        result["upload_id"] == plan.upload_id.as_str()
-            && result["digest"] == plan.manifest_digest.as_str()
-            && result["object_id"] == plan.object_id.as_str()
-            && result["version_id"] == plan.version_id.as_str(),
-        Error::IntegrityFailed,
-    )?;
-    Ok(None)
+    let published = result.as_ref().ok().and(attached_evidence);
+    let url = finalized_result(h, base, plan, result).await?;
+    if let Some(certified_at) = published {
+        h.with(|c| {
+            if c.security
+                .as_ref()
+                .is_some_and(|s| s.certified_at == certified_at)
+            {
+                c.published = Some(certified_at);
+            }
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(url)
 }
 
 // A committed avatar may still be waiting for its public object. Reuse the same
@@ -516,6 +494,16 @@ pub(crate) async fn finalize<H: Hold>(
             &Hash::new(crate::crypto::random_id()),
         )
         .await;
+    finalized_result(h, base, plan, result).await
+}
+
+/// Verify the committed object, reconciling a lost reply against the same upload plan.
+async fn finalized_result<H: Hold>(
+    h: &H,
+    base: &str,
+    plan: &UploadPlan,
+    result: Result<serde_json::Value>,
+) -> Result<Option<String>> {
     let result = match result {
         Ok(result) => result,
         Err(error @ (Error::ExecutionUnknown | Error::Unavailable(_)))

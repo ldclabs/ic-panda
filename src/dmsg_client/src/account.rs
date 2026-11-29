@@ -26,7 +26,7 @@ use dmsg_types::{
         CreateAccount, Device, HardwarePurpose, OperationReceipt, SecuritySnapshot, UserInit,
     },
 };
-use futures_util::future::{join, join3, try_join_all};
+use futures_util::future::{Either, join, join3, select, try_join, try_join_all};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, time::Duration};
 
@@ -140,20 +140,32 @@ fn pick_registration_home(
     Ok((home, None))
 }
 
-fn resolve_registration_preflight(
-    found: Result<Option<(Principal, AccountId)>>,
-    init: Result<UserInit>,
-    admission: Result<AdmissionTicket>,
+async fn resolve_registration_preflight(
+    found: impl Future<Output = Result<Option<(Principal, AccountId)>>>,
+    init: impl Future<Output = Result<UserInit>>,
+    admission: impl Future<Output = Result<AdmissionTicket>>,
 ) -> Result<RegistrationPreflight> {
-    if let Some(existing) = found? {
-        return Ok(RegistrationPreflight::Existing(existing));
-    }
-    let init = init?;
-    let ticket = match init.admission_key {
-        Some(_) => Some(admission?),
-        None => None,
+    let enrollment = async {
+        let (init, ticket) = match select(std::pin::pin!(init), std::pin::pin!(admission)).await {
+            Either::Left((Ok(init), _)) if init.admission_key.is_none() => return Ok(None),
+            Either::Left((init, ticket)) => (init, ticket.await),
+            Either::Right((ticket, init)) => (init.await, ticket),
+        };
+        init?.admission_key.map(|_| ticket).transpose()
     };
-    Ok(RegistrationPreflight::Ready(ticket))
+    let (found, enrollment) = match select(std::pin::pin!(found), std::pin::pin!(enrollment)).await
+    {
+        Either::Left((Ok(Some(existing)), _)) => {
+            return Ok(RegistrationPreflight::Existing(existing));
+        }
+        // Let an issued ticket reach the retry cache on a discovery or config failure.
+        Either::Left((found, enrollment)) => (found, enrollment.await),
+        Either::Right((enrollment, found)) => (found.await, enrollment),
+    };
+    match found? {
+        Some(existing) => Ok(RegistrationPreflight::Existing(existing)),
+        None => Ok(RegistrationPreflight::Ready(enrollment?)),
+    }
 }
 
 /// An account's certified security leaf and complete device map: what the
@@ -185,7 +197,7 @@ impl Security {
         )
     }
 
-    fn check_version(&self, previous: Option<(u64, u64, u64)>) -> Result<()> {
+    pub(crate) fn check_version(&self, previous: Option<(u64, u64, u64)>) -> Result<()> {
         if let Some((version, epoch, generation)) = previous {
             let seen = self.version();
             ensure(
@@ -526,9 +538,25 @@ pub(crate) async fn fetch_security(
     home: Principal,
     account: &AccountId,
 ) -> Result<Security> {
+    fetch_security_checked(ic, home, account, None, false).await
+}
+
+pub(crate) async fn fetch_security_checked(
+    ic: &Ic,
+    home: Principal,
+    account: &AccountId,
+    observed: Option<(u64, u64, u64)>,
+    known: bool,
+) -> Result<Security> {
     until_converged(
         |error| matches!(error, Error::PolicyStale),
-        || fetch_security_once(ic, home, account),
+        || async {
+            let security = fetch_security_once(ic, home, account)
+                .await
+                .map_err(|error| account_read_error(error, known))?;
+            security.check_version(observed)?;
+            Ok(security)
+        },
     )
     .await
 }
@@ -799,7 +827,7 @@ impl Client {
         self.observe(account, &state.security)?;
         self.observe_recovery_deadline(state)?;
         self.observe_hardware(&state.info);
-        self.verified_account = Some(state.clone());
+        self.verified_account = state.info.current_root.is_none().then(|| state.clone());
         Ok(())
     }
 
@@ -807,14 +835,20 @@ impl Client {
         &mut self,
         account: &AccountId,
         now: u64,
-    ) -> Option<AccountState> {
-        let state = self.verified_account.take()?;
+    ) -> Result<Option<AccountState>> {
+        let Some(state) = self.verified_account.take() else {
+            return Ok(None);
+        };
         let fresh = state.info.account_id == *account
             && now.saturating_sub(state.security.certified_at) <= VERIFIED_ACCOUNT_MAX_AGE_MS
-            && self.security.as_ref().is_none_or(|s| {
+            && self.security.as_ref().is_some_and(|s| {
                 s.snapshot.account_id == *account && s.version() == state.security.version()
-            });
-        fresh.then_some(state)
+            })
+            && state
+                .security
+                .check_version(self.workspace.store.meta(&observed_security_key(account))?)
+                .is_ok();
+        Ok(fresh.then_some(state))
     }
 
     /// Fetch and verify the account's certified security with the public
@@ -831,17 +865,7 @@ impl Client {
         let key = observed_security_key(account);
         let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
         let known = observed.is_some() || self.knows_account(home, account);
-        let security = until_converged(
-            |error| matches!(error, Error::PolicyStale),
-            || async {
-                let security = fetch_security_once(&ic, home, account)
-                    .await
-                    .map_err(|error| account_read_error(error, known))?;
-                security.check_version(observed)?;
-                Ok(security)
-            },
-        )
-        .await?;
+        let security = fetch_security_checked(&ic, home, account, observed, known).await?;
         self.observe(account, &security)?;
         Ok(security)
     }
@@ -1143,35 +1167,41 @@ impl Client {
             (login.ic.clone(), login.principal, self.cloud.clone())
         };
         let homes = user_homes(&ic, self.config.handle, &self.config.user_homes).await?;
-        let (home, cached_ticket) = pick_registration_home(
+        let selected = pick_registration_home(
             &homes.registration_homes,
             caller,
             self.admission_cache.as_ref(),
             now_ms(),
-        )?;
-        let (found, init, admission) = Box::pin(join3(
+        );
+        let home = selected
+            .as_ref()
+            .map(|(home, _)| *home)
+            .map_err(Clone::clone);
+        let preflight = Box::pin(resolve_registration_preflight(
             find_account(&ic, &homes.user_homes),
-            ic.query::<_, UserInit>(home, "user_config", ()),
             async {
-                match cached_ticket {
-                    Some(ticket) => Ok(ticket),
-                    None => cloud.admission(home, caller).await,
-                }
+                ic.query::<_, UserInit>(home.clone()?, "user_config", ())
+                    .await
+            },
+            async {
+                let (home, cached_ticket) = selected?;
+                let ticket = match cached_ticket {
+                    Some(ticket) => ticket,
+                    None => cloud.admission(home, caller).await?,
+                };
+                self.admission_cache = Some((home, caller, ticket.clone()));
+                Ok(ticket)
             },
         ))
-        .await;
-        // Preserve a newly issued admission ticket even if discovery or config fails,
-        // so setup retries reuse it instead of burning the IP rate limit again.
-        if let Ok(ticket) = &admission {
-            self.admission_cache = Some((home, caller, ticket.clone()));
-        }
-        let admission = match resolve_registration_preflight(found, init, admission)? {
+        .await?;
+        let admission = match preflight {
             RegistrationPreflight::Existing(found) => {
                 self.located = Some(found);
                 return Err(Error::IdempotencyConflict);
             }
             RegistrationPreflight::Ready(ticket) => ticket,
         };
+        let home = home?;
         let now = now_ms();
         let mut input = CreateAccount {
             device: self.workspace.device_input(ControllerRole::Administrator),
@@ -1194,8 +1224,10 @@ impl Client {
             stage: Stage::Prepared,
         };
         self.save_journal(&journal)?;
-        let journal = self.dispatch(journal).await?;
+        // Retries after dispatch use the journal. A definitive rejection should
+        // allow the next attempt to pick a different home or obtain a new ticket.
         self.admission_cache = None;
+        let journal = self.dispatch(journal).await?;
         self.prepare_join(
             home,
             journal.account.ok_or(Error::IntegrityFailed)?,
@@ -1233,35 +1265,20 @@ impl Client {
         }
         let ic = self.session()?.ic.clone();
         let device_id = self.workspace.meta.device_id;
-        let observed = self
-            .workspace
-            .store
-            .meta::<(u64, u64, u64)>(&observed_security_key(&account))?;
-        let (first_state, first_secret) = Box::pin(join(
+        let (state, first_secret) = Box::pin(try_join(
             async {
-                let state = read_account_once(&ic, home, &account)
-                    .await
-                    .map_err(|error| account_read_error(error, true))?;
-                state.security.check_version(observed)?;
-                Ok::<_, Error>(state)
+                let state = self.refresh_checked(home, &account, read).await?;
+                if let Err(error) = state.active(&device_id) {
+                    // Another device registered first. Cancel the speculative
+                    // secret query and let this device proceed to pairing.
+                    self.located = Some((home, account));
+                    return Err(error);
+                }
+                Ok(state)
             },
-            fetch_unlock_secret_once(&ic, home, &account, device_id, true),
+            async { Ok(fetch_unlock_secret_once(&ic, home, &account, device_id, true).await) },
         ))
-        .await;
-        let state = match first_state {
-            Ok(state) => {
-                self.record_verified_account(&account, &state)?;
-                state
-            }
-            Err(Error::PolicyStale) => self.refresh_checked(home, &account, read).await?,
-            Err(error) => return Err(error),
-        };
-        if state.active(&device_id).is_err() {
-            // create_account also returns an existing login's account ID when a
-            // different device registered first. This device now needs pairing.
-            self.located = Some((home, account));
-            return Err(Error::DeviceNotApproved);
-        }
+        .await?;
         let secret = match first_secret {
             Ok(secret) => Some(secret),
             Err(Error::PolicyStale | Error::DeviceNotApproved) => None,

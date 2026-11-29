@@ -690,40 +690,49 @@ async fn inline_upload_attaches_unpublished_evidence_and_falls_back_on_not_found
         );
         let expected_plan = plan.clone();
         let server = tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            let (first_line, body) = read_request(&mut socket).await;
-            assert!(first_line.starts_with("POST /v1/accounts/test/uploads/inline "));
-            let wire: InlineWire = cbor2::from_slice(&body).unwrap();
-            assert!(!wire.cose_sign1.is_empty());
-            assert!(wire.evidence.is_some());
-            assert_eq!(wire.chunks.len(), 1);
-            assert_eq!(wire.chunks[0].as_ref(), b"chunk");
-            assert_eq!(wire.manifest.as_ref(), b"manifest");
-            let reply = serde_json::json!({
-                "ok": true,
-                "data": {
-                    "upload_id": expected_plan.upload_id,
-                    "object_id": expected_plan.object_id,
-                    "version_id": expected_plan.version_id,
-                    "digest": expected_plan.manifest_digest,
-                    "total_bytes": 13,
-                    "root_generation": expected_plan.root_generation,
-                    "epoch": 0,
-                    "kind": "root"
-                }
-            })
-            .to_string();
-            socket
-                .write_all(
-                    format!(
-                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
-                        reply.len()
+            for digest in ["wrong digest", expected_plan.manifest_digest.as_str()] {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let (first_line, body) = read_request(&mut socket).await;
+                assert!(first_line.starts_with("POST /v1/accounts/test/uploads/inline "));
+                let wire: InlineWire = cbor2::from_slice(&body).unwrap();
+                assert!(!wire.cose_sign1.is_empty());
+                assert!(wire.evidence.is_some());
+                assert_eq!(wire.chunks.len(), 1);
+                assert_eq!(wire.chunks[0].as_ref(), b"chunk");
+                assert_eq!(wire.manifest.as_ref(), b"manifest");
+                let reply = serde_json::json!({
+                    "ok": true,
+                    "data": {
+                        "upload_id": expected_plan.upload_id,
+                        "object_id": expected_plan.object_id,
+                        "version_id": expected_plan.version_id,
+                        "digest": digest,
+                        "total_bytes": 13,
+                        "root_generation": expected_plan.root_generation,
+                        "epoch": 0,
+                        "kind": "root"
+                    }
+                })
+                .to_string();
+                socket
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+                            reply.len()
+                        )
+                        .as_bytes(),
                     )
-                    .as_bytes(),
-                )
-                .await
-                .unwrap();
+                    .await
+                    .unwrap();
+            }
         });
+        assert_eq!(
+            client
+                .upload("/v1/accounts/test", &plan, b"manifest", Source::Store, true)
+                .await,
+            Err(Error::IntegrityFailed)
+        );
+        assert_eq!(client.published, None);
         client
             .upload("/v1/accounts/test", &plan, b"manifest", Source::Store, true)
             .await

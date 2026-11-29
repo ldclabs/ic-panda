@@ -1064,7 +1064,7 @@ impl Client {
             Err(error) => return Err(error),
         };
         let account = self.account()?.clone();
-        if !resumed && let Some(state) = self.take_fresh_verified_account(&account.id, now_ms()) {
+        if !resumed && let Some(state) = self.take_fresh_verified_account(&account.id, now_ms())? {
             return Ok(state);
         }
         self.refresh(account.home, &account.id).await
@@ -1306,14 +1306,7 @@ impl Client {
             .dispatch_mutation_with_state(&state, command.clone(), None)
             .await
         {
-            Ok(()) => {
-                // Confirmed by subnet consensus with version floor persisted in save_journal.
-                // Drop stale pre-commit security so subsequent relay calls fetch Ready state.
-                self.security = None;
-                self.published = None;
-                self.verified_account = None;
-                self.activate(job, &reference)
-            }
+            Ok(()) => {}
             Err(Error::VersionConflict) => {
                 let latest = self.refresh(account.home, &account.id).await?;
                 if let Some(current) = &latest.info.current_root
@@ -1332,13 +1325,15 @@ impl Client {
                 )?;
                 self.dispatch_mutation_with_state(&latest, command, None)
                     .await?;
-                self.security = None;
-                self.published = None;
-                self.verified_account = None;
-                self.activate(job, &reference)
             }
-            Err(error) => Err(error),
+            Err(error) => return Err(error),
         }
+        // The receipt advanced the stored version floor. Fetch Ready evidence
+        // when the next relay operation needs it.
+        self.security = None;
+        self.published = None;
+        self.verified_account = None;
+        self.activate(job, &reference)
     }
 
     /// Activate only the candidate matching the freshly verified commitment.

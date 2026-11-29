@@ -81,9 +81,15 @@ fn confirmed_root_mutation_keeps_its_version_floor_after_reopen() {
         stage: Stage::Unknown,
     };
     client.save_journal(&journal).unwrap();
-    client.observe(&account, &state.security).unwrap();
+    client.record_verified_account(&account, &state).unwrap();
     journal.stage = Stage::Confirmed;
     client.save_journal(&journal).unwrap();
+    assert!(
+        client
+            .take_fresh_verified_account(&account, state.security.certified_at)
+            .unwrap()
+            .is_none()
+    );
     drop(client);
 
     let mut reopened = crate::testing::reopen_fixture(&dir.0).unwrap();
@@ -426,8 +432,10 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
     );
 }
 
-#[test]
-fn registration_preflight_and_admission_cache_selection() {
+#[tokio::test]
+async fn registration_preflight_and_admission_cache_selection() {
+    use futures_util::FutureExt;
+    use std::future::pending;
     let home_a = Principal::from_slice(&[1, 1]);
     let home_b = Principal::from_slice(&[2, 2]);
     let home_c = Principal::from_slice(&[3, 3]);
@@ -476,23 +484,20 @@ fn registration_preflight_and_admission_cache_selection() {
 
     // Admission errors are ignored when the home does not require admission.
     assert!(matches!(
-        resolve_registration_preflight(
-            Ok(None),
-            Ok(user_init(None)),
-            Err(Error::Unavailable(
-                "relay UNAVAILABLE: not configured".into()
-            )),
-        ),
+        resolve_registration_preflight(ready(Ok(None)), ready(Ok(user_init(None))), pending(),)
+            .now_or_never()
+            .expect("optional requests must not delay the verdict"),
         Ok(RegistrationPreflight::Ready(None))
     ));
 
     // Admission errors propagate when the home requires admission.
     assert_eq!(
         resolve_registration_preflight(
-            Ok(None),
-            Ok(user_init(Some(Hash::new([1; 32])))),
-            Err(Error::Unavailable("relay UNAVAILABLE: down".into())),
+            ready(Ok(None)),
+            ready(Ok(user_init(Some(Hash::new([1; 32]))))),
+            ready(Err(Error::Unavailable("relay UNAVAILABLE: down".into()))),
         )
+        .await
         .err(),
         Some(Error::Unavailable("relay UNAVAILABLE: down".into()))
     );
@@ -501,22 +506,36 @@ fn registration_preflight_and_admission_cache_selection() {
     let existing = (home_a, AccountId([5; 12]));
     assert!(matches!(
         resolve_registration_preflight(
-            Ok(Some(existing)),
-            Ok(user_init(Some(Hash::new([1; 32])))),
-            Err(Error::Unavailable("relay UNAVAILABLE: down".into())),
-        ),
+            ready(Ok(Some(existing))),
+            pending(),
+            pending(),
+        ).now_or_never().expect("optional requests must not delay the verdict"),
         Ok(RegistrationPreflight::Existing(found)) if found == existing
     ));
 
     // Required admission succeeds and returns the ticket.
     assert!(matches!(
         resolve_registration_preflight(
-            Ok(None),
-            Ok(user_init(Some(Hash::new([1; 32])))),
-            Ok(ticket.clone()),
-        ),
+            ready(Ok(None)),
+            ready(Ok(user_init(Some(Hash::new([1; 32]))))),
+            ready(Ok(ticket.clone())),
+        ).await,
         Ok(RegistrationPreflight::Ready(Some(t))) if t == ticket
     ));
+
+    // A temporarily failing home lookup still lets the issued ticket reach the retry cache.
+    let mut cached = None;
+    let result = resolve_registration_preflight(
+        ready(Err(Error::PolicyStale)),
+        ready(Err(Error::AuthRequired)),
+        async {
+            cached = Some(ticket.clone());
+            Ok(ticket.clone())
+        },
+    )
+    .await;
+    assert_eq!(result.err(), Some(Error::PolicyStale));
+    assert_eq!(cached, Some(ticket));
 }
 
 #[test]
@@ -533,11 +552,13 @@ fn verified_account_cache_invalidation_and_single_consumption() {
     assert!(
         client
             .take_fresh_verified_account(&account, certified_at.saturating_sub(2_000))
+            .unwrap()
             .is_some()
     );
     assert!(
         client
             .take_fresh_verified_account(&account, certified_at)
+            .unwrap()
             .is_none()
     );
 
@@ -546,12 +567,14 @@ fn verified_account_cache_invalidation_and_single_consumption() {
     assert!(
         client
             .take_fresh_verified_account(&account, certified_at + VERIFIED_ACCOUNT_MAX_AGE_MS + 1)
+            .unwrap()
             .is_none()
     );
     client.record_verified_account(&account, &state).unwrap();
     assert!(
         client
             .take_fresh_verified_account(&AccountId([9; 12]), certified_at)
+            .unwrap()
             .is_none()
     );
 
@@ -563,6 +586,7 @@ fn verified_account_cache_invalidation_and_single_consumption() {
     assert!(
         client
             .take_fresh_verified_account(&account, certified_at)
+            .unwrap()
             .is_none()
     );
 

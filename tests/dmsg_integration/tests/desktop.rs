@@ -2983,6 +2983,7 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
     });
     assert_eq!(account_count(), before + 2);
 
+    let (late, late_login) = rt.block_on(sign_in(64, "late"));
     rt.block_on(async {
         // Both devices saw no account before either started registration.
         let (first, first_login) = sign_in(64, "first").await;
@@ -3010,6 +3011,28 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
         second.shutdown().await.unwrap();
     });
     assert_eq!(account_count(), before + 3);
+
+    let reply = env
+        .deployment
+        .ic
+        .update_call(
+            env.deployment.handle,
+            env.deployment.peer,
+            "admin_set_registration_homes",
+            candid::encode_one(Vec::<Principal>::new()).unwrap(),
+        )
+        .unwrap();
+    candid::decode_one::<dmsg_types::Result<()>>(&reply)
+        .unwrap()
+        .unwrap();
+    rt.block_on(async {
+        // This login predates the other device's registration. Closing new
+        // registrations must still let discovery redirect it to pairing.
+        let result = late.scoped(late_login.generation).unwrap().initialize_account().await;
+        assert!(matches!(result, Err(dmsg_mobile::MobileError::Failure { code }) if code == "IDEMPOTENCY_CONFLICT"));
+        assert_eq!(late.session_state().await.unwrap().state, "pairing_required");
+        late.shutdown().await.unwrap();
+    });
 }
 
 #[test]
@@ -3297,15 +3320,19 @@ fn mobile_ii_setup_request_budget() {
                 client,
                 env.dir.join(format!("budget-staging-{seed}")),
             );
-            let start = phone.begin_login().await.unwrap();
-            let (_, fragment) = start.url.split_once('#').unwrap();
-            let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
-            let callback = format!(
-                "{}#{}",
-                request.next_url,
-                URL_SAFE_NO_PAD.encode(login_callback(&request, seed))
-            );
-            let signed_in = phone.complete_login(callback).await.unwrap();
+            let login = async |generation| {
+                let session = phone.scoped(generation).unwrap();
+                let start = session.begin_login().await.unwrap();
+                let (_, fragment) = start.url.split_once('#').unwrap();
+                let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+                let callback = format!(
+                    "{}#{}",
+                    request.next_url,
+                    URL_SAFE_NO_PAD.encode(login_callback(&request, seed))
+                );
+                session.complete_login(callback).await.unwrap()
+            };
+            let signed_in = login(phone.control_generation()).await;
             assert_eq!(signed_in.state, "no_account");
 
             ic.clear_counts();
@@ -3320,6 +3347,8 @@ fn mobile_ii_setup_request_budget() {
             assert!(!done.setup_pending);
             let ic_counts = ic.counts();
             let relay_counts = relay.counts();
+            // Allow scheduling jitter while bounding ingress-status polling for two updates.
+            assert!(ic_counts.ic_read_states <= 32, "{ic_counts:?}");
             // Verify the inline-uploaded root object passes full sync/export verification.
             phone
                 .scoped(done.generation)
@@ -3327,6 +3356,12 @@ fn mobile_ii_setup_request_budget() {
                 .sync(false, dmsg_mobile::OperationToken::new())
                 .await
                 .unwrap();
+            if hardware {
+                let locked = phone.lock().await.unwrap();
+                ic.clear_counts();
+                assert_eq!(login(locked.generation).await.state, "unlocked");
+                assert_eq!(ic.counts().ic_queries.get("get_account"), None);
+            }
             phone.shutdown().await.unwrap();
             (ic_counts, relay_counts)
         })

@@ -131,7 +131,7 @@ vault revision 成功响应增加 `cursor`，表示该 revision 的提交位置�
 
 内容根（`kind=root`）例外：manifest 是原始 RootBundle 字节（见[账户与根合同](account_root_zh.md)），`object_id` 取链上 `bundle_digest` 的 hex。`bundle_digest` 覆盖接收者与 body，不等于字节摘要；`GET /v1/accounts/:account/root` 按认证安全快照的 `content_root_generation` 与 `content_root_digest` 匹配 `root_generation` 与 `object_id` 返回对象，客户端下载后仍按 `bundle_digest` 验证。
 
-账户小对象内联上传：`POST /v1/accounts/:account/uploads/inline` 允许将预留、上传块/manifest 与提交合并为一次请求，请求 body 为确定性 CBOR `{cose_sign1, chunks: [bstr], manifest: bstr, evidence?: Evidence}`。内层 `cose_sign1` 仍是标准 `dmsg/upload/reserve/v1` 上传计划（保留与 `content/changes`、`exports` 及旧读端的字节兼容）；所有块与 manifest 字节总长不超过 64 KiB，且长度与 SHA-256 须与计划逐项一致；拒绝 `avatar`、`backup` 与 `request_file`。可选 `evidence` 仅允许携带匹配路径 `:account` 的单条认证安全证据，在校验 HTTP PoP 之前先入库核验。同一 `request_id` 或同计划 `upload_id` 重试幂等（并可补全此前停在 staging 状态的同计划上传）。若旧中继返回 `404` / `UNSUPPORTED_PROTOCOL`，客户端自动回退到 `/v1/security/evidence` 与三步上传流程。
+账户小对象内联上传：`POST /v1/accounts/:account/uploads/inline` 允许将预留、上传块/manifest 与提交合并为一次请求，请求 body 为确定性 CBOR `{cose_sign1, chunks: [bstr], manifest: bstr, evidence?: Evidence}`。内层 `cose_sign1` 仍是标准 `dmsg/upload/reserve/v1` 上传计划（保留与 `content/changes`、`exports` 及旧读端的字节兼容）；上传计划最多支持 128 个块。所有块与 manifest 字节总长不超过 64 KiB，且长度与 SHA-256 须与计划逐项一致；拒绝 `avatar`、`backup` 与 `request_file`。可选 `evidence` 仅允许携带匹配路径 `:account` 的单条认证安全证据，在校验 HTTP PoP 之前先入库核验。同一 `request_id` 或同计划 `upload_id` 重试幂等（并可补全此前停在 staging 状态的同计划上传）。若旧中继返回 `404` / `UNSUPPORTED_PROTOCOL`，客户端自动回退到 `/v1/security/evidence` 与三步上传流程。
 
 公开头像（`kind=avatar`）也是例外，内容不加密：唯一的块是 PNG、JPEG 或 WebP 原图（12 字节至 512 KiB，中继按文件头核对），`root_generation` 为 0，`epoch` 为 0，`control_head` 为 null，`object_id`、`version_id` 是随机 ID；manifest 是明文规范 CBOR `{format:"dmsg-cloud-avatar/1", account_id, upload_id, mime}`，中继只保存不读取。
 

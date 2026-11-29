@@ -602,6 +602,8 @@ pub struct Warmup {
     /// handed to the relay, starting from the state at hand, if any.
     security: Option<Warm>,
     state: Option<Security>,
+    /// Version already observed or confirmed locally when this read started.
+    observed: Option<(u64, u64, u64)>,
     /// Whether the user homes are still to be read.
     homes: bool,
     /// Whether a public agent is still to be made.
@@ -666,7 +668,14 @@ impl Warmup {
             None => return Ok(warmed),
             Some(Warm::Home) => {
                 let ic = agent(&mut ic, &self.config, &mut warmed.anonymous).await?;
-                let state = crate::account::fetch_security(&ic, self.home, &self.account).await?;
+                let state = crate::account::fetch_security_checked(
+                    &ic,
+                    self.home,
+                    &self.account,
+                    self.observed,
+                    true,
+                )
+                .await?;
                 warmed.fetched = Some(state);
                 return Ok(warmed);
             }
@@ -679,8 +688,14 @@ impl Warmup {
                 Some(state) => state,
                 None => {
                     let ic = agent(&mut ic, &self.config, &mut warmed.anonymous).await?;
-                    let state =
-                        crate::account::fetch_security(&ic, self.home, &self.account).await?;
+                    let state = crate::account::fetch_security_checked(
+                        &ic,
+                        self.home,
+                        &self.account,
+                        self.observed,
+                        true,
+                    )
+                    .await?;
                     warmed.fetched = Some(state.clone());
                     state
                 }
@@ -1793,10 +1808,14 @@ impl Client {
                 }
             };
             let account = self.account()?.clone();
-            // The device may have been revoked while the system was asking.
-            // Refresh the full verified account state once so immediate root setup can reuse it.
-            let state = self.refresh(account.home, &account.id).await?;
-            self.check_revoked(&state.security)?;
+            // Always check revocation after presence. Only initial setup also
+            // needs the private account record to prepare its first root.
+            let security = if self.locked_initial_setup_pending()? {
+                self.refresh(account.home, &account.id).await?.security
+            } else {
+                self.refresh_security(account.home, &account.id).await?
+            };
+            self.check_revoked(&security)?;
             let (prepared, _) = pending.take().ok_or(Error::IntegrityFailed)?;
             if fast_only {
                 self.unlock_login_only(&prepared.secret, now_ms())?;
@@ -2630,6 +2649,13 @@ impl Client {
         if security.is_none() && !homes && !reader {
             return Ok(None);
         }
+        let observed = if security.is_some() {
+            self.workspace
+                .store
+                .meta(&crate::account::observed_security_key(&account.id))?
+        } else {
+            None
+        };
         Ok(Some(Warmup {
             home: account.home,
             device: self.workspace.meta.device_id,
@@ -2642,10 +2668,15 @@ impl Client {
             // State this device just read, such as on unlock, is handed over
             // as it is; the relay asks for newer when it has seen newer.
             state: match security {
-                Some(Warm::Relay) => self.security.clone().filter(|s| fresh(s, &account.id)),
+                Some(Warm::Relay) => self
+                    .security
+                    .as_ref()
+                    .filter(|s| fresh(s, &account.id) && s.check_version(observed).is_ok())
+                    .cloned(),
                 _ => None,
             },
             account: account.id,
+            observed,
             security,
             homes,
             reader,
