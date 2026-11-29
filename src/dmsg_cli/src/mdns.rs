@@ -791,10 +791,12 @@ pub(crate) mod udp_mdns {
 #[cfg(target_os = "windows")]
 mod windows_impl {
     use super::*;
+    use std::collections::HashMap;
     use std::ffi::c_void;
     use std::ptr::{null, null_mut};
-    use std::sync::mpsc;
-    use windows_sys::Win32::Foundation::DNS_REQUEST_PENDING;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Mutex, OnceLock, mpsc};
+    use windows_sys::Win32::Foundation::{DNS_REQUEST_PENDING, ERROR_CANCELLED, ERROR_SUCCESS};
     use windows_sys::Win32::NetworkManagement::Dns::{
         DNS_QUERY_REQUEST_VERSION1, DNS_SERVICE_CANCEL, DNS_SERVICE_INSTANCE,
         DNS_SERVICE_REGISTER_REQUEST, DnsServiceConstructInstance, DnsServiceDeRegister,
@@ -824,20 +826,35 @@ mod windows_impl {
 
     pub(super) struct NativeAdvert(Instance);
 
+    type PendingRegistration = (Instance, mpsc::Sender<Result<NativeAdvert>>);
+
+    fn pending_registrations() -> &'static Mutex<HashMap<usize, PendingRegistration>> {
+        static PENDING: OnceLock<Mutex<HashMap<usize, PendingRegistration>>> = OnceLock::new();
+        PENDING.get_or_init(|| Mutex::new(HashMap::new()))
+    }
+
+    fn take_registration(id: usize) -> Option<PendingRegistration> {
+        pending_registrations()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&id)
+    }
+
     unsafe extern "system" fn register_cb(
         status: u32,
         ctx: *const c_void,
         instance: *const DNS_SERVICE_INSTANCE,
     ) {
-        let pending =
-            unsafe { Box::from_raw(ctx as *mut (Instance, mpsc::Sender<Result<NativeAdvert>>)) };
+        let pending = take_registration(ctx as usize);
         let registered = (!instance.is_null()).then(|| Instance(instance.cast_mut()));
         let result = match registered {
-            Some(instance) if status == 0 => Ok(NativeAdvert(instance)),
+            Some(instance) if status == ERROR_SUCCESS => Ok(NativeAdvert(instance)),
             _ => Err(Error::Unavailable(format!("win dns-sd register: {status}"))),
         };
         // A late success drops the advertisement if the caller already timed out.
-        let _ = pending.1.send(result);
+        if let Some((_, tx)) = pending {
+            let _ = tx.send(result);
+        }
     }
 
     unsafe extern "system" fn deregister_cb(
@@ -895,19 +912,24 @@ mod windows_impl {
         if instance.is_null() {
             return fallback();
         }
+        static NEXT_REGISTRATION: AtomicUsize = AtomicUsize::new(1);
+        let registration = NEXT_REGISTRATION.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = mpsc::channel::<Result<NativeAdvert>>();
-        let pending = Box::into_raw(Box::new((Instance(instance), tx)));
+        pending_registrations()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(registration, (Instance(instance), tx));
         let req = DNS_SERVICE_REGISTER_REQUEST {
             Version: DNS_QUERY_REQUEST_VERSION1,
             pServiceInstance: instance,
             pRegisterCompletionCallback: Some(register_cb),
-            pQueryContext: pending.cast(),
+            pQueryContext: registration as *mut c_void,
             ..Default::default()
         };
         let mut cancel = DNS_SERVICE_CANCEL::default();
         let code = unsafe { DnsServiceRegister(&req, &mut cancel) };
         if code != DNS_REQUEST_PENDING as u32 {
-            drop(unsafe { Box::from_raw(pending) });
+            take_registration(registration);
             return fallback();
         }
         // A native registration may still succeed after a timeout. Wait for its
@@ -915,7 +937,12 @@ mod windows_impl {
         let reply = match rx.recv_timeout(Duration::from_secs(3)) {
             Ok(reply) => reply,
             Err(mpsc::RecvTimeoutError::Timeout) => {
-                unsafe { DnsServiceRegisterCancel(&cancel) };
+                let code = unsafe { DnsServiceRegisterCancel(&cancel) };
+                if matches!(code, ERROR_SUCCESS | ERROR_CANCELLED) {
+                    // Cancellation can finish without a registration callback.
+                    take_registration(registration);
+                    return fallback();
+                }
                 rx.recv_timeout(Duration::from_secs(3)).map_err(|_| {
                     Error::Unavailable("win dns-sd registration did not complete".into())
                 })?

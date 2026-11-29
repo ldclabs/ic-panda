@@ -143,6 +143,20 @@ impl Nearby {
         (recv["id"] == id && recv["state"] == "waiting").then_some(handles)
     }
 
+    fn receive_view(&self, id: u64) -> Result<Value> {
+        let view = self.view();
+        ensure(view["receive"]["id"] == id, Error::Expired)?;
+        Ok(view)
+    }
+
+    fn withdraw_advertisement(&self, id: u64) {
+        let mut handles = self.handles.lock().unwrap_or_else(|e| e.into_inner());
+        if self.core.view()["receive"]["id"] == id {
+            handles.advert = None;
+            handles.awdl = None;
+        }
+    }
+
     /// Tear down all active listeners, mDNS/AWDL advertisements, relay rooms and send tasks.
     pub(crate) async fn cancel_all(&self) {
         {
@@ -184,16 +198,9 @@ impl Nearby {
             if matches!(
                 recv_state.as_str(),
                 "running" | "done" | "failed" | "cancelled"
-            ) {
-                let mut h = daemon
-                    .nearby
-                    .handles
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner());
-                if core.view()["receive"]["id"] == view["receive"]["id"] {
-                    h.advert = None;
-                    h.awdl = None;
-                }
+            ) && let Some(id) = view["receive"]["id"].as_u64()
+            {
+                daemon.nearby.withdraw_advertisement(id);
             }
             let committed = view["receive"]["progress"]["completed_items"]
                 .as_u64()
@@ -331,6 +338,7 @@ impl Daemon {
                 on_change.clone(),
             )
             .await?;
+        let id = started["receive"]["id"].as_u64().ok_or(Error::Expired)?;
 
         if discoverable {
             let adv = started["receive"]["advert"]
@@ -345,10 +353,9 @@ impl Daemon {
 
             if !adv.is_empty() && port > 0 {
                 let core = self.nearby.core.clone();
-                let id = started["receive"]["id"].as_u64().ok_or(Error::Expired)?;
                 let ready = {
                     let Some(mut handles) = self.nearby.waiting_handles(id) else {
-                        return Ok(self.nearby.view());
+                        return self.nearby.receive_view(id);
                     };
                     // NWListener publishes one Bonjour service for both LAN and Apple peer-to-peer.
                     nearby_awdl::listen(
@@ -384,7 +391,7 @@ impl Daemon {
                     if let Some(mut handles) = self.nearby.waiting_handles(id) {
                         handles.awdl = None;
                     } else {
-                        return Ok(self.nearby.view());
+                        return self.nearby.receive_view(id);
                     }
                     let result = tokio::task::spawn_blocking(move || {
                         mdns::advertise(&adv, port, &alias, &pk_hint)
@@ -402,7 +409,7 @@ impl Daemon {
         }
 
         crate::logs::write("nearby/receive_start", &[("discoverable", &discoverable)]);
-        Ok(self.nearby.view())
+        self.nearby.receive_view(id)
     }
 
     fn nearby_receive_accept(&self, params: &Value) -> Result<Value> {
@@ -410,9 +417,15 @@ impl Daemon {
         let folder = params["folder"].as_str().unwrap_or("root").to_string();
         let selected: Vec<u32> = optional(params, "selected", parse)?.unwrap_or_default();
         let share_identity = params["share_identity"].as_bool().unwrap_or(false);
-        self.nearby
-            .core
-            .receive_accept(&peer_id, folder, selected, share_identity)?;
+        let accepted =
+            self.nearby
+                .core
+                .receive_accept(&peer_id, folder, selected, share_identity)?;
+        if accepted["receive"]["state"] != "waiting"
+            && let Some(id) = accepted["receive"]["id"].as_u64()
+        {
+            self.nearby.withdraw_advertisement(id);
+        }
         Ok(self.nearby.view())
     }
 
