@@ -518,7 +518,10 @@ open src/dmsg_ios/dMsg.xcodeproj
 Build the `dMsg` scheme. `CoreBridge/Package.swift` consumes the generated
 Swift module and the device/simulator XCFramework. Build artifacts and the
 generated Xcode project are ignored; do not copy a library from a different
-commit. The build records the transitive local source fingerprint, toolchain, profile, Swift binding and both native-library hashes. A source change during the build prevents recording a misleading manifest.
+commit. The build records the transitive local source fingerprint, toolchain,
+profile, Swift binding and both native-library hashes. If a build input changes
+mid-build, the script rebuilds the bridge once. A second change stops the build
+before it records a manifest for that attempt.
 Use `DMSG_IOS_PROFILE=release` for optimized Rust slices. App code uses Swift 6;
 generated UniFFI code is isolated in its Swift 5 language-mode package.
 

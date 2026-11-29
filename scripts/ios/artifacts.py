@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 
@@ -64,24 +65,25 @@ def main():
     parser.add_argument("--profile", choices=["debug", "release"])
     parser.add_argument("--source-sha256")
     args = parser.parse_args()
+    current_source = source_hash()
     if args.action == "fingerprint":
-        print(source_hash())
+        print(current_source)
         return
-    if args.source_sha256 and args.source_sha256 != source_hash():
-        raise SystemExit("Rust sources changed during the build; rebuild before recording artifacts")
+    if args.source_sha256 and args.source_sha256 != current_source:
+        parser.exit(os.EX_TEMPFAIL, "Rust build inputs changed during the build; rebuild before recording artifacts\n")
     if args.action == "record":
         if not args.profile:
             parser.error("record requires --profile")
         files = artifacts()
         if len([p for p in files if p.suffix == ".a"]) != 2:
             raise SystemExit("Expected device and simulator libraries")
-        value = {"schema": 1, "commit": command("git", "rev-parse", "HEAD"), "source_sha256": source_hash(),
+        value = {"schema": 1, "commit": command("git", "rev-parse", "HEAD"), "source_sha256": current_source,
                  "profile": args.profile, "rustc": command("rustc", "--version"), "xcode": command("xcodebuild", "-version"),
                  "artifacts": {str(p.relative_to(ROOT)): digest(p) for p in files}}
         MANIFEST.write_text(json.dumps(value, indent=2) + "\n")
     else:
         value = json.loads(MANIFEST.read_text())
-        if value["source_sha256"] != source_hash():
+        if value["source_sha256"] != current_source:
             raise SystemExit("Rust sources differ from the native artifacts; rebuild the core")
         if args.profile and value["profile"] != args.profile:
             raise SystemExit(f"Expected {args.profile} native libraries, found {value['profile']}")
