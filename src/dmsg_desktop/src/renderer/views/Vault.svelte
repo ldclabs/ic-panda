@@ -412,7 +412,7 @@
     if (savingEdit) return
     if (editing && dirty) {
       const active = document.activeElement
-      lastEditField = active instanceof HTMLElement && active.closest('[data-testid="vault-form"]') ? active : null
+      lastEditField = active instanceof HTMLElement && active.closest('[data-testid="vault-inspector"]') ? active : null
       leaving = next
       return
     }

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui'
-  import { onDestroy } from 'svelte'
+  import { onDestroy, tick } from 'svelte'
   import { localeDir } from '../../../shared/locales'
   import { copyText } from '../../components/clipboard'
   import Icon from '../../components/Icon.svelte'
   import Id from '../../components/page/Id.svelte'
+  import Notice from '../../components/page/Notice.svelte'
   import Collapsible from '../../components/Collapsible.svelte'
   import { toast } from '../../components/toast.svelte'
   import Tooltip from '../../components/Tooltip.svelte'
@@ -65,6 +66,8 @@
   } = $props()
 
   let editError = $state('')
+  let form = $state<ItemForm | null>(null)
+  let valid = $state(false)
   let history = $state(false)
   let base = $state('')
   let names = $state<Record<string, any>>({})
@@ -131,11 +134,13 @@
     }, t('duplicated'))
 
   /** The form keeps the version it started from: a version synced in meanwhile makes the save a conflict, not an overwrite. */
-  function startEdit() {
+  async function startEdit() {
     base = entry.revision
     editError = ''
     history = false
     editing = true
+    await tick()
+    form?.focusTitle()
   }
 
   async function save(changes: Record<string, unknown>) {
@@ -231,7 +236,15 @@
         </div>
       </div>
     </div>
-    {#if unlocked && !editing}
+    {#if unlocked && editing}
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions (The edit shortcuts also work on the header buttons.) -->
+      <fieldset aria-label={t('edit')} class="ms-auto flex min-w-0 max-w-full flex-wrap justify-end gap-2" disabled={busy} onkeydown={(event) => form?.onKey(event)}>
+        <button type="button" class={buttonClass('ghost')} onclick={onCancelEdit}>{t('cancel')}</button>
+        <button type="button" class={buttonClass('primary')} disabled={!valid || !dirty} onclick={() => form?.submit()} data-testid="vault-save">
+          {t('save')}<kbd class="font-mono text-caption opacity-75">{mod}↵</kbd>
+        </button>
+      </fieldset>
+    {:else if unlocked}
       <div class="ms-auto flex max-w-full flex-wrap items-center gap-1">
         {#if trash}
           <button class={buttonClass('ghost', 'md')} disabled={busy} onclick={onTrash} data-testid="vault-restore">
@@ -284,6 +297,9 @@
     {/if}
   </header>
 
+  {#if editing && editError}
+    <Notice class="mx-6 mb-3" tone="danger" testid="vault-edit-error">{editError}</Notice>
+  {/if}
   {#if conflict && !editing}
     <div class="mx-6 mb-3 flex items-center gap-2.5 rounded-xl border border-warn/35 bg-warn-pale px-3 py-2 text-callout text-ink-2" data-testid="vault-item-conflict">
       <Icon name="conflict" class="shrink-0 text-warn" />
@@ -307,13 +323,13 @@
   <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
     {#if editing}
       <ItemForm
+        bind:this={form}
         kind={type}
         initial={{ title: item.title, tags: item.tags, notes: item.notes, fields: item.fields, files: item.files ?? [] }}
         edit
         {busy}
-        {mod}
         bind:dirty
-        error={editError}
+        bind:valid
         onSubmit={save}
         onCancel={onCancelEdit}
       />

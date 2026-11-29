@@ -42,25 +42,19 @@
     initial,
     edit = false,
     busy = false,
-    mod,
     dirty = $bindable(false),
-    error = '',
     valid = $bindable(false),
     onSubmit,
-    onCancel,
-    footer = true
+    onCancel
   }: {
     kind: ItemType
     initial: { title: string; tags: string[]; notes: string; fields: Field[]; files: string[] }
     edit?: boolean
     busy?: boolean
-    mod: string
     dirty?: boolean
-    error?: string
     valid?: boolean
     onSubmit: (changes: Record<string, unknown>) => void
-    onCancel: () => void
-    footer?: boolean
+    onCancel?: () => void
   } = $props()
 
   // The form starts from `initial` once; later changes of it are the view's.
@@ -153,13 +147,13 @@
     }
   }
 
-  function onKey(event: KeyboardEvent) {
+  export function onKey(event: KeyboardEvent) {
     if (event.isComposing) return
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault()
       submit()
     // Modal forms let Dialog manage the topmost popover; inline editing closes here.
-    } else if (event.key === 'Escape' && !picking && footer && !event.defaultPrevented) {
+    } else if (event.key === 'Escape' && onCancel && !picking && !event.defaultPrevented) {
       event.stopPropagation()
       onCancel()
     }
@@ -319,16 +313,6 @@
       </button>
     {/if}
   </div>
-
-  {#if footer}
-    {#if error}<p role="alert" class="text-body text-danger" data-testid="vault-edit-error">{error}</p>{/if}
-    <div class="flex items-center justify-end gap-2 pt-1">
-      <button type="button" class={buttonClass('ghost')} disabled={busy} onclick={onCancel}>{t('cancel')}</button>
-      <button type="button" class={buttonClass('primary')} disabled={busy || !title.trim() || !datesValid || edit && !dirty} onclick={submit} data-testid="vault-save">
-        {t('save')}<kbd class="font-mono text-caption opacity-75">{mod}↵</kbd>
-      </button>
-    </div>
-  {/if}
 </fieldset>
 
 <FilePicker bind:open={picking} taken={files} onPick={(id) => (files = [...files, id])} />

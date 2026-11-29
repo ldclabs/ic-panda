@@ -297,7 +297,7 @@ async function vaultBack({ main, capture }) {
   await review.getByRole('button', { name: 'Keep editing', exact: true }).press('Enter')
   await review.waitFor({ state: 'detached' })
   await title.fill(savedTitle)
-  await main.getByTestId('vault-form').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await main.getByTestId('vault-inspector').locator('header').getByRole('button', { name: 'Cancel', exact: true }).click()
   await go(main, '/files')
   await main.getByTestId('files-list').waitFor()
   await back.click()

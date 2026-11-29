@@ -120,7 +120,7 @@
     </RadioGroup.Root>
     {#if templates}
       {#key type}
-        <ItemForm bind:this={form} bind:dirty bind:valid kind={type} {initial} {busy} {mod} footer={false} onSubmit={save} onCancel={() => close(false)} />
+        <ItemForm bind:this={form} bind:dirty bind:valid kind={type} {initial} {busy} onSubmit={save} />
       {/key}
     {:else if templateError}
       <Notice tone="warn"><p>{templateError}</p><button class={buttonClass('subtle', 'xs', 'mt-2')} onclick={retryTemplates}>{t('retry')}</button></Notice>

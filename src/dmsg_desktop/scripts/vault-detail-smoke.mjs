@@ -373,6 +373,10 @@ try {
   await resync()
 
   // Screenshot matrix includes Chinese, a longer translation, RTL and the minimum window.
+  const edit = main.getByTestId('vault-edit-open')
+  const save = main.getByTestId('vault-inspector').locator('header').getByTestId('vault-save')
+  const title = main.getByTestId('vault-title')
+  const notes = main.getByTestId('vault-notes')
   for (const [lang, theme, width, height] of [['zh', 'light', 1180, 760], ['zh', 'light', 760, 540], ['zh', 'dark', 760, 540], ['de', 'light', 760, 540], ['de', 'dark', 760, 540], ['ar', 'light', 760, 540], ['ar', 'dark', 760, 540]]) {
     await main.evaluate(async ([lang, theme]) => { await window.dmsg.setLocale(lang); await window.dmsg.setAppearance(theme) }, [lang, theme])
     await main.waitForFunction(([lang, theme]) => document.documentElement.lang === (lang === 'zh' ? 'zh-Hans' : lang) && matchMedia('(prefers-color-scheme: dark)').matches === (theme === 'dark'), [lang, theme])
@@ -381,6 +385,20 @@ try {
     await main.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur())
     await main.mouse.move(10, 10)
     await screenshot(`vault-${lang}-${theme}-${width}.png`)
+    await edit.press('Enter')
+    await title.waitFor()
+    assert.equal(await title.evaluate(el => el === document.activeElement), true)
+    assert.equal(await save.isDisabled(), true)
+    const headerPosition = await save.boundingBox()
+    await notes.fill('Fixture note')
+    await main.getByTestId('attach-file').scrollIntoViewIfNeeded()
+    assert.equal(await title.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('section').querySelector('header').getBoundingClientRect().bottom), true, 'the title has scrolled out of view')
+    assert.deepEqual(await save.boundingBox(), headerPosition, 'Save stays in the header while editing the last fields')
+    assert.equal(await save.isEnabled(), true)
+    await screenshot(`edit-${lang}-${theme}-${width}.png`)
+    await notes.fill('')
+    await notes.press('Escape')
+    await edit.waitFor()
     await main.getByTestId('account-switcher').click()
     await main.getByTestId('account-login-hint').waitFor()
     assert.equal(await main.getByTestId('account-menu').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
@@ -412,6 +430,19 @@ try {
   const zoomCapture = await browser.evaluate(async window => (await window.webContents.capturePage()).toPNG().toString('base64'))
   await writeFile(join(shots, 'viewer-ar-dark-zoom200.png'), Buffer.from(zoomCapture, 'base64'))
   await closeViewer('recovery')
+  await browser.evaluate(window => window.webContents.setZoomFactor(1))
+  await edit.click()
+  await notes.fill('Saved from the header')
+  await main.getByTestId('attach-file').scrollIntoViewIfNeeded()
+  const editItem = methods['vault/edit']
+  methods['vault/edit'] = () => { throw Error('UNAVAILABLE') }
+  await save.click()
+  await main.getByTestId('vault-edit-error').waitFor()
+  assert.equal(await notes.inputValue(), 'Saved from the header')
+  methods['vault/edit'] = editItem
+  await notes.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter')
+  await edit.waitFor()
+  assert.equal(await main.getByTestId('vault-notes-text').innerText(), 'Saved from the header')
   assert.deepEqual(errors, [])
   console.log('vault detail Electron smoke passed: unlock and password copy without II login, non-blocking account notice, field menus, clipboard feedback, keyboard/focus, full values, secret consent/expiry and stale replies, history/managed policy, OTP lifetime/refresh, multilingual narrow and zoomed layouts')
 } catch (error) {
