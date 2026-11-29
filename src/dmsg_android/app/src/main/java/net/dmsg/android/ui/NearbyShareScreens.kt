@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
-import net.dmsg.android.platform.NearbyDiscoveredPeer
+import net.dmsg.core.DiscoveredReceiver
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
@@ -29,7 +29,6 @@ import net.dmsg.android.ui.kit.*
     val active = receive?.active == true
     val busy = state.working("nearby:receive:start") || state.working("nearby:receive:decision")
 
-    var discoverable by remember { mutableStateOf(false) }
     val shareIdentity = remember { mutableStateMapOf<String, Boolean>() }
     var folder by remember { mutableStateOf("root") }
     var folderName by remember { mutableStateOf("") }
@@ -38,17 +37,10 @@ import net.dmsg.android.ui.kit.*
 
     val view = LocalView.current
     DisposableEffect(view, active) { view.keepScreenOn = active; onDispose { view.keepScreenOn = false } }
-    LaunchedEffect(state.epoch) {
-        if (receive == null || (!receive.active && receive.state != "done")) {
-            client.nearby.startReceive(discoverable)
-        }
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            if (client.nearby.status.value?.receive?.active == true) {
-                client.nearby.cancelReceive()
-            }
-        }
+    DisposableEffect(client, state.epoch) {
+        val session = client.currentStamp()
+        client.nearby.startReceive(client.nearbyDiscoveryEnabled())
+        onDispose { if (session != null && session == client.currentStamp()) client.nearby.cancelReceive() }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -61,7 +53,9 @@ import net.dmsg.android.ui.kit.*
             }
             banner?.let { (message, warning) -> Notice(message, warning) }
 
-            if (receive == null) {
+            if (receive == null && error != null && !busy) {
+                Button(onClick = { client.nearby.startReceive(client.nearbyDiscoveryEnabled()) }) { Text(str(R.string.nearby_start_receiving)) }
+            } else if (receive == null) {
                 DetailCard {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(str(R.string.nearby_preparing_receive), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -81,9 +75,10 @@ import net.dmsg.android.ui.kit.*
                     Section(footer = str(R.string.nearby_qr_only_hint)) {
                         SettingToggle(
                             title = str(R.string.nearby_allow_discovery),
-                            checked = discoverable,
+                            checked = receive.discoverable,
+                            description = str(R.string.saved_on_device),
                             change = { next ->
-                                discoverable = next
+                                client.setNearbyDiscovery(next)
                                 client.nearby.startReceive(next)
                             },
                             enabled = !busy,
@@ -210,14 +205,14 @@ import net.dmsg.android.ui.kit.*
                         }
                     }
                     OutlinedButton(
-                        onClick = { client.nearby.startReceive(discoverable) },
+                        onClick = { client.nearby.startReceive(client.nearbyDiscoveryEnabled()) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(str(R.string.nearby_receive_more)) }
                 }
                 else -> {
                     Button(
-                        onClick = { client.nearby.startReceive(discoverable) },
+                        onClick = { client.nearby.startReceive(client.nearbyDiscoveryEnabled()) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(str(if (receive.state == "failed") R.string.nearby_start_again else R.string.nearby_start_receiving)) }
@@ -322,7 +317,7 @@ import net.dmsg.android.ui.kit.*
 }
 
 @Composable internal fun NearbyTargetPicker(
-    peers: List<NearbyDiscoveredPeer>,
+    peers: List<DiscoveredReceiver>,
     browsing: Boolean,
     busy: Boolean,
     offerText: String,
@@ -331,7 +326,7 @@ import net.dmsg.android.ui.kit.*
     onShareIdentityChange: (Boolean) -> Unit,
     onScanQr: () -> Unit,
     onSendOffer: () -> Unit,
-    onSendPeer: (NearbyDiscoveredPeer) -> Unit,
+    onSendPeer: (DiscoveredReceiver) -> Unit,
 ) {
     DetailCard {
         Text(str(R.string.nearby_receiver_qr_or_code), style = MaterialTheme.typography.titleSmall)
@@ -376,7 +371,7 @@ import net.dmsg.android.ui.kit.*
             peers.forEach { peer ->
                 ListRow(
                     headline = peer.alias,
-                    supporting = peer.pkHint.ifEmpty { peer.host },
+                    supporting = peer.pkHint.ifEmpty { peer.routes.first().host },
                     icon = Icons.Outlined.Devices,
                     enabled = !busy,
                 ) { onSendPeer(peer) }

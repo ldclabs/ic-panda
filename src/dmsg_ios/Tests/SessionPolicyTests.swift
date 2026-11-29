@@ -173,6 +173,18 @@ final class SessionPolicyTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: abandoned.directory.path))
     }
 
+    func testNearbyConsentDefaultsOffInOldPreferencesAndPersistsPerWorkspace() throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let paths = try PrivateFiles(base: base)
+        try Data(#"{"immediateBackgroundLock":false}"#.utf8).write(to: paths.root.appending(path: "privacy-preferences.json"))
+        var prefs = try LocalPreferences.read(at: paths.root)
+        XCTAssertNil(prefs.nearbyDiscoveryAccounts)
+        prefs.nearbyDiscoveryAccounts = ["first"]
+        try prefs.write(at: paths.root)
+        XCTAssertEqual(try LocalPreferences.read(at: paths.root).nearbyDiscoveryAccounts, ["first"])
+    }
+
     func testImmediateBackgroundLockPreferenceSurvivesRestart() throws {
         let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }

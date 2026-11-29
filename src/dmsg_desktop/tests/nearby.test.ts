@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import { windowParams } from '../src/main/policy.ts'
 import {
   attachmentAvailable,
+  nearbyDiscoveryEnabled,
+  saveNearbyDiscovery,
+  receiverKey,
   buildSendStartParams,
   buildVaultSendSelection,
   formatSas,
@@ -29,6 +32,32 @@ test('the nearby window can reach its daemon methods without passing human', () 
     assert.deepEqual(windowParams(`nearby/${action}`, { human: true }), {})
   }
   assert.throws(() => windowParams('nearby/unknown', {}))
+})
+
+test('discovery is opt-in per local workspace and turning it off persists', (t) => {
+  const values = new Map<string, string>()
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key)
+  } })
+  t.after(() => { if (original) Object.defineProperty(globalThis, 'localStorage', original); else Reflect.deleteProperty(globalThis, 'localStorage') })
+  assert.equal(nearbyDiscoveryEnabled('first'), false)
+  saveNearbyDiscovery('first', true)
+  assert.equal(nearbyDiscoveryEnabled('first'), true)
+  assert.equal(nearbyDiscoveryEnabled('second'), false)
+  saveNearbyDiscovery('first', false)
+  assert.equal(nearbyDiscoveryEnabled('first'), false)
+})
+
+test('selection follows the receiver while a browse refresh replaces its preferred route', () => {
+  const lan = { advert: '0123456789abcdef', pk_hint: 'cfZ4aw', alias: 'dMsg Desktop', host: '192.168.1.2', port: 31000, transport: 'lan' }
+  const awdl = { ...lan, advert: lan.advert + ' (2)', host: '', port: 0, transport: 'awdl' }
+  const receiver = { ...lan, session_advert: lan.advert, routes: [lan, awdl] }
+  assert.equal(receiverKey(receiver), receiverKey({ ...awdl, session_advert: lan.advert }))
+  assert.notEqual(receiverKey(receiver), receiverKey({ ...receiver, pk_hint: 'AAAAAA' }))
+  assert.deepEqual(buildSendStartParams({ mode: 'send-files', offerText: '', selectedPeer: receiver, files: [{ file_id: 'f', name: 'f' }], vaultSelection: null, shareIdentity: false })?.routes, [lan, awdl])
 })
 
 test('SAS codes format 6 digits into two groups and preserve non-6-digit text', () => {

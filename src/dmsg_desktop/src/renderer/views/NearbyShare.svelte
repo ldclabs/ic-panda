@@ -24,6 +24,9 @@
   import { workflowText as w } from './secrets/workflow-text'
   import {
     buildSendStartParams,
+    nearbyDiscoveryEnabled,
+    saveNearbyDiscovery,
+    receiverKey,
     formatSas,
     identityStatusLabelKey,
     isReceiveActive,
@@ -55,6 +58,7 @@
   let {
     open = $bindable(false),
     mode = 'receive',
+    workspace,
     files = [],
     vaultEntry = null,
     vaultConflict = false,
@@ -62,6 +66,7 @@
     initialFolder = ROOT
   }: {
     open?: boolean
+    workspace?: string
     mode?: NearbyMode
     files?: NearbyFileRef[]
     vaultEntry?: any | null
@@ -74,6 +79,7 @@
   let sessionRev = 0
   let wasOpen = false
   let activeMode: NearbyMode = 'receive'
+  let openWorkspace = $state<string>()
 
   let busy = $state(false)
   let error = $state('')
@@ -82,7 +88,6 @@
   let receiveView = $state<NearbyReceiveView | null>(null)
   let activeReceiveId = $state<number | null>(null)
   let receivePending = false
-  let ignoredReceiveId: number | null = null
   let lastMdnsError = $state<{ id: number; error: string } | null>(null)
   let discoverable = $state(false)
   let folders = $state<any[]>([])
@@ -172,13 +177,8 @@
     if (!alive || !open || turn !== sessionRev || !status) return
     if (mode === 'receive') {
       const next = status.receive
-      if (!next) return
-      if (receivePending) {
-        if (next.id === ignoredReceiveId) return
-        activeReceiveId = next.id
-      } else if (activeReceiveId !== null && next.id !== activeReceiveId) {
-        return
-      }
+      // Only receive_start establishes ownership of a window's session ID.
+      if (receivePending || !next || next.id !== activeReceiveId) return
       if (next.mdns_error) lastMdnsError = { id: next.id, error: next.mdns_error }
       const merged = mergeReceiveView(next, lastMdnsError)
       receiveView = merged
@@ -221,7 +221,9 @@
     busy = true
     error = ''
     receivePending = true
-    ignoredReceiveId = receiveView?.id ?? activeReceiveId
+    receiveView = null
+    activeReceiveId = null
+    discoverable = wantDiscoverable
     try {
       const status = await call<NearbyStatus>('nearby/receive_start', { discoverable: wantDiscoverable })
       if (!alive || !open || turn !== sessionRev) return
@@ -236,10 +238,9 @@
         peerSelections = reconcilePeerSelections({}, status.receive.pending_peers ?? [])
       }
     } catch (e) {
-      receivePending = false
       if (alive && open && turn === sessionRev) {
+        receivePending = false
         error = describeCallError(e)
-        discoverable = receiveView?.discoverable ?? false
       }
     } finally {
       if (alive && turn === sessionRev) busy = false
@@ -248,8 +249,14 @@
 
   async function toggleDiscoverable(checked: boolean) {
     if (busy || receiveView?.state === 'running') return
+    const turn = sessionRev
+    let saved = true
+    if (openWorkspace) {
+      try { saveNearbyDiscovery(openWorkspace, checked) } catch { saved = false }
+    }
     discoverable = checked
-    await startReceive(checked)
+    await startReceive(checked, turn)
+    if (!saved && alive && open && turn === sessionRev) error = errorText({ code: 'LOCAL_STORAGE_UNAVAILABLE' })
   }
 
   async function acceptPeer(peerId: string, kind: 'files' | 'secret_package') {
@@ -334,13 +341,9 @@
       discoveredPeers = result.peers ?? []
       browseErrors = result.errors ?? []
       browsedOnce = true
-      if (
-        selectedPeer &&
-        !discoveredPeers.some(
-          (p) => p.advert === selectedPeer?.advert && p.transport === selectedPeer?.transport
-        )
-      ) {
-        selectedPeer = null
+      if (selectedPeer) {
+        const key = receiverKey(selectedPeer)
+        selectedPeer = discoveredPeers.find((p) => receiverKey(p) === key) ?? null
       }
     } catch (e) {
       if (alive && open && turn === sessionRev) error = describeCallError(e)
@@ -428,7 +431,6 @@
     receiveView = null
     activeReceiveId = null
     receivePending = false
-    ignoredReceiveId = null
     lastMdnsError = null
     discoverable = false
     folder = initialFolder || ROOT
@@ -452,17 +454,22 @@
   // Open / close lifecycle with clean cancellation of active sessions.
   $effect(() => {
     const isOpen = open
+    const currentWorkspace = workspace
     untrack(() => {
       if (isOpen && !wasOpen) {
         wasOpen = true
         activeMode = mode
+        openWorkspace = currentWorkspace
         sessionRev += 1
         const turn = sessionRev
         resetAllState()
         if (mode === 'receive') {
           void loadFolders(turn)
-          void startReceive(false, turn)
+          discoverable = nearbyDiscoveryEnabled(currentWorkspace)
+          void startReceive(discoverable, turn)
         }
+      } else if (isOpen && wasOpen && openWorkspace !== currentWorkspace) {
+        open = false
       } else if (!isOpen && wasOpen) {
         wasOpen = false
         const cancelRecv = activeMode === 'receive' && (isReceiveActive(receiveView) || receivePending)
@@ -478,7 +485,9 @@
   onMount(() => {
     const off = window.dmsg.onEvent((event) => {
       if (!alive || !open) return
-      if (event.type === 'nearby/changed') {
+      if (event.type === 'window/hidden' && mode === 'receive' && (receivePending || receiveView?.state === 'waiting')) {
+        open = false
+      } else if (event.type === 'nearby/changed') {
         applyStatus(event.data as NearbyStatus | undefined, sessionRev)
       } else if (event.type === 'resync' || event.type === 'session/changed') {
         void refreshStatus(sessionRev)
@@ -578,7 +587,10 @@
             >
               <span class="text-body font-medium text-ink">{t('nearbyDiscoverable')}</span>
             </Switch>
-            <p id="nearby-discoverable-hint" class="text-callout text-muted">{t('nearbyDiscoverableHint')}</p>
+            <p id="nearby-discoverable-hint" class="text-callout text-muted">
+              {t('nearbyDiscoverableHint')}
+              {#if openWorkspace}<span class="block">{t('savedOnDevice')}</span>{/if}
+            </p>
           </div>
 
           {#if receiveView.mdns_error}
@@ -850,9 +862,9 @@
             {#if discoveredPeers.length > 0}
               <div class="grid gap-1.5" role="group" aria-label={t('nearbyDiscoveredDevices')} data-testid="nearby-peer-list">
                 <span class="text-callout font-medium text-muted">{t('nearbyDiscoveredDevices')}</span>
-                {#each discoveredPeers as peer (`${peer.advert}:${peer.transport}`)}
+                {#each discoveredPeers as peer (receiverKey(peer))}
                   {@const picked =
-                    selectedPeer?.advert === peer.advert && selectedPeer?.transport === peer.transport}
+                    selectedPeer && receiverKey(selectedPeer) === receiverKey(peer)}
                   {@const peerTransport = transportLabelKey(peer.transport)}
                   <button
                     type="button"

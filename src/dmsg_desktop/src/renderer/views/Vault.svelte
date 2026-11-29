@@ -944,6 +944,7 @@
 <Backup bind:open={backingUp} account={status?.account ?? ''}/>
 <Conflict bind:open={comparing} {conflicts} start={compareFrom} />
 <NearbyShare
+  workspace={status?.account && status?.device_id ? `${status.account}.${status.device_id}` : undefined}
   bind:open={() => !!nearby, (next) => !next && (nearby = null)}
   mode={nearby?.mode ?? 'receive'}
   vaultEntry={nearbyVaultEntry}

@@ -13,13 +13,13 @@ use base64::Engine;
 use dmsg_client::hold::Hold;
 use dmsg_client::nearby::{
     DiscoveredPeer, NearbyHost, NearbyOffer, SendFileItem, SendPayload, SendTarget,
+    group_discovered_peers,
 };
 use dmsg_client::secrets::shares::ShareInput;
 use dmsg_client::{Client, qr};
 use dmsg_types::{Error, Result, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
@@ -136,6 +136,13 @@ impl Nearby {
         view
     }
 
+    fn waiting_handles(&self, id: u64) -> Option<std::sync::MutexGuard<'_, ReceiveHandles>> {
+        let handles = self.handles.lock().unwrap_or_else(|e| e.into_inner());
+        let status = self.core.view();
+        let recv = &status["receive"];
+        (recv["id"] == id && recv["state"] == "waiting").then_some(handles)
+    }
+
     /// Tear down all active listeners, mDNS/AWDL advertisements, relay rooms and send tasks.
     pub(crate) async fn cancel_all(&self) {
         {
@@ -174,14 +181,19 @@ impl Nearby {
                 daemon.note_activity();
             }
             with_qr(&mut view);
-            if matches!(recv_state.as_str(), "done" | "failed" | "cancelled") {
+            if matches!(
+                recv_state.as_str(),
+                "running" | "done" | "failed" | "cancelled"
+            ) {
                 let mut h = daemon
                     .nearby
                     .handles
                     .lock()
                     .unwrap_or_else(|e| e.into_inner());
-                h.advert = None;
-                h.awdl = None;
+                if core.view()["receive"]["id"] == view["receive"]["id"] {
+                    h.advert = None;
+                    h.awdl = None;
+                }
             }
             let committed = view["receive"]["progress"]["completed_items"]
                 .as_u64()
@@ -250,49 +262,33 @@ impl Daemon {
             .unwrap_or(2_500)
             .clamp(400, 10_000);
         let timeout = Duration::from_millis(timeout_ms);
-        let own_advert = self.nearby.core.view()["receive"]["advert"]
-            .as_str()
-            .map(str::to_owned);
-
         let mdns_task = tokio::task::spawn_blocking(move || mdns::browse(timeout));
         let awdl_task = tokio::task::spawn_blocking(move || nearby_awdl::browse(timeout));
         let (mdns_res, awdl_res) = tokio::join!(mdns_task, awdl_task);
 
-        let mut peers: Vec<DiscoveredPeer> = Vec::new();
-        let mut seen = BTreeSet::new();
-        let mut errors: Vec<String> = Vec::new();
-
-        match awdl_res {
-            Ok(Ok(list)) => {
-                for peer in list {
-                    if own_advert.as_deref() == Some(peer.advert.as_str()) {
-                        continue;
-                    }
-                    let key = (peer.advert.clone(), peer.transport.clone());
-                    if seen.insert(key) {
-                        peers.push(peer);
-                    }
-                }
+        let mut routes = Vec::new();
+        let mut errors = Vec::new();
+        for result in [mdns_res, awdl_res] {
+            match result {
+                Ok(Ok(list)) => routes.extend(list),
+                Ok(Err(e)) => errors.push(e.to_string()),
+                Err(e) => errors.push(e.to_string()),
             }
-            Ok(Err(e)) => errors.push(e.to_string()),
-            Err(_) => {}
         }
-
-        match mdns_res {
-            Ok(Ok(list)) => {
-                for peer in list {
-                    if own_advert.as_deref() == Some(peer.advert.as_str()) {
-                        continue;
-                    }
-                    let key = (peer.advert.clone(), peer.transport.clone());
-                    if seen.insert(key) {
-                        peers.push(peer);
-                    }
-                }
-            }
-            Ok(Err(e)) => errors.push(e.to_string()),
-            Err(_) => {}
-        }
+        let own = self.nearby.core.view();
+        let peers: Vec<_> = group_discovered_peers(routes)
+            .into_iter()
+            .filter(|p| {
+                own["receive"]["advert"] != p.advert || own["receive"]["pk_hint"] != p.pk_hint
+            })
+            .map(|p| {
+                // Keep the preferred route's existing RPC fields for older desktop clients.
+                let mut peer = json!(p.routes[0]);
+                peer["session_advert"] = json!(p.advert);
+                peer["routes"] = json!(p.routes);
+                peer
+            })
+            .collect();
 
         Ok(json!({
             "peers": peers,
@@ -309,6 +305,7 @@ impl Daemon {
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
             .unwrap_or_else(default_alias);
+        let alias = dmsg_client::nearby::sanitize_alias(&alias);
         let discoverable = params["discoverable"].as_bool().unwrap_or(false);
         let on_change = self.nearby.change_hook(daemon.clone(), true);
 
@@ -347,47 +344,58 @@ impl Daemon {
             let port = started["receive"]["port"].as_u64().unwrap_or(0) as u16;
 
             if !adv.is_empty() && port > 0 {
-                let adv_m = adv.clone();
-                let alias_m = alias.clone();
-                let hint_m = pk_hint.clone();
-                let mdns_res = tokio::task::spawn_blocking(move || {
-                    mdns::advertise(&adv_m, port, &alias_m, &hint_m)
-                })
-                .await
-                .map_err(|e| Error::Unavailable(format!("mdns: {e}")))?;
-
-                let core_awdl = self.nearby.core.clone();
-                let h_awdl = h.clone();
-                let cb_awdl = on_change.clone();
-                let awdl_res = nearby_awdl::listen(
-                    &adv,
-                    &alias,
-                    &pk_hint,
-                    Arc::new(move |bridge| {
-                        let _ = core_awdl.receive_attach_bridge(
-                            h_awdl.clone(),
-                            bridge,
-                            dmsg_client::files::MAX_FILE,
-                            cb_awdl.clone(),
-                        );
-                    }),
-                );
-
-                let mut handles = self
-                    .nearby
-                    .handles
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner());
-                let current = self.nearby.core.view();
-                if current["receive"]["id"] == started["receive"]["id"]
-                    && current["receive"]["state"] == "waiting"
-                {
-                    match mdns_res {
-                        Ok(advert) => handles.advert = Some(advert),
-                        Err(e) => handles.mdns_error = Some(e.to_string()),
-                    }
-                    if let Ok(listener) = awdl_res {
+                let core = self.nearby.core.clone();
+                let id = started["receive"]["id"].as_u64().ok_or(Error::Expired)?;
+                let ready = {
+                    let Some(mut handles) = self.nearby.waiting_handles(id) else {
+                        return Ok(self.nearby.view());
+                    };
+                    // NWListener publishes one Bonjour service for both LAN and Apple peer-to-peer.
+                    nearby_awdl::listen(
+                        &adv,
+                        &alias,
+                        &pk_hint,
+                        Arc::new(move |bridge| {
+                            let _ = core.receive_attach_bridge(
+                                h.clone(),
+                                id,
+                                bridge,
+                                dmsg_client::files::MAX_FILE,
+                                on_change.clone(),
+                            );
+                        }),
+                    )
+                    .ok()
+                    .map(|(listener, ready)| {
                         handles.awdl = Some(listener);
+                        ready
+                    })
+                };
+                let published = if let Some(ready) = ready {
+                    matches!(
+                        tokio::time::timeout(Duration::from_secs(5), ready).await,
+                        Ok(Ok(true))
+                    )
+                } else {
+                    false
+                };
+                if !published {
+                    // A close or newer session during registration also closes the ready channel.
+                    if let Some(mut handles) = self.nearby.waiting_handles(id) {
+                        handles.awdl = None;
+                    } else {
+                        return Ok(self.nearby.view());
+                    }
+                    let result = tokio::task::spawn_blocking(move || {
+                        mdns::advertise(&adv, port, &alias, &pk_hint)
+                    })
+                    .await
+                    .map_err(|e| Error::Unavailable(format!("mdns: {e}")))?;
+                    if let Some(mut handles) = self.nearby.waiting_handles(id) {
+                        match result {
+                            Ok(advert) => handles.advert = Some(advert),
+                            Err(e) => handles.mdns_error = Some(e.to_string()),
+                        }
                     }
                 }
             }
@@ -505,25 +513,45 @@ impl Daemon {
                 awdl,
             }
         } else {
-            let transport = params["transport"].as_str().unwrap_or("lan");
-            let peer_alias = params["peer_alias"].as_str().map(str::to_owned);
-            let advert = params["advert"].as_str().map(str::to_owned);
-            let awdl = if transport == "awdl" {
-                advert.as_deref().and_then(|a| nearby_awdl::connect(a).ok())
+            let routes: Vec<DiscoveredPeer> = if params.get("routes").is_some() {
+                parse(params, "routes")?
             } else {
-                None
+                vec![DiscoveredPeer {
+                    advert: params["advert"].as_str().unwrap_or_default().into(),
+                    alias: params["peer_alias"].as_str().unwrap_or_default().into(),
+                    pk_hint: String::new(),
+                    host: params["host"].as_str().unwrap_or_default().into(),
+                    port: params["port"]
+                        .as_u64()
+                        .and_then(|p| u16::try_from(p).ok())
+                        .unwrap_or(0),
+                    transport: params["transport"].as_str().unwrap_or("lan").into(),
+                }]
             };
-            let host = params["host"].as_str().unwrap_or_default().to_string();
-            let port = params["port"].as_u64().unwrap_or(0) as u16;
+            let alias = params["peer_alias"].as_str().map(str::to_owned);
+            let mut addresses = Vec::new();
+            let mut bridges = Vec::new();
+            for route in routes {
+                if !route.host.is_empty()
+                    && route.port > 0
+                    && !addresses.contains(&(route.host.clone(), route.port))
+                {
+                    addresses.push((route.host, route.port));
+                }
+                if route.transport == "awdl"
+                    && let Ok(bridge) = nearby_awdl::connect(&route.advert)
+                {
+                    bridges.push(bridge);
+                }
+            }
             ensure(
-                awdl.is_some() || (!host.is_empty() && port > 0),
+                !bridges.is_empty() || !addresses.is_empty(),
                 Error::InvalidInput("missing offer or peer host/port".into()),
             )?;
             SendTarget::Direct {
-                host,
-                port,
-                alias: peer_alias,
-                awdl,
+                addresses,
+                bridges,
+                alias,
             }
         };
 

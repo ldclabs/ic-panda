@@ -1485,6 +1485,7 @@
 />
 
 <NearbyShare
+  workspace={status?.account && status?.device_id ? `${status.account}.${status.device_id}` : undefined}
   bind:open={() => !!nearby, (next) => !next && (nearby = null)}
   mode={nearby?.mode ?? 'receive'}
   files={nearby?.files ?? []}

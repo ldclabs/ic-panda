@@ -123,6 +123,7 @@ mod macos {
     type Code = i32;
 
     const ADD: Flags = 0x2;
+    const NO_AUTO_RENAME: Flags = 0x8;
     const POLICY_DENIED: Code = -65570;
     const REPLY: Duration = Duration::from_secs(5);
     const MAX_BROWSED: usize = 32;
@@ -267,7 +268,7 @@ mod macos {
         let service = Service::start(|sd| unsafe {
             DNSServiceRegister(
                 sd,
-                0,
+                NO_AUTO_RENAME,
                 0,
                 name.as_ptr(),
                 kind.as_ptr(),
@@ -284,14 +285,18 @@ mod macos {
         while reply.get().is_none() && Instant::now() < deadline {
             service.process(deadline)?;
         }
-        checked(reply.get().unwrap_or(0))?;
+        checked(
+            reply
+                .get()
+                .ok_or_else(|| Error::Unavailable("bonjour: registration timed out".into()))?,
+        )?;
         Ok(Advert(service))
     }
 
     #[derive(Default)]
     struct BrowseAcc {
         error: Option<Code>,
-        items: BTreeMap<String, (u32, CString, CString)>,
+        items: BTreeMap<(String, u32), (CString, CString)>,
     }
 
     extern "C" fn on_browsed(
@@ -320,10 +325,10 @@ mod macos {
             if st.items.len() < MAX_BROWSED {
                 let kind_c = unsafe { CStr::from_ptr(kind) }.to_owned();
                 let domain_c = unsafe { CStr::from_ptr(domain) }.to_owned();
-                st.items.insert(name_str, (interface, kind_c, domain_c));
+                st.items.insert((name_str, interface), (kind_c, domain_c));
             }
         } else {
-            st.items.remove(&name_str);
+            st.items.remove(&(name_str, interface));
         }
     }
 
@@ -391,7 +396,7 @@ mod macos {
         drop(browsing);
         let found = std::mem::take(&mut acc.borrow_mut().items);
         let mut peers = Vec::new();
-        for (name, (iface, kind_c, domain_c)) in found {
+        for ((name, iface), (kind_c, domain_c)) in found {
             let Ok(name_c) = cstring(&name) else {
                 continue;
             };
@@ -443,8 +448,8 @@ mod macos {
 pub(crate) mod udp_mdns {
     use super::*;
     use socket2::{Domain, Protocol, Socket, Type};
-    use std::collections::BTreeMap;
-    use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
+    use std::collections::{BTreeMap, BTreeSet};
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::thread::JoinHandle;
@@ -617,10 +622,12 @@ pub(crate) mod udp_mdns {
         false
     }
 
-    /// Parse PTR/SRV/TXT/A records from one mDNS response packet into discovered peers.
-    pub(crate) fn parse_response(pkt: &[u8]) -> Vec<DiscoveredPeer> {
+    pub(super) type PeerCache = BTreeMap<(IpAddr, String), Vec<DiscoveredPeer>>;
+
+    /// Apply announcements and goodbyes from this responder without removing other routes.
+    pub(super) fn apply_response(pkt: &[u8], source: IpAddr, found: &mut PeerCache) {
         if pkt.len() < 12 || (pkt[2] & 0x80) == 0 {
-            return Vec::new();
+            return;
         }
         let qd = u16::from_be_bytes([pkt[4], pkt[5]]);
         let an = u16::from_be_bytes([pkt[6], pkt[7]]);
@@ -629,18 +636,19 @@ pub(crate) mod udp_mdns {
         let mut pos = 12;
         for _ in 0..qd {
             let Some((_, next)) = read_name(pkt, pos, 0) else {
-                return Vec::new();
+                return;
             };
             if next + 4 > pkt.len() {
-                return Vec::new();
+                return;
             }
             pos = next + 4;
         }
 
         let mut srvs: BTreeMap<String, (String, u16)> = BTreeMap::new();
         let mut txts: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-        let mut addrs: BTreeMap<String, Ipv4Addr> = BTreeMap::new();
+        let mut addrs: BTreeMap<String, BTreeSet<Ipv4Addr>> = BTreeMap::new();
 
+        let suffix = format!(".{SERVICE_FQDN}");
         for _ in 0..(an as usize + ns as usize + ar as usize) {
             let Some((name, next)) = read_name(pkt, pos, 0) else {
                 break;
@@ -658,10 +666,20 @@ pub(crate) mod udp_mdns {
             }
             let rdata = &pkt[rstart..rstart + rdlen];
             pos = rstart + rdlen;
+            let lower = name.to_ascii_lowercase();
             if ttl == 0 {
+                let withdrawn = match rtype {
+                    TYPE_SRV => Some(lower),
+                    TYPE_PTR if lower == SERVICE_FQDN => read_name(pkt, rstart, 0)
+                        .filter(|(_, end)| *end <= pos)
+                        .map(|(target, _)| target.to_ascii_lowercase()),
+                    _ => None,
+                };
+                if let Some(instance) = withdrawn.as_deref().and_then(|s| s.strip_suffix(&suffix)) {
+                    found.remove(&(source, instance.to_owned()));
+                }
                 continue;
             }
-            let lower = name.to_ascii_lowercase();
             match rtype {
                 TYPE_SRV if rdlen >= 6 => {
                     let port = u16::from_be_bytes([rdata[4], rdata[5]]);
@@ -673,35 +691,39 @@ pub(crate) mod udp_mdns {
                     txts.insert(lower, rdata.to_vec());
                 }
                 TYPE_A if rdlen == 4 => {
-                    addrs.insert(lower, Ipv4Addr::new(rdata[0], rdata[1], rdata[2], rdata[3]));
+                    addrs
+                        .entry(lower)
+                        .or_default()
+                        .insert(Ipv4Addr::new(rdata[0], rdata[1], rdata[2], rdata[3]));
                 }
                 _ => {}
             }
         }
 
-        let suffix = format!(".{SERVICE_FQDN}");
-        let mut peers = Vec::new();
         for (inst_fqdn, (target, port)) in srvs {
             let Some(instance) = inst_fqdn.strip_suffix(&suffix) else {
                 continue;
             };
-            let Some(ip) = addrs.get(&target) else {
+            let Some(ips) = addrs.get(&target) else {
                 continue;
             };
             let txt = txts.get(&inst_fqdn).map(Vec::as_slice).unwrap_or(&[]);
             let (ver, alias, pk_hint) = decode_txt(txt);
             if ver.as_deref() == Some("1") && port > 0 {
-                peers.push(DiscoveredPeer {
-                    advert: instance.to_string(),
-                    alias,
-                    pk_hint,
-                    host: ip.to_string(),
-                    port,
-                    transport: "lan".into(),
-                });
+                let routes = ips
+                    .iter()
+                    .map(|ip| DiscoveredPeer {
+                        advert: instance.to_owned(),
+                        alias: alias.clone(),
+                        pk_hint: pk_hint.clone(),
+                        host: ip.to_string(),
+                        port,
+                        transport: "lan".into(),
+                    })
+                    .collect();
+                found.insert((source, instance.to_owned()), routes);
             }
         }
-        peers
     }
 
     /// Advertise via UDP multicast DNS until the returned handle is dropped.
@@ -750,7 +772,7 @@ pub(crate) mod udp_mdns {
         let _ = sock.send_to(&query, dest);
 
         let deadline = Instant::now() + timeout.min(Duration::from_secs(3));
-        let mut found: BTreeMap<String, DiscoveredPeer> = BTreeMap::new();
+        let mut found = BTreeMap::new();
         let mut buf = [0u8; 4096];
         let mut resent = false;
         while Instant::now() < deadline {
@@ -758,13 +780,11 @@ pub(crate) mod udp_mdns {
                 let _ = sock.send_to(&query, dest);
                 resent = true;
             }
-            if let Ok((n, _)) = sock.recv_from(&mut buf) {
-                for peer in parse_response(&buf[..n]) {
-                    found.insert(peer.advert.clone(), peer);
-                }
+            if let Ok((n, source)) = sock.recv_from(&mut buf) {
+                apply_response(&buf[..n], source.ip(), &mut found);
             }
         }
-        Ok(found.into_values().collect())
+        Ok(found.into_values().flatten().collect())
     }
 }
 
@@ -776,9 +796,9 @@ mod windows_impl {
     use std::sync::mpsc;
     use windows_sys::Win32::Foundation::DNS_REQUEST_PENDING;
     use windows_sys::Win32::NetworkManagement::Dns::{
-        DNS_QUERY_REQUEST_VERSION1, DNS_SERVICE_INSTANCE, DNS_SERVICE_REGISTER_REQUEST,
-        DnsServiceConstructInstance, DnsServiceDeRegister, DnsServiceFreeInstance,
-        DnsServiceRegister,
+        DNS_QUERY_REQUEST_VERSION1, DNS_SERVICE_CANCEL, DNS_SERVICE_INSTANCE,
+        DNS_SERVICE_REGISTER_REQUEST, DnsServiceConstructInstance, DnsServiceDeRegister,
+        DnsServiceFreeInstance, DnsServiceRegister, DnsServiceRegisterCancel,
     };
 
     fn wide(text: &str) -> Vec<u16> {
@@ -847,12 +867,13 @@ mod windows_impl {
         }
     }
 
-    fn try_native_advertise(
+    pub(super) fn advertise(
         instance: &str,
         port: u16,
         alias: &str,
         pk_hint: &str,
-    ) -> Result<NativeAdvert> {
+    ) -> Result<Advert> {
+        let fallback = || udp_mdns::advertise(instance, port, alias, pk_hint).map(Advert::Fallback);
         let name = wide(&format!("{instance}._dmsg-share._tcp.local"));
         let host = wide(&format!("dmsg-{instance}.local"));
         let keys = ["v", "n", "p"].map(wide);
@@ -872,7 +893,7 @@ mod windows_impl {
             )
         };
         if instance.is_null() {
-            return Err(Error::Unavailable("win dns-sd instance".into()));
+            return fallback();
         }
         let (tx, rx) = mpsc::channel::<Result<NativeAdvert>>();
         let pending = Box::into_raw(Box::new((Instance(instance), tx)));
@@ -883,26 +904,27 @@ mod windows_impl {
             pQueryContext: pending.cast(),
             ..Default::default()
         };
-        let code = unsafe { DnsServiceRegister(&req, null_mut()) };
+        let mut cancel = DNS_SERVICE_CANCEL::default();
+        let code = unsafe { DnsServiceRegister(&req, &mut cancel) };
         if code != DNS_REQUEST_PENDING as u32 {
             drop(unsafe { Box::from_raw(pending) });
-            return Err(Error::Unavailable(format!("win dns-sd register: {code}")));
+            return fallback();
         }
-        rx.recv_timeout(Duration::from_secs(3))
-            .map_err(|_| Error::Unavailable("win dns-sd register timed out".into()))?
-    }
-
-    pub(super) fn advertise(
-        instance: &str,
-        port: u16,
-        alias: &str,
-        pk_hint: &str,
-    ) -> Result<Advert> {
-        match try_native_advertise(instance, port, alias, pk_hint) {
+        // A native registration may still succeed after a timeout. Wait for its
+        // definitive completion before publishing the UDP fallback.
+        let reply = match rx.recv_timeout(Duration::from_secs(3)) {
+            Ok(reply) => reply,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                unsafe { DnsServiceRegisterCancel(&cancel) };
+                rx.recv_timeout(Duration::from_secs(3)).map_err(|_| {
+                    Error::Unavailable("win dns-sd registration did not complete".into())
+                })?
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return fallback(),
+        };
+        match reply {
             Ok(native) => Ok(Advert::Native(native)),
-            Err(_) => Ok(Advert::Fallback(udp_mdns::advertise(
-                instance, port, alias, pk_hint,
-            )?)),
+            Err(_) => fallback(),
         }
     }
 
@@ -939,12 +961,29 @@ mod tests {
             120,
         );
         assert!(!udp_mdns::is_service_query(&pkt));
-        let peers = udp_mdns::parse_response(&pkt);
+        let source = Ipv4Addr::new(192, 168, 1, 77);
+        let mut cache = udp_mdns::PeerCache::new();
+        udp_mdns::apply_response(&pkt, source.into(), &mut cache);
+        let peers = cache.values().next().unwrap();
         assert_eq!(peers.len(), 1);
         assert_eq!(peers[0].advert, "0123456789abcdef");
         assert_eq!(peers[0].alias, "Linux Box");
         assert_eq!(peers[0].pk_hint, "XyZ123");
         assert_eq!(peers[0].host, "192.168.1.77");
         assert_eq!(peers[0].port, 45678);
+
+        let other = Ipv4Addr::new(192, 168, 1, 78);
+        udp_mdns::apply_response(&pkt, other.into(), &mut cache);
+        let goodbye = udp_mdns::encode_announcement(
+            "0123456789abcdef",
+            source,
+            45678,
+            "Linux Box",
+            "XyZ123",
+            0,
+        );
+        udp_mdns::apply_response(&goodbye, source.into(), &mut cache);
+        assert_eq!(cache.len(), 1);
+        assert!(cache.contains_key(&(other.into(), "0123456789abcdef".into())));
     }
 }

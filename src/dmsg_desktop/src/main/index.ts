@@ -326,6 +326,9 @@ function showMain(route?: string) {
     hideAfterFullScreen = false
     if (!quitting) window.hide()
   })
+  const notifyHidden = () => window.webContents.send('dmsg:event', { type: 'window/hidden' })
+  window.on('hide', notifyHidden)
+  window.on('minimize', notifyHidden)
   window.on('close', (event) => {
     // Closing keeps the tray and the daemon; quitting is explicit.
     if (quitting) return

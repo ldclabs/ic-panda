@@ -2,6 +2,7 @@
 //! sharing of Files and Vault snapshots (`dmsg-secret-package/1`) over LAN TCP,
 //! Apple AWDL byte bridges, and ephemeral blind relays.
 
+mod discovery;
 pub mod hosted;
 pub mod offer;
 pub mod relay;
@@ -48,6 +49,7 @@ pub const CONFIRM_TIMEOUT: Duration = Duration::from_secs(120);
 /// Maximum inactivity between encrypted transfer frames.
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 
+pub use discovery::{DiscoveredReceiver, group_discovered_peers};
 pub use hosted::{
     AnyTransport, BridgeHandle, BridgeTransport, DiscoveredPeer, NearbyHost, PendingPeerView,
     SendPayload, SendTarget, listen, local_addresses,

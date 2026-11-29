@@ -12,6 +12,7 @@ private let nearbyServiceType = "_dmsg-share._tcp"
 private let maxFrameBytes = 1024 * 1024 + 64 * 1024 + 64
 
 private typealias AcceptCallback = @convention(c) (UInt64, UnsafeMutableRawPointer?) -> Void
+private typealias RegistrationCallback = @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void
 private typealias FrameCallback = @convention(c) (UInt64, UnsafePointer<UInt8>?, Int, UnsafeMutableRawPointer?) -> Void
 private typealias BrowseCallback = @convention(c) (
     UnsafePointer<CChar>?,
@@ -50,6 +51,7 @@ private final class AwdlConnection {
     let ctx: UnsafeMutableRawPointer?
     private let stateLock = NSLock()
     private var closed = false
+    private var started = false
 
     init(id: UInt64, conn: NWConnection, onFrame: @escaping FrameCallback, ctx: UnsafeMutableRawPointer?) {
         self.id = id
@@ -59,6 +61,10 @@ private final class AwdlConnection {
     }
 
     func start() {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        guard !closed, !started else { return }
+        started = true
         conn.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
             switch state {
@@ -116,6 +122,7 @@ private final class AwdlConnection {
         let isClosed = closed
         stateLock.unlock()
         if isClosed || bytes.count > maxFrameBytes { return -1 }
+        start()
         var framed = Data(capacity: 4 + bytes.count)
         var beLen = UInt32(bytes.count).bigEndian
         withUnsafeBytes(of: &beLen) { framed.append(contentsOf: $0) }
@@ -156,6 +163,7 @@ public func dmsg_awdl_listen_start(
     _ instance: UnsafePointer<CChar>,
     _ alias: UnsafePointer<CChar>,
     _ pkHint: UnsafePointer<CChar>,
+    _ onRegistered: UnsafeRawPointer,
     _ onAccept: UnsafeRawPointer,
     _ onFrame: UnsafeRawPointer,
     _ ctx: UnsafeMutableRawPointer?
@@ -163,6 +171,7 @@ public func dmsg_awdl_listen_start(
     let name = String(cString: instance)
     let aliasStr = String(cString: alias)
     let hintStr = String(cString: pkHint)
+    let registered = unsafeBitCast(onRegistered, to: RegistrationCallback.self)
     let acceptCb = unsafeBitCast(onAccept, to: AcceptCallback.self)
     let frameCb = unsafeBitCast(onFrame, to: FrameCallback.self)
 
@@ -173,9 +182,14 @@ public func dmsg_awdl_listen_start(
     txt["v"] = "1"
     txt["n"] = aliasStr
     txt["p"] = hintStr
-    listener.service = NWListener.Service(name: name, type: nearbyServiceType, domain: nil, txtRecord: txt)
+    var service = NWListener.Service(name: name, type: nearbyServiceType, domain: nil, txtRecord: txt)
+    service.noAutoRename = true
+    listener.service = service
 
     let listenerId = AwdlState.shared.allocId()
+    listener.serviceRegistrationUpdateHandler = { change in
+        if case .add = change { registered(true, ctx) }
+    }
     listener.newConnectionHandler = { conn in
         let connId = AwdlState.shared.allocId()
         let wrapped = AwdlConnection(id: connId, conn: conn, onFrame: frameCb, ctx: ctx)
@@ -187,6 +201,7 @@ public func dmsg_awdl_listen_start(
     }
     listener.stateUpdateHandler = { state in
         if case .failed = state {
+            registered(false, ctx)
             AwdlState.shared.lock.lock()
             AwdlState.shared.listeners.removeValue(forKey: listenerId)
             AwdlState.shared.lock.unlock()
@@ -224,7 +239,7 @@ public func dmsg_awdl_connect(
     AwdlState.shared.lock.lock()
     AwdlState.shared.connections[connId] = wrapped
     AwdlState.shared.lock.unlock()
-    wrapped.start()
+    // Rust sends the first frame only when this route is needed.
     return connId
 }
 
@@ -260,15 +275,12 @@ public func dmsg_awdl_browse(
 
     browser.browseResultsChangedHandler = { results, _ in
         seenLock.lock()
+        seen.removeAll(keepingCapacity: true)
         for result in results {
             if case .service(let name, _, _, _) = result.endpoint {
-                var alias = "dMsg Device"
-                var hint = ""
-                if case .bonjour(let txt) = result.metadata {
-                    if txt["v"] != "1" { continue }
-                    if let n = txt["n"], !n.isEmpty { alias = n }
-                    if let p = txt["p"] { hint = p }
-                }
+                guard case .bonjour(let txt) = result.metadata, txt["v"] == "1" else { continue }
+                let alias = txt["n"] ?? "dMsg Device"
+                let hint = txt["p"] ?? ""
                 seen[name] = (alias, hint)
             }
         }

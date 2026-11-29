@@ -4,6 +4,7 @@
 use dmsg_client::nearby::{BridgeTransport, DiscoveredPeer};
 use dmsg_types::{Error, Result};
 use std::time::Duration;
+use tokio::sync::oneshot;
 
 #[cfg(target_os = "macos")]
 pub(crate) use macos::{AwdlListener, browse, connect, listen};
@@ -17,7 +18,7 @@ pub(crate) fn listen(
     _alias: &str,
     _pk_hint: &str,
     _on_accept: std::sync::Arc<dyn Fn(BridgeTransport) + Send + Sync>,
-) -> Result<AwdlListener> {
+) -> Result<(AwdlListener, oneshot::Receiver<bool>)> {
     Err(Error::Unavailable("awdl unavailable on this OS".into()))
 }
 
@@ -44,6 +45,7 @@ mod macos {
             instance: *const c_char,
             alias: *const c_char,
             pk_hint: *const c_char,
+            on_registered: *const c_void,
             on_accept: *const c_void,
             on_frame: *const c_void,
             ctx: *mut c_void,
@@ -63,6 +65,7 @@ mod macos {
 
     struct AcceptEntry {
         hook: AcceptHook,
+        registered: Option<oneshot::Sender<bool>>,
         runtime: tokio::runtime::Handle,
     }
 
@@ -100,6 +103,17 @@ mod macos {
             reg.inbound.remove(&conn_id);
         });
         transport
+    }
+
+    extern "C" fn on_registered(ok: bool, ctx: *mut c_void) {
+        let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(tx) = reg
+            .accept_hooks
+            .get_mut(&(ctx as usize))
+            .and_then(|entry| entry.registered.take())
+        {
+            let _ = tx.send(ok);
+        }
     }
 
     extern "C" fn on_accept(conn_id: u64, ctx: *mut c_void) {
@@ -158,18 +172,21 @@ mod macos {
         alias: &str,
         pk_hint: &str,
         on_accept_cb: AcceptHook,
-    ) -> Result<AwdlListener> {
+    ) -> Result<(AwdlListener, oneshot::Receiver<bool>)> {
         let inst_c = CString::new(instance).map_err(|_| Error::InvalidInput("awdl name".into()))?;
         let alias_c = CString::new(alias).map_err(|_| Error::InvalidInput("awdl alias".into()))?;
         let hint_c = CString::new(pk_hint).map_err(|_| Error::InvalidInput("awdl hint".into()))?;
         let runtime = tokio::runtime::Handle::current();
-        let hook_key = Arc::as_ptr(&on_accept_cb) as *const () as usize;
+        static NEXT_HOOK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+        let hook_key = NEXT_HOOK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let (registered, ready) = oneshot::channel();
         {
             let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
             reg.accept_hooks.insert(
                 hook_key,
                 AcceptEntry {
                     hook: on_accept_cb,
+                    registered: Some(registered),
                     runtime,
                 },
             );
@@ -179,6 +196,7 @@ mod macos {
                 inst_c.as_ptr(),
                 alias_c.as_ptr(),
                 hint_c.as_ptr(),
+                on_registered as *const c_void,
                 on_accept as *const c_void,
                 on_frame as *const c_void,
                 hook_key as *mut c_void,
@@ -189,7 +207,7 @@ mod macos {
             reg.accept_hooks.remove(&hook_key);
             return Err(Error::Unavailable("awdl listener failed".into()));
         }
-        Ok(AwdlListener { id, hook_key })
+        Ok((AwdlListener { id, hook_key }, ready))
     }
 
     pub(crate) fn connect(instance: &str) -> Result<BridgeTransport> {

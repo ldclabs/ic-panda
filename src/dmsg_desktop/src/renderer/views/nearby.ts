@@ -113,13 +113,36 @@ export interface NearbyStatus {
   send: NearbySendView | null
 }
 
-export interface DiscoveredPeer {
+export interface DiscoveryRoute {
   advert: string
   alias: string
   pk_hint: string
   host: string
   port: number
   transport: string
+}
+
+export interface DiscoveredPeer extends DiscoveryRoute {
+  session_advert?: string
+  routes?: DiscoveryRoute[]
+}
+
+export function receiverKey(peer: DiscoveredPeer) {
+  return JSON.stringify([peer.session_advert ?? peer.advert, peer.pk_hint])
+}
+
+export function nearbyDiscoveryEnabled(workspace: string | undefined) {
+  try {
+    return !!workspace && localStorage.getItem(`dmsg.nearby-discovery.${workspace}`) === 'on'
+  } catch {
+    return false
+  }
+}
+
+export function saveNearbyDiscovery(workspace: string, enabled: boolean) {
+  const key = `dmsg.nearby-discovery.${workspace}`
+  if (enabled) localStorage.setItem(key, 'on')
+  else localStorage.removeItem(key)
 }
 
 export interface NearbyVaultSelection {
@@ -300,6 +323,7 @@ export function buildSendStartParams(options: {
     params.peer_alias = options.selectedPeer.alias
     params.advert = options.selectedPeer.advert
     params.transport = options.selectedPeer.transport
+    if (options.selectedPeer.routes) params.routes = options.selectedPeer.routes
   }
 
   if (options.mode === 'send-files') {

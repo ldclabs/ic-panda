@@ -88,11 +88,7 @@ class ClientController internal constructor(private val application: Application
     private var incomingConnectPresented: String? = null
     val accountDeletion = AccountDeletionCoordinator(this)
     val deviceTransfers = DeviceTransferCoordinator(this, scope, DeviceDiscovery(application)) { engine?.transferCancel() }
-    val nearby = NearbyShareCoordinator(this, scope, DeviceDiscovery(application)) {
-        engine?.nearbySendCancel()
-        val current = engine
-        if (current != null) scope.launch(Dispatchers.IO) { runCatching { current.nearbyReceiveCancel() } }
-    }
+    val nearby = NearbyShareCoordinator(this, scope, DeviceDiscovery(application)) { engine }
     val handovers = HandoverCoordinator(this)
     val agents = AgentCoordinator(this)
     val wallets = WalletCoordinator(this)
@@ -139,6 +135,7 @@ class ClientController internal constructor(private val application: Application
     private var afterLock: (() -> Unit)? = null
     private var controlBusy = false
     private var backgroundFinish: Job? = null
+    private val nearbyDiscoveryAccounts = mutableSetOf<String>()
     private val syncPreferences = mutableMapOf<String, Boolean>()
     private val preferencesTurn = Mutex()
 
@@ -216,6 +213,9 @@ class ClientController internal constructor(private val application: Application
                 val preferences = File(opened.first.root, "preferences.json")
                 val saved = withContext(Dispatchers.IO) { if (preferences.isFile) runCatching { JSONObject(preferences.readText()) }.getOrNull() else null }
                 policy.immediateBackgroundLock = saved?.optBoolean("immediate_lock") ?: false
+                saved?.optJSONArray("nearby_discovery_accounts")?.let { ids ->
+                    for (i in 0 until ids.length()) ids.optString(i).takeIf(::validAccount)?.let(nearbyDiscoveryAccounts::add)
+                }
                 saved?.optJSONObject("automatic_sync")?.let { values -> values.keys().forEach { key ->
                     if (key.matches(Regex("[0-9a-v]{20}"))) (values.opt(key) as? Boolean)?.let { syncPreferences[key] = it }
                 } }
@@ -779,6 +779,7 @@ class ClientController internal constructor(private val application: Application
         clearPrivate(false)
         perform({ systemExports.invalidate(); backgroundFiles.forget(account); incoming.forget(account); it.removeLocalAccount(account) }, transition = true) {
             accountNamesValue.value -= account
+            nearbyDiscoveryAccounts.remove(account)
             syncPreferences.remove(account); navigation.forget(account); preferences()
         }
         scope.launch(Dispatchers.IO) { cleanupFiles?.invoke() }
@@ -819,12 +820,21 @@ class ClientController internal constructor(private val application: Application
         synchronization.setAutomatic(value)
         preferences()
     }
+    fun nearbyDiscoveryEnabled() = state.value.session?.account in nearbyDiscoveryAccounts
+
+    fun setNearbyDiscovery(enabled: Boolean) {
+        val account = state.value.session?.account ?: return
+        if (enabled) nearbyDiscoveryAccounts.add(account) else nearbyDiscoveryAccounts.remove(account)
+        preferences()
+    }
+
     fun immediateLock(value: Boolean) { policy.immediateBackgroundLock = value; mutable.update { it.copy(immediateLock = value) }; preferences() }
     private fun preferences() {
         if (sessions.snapshot == null) return
         val root = files?.root ?: return
         scope.launch { preferencesTurn.withLock {
             val bytes = JSONObject().put("appearance", when (state.value.dark) { true -> "dark"; false -> "light"; null -> "system" })
+                .put("nearby_discovery_accounts", org.json.JSONArray(nearbyDiscoveryAccounts.toList()))
                 .put("dynamic_color", state.value.dynamicColor).put("immediate_lock", state.value.immediateLock).put("automatic_sync", JSONObject(syncPreferences.toMap()))
                 .put("account_names", JSONObject(accountNamesValue.value)).put("pending_connect", incomingConnect?.url()).put("pending_workspace", pendingWorkspace?.url()).put("pending_notice", pendingNotice?.value).put("pending_reminder", noticeNavigation.save()).toString().toByteArray()
             withContext(Dispatchers.IO) { PrivateFiles.atomicWrite(File(root, "preferences.json"), bytes) }

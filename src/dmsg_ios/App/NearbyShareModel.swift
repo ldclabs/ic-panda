@@ -132,7 +132,7 @@ final class NearbyShareModel {
     }
 
     private(set) var status: Status?
-    private(set) var peers: [NearbyDiscoveredPeer] = []
+    private(set) var peers: [DiscoveredReceiver] = []
     private(set) var browsing = false
     private(set) var working = false
     private(set) var localNetworkDenied = false
@@ -140,7 +140,10 @@ final class NearbyShareModel {
 
     private var listener: NearbyAWDLListener?
     private var browser: NearbyAWDLBrowser?
-    private var connector: NearbyAWDLConnector?
+    private var connectors: [NearbyAWDLConnector] = []
+    private var receiveGeneration = 0
+    private var closingReceive: Task<Void, Never>?
+    private var browseGeneration = 0
     private var watcher: Task<Void, Never>?
     private var epoch = 0
     private var reloadedFilesForReceiveId: UInt64?
@@ -153,32 +156,44 @@ final class NearbyShareModel {
     }
 
     func startReceive(_ model: SessionModel, discoverable: Bool) async {
-        guard let engine = model.engine else { return }
-        working = true
-        error = nil
-        localNetworkDenied = false
+        guard !Task.isCancelled, model.unlocked, let engine = model.engine else { return }
+        receiveGeneration += 1
+        let generation = receiveGeneration
+        let session = model.epoch
+        epoch += 1
+        watcher?.cancel()
         listener?.stop()
         listener = nil
-        defer { working = false }
+        status = Status(receive: nil, send: status?.send)
+        working = true
+        defer { if generation == receiveGeneration { working = false } }
+        await closingReceive?.value
+        guard generation == receiveGeneration, session == model.epoch, !Task.isCancelled else { return }
+        closingReceive = nil
+        error = nil
+        localNetworkDenied = false
         let alias = UIDevice.current.name
         do {
             let snap = try await engine.nearbyReceiveStart(alias: alias, discoverable: discoverable)
+            guard generation == receiveGeneration, session == model.epoch, !Task.isCancelled else { return }
             let decoded: Status = try model.decode(snap)
             status = decoded
             if discoverable, let recv = decoded.receive, recv.active {
                 listener = NearbyAWDLListener(
+                    receiveId: recv.id,
                     advert: recv.advert,
                     alias: recv.alias,
                     pkHint: recv.pkHint,
                     engine: engine
                 ) { [weak self] ok in
                     if !ok {
-                        Task { @MainActor in self?.localNetworkDenied = true }
+                        Task { @MainActor in if self?.receiveGeneration == generation { self?.localNetworkDenied = true } }
                     }
                 }
             }
             watch(model)
         } catch {
+            guard generation == receiveGeneration, session == model.epoch, !Task.isCancelled else { return }
             self.error = error.localizedDescription
             model.report(error)
         }
@@ -190,6 +205,7 @@ final class NearbyShareModel {
         do {
             let snap = try engine.nearbyReceiveAccept(peerId: peerId, folder: folder, selected: selected, shareIdentity: shareIdentity)
             status = try model.decode(snap)
+            if status?.receive?.state == "running" { listener?.withdraw() }
             watch(model)
         } catch {
             self.error = error.localizedDescription
@@ -209,77 +225,84 @@ final class NearbyShareModel {
         }
     }
 
-    func cancelReceive(_ model: SessionModel) async {
+    @discardableResult
+    func closeReceive(_ model: SessionModel) -> Task<Void, Never>? {
+        guard working || status?.receive?.active == true else { return closingReceive }
+        receiveGeneration += 1
+        let generation = receiveGeneration
+        working = false
         listener?.stop()
         listener = nil
-        if let engine = model.engine, let snap = try? await engine.nearbyReceiveCancel() {
-            status = try? model.decode(snap)
+        guard let engine = model.engine else { return nil }
+        let cancellation = Task {
+            if let snap = try? await engine.nearbyReceiveCancel(), generation == receiveGeneration {
+                status = try? model.decode(snap)
+                updateIdleTimer()
+            }
         }
-        updateIdleTimer()
+        closingReceive = cancellation
+        return cancellation
     }
 
     func startBrowse() {
         stopBrowse()
         localNetworkDenied = false
         browsing = true
-        let ownAdvert = status?.receive?.advert
+        let generation = browseGeneration
         browser = NearbyAWDLBrowser(
             onPeers: { [weak self] discovered in
-                let filtered = discovered.filter { $0.advert != ownAdvert }
                 Task { @MainActor in
-                    self?.peers = filtered
+                    guard let self, self.browseGeneration == generation else { return }
+                    let own = self.status?.receive
+                    self.peers = nearbyGroupReceivers(peers: discovered).filter { $0.advert != own?.advert || $0.pkHint != own?.pkHint }
                 }
             },
             onDenied: { [weak self] in
                 Task { @MainActor in
-                    self?.localNetworkDenied = true
+                    if self?.browseGeneration == generation { self?.localNetworkDenied = true }
                 }
             }
         )
     }
 
     func stopBrowse() {
+        browseGeneration += 1
         browser?.stop()
         browser = nil
+        peers = []
         browsing = false
+    }
+
+    private func stopConnectors() {
+        connectors.forEach { $0.stop() }
+        connectors = []
+    }
+
+    private func destination(_ engine: MobileEngine, offer: String?, peer: DiscoveredReceiver?) -> NearbyDestination {
+        stopConnectors()
+        var names = peer?.routes.map(\.advert) ?? []
+        if let offer, let json = try? nearbyParseOffer(text: offer, expectedEnv: nil),
+           let parsed = try? makeDecoder().decode(ParsedOffer.self, from: Data(json.utf8)), let advert = parsed.advert {
+            names = [peers.first { $0.advert == advert && $0.pkHint == parsed.pkHint }?.routes.first?.advert ?? advert]
+        }
+        connectors = names.compactMap { NearbyAWDLConnector(advert: $0, engine: engine) }
+        return NearbyDestination(offer: offer, routes: peer?.routes ?? [], bridgeIds: connectors.map(\.bridgeId))
     }
 
     func sendFiles(
         _ model: SessionModel,
         offer: String?,
-        peer: NearbyDiscoveredPeer?,
+        peer: DiscoveredReceiver?,
         files: [NearbyFileItem],
         shareIdentity: Bool
     ) async {
         guard let engine = model.engine else { return }
         working = true
         error = nil
-        connector?.stop()
-        connector = nil
         defer { working = false }
         do {
-            var bridgeId: UInt64? = nil
-            if let peer {
-                if let conn = NearbyAWDLConnector(advert: peer.advert, engine: engine) {
-                    connector = conn
-                    bridgeId = conn.bridgeId
-                }
-            } else if let offer,
-                      let parsedJson = try? nearbyParseOffer(text: offer, expectedEnv: nil),
-                      let parsed = try? makeDecoder().decode(ParsedOffer.self, from: Data(parsedJson.utf8)),
-                      let adv = parsed.advert,
-                      let conn = NearbyAWDLConnector(advert: adv, engine: engine) {
-                connector = conn
-                bridgeId = conn.bridgeId
-            }
             let snap = try await engine.nearbySendFiles(
-                offer: offer,
-                host: nil,
-                port: nil,
-                peerAlias: peer?.alias,
-                resolvedHost: nil,
-                resolvedPort: nil,
-                awdlBridgeId: bridgeId,
+                destination: destination(engine, offer: offer, peer: peer),
                 files: files,
                 alias: UIDevice.current.name,
                 shareIdentity: shareIdentity
@@ -287,8 +310,7 @@ final class NearbyShareModel {
             status = try model.decode(snap)
             watch(model)
         } catch {
-            connector?.stop()
-            connector = nil
+            stopConnectors()
             self.error = error.localizedDescription
             model.report(error)
         }
@@ -297,39 +319,17 @@ final class NearbyShareModel {
     func sendVault(
         _ model: SessionModel,
         offer: String?,
-        peer: NearbyDiscoveredPeer?,
+        peer: DiscoveredReceiver?,
         input: SecretSnapshotInput,
         shareIdentity: Bool
     ) async {
         guard let engine = model.engine else { return }
         working = true
         error = nil
-        connector?.stop()
-        connector = nil
         defer { working = false }
         do {
-            var bridgeId: UInt64? = nil
-            if let peer {
-                if let conn = NearbyAWDLConnector(advert: peer.advert, engine: engine) {
-                    connector = conn
-                    bridgeId = conn.bridgeId
-                }
-            } else if let offer,
-                      let parsedJson = try? nearbyParseOffer(text: offer, expectedEnv: nil),
-                      let parsed = try? makeDecoder().decode(ParsedOffer.self, from: Data(parsedJson.utf8)),
-                      let adv = parsed.advert,
-                      let conn = NearbyAWDLConnector(advert: adv, engine: engine) {
-                connector = conn
-                bridgeId = conn.bridgeId
-            }
             let snap = try await engine.nearbySendVault(
-                offer: offer,
-                host: nil,
-                port: nil,
-                peerAlias: peer?.alias,
-                resolvedHost: nil,
-                resolvedPort: nil,
-                awdlBridgeId: bridgeId,
+                destination: destination(engine, offer: offer, peer: peer),
                 input: input,
                 alias: UIDevice.current.name,
                 shareIdentity: shareIdentity
@@ -337,8 +337,7 @@ final class NearbyShareModel {
             status = try model.decode(snap)
             watch(model)
         } catch {
-            connector?.stop()
-            connector = nil
+            stopConnectors()
             self.error = error.localizedDescription
             model.report(error)
         }
@@ -355,8 +354,7 @@ final class NearbyShareModel {
     }
 
     func cancelSend(_ model: SessionModel) {
-        connector?.stop()
-        connector = nil
+        stopConnectors()
         if let engine = model.engine {
             status = try? model.decode(engine.nearbySendCancel())
         }
@@ -364,14 +362,15 @@ final class NearbyShareModel {
     }
 
     func background() {
+        receiveGeneration += 1
+        working = false
         epoch += 1
         watcher?.cancel()
         watcher = nil
         listener?.stop()
         listener = nil
         stopBrowse()
-        connector?.stop()
-        connector = nil
+        stopConnectors()
         status = nil
         peers = []
         UIApplication.shared.isIdleTimerDisabled = false
@@ -400,14 +399,14 @@ final class NearbyShareModel {
                        self.reloadedFilesForReceiveId != recv.id {
                         self.reloadedFilesForReceiveId = recv.id
                         await model.loadFiles()
+                        guard !Task.isCancelled, current == self.epoch else { return }
                     }
                     if next.receive?.active != true {
                         self.listener?.stop()
                         self.listener = nil
                     }
                     if next.send?.active != true {
-                        self.connector?.stop()
-                        self.connector = nil
+                        self.stopConnectors()
                     }
                     self.updateIdleTimer()
                     if next.receive?.active != true && next.send?.active != true {

@@ -3,13 +3,8 @@ import Network
 import dnssd
 @preconcurrency import DMsgCore
 
-/// Nearby peer discovered over LAN Bonjour and/or Apple AWDL (`_dmsg-share._tcp`).
-struct NearbyDiscoveredPeer: Identifiable, Hashable, Sendable {
-    let advert: String
-    let alias: String
-    let pkHint: String
-    let transport: String
-    var id: String { advert }
+extension DiscoveredReceiver {
+    var rowID: [String] { [advert, pkHint] }
 }
 
 private let nearbyServiceType = "_dmsg-share._tcp"
@@ -38,40 +33,32 @@ private final class FramedAWDLBridge: @unchecked Sendable {
         self.queue = queue
     }
 
-    func start() {
+    func start(outgoing: Bool = false) {
         connection.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
             switch state {
-            case .ready:
-                self.beginPump()
-            case .failed, .cancelled:
-                self.stop()
-            default:
-                break
+            case .ready: self.readNextHeader()
+            case .failed, .cancelled: self.stop()
+            default: break
             }
         }
-        connection.start(queue: queue)
-    }
-
-    private func beginPump() {
-        guard !closed else { return }
-        readNextHeader()
+        if !outgoing { connection.start(queue: queue) }
         let engine = self.engine
         let bridgeId = self.bridgeId
         writerTask = Task.detached { [weak self] in
-            while !Task.isCancelled {
-                do {
-                    guard let frame = try await engine.nearbyBridgePull(bridgeId: bridgeId) else {
-                        self?.stop()
-                        return
+            // An alternate route should not occupy a receiver slot until Rust tries it.
+            var needsConnection = outgoing
+            do {
+                while !Task.isCancelled, let frame = try await engine.nearbyBridgePull(bridgeId: bridgeId) {
+                    guard let self, !Task.isCancelled else { return }
+                    if needsConnection {
+                        self.connection.start(queue: self.queue)
+                        needsConnection = false
                     }
-                    guard let self else { return }
                     try await self.sendFramed(frame)
-                } catch {
-                    self?.stop()
-                    return
                 }
-            }
+            } catch { }
+            self?.stop()
         }
     }
 
@@ -161,7 +148,7 @@ final class NearbyAWDLListener: @unchecked Sendable {
     private var listener: NWListener?
     private var bridges: [FramedAWDLBridge] = []
 
-    init(advert: String, alias: String, pkHint: String, engine: MobileEngine, onState: @escaping @Sendable (Bool) -> Void) {
+    init(receiveId: UInt64, advert: String, alias: String, pkHint: String, engine: MobileEngine, onState: @escaping @Sendable (Bool) -> Void) {
         self.engine = engine
         let params = makePeerToPeerParameters()
         guard let listener = try? NWListener(using: params) else {
@@ -169,7 +156,9 @@ final class NearbyAWDLListener: @unchecked Sendable {
             return
         }
         let txt = NWTXTRecord(["v": "1", "n": alias, "p": pkHint])
-        listener.service = NWListener.Service(name: advert, type: nearbyServiceType, domain: nil, txtRecord: txt)
+        var service = NWListener.Service(name: advert, type: nearbyServiceType, domain: nil, txtRecord: txt)
+        service.noAutoRename = true
+        listener.service = service
         listener.stateUpdateHandler = { state in
             switch state {
             case .ready:
@@ -185,7 +174,7 @@ final class NearbyAWDLListener: @unchecked Sendable {
                 connection.cancel()
                 return
             }
-            guard let bridgeId = try? self.engine.nearbyBridgeOpen(incoming: true) else {
+            guard let bridgeId = try? self.engine.nearbyBridgeOpen(receiveId: receiveId) else {
                 connection.cancel()
                 return
             }
@@ -197,12 +186,21 @@ final class NearbyAWDLListener: @unchecked Sendable {
         listener.start(queue: queue)
     }
 
+    private func cancelListener() {
+        listener?.stateUpdateHandler = nil
+        listener?.newConnectionHandler = nil
+        listener?.cancel()
+        listener = nil
+    }
+
+    /// Stop announcing once a sender is accepted. Its bridge continues the transfer.
+    func withdraw() {
+        queue.async { self.cancelListener() }
+    }
+
     func stop() {
         queue.async {
-            self.listener?.stateUpdateHandler = nil
-            self.listener?.newConnectionHandler = nil
-            self.listener?.cancel()
-            self.listener = nil
+            self.cancelListener()
             for bridge in self.bridges {
                 bridge.stop()
             }
@@ -216,7 +214,7 @@ final class NearbyAWDLBrowser: @unchecked Sendable {
     private let queue = DispatchQueue(label: "net.dmsg.nearby.awdl.browser")
     private var browser: NWBrowser?
 
-    init(onPeers: @escaping @Sendable ([NearbyDiscoveredPeer]) -> Void, onDenied: @escaping @Sendable () -> Void) {
+    init(onPeers: @escaping @Sendable ([DiscoveredPeer]) -> Void, onDenied: @escaping @Sendable () -> Void) {
         let params = NWParameters()
         params.includePeerToPeer = true
         let descriptor = NWBrowser.Descriptor.bonjourWithTXTRecord(type: nearbyServiceType, domain: nil)
@@ -227,21 +225,11 @@ final class NearbyAWDLBrowser: @unchecked Sendable {
             }
         }
         browser.browseResultsChangedHandler = { results, _ in
-            var peers: [NearbyDiscoveredPeer] = []
-            for result in results {
-                guard case .service(let name, _, _, _) = result.endpoint else { continue }
-                var version = ""
-                var alias = "dMsg Device"
-                var pkHint = ""
-                if case .bonjour(let record) = result.metadata {
-                    version = record["v"] ?? ""
-                    if let rawAlias = record["n"], !rawAlias.isEmpty {
-                        alias = nearbySanitizeAlias(raw: rawAlias)
-                    }
-                    pkHint = record["p"] ?? ""
-                }
-                guard version.isEmpty || version == "1" else { continue }
-                peers.append(NearbyDiscoveredPeer(advert: name, alias: alias, pkHint: pkHint, transport: "awdl"))
+            let peers: [DiscoveredPeer] = results.compactMap { result in
+                guard case .service(let name, _, _, _) = result.endpoint,
+                      case .bonjour(let record) = result.metadata, record["v"] == "1" else { return nil }
+                return DiscoveredPeer(advert: name, alias: nearbySanitizeAlias(raw: record["n"] ?? "dMsg Device"),
+                                      pkHint: record["p"] ?? "", host: "", port: 0, transport: "awdl")
             }
             onPeers(peers)
         }
@@ -266,14 +254,14 @@ final class NearbyAWDLConnector: @unchecked Sendable {
     let bridgeId: UInt64
 
     init?(advert: String, engine: MobileEngine) {
-        guard let bridgeId = try? engine.nearbyBridgeOpen(incoming: false) else {
+        guard let bridgeId = try? engine.nearbyBridgeOpen(receiveId: nil) else {
             return nil
         }
         self.bridgeId = bridgeId
         let endpoint = NWEndpoint.service(name: advert, type: nearbyServiceType, domain: "local.", interface: nil)
         let connection = NWConnection(to: endpoint, using: makePeerToPeerParameters())
         self.bridge = FramedAWDLBridge(connection: connection, engine: engine, bridgeId: bridgeId, queue: queue)
-        self.bridge.start()
+        self.bridge.start(outgoing: true)
     }
 
     func stop() {

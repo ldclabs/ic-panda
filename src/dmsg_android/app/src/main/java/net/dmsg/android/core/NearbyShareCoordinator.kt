@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 import net.dmsg.android.platform.DeviceDiscovery
-import net.dmsg.android.platform.NearbyDiscoveredPeer
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import net.dmsg.core.*
 
 data class NearbyFailure(val code: String, val message: String)
@@ -172,11 +173,11 @@ class NearbyShareCoordinator(
     private val client: ClientController,
     private val scope: CoroutineScope,
     private val discovery: DeviceDiscovery,
-    private val cancelNative: () -> Unit,
+    private val engine: () -> MobileEngine?,
 ) {
     private val statusValue = MutableStateFlow<NearbyStatus?>(null)
     val status = statusValue.asStateFlow()
-    private val peersValue = MutableStateFlow<List<NearbyDiscoveredPeer>>(emptyList())
+    private val peersValue = MutableStateFlow<List<DiscoveredReceiver>>(emptyList())
     val peers = peersValue.asStateFlow()
     private val browsingValue = MutableStateFlow(false)
     val browsing = browsingValue.asStateFlow()
@@ -191,6 +192,8 @@ class NearbyShareCoordinator(
     private var advertJob: Job? = null
     private var advert: DeviceDiscovery.Advertisement? = null
     private var browser: DeviceDiscovery.Advertisement? = null
+    private val receiveCommands = Mutex()
+    private var browseSequence = 0L
     private var sequence = 0L
     private var reloadedReceiveId: ULong? = null
 
@@ -210,17 +213,20 @@ class NearbyShareCoordinator(
         val stamp = client.currentStamp() ?: return
         val current = ++sequence
         stopAdvert()
+        stopWatch()
+        client.cancelOperation("nearby:status")
+        statusValue.value = statusValue.value?.copy(receive = null)
         errorValue.value = null
         localNetworkDeniedValue.value = false
         client.perform({ core ->
             parseNearbyStatus(core.nearbyReceiveStart(deviceAlias(), discoverable).decode())
-        }, key = "nearby:receive:start", replace = true, quiet = true, onError = {
+        }, key = "nearby:receive:start", replace = true, serial = receiveCommands, quiet = true, onError = {
             if (current == sequence) errorValue.value = it
         }) { next ->
             if (current != sequence) return@perform
             statusValue.value = next
             val recv = next.receive
-            if (discoverable && recv != null && recv.active) {
+            if (discoverable && recv?.discoverable == true && recv.state == "waiting") {
                 advertJob = scope.launch {
                     try {
                         val registered = discovery.advertiseNearby(recv.advert, recv.port, recv.alias, recv.pkHint)
@@ -247,6 +253,8 @@ class NearbyShareCoordinator(
         }, key = "nearby:receive:decision", replace = true, quiet = true, onError = {
             if (current == sequence) errorValue.value = it
         }) { next ->
+            if (current != sequence) return@perform
+            if (next.receive?.state == "running") stopAdvert()
             statusValue.value = next
             startWatch(stamp, current)
         }
@@ -264,12 +272,15 @@ class NearbyShareCoordinator(
     }
 
     fun cancelReceive() {
+        val current = ++sequence
+        stopWatch()
         stopAdvert()
+        client.cancelOperation("nearby:status")
         client.cancelOperation("nearby:receive:start")
         client.perform({ core ->
             parseNearbyStatus(core.nearbyReceiveCancel().decode())
-        }, key = "nearby:receive:cancel", replace = true, quiet = true) { next ->
-            statusValue.value = next
+        }, key = "nearby:receive:cancel", replace = true, serial = receiveCommands, quiet = true) { next ->
+            if (current == sequence) statusValue.value = next
         }
     }
 
@@ -277,48 +288,49 @@ class NearbyShareCoordinator(
         stopBrowse()
         localNetworkDeniedValue.value = false
         browsingValue.value = true
-        val ownAdvert = statusValue.value?.receive?.advert
+        val current = browseSequence
         browser = discovery.browseNearby(
-            onPeers = { list ->
-                val filtered = list.filter { it.advert != ownAdvert }
-                scope.launch { peersValue.value = filtered }
+            onPeers = { routes ->
+                scope.launch {
+                    if (current != browseSequence) return@launch
+                    val own = statusValue.value?.receive
+                    peersValue.value = nearbyGroupReceivers(routes).filterNot { own != null && it.advert == own.advert && it.pkHint == own.pkHint }
+                }
             },
             onDenied = {
-                scope.launch { localNetworkDeniedValue.value = true }
+                scope.launch { if (current == browseSequence) localNetworkDeniedValue.value = true }
             },
         )
     }
 
     fun stopBrowse() {
+        ++browseSequence
         browser?.close()
         browser = null
+        peersValue.value = emptyList()
         browsingValue.value = false
     }
 
-    private fun resolveKnownPeer(offer: String?): NearbyDiscoveredPeer? {
-        val text = offer?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val parsed = runCatching { Json.parseToJsonElement(nearbyParseOffer(text, null)).objectValue() }.getOrNull() ?: return null
-        val adv = parsed.text("advert") ?: return null
-        return peersValue.value.firstOrNull { it.advert == adv }
+    private fun destination(offer: String?, peer: DiscoveredReceiver?): NearbyDestination {
+        val text = offer?.trim()?.takeIf { it.isNotEmpty() }
+        val receiver = peer ?: text?.let {
+            val parsed = runCatching { Json.parseToJsonElement(nearbyParseOffer(it, null)).objectValue() }.getOrNull() ?: return@let null
+            peersValue.value.firstOrNull { row -> row.advert == parsed.text("advert") && row.pkHint == parsed.text("pk_hint") }
+        }
+        return NearbyDestination(text, receiver?.routes.orEmpty(), emptyList())
     }
 
-    fun sendFiles(offer: String?, peer: NearbyDiscoveredPeer?, files: List<NearbySelectedFile>, shareIdentity: Boolean) {
+    fun sendFiles(offer: String?, peer: DiscoveredReceiver?, files: List<NearbySelectedFile>, shareIdentity: Boolean) {
         if (files.isEmpty()) return
         val stamp = client.currentStamp() ?: return
         val current = ++sequence
         errorValue.value = null
-        val matched = if (peer == null) resolveKnownPeer(offer) else null
+        val target = destination(offer, peer)
         val nativeFiles = files.map { NearbyFileItem(it.id, it.version) }
         client.perform({ core ->
             parseNearbyStatus(
                 core.nearbySendFiles(
-                    offer = offer?.trim()?.takeIf { it.isNotEmpty() },
-                    host = peer?.host,
-                    port = peer?.port,
-                    peerAlias = peer?.alias,
-                    resolvedHost = matched?.host,
-                    resolvedPort = matched?.port,
-                    awdlBridgeId = null,
+                    destination = target,
                     files = nativeFiles,
                     alias = deviceAlias(),
                     shareIdentity = shareIdentity,
@@ -333,21 +345,15 @@ class NearbyShareCoordinator(
         }
     }
 
-    fun sendVault(offer: String?, peer: NearbyDiscoveredPeer?, input: SecretSnapshotInput, shareIdentity: Boolean) {
+    fun sendVault(offer: String?, peer: DiscoveredReceiver?, input: SecretSnapshotInput, shareIdentity: Boolean) {
         val stamp = client.currentStamp() ?: return
         val current = ++sequence
         errorValue.value = null
-        val matched = if (peer == null) resolveKnownPeer(offer) else null
+        val target = destination(offer, peer)
         client.perform({ core ->
             parseNearbyStatus(
                 core.nearbySendVault(
-                    offer = offer?.trim()?.takeIf { it.isNotEmpty() },
-                    host = peer?.host,
-                    port = peer?.port,
-                    peerAlias = peer?.alias,
-                    resolvedHost = matched?.host,
-                    resolvedPort = matched?.port,
-                    awdlBridgeId = null,
+                    destination = target,
                     input = input,
                     alias = deviceAlias(),
                     shareIdentity = shareIdentity,
@@ -397,7 +403,7 @@ class NearbyShareCoordinator(
                         reloadedReceiveId = recv.id
                         client.library.browse()
                     }
-                    if (recv?.active != true) stopAdvert()
+                    if (recv?.state != "waiting") stopAdvert()
                     if (recv?.active != true && next.send?.active != true) stopWatch()
                 }
             }
@@ -425,7 +431,12 @@ class NearbyShareCoordinator(
         client.cancelOperation("nearby:receive:decision")
         client.cancelOperation("nearby:send:start")
         client.cancelOperation("nearby:status")
-        cancelNative()
+        engine()?.let { core ->
+            core.nearbySendCancel()
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                receiveCommands.withLock { withContext(Dispatchers.IO) { runCatching { core.nearbyReceiveCancel() } } }
+            }
+        }
         statusValue.value = null
     }
 

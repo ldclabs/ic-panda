@@ -592,6 +592,7 @@ async fn hosted_discovery_shows_matching_codes_before_offering_files() {
     recv_host
         .receive_attach_bridge(
             receiver_hold.clone(),
+            recv_host.view()["receive"]["id"].as_u64().unwrap(),
             r_bridge,
             crate::files::MAX_FILE,
             noop.clone(),
@@ -602,10 +603,9 @@ async fn hosted_discovery_shows_matching_codes_before_offering_files() {
         .send_start(
             sender_hold.clone(),
             SendTarget::Direct {
-                host: String::new(),
-                port: 0,
+                addresses: vec![("127.0.0.1".into(), 0)],
                 alias: Some("Bob Mac".into()),
-                awdl: Some(s_bridge),
+                bridges: vec![s_bridge],
             },
             SendPayload::Files(vec![SendFileItem {
                 file_id: imported.file.id.clone(),
@@ -1041,6 +1041,7 @@ async fn standalone_vault_pending(
     recv_host
         .receive_attach_bridge(
             receiver_hold.clone(),
+            recv_host.view()["receive"]["id"].as_u64().unwrap(),
             r_bridge,
             crate::files::MAX_FILE,
             noop.clone(),

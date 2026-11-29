@@ -135,10 +135,58 @@ try {
   assert.equal(await page.getByTestId('files-scope-cloud').count(), 0)
   await page.getByTestId('files-nearby-receive').click()
   await page.getByTestId('nearby-receive-qr').waitFor()
+  async function waitNearby(predicate) {
+    const deadline = Date.now() + 15000
+    let status
+    do {
+      status = await rpc('nearby/status')
+      if (predicate(status)) return status
+      await new Promise(resolve => setTimeout(resolve, 50))
+    } while (Date.now() < deadline)
+    throw new Error('Nearby status timed out: ' + JSON.stringify([status.receive?.state, status.send?.state, status.receive?.error, status.send?.error]))
+  }
   const discovery = page.getByTestId('nearby-discoverable-switch')
+  async function captureNearby(name, control) {
+    if (!shots) return
+    await mkdir(shots, { recursive: true })
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(760, 540))
+    for (const [locale, appearance] of [['zh', 'light'], ['de', 'dark'], ['ar', 'dark'], ['en', 'light']]) {
+      await page.evaluate(async ([l, a]) => { await window.dmsg.setLocale(l); await window.dmsg.setAppearance(a) }, [locale, appearance])
+      await page.waitForFunction(lang => document.documentElement.lang === lang, locale === 'zh' ? 'zh-Hans' : locale)
+      await control.evaluate(async el => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+        await frame()
+        el.scrollIntoView({ block: 'center', behavior: 'instant' })
+        await frame()
+        await frame()
+      })
+      await page.screenshot({ path: join(shots, name + '-' + locale + '-' + appearance + '.png'), animations: 'disabled' })
+    }
+  }
+  assert.equal(await discovery.getAttribute('aria-checked'), 'false')
   await discovery.focus()
   await page.keyboard.press('Space')
-  await page.waitForFunction(async () => (await window.dmsg.call('nearby/status', {})).receive?.discoverable)
+  await waitNearby(s => s.receive?.state === 'waiting' && s.receive.discoverable)
+  async function reopenReceive(expected) {
+    const changed = (await rpc('nearby/status')).receive.id
+    await page.keyboard.press('Escape')
+    await page.getByTestId('nearby-share-dialog').waitFor({ state: 'hidden' })
+    await waitNearby(s => s.receive?.state === 'cancelled')
+    await page.getByTestId('files-nearby-receive').click()
+    await waitNearby(({ receive }) => receive?.state === 'waiting' && receive.id !== changed && receive.discoverable === expected)
+    await page.waitForFunction(() => document.querySelector('[data-testid="nearby-discoverable-switch"]')?.disabled === false)
+    assert.equal(await discovery.getAttribute('aria-checked'), String(expected))
+  }
+  await reopenReceive(true)
+  await discovery.focus()
+  await captureNearby('nearby-discovery', page.locator('#nearby-discoverable-hint'))
+  await discovery.focus()
+  await page.keyboard.press('Space')
+  await waitNearby(s => s.receive?.state === 'waiting' && !s.receive.discoverable)
+  await reopenReceive(false)
+  await discovery.focus()
+  await page.keyboard.press('Space')
+  await waitNearby(s => s.receive?.state === 'waiting' && s.receive.discoverable)
   const { receive } = await rpc('nearby/status')
   await rpc('nearby/send_start', { host: '127.0.0.1', port: receive.port, files: [{ file_id: file.id }] })
   const dialog = page.getByTestId('nearby-share-dialog')
@@ -147,15 +195,7 @@ try {
   const { send } = await rpc('nearby/status')
   assert.ok((await verification.innerText()).includes(send.sas.slice(0, 3) + ' ' + send.sas.slice(3)))
   assert.equal(await dialog.getByText(file.name, { exact: true }).count(), 0)
-  if (shots) {
-    await mkdir(shots, { recursive: true })
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(760, 540))
-    for (const [locale, appearance] of [['zh', 'light'], ['de', 'dark'], ['ar', 'dark'], ['en', 'light']]) {
-      await page.evaluate(async ([l, a]) => { await window.dmsg.setLocale(l); await window.dmsg.setAppearance(a) }, [locale, appearance])
-      await verification.scrollIntoViewIfNeeded()
-      await page.screenshot({ path: join(shots, 'nearby-' + locale + '-' + appearance + '.png'), animations: 'disabled' })
-    }
-  }
+  await captureNearby('nearby', verification)
   await rpc('nearby/send_confirm_sas')
   await dialog.getByText(file.name, { exact: true }).waitFor()
   await page.getByTestId('nearby-peer-reject').click()

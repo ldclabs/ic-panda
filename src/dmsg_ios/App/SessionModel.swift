@@ -153,6 +153,9 @@ final class SessionModel {
     private(set) var backupHintDismissed: Set<String> = []
     /// Space the active screen keeps free at the bottom, such as the tab bar or keyboard.
     var screenBottomInset: CGFloat = 0
+    private var nearbyDiscoveryAccounts: Set<String> = []
+    var nearbyDiscoveryEnabled: Bool { session?.account.map(nearbyDiscoveryAccounts.contains) ?? false }
+
     var immediateBackgroundLock = false {
         didSet {
             guard let files else { return }
@@ -282,7 +285,8 @@ final class SessionModel {
         receiveHint(kind: "channel", resource: channel, news: false)
     }
 
-    func installFixtures(_ state: SessionSnapshot, items: [VaultItem]) {
+    func installFixtures(_ state: SessionSnapshot, items: [VaultItem], engine: MobileEngine? = nil) {
+        self.engine = engine
         if ProcessInfo.processInfo.arguments.contains("--ui-search-workspace") { blockedAccounts = ["fixture-blocked"] }
         vaultEditing.usesFixtures = true
         contentSync = .fixture(initialized: true)
@@ -369,6 +373,7 @@ final class SessionModel {
             notificationSetupDismissed = preferences.notificationSetupDismissed ?? []
             accountIdentities = preferences.accountIdentities ?? [:]
             deviceLabels = preferences.deviceLabels ?? [:]
+            nearbyDiscoveryAccounts = preferences.nearbyDiscoveryAccounts ?? []
             immediateBackgroundLock = preferences.immediateBackgroundLock
             backupHintDismissed = preferences.backupHintDismissed ?? []
             selectedTab = preferences.lastTab.flatMap(AppTab.init(rawValue:)) ?? .vault
@@ -596,6 +601,7 @@ final class SessionModel {
             if let incoming = try? IncomingShares() {
                 for entry in try incoming.list() where entry.accountHash == IncomingShares.accountHash(account) { try incoming.remove(entry) }
             }
+            nearbyDiscoveryAccounts.remove(account)
             manualSyncAccounts.remove(account); syncIntroduced.remove(account); notificationSetupDismissed.remove(account); backupHintDismissed.remove(account)
             accountIdentities.removeValue(forKey: account)
             deviceLabels = deviceLabels.filter { !$0.key.hasPrefix(account + "/") }
@@ -855,6 +861,14 @@ final class SessionModel {
         }
     }
 
+    func setNearbyDiscovery(_ enabled: Bool) {
+        guard let account = session?.account else { return }
+        if enabled { nearbyDiscoveryAccounts.insert(account) } else { nearbyDiscoveryAccounts.remove(account) }
+        if let files {
+            do { try writePreferences(at: files.root) } catch { report(error) }
+        }
+    }
+
     /// "Not now" on the security-alert prompt; binding another login offers it again.
     func setNotificationSetupDismissed(_ dismissed: Bool, account: String) {
         guard notificationSetupDismissed.contains(account) != dismissed else { return }
@@ -869,7 +883,8 @@ final class SessionModel {
         try LocalPreferences(immediateBackgroundLock: immediateBackgroundLock, manualSyncAccounts: manualSyncAccounts,
                              syncIntroduced: syncIntroduced, notificationSetupDismissed: notificationSetupDismissed,
                              accountIdentities: accountIdentities, deviceLabels: deviceLabels,
-                             lastTab: selectedTab.rawValue, backupHintDismissed: backupHintDismissed).write(at: root)
+                             lastTab: selectedTab.rawValue, backupHintDismissed: backupHintDismissed,
+                             nearbyDiscoveryAccounts: nearbyDiscoveryAccounts).write(at: root)
     }
 
     /// The engine decides when a pass is due and says what moved; this keeps

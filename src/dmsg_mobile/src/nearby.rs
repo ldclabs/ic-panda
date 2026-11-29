@@ -6,8 +6,8 @@ use crate::secrets::{MAX_PACKAGE_BYTES, SecretSnapshotInput};
 use crate::{MobileEngine, ObjectSnapshot, runtime};
 use dmsg_client::hold::Hold;
 use dmsg_client::nearby::{
-    BridgeHandle, BridgeTransport, NearbyHost, NearbyOffer, SendFileItem, SendPayload, SendTarget,
-    sanitize_alias,
+    BridgeHandle, BridgeTransport, DiscoveredPeer, DiscoveredReceiver, NearbyHost, NearbyOffer,
+    SendFileItem, SendPayload, SendTarget, sanitize_alias,
 };
 use dmsg_types::{Error, ensure};
 use serde_json::json;
@@ -21,6 +21,37 @@ use tokio::sync::Mutex as AsyncMutex;
 pub struct NearbyFileItem {
     pub file_id: String,
     pub version_id: Option<String>,
+}
+
+#[uniffi::remote(Record)]
+pub struct DiscoveredPeer {
+    pub advert: String,
+    pub alias: String,
+    pub pk_hint: String,
+    pub host: String,
+    pub port: u16,
+    pub transport: String,
+}
+
+#[uniffi::remote(Record)]
+pub struct DiscoveredReceiver {
+    pub advert: String,
+    pub pk_hint: String,
+    pub alias: String,
+    pub routes: Vec<DiscoveredPeer>,
+}
+
+#[uniffi::export]
+pub fn nearby_group_receivers(peers: Vec<DiscoveredPeer>) -> Vec<DiscoveredReceiver> {
+    dmsg_client::nearby::group_discovered_peers(peers)
+}
+
+/// Native discovery routes for one receiver, or a QR offer and its resolved routes.
+#[derive(uniffi::Record)]
+pub struct NearbyDestination {
+    pub offer: Option<String>,
+    pub routes: Vec<DiscoveredPeer>,
+    pub bridge_ids: Vec<u64>,
 }
 
 struct BridgeSlot {
@@ -176,25 +207,15 @@ impl MobileEngine {
     }
 
     /// Start sending one or more local library files via QR offer, mDNS peer or AWDL bridge.
-    #[allow(clippy::too_many_arguments)]
     pub async fn nearby_send_files(
         &self,
-        offer: Option<String>,
-        host: Option<String>,
-        port: Option<u16>,
-        peer_alias: Option<String>,
-        resolved_host: Option<String>,
-        resolved_port: Option<u16>,
-        awdl_bridge_id: Option<u64>,
+        destination: NearbyDestination,
         files: Vec<NearbyFileItem>,
         alias: Option<String>,
         share_identity: bool,
     ) -> Result<ObjectSnapshot> {
         ensure(!files.is_empty(), Error::InvalidInput("files".into()))?;
-        let awdl = awdl_bridge_id
-            .map(|id| self.nearby.take_outgoing_bridge(id))
-            .transpose()?;
-        let items: Vec<SendFileItem> = files
+        let items = files
             .into_iter()
             .map(|f| SendFileItem {
                 file_id: f.file_id,
@@ -202,13 +223,7 @@ impl MobileEngine {
             })
             .collect();
         self.nearby_send_inner(
-            offer,
-            host,
-            port,
-            peer_alias,
-            resolved_host,
-            resolved_port,
-            awdl,
+            destination,
             SendPayload::Files(items),
             alias,
             share_identity,
@@ -216,32 +231,16 @@ impl MobileEngine {
         .await
     }
 
-    /// Start sending a Vault snapshot (`dmsg-secret-package/1`) directly after receiver acceptance.
-    #[allow(clippy::too_many_arguments)]
+    /// Start sending a Vault snapshot directly after receiver acceptance.
     pub async fn nearby_send_vault(
         &self,
-        offer: Option<String>,
-        host: Option<String>,
-        port: Option<u16>,
-        peer_alias: Option<String>,
-        resolved_host: Option<String>,
-        resolved_port: Option<u16>,
-        awdl_bridge_id: Option<u64>,
+        destination: NearbyDestination,
         input: SecretSnapshotInput,
         alias: Option<String>,
         share_identity: bool,
     ) -> Result<ObjectSnapshot> {
-        let awdl = awdl_bridge_id
-            .map(|id| self.nearby.take_outgoing_bridge(id))
-            .transpose()?;
         self.nearby_send_inner(
-            offer,
-            host,
-            port,
-            peer_alias,
-            resolved_host,
-            resolved_port,
-            awdl,
+            destination,
             SendPayload::VaultItem {
                 input: input.into(),
                 max_plain_bytes: MAX_PACKAGE_BYTES,
@@ -269,20 +268,22 @@ impl MobileEngine {
 
     /// Open a native AWDL byte bridge.
     ///
-    /// When `incoming == true`, attaches directly to the waiting receive session.
-    /// When `incoming == false`, returns a `bridge_id` to pass into `nearby_send_files` / `nearby_send_vault`.
-    pub fn nearby_bridge_open(&self, incoming: bool) -> Result<u64> {
+    /// Pass the advertised receive ID for an incoming connection.
+    /// Pass no ID for an outgoing candidate in a nearby send destination.
+    pub fn nearby_bridge_open(&self, receive_id: Option<u64>) -> Result<u64> {
         let (id, transport) = self.nearby.allocate_bridge();
-        if incoming {
+        if let Some(receive_id) = receive_id {
             let noop: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
             let host = self.host.clone();
             let nearby = self.nearby.clone();
             let _guard = runtime().enter();
-            if let Err(err) =
-                nearby
-                    .core
-                    .receive_attach_bridge(host, transport, MAX_PACKAGE_BYTES, noop)
-            {
+            if let Err(err) = nearby.core.receive_attach_bridge(
+                host,
+                receive_id,
+                transport,
+                MAX_PACKAGE_BYTES,
+                noop,
+            ) {
                 let mut map = self
                     .nearby
                     .bridges
@@ -349,20 +350,25 @@ impl MobileEngine {
 }
 
 impl MobileEngine {
-    #[allow(clippy::too_many_arguments)]
     async fn nearby_send_inner(
         &self,
-        offer: Option<String>,
-        host: Option<String>,
-        port: Option<u16>,
-        peer_alias: Option<String>,
-        resolved_host: Option<String>,
-        resolved_port: Option<u16>,
-        awdl: Option<BridgeTransport>,
+        destination: NearbyDestination,
         payload: SendPayload,
         alias: Option<String>,
         share_identity: bool,
     ) -> Result<ObjectSnapshot> {
+        let mut bridges: Vec<_> = destination
+            .bridge_ids
+            .into_iter()
+            .map(|id| self.nearby.take_outgoing_bridge(id))
+            .collect::<Result<_>>()?;
+        let peer_alias = destination.routes.first().map(|r| r.alias.clone());
+        let addresses: Vec<_> = destination
+            .routes
+            .into_iter()
+            .filter(|r| !r.host.is_empty() && r.port != 0)
+            .map(|r| (r.host, r.port))
+            .collect();
         let nearby = self.nearby.clone();
         let generation = self.host.generation();
         let view = self
@@ -376,31 +382,26 @@ impl MobileEngine {
                             )
                         })
                         .await?;
-                    let target = if let Some(text) =
-                        offer.as_deref().map(str::trim).filter(|s| !s.is_empty())
+                    let target = if let Some(text) = destination
+                        .offer
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
                     {
-                        let parsed = NearbyOffer::parse(text, Some(&env))?;
-                        let resolved = match (resolved_host, resolved_port) {
-                            (Some(rh), Some(rp)) if !rh.is_empty() && rp > 0 => Some((rh, rp)),
-                            _ => None,
-                        };
                         SendTarget::Offer {
-                            offer: parsed,
-                            resolved,
-                            awdl,
+                            offer: NearbyOffer::parse(text, Some(&env))?,
+                            resolved: addresses.into_iter().next(),
+                            awdl: bridges.pop(),
                         }
                     } else {
-                        let direct_host = host.unwrap_or_default();
-                        let direct_port = port.unwrap_or(0);
                         ensure(
-                            awdl.is_some() || (!direct_host.is_empty() && direct_port > 0),
+                            !bridges.is_empty() || !addresses.is_empty(),
                             Error::InvalidInput("missing offer or peer endpoint".into()),
                         )?;
                         SendTarget::Direct {
-                            host: direct_host,
-                            port: direct_port,
+                            addresses,
+                            bridges,
                             alias: peer_alias,
-                            awdl,
                         }
                     };
                     let noop: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
@@ -466,6 +467,7 @@ mod tests {
             .core
             .receive_attach_bridge(
                 r_scoped.clone(),
+                started["receive"]["id"].as_u64().unwrap(),
                 r_transport,
                 MAX_PACKAGE_BYTES,
                 noop.clone(),

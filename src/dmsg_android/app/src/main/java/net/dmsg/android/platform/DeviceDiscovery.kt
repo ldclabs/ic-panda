@@ -1,23 +1,16 @@
 package net.dmsg.android.platform
 
 import android.content.Context
+import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import kotlinx.coroutines.*
-import java.util.concurrent.Executors
+import net.dmsg.core.DiscoveredPeer
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-
-data class NearbyDiscoveredPeer(
-    val advert: String,
-    val alias: String,
-    val pkHint: String,
-    val host: String,
-    val port: UShort,
-)
 
 data class TransferAddress(val host: String, val port: UShort) {
     fun text() = (if (':' in host) "[$host]" else host) + ":" + port
@@ -38,6 +31,7 @@ data class TransferAddress(val host: String, val port: UShort) {
 
 /** Discovery returns an address only. The Rust protocol still authenticates both devices. */
 class DeviceDiscovery(context: Context) {
+    private val executor = context.applicationContext.mainExecutor
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
     private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
     interface Advertisement { fun close() }
@@ -125,7 +119,10 @@ class DeviceDiscovery(context: Context) {
                     listener = object : NsdManager.RegistrationListener {
                         override fun onServiceRegistered(info: NsdServiceInfo) {
                             if (closed.get()) { runCatching { nsd.unregisterService(this) }; return }
-                            if (continuation.isActive) continuation.resume(Unit)
+                            if (info.serviceName != name) {
+                                if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_NAME_CONFLICT"))
+                                stop()
+                            } else if (continuation.isActive) continuation.resume(Unit)
                         }
                         override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) {
                             if (continuation.isActive) continuation.resumeWithException(IllegalStateException("DISCOVERY_UNAVAILABLE"))
@@ -154,35 +151,34 @@ class DeviceDiscovery(context: Context) {
     }
 
     @Suppress("DEPRECATION")
-    fun browseNearby(onPeers: (List<NearbyDiscoveredPeer>) -> Unit, onDenied: () -> Unit): Advertisement {
+    fun browseNearby(onPeers: (List<DiscoveredPeer>) -> Unit, onDenied: () -> Unit): Advertisement {
         val closed = AtomicBoolean()
         val multicast = wifi.createMulticastLock("dmsg-nearby-discovery").apply { setReferenceCounted(false) }
-        val peers = LinkedHashMap<String, NearbyDiscoveredPeer>()
+        fun key(info: NsdServiceInfo) = info.serviceName to
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) info.network else null)
+        val found = mutableMapOf<Pair<String, Network?>, NsdServiceInfo>()
+        val routes = mutableMapOf<Pair<String, Network?>, List<DiscoveredPeer>>()
         val lock = Any()
-        val executor = Executors.newSingleThreadExecutor()
-        val callbacks = mutableMapOf<String, Any>()
+        val callbacks = mutableMapOf<Pair<String, Network?>, Any>()
         val pendingLegacy = ArrayDeque<NsdServiceInfo>()
         var resolvingLegacy = false
         var listener: NsdManager.DiscoveryListener? = null
 
-        fun publish() {
-            val snapshot = synchronized(lock) { peers.values.sortedBy { it.alias.lowercase() } }
-            onPeers(snapshot)
-        }
-
-        fun extractPeer(info: NsdServiceInfo): NearbyDiscoveredPeer? {
-            val version = info.attributes["v"] ?: return null
-            if (!version.contentEquals(byteArrayOf('1'.code.toByte()))) return null
-            val port = info.port.takeIf { it in 1..65535 }?.toUShort() ?: return null
-            val host = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                info.hostAddresses.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }?.hostAddress
-                    ?: info.hostAddresses.firstOrNull()?.hostAddress
-            } else {
-                info.host?.hostAddress
-            } ?: return null
-            val alias = info.attributes["n"]?.toString(Charsets.UTF_8)?.trim()?.takeIf { it.isNotEmpty() } ?: info.serviceName
-            val pkHint = info.attributes["p"]?.toString(Charsets.UTF_8)?.trim().orEmpty()
-            return NearbyDiscoveredPeer(info.serviceName, alias, pkHint, host, port)
+        fun update(source: NsdServiceInfo, resolved: NsdServiceInfo?) {
+            synchronized(lock) {
+                val id = key(source)
+                if (closed.get() || found[id] !== source) return
+                routes.remove(id)
+                if (resolved != null && resolved.attributes["v"]?.toString(Charsets.UTF_8) == "1" && resolved.port in 1..65535) {
+                    val alias = resolved.attributes["n"]?.toString(Charsets.UTF_8)?.trim()?.ifEmpty { null } ?: resolved.serviceName
+                    val hint = resolved.attributes["p"]?.toString(Charsets.UTF_8)?.trim().orEmpty()
+                    val hosts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) resolved.hostAddresses else listOfNotNull(resolved.host)
+                    routes[id] = hosts.mapNotNull { addr -> addr.hostAddress?.let { host ->
+                        DiscoveredPeer(resolved.serviceName, alias, hint, host, resolved.port.toUShort(), "lan")
+                    } }
+                }
+                onPeers(routes.values.flatten())
+            }
         }
 
         fun pumpLegacy() {
@@ -194,14 +190,14 @@ class DeviceDiscovery(context: Context) {
             try {
                 nsd.resolveService(next, object : NsdManager.ResolveListener {
                     override fun onResolveFailed(info: NsdServiceInfo, code: Int) {
-                        synchronized(lock) { resolvingLegacy = false }
+                        synchronized(lock) {
+                            found.remove(key(next), next)
+                            resolvingLegacy = false
+                        }
                         pumpLegacy()
                     }
                     override fun onServiceResolved(info: NsdServiceInfo) {
-                        extractPeer(info)?.let { peer ->
-                            synchronized(lock) { peers[peer.advert] = peer }
-                            publish()
-                        }
+                        update(next, info)
                         synchronized(lock) { resolvingLegacy = false }
                         pumpLegacy()
                     }
@@ -224,9 +220,8 @@ class DeviceDiscovery(context: Context) {
                     runCatching { nsd.unregisterServiceInfoCallback(cb as NsdManager.ServiceInfoCallback) }
                 }
             }
-            synchronized(lock) { pendingLegacy.clear(); peers.clear() }
+            synchronized(lock) { pendingLegacy.clear(); found.clear(); routes.clear() }
             runCatching { if (multicast.isHeld) multicast.release() }
-            executor.shutdownNow()
         }
 
         try {
@@ -237,39 +232,41 @@ class DeviceDiscovery(context: Context) {
                 override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
                 override fun onStartDiscoveryFailed(type: String, code: Int) { stop() }
                 override fun onServiceLost(info: NsdServiceInfo) {
-                    val removed = synchronized(lock) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                            (callbacks.remove(info.serviceName) as? NsdManager.ServiceInfoCallback)?.let { cb ->
-                                runCatching { nsd.unregisterServiceInfoCallback(cb) }
-                            }
-                        }
-                        peers.remove(info.serviceName) != null
+                    val id = key(info)
+                    val registered = synchronized(lock) {
+                        found.remove(id)
+                        pendingLegacy.removeAll { key(it) == id }
+                        if (routes.remove(id) != null && !closed.get()) onPeers(routes.values.flatten())
+                        callbacks.remove(id)
                     }
-                    if (removed) publish()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && registered is NsdManager.ServiceInfoCallback) {
+                        runCatching { nsd.unregisterServiceInfoCallback(registered) }
+                    }
                 }
                 override fun onServiceFound(info: NsdServiceInfo) {
                     if (closed.get() || info.serviceType.trimEnd('.') != NEARBY_TYPE.trimEnd('.')) return
+                    val id = key(info)
+                    synchronized(lock) {
+                        if (closed.get() || found.putIfAbsent(id, info) != null) return
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         val cb = object : NsdManager.ServiceInfoCallback {
-                            override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
-                            override fun onServiceUpdated(updated: NsdServiceInfo) {
-                                if (closed.get()) return
-                                extractPeer(updated)?.let { peer ->
-                                    synchronized(lock) { peers[peer.advert] = peer }
-                                    publish()
+                            override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                                synchronized(lock) {
+                                    if (callbacks.remove(id, this)) found.remove(id, info)
                                 }
                             }
-                            override fun onServiceLost() {
-                                val removed = synchronized(lock) { peers.remove(info.serviceName) != null }
-                                if (removed) publish()
-                            }
+                            override fun onServiceUpdated(updated: NsdServiceInfo) = update(info, updated)
+                            override fun onServiceLost() = update(info, null)
                             override fun onServiceInfoCallbackUnregistered() = Unit
                         }
-                        val previous = synchronized(lock) { callbacks.put(info.serviceName, cb) as? NsdManager.ServiceInfoCallback }
-                        previous?.let { runCatching { nsd.unregisterServiceInfoCallback(it) } }
-                        try { nsd.registerServiceInfoCallback(info, executor, cb) }
-                        catch (_: SecurityException) { onDenied() }
-                        catch (_: Exception) { Unit }
+                        synchronized(lock) {
+                            if (closed.get() || found[id] !== info) return
+                            callbacks[id] = cb
+                            try { nsd.registerServiceInfoCallback(info, executor, cb) }
+                            catch (_: SecurityException) { onDenied() }
+                            catch (_: Exception) { found.remove(id); callbacks.remove(id) }
+                        }
                     } else {
                         synchronized(lock) { pendingLegacy.addLast(info) }
                         pumpLegacy()

@@ -7,7 +7,6 @@ import AVFoundation
 struct NearbyReceiveSheet: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var discoverable = false
     @State private var shareIdentity: [String: Bool] = [:]
     @State private var folder = "root"
     @State private var folderName = String(localized: "Files")
@@ -37,12 +36,17 @@ struct NearbyReceiveSheet: View {
                 case "failed":
                     Section {
                         NoticeBar(text: receive.error?.message ?? String(localized: "Nearby transfer failed."))
-                        SettingsAction("Start again", prominent: true) { Task { await nearby.startReceive(model, discoverable: discoverable) } }
+                        SettingsAction("Start again", prominent: true) { Task { await nearby.startReceive(model, discoverable: model.nearbyDiscoveryEnabled) } }
                     }
                 default:
                     Section {
-                        SettingsAction("Start receiving", prominent: true) { Task { await nearby.startReceive(model, discoverable: discoverable) } }
+                        SettingsAction("Start receiving", prominent: true) { Task { await nearby.startReceive(model, discoverable: model.nearbyDiscoveryEnabled) } }
                     }
+                }
+            } else if let error = nearby.error, !nearby.working {
+                Section {
+                    NoticeBar(text: error)
+                    SettingsAction("Start again", prominent: true) { Task { await nearby.startReceive(model, discoverable: model.nearbyDiscoveryEnabled) } }
                 }
             } else {
                 Section {
@@ -58,9 +62,7 @@ struct NearbyReceiveSheet: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close") {
                     Task {
-                        if receive?.active == true {
-                            await nearby.cancelReceive(model)
-                        }
+                        await nearby.closeReceive(model)?.value
                         dismiss()
                     }
                 }
@@ -69,12 +71,10 @@ struct NearbyReceiveSheet: View {
         }
         .task {
             if receive?.active != true {
-                await nearby.startReceive(model, discoverable: discoverable)
+                await nearby.startReceive(model, discoverable: model.nearbyDiscoveryEnabled)
             }
         }
-        .onChange(of: discoverable) { _, next in
-            Task { await nearby.startReceive(model, discoverable: next) }
-        }
+        .onDisappear { nearby.closeReceive(model) }
         .onChange(of: receive?.outcome?.packagePreview?.digest) { _, _ in
             if let preview = receive?.outcome?.packagePreview {
                 importingPackage = preview
@@ -106,7 +106,14 @@ struct NearbyReceiveSheet: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Toggle("Allow nearby discovery", isOn: $discoverable)
+            Toggle(isOn: Binding(get: { receive.discoverable }, set: { next in
+                model.setNearbyDiscovery(next)
+                Task { await nearby.startReceive(model, discoverable: next) }
+            })) {
+                Text("Allow nearby discovery")
+                Text("Saved on this device")
+            }
+            .disabled(nearby.working)
         } footer: {
             Text("QR-only mode does not broadcast on the local network. Enable discovery to appear in nearby device lists and accept direct peer-to-peer transfers.")
         }
@@ -220,7 +227,7 @@ struct NearbyReceiveSheet: View {
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(.secondary)
             SettingsAction("Cancel", role: .destructive) {
-                Task { await nearby.cancelReceive(model) }
+                nearby.closeReceive(model)
             }
         }
     }
@@ -245,7 +252,7 @@ struct NearbyReceiveSheet: View {
                 }
             }
             SettingsAction("Receive more") {
-                Task { await nearby.startReceive(model, discoverable: discoverable) }
+                Task { await nearby.startReceive(model, discoverable: model.nearbyDiscoveryEnabled) }
             }
         }
     }
@@ -339,7 +346,7 @@ struct NearbyTargetPickerSection: View {
     @Binding var scanning: Bool
     @Binding var cameraDenied: Bool
     let onSendOffer: (String) -> Void
-    let onSendPeer: (NearbyDiscoveredPeer) -> Void
+    let onSendPeer: (DiscoveredReceiver) -> Void
 
     private var nearby: NearbyShareModel { model.nearbyShare }
 
@@ -377,7 +384,7 @@ struct NearbyTargetPickerSection: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                ForEach(nearby.peers) { peer in
+                ForEach(nearby.peers, id: \.rowID) { peer in
                     Button {
                         onSendPeer(peer)
                     } label: {

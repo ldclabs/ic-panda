@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 import CryptoKit
 @preconcurrency import DMsgCore
 @testable import dMsg
@@ -49,6 +50,104 @@ final class CoreBridgeTests: XCTestCase {
         override func signAnchor(handle: Data, message: Data) throws -> Data {
             guard handle == Data([3]) else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
             return try anchor.signature(for: message).rawRepresentation
+        }
+    }
+
+    @MainActor
+    func testNearbyReceiveUsesTheRememberedWorkspaceChoice() async throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let root = try await MobileEngine.open(directory: base.appending(path: "account").path,
+            staging: base.appending(path: "staging").path, platform: FixtureHardware())
+        let session = try await root.createLocalAccount()
+        let model = SessionModel()
+        model.installFixtures(session, items: [], engine: try root.scoped(generation: session.generation))
+        let share = model.nearbyShare
+        XCTAssertFalse(model.nearbyDiscoveryEnabled)
+        await share.startReceive(model, discoverable: model.nearbyDiscoveryEnabled)
+        let first = try XCTUnwrap(share.status?.receive)
+        XCTAssertFalse(first.discoverable)
+        model.setNearbyDiscovery(true)
+        await share.startReceive(model, discoverable: model.nearbyDiscoveryEnabled)
+        let enabled = try XCTUnwrap(share.status?.receive)
+        XCTAssertTrue(enabled.active && enabled.discoverable)
+        XCTAssertNotEqual(first.advert, enabled.advert)
+        await share.closeReceive(model)?.value
+        XCTAssertEqual(share.status?.receive?.active, false)
+        await share.startReceive(model, discoverable: model.nearbyDiscoveryEnabled)
+        XCTAssertEqual(share.status?.receive?.discoverable, true)
+        try await captureNearbyReceive(model)
+        model.setNearbyDiscovery(false)
+        await share.closeReceive(model)?.value
+        await share.startReceive(model, discoverable: model.nearbyDiscoveryEnabled)
+        XCTAssertEqual(share.status?.receive?.discoverable, false)
+        await share.closeReceive(model)?.value
+        try await root.shutdown()
+    }
+
+    @MainActor
+    func testBonjourPublishesOneServiceAndWithdrawsItOnClose() async throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let root = try await MobileEngine.open(directory: base.appending(path: "account").path,
+            staging: base.appending(path: "staging").path, platform: FixtureHardware())
+        let session = try await root.createLocalAccount()
+        let model = SessionModel()
+        model.installFixtures(session, items: [], engine: try root.scoped(generation: session.generation))
+        let share = model.nearbyShare
+        await share.startReceive(model, discoverable: true)
+        let receive = try XCTUnwrap(share.status?.receive)
+        let (updates, continuation) = AsyncStream<[DiscoveredPeer]>.makeStream()
+        let browser = NearbyAWDLBrowser(onPeers: { continuation.yield($0) }, onDenied: { continuation.finish() })
+        defer { browser.stop(); continuation.finish() }
+        let appeared = expectation(description: "Bonjour publishes one receiver")
+        let withdrawn = expectation(description: "Bonjour withdraws the receiver")
+        let observer = Task {
+            var seen = false
+            for await routes in updates {
+                let names = Set(routes.filter { $0.pkHint == receive.pkHint }.map(\.advert))
+                if !names.isEmpty {
+                    XCTAssertEqual(names, [receive.advert])
+                    if !seen { seen = true; appeared.fulfill() }
+                } else if seen { withdrawn.fulfill(); return }
+            }
+        }
+        defer { observer.cancel() }
+        await fulfillment(of: [appeared], timeout: 12)
+        await share.closeReceive(model)?.value
+        await fulfillment(of: [withdrawn], timeout: 12)
+        try await root.shutdown()
+    }
+
+    @MainActor
+    private func captureNearbyReceive(_ model: SessionModel) async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let hosting = UIHostingController(rootView: AnyView(EmptyView()))
+        window.rootViewController = hosting
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let looks: [(String, ColorScheme, DynamicTypeSize)] = [
+            ("en", .light, .large), ("zh-Hans", .dark, .large), ("ar", .light, .accessibility2)
+        ]
+        for (language, scheme, size) in looks {
+            hosting.rootView = AnyView(NavigationStack { NearbyReceiveSheet() }
+                .environment(model).environment(\.locale, Locale(identifier: language))
+                .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
+                .environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, size))
+            window.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+            hosting.view.setNeedsLayout()
+            hosting.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(250))
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let shot = XCTAttachment(image: image)
+            shot.name = "nearby-receive-" + language
+            shot.lifetime = .keepAlways
+            add(shot)
         }
     }
 

@@ -572,24 +572,26 @@ impl NearbyHost {
         }
 
         on_change();
-        Ok(self.view())
+        let view = self.view();
+        ensure(view["receive"]["id"] == id, Error::Expired)?;
+        Ok(view)
     }
 
     /// Inject an incoming native AWDL `BridgeTransport` into the active receive session.
     pub fn receive_attach_bridge<H: Hold + Clone + Send + 'static>(
         &self,
         h: H,
+        id: u64,
         transport: BridgeTransport,
         max_package_bytes: u64,
         on_change: Arc<dyn Fn() + Send + Sync>,
     ) -> Result<()> {
-        let id = {
-            let guard = lock(&self.receive);
-            let Some(st) = guard.as_ref().filter(|s| s.state == "waiting") else {
-                return Err(Error::Unavailable("nearby receive not waiting".into()));
-            };
-            st.id
-        };
+        ensure(
+            lock(&self.receive)
+                .as_ref()
+                .is_some_and(|s| s.id == id && s.state == "waiting"),
+            Error::Expired,
+        )?;
         spawn_incoming_peer(
             self.receive.clone(),
             id,
@@ -948,14 +950,12 @@ pub enum SendTarget {
     },
     /// Directly discovered nearby device (browse mode, requires SAS confirmation).
     Direct {
-        /// Host or IP address.
-        host: String,
-        /// TCP port.
-        port: u16,
+        /// LAN host/port candidates, in preference order.
+        addresses: Vec<(String, u16)>,
         /// Display alias.
         alias: Option<String>,
-        /// Optional pre-connected AWDL bridge instead of TCP.
-        awdl: Option<BridgeTransport>,
+        /// Bonjour service connections, including peer-to-peer paths.
+        bridges: Vec<BridgeTransport>,
     },
 }
 
@@ -1181,16 +1181,31 @@ async fn race_sender_connect(
 ) -> Result<(AnyTransport, HandshakeSecrets)> {
     match target {
         SendTarget::Direct {
-            host, port, awdl, ..
+            addresses, bridges, ..
         } => {
-            let mut transport = if let Some(bridge) = awdl {
-                AnyTransport::Bridge(bridge)
-            } else {
-                let stream = connect_discovered(&host, port, allow_loopback).await?;
-                AnyTransport::Tcp(StreamTransport::new(stream))
-            };
-            let secrets = sender_handshake(&mut transport, None, None).await?;
-            Ok((transport, secrets))
+            // Only one browse handshake at a time so the receiver shows a single verification code.
+            let mut last_error = Error::NotFound;
+            for (host, port) in addresses {
+                let connected = connect_discovered(&host, port, allow_loopback).await;
+                match connected {
+                    Ok(stream) => {
+                        let mut transport = AnyTransport::Tcp(StreamTransport::new(stream));
+                        match sender_handshake(&mut transport, None, None).await {
+                            Ok(secrets) => return Ok((transport, secrets)),
+                            Err(error) => last_error = error,
+                        }
+                    }
+                    Err(error) => last_error = error,
+                }
+            }
+            for bridge in bridges {
+                let mut transport = AnyTransport::Bridge(bridge);
+                match sender_handshake(&mut transport, None, None).await {
+                    Ok(secrets) => return Ok((transport, secrets)),
+                    Err(error) => last_error = error,
+                }
+            }
+            Err(last_error)
         }
         SendTarget::Offer {
             offer,
