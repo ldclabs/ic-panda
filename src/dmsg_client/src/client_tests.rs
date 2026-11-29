@@ -351,6 +351,59 @@ async fn legacy_pairing_requires_a_ready_account() {
 }
 
 #[tokio::test]
+async fn locked_initial_setup_pending_tracks_interrupted_first_hardware_binding() {
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    crate::testing::warm(&mut client);
+    let expires_at = now_ms() + 60_000;
+    let login = crate::login::kept_for_tests(9, expires_at)
+        .delegated()
+        .unwrap();
+    client.login = Some(Login {
+        ic: Ic::connect(&client.config, login.identity).await.unwrap(),
+        principal: login.principal,
+        expires_at,
+        kept: login.kept,
+    });
+    // Simulate a newly bound workspace right after prepare_login_keys cleared
+    // keys for the first hardware prompt, before any root was stored.
+    client.workspace.delete_private("root").unwrap();
+    client.root = None;
+    client.keys = None;
+    client
+        .security
+        .as_mut()
+        .unwrap()
+        .snapshot
+        .content_root_digest = None;
+    let status = client.status().unwrap();
+    assert_eq!(status.state, "locked");
+    assert!(status.setup_pending);
+
+    // Once the account already has a committed root, locked does not resume initial setup.
+    client
+        .security
+        .as_mut()
+        .unwrap()
+        .snapshot
+        .content_root_digest = Some(Hash::new([7; 32]));
+    assert!(!client.status().unwrap().setup_pending);
+
+    // Explicitly locking clears login and security, so setup_pending becomes false
+    // and initialize_account returns Locked.
+    client
+        .security
+        .as_mut()
+        .unwrap()
+        .snapshot
+        .content_root_digest = None;
+    assert!(client.status().unwrap().setup_pending);
+    client.lock();
+    assert!(!client.status().unwrap().setup_pending);
+    assert_eq!(client.initialize_account().await.err(), Some(Error::Locked));
+}
+
+#[tokio::test]
 async fn plain_fast_unlock_works_offline_for_thirty_days() {
     let dir = TempDir::new();
     let storage = Arc::new(MemoryStorage::default());

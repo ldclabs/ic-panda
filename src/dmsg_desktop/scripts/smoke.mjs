@@ -1596,6 +1596,8 @@ async function accountSetupFlow(main) {
   // A device without a ready account sees only the welcome, whatever the route said.
   for (const [state, pending, shown] of [
     ['pairing_required', false, 'pair-request'],
+    ['no_account', true, 'retry-account-setup'],
+    ['locked', true, 'retry-account-setup'],
     ['root_required', true, 'retry-account-setup'],
     ['root_required', false, 'retry-account-setup']
   ]) {

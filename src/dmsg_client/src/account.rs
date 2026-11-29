@@ -17,7 +17,7 @@ use crate::now_ms;
 use crate::workspace::AccountRef;
 use candid::{CandidType, Principal};
 use dmsg_protocol::{
-    approval_message, authentication::verify_certified_leaf, command_purpose, verify,
+    approval_message, authentication::verify_certified_entry, command_purpose, verify,
 };
 use dmsg_types::{
     AccountId, Approval, CertifiedBatch, Ed25519Signature, Error, Hash, Result, ensure,
@@ -71,6 +71,31 @@ impl SetupRetries {
             } else {
                 return Err(error);
             }
+        }
+    }
+}
+
+/// Short backoff for non-replicated IC queries immediately after an update or
+/// when parallel queries hit replicas at different heights.
+const REPLICA_CONVERGENCE: [Duration; 3] = [
+    Duration::from_millis(250),
+    Duration::from_millis(500),
+    Duration::from_secs(1),
+];
+
+async fn until_converged<T, F: Future<Output = Result<T>>>(
+    mut retry: impl FnMut(&Error) -> bool,
+    mut work: impl FnMut() -> F,
+) -> Result<T> {
+    let mut delays = REPLICA_CONVERGENCE.into_iter();
+    loop {
+        match work().await {
+            Ok(value) => return Ok(value),
+            Err(error) if retry(&error) => match delays.next() {
+                Some(delay) => futures_timer::Delay::new(delay).await,
+                None => return Err(error),
+            },
+            Err(error) => return Err(error),
         }
     }
 }
@@ -156,27 +181,38 @@ impl AccountState {
     }
 }
 
-/// Check the certified leaf of `account` and the device map it commits to.
-///
-/// # Errors
-/// Anything inconsistent returns `Error::IntegrityFailed`.
-pub fn verify_security(
+fn verify_certified_snapshot(
     home: Principal,
     account: &AccountId,
     batch: &CertifiedBatch,
-    devices: BTreeMap<Hash, Device>,
     root_key: &[u8],
     now: u64,
-) -> Result<Security> {
+) -> Result<(SecuritySnapshot, Vec<u8>, u64)> {
     let (value, certified_at) =
-        verify_certified_leaf(batch, account.as_slice(), home, root_key, now)?;
+        verify_certified_entry(batch, account.as_slice(), home, root_key, now)?;
+    let value = value.ok_or(Error::NotFound)?;
     let snapshot: SecuritySnapshot = decode(&value, MAX_RECORD)?;
     ensure(
         ((snapshot.schema == 4 && snapshot.recovery_enabled.is_none())
             || (snapshot.schema == 5 && snapshot.recovery_enabled.is_some()))
             && snapshot.account_id == *account
-            && snapshot.home_user == home
-            && snapshot.devices_root == digest("dmsg/devices/v1", &devices),
+            && snapshot.home_user == home,
+        Error::IntegrityFailed,
+    )?;
+    Ok((snapshot, value, certified_at))
+}
+
+fn finish_security(
+    home: Principal,
+    account: &AccountId,
+    batch: &CertifiedBatch,
+    snapshot: SecuritySnapshot,
+    value: Vec<u8>,
+    certified_at: u64,
+    devices: BTreeMap<Hash, Device>,
+) -> Result<Security> {
+    ensure(
+        snapshot.devices_root == digest("dmsg/devices/v1", &devices),
         Error::IntegrityFailed,
     )?;
     let entry = &batch.entries[0];
@@ -199,12 +235,58 @@ pub fn verify_security(
     })
 }
 
+/// Check the certified leaf of `account` and the device map it commits to.
+///
+/// # Errors
+/// A certified absence proof returns `Error::NotFound`; anything inconsistent
+/// returns `Error::IntegrityFailed`.
+pub fn verify_security(
+    home: Principal,
+    account: &AccountId,
+    batch: &CertifiedBatch,
+    devices: BTreeMap<Hash, Device>,
+    root_key: &[u8],
+    now: u64,
+) -> Result<Security> {
+    let (snapshot, value, certified_at) =
+        verify_certified_snapshot(home, account, batch, root_key, now)?;
+    finish_security(home, account, batch, snapshot, value, certified_at, devices)
+}
+
+fn verify_security_bundle(
+    home: Principal,
+    account: &AccountId,
+    batch: &CertifiedBatch,
+    bundle_snapshot: &SecuritySnapshot,
+    devices: BTreeMap<Hash, Device>,
+    root_key: &[u8],
+    now: u64,
+) -> Result<Security> {
+    ensure(
+        bundle_snapshot.account_id == *account
+            && bundle_snapshot.home_user == home
+            && bundle_snapshot.devices_root == digest("dmsg/devices/v1", &devices),
+        Error::IntegrityFailed,
+    )?;
+    let (snapshot, value, certified_at) =
+        match verify_certified_snapshot(home, account, batch, root_key, now) {
+            Err(Error::NotFound) => return Err(Error::PolicyStale),
+            other => other?,
+        };
+    ensure(
+        snapshot.account_version == bundle_snapshot.account_version
+            && snapshot.security_epoch == bundle_snapshot.security_epoch,
+        Error::PolicyStale,
+    )?;
+    finish_security(home, account, batch, snapshot, value, certified_at, devices)
+}
+
 /// Check `get_account`, the certified leaf and the device map against each
 /// other; any mismatch rejects instead of mixing two versions.
 ///
 /// # Errors
-/// A concurrent change returns `Error::PolicyStale`; anything inconsistent
-/// returns `Error::IntegrityFailed`.
+/// A concurrent change or replica version skew returns `Error::PolicyStale`;
+/// anything inconsistent at the same version returns `Error::IntegrityFailed`.
 pub fn verify_account(
     home: Principal,
     account: &AccountId,
@@ -222,7 +304,17 @@ pub fn verify_account(
         canonical(&info.devices) == canonical(&devices),
         Error::PolicyStale,
     )?;
-    let security = verify_security(home, account, batch, devices, root_key, now)?;
+    let (snapshot, value, certified_at) =
+        match verify_certified_snapshot(home, account, batch, root_key, now) {
+            Err(Error::NotFound) => return Err(Error::PolicyStale),
+            other => other?,
+        };
+    ensure(
+        snapshot.account_version == info.account_version
+            && snapshot.security_epoch == info.security_epoch,
+        Error::PolicyStale,
+    )?;
+    let security = finish_security(home, account, batch, snapshot, value, certified_at, devices)?;
     let snapshot = &security.snapshot;
     let pending = info
         .pending_recovery
@@ -231,8 +323,6 @@ pub fn verify_account(
     ensure(
         snapshot.issuer == info.issuer
             && snapshot.home_cose == info.home_cose
-            && snapshot.account_version == info.account_version
-            && snapshot.security_epoch == info.security_epoch
             && snapshot.vault_write_state == info.vault_write_state
             && snapshot.recovery_delay_ms == info.recovery_delay_ms
             && snapshot.recovery_enabled == info.recovery_enabled
@@ -329,6 +419,36 @@ pub struct HandleConfig {
     pub ledger_fee: u128,
 }
 
+async fn fetch_security_once(ic: &Ic, home: Principal, account: &AccountId) -> Result<Security> {
+    let (batch, bundle) = Box::pin(join(
+        security_batch(ic, home, account),
+        device_bundle(ic, home, account),
+    ))
+    .await;
+    let batch = batch?;
+    let bundle = bundle?;
+    let present = bundle.is_ok()
+        || batch
+            .as_ref()
+            .is_ok_and(|b| b.entries.first().is_some_and(|e| e.value.is_some()));
+    let (batch, (bundle_snapshot, devices)) = match (batch, bundle) {
+        (Ok(batch), Ok(bundle)) => (batch, bundle),
+        (Err(Error::NotFound), _) | (_, Err(Error::NotFound)) if present => {
+            return Err(Error::PolicyStale);
+        }
+        (batch, bundle) => (batch?, bundle?),
+    };
+    verify_security_bundle(
+        home,
+        account,
+        &batch,
+        &bundle_snapshot,
+        devices,
+        &ic.root_key(),
+        now_ms(),
+    )
+}
+
 /// The account's certified security as its user home answers now, read
 /// with the public queries and verified, without a client.
 ///
@@ -339,19 +459,11 @@ pub(crate) async fn fetch_security(
     home: Principal,
     account: &AccountId,
 ) -> Result<Security> {
-    let (batch, bundle) = Box::pin(join(
-        security_batch(ic, home, account),
-        device_bundle(ic, home, account),
-    ))
-    .await;
-    verify_security(
-        home,
-        account,
-        &batch??,
-        bundle??.1,
-        &ic.root_key(),
-        now_ms(),
+    until_converged(
+        |error| matches!(error, Error::PolicyStale),
+        || fetch_security_once(ic, home, account),
     )
+    .await
 }
 
 /// The handle registry's user homes, checked against the configured pins.
@@ -561,8 +673,40 @@ impl Client {
     /// # Errors
     /// As [`verify_account`]; an older answer returns `Error::PolicyStale`.
     pub async fn refresh(&mut self, home: Principal, account: &AccountId) -> Result<AccountState> {
+        self.refresh_checked(home, account, None, false).await
+    }
+
+    pub(crate) async fn refresh_checked(
+        &mut self,
+        home: Principal,
+        account: &AccountId,
+        min_version: Option<u64>,
+        expect_exists: bool,
+    ) -> Result<AccountState> {
         let ic = self.session()?.ic.clone();
-        let state = read_account(&ic, home, account).await?;
+        let key = observed_security_key(account);
+        let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
+        let state = until_converged(
+            |error| {
+                matches!(error, Error::PolicyStale)
+                    || (expect_exists && matches!(error, Error::NotFound))
+            },
+            || async {
+                let state = read_account_once(&ic, home, account).await?;
+                if let Some(min) = min_version {
+                    ensure(state.info.account_version >= min, Error::PolicyStale)?;
+                }
+                if let Some(previous) = observed {
+                    let seen = state.security.version();
+                    ensure(
+                        seen.0 >= previous.0 && seen.1 >= previous.1 && seen.2 >= previous.2,
+                        Error::PolicyStale,
+                    )?;
+                }
+                Ok(state)
+            },
+        )
+        .await?;
         self.observe(account, &state.security)?;
         self.observe_recovery_deadline(&state)?;
         self.observe_hardware(&state.info);
@@ -580,7 +724,32 @@ impl Client {
         account: &AccountId,
     ) -> Result<Security> {
         let ic = self.reader().await?;
-        let security = fetch_security(&ic, home, account).await?;
+        let key = observed_security_key(account);
+        let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
+        let expect_exists = self
+            .workspace
+            .meta
+            .account
+            .as_ref()
+            .is_some_and(|a| a.id == *account && a.home == home);
+        let security = until_converged(
+            |error| {
+                matches!(error, Error::PolicyStale)
+                    || (expect_exists && matches!(error, Error::NotFound))
+            },
+            || async {
+                let security = fetch_security_once(&ic, home, account).await?;
+                if let Some(previous) = observed {
+                    let seen = security.version();
+                    ensure(
+                        seen.0 >= previous.0 && seen.1 >= previous.1 && seen.2 >= previous.2,
+                        Error::PolicyStale,
+                    )?;
+                }
+                Ok(security)
+            },
+        )
+        .await?;
         self.observe(account, &security)?;
         Ok(security)
     }
@@ -639,7 +808,7 @@ impl Client {
         self.workspace.put_private(self.keys()?, JOURNAL, journal)
     }
 
-    async fn dispatch(&mut self, mut journal: Journal) -> Result<Journal> {
+    async fn dispatch(&mut self, mut journal: Journal) -> Result<(Journal, Option<u64>)> {
         let login = self.session()?;
         ensure(journal.caller == login.principal, Error::AuthRequired)?;
         // Record `unknown` first: the home may commit before the reply is lost.
@@ -650,7 +819,7 @@ impl Client {
                 .ic
                 .update::<_, Result<AccountId>>(journal.home, "create_account", (input,))
                 .await
-                .map(|r| r.map(Some)),
+                .map(|r| r.map(|account| (Some(account), None))),
             Request::Mutate(mutation) => login
                 .ic
                 .update::<_, Result<OperationReceipt>>(journal.home, "mutate_account", (mutation,))
@@ -662,18 +831,18 @@ impl Client {
                                 && receipt.digest == digest("dmsg/account-operation/v2", mutation),
                             Error::IntegrityFailed,
                         )
-                        .map(|_| None)
+                        .map(|_| (None, Some(receipt.account_version)))
                     })
                 }),
         }?;
         match reply {
-            Ok(account) => {
+            Ok((account, version)) => {
                 if account.is_some() {
                     journal.account = account;
                 }
                 journal.stage = Stage::Confirmed;
                 self.save_journal(&journal)?;
-                Ok(journal)
+                Ok((journal, version))
             }
             Err(error) => {
                 // An expired or pruned receipt after an earlier dispatch is no
@@ -746,7 +915,9 @@ impl Client {
                 }
             }
         }
-        self.dispatch(journal).await.map(Some)
+        self.dispatch(journal)
+            .await
+            .map(|(journal, _)| Some(journal))
     }
 
     /// Create an account, or finish its interrupted initial root setup.
@@ -778,11 +949,14 @@ impl Client {
 
     /// Create and bind the account before root setup, returning any hardware
     /// confirmation for the host to run outside the client executor. After
-    /// completing it, [`Self::initialize_account`] finishes the root setup.
+    /// completing it, [`Self::finish_initialize_account`] finishes the root setup.
     ///
     /// # Errors
     /// As [`Self::initialize_account`].
     pub async fn prepare_initialize_account(&mut self) -> Result<Option<LoginUnlock>> {
+        if self.keys.is_none() && self.locked_initial_setup_pending()? {
+            return self.prepare_unlock().await;
+        }
         self.keys()?;
         if self.workspace.provisional() {
             self.prepare_create_account()
@@ -810,7 +984,11 @@ impl Client {
 
     async fn prepare_create_account(&mut self) -> Result<(AccountRef, Option<LoginUnlock>)> {
         ensure(self.workspace.provisional(), Error::Forbidden)?;
-        self.resume().await?;
+        if let Err(error) = self.resume().await
+            && !(error == Error::Expired && self.pending()?.is_none())
+        {
+            return Err(error);
+        }
         // Registration can already be confirmed when the following device
         // check or unlock-secret read loses its reply. Finish that binding.
         if let Some(Journal {
@@ -826,7 +1004,7 @@ impl Client {
                 input.device.device_id == self.workspace.meta.device_id,
                 Error::IntegrityFailed,
             )?;
-            return self.prepare_join(home, account).await;
+            return self.prepare_join_confirmed(home, account).await;
         }
         let login = self.session()?;
         let homes = user_homes(&login.ic, self.config.handle, &self.config.user_homes).await?;
@@ -866,8 +1044,8 @@ impl Client {
             stage: Stage::Prepared,
         };
         self.save_journal(&journal)?;
-        let journal = self.dispatch(journal).await?;
-        self.prepare_join(home, journal.account.ok_or(Error::IntegrityFailed)?)
+        let (journal, _) = self.dispatch(journal).await?;
+        self.prepare_join_confirmed(home, journal.account.ok_or(Error::IntegrityFailed)?)
             .await
     }
 
@@ -889,9 +1067,60 @@ impl Client {
         home: Principal,
         account: AccountId,
     ) -> Result<(AccountRef, Option<LoginUnlock>)> {
-        let state = self.refresh(home, &account).await?;
+        let state = self.refresh_checked(home, &account, None, false).await?;
+        self.prepare_join_with_state(home, account, state).await
+    }
+
+    /// Finish binding immediately after an update (`create_account` or
+    /// `complete_recovery`) confirmed that this device belongs to `account`.
+    pub(crate) async fn prepare_join_confirmed(
+        &mut self,
+        home: Principal,
+        account: AccountId,
+    ) -> Result<(AccountRef, Option<LoginUnlock>)> {
+        let device_id = self.workspace.meta.device_id;
+        let ic = self.session()?.ic.clone();
+        let key = observed_security_key(&account);
+        let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
+        let state = until_converged(
+            |error| {
+                matches!(
+                    error,
+                    Error::PolicyStale | Error::NotFound | Error::DeviceNotApproved
+                )
+            },
+            || async {
+                let state = read_account_once(&ic, home, &account).await?;
+                if let Some(previous) = observed {
+                    let seen = state.security.version();
+                    ensure(
+                        seen.0 >= previous.0 && seen.1 >= previous.1 && seen.2 >= previous.2,
+                        Error::PolicyStale,
+                    )?;
+                }
+                state.active(&device_id)?;
+                Ok(state)
+            },
+        )
+        .await?;
+        self.observe(&account, &state.security)?;
+        self.observe_recovery_deadline(&state)?;
+        self.observe_hardware(&state.info);
+        self.prepare_join_with_state(home, account, state).await
+    }
+
+    pub(crate) async fn prepare_join_with_state(
+        &mut self,
+        home: Principal,
+        account: AccountId,
+        state: AccountState,
+    ) -> Result<(AccountRef, Option<LoginUnlock>)> {
         state.active(&self.workspace.meta.device_id)?;
-        let secret = self.unlock_secret(home, &account).await?;
+        let secret = until_converged(
+            |error| matches!(error, Error::NotFound | Error::DeviceNotApproved),
+            || self.unlock_secret(home, &account),
+        )
+        .await?;
         let reference = AccountRef {
             id: account,
             home,
@@ -947,7 +1176,19 @@ impl Client {
         ensure(self.pending()?.is_none(), Error::Pending)?;
         let account = self.account()?.clone();
         let state = self.refresh(account.home, &account.id).await?;
-        let mutation = self.prepare_mutation(&state, command, fixed)?;
+        self.mutate_with_state(&state, command, fixed).await
+    }
+
+    /// Apply a device-approved mutation using freshly verified `state`.
+    pub(crate) async fn mutate_with_state(
+        &mut self,
+        state: &AccountState,
+        command: AccountCommand,
+        fixed: Option<(Hash, u64)>,
+    ) -> Result<AccountState> {
+        ensure(self.pending()?.is_none(), Error::Pending)?;
+        let account = self.account()?.clone();
+        let mutation = self.prepare_mutation(state, command, fixed)?;
         let journal = Journal {
             home: account.home,
             caller: self.session()?.principal,
@@ -956,8 +1197,9 @@ impl Client {
             stage: Stage::Prepared,
         };
         self.save_journal(&journal)?;
-        self.dispatch(journal).await?;
-        self.refresh(account.home, &account.id).await
+        let (_, version) = self.dispatch(journal).await?;
+        self.refresh_checked(account.home, &account.id, version, true)
+            .await
     }
 
     /// Check device rights and sign the mutation against freshly read
@@ -1176,6 +1418,56 @@ impl Client {
     }
 }
 
+async fn read_account_once(ic: &Ic, home: Principal, account: &AccountId) -> Result<AccountState> {
+    // Boxed: the queries side by side would otherwise sit inside every
+    // future that refreshes, on the runtime's small stacks.
+    let (info, batch, bundle) = Box::pin(join3(
+        ic.query::<_, Result<AccountInfo>>(home, "get_account", (account,)),
+        security_batch(ic, home, account),
+        device_bundle(ic, home, account),
+    ))
+    .await;
+    let info = info?;
+    let batch = batch?;
+    let bundle = bundle?;
+    let present = info.is_ok()
+        || bundle.is_ok()
+        || batch
+            .as_ref()
+            .is_ok_and(|b| b.entries.first().is_some_and(|e| e.value.is_some()));
+    let (info, batch, (bundle_snapshot, devices)) = match (info, batch, bundle) {
+        (Ok(info), Ok(batch), Ok(bundle)) => (info, batch, bundle),
+        (Err(Error::NotFound), _, _)
+        | (_, Err(Error::NotFound), _)
+        | (_, _, Err(Error::NotFound))
+            if present =>
+        {
+            return Err(Error::PolicyStale);
+        }
+        (info, batch, bundle) => (info?, batch?, bundle?),
+    };
+    ensure(
+        bundle_snapshot.account_id == *account
+            && bundle_snapshot.home_user == home
+            && bundle_snapshot.devices_root == digest("dmsg/devices/v1", &devices),
+        Error::IntegrityFailed,
+    )?;
+    ensure(
+        bundle_snapshot.account_version == info.account_version
+            && bundle_snapshot.security_epoch == info.security_epoch,
+        Error::PolicyStale,
+    )?;
+    verify_account(
+        home,
+        account,
+        info,
+        &batch,
+        devices,
+        &ic.root_key(),
+        now_ms(),
+    )
+}
+
 /// The account's current state, fetched with the login's agent `ic` and
 /// verified; [`Client::refresh`] keeps it.
 ///
@@ -1186,23 +1478,11 @@ pub(crate) async fn read_account(
     home: Principal,
     account: &AccountId,
 ) -> Result<AccountState> {
-    // Boxed: the queries side by side would otherwise sit inside every
-    // future that refreshes, on the runtime's small stacks.
-    let (info, batch, bundle) = Box::pin(join3(
-        ic.query::<_, Result<AccountInfo>>(home, "get_account", (account,)),
-        security_batch(ic, home, account),
-        device_bundle(ic, home, account),
-    ))
-    .await;
-    verify_account(
-        home,
-        account,
-        info??,
-        &batch??,
-        bundle??.1,
-        &ic.root_key(),
-        now_ms(),
+    until_converged(
+        |error| matches!(error, Error::PolicyStale),
+        || read_account_once(ic, home, account),
     )
+    .await
 }
 
 /// Create a provisional device's pairing request without holding the client

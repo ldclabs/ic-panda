@@ -202,7 +202,7 @@ impl Client {
                     security.active(&device).map_err(|_| Error::NotFound)?;
                 }
             }
-            let (_, prepared) = self.prepare_join(home, account).await?;
+            let (_, prepared) = self.prepare_join_confirmed(home, account).await?;
             self.workspace.delete_private(REQUEST)?;
             return Ok(prepared);
         }

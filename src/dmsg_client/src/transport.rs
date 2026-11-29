@@ -16,8 +16,8 @@ pub(crate) struct Policy {
 
 pub(crate) const READ: Policy = Policy {
     attempts: 3,
-    attempt: Duration::from_secs(5),
-    total: Duration::from_secs(12),
+    attempt: Duration::from_secs(8),
+    total: Duration::from_secs(20),
     backoff: Duration::from_millis(250),
 };
 /// A complete inventory checks remote object availability before returning a page.
@@ -96,17 +96,23 @@ pub(crate) fn client() -> Result<reqwest::Client, reqwest::Error> {
         .inspect_err(|error| Diagnostic::request("client", error).emit())
 }
 
+const HTTP2_KEEP_ALIVE_INTERVAL: Duration = Duration::from_secs(3);
+const HTTP2_KEEP_ALIVE_TIMEOUT: Duration = Duration::from_secs(2);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(6);
+const POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+
 fn client_builder() -> reqwest::ClientBuilder {
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         // Timing out an HTTP/2 stream leaves its pooled connection alive.
-        // Detect a dead route before READ's retry budget is exhausted, so
-        // retries open a new connection instead of reusing the stalled one.
-        // Idle connections need no pings; only active requests probe liveness.
-        .http2_keep_alive_interval(Duration::from_secs(5))
-        .http2_keep_alive_timeout(Duration::from_secs(3))
-        .connect_timeout(Duration::from_secs(3))
+        // Detect a dead route within a single READ attempt so hyper evicts the
+        // stalled connection before attempt 1 expires and retries open a fresh
+        // one with a full attempt budget. Idle connections need no pings.
+        .http2_keep_alive_interval(HTTP2_KEEP_ALIVE_INTERVAL)
+        .http2_keep_alive_timeout(HTTP2_KEEP_ALIVE_TIMEOUT)
+        .pool_idle_timeout(POOL_IDLE_TIMEOUT)
+        .connect_timeout(CONNECT_TIMEOUT)
         .timeout(WRITE.total)
 }
 
@@ -337,6 +343,13 @@ mod tests {
         assert_eq!(response.status().as_u16(), 429);
         assert_eq!(response.headers()["retry-after"], "90");
         assert_eq!(server.await.unwrap().len(), 1);
+    }
+
+    #[test]
+    fn read_timeouts_evict_stalled_http2_before_an_attempt_expires() {
+        assert!(HTTP2_KEEP_ALIVE_INTERVAL + HTTP2_KEEP_ALIVE_TIMEOUT < READ.attempt);
+        assert!(CONNECT_TIMEOUT < READ.attempt);
+        assert!(READ.attempt * 2 < READ.total);
     }
 
     #[tokio::test]

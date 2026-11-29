@@ -33,6 +33,13 @@ fn unavailable(error: AgentError) -> Error {
     if matches!(&error, AgentError::TransportError(TransportError::Reqwest(e)) if crate::transport::transient(e))
         || matches!(&error, AgentError::HttpError(e) if crate::transport::transient_status(e.status))
         || matches!(&error, AgentError::TimeoutWaitingForResponse())
+        || matches!(
+            &error,
+            AgentError::UncertifiedReject { reject, .. }
+                | AgentError::CertifiedReject { reject, .. }
+                if reject.reject_code == RejectCode::SysTransient
+        )
+        || matches!(&error, AgentError::CertificateOutdated(_))
     {
         return crate::transport::unavailable("ic", cause.reason);
     }
@@ -132,7 +139,7 @@ impl Ic {
                 .query(&canister, method)
                 .with_arg(encode(args)?)
                 .call(),
-            Duration::from_secs(15),
+            Duration::from_secs(25),
         )
         .await
         .map_err(unavailable)?;
@@ -216,6 +223,34 @@ mod tests {
         );
         assert_eq!(
             crate::error_code(&unavailable(AgentError::TimeoutWaitingForResponse())),
+            "NETWORK_UNAVAILABLE"
+        );
+        assert_eq!(
+            crate::error_code(&unavailable(AgentError::UncertifiedReject {
+                reject: ic_agent::agent::RejectResponse {
+                    reject_code: RejectCode::SysTransient,
+                    reject_message: "subnet busy".into(),
+                    error_code: None,
+                },
+                operation: None,
+            })),
+            "NETWORK_UNAVAILABLE"
+        );
+        assert_eq!(
+            crate::error_code(&unavailable(AgentError::CertifiedReject {
+                reject: ic_agent::agent::RejectResponse {
+                    reject_code: RejectCode::SysFatal,
+                    reject_message: "canister trapped".into(),
+                    error_code: None,
+                },
+                operation: None,
+            })),
+            "UNAVAILABLE"
+        );
+        assert_eq!(
+            crate::error_code(&unavailable(AgentError::CertificateOutdated(
+                Duration::from_secs(120)
+            ))),
             "NETWORK_UNAVAILABLE"
         );
     }

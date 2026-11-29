@@ -2803,6 +2803,211 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
 
 #[test]
 #[ignore = "needs the dmsg binary, PocketIC and the private relay (DMSG_CLOUD_DIR)"]
+fn mobile_ii_setup_with_hardware_binding_recovers_without_relogin() {
+    use dmsg_client::{
+        Client,
+        crypto::Key,
+        secure::{Presence, PresenceKey},
+        testing::{self, MemoryStorage},
+    };
+    use dmsg_mobile::MobileEngine;
+    use dmsg_types::{Error, Hash};
+    use k256::elliptic_curve::zeroize::Zeroizing;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    };
+
+    #[derive(Default)]
+    struct PhoneHardware {
+        creates: AtomicUsize,
+        opens: AtomicUsize,
+        fail_open: AtomicBool,
+        drop_batches_on_open: AtomicUsize,
+        ic_rules: Option<Arc<std::sync::Mutex<Vec<(String, String)>>>>,
+    }
+
+    impl PresenceKey for PhoneHardware {
+        fn presence(&self) -> Option<Presence> {
+            Some(Presence::Biometrics)
+        }
+
+        fn create(&self, _: bool) -> dmsg_types::Result<(Vec<u8>, Vec<u8>, Zeroizing<Key>)> {
+            self.creates.fetch_add(1, Ordering::SeqCst);
+            Ok((vec![21], vec![22], Zeroizing::new([23; 32])))
+        }
+
+        fn open(
+            &self,
+            handle: &[u8],
+            context: &[u8],
+            _: bool,
+        ) -> dmsg_types::Result<Zeroizing<Key>> {
+            assert_eq!((handle, context), (&[21][..], &[22][..]));
+            self.opens.fetch_add(1, Ordering::SeqCst);
+            if self.fail_open.load(Ordering::SeqCst) {
+                return Err(Error::Forbidden);
+            }
+            let drops = self.drop_batches_on_open.swap(0, Ordering::SeqCst);
+            if drops > 0
+                && let Some(rules) = &self.ic_rules
+            {
+                let mut rules = rules.lock().unwrap();
+                for _ in 0..drops {
+                    rules.push(("IC_QUERY".into(), "security_snapshot_batch".into()));
+                }
+            }
+            Ok(Zeroizing::new([23; 32]))
+        }
+
+        fn biometry_state(&self) -> Option<Hash> {
+            Some(Hash::new([24; 32]))
+        }
+
+        fn confirm(&self, _: &str) -> dmsg_types::Result<()> {
+            Ok(())
+        }
+    }
+
+    let env = Env::launch(
+        "mobile-ii-hardware-setup",
+        Options {
+            proxies: true,
+            ..Options::default()
+        },
+    );
+    let ic = env.ic_proxy.as_ref().unwrap();
+    let mut config = testing::config(false);
+    config.ic_host = ic.origin.clone();
+    config.root_key = Some(hex::decode(&env.deployment.root_key_hex).unwrap());
+    config.handle = env.deployment.handle;
+    config.relay = env.relay.clone();
+    let account_count = || {
+        let reply = env
+            .deployment
+            .ic
+            .query_call(
+                env.deployment.user,
+                Principal::anonymous(),
+                "user_stats",
+                candid::encode_args(()).unwrap(),
+            )
+            .unwrap();
+        candid::decode_one::<dmsg_types::user::UserStats>(&reply)
+            .unwrap()
+            .accounts
+    };
+    let before = account_count();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let sign_in = async |seed: u8, hardware: Arc<PhoneHardware>| {
+        let storage = Arc::new(MemoryStorage::default());
+        let mut client = Client::open(
+            config.clone(),
+            &env.dir.join(format!("hw-phone-{seed}")),
+            Some(storage),
+        )
+        .unwrap();
+        client.set_presence_key(hardware);
+        let phone =
+            MobileEngine::integration_fixture(client, env.dir.join(format!("hw-staging-{seed}")));
+        let start = phone.begin_login().await.unwrap();
+        let (_, fragment) = start.url.split_once('#').unwrap();
+        let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+        let callback = format!(
+            "{}#{}",
+            request.next_url,
+            URL_SAFE_NO_PAD.encode(login_callback(&request, seed))
+        );
+        let signed_in = phone.complete_login(callback).await.unwrap();
+        assert_eq!(signed_in.state, "no_account");
+        (phone, signed_in)
+    };
+
+    // Scenario A: a transient network failure during finish_setup_login_unlock
+    // (after hardware presence already succeeded) retries under SetupRetries
+    // without prompting hardware a second time.
+    rt.block_on(async {
+        let hardware = Arc::new(PhoneHardware {
+            drop_batches_on_open: AtomicUsize::new(3),
+            ic_rules: Some(ic.rules.clone()),
+            ..PhoneHardware::default()
+        });
+        let (phone, signed_in) = sign_in(67, hardware.clone()).await;
+        let result = phone
+            .scoped(signed_in.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(result.state, "unlocked");
+        assert!(!result.setup_pending);
+        assert_eq!(hardware.opens.load(Ordering::SeqCst), 1);
+        assert_eq!(ic.pending(), 0);
+        phone.shutdown().await.unwrap();
+    });
+    assert_eq!(account_count(), before + 1);
+
+    // Scenario B: cancelling hardware presence during first binding leaves
+    // state == "locked" with setup_pending == true; a second initialize_account
+    // resumes directly without repeating II login or creating a second account.
+    rt.block_on(async {
+        let hardware = Arc::new(PhoneHardware {
+            ic_rules: Some(ic.rules.clone()),
+            ..PhoneHardware::default()
+        });
+        hardware.fail_open.store(true, Ordering::SeqCst);
+        let (phone, signed_in) = sign_in(68, hardware.clone()).await;
+        let cancelled = phone
+            .scoped(signed_in.generation)
+            .unwrap()
+            .initialize_account()
+            .await;
+        assert!(
+            matches!(cancelled, Err(dmsg_mobile::MobileError::Failure { code }) if code == "CANCELLED")
+        );
+        let pending = phone.session_state().await.unwrap();
+        assert_eq!(pending.state, "locked");
+        assert!(pending.setup_pending);
+        assert!(pending.account.is_some());
+        assert_eq!(hardware.opens.load(Ordering::SeqCst), 1);
+
+        // Even if the next attempt hits a persistent network outage during
+        // finish_setup_login_unlock, setup stays resumable in locked state.
+        hardware.fail_open.store(false, Ordering::SeqCst);
+        hardware.drop_batches_on_open.store(9, Ordering::SeqCst);
+        let outage = phone
+            .scoped(pending.generation)
+            .unwrap()
+            .initialize_account()
+            .await;
+        assert!(
+            matches!(outage, Err(dmsg_mobile::MobileError::Failure { code }) if code == "NETWORK_UNAVAILABLE")
+        );
+        assert_eq!(ic.pending(), 0);
+        let still_pending = phone.session_state().await.unwrap();
+        assert_eq!(still_pending.state, "locked");
+        assert!(still_pending.setup_pending);
+        assert_eq!(still_pending.account, pending.account);
+        assert_eq!(hardware.opens.load(Ordering::SeqCst), 2);
+
+        let done = phone
+            .scoped(still_pending.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(done.state, "unlocked");
+        assert!(!done.setup_pending);
+        assert_eq!(done.account, pending.account);
+        assert_eq!(done.device_id, signed_in.device_id);
+        assert_eq!(hardware.opens.load(Ordering::SeqCst), 3);
+        phone.shutdown().await.unwrap();
+    });
+    assert_eq!(account_count(), before + 2);
+}
+
+#[test]
+#[ignore = "needs the dmsg binary, PocketIC and the private relay (DMSG_CLOUD_DIR)"]
 fn desktop_initial_root_setup_retries_without_replacing_the_account() {
     let mut env = Env::launch(
         "initial-root-setup",

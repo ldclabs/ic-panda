@@ -1356,6 +1356,7 @@ impl Client {
             root_generation: self.root.as_ref().map(|r| r.generation),
             setup_pending: match session.state {
                 "no_account" => self.registration_started()?,
+                "locked" => self.locked_initial_setup_pending()?,
                 "root_required" => self.initial_setup_pending()?,
                 _ => false,
             },
@@ -1496,8 +1497,10 @@ impl Client {
                 None => Ok(()),
             })
             .inspect_err(|_| self.lock())?;
-        self.hardware_ready()?;
-        self.prepare_located_unlock(found).await
+        self.hardware_ready().inspect_err(|_| self.lock())?;
+        self.prepare_located_unlock(found)
+            .await
+            .inspect_err(|_| self.lock())
     }
 
     /// Unlock with the current login: a bound workspace through its unlock
@@ -1544,9 +1547,9 @@ impl Client {
             self.keys = Some(self.workspace.unlock_provisional()?);
             self.located = found;
             if let Some((home, account)) = self.located {
-                let state = self.refresh(home, &account).await?;
+                let state = self.refresh_checked(home, &account, None, true).await?;
                 if state.active(&self.workspace.meta.device_id).is_ok() {
-                    let (_, prepared) = self.prepare_join(home, account).await?;
+                    let (_, prepared) = self.prepare_join_with_state(home, account, state).await?;
                     if prepared.is_some() {
                         return Ok(prepared);
                     }
@@ -1748,25 +1751,53 @@ impl Client {
         prepared: LoginUnlock,
         device: Result<Zeroizing<Key>>,
     ) -> Result<Status> {
-        self.check_login_unlock(&prepared)?;
-        self.session()?;
-        self.hardware_ready()?;
-        let fast_only = matches!(prepared.presence.key, LoginKey::NewFast(_));
-        let device = match (fast_only, prepared.presence.key.slot()) {
-            (true, _) => device,
-            (false, Some(slot)) => Ok(self.binding_hardware_key(slot, device)?),
-            (false, None) => return Err(device.err().unwrap_or(Error::IntegrityFailed)),
-        };
-        let account = self.account()?.clone();
-        // The device may have been revoked while the system was asking.
-        let security = self.refresh_security(account.home, &account.id).await?;
-        self.check_revoked(&security)?;
-        if fast_only {
-            self.unlock_login_only(&prepared.secret, now_ms())?;
-            self.complete_optional_fast_unlock(prepared.presence, device)?;
+        let mut pending = Some((prepared, device));
+        self.try_complete_login_unlock(&mut pending).await
+    }
+
+    /// Retryable form of [`Self::complete_login_unlock`]. Leaves `pending`
+    /// intact when a transient check fails before keys are applied, and clears
+    /// it once keys are unlocked so a later retry resumes only the post-unlock
+    /// steps without prompting hardware again.
+    ///
+    /// # Errors
+    /// As [`Self::complete_login_unlock`].
+    pub async fn try_complete_login_unlock(
+        &mut self,
+        pending: &mut Option<(LoginUnlock, Result<Zeroizing<Key>>)>,
+    ) -> Result<Status> {
+        if let Some((prepared, device)) = pending.as_ref() {
+            self.check_login_unlock(prepared)?;
+            self.session()?;
+            self.hardware_ready()?;
+            let fast_only = matches!(prepared.presence.key, LoginKey::NewFast(_));
+            let checked = match (fast_only, prepared.presence.key.slot()) {
+                (true, _) => device.clone(),
+                (false, Some(slot)) => Ok(self.binding_hardware_key(slot, device.clone())?),
+                (false, None) => {
+                    return Err(device
+                        .as_ref()
+                        .err()
+                        .cloned()
+                        .unwrap_or(Error::IntegrityFailed));
+                }
+            };
+            let account = self.account()?.clone();
+            // The device may have been revoked while the system was asking.
+            let security = self.refresh_security(account.home, &account.id).await?;
+            self.check_revoked(&security)?;
+            let (prepared, _) = pending.take().ok_or(Error::IntegrityFailed)?;
+            if fast_only {
+                self.unlock_login_only(&prepared.secret, now_ms())?;
+                self.complete_optional_fast_unlock(prepared.presence, checked)?;
+            } else {
+                let device = checked?;
+                self.apply_login_keys(prepared, &device, now_ms())?;
+            }
         } else {
-            let device = device?;
-            self.apply_login_keys(prepared, &device, now_ms())?;
+            self.keys()?;
+            self.session()?;
+            self.hardware_ready()?;
         }
         if let Err(error) = self.resume().await
             && error != Error::Expired

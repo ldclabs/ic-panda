@@ -127,7 +127,7 @@
     if (!unlocked) nearbyReceiveOpen = false
   })
   const legacyNotice = $derived(offers.some((nonce) => !dismissed.includes(nonce)))
-  const setup = $derived(!!status && setupStates.includes(status.state))
+  const setup = $derived(!!status && (setupStates.includes(status.state) || !!status.setup_pending))
   const fresh = $derived(status?.state === 'logged_out' && accounts === 0)
   const welcoming = $derived(setup || fresh || finishing)
   const Page = $derived(loaded[page])

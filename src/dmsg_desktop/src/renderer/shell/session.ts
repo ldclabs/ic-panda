@@ -84,7 +84,7 @@ export function unlock(status: any) {
  * it in front of the window, and not again once it asked.
  */
 export function offerUnlock(status: any) {
-  if (get(accountJoinRequested) || status?.account_kind === 'local' || opening || offered || login.phase !== 'idle' || status?.state !== 'locked' || !status.fast_presence) return
+  if (get(accountJoinRequested) || status?.account_kind === 'local' || status?.setup_pending || opening || offered || login.phase !== 'idle' || status?.state !== 'locked' || !status.fast_presence) return
   void unlock(status)
 }
 

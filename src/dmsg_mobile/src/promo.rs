@@ -335,12 +335,14 @@ impl MobileEngine {
                 })
             })
             .await?;
-        let prepared = transition
-            .run(|c| Box::pin(async { c.prepare_initialize_account().await }))
+        let mut retries = dmsg_client::account::SetupRetries::default();
+        let prepared = retries
+            .run(|| transition.run(|c| Box::pin(async { c.prepare_initialize_account().await })))
             .await?;
-        self.finish_login_unlock(generation, prepared).await?;
-        let (account, _) = transition
-            .run(|c| Box::pin(async { c.initialize_account().await }))
+        self.finish_setup_login_unlock(generation, prepared, &mut retries)
+            .await?;
+        let (account, _) = retries
+            .run(|| transition.run(|c| Box::pin(async { c.finish_initialize_account().await })))
             .await?;
 
         let staging = self.staging.clone();

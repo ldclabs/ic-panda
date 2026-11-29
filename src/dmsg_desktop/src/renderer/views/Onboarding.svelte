@@ -119,7 +119,13 @@
 </script>
 
 {#if error}<Notice failure={error} tone="danger" testid="onboarding-error">{error}</Notice>{/if}
-{#if status?.state === 'no_account'}
+{#if status?.setup_pending}
+  <Section title={t('accountSetup')} description={t(status.state === 'no_account' ? 'accountSetupUnconfirmed' : 'accountSetupHint')} icon="account" testid="account-setup">
+    <button class={buttonClass('primary')} disabled={busy} onclick={create} data-testid="retry-account-setup">
+      {t('continueAccountSetup')}
+    </button>
+  </Section>
+{:else if status?.state === 'no_account'}
   <Section title={t('noAccount')} icon="add" testid="onboarding">
     <div class="grid gap-4">
       <div class="flex flex-wrap items-center gap-2 text-callout text-muted">{t('loginPrincipal')} <Id id={status.principal} full /></div>
@@ -198,9 +204,9 @@
     </div>
   </Section>
 {:else if status?.state === 'root_required'}
-  <Section title={t('accountSetup')} description={t(status.setup_pending ? 'accountSetupHint' : 'pairPreparingVault')} icon="account" testid="account-setup">
-    <button class={buttonClass('primary')} disabled={busy} onclick={() => status.setup_pending ? create() : joined()} data-testid="retry-account-setup">
-      {t(status.setup_pending ? 'continueAccountSetup' : 'checkApproval')}
+  <Section title={t('accountSetup')} description={t('pairPreparingVault')} icon="account" testid="account-setup">
+    <button class={buttonClass('primary')} disabled={busy} onclick={() => joined()} data-testid="retry-account-setup">
+      {t('checkApproval')}
     </button>
   </Section>
 {/if}

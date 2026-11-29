@@ -35,35 +35,73 @@ impl MobileEngine {
         generation: u64,
         prepared: Option<LoginUnlock>,
     ) -> Result<()> {
-        if let Some(prepared) = prepared {
-            let (prepared, key) = runtime()
-                .spawn_blocking(move || {
-                    let key = prepared.open();
-                    (prepared, key)
-                })
-                .await
-                .map_err(|_| MobileError::Failure {
-                    code: "HARDWARE_UNAVAILABLE".into(),
-                })?;
-            let failure = key.as_ref().err().cloned().map(hardware_failure);
-            let completed = self
-                .host
-                .inner
-                .run_at(generation, move |c| {
-                    Box::pin(
-                        async move { c.complete_login_unlock(prepared, key).await.map(|_| ()) },
-                    )
-                })
-                .await;
-            // Session invalidation wins over a late hardware error.
-            if matches!(completed, Err(Error::Locked)) {
-                return Err(Error::Locked.into());
+        self.finish_login_unlock_inner(generation, prepared, None)
+            .await
+    }
+
+    /// Complete a setup login unlock, retrying transient network or replica
+    /// checks without prompting hardware presence again.
+    pub(crate) async fn finish_setup_login_unlock(
+        &self,
+        generation: u64,
+        prepared: Option<LoginUnlock>,
+        retries: &mut dmsg_client::account::SetupRetries,
+    ) -> Result<()> {
+        self.finish_login_unlock_inner(generation, prepared, Some(retries))
+            .await
+    }
+
+    async fn finish_login_unlock_inner(
+        &self,
+        generation: u64,
+        prepared: Option<LoginUnlock>,
+        retries: Option<&mut dmsg_client::account::SetupRetries>,
+    ) -> Result<()> {
+        let Some(prepared) = prepared else {
+            return Ok(());
+        };
+        let (prepared, key) = runtime()
+            .spawn_blocking(move || {
+                let key = prepared.open();
+                (prepared, key)
+            })
+            .await
+            .map_err(|_| MobileError::Failure {
+                code: "HARDWARE_UNAVAILABLE".into(),
+            })?;
+        let failure = key.as_ref().err().cloned().map(hardware_failure);
+        let pending = std::sync::Arc::new(std::sync::Mutex::new(Some((prepared, key))));
+        let attempt = || {
+            let pending = std::sync::Arc::clone(&pending);
+            let inner = self.host.inner.clone();
+            async move {
+                let mut item = pending.lock().unwrap_or_else(|e| e.into_inner()).take();
+                let (result, item) = inner
+                    .run_at(generation, move |c| {
+                        Box::pin(async move {
+                            let result = c.try_complete_login_unlock(&mut item).await.map(|_| ());
+                            Ok((result, item))
+                        })
+                    })
+                    .await?;
+                if result.is_err() {
+                    *pending.lock().unwrap_or_else(|e| e.into_inner()) = item;
+                }
+                result
             }
-            if let Some(error) = failure {
-                return Err(error);
-            }
-            completed?;
+        };
+        let completed = match retries {
+            Some(retries) => retries.run(attempt).await,
+            None => attempt().await,
+        };
+        // Session invalidation wins over a late hardware error.
+        if matches!(completed, Err(Error::Locked)) {
+            return Err(Error::Locked.into());
         }
+        if let Some(error) = failure {
+            return Err(error);
+        }
+        completed?;
         Ok(())
     }
 }

@@ -127,3 +127,238 @@ async fn setup_preserves_definitive_errors_and_relay_cooldowns() {
         assert_eq!(retries.0.len(), 2);
     }
 }
+
+fn certified_security_batch(
+    home: Principal,
+    account: &AccountId,
+    snapshot: Option<&SecuritySnapshot>,
+    now: u64,
+) -> (CertifiedBatch, Vec<u8>) {
+    use dmsg_types::CertifiedEntry;
+    use ic_certification_v3::{Certificate, empty, fork, labeled, leaf};
+
+    let (value, witness) = match snapshot {
+        Some(snapshot) => {
+            let value = canonical(snapshot);
+            let witness = labeled(account.as_slice(), leaf(value.clone()));
+            (Some(value.into()), witness)
+        }
+        None => (None, empty()),
+    };
+    let mut nanos = now * 1_000_000;
+    let mut time = Vec::new();
+    loop {
+        let byte = (nanos & 127) as u8;
+        nanos >>= 7;
+        time.push(byte | if nanos > 0 { 128 } else { 0 });
+        if nanos == 0 {
+            break;
+        }
+    }
+    let tree = fork(
+        labeled(
+            b"canister",
+            labeled(
+                home.as_slice(),
+                labeled(b"certified_data", leaf(witness.digest())),
+            ),
+        ),
+        labeled(b"time", leaf(time)),
+    );
+    let key = ic_verify_bls_signature::PrivateKey::deserialize(&[1; 32]).unwrap();
+    let signature = key.sign(&[b"\x0dic-state-root".as_slice(), &tree.digest()].concat());
+    let certificate = Certificate {
+        tree,
+        signature: signature.serialize().to_vec(),
+        delegation: None,
+    };
+    let mut root =
+        hex::decode("308182301d060d2b0601040182dc7c0503010201060c2b0601040182dc7c05030201036100")
+            .unwrap();
+    root.extend(key.public_key().serialize());
+    let batch = CertifiedBatch {
+        schema: 1,
+        canister: home,
+        certificate: [vec![0xd9, 0xd9, 0xf7], canonical(&certificate)]
+            .concat()
+            .into(),
+        entries: vec![CertifiedEntry {
+            key: account.as_slice().to_vec().into(),
+            value,
+            witness: canonical(&witness).into(),
+        }],
+    };
+    (batch, root)
+}
+
+#[test]
+fn verify_account_treats_version_skew_as_policy_stale_and_same_version_mismatch_as_integrity_failed()
+ {
+    let dir = crate::testing::TempDir::new();
+    let client = crate::testing::unlocked(&dir.0, false, None);
+    let mut state = crate::testing::account_state(&client);
+    state.security.snapshot.devices_root = digest("dmsg/devices/v1", &state.security.devices);
+    state.security.snapshot.content_root_generation = 0;
+    let home = state.info.home_user;
+    let account = state.info.account_id;
+    let now = now_ms();
+
+    let (batch, root) =
+        certified_security_batch(home, &account, Some(&state.security.snapshot), now);
+    // Matching version verifies cleanly.
+    verify_account(
+        home,
+        &account,
+        state.info.clone(),
+        &batch,
+        state.security.devices.clone(),
+        &root,
+        now,
+    )
+    .unwrap();
+
+    // ReserveRoot / CommitRoot advances account_version without changing devices:
+    // hitting two replicas across that update must return PolicyStale, not IntegrityFailed.
+    let mut newer_info = state.info.clone();
+    newer_info.account_version += 1;
+    assert_eq!(
+        verify_account(
+            home,
+            &account,
+            newer_info,
+            &batch,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err(),
+        Some(Error::PolicyStale)
+    );
+
+    // Certified absence alongside a present AccountInfo is replica lag -> PolicyStale.
+    let (absent_batch, root_absent) = certified_security_batch(home, &account, None, now);
+    assert_eq!(
+        verify_account(
+            home,
+            &account,
+            state.info.clone(),
+            &absent_batch,
+            state.security.devices.clone(),
+            &root_absent,
+            now,
+        )
+        .err(),
+        Some(Error::PolicyStale)
+    );
+
+    // Forged absence (omitting value without an absence witness) stays IntegrityFailed.
+    let mut forged = batch.clone();
+    forged.entries[0].value = None;
+    assert_eq!(
+        verify_account(
+            home,
+            &account,
+            state.info.clone(),
+            &forged,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
+
+    // A field mismatch at the same version and epoch stays IntegrityFailed.
+    let mut tampered = state.info.clone();
+    tampered.recovery_delay_ms += 1;
+    assert_eq!(
+        verify_account(
+            home,
+            &account,
+            tampered,
+            &batch,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
+}
+
+#[test]
+fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
+    let dir = crate::testing::TempDir::new();
+    let client = crate::testing::unlocked(&dir.0, false, None);
+    let mut state = crate::testing::account_state(&client);
+    state.security.snapshot.devices_root = digest("dmsg/devices/v1", &state.security.devices);
+    state.security.snapshot.content_root_generation = 0;
+    let home = state.info.home_user;
+    let account = state.info.account_id;
+    let now = now_ms();
+
+    let (absent, root) = certified_security_batch(home, &account, None, now);
+    assert_eq!(
+        verify_security(
+            home,
+            &account,
+            &absent,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err(),
+        Some(Error::NotFound)
+    );
+
+    let (batch, root) =
+        certified_security_batch(home, &account, Some(&state.security.snapshot), now);
+    let mut forged = batch.clone();
+    forged.entries[0].value = None;
+    assert_eq!(
+        verify_security(
+            home,
+            &account,
+            &forged,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
+
+    // Cross-replica skew between security_snapshot_batch and get_device_bundle -> PolicyStale.
+    let mut newer_bundle = state.security.snapshot.clone();
+    newer_bundle.account_version += 1;
+    assert_eq!(
+        verify_security_bundle(
+            home,
+            &account,
+            &batch,
+            &newer_bundle,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err(),
+        Some(Error::PolicyStale)
+    );
+
+    // Same-version tampered device map stays IntegrityFailed.
+    let mut bad_bundle = state.security.snapshot.clone();
+    bad_bundle.devices_root = Hash::new([9; 32]);
+    assert_eq!(
+        verify_security_bundle(
+            home,
+            &account,
+            &batch,
+            &bad_bundle,
+            state.security.devices.clone(),
+            &root,
+            now,
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
+}

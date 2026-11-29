@@ -911,7 +911,8 @@ impl MobileEngine {
         let prepared = retries
             .run(|| transition.run(|c| Box::pin(async { c.prepare_initialize_account().await })))
             .await?;
-        self.finish_login_unlock(generation, prepared).await?;
+        self.finish_setup_login_unlock(generation, prepared, &mut retries)
+            .await?;
         retries
             .run(|| transition.run(|c| Box::pin(async { c.finish_initialize_account().await })))
             .await?;

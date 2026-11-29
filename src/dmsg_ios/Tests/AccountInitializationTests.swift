@@ -8,7 +8,10 @@ final class AccountInitializationTests: XCTestCase {
         let model = SessionModel()
         for (state, account, pending, fast, renewable, expected) in [
             ("no_account", false, false, false, true, false),
+            ("no_account", false, true, false, true, false),
             ("no_account", false, false, true, true, false),
+            ("locked", true, true, false, false, false),
+            ("locked", true, true, true, true, false),
             ("root_required", true, true, true, true, false),
             ("pairing_required", false, false, false, true, false),
             ("locked", true, false, true, false, true),

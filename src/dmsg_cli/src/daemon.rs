@@ -756,6 +756,38 @@ impl Daemon {
             .await
     }
 
+    pub(crate) async fn finish_setup_login_unlock(
+        &self,
+        session: u64,
+        prepared: Option<dmsg_client::client::LoginUnlock>,
+        retries: &mut dmsg_client::account::SetupRetries,
+    ) -> Result<dmsg_client::Status> {
+        let Some(prepared) = prepared else {
+            return self.hold().with(|client| client.status()).await;
+        };
+        let (prepared, key) = blocking(move || {
+            let key = prepared.open();
+            Ok((prepared, key))
+        })
+        .await?;
+        let pending = std::sync::Mutex::new(Some((prepared, key)));
+        retries
+            .run(|| async {
+                let mut item = pending.lock().unwrap_or_else(|e| e.into_inner()).take();
+                let result = self
+                    .under_lock(async |client| {
+                        dmsg_types::ensure(client.session_generation() == session, Error::Locked)?;
+                        client.try_complete_login_unlock(&mut item).await
+                    })
+                    .await;
+                if result.is_err() {
+                    *pending.lock().unwrap_or_else(|e| e.into_inner()) = item;
+                }
+                result
+            })
+            .await
+    }
+
     async fn finish_fast_setup(
         &self,
         prepared: dmsg_client::client::DevicePresence,

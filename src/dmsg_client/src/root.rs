@@ -880,6 +880,22 @@ impl Client {
         }))
     }
 
+    /// Initial setup can pause in `"locked"` right after binding the new
+    /// account, before the device's first hardware unlock finishes.
+    pub(crate) fn locked_initial_setup_pending(&self) -> Result<bool> {
+        let (Some(account), Some(security)) = (&self.workspace.meta.account, &self.security) else {
+            return Ok(false);
+        };
+        if self.login.as_ref().is_none_or(|l| l.expires_at <= now_ms())
+            || self.keys.is_some()
+            || security.snapshot.account_id != account.id
+            || security.snapshot.content_root_digest.is_some()
+        {
+            return Ok(false);
+        }
+        Ok(self.workspace.store.sealed(ROOT)?.is_none())
+    }
+
     pub(crate) fn save_root(&self, keys: &RootKeys) -> Result<()> {
         let record = RootRecord {
             generation: keys.generation,
@@ -1126,7 +1142,8 @@ impl Client {
                 Some(slot) => slot,
                 None => {
                     state = self
-                        .mutate(
+                        .mutate_with_state(
+                            &state,
                             AccountCommand::ReserveRoot {
                                 expected_generation: job.expected_generation,
                                 op_id: job.op_id,

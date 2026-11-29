@@ -1621,7 +1621,7 @@ final class SessionModel {
             _ = await updateSession()
             guard current == epoch, !Task.isCancelled else { return }
             if case MobileError.Failure(let code) = error,
-               ["NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE"].contains(code) {
+               ["UNAVAILABLE", "NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE"].contains(code) {
                 self.error = String(localized: "Account setup is not confirmed yet. Check your connection and try again to continue the saved setup.")
             } else { report(error) }
         }
@@ -1639,7 +1639,7 @@ final class SessionModel {
         guard isForeground, !concealed, engine != nil, !showingJoinAccount, !signingIntoAnotherAccount,
               UIApplication.shared.applicationState == .active,
               UIApplication.shared.isProtectedDataAvailable,
-              automaticUnlock.consume(locked: session?.state == "locked",
+              automaticUnlock.consume(locked: session?.state == "locked" && session?.setupPending != true,
                                       fastUnlock: session?.fastUnlock == true, busy: busy) else { return }
         await fastUnlock()
     }

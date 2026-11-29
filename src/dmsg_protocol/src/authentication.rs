@@ -61,6 +61,26 @@ pub fn verify_certified_leaf(
     )
 }
 
+/// Verify one exact IC-certified key with a pinned home/root and sixty-second
+/// freshness, accepting either a certified value (`Some`) or a certified
+/// absence proof (`None`).
+pub fn verify_certified_entry(
+    batch: &CertifiedBatch,
+    key: &[u8],
+    trusted_home: Principal,
+    trusted_ic_root_der: &[u8],
+    now_ms: u64,
+) -> Result<(Option<Vec<u8>>, u64)> {
+    verify_entry(
+        batch,
+        key,
+        trusted_home,
+        trusted_ic_root_der,
+        u128::from(now_ms) * 1_000_000,
+        60_000_000_000,
+    )
+}
+
 /// Verify one exact IC-certified leaf kept as evidence: as
 /// [`verify_certified_leaf`], at any certificate time. Returns the leaf and
 /// the certificate time in Unix milliseconds; whether that time is recent
@@ -82,6 +102,25 @@ fn verify_leaf(
     now_ns: u128,
     max_offset_ns: u128,
 ) -> Result<(Vec<u8>, u64)> {
+    let (value, at_ms) = verify_entry(
+        batch,
+        key,
+        trusted_home,
+        trusted_ic_root_der,
+        now_ns,
+        max_offset_ns,
+    )?;
+    Ok((value.ok_or(Error::IntegrityFailed)?, at_ms))
+}
+
+fn verify_entry(
+    batch: &CertifiedBatch,
+    key: &[u8],
+    trusted_home: Principal,
+    trusted_ic_root_der: &[u8],
+    now_ns: u128,
+    max_offset_ns: u128,
+) -> Result<(Option<Vec<u8>>, u64)> {
     ensure(
         batch.schema == 1
             && batch.canister == trusted_home
@@ -92,7 +131,6 @@ fn verify_leaf(
     )?;
     let entry = &batch.entries[0];
     ensure(entry.witness.len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
-    let value = entry.value.as_ref().ok_or(Error::IntegrityFailed)?;
     ensure(entry.key.as_ref() == key, Error::IntegrityFailed)?;
     let certificate = ic_auth_verifier::parse_certificate_cbor(&batch.certificate)
         .map_err(|_| Error::IntegrityFailed)?;
@@ -118,11 +156,22 @@ fn verify_leaf(
         return Err(Error::IntegrityFailed);
     };
     ensure(root == witness.digest(), Error::IntegrityFailed)?;
-    ensure(
-        matches!(witness.lookup_path([key]), LookupResult::Found(bytes) if bytes == value.as_ref()),
-        Error::IntegrityFailed,
-    )?;
-    Ok((value.to_vec(), at_ms))
+    match &entry.value {
+        Some(value) => {
+            ensure(
+                matches!(witness.lookup_path([key]), LookupResult::Found(bytes) if bytes == value.as_ref()),
+                Error::IntegrityFailed,
+            )?;
+            Ok((Some(value.to_vec()), at_ms))
+        }
+        None => {
+            ensure(
+                matches!(witness.lookup_path([key]), LookupResult::Absent),
+                Error::IntegrityFailed,
+            )?;
+            Ok((None, at_ms))
+        }
+    }
 }
 
 #[cfg(test)]

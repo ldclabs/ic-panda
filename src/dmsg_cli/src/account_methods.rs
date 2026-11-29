@@ -39,7 +39,8 @@ impl Daemon {
             })
             .await?;
         if prepared.is_some() {
-            self.finish_login_unlock(prepared).await?;
+            self.finish_setup_login_unlock(session, prepared, &mut retries)
+                .await?;
         }
         let (account, generation) = retries
             .run(|| {

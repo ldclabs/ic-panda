@@ -268,7 +268,7 @@ struct AccessView: View {
     @State private var copies: [MovedCopy] = []
     private var fastUnlock: Bool { model.canUnlockWorkspace }
     private var needsSetup: Bool { !model.signingIntoAnotherAccount && model.needsAccountSetup }
-    private var needsAuthorization: Bool { !model.signingIntoAnotherAccount && (model.session?.state == "pairing_required" || model.session?.state == "root_required") }
+    private var needsAuthorization: Bool { !model.signingIntoAnotherAccount && !needsSetup && (model.session?.state == "pairing_required" || model.session?.state == "root_required") }
     private var resumingSetup: Bool { model.session?.setupPending == true }
     private var guidance: String {
         if model.signingIntoAnotherAccount {

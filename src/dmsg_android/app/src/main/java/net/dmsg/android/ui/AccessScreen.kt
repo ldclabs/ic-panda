@@ -87,7 +87,7 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
     var intent by rememberSaveable(page, status, state.session?.account, state.session?.passkeyAvailable) { mutableStateOf<PasskeyIntent?>(null) }
     val resumingSetup = state.session?.setupPending == true
     val setup = resumingSetup || status == "no_account"
-    val authorize = status == "pairing_required" || status == "root_required"
+    val authorize = !setup && (status == "pairing_required" || status == "root_required")
     LaunchedEffect(state.busy, setup) { slow = false; if (state.busy && setup) { delay(15_000); slow = true } }
     fun backToWelcome() {
         if (anotherAccount) {
@@ -147,12 +147,12 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
                             PasskeyIntent.EXISTING_ACCOUNT -> R.string.access_existing_account
                             null -> when {
                                 anotherAccount -> R.string.access_sign_in_another
-                                status == "locked" -> R.string.text_welcome_back_70da839
+                                !setup && status == "locked" -> R.string.text_welcome_back_70da839
                                 else -> R.string.text_keep_what_matters_private_2a3adeb
                             }
                         }), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                         val account = state.session?.account
-                        if (intent == null && !anotherAccount && status == "locked" && account != null) LockedAccount(account, names[account])
+                        if (intent == null && !anotherAccount && !setup && status == "locked" && account != null) LockedAccount(account, names[account])
                         else Text(str(when (intent) {
                             PasskeyIntent.NEW_WORKSPACE -> R.string.text_your_passkey_will_be_saved_by_your_credential_provider_this_creat_527af1f
                             PasskeyIntent.EXISTING_ACCOUNT -> R.string.access_linked_login

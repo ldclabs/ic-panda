@@ -161,6 +161,74 @@ fn forged_root_path_leaf_time_and_certificate_are_rejected() {
 }
 
 #[test]
+fn certified_entry_distinguishes_proven_absence_from_tampered_absence() {
+    let (batch, request, root) = fixture();
+    let at = request.issued_at_ms;
+    let present_key = batch.entries[0].key.as_ref();
+    let missing_key = b"absent-key".as_slice();
+    // Claiming None for a key the witness actually proves present is tampering.
+    let mut forged = batch.clone();
+    forged.entries[0].value = None;
+    assert_eq!(
+        verify_certified_entry(&forged, present_key, batch.canister, &root, at),
+        Err(Error::IntegrityFailed)
+    );
+    // An empty tree genuinely proves absence of `missing_key`.
+    let witness = ic_certification_v3::empty();
+    let mut n = at * 1_000_000;
+    let mut time = vec![];
+    loop {
+        let mut b = (n & 127) as u8;
+        n >>= 7;
+        if n > 0 {
+            b |= 128;
+        }
+        time.push(b);
+        if n == 0 {
+            break;
+        }
+    }
+    let tree = fork(
+        labeled(
+            b"canister".to_vec(),
+            labeled(
+                batch.canister.as_slice().to_vec(),
+                labeled(b"certified_data".to_vec(), leaf(witness.digest().to_vec())),
+            ),
+        ),
+        labeled(b"time".to_vec(), leaf(time)),
+    );
+    let keypair = ic_verify_bls_signature::PrivateKey::deserialize(&[1; 32]).unwrap();
+    let mut message = b"\x0Dic-state-root".to_vec();
+    message.extend(tree.digest());
+    let certificate = Certificate {
+        tree,
+        signature: keypair.sign(&message).serialize().to_vec(),
+        delegation: None,
+    };
+    let mut bytes = vec![0xd9, 0xd9, 0xf7];
+    bytes.extend(canonical(&certificate));
+    let absent = CertifiedBatch {
+        schema: 1,
+        canister: batch.canister,
+        certificate: bytes.into(),
+        entries: vec![CertifiedEntry {
+            key: missing_key.to_vec().into(),
+            value: None,
+            witness: canonical(&witness).into(),
+        }],
+    };
+    assert_eq!(
+        verify_certified_entry(&absent, missing_key, batch.canister, &root, at),
+        Ok((None, at))
+    );
+    assert_eq!(
+        verify_certified_leaf(&absent, missing_key, batch.canister, &root, at),
+        Err(Error::IntegrityFailed)
+    );
+}
+
+#[test]
 fn timestamp_encoding_is_bounded_and_canonical() {
     assert_eq!(timestamp(&[0]), Ok(0));
     assert_eq!(timestamp(&[128, 1]), Ok(128));

@@ -158,7 +158,7 @@ class ClientController internal constructor(private val application: Application
     fun tryAutomaticUnlock() {
         if (engine == null || !appForeground || state.value.concealed || mutableJoiningAccount.value || mutableAccess.value != AccessPage.WELCOME || !prompts.canPrompt || prompts.isAuthenticating || passkeys.isAuthenticating) return
         if (application.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked) return
-        if (automaticUnlock.consume(state.value.session?.state == "locked", state.value.session?.fastUnlock == true, state.value.busy)) unlock()
+        if (automaticUnlock.consume(state.value.session?.state == "locked" && state.value.session?.setupPending != true, state.value.session?.fastUnlock == true, state.value.busy)) unlock()
     }
 
     fun activity() { policy.activity() }
@@ -766,7 +766,7 @@ class ClientController internal constructor(private val application: Application
         clearNotice()
         perform({ it.initializeAccount() }, transition = true, quiet = true, onError = { code ->
             showError(when (code) {
-                "NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE" -> "ACCOUNT_SETUP_UNCONFIRMED"
+                "UNAVAILABLE", "NETWORK_UNAVAILABLE", "EXECUTION_UNKNOWN", "POLICY_STALE" -> "ACCOUNT_SETUP_UNCONFIRMED"
                 else -> code
             })
         }) { refresh("vault") }
