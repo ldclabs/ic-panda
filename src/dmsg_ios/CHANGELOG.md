@@ -5,7 +5,30 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 1.3.1
+
+### Build 42 — 2026-11-29
+
+- Creating a cloud workspace takes fewer network requests and keeps the
+  screen awake during setup. If a connection drops, setup retries the
+  interrupted step. You can also resume on the same device.
+- If another device finishes registering the same login first, continue
+  by pairing with the existing account.
+- Nearby Share remembers the discovery setting for each workspace. Each
+  receiver appears once in the list and stops advertising when it accepts
+  a sender or leaves Nearby Receive.
+
 ## 1.3.0
+
+### Build 41 — 2026-11-28
+
+- Open Share in file details to see the available destinations. For a vault
+  item, choose the fields, notes and attachments in one form. Nearby Share
+  sends the snapshot as soon as the receiver accepts. The receiver can
+  review it before importing.
+- The Conversations and Letters tabs show unread counts that exclude
+  blocked senders and archived channels. Opening a letter marks it as read,
+  and a conversation's read position follows the messages you scroll to.
 
 ### Build 40 — 2026-11-27
 

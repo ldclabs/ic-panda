@@ -6,6 +6,19 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [1.6.3] - 2026-11-29
+
+- Creating a cloud workspace takes fewer network requests. Setup retries
+  temporary connection failures and lets you resume on the same device
+  after an interruption. If another device registers the same login
+  first, setup guides you to pair with the existing account.
+- Nearby Share remembers the discovery setting for each workspace and
+  lists each receiver once, even when several network routes reach it.
+  A receiver stops advertising when it accepts a sender or leaves Nearby
+  Receive.
+- Plan limits, cloud storage usage and storage packs now use binary units
+  (MiB and GiB), so you can compare usage directly with your allowance.
+
 ## [1.6.2] - 2026-11-28
 
 - Choose Nearby Share, a link or a channel from the Share menu in file
@@ -1074,6 +1087,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[1.6.3]: https://github.com/ldclabs/ic-panda/compare/1.6.2...1.6.3
 [1.6.2]: https://github.com/ldclabs/ic-panda/compare/1.6.1...1.6.2
 [1.6.1]: https://github.com/ldclabs/ic-panda/compare/1.6.0...1.6.1
 [1.6.1-beta.2]: https://github.com/ldclabs/ic-panda/compare/1.6.0...1.6.1-beta.2

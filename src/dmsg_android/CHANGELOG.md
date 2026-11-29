@@ -2,6 +2,32 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 1.1.0
+
+### Build 12 — 2026-11-29
+
+- Creating a cloud workspace takes fewer network requests and keeps the
+  screen awake during setup. If a connection drops, setup retries the
+  interrupted step. You can also resume on the same device.
+- If another device finishes registering the same login first, continue
+  by pairing with the existing account.
+- Nearby Share remembers the discovery setting for each workspace. Each
+  receiver appears once in the list and stops advertising when it accepts
+  a sender or leaves Nearby Receive.
+
+### Build 11 — 2026-11-28
+
+- Send files or a vault item to a nearby dMsg device, including from a
+  standalone workspace. Scan the receiver's QR code and compare the
+  six-digit code on both devices.
+- Choose which vault fields, notes and attachments to share. Once the
+  receiver accepts, the snapshot is sent. The receiver can review it
+  before importing.
+- Check unread counts on the Conversations and Letters tabs. Blocked
+  senders and archived channels no longer contribute to the badges.
+- Opening a menu keeps the vault editor visible. Returning to the vault
+  refreshes the list.
+
 ## 1.0.0
 
 ### Build 10 — 2026-11-25
