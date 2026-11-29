@@ -260,7 +260,9 @@ struct NearbyReceiveSheet: View {
 
 /// Foreground send sheet for sharing one or more local Files library items nearby.
 struct NearbySendFilesSheet: View {
-    let files: [LibraryFile]
+    private let files: NearbyFileSelection
+    init(files: [LibraryFile]) { self.files = .library(files) }
+    init(staged: IncomingShare) { self.files = .staged(staged) }
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var offerText = ""
@@ -285,11 +287,11 @@ struct NearbySendFilesSheet: View {
                 if send.state == "failed" { SettingsAction("Start again", prominent: true) { previousSend = send.id } }
             } else {
                 Section("Files to send") {
-                    ForEach(files, id: \.id) { file in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(file.name).lineLimit(2)
-                            Text(fileSize(file.size)).font(.footnote).foregroundStyle(.secondary)
-                        }
+                    switch files {
+                    case .library(let items):
+                        ForEach(items) { file in fileRow(file.name, size: file.size) }
+                    case .staged(let entry):
+                        fileRow(entry.name, size: UInt64(entry.size))
                     }
                 }
                 NearbyTargetPickerSection(
@@ -297,14 +299,8 @@ struct NearbySendFilesSheet: View {
                     shareIdentity: $shareIdentity,
                     scanning: $scanning,
                     cameraDenied: $cameraDenied,
-                    onSendOffer: { text in
-                        let items = files.map { NearbyFileItem(fileId: $0.id, versionId: $0.current) }
-                        Task { await nearby.sendFiles(model, offer: text, peer: nil, files: items, shareIdentity: shareIdentity) }
-                    },
-                    onSendPeer: { peer in
-                        let items = files.map { NearbyFileItem(fileId: $0.id, versionId: $0.current) }
-                        Task { await nearby.sendFiles(model, offer: nil, peer: peer, files: items, shareIdentity: shareIdentity) }
-                    }
+                    onSendOffer: { start(offer: $0) },
+                    onSendPeer: { start(peer: $0) }
                 )
             }
         }
@@ -331,10 +327,20 @@ struct NearbySendFilesSheet: View {
             QRCodeScanner { text in
                 offerText = text
                 scanning = false
-                let items = files.map { NearbyFileItem(fileId: $0.id, versionId: $0.current) }
-                Task { await nearby.sendFiles(model, offer: text, peer: nil, files: items, shareIdentity: shareIdentity) }
+                start(offer: text)
             }
         }
+    }
+
+    private func fileRow(_ name: String, size: UInt64) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: name).lineLimit(2)
+            Text(fileSize(size)).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func start(offer: String? = nil, peer: DiscoveredReceiver? = nil) {
+        Task { await nearby.sendFiles(model, offer: offer, peer: peer, files: files, shareIdentity: shareIdentity) }
     }
 }
 

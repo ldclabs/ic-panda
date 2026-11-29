@@ -1860,6 +1860,8 @@
 	<string>Buka catatan persetujuan</string>
 	<key>Open approvals</key>
 	<string>Persetujuan terbuka</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Buka dMsg dan buka kuncinya untuk mengimpor item ini atau membagikannya ke perangkat di sekitar.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Buka dMsg tanpa memaparkan konten pribadi di Layar Beranda.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>Simpan pengaturan</string>
 	<key>Save the selected version?</key>
 	<string>Simpan versi yang dipilih?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>Simpan item ini untuk dMsg. Pilih akun dan impor akun tersebut setelah membuka dan membuka kunci aplikasi.</string>
 	<key>Save to Files</key>
 	<string>Simpan ke File</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Disimpan sebagai versi terpisah. Tinjau konflik sinkronisasi.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>Data tersimpan berubah. Muat ulang, lalu periksa draf yang dipertahankan sebelum menerbitkan.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>Disimpan untuk dMsg. Buka aplikasi untuk meninjau dan mengimpor item ini.</string>
 	<key>Saved locally</key>
 	<string>Disimpan di perangkat</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

@@ -7,10 +7,12 @@ struct IncomingShare: Codable, Identifiable, Sendable {
     let size: Int64
     let sha256: String
     var accountHash: String?
+    var folder: String?
 }
 
 struct IncomingShares: Sendable {
     static let group = "group.net.dmsg.ios.incoming"
+    private static let claims = NSLock()
     let root: URL
     init(root: URL? = nil) throws {
         guard let base = root ?? FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.group) else { throw CocoaError(.fileReadNoPermission) }
@@ -42,6 +44,25 @@ struct IncomingShares: Sendable {
     func write(_ record: IncomingShare) throws {
         _ = try file(record)
         try JSONEncoder().encode(record).write(to: root.appending(path: record.id + ".json"), options: [.atomic, .completeFileProtection])
+    }
+
+    func readable(_ entry: IncomingShare, account: String) throws -> IncomingShare {
+        _ = try file(entry)
+        let current = try JSONDecoder().decode(IncomingShare.self, from: Data(contentsOf: root.appending(path: entry.id + ".json")))
+        guard current.id == entry.id, current.size >= 0, current.size == entry.size, current.name == entry.name,
+              !current.sha256.isEmpty, current.sha256 == entry.sha256 else { throw CocoaError(.fileReadCorruptFile) }
+        guard current.accountHash == nil || current.accountHash == Self.accountHash(account) else { throw CocoaError(.fileReadNoPermission) }
+        return current
+    }
+
+    func claim(_ entry: IncomingShare, account: String, folder: String) throws -> IncomingShare {
+        try Self.claims.withLock {
+            var current = try readable(entry, account: account)
+            current.accountHash = Self.accountHash(account)
+            current.folder = current.folder ?? folder
+            try write(current)
+            return current
+        }
     }
     func stage(_ source: URL, name: String? = nil) throws -> IncomingShare {
         let existing = try list()

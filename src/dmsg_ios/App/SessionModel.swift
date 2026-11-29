@@ -821,7 +821,7 @@ final class SessionModel {
         if recoveryWarning?.account != state.account {
             recoveryWarning = nil; recoveryRefreshFailed = false
         }
-        if routeAccount != state.account { route = WorkspaceRoute(); routeAccount = state.account }
+        if routeAccount != state.account { route = WorkspaceRoute(); routeAccount = state.account; announcedShares.removeAll() }
         if (session?.state == "unlocked" && state.state != "unlocked") ||
             (session?.account != nil && session?.account != state.account) ||
             (session?.deviceId != nil && session?.deviceId != state.deviceId) {

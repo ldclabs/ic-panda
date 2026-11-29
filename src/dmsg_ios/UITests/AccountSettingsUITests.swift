@@ -31,6 +31,25 @@ import XCTest
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = name; shot.lifetime = .keepAlways; add(shot)
     }
 
+    func testLocalAccountActions() {
+        let app = open(["--ui-local-files"])
+        let switchAccount = app.buttons["account.switch"]
+        let lock = app.buttons["account.lock"]
+        let remove = app.buttons["account.local-data"]
+        XCTAssertEqual(switchAccount.label, "Switch account")
+        XCTAssertLessThan(switchAccount.frame.midY, lock.frame.midY)
+        XCTAssertLessThan(lock.frame.midY, remove.frame.midY)
+
+        switchAccount.tap()
+        XCTAssertTrue(app.buttons["accounts.sign-in"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        remove.tap()
+        XCTAssertTrue(app.buttons["account.remove-local"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        lock.tap()
+        XCTAssertTrue(app.buttons["login.start"].waitForExistence(timeout: 5))
+    }
+
     func testDefaultWelcomeOffersPasskeyAndInternetIdentity() {
         for (language, label) in [("en", "Open an existing account"), ("zh-Hans", "打开已有账号"), ("ar", "فتح حساب موجود")] {
             let app = XCUIApplication()

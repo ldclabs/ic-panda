@@ -14,6 +14,7 @@ extension SessionModel {
     func loadFixtures() {
         let passkey = ProcessInfo.processInfo.arguments.contains("--ui-passkey")
         let welcome = ProcessInfo.processInfo.arguments.contains("--ui-welcome")
+        let local = ProcessInfo.processInfo.arguments.contains("--ui-local-files")
         // The access screen of a returning account with quick unlock; with --ui-pairing, of a
         // device waiting for approval.
         let access = ProcessInfo.processInfo.arguments.contains("--ui-access")
@@ -24,9 +25,9 @@ extension SessionModel {
         let chinese = storeScreens && Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true
         let loginExpiry: UInt64? = ProcessInfo.processInfo.arguments.contains("--ui-login-expired") ? nil : UInt64(Date.now.timeIntervalSince1970 * 1000) + (ProcessInfo.processInfo.arguments.contains("--ui-login-expiring") ? 30_000 : 86_400_000)
         installFixtures(
-            SessionSnapshot(generation: 0, sequence: 0, state: welcome ? "logged_out" : setup ? "no_account" : (access ? (pairing ? "pairing_required" : "locked") : "unlocked"), account: (setup || welcome) ? nil : "040g2081040g2081040g", deviceId: "fixture-device",
+            SessionSnapshot(generation: 0, sequence: 0, state: welcome ? "logged_out" : setup ? "no_account" : (access ? (pairing ? "pairing_required" : "locked") : "unlocked"), account: (setup || welcome) ? nil : local ? "00000000000000000000" : "040g2081040g2081040g", deviceId: "fixture-device",
                             pendingSync: storeScreens || storePreview ? 0 : 2, conflicts: 0, approvalsWaiting: storePreview ? 0 : 1, fastUnlock: access, loginExpiresAtMs: loginExpiry, loginRenewable: passkey && !welcome && !ProcessInfo.processInfo.arguments.contains("--ui-passkey-capacity"), passkeyAvailable: fixturePasskeyAvailable, setupPending: false, lastSyncAtMs: nil, syncError: nil,
-                            accountKind: ProcessInfo.processInfo.arguments.contains("--ui-local-files") ? "local" : "cloud"),
+                            accountKind: local ? "local" : "cloud"),
             items: [
                 vaultFixtureItem(id: "fixture-github", revision: "1", kind: "login", title: "GitHub", subtitle: "lin@studio.example", notes: chinese ? "个人开发账号" : "Personal development account", favorite: true, tags: [], synced: true, conflict: false, reserved: false, files: [],
                           fields: [VaultField(id: "username", kind: "text", label: "", section: "", value: "lin@studio.example", concealed: false),

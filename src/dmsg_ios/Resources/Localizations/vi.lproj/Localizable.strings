@@ -1860,6 +1860,8 @@
 	<string>Mở hồ sơ phê duyệt</string>
 	<key>Open approvals</key>
 	<string>Mở phê duyệt</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Mở và mở khóa dMsg để nhập các mục này hoặc chia sẻ với thiết bị ở gần.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Mở dMsg mà không để lộ nội dung riêng tư trên Màn hình chính.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>Lưu cài đặt</string>
 	<key>Save the selected version?</key>
 	<string>Lưu phiên bản đã chọn?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>Lưu các mục này cho dMsg. Chọn một tài khoản và nhập chúng sau khi mở và mở khóa ứng dụng.</string>
 	<key>Save to Files</key>
 	<string>Lưu vào Tệp</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Được lưu dưới dạng phiên bản riêng biệt. Xem lại xung đột đồng bộ hóa.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>Dữ liệu đã lưu đã thay đổi. Tải lại rồi kiểm tra bản nháp được giữ trước khi công bố.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>Đã lưu cho dMsg. Mở ứng dụng để xem lại và nhập các mục này.</string>
 	<key>Saved locally</key>
 	<string>Đã lưu trên thiết bị</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

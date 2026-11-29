@@ -1764,7 +1764,7 @@
     <string name="text_shared_items_are_waiting_unlock_an_account_to_review_and_import_t_713dc4a" formatted="false">"有分享內容等待處理，請解鎖賬號後核對並匯入。"</string>
     <string name="text_shared_items_wait_in_an_independently_encrypted_copy_on_this_devi_ac0b59d" formatted="false">"分享內容會先儲存在本機獨立加密副本中。請確認賬號和資料夾後再匯入；接收分享不會傳送訊息或批准請求。"</string>
     <string name="text_shared_snapshots_08679a9" formatted="false">"已分享的快照"</string>
-    <string name="text_shared_with_dmsg_0df2fa8" formatted="false">"從其他 App 匯入"</string>
+    <string name="text_shared_with_dmsg_0df2fa8" formatted="false">"分享給 dMsg"</string>
     <string name="text_show_again_1409301" formatted="false">"恢復顯示"</string>
     <string name="text_show_device_request_8145c2f" formatted="false">"顯示裝置請求"</string>
     <string name="text_show_dismissed_findings_3b8c890" formatted="false">"顯示已忽略的發現"</string>

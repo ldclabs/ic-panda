@@ -158,6 +158,21 @@ struct PrivateFiles: Sendable {
         var handle: String { account + "/" + id + "/" + name }
     }
 
+    func prepareSharedImport(_ entry: IncomingShare, from store: IncomingShares, account: String, folder: String) throws -> PendingImport {
+        let previous = try pending(account: account).first { $0.sharedId == entry.id && $0.ready }
+        let claimed = try store.claim(entry, account: account, folder: previous?.folder ?? folder)
+        if let previous {
+            let copy = staging.appending(path: previous.handle)
+            if FileManager.default.fileExists(atPath: copy.path), try IncomingShares.digest(copy) == claimed.sha256 { return previous }
+            try discard(previous)
+        }
+        let destination = claimed.folder ?? folder
+        let copy = try importDocument(store.file(claimed), account: account, folder: destination, sharedId: claimed.id)
+        guard try IncomingShares.digest(copy) == claimed.sha256 else { try finishImport(copy); throw CocoaError(.fileReadCorruptFile) }
+        return PendingImport(id: copy.deletingLastPathComponent().lastPathComponent, account: account, name: copy.lastPathComponent,
+                             folder: destination, purpose: "file", ready: true, sharedId: claimed.id)
+    }
+
     private func save(_ record: PendingImport) throws {
         let file = staging.appending(path: record.account).appending(path: record.id).appendingPathExtension("json")
         try JSONEncoder().encode(record).write(to: file, options: [.atomic, .completeFileProtection])

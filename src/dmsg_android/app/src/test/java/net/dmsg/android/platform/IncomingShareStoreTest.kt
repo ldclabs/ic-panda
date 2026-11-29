@@ -59,7 +59,10 @@ class IncomingShareStoreTest {
         val item = store.stage(ByteArrayInputStream(data), "../file.dat", "application/octet-stream", data.size.toLong(), source) { true }!!
         assertFalse(item.name.contains('/'))
         assertEquals(2, item.parts)
+        assertArrayEquals(data.copyOfRange(IncomingShareStore.PART, data.size), store.nearbyChunk(item, IncomingShareStore.PART.toULong(), 3u))
+        assertNull(store.list().single().account)
         val claimed = store.claim(item.id, account, "root")
+        assertTrue(runCatching { store.nearbyChunk(item, 0uL, IncomingShareStore.PART.toUInt()) }.isFailure)
         File(root, item.id + "/1").writeBytes(ByteArray(31))
         val destination = File(temporary.newFolder(), "partial")
         assertTrue(runCatching { store.materialize(claimed, destination) { true } }.isFailure)

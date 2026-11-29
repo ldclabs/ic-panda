@@ -58,7 +58,7 @@ pub use offer::{NearbyOffer, RelayOffer, advert, pk_hint, sanitize_alias, valida
 pub use relay::{RelayRoom, WsFrameTransport, cancel_room, create_room, ws_url};
 pub use session::{
     PeerIdentity, Progress, ReceiveDecision, ReceiveOutcome, ReceivedFile, SendFileItem,
-    SendOutcome,
+    SendOutcome, StagedSendFile,
 };
 pub use wire::{
     Body, Channel, EphemeralKey, FileSummary, FrameTransport, HandshakeSecrets, OfferKind,

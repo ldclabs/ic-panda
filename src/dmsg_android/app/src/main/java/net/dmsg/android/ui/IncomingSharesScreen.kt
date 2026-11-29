@@ -90,6 +90,12 @@ import net.dmsg.android.platform.IncomingShare
                         Button(onClick = { importing = entry }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Outlined.Download, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_import_into_this_account_098cc0d))
                         }
+                        OutlinedButton(onClick = {
+                            client.nearby.prepareSendFiles(listOf(NearbySelectedFile(entry)))
+                            client.navigation.push(Route("nearby-send-files"))
+                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Outlined.WifiTethering, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.nearby_share))
+                        }
                     } else {
                         Notice(str(R.string.text_continue_this_import_in_the_account_originally_selected_92d1041))
                         OutlinedButton(onClick = { client.navigation.push(Route("accounts")) }, modifier = Modifier.fillMaxWidth()) {

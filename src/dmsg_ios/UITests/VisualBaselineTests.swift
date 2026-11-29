@@ -66,6 +66,17 @@ final class VisualBaselineTests: XCTestCase {
         }
     }
 
+    func testLocalAccount() {
+        for look in looks {
+            let app = launch(look, ["--ui-local-files"])
+            app.buttons[look.account].firstMatch.tap()
+            let title = ["zh-Hans": "本地账户", "ar": "حساب محلي"][look.language] ?? "Local account"
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), look.name)
+            shot(app, look, "local-account")
+            app.terminate()
+        }
+    }
+
     func testNearbyVaultSelection() {
         for look in looks {
             let app = launch(look, ["--ui-vault-rich", "--ui-vault-detail"])

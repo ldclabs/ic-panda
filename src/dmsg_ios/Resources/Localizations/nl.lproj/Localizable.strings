@@ -1860,6 +1860,8 @@
 	<string>Goedkeuringsrecord openen</string>
 	<key>Open approvals</key>
 	<string>Goedkeuringen openen</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Open en ontgrendel dMsg om deze onderdelen te importeren of met een apparaat in de buurt te delen.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Open dMsg zonder privé-inhoud op het startscherm weer te geven.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>Instellingen opslaan</string>
 	<key>Save the selected version?</key>
 	<string>De geselecteerde versie opslaan?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>Bewaar deze items voor dMsg. Kies een account en importeer deze na het openen en ontgrendelen van de app.</string>
 	<key>Save to Files</key>
 	<string>Opslaan in Bestanden</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Opgeslagen als een aparte versie. Controleer synchronisatieconflicten.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>Opgeslagen gegevens zijn gewijzigd. Herlaad ze en controleer je bewaarde concept vóór publicatie.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>Opgeslagen voor dMsg. Open de app om deze items te bekijken en te importeren.</string>
 	<key>Saved locally</key>
 	<string>Lokaal opgeslagen</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

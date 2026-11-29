@@ -1860,6 +1860,8 @@
 	<string>檢視審批記錄</string>
 	<key>Open approvals</key>
 	<string>開啟審批中心</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>打開並解鎖 dMsg，即可選擇匯入或近場分享。</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>開啟 dMsg，不在主螢幕顯示私密內容。</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>儲存設定</string>
 	<key>Save the selected version?</key>
 	<string>儲存所選版本？</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>為 dMsg 暫存這些內容。開啟並解鎖應用後，選擇帳號再匯入。</string>
 	<key>Save to Files</key>
 	<string>儲存至檔案</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>已儲存為獨立版本，請處理同步衝突。</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>已儲存的資料有變更。請重新載入，再核對保留的草稿後發布。</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>已為 dMsg 暫存。請開啟應用檢視並匯入。</string>
 	<key>Saved locally</key>
 	<string>已儲存至本機</string>
 	<key>Saved locally first. Sync status is shown separately.</key>
@@ -2805,7 +2803,7 @@
 	<key>Shared snapshots</key>
 	<string>已分享的快照</string>
 	<key>Shared with dMsg</key>
-	<string>從其他 App 匯入</string>
+	<string>分享給 dMsg</string>
 	<key>Show</key>
 	<string>顯示</string>
 	<key>Show dismissed findings</key>

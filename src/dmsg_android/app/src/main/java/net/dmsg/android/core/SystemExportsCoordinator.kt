@@ -74,7 +74,7 @@ class SystemExportsCoordinator(private val client: ClientController, private val
             val store = systemExports(context, ExportPurpose.credentials)
             val header = store.header(false)
             val required = core.systemExportPolicy().decode().objectValue().requiredFlag("biometry_only")
-            val known = if (force) "" else header?.digest.orEmpty()
+            val known = if (force) "" else store.reusableCredentialDigest(header)
             val row = core.autofillCatalog(known, required).decode().objectValue()
             if (!row.requiredFlag("changed")) return@perform header
             val job = currentCoroutineContext()[Job]

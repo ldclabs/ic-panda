@@ -237,8 +237,8 @@ fun vaultKindName(kind: String): String = when (kind) {
             Section(title = str(R.string.sort_by)) {
                 val sortOptions = buildList {
                     if (query.text.isNotBlank()) add("relevance" to R.string.search_sort_relevance)
-                    add("title" to R.string.text_title_4c18fa6)
                     add("updated" to R.string.text_updated_9306ca8)
+                    add("title" to R.string.text_title_4c18fa6)
                 }
                 sortOptions.forEach { (key, label) ->
                     RadioChoiceRow(str(label), query.effectiveSort == key) { update(query.copy(sort = key)) }

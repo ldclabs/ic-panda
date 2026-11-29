@@ -1860,6 +1860,8 @@
 	<string>فتح سجل الموافقة</string>
 	<key>Open approvals</key>
 	<string>فتح الموافقات</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>افتح dMsg وألغِ قفله لاستيراد هذه العناصر أو مشاركتها مع جهاز قريب.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>فتح dMsg دون إظهار محتوى خاص على الشاشة الرئيسية.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>حفظ الإعدادات</string>
 	<key>Save the selected version?</key>
 	<string>هل تريد حفظ النسخة المحددة؟</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>احفظ هذه العناصر لـ dMsg. افتح التطبيق وافتح قفله ثم اختر حسابًا لاستيرادها.</string>
 	<key>Save to Files</key>
 	<string>حفظ في الملفات</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>حُفظ كنسخة مستقلة. راجع تعارضات المزامنة.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>تغيّرت البيانات المحفوظة. أعد تحميلها ثم راجع مسودتك المحفوظة قبل النشر.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>تم الحفظ لـ dMsg. افتح التطبيق لمراجعة العناصر واستيرادها.</string>
 	<key>Saved locally</key>
 	<string>حُفظ على الجهاز</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

@@ -1860,6 +1860,8 @@
 	<string>Genehmigungsdatensatz öffnen</string>
 	<key>Open approvals</key>
 	<string>Offene Genehmigungen</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Öffne und entsperre dMsg, um diese Objekte zu importieren oder mit einem Gerät in der Nähe zu teilen.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Öffnen Sie dMsg, ohne private Inhalte auf dem Startbildschirm anzuzeigen.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>Einstellungen speichern</string>
 	<key>Save the selected version?</key>
 	<string>Ausgewählte Version speichern?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>Bewahren Sie diese Artikel für dMsg auf. Wählen Sie ein Konto und importieren Sie es, nachdem Sie die App geöffnet und entsperrt haben.</string>
 	<key>Save to Files</key>
 	<string>In Dateien speichern</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Als separate Version gespeichert. Überprüfen Sie Synchronisierungskonflikte.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>Gespeicherte Daten wurden geändert. Neu laden und den erhaltenen Entwurf vor dem Veröffentlichen prüfen.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>Gespeichert für dMsg. Öffnen Sie die App, um diese Elemente zu überprüfen und zu importieren.</string>
 	<key>Saved locally</key>
 	<string>Lokal gespeichert</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

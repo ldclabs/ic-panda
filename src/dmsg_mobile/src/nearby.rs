@@ -7,7 +7,7 @@ use crate::{MobileEngine, ObjectSnapshot, runtime};
 use dmsg_client::hold::Hold;
 use dmsg_client::nearby::{
     BridgeHandle, BridgeTransport, DiscoveredPeer, DiscoveredReceiver, NearbyHost, NearbyOffer,
-    SendFileItem, SendPayload, SendTarget, sanitize_alias,
+    SendFileItem, SendPayload, SendTarget, StagedSendFile, sanitize_alias,
 };
 use dmsg_types::{Error, ensure};
 use serde_json::json;
@@ -21,6 +21,21 @@ use tokio::sync::Mutex as AsyncMutex;
 pub struct NearbyFileItem {
     pub file_id: String,
     pub version_id: Option<String>,
+}
+
+/// Verified metadata of a file staged by the system share receiver.
+#[derive(uniffi::Record)]
+pub struct NearbyStagedFile {
+    pub name: String,
+    pub mime: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+/// Supplies bounded chunks from native staging without publishing a library file.
+#[uniffi::export(callback_interface)]
+pub trait NearbyFileReader: Send + Sync {
+    fn read(&self, offset: u64, length: u32) -> Result<Vec<u8>>;
 }
 
 #[uniffi::remote(Record)]
@@ -231,6 +246,35 @@ impl MobileEngine {
         .await
     }
 
+    /// Send a staged system share through the ordinary nearby file transfer.
+    pub async fn nearby_send_staged_file(
+        &self,
+        destination: NearbyDestination,
+        file: NearbyStagedFile,
+        reader: Box<dyn NearbyFileReader>,
+        alias: Option<String>,
+        share_identity: bool,
+    ) -> Result<ObjectSnapshot> {
+        let file = StagedSendFile {
+            name: file.name,
+            mime: file.mime,
+            size: file.size,
+            sha256: file.sha256,
+            read: Box::new(move |offset, length| {
+                reader
+                    .read(offset, length)
+                    .map_err(|_| Error::IntegrityFailed)
+            }),
+        };
+        self.nearby_send_inner(
+            destination,
+            SendPayload::StagedFile(file),
+            alias,
+            share_identity,
+        )
+        .await
+    }
+
     /// Start sending a Vault snapshot directly after receiver acceptance.
     pub async fn nearby_send_vault(
         &self,
@@ -429,14 +473,43 @@ mod tests {
 
     #[tokio::test]
     async fn mobile_nearby_awdl_bridge_transfers_file_end_to_end() {
+        transfer_file(false).await;
+    }
+
+    #[tokio::test]
+    async fn mobile_nearby_sends_staged_chunks_without_importing_on_sender() {
+        transfer_file(true).await;
+    }
+
+    async fn transfer_file(staged: bool) {
         let dir = dmsg_client::testing::TempDir::new();
         let mut sender_c = dmsg_client::testing::unlocked(&dir.0.join("s"), false, None);
         let receiver_c = dmsg_client::testing::unlocked(&dir.0.join("r"), false, None);
-        let path = dir.0.join("mobile-awdl.txt");
-        std::fs::write(&path, b"hello ios awdl bridge").unwrap();
-        let imported = sender_c
-            .files_import(&path, ROOT, true, &mut |_, _| {})
-            .unwrap();
+        let reads = Arc::new(AtomicU64::new(0));
+        let payload = if staged {
+            let bytes = vec![19; dmsg_client::files::CHUNK + 17];
+            let counter = reads.clone();
+            SendPayload::StagedFile(StagedSendFile {
+                name: "mobile-awdl.txt".into(),
+                mime: "text/plain".into(),
+                size: bytes.len() as u64,
+                sha256: hex::encode(*dmsg_client::codec::sha256(&bytes)),
+                read: Box::new(move |offset, length| {
+                    counter.fetch_add(1, Ordering::Relaxed);
+                    Ok(bytes[offset as usize..offset as usize + length as usize].to_vec())
+                }),
+            })
+        } else {
+            let path = dir.0.join("mobile-awdl.txt");
+            std::fs::write(&path, b"hello ios awdl bridge").unwrap();
+            let imported = sender_c
+                .files_import(&path, ROOT, true, &mut |_, _| {})
+                .unwrap();
+            SendPayload::Files(vec![SendFileItem {
+                file_id: imported.file.id,
+                version_id: None,
+            }])
+        };
 
         let s_host = Host::start(sender_c, &tokio::runtime::Handle::current());
         let r_host = Host::start(receiver_c, &tokio::runtime::Handle::current());
@@ -535,10 +608,7 @@ mod tests {
                     resolved: None,
                     awdl: Some(s_transport),
                 },
-                SendPayload::Files(vec![SendFileItem {
-                    file_id: imported.file.id,
-                    version_id: None,
-                }]),
+                payload,
                 Some("Alice iPhone".into()),
                 false,
                 noop,
@@ -558,6 +628,7 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
         assert!(!peer_id.is_empty());
+        assert_eq!(reads.load(Ordering::Relaxed), 0);
         r_nearby
             .core
             .receive_accept(&peer_id, ROOT.into(), vec![0], false)
@@ -571,6 +642,15 @@ mod tests {
                     rv["receive"]["outcome"]["files"][0]["name"],
                     "mobile-awdl.txt"
                 );
+                if staged {
+                    assert_eq!(reads.load(Ordering::Relaxed), 2);
+                    assert!(
+                        s_scoped
+                            .with(|c| Ok(c.files_list(ROOT, false)?.files.is_empty()))
+                            .await
+                            .unwrap()
+                    );
+                }
                 pump1.abort();
                 pump2.abort();
                 return;

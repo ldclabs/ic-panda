@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 import net.dmsg.android.platform.DeviceDiscovery
+import net.dmsg.android.platform.IncomingShare
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import net.dmsg.core.*
@@ -69,7 +70,9 @@ data class NearbySendStatus(
 }
 
 data class NearbyStatus(val receive: NearbyReceiveStatus?, val send: NearbySendStatus?)
-data class NearbySelectedFile(val id: String, val version: String?, val name: String, val size: ULong)
+data class NearbySelectedFile(val id: String, val version: String?, val name: String, val size: ULong, val staged: IncomingShare? = null) {
+    constructor(item: IncomingShare) : this(item.id, null, item.name, item.size.toULong(), item)
+}
 
 // A nonbreaking numeric separator keeps both groups in protocol order in RTL text.
 fun groupedNearbySas(sas: String): String =
@@ -326,16 +329,16 @@ class NearbyShareCoordinator(
         val current = ++sequence
         errorValue.value = null
         val target = destination(offer, peer)
-        val nativeFiles = files.map { NearbyFileItem(it.id, it.version) }
         client.perform({ core ->
-            parseNearbyStatus(
-                core.nearbySendFiles(
-                    destination = target,
-                    files = nativeFiles,
-                    alias = deviceAlias(),
-                    shareIdentity = shareIdentity,
-                ).decode()
-            )
+            val staged = files.singleOrNull()?.staged
+            val result = if (staged != null) {
+                val file = NearbyStagedFile(staged.name, staged.mime, staged.size.toULong(), staged.digest)
+                core.nearbySendStagedFile(target, file, client.incoming.nearbyReader(staged, stamp), deviceAlias(), shareIdentity)
+            } else {
+                check(files.none { it.staged != null }) { "INVALID_INPUT" }
+                core.nearbySendFiles(target, files.map { NearbyFileItem(it.id, it.version) }, deviceAlias(), shareIdentity)
+            }
+            parseNearbyStatus(result.decode())
         }, key = "nearby:send:start", replace = true, quiet = true, onError = {
             if (current == sequence) errorValue.value = it
         }) { next ->

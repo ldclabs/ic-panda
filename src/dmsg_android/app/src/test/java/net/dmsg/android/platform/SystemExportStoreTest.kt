@@ -20,6 +20,36 @@ class SystemExportStoreTest {
     }
     private val credential = ExportCredentialInput("Private title", "private-user", "private-password", "https://example.com")
 
+    @Test fun deviceCredentialRsaUsesTheDefaultHardwareKeystore() {
+        assertFalse(preferStrongBox(available = true, rsa = true, biometryOnly = false))
+        assertTrue(preferStrongBox(available = true, rsa = true, biometryOnly = true))
+        assertTrue(preferStrongBox(available = true, rsa = false, biometryOnly = false))
+        assertFalse(preferStrongBox(available = false, rsa = true, biometryOnly = true))
+    }
+
+    @Test fun anIncompatibleKeyRebuildsAnUnchangedCatalogWithoutLosingRememberedLogins() {
+        val backend = TestKeys()
+        var obsolete: String? = null
+        val keys = object : ExportKeys by backend {
+            override fun reusable(header: ExportHeader) = header.id != obsolete
+        }
+        val store = SystemExportStore(temporary.newFolder(), ExportPurpose.credentials, keys)
+        val entries = (1..369).map { credential.copy(itemId = "item-$it", username = "user-$it") }
+        store.prepareCredentials(entries, "account", false, "same-contents").use { store.publish(it) }
+        store.open().use { store.remember("item-369", "app:fixture", it); obsolete = it.header.id }
+        assertEquals("", store.reusableCredentialDigest(store.header()))
+        store.prepareCredentials(entries, "account", false, "same-contents").use {
+            assertEquals(obsolete, store.header()?.id)
+            store.publish(it)
+        }
+        store.open().use {
+            assertNotEquals(obsolete, it.header.id)
+            assertEquals("same-contents", store.reusableCredentialDigest(it.header))
+            assertEquals(369, store.credentials(it).size)
+            assertEquals(listOf("item-369"), store.recentLogins(it.header.account, "app:fixture"))
+        }
+    }
+
     @Test fun confirmedLoginSurvivesRenewalOnlyForTheSameAccountAndDisplayedItem() {
         val store = SystemExportStore(temporary.newFolder(), ExportPurpose.credentials, TestKeys())
         val work = credential.copy(itemId = "work")

@@ -1860,6 +1860,8 @@
 	<string>เปิดบันทึกการอนุมัติ</string>
 	<key>Open approvals</key>
 	<string>เปิดการอนุมัติ</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>เปิดและปลดล็อก dMsg เพื่อนำเข้ารายการเหล่านี้หรือแชร์ไปยังอุปกรณ์ใกล้เคียง</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>เปิด dMsg โดยไม่เปิดเผยเนื้อหาส่วนตัวบนหน้าจอหลัก</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>บันทึกการตั้งค่า</string>
 	<key>Save the selected version?</key>
 	<string>บันทึกเวอร์ชันที่เลือกหรือไม่</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>บันทึกรายการเหล่านี้สำหรับ dMsg เลือกบัญชีและนำเข้าหลังจากเปิดและปลดล็อคแอป</string>
 	<key>Save to Files</key>
 	<string>บันทึกไปยังไฟล์</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>บันทึกเป็นเวอร์ชันแยกต่างหาก ตรวจสอบข้อขัดแย้งในการซิงค์</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>ข้อมูลที่บันทึกเปลี่ยนไป โหลดใหม่และตรวจสอบฉบับร่างที่เก็บไว้ก่อนเผยแพร่</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>บันทึกไว้สำหรับ dMsg เปิดแอปเพื่อตรวจสอบและนำเข้ารายการเหล่านี้</string>
 	<key>Saved locally</key>
 	<string>บันทึกในอุปกรณ์แล้ว</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

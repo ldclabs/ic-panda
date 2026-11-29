@@ -1,7 +1,35 @@
 import Foundation
 import Observation
 import UIKit
+import UniformTypeIdentifiers
 @preconcurrency import DMsgCore
+
+enum NearbyFileSelection {
+    case library([LibraryFile])
+    case staged(IncomingShare)
+}
+
+final class IncomingNearbyReader: NearbyFileReader {
+    let storage: IncomingShares
+    let entry: IncomingShare
+    let account: String
+
+    init(storage: IncomingShares, entry: IncomingShare, account: String) {
+        self.storage = storage; self.entry = entry; self.account = account
+    }
+
+    func read(offset: UInt64, length: UInt32) throws -> Data {
+        do {
+            let current = try storage.readable(entry, account: account)
+            guard offset <= UInt64(current.size), UInt64(length) <= UInt64(current.size) - offset else { throw CocoaError(.fileReadCorruptFile) }
+            let handle = try FileHandle(forReadingFrom: storage.file(current))
+            defer { try? handle.close() }
+            try handle.seek(toOffset: offset)
+            guard let bytes = try handle.read(upToCount: Int(length)), bytes.count == Int(length) else { throw CocoaError(.fileReadCorruptFile) }
+            return bytes
+        } catch { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
+    }
+}
 
 /// Coordinates foreground face-to-face nearby sharing (`dmsg-nearby-share/1`) on iOS,
 /// pairing Rust's `NearbyHost` (LAN TCP + blind relay) with Apple AWDL `Network.framework`
@@ -293,7 +321,7 @@ final class NearbyShareModel {
         _ model: SessionModel,
         offer: String?,
         peer: DiscoveredReceiver?,
-        files: [NearbyFileItem],
+        files: NearbyFileSelection,
         shareIdentity: Bool
     ) async {
         guard let engine = model.engine else { return }
@@ -301,12 +329,22 @@ final class NearbyShareModel {
         error = nil
         defer { working = false }
         do {
-            let snap = try await engine.nearbySendFiles(
-                destination: destination(engine, offer: offer, peer: peer),
-                files: files,
-                alias: UIDevice.current.name,
-                shareIdentity: shareIdentity
-            )
+            let snap: ObjectSnapshot
+            switch files {
+            case .library(let items):
+                snap = try await engine.nearbySendFiles(destination: destination(engine, offer: offer, peer: peer),
+                    files: items.map { NearbyFileItem(fileId: $0.id, versionId: $0.current) },
+                    alias: UIDevice.current.name, shareIdentity: shareIdentity)
+            case .staged(let entry):
+                guard model.unlocked, !model.concealed, let account = model.session?.account else { throw CancellationError() }
+                let storage = try IncomingShares()
+                let current = try storage.readable(entry, account: account)
+                let mime = UTType(filenameExtension: (current.name as NSString).pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+                let file = NearbyStagedFile(name: current.name, mime: mime, size: UInt64(current.size), sha256: current.sha256)
+                snap = try await engine.nearbySendStagedFile(destination: destination(engine, offer: offer, peer: peer),
+                    file: file, reader: IncomingNearbyReader(storage: storage, entry: current, account: account),
+                    alias: UIDevice.current.name, shareIdentity: shareIdentity)
+            }
             status = try model.decode(snap)
             watch(model)
         } catch {

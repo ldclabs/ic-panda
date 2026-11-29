@@ -1860,6 +1860,8 @@
 	<string>منظوری کا ریکارڈ کھولیں</string>
 	<key>Open approvals</key>
 	<string>منظوریوں کو کھولیں</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>ان آئٹمز کو درآمد کرنے یا قریبی ڈیوائس کے ساتھ شیئر کرنے کے لیے dMsg کھولیں اور اس کا لاک کھولیں۔</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>ہوم اسکرین پر نجی مواد کو ظاہر کیے بغیر dMsg کھولیں۔</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>ترتیبات کو محفوظ کریں</string>
 	<key>Save the selected version?</key>
 	<string>منتخب ورژن کو محفوظ کریں؟</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>ان اشیاء کو dMsg کے لیے محفوظ کریں۔ ایک اکاؤنٹ کا انتخاب کریں اور ایپ کو کھولنے اور ان لاک کرنے کے بعد انہیں درآمد کریں۔</string>
 	<key>Save to Files</key>
 	<string>فائلوں میں محفوظ کریں</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>علیحدہ ورژن کے طور پر محفوظ کیا گیا۔ مطابقت پذیری کے تنازعات کا جائزہ لیں۔</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>محفوظ ڈیٹا بدل گیا ہے۔ دوبارہ لوڈ کریں اور شائع کرنے سے پہلے محفوظ مسودہ جانچیں۔</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>dMsg کے لیے محفوظ کیا گیا۔ ان آئٹمز کا جائزہ لینے اور درآمد کرنے کے لیے ایپ کھولیں۔</string>
 	<key>Saved locally</key>
 	<string>آلے پر محفوظ ہو گیا</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

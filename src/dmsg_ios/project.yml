@@ -65,6 +65,7 @@ targets:
     platform: iOS
     sources:
       - Extensions/Share
+      - Shared/IncomingAttachment.swift
       - Shared/IncomingShare.swift
       - Shared/NativeTheme.swift
       - Shared/Palette.xcassets

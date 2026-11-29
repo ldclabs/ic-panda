@@ -139,6 +139,37 @@ class ShareFlowsVisualTest {
         }
     }
 
+    @Test fun stagedShareActionsFitChineseAndLargeRightToLeftText() {
+        val client = compose.activity.qaClient
+        compose.waitUntil(20_000) { client.state.value.unlocked }
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, "Share review " + UUID.randomUUID())
+        }
+        val scale = shell("settings get system font_scale").trim()
+        compose.runOnIdle { assertTrue(client.incoming.receive(intent)) }
+        compose.waitUntil(10_000) { client.incoming.entries.value()?.size == 1 }
+        val entry = client.incoming.entries.value()!!.single()
+        try {
+            for (lang in listOf("zh-Hans", "ar")) {
+                switchLanguage(lang)
+                if (lang == "ar") {
+                    shell("settings put system font_scale 2.0")
+                    compose.waitUntil(15_000) { compose.activity.resources.configuration.fontScale >= 1.99f && compose.activity.hasWindowFocus() }
+                    assertEquals(android.view.View.LAYOUT_DIRECTION_RTL, compose.activity.resources.configuration.layoutDirection)
+                }
+                val share = str(R.string.nearby_share)
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(share))
+                compose.onNodeWithText(share).assertIsDisplayed()
+                capture("incoming-nearby-" + lang)
+            }
+        } finally {
+            shell(if (scale == "null") "settings delete system font_scale" else "settings put system font_scale " + scale)
+            compose.runOnIdle { client.incoming.discard(entry) }
+            compose.waitUntil(10_000) { client.incoming.entries.state.value is ReadState.Empty }
+        }
+    }
+
     private fun capture(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         compose.waitForIdle()

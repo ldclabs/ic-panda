@@ -8,7 +8,7 @@ import net.dmsg.core.*
 
 data class VaultQuery(val text: String = "", val kind: String? = null, val favorites: Boolean = false,
     val tag: String? = null, val sort: String? = null, val trash: Boolean = false) {
-    val effectiveSort get() = if (text.isBlank()) sort?.takeUnless { it == "relevance" } ?: "title" else sort ?: "relevance"
+    val effectiveSort get() = if (text.isBlank()) sort?.takeUnless { it == "relevance" } ?: "updated" else sort ?: "relevance"
     val filtered get() = text.isNotBlank() || kind != null || favorites || tag != null
 }
 data class VaultSummary(val id: String, val revision: String, val kind: String, val title: String, val subtitle: String,

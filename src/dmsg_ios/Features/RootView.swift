@@ -73,10 +73,15 @@ struct RootView: View {
         }
         .task { routeIntent() }
         .onChange(of: IntentNavigation.shared.destination) { _, _ in routeIntent() }
-        .onChange(of: model.unlocked) { _, unlocked in if unlocked { routeIntent(); model.announceIncomingShares() } }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { model.announceIncomingShares() } }
-        .onChange(of: model.incomingSharesArrived) { _, _ in showIncoming = true }
-        .onChange(of: model.epoch) { _, _ in showApprovals = false; showIncoming = false; showGlobalSearch = false }
+        .onChange(of: model.unlocked) { _, unlocked in if unlocked { routeIntent() } }
+        .task(id: "\(model.epoch):\(scenePhase == .active && model.unlocked && !model.concealed)") {
+            if scenePhase == .active && model.unlocked && !model.concealed { model.announceIncomingShares() }
+        }
+        .onChange(of: model.incomingSharesArrived) { _, _ in model.selectedTab = .files; showIncoming = true }
+        .onChange(of: model.epoch) { _, _ in
+            if showIncoming { model.announcedShares.removeAll() }
+            showApprovals = false; showIncoming = false; showGlobalSearch = false
+        }
     }
     private func routeIntent() {
         guard model.unlocked, let destination = IntentNavigation.shared.destination else { return }
@@ -151,21 +156,30 @@ private struct WorkspaceOverlays: ViewModifier {
     }
 }
 
-/// On a wide screen the account's pages open beside its list.
 private struct LocalAccountSettings: View {
     @Environment(SessionModel.self) private var model
+
     var body: some View {
         NavigationStack {
             List {
-                Text("Saved on this device")
-                NavigationLink("Accounts") { AccountsView() }
-                NavigationLink("Remove local data") { LocalAccountRemovalView() }
-                Button("Lock workspace") { Task { await model.lock() } }
-            }.navigationTitle("Local account")
+                Section("Saved on this device") {
+                    NavigationLink { AccountsView() } label: {
+                        Label("Switch account", glyph: .account)
+                    }.accessibilityIdentifier("account.switch")
+                    Button("Lock workspace", systemImage: "lock") { Task { await model.lock() } }
+                        .accessibilityIdentifier("account.lock")
+                }
+                Section {
+                    NavigationLink { LocalAccountRemovalView() } label: {
+                        Label("Remove local data", systemImage: "trash").foregroundStyle(.red)
+                    }.accessibilityIdentifier("account.local-data")
+                }
+            }.privateScreen().navigationTitle("Local account")
         }
     }
 }
 
+/// On a wide screen the account's pages open beside its list.
 private struct AccountWorkspace: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The account lives in the sidebar, so portrait iPads show it instead of the bare placeholder.

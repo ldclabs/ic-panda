@@ -1860,6 +1860,8 @@
 	<string>Открыть запись подтверждения</string>
 	<key>Open approvals</key>
 	<string>Открыть одобрения</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Откройте и разблокируйте dMsg, чтобы импортировать эти объекты или отправить их на устройство поблизости.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Открыть dMsg без показа личных данных на главном экране.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>Сохранить настройки</string>
 	<key>Save the selected version?</key>
 	<string>Сохранить выбранную версию?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>Сохраните элементы для dMsg. Откройте и разблокируйте приложение, затем выберите аккаунт для импорта.</string>
 	<key>Save to Files</key>
 	<string>Сохранить в Файлы</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Сохранено отдельной версией. Проверьте конфликты синхронизации.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>Сохранённые данные изменились. Загрузите их заново и проверьте сохранённый черновик перед публикацией.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>Сохранено для dMsg. Откройте приложение для проверки и импорта.</string>
 	<key>Saved locally</key>
 	<string>Сохранено на устройстве</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

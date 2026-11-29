@@ -1860,6 +1860,8 @@
 	<string>Buksan ang talaan ng pag-apruba</string>
 	<key>Open approvals</key>
 	<string>Buksan ang mga pag-apruba</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Buksan at i-unlock ang dMsg para i-import ang mga item na ito o ibahagi ang mga ito sa kalapit na device.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Buksan ang dMsg nang hindi inilalantad ang pribadong content sa Home Screen.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>I-save ang mga setting</string>
 	<key>Save the selected version?</key>
 	<string>I-save ang napiling bersyon?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>I-save ang mga item na ito para sa dMsg. Pumili ng account at i-import ang mga ito pagkatapos buksan at i-unlock ang app.</string>
 	<key>Save to Files</key>
 	<string>I-save sa Mga File</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Nai-save bilang isang hiwalay na bersyon. Suriin ang mga salungatan sa pag-sync.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>Nagbago ang naka-save na data. I-load muli at suriin ang pinanatiling draft bago ilathala.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>Na-save para sa dMsg. Buksan ang app para suriin at i-import ang mga item na ito.</string>
 	<key>Saved locally</key>
 	<string>Na-save sa device</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

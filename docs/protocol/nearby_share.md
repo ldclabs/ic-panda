@@ -7,6 +7,8 @@ The core protocol lives in `dmsg_client::nearby`, and its wire bytes are pinned 
 
 Two physically nearby dMsg devices (different accounts, same account, or offline Standalone workspaces) transfer selected library files or a `dmsg-secret-package/1` Vault snapshot over an end-to-end encrypted channel.
 
+On Android and iOS, a file received through the system share sheet can also be sent directly from its staged copy. The receiver confirms the same file offer. The sender keeps the copy available for import, another send, or discard.
+
 ## 1. Transport and Discovery
 
 - **QR-only by default**: Opening Receive for the first time listens locally and displays a `dmsg-nearby/1:` QR code (and copyable offer text) without broadcasting mDNS.

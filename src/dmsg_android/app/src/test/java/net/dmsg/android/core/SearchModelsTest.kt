@@ -5,11 +5,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SearchModelsTest {
-    @Test fun searchSortRespectsAnExplicitTitleOrder() {
-        val query = VaultQuery(text = "bank")
-        assertEquals("relevance", query.effectiveSort)
-        assertEquals("title", query.copy(sort = "title").effectiveSort)
-        assertEquals("title", query.copy(text = "", sort = "relevance").effectiveSort)
+    @Test fun vaultSortDefaultsToUpdatedWhenBrowsingAndRelevanceWhenSearching() {
+        val browse = VaultQuery()
+        assertEquals("updated", browse.effectiveSort)
+        assertEquals("title", browse.copy(sort = "title").effectiveSort)
+
+        val search = browse.copy(text = "bank")
+        assertEquals("relevance", search.effectiveSort)
+        assertEquals("title", search.copy(sort = "title").effectiveSort)
+        assertEquals("updated", search.copy(sort = "updated").effectiveSort)
+        assertEquals("updated", search.copy(text = "", sort = "relevance").effectiveSort)
     }
 
     @Test fun attachmentPreviewUsesOnlyVisibleMatches() {

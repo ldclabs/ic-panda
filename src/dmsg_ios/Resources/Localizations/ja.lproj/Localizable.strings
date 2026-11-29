@@ -1860,6 +1860,8 @@
 	<string>承認レコードを開く</string>
 	<key>Open approvals</key>
 	<string>オープンな承認</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>dMsg を開いてロックを解除すると、これらの項目を読み込んだり、近くのデバイスと共有したりできます。</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>ホーム画面にプライベート コンテンツを公開せずに、dMsg を開きます。</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>設定を保存する</string>
 	<key>Save the selected version?</key>
 	<string>選択したバージョンを保存しますか?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>これらのアイテムを dMsg 用に保存します。アカウントを選択し、アプリを開いてロックを解除した後、アカウントをインポートします。</string>
 	<key>Save to Files</key>
 	<string>ファイルに保存</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>別バージョンとして保存されています。同期の競合を確認します。</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>保存済みデータが変更されました。再読み込みし、保持された下書きを確認してから公開してください。</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>dMsg に保存されました。アプリを開いてこれらの項目を確認し、インポートします。</string>
 	<key>Saved locally</key>
 	<string>この端末に保存済み</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

@@ -1,6 +1,7 @@
 import XCTest
 import SwiftUI
 import CryptoKit
+import UniformTypeIdentifiers
 @preconcurrency import DMsgCore
 @testable import dMsg
 
@@ -51,6 +52,64 @@ final class CoreBridgeTests: XCTestCase {
             guard handle == Data([3]) else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
             return try anchor.signature(for: message).rawRepresentation
         }
+    }
+
+    @MainActor
+    func testSystemSharesKeepTheirNamesAndImportOnceIntoTheSelectedFolder() async throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let paths = try PrivateFiles(base: base.appending(path: "app"))
+        let store = try IncomingShares(root: base.appending(path: "shared"))
+        let engine = try await MobileEngine.open(directory: paths.workspace.path, staging: paths.staging.path, platform: FixtureHardware())
+        let session = try await engine.createLocalAccount()
+        let account = try XCTUnwrap(session.account)
+        let core = try engine.scoped(generation: session.generation)
+        _ = try await core.createFolder(parent: "root", name: "Receipts")
+        let root = try await core.files(folder: "root")
+        let folder = try XCTUnwrap(JSONDecoder().decode(LibraryListing.self, from: Data(root.json.utf8)).folders.first?.id)
+
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).pngData { context in
+            context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        let photo = NSItemProvider()
+        photo.suggestedName = "Receipt"
+        photo.registerDataRepresentation(forTypeIdentifier: UTType.png.identifier, visibility: .all) { complete in
+            complete(png, nil); return nil
+        }
+        let image = IncomingAttachment(provider: photo)
+        let details = await image.details()
+        XCTAssertEqual(details.name, "Receipt.png")
+        XCTAssertNotNil(details.image)
+        try await image.stage(in: store)
+        let source = base.appending(path: "Notes.txt")
+        try Data("From Files".utf8).write(to: source)
+        let document = NSItemProvider(item: source as NSURL, typeIdentifier: UTType.fileURL.identifier)
+        try await IncomingAttachment(provider: document).stage(in: store)
+        let entries = try store.list()
+        XCTAssertEqual(Set(entries.map(\.name)), ["Receipt.png", "Notes.txt"])
+        for entry in entries {
+            let reader = IncomingNearbyReader(storage: store, entry: entry, account: account)
+            let end = UInt64(entry.size) - 3
+            XCTAssertEqual(try reader.read(offset: end, length: 3), try Data(contentsOf: store.file(entry)).suffix(3))
+            XCTAssertNil(try store.list().first { $0.id == entry.id }?.accountHash)
+            let record = try paths.prepareSharedImport(entry, from: store, account: account, folder: folder)
+            XCTAssertThrowsError(try store.claim(entry, account: "another-account", folder: "root"))
+            XCTAssertThrowsError(try IncomingNearbyReader(storage: store, entry: entry, account: "another-account").read(offset: 0, length: 1))
+            for _ in 0..<2 {
+                let retry = try paths.prepareSharedImport(entry, from: store, account: account, folder: "root")
+                XCTAssertEqual(retry.handle, record.handle)
+                XCTAssertEqual(retry.folder, folder)
+                _ = try await core.importFile(name: retry.handle, folder: retry.folder, sharedId: entry.id, operation: OperationToken())
+            }
+            try paths.finishImport(paths.staging.appending(path: record.handle))
+            try store.remove(entry)
+        }
+        let imported = try await core.files(folder: folder)
+        let files = try JSONDecoder().decode(LibraryListing.self, from: Data(imported.json.utf8)).files
+        XCTAssertEqual(files.count, entries.count)
+        for entry in entries { XCTAssertEqual(files.first { $0.name == entry.name }?.sha256, entry.sha256) }
+        XCTAssertTrue(try store.list().isEmpty)
+        try await engine.shutdown()
     }
 
     @MainActor

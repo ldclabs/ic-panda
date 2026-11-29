@@ -1860,6 +1860,8 @@
 	<string>Onay kaydını aç</string>
 	<key>Open approvals</key>
 	<string>Onayları aç</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Bu öğeleri içe aktarmak veya yakındaki bir cihazla paylaşmak için dMsg’yi açıp kilidini kaldırın.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Ana Ekranda özel içeriği göstermeden dMsg'yu açın.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>Ayarları kaydet</string>
 	<key>Save the selected version?</key>
 	<string>Seçilen sürüm kaydedilsin mi?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>Bu öğeleri dMsg için kaydedin. Bir hesap seçin ve uygulamayı açıp kilidini açtıktan sonra bunları içe aktarın.</string>
 	<key>Save to Files</key>
 	<string>Dosyalara kaydet</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Ayrı bir sürüm olarak kaydedildi. Senkronizasyon çakışmalarını inceleyin.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>Kayıtlı veriler değişti. Yeniden yükleyip korunan taslağı yayımlamadan önce inceleyin.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>dMsg için kaydedildi. Bu öğeleri incelemek ve içe aktarmak için uygulamayı açın.</string>
 	<key>Saved locally</key>
 	<string>Cihaza kaydedildi</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

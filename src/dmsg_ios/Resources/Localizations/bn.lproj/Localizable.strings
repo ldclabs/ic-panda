@@ -1860,6 +1860,8 @@
 	<string>অনুমোদন রেকর্ড খুলুন</string>
 	<key>Open approvals</key>
 	<string>অনুমোদন খুলুন</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>এই আইটেমগুলো ইমপোর্ট করতে বা কাছাকাছি কোনো ডিভাইসে শেয়ার করতে dMsg খুলে আনলক করুন।</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>হোম স্ক্রিনে ব্যক্তিগত বিষয়বস্তু প্রকাশ না করে dMsg খুলুন।</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>সেটিংস সংরক্ষণ করুন</string>
 	<key>Save the selected version?</key>
 	<string>নির্বাচিত সংস্করণ সংরক্ষণ করবেন?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>dMsg এর জন্য এই আইটেমগুলি সংরক্ষণ করুন৷ একটি অ্যাকাউন্ট চয়ন করুন এবং অ্যাপটি খোলার এবং আনলক করার পরে সেগুলি আমদানি করুন।</string>
 	<key>Save to Files</key>
 	<string>ফাইলে সংরক্ষণ করুন</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>একটি পৃথক সংস্করণ হিসাবে সংরক্ষিত. সিঙ্ক দ্বন্দ্ব পর্যালোচনা করুন।</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>সংরক্ষিত তথ্য বদলেছে। আবার লোড করে প্রকাশের আগে রাখা খসড়া যাচাই করুন।</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>dMsg এর জন্য সংরক্ষিত। এই আইটেমগুলি পর্যালোচনা এবং আমদানি করতে অ্যাপটি খুলুন।</string>
 	<key>Saved locally</key>
 	<string>ডিভাইসে সংরক্ষিত</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

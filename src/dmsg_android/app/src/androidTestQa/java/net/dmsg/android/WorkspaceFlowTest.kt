@@ -758,6 +758,17 @@ class WorkspaceFlowTest {
             compose.waitUntil(10_000) { client.incoming.previews.value[entry.id] != null }
             compose.onNodeWithText("External sample share, never a real secret.").performScrollTo().assertIsDisplayed()
             capture("qa-incoming-encrypted-review")
+            compose.onNodeWithText("Share nearby").performScrollTo().assertIsDisplayed()
+            for (dark in listOf(false, true)) {
+                compose.runOnIdle { client.dark(dark) }
+                capture(if (dark) "qa-incoming-actions-dark" else "qa-incoming-actions-light")
+            }
+            compose.onNodeWithText("Share nearby").performClick()
+            compose.onNodeWithText("Files to send").assertIsDisplayed()
+            assertEquals(entry, client.nearby.selectedFiles.value.single().staged)
+            compose.runOnIdle { client.navigation.back() }
+            assertEquals(entry, storage.list().single())
+            assertEquals(baseline, runBlocking { native.files("root").json })
             compose.onNodeWithText("Import into this account").performScrollTo().performClick()
             compose.onNodeWithText("Cancel", useUnmergedTree = true).performClick()
             assertEquals(baseline, runBlocking { native.files("root").json })

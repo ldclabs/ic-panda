@@ -33,6 +33,7 @@ interface ExportKeys {
     fun create(header: ExportHeader): ExportWrappedKey
     fun open(header: ExportHeader, valid: () -> Boolean): ByteArray
     fun remove(header: ExportHeader)
+    fun reusable(header: ExportHeader): Boolean = true
 }
 class OpenExport(val header: ExportHeader, val key: ByteArray) : Closeable { override fun close() { key.fill(0) } }
 class PreparedExport internal constructor(val opened: OpenExport, internal val revision: Long, internal val previous: String?) : Closeable { override fun close() = opened.close() }
@@ -75,6 +76,12 @@ class SystemExportStore(val root: File, val purpose: ExportPurpose, private val 
     }
     private fun checkFresh(header: ExportHeader) { check(now() >= header.created && (header.digest != null || now() < header.expires)) { "EXPORT_EXPIRED" } }
     fun current(header: ExportHeader): Boolean = runCatching { this.header()?.id == header.id }.getOrDefault(false)
+
+    fun reusableCredentialDigest(header: ExportHeader?): String {
+        if (header?.purpose != ExportPurpose.credentials || header.digest == null) return ""
+        return if (keys.reusable(header)) header.digest else ""
+    }
+
     fun open(valid: () -> Boolean = { true }): OpenExport {
         val header = header() ?: error("EXPORT_NOT_CONFIGURED")
         val key = keys.open(header) { valid() && current(header) }

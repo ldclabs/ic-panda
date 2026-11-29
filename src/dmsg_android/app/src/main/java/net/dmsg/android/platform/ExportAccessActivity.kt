@@ -286,8 +286,12 @@ class ExportAccessActivity : ComponentActivity() {
     override fun onDestroy() { prompts.cancel(); opened?.close(); opened = null; super.onDestroy() }
     private fun safeError(error: Throwable) = when (error) {
         is net.dmsg.core.MobileException.Failure -> error.code
-        is KeyPermanentlyInvalidatedException -> "EXPORT_KEY_UNAVAILABLE"
-        else -> error.message?.takeIf { it in setOf("EXPORT_EXPIRED", "EXPORT_NOT_CONFIGURED", "EXPORT_KEY_UNAVAILABLE", "AUTOFILL_UNVERIFIED", "CANCELLED", "DEVICE_LOCKED", "HARDWARE_UNAVAILABLE") } ?: "OPERATION_FAILED"
+        is KeyPermanentlyInvalidatedException, is java.security.UnrecoverableKeyException -> "EXPORT_KEY_UNAVAILABLE"
+        is android.security.keystore.UserNotAuthenticatedException -> "PRESENCE_UNAVAILABLE"
+        is java.security.InvalidKeyException, is java.security.ProviderException, is javax.crypto.IllegalBlockSizeException -> "EXPORT_KEY_UNAVAILABLE"
+        is javax.crypto.BadPaddingException -> "INTEGRITY_FAILED"
+        is android.content.pm.PackageManager.NameNotFoundException -> "AUTOFILL_UNVERIFIED"
+        else -> error.message?.takeIf { it in setOf("EXPORT_EXPIRED", "EXPORT_NOT_CONFIGURED", "EXPORT_KEY_UNAVAILABLE", "AUTOFILL_UNVERIFIED", "CANCELLED", "DEVICE_LOCKED", "HARDWARE_UNAVAILABLE", "INTEGRITY_FAILED") } ?: "OPERATION_FAILED"
     }
 }
 

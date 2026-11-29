@@ -1,95 +1,103 @@
+import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 final class ShareViewController: UIViewController {
-    private let status = UILabel()
-    private let button = UIButton(type: .system)
-    private let items = UILabel()
-    private let thumbnail = UIImageView()
-    private var completedProviders: Set<Int> = []
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = NativeTheme.paper; view.tintColor = NativeTheme.forest
-        button.titleLabel?.font = .preferredFont(forTextStyle: .headline); button.titleLabel?.adjustsFontForContentSizeCategory = true; button.titleLabel?.numberOfLines = 0
-        status.numberOfLines = 0; status.font = .preferredFont(forTextStyle: .body); status.adjustsFontForContentSizeCategory = true
-        status.text = String(localized: "Save these items for dMsg. Choose an account and import them after opening and unlocking the app.")
-        button.setTitle(String(localized: "Save to dMsg"), for: .normal)
-        button.addTarget(self, action: #selector(save), for: .touchUpInside)
-        let cancel = UIButton(type: .system)
-        cancel.setTitle(String(localized: "Cancel"), for: .normal)
-        cancel.addAction(UIAction { [weak self] _ in self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled)) }, for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [thumbnail, items, status, button, cancel]); stack.axis = .vertical; stack.spacing = 20; stack.translatesAutoresizingMaskIntoConstraints = false
-        let scroll = UIScrollView(); scroll.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(scroll); scroll.addSubview(stack)
-        NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 24), stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -24),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24), stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
-            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
-            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44), cancel.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)])
-    }
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        if items.text == nil { showItems() }
-    }
-    /// Names what is about to be saved, without reading the items themselves.
-    private func showItems() {
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
-        items.numberOfLines = 0; items.font = .preferredFont(forTextStyle: .subheadline); items.adjustsFontForContentSizeCategory = true
-        let names = providers.compactMap(\.suggestedName).prefix(3)
-        items.text = String(localized: "Items") + ": " + providers.count.formatted() + (names.isEmpty ? "" : "\n" + names.joined(separator: "\n"))
-        thumbnail.contentMode = .scaleAspectFit; thumbnail.isHidden = true
-        thumbnail.heightAnchor.constraint(lessThanOrEqualToConstant: 120).isActive = true
-        guard let image = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) else { return }
-        image.loadPreviewImage(options: [NSItemProviderPreferredImageSizeKey: NSValue(cgSize: CGSize(width: 240, height: 240))]) { [weak self] value, _ in
-            let preview = value as? UIImage
-            Task { @MainActor in self?.thumbnail.image = preview; self?.thumbnail.isHidden = preview == nil }
-        }
+        let sheet = ShareReview(attachments: providers.map(IncomingAttachment.init), cancel: { [weak self] in
+            self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
+        }, done: { [weak self] in
+            self?.extensionContext?.completeRequest(returningItems: nil)
+        })
+        let host = UIHostingController(rootView: sheet)
+        addChild(host)
+        host.view.frame = view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
     }
-    @objc private func save() {
-        button.isEnabled = false
-        let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
-        guard !providers.isEmpty, providers.count <= 10 else { fail(); return }
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let storage = try IncomingShares()
-                for (index, provider) in providers.enumerated() where !completedProviders.contains(index) {
-                    if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-                        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { value, error in
-                                do { guard let url = value as? URL, url.isFileURL else { throw error ?? CocoaError(.fileReadUnknown) }; _ = try storage.stage(url); continuation.resume() }
-                                catch { continuation.resume(throwing: error) }
+}
+
+private struct ShareReview: View {
+    let attachments: [IncomingAttachment]
+    let cancel: () -> Void
+    let done: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var details: [Int: IncomingAttachment.Details] = [:]
+    @State private var saved = 0
+    @State private var saving = false
+    @State private var failed = false
+    private var valid: Bool { (1...10).contains(attachments.count) }
+    private var complete: Bool { valid && saved == attachments.count }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(attachments.indices, id: \.self) { index in
+                        VStack(alignment: .leading, spacing: 8) {
+                            let item = details[index]
+                            if let image = item?.image {
+                                Image(decorative: image, scale: 1).resizable().scaledToFit()
+                                    .frame(maxWidth: .infinity, maxHeight: 180)
                             }
-                        }
-                    } else if let type = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .data) == true && $0 != UTType.url.identifier && $0 != UTType.plainText.identifier }) {
-                        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                            provider.loadFileRepresentation(forTypeIdentifier: type) { url, error in
-                                do { guard let url else { throw error ?? CocoaError(.fileReadUnknown) }; _ = try storage.stage(url); continuation.resume() }
-                                catch { continuation.resume(throwing: error) }
+                            Label {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(verbatim: item?.name ?? attachments[index].name)
+                                    if let size = item?.size { Text(Int64(size), format: .byteCount(style: .file)).font(.subheadline).foregroundStyle(.secondary) }
+                                }
+                            } icon: {
+                                Image(systemName: index < saved ? "checkmark.circle" : item?.image == nil ? "doc" : "photo")
                             }
-                        }
-                    } else {
-                        let type = provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) ? UTType.url.identifier : UTType.plainText.identifier
-                        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                            provider.loadItem(forTypeIdentifier: type) { value, error in
-                                do {
-                                    let text: String
-                                    if let url = value as? URL { text = url.absoluteString }
-                                    else if let value = value as? String { text = value }
-                                    else { throw error ?? CocoaError(.fileReadUnknown) }
-                                    _ = try storage.stageText(text); continuation.resume()
-                                } catch { continuation.resume(throwing: error) }
-                            }
-                        }
+                        }.accessibilityElement(children: .combine)
                     }
-                    completedProviders.insert(index)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if complete { Text("Saved on this device") }
+                        Text("Open and unlock dMsg to import these items or share them nearby.")
+                    }
                 }
-                status.text = String(localized: "Saved for dMsg. Open the app to review and import these items.")
-                button.setTitle(String(localized: "Done"), for: .normal); button.removeTarget(self, action: #selector(save), for: .touchUpInside)
-                button.addAction(UIAction { [weak self] _ in self?.extensionContext?.completeRequest(returningItems: nil) }, for: .touchUpInside); button.isEnabled = true
-            } catch { fail() }
+                if failed || !valid {
+                    Label("The selected items could not be staged. Open dMsg and try importing them there.", systemImage: "exclamationmark.circle")
+                }
+                if saving { ProgressView(value: Double(saved), total: Double(attachments.count)) }
+            }
+            .scrollContentBackground(.hidden).background(Color(uiColor: NativeTheme.paperGrouped))
+            .navigationTitle("Shared with dMsg")
+            .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
+            .toolbar {
+                if !complete {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel).disabled(saving) }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if complete { Button("Done", action: done) }
+                    else { Button(LocalizedStringKey(failed ? "Retry" : "Save to dMsg")) { Task { await save() } }.disabled(saving || !valid) }
+                }
+            }
+        }
+        .tint(Color(uiColor: NativeTheme.forest))
+        .interactiveDismissDisabled(saving)
+        .task {
+            guard valid else { return }
+            for index in attachments.indices {
+                let detail = await attachments[index].details()
+                guard !Task.isCancelled else { return }
+                details[index] = detail
+            }
         }
     }
-    private func fail() { status.text = String(localized: "The selected items could not be staged. Open dMsg and try importing them there."); button.isEnabled = true }
+
+    private func save() async {
+        guard valid, !saving, !complete else { return }
+        saving = true; failed = false
+        defer { saving = false }
+        do {
+            let storage = try IncomingShares()
+            while saved < attachments.count {
+                try await attachments[saved].stage(in: storage)
+                saved += 1
+            }
+        } catch { failed = true }
+    }
 }

@@ -53,6 +53,8 @@ Each prepared signing operation binds one eligible handle to its final, reviewed
 
 Only the main application owns a Client. AutoFill, document copies, incoming sharing and background ciphertext tasks must use the bounded interfaces described in the architecture; no component may open a second workspace writer or receive account root keys.
 Password AutoFill maintains an encrypted local login catalog while the vault is unlocked.
+Catalogs that allow the screen lock use the default hardware-backed Android Keystore.
+Unlocking dMsg replaces older StrongBox catalogs using that policy and retains remembered login choices.
 The authenticated system picker supports searching all logins, one-time filling and
 remembering several accounts for the same signed app or verified website. The
 selected dataset fills the requesting fields immediately. If the catalog or

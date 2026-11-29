@@ -24,6 +24,10 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.OAEPParameterSpec
 import javax.crypto.spec.PSource
 
+// Some StrongBox implementations reject a valid per-use screen-lock token for RSA decryption.
+internal fun preferStrongBox(available: Boolean, rsa: Boolean, biometryOnly: Boolean): Boolean =
+    available && (!rsa || biometryOnly)
+
 /** Authentication prepares single-use Keystore operations outside Client. */
 class AndroidSecurity(
     private val context: Context,
@@ -112,10 +116,7 @@ class AndroidSecurity(
             return generator.generateKeyPair()
         }
         try {
-            // Gatekeeper may confirm the screen lock yet StrongBox reject the per-use
-            // token for RSA decryption. Use the default hardware Keystore for new
-            // credential-unlocked envelopes; privateKey still verifies its KeyInfo.
-            val useStrongBox = !(rsa && !only) && context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore")
+            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa, only)
             val value = if (useStrongBox) {
                 try { create(true) } catch (_: StrongBoxUnavailableException) { create(false) }
             } else create(false)

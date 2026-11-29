@@ -71,6 +71,7 @@ class AutofillPickerDeviceTest {
                 throw failure
             }
             catalog.use { store.publish(it) }
+            assertEquals("test-version", store.reusableCredentialDigest(store.header()))
             shell("settings put secure autofill_service ${app.packageName}/net.dmsg.android.platform.DMsgAutofillService")
             fun enterPin() {
                 waitFor("system PIN entry") {

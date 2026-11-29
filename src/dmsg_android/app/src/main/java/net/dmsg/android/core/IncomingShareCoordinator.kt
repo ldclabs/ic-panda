@@ -10,6 +10,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import net.dmsg.android.platform.*
+import net.dmsg.core.MobileException
+import net.dmsg.core.NearbyFileReader
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
@@ -156,6 +158,19 @@ class IncomingShareCoordinator(private val client: ClientController, private val
         val bytes = storage.image(item)
         try { BoundedImages.decode(bytes, 640) } finally { bytes.fill(0) }
     }, key = "incoming:image:" + item.id) { bitmap -> imageValue.value += item.id to bitmap }
+
+    fun nearbyReader(item: IncomingShare, stamp: SessionStamp): NearbyFileReader {
+        check(item.complete && stamp.account != null && (item.account == null || item.account == stamp.account)) { "WRONG_ACCOUNT" }
+        check(storage.list().contains(item)) { "NOT_FOUND" }
+        return object : NearbyFileReader {
+            override fun read(offset: ULong, length: UInt): ByteArray {
+                if (!client.sessionCurrent(stamp) || client.state.value.concealed) throw MobileException.Failure("LOCKED")
+                return try { storage.nearbyChunk(item, offset, length) }
+                catch (error: Exception) { throw MobileException.Failure(client.errorCode(error)) }
+            }
+        }
+    }
+
     fun import(item: IncomingShare, folder: String) {
         val stamp = client.currentStamp()?.takeIf(client::accepts) ?: return
         val account = stamp.account ?: return

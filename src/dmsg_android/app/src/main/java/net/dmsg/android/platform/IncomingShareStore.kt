@@ -163,6 +163,14 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
             output.toByteArray().also { check(it.size.toLong() == item.size && CipherTransferStore.digest(it) == item.digest) { "INTEGRITY_FAILED" } }
         } finally { output.close() }
     }
+    fun nearbyChunk(item: IncomingShare, offset: ULong, length: UInt): ByteArray = synchronized(lock) {
+        check(item.complete && read().entries.any { it == item }) { "NOT_FOUND" }
+        check(offset < item.size.toULong() && offset % PART.toULong() == 0uL) { "INVALID_INPUT" }
+        val bytes = plainPart(item, (offset / PART.toULong()).toInt())
+        check(bytes.size.toUInt() == length) { "INTEGRITY_FAILED" }
+        bytes
+    }
+
     private fun plainPart(item: IncomingShare, part: Int): ByteArray {
         check(part in 0 until item.parts)
         val file = File(directory(item.id), part.toString())

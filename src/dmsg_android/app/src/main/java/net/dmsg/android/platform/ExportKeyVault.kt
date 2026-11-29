@@ -27,10 +27,11 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
             return KeyPairGenerator.getInstance("RSA", "AndroidKeyStore").apply { initialize(spec) }.generateKeyPair()
         }
         try {
-            val pair = if (context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore")) {
+            val strongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa = true, biometryOnly = header.biometryOnly)
+            val pair = if (strongBox) {
                 try { generate(true) } catch (_: StrongBoxUnavailableException) { generate(false) }
             } else generate(false)
-            privateKey(header)
+            checkedKey(header)
             val key = ByteArray(32).also(SecureRandom()::nextBytes)
             val payload = MessageDigest.getInstance("SHA-256").digest(header.binding()) + key
             try {
@@ -41,19 +42,29 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
         } catch (error: Throwable) { store.deleteEntry(alias); throw error }
     }
     private fun authenticators(header: ExportHeader) = if (header.biometryOnly) KeyProperties.AUTH_BIOMETRIC_STRONG else KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
-    private fun privateKey(header: ExportHeader): PrivateKey {
+    private fun checkedKey(header: ExportHeader): Pair<PrivateKey, KeyInfo> {
         val key = store.getKey(alias(header), null) as? PrivateKey ?: error("EXPORT_KEY_UNAVAILABLE")
         val info = KeyFactory.getInstance("RSA", "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
         check(info.securityLevel in setOf(KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT, KeyProperties.SECURITY_LEVEL_STRONGBOX)) { "HARDWARE_UNAVAILABLE" }
         check(info.isUserAuthenticationRequired && info.userAuthenticationValidityDurationSeconds <= 0 && info.userAuthenticationType == authenticators(header)) { "INTEGRITY_FAILED" }
-        return key
+        return key to info
     }
+
+    override fun reusable(header: ExportHeader): Boolean = runCatching {
+        val (_, info) = checkedKey(header)
+        header.biometryOnly || info.securityLevel != KeyProperties.SECURITY_LEVEL_STRONGBOX
+    }.getOrDefault(false)
+
     override fun open(header: ExportHeader, valid: () -> Boolean): ByteArray {
         check(!context.getSystemService(KeyguardManager::class.java).isDeviceLocked) { "DEVICE_LOCKED" }
-        val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding").apply { init(Cipher.DECRYPT_MODE, privateKey(header), oaep) }
+        val (key, info) = checkedKey(header)
+        val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding").apply { init(Cipher.DECRYPT_MODE, key, oaep) }
         val authorized = checkNotNull(prompts).cipher(if (header.purpose == ExportPurpose.credentials) str(R.string.text_password_autofill_872af78) else str(R.string.text_open_dmsg_copies_206a0b9),
             if (header.purpose == ExportPurpose.credentials) str(R.string.text_authorize_this_password_selection_48c60bf) else str(R.string.text_allow_file_access_for_five_minutes_1287878), cipher, header.biometryOnly, valid)
-        val plain = authorized.doFinal(header.wrapped)
+        val plain = try { authorized.doFinal(header.wrapped) } catch (failure: GeneralSecurityException) {
+            if (!header.biometryOnly && info.securityLevel == KeyProperties.SECURITY_LEVEL_STRONGBOX) throw IllegalStateException("EXPORT_KEY_UNAVAILABLE", failure)
+            throw failure
+        }
         try {
             check(valid() && plain.size == 64 && MessageDigest.isEqual(plain.copyOfRange(0, 32), MessageDigest.getInstance("SHA-256").digest(header.binding()))) { "CANCELLED" }
             return plain.copyOfRange(32, 64)

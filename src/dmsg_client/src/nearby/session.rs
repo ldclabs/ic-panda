@@ -13,7 +13,7 @@ use super::{
 };
 use crate::codec::digest;
 use crate::crypto::{sign, signing_public};
-use crate::files::{FileManifest, MAX_FILE, chunk_count, read_chunk};
+use crate::files::{CHUNK, FileManifest, MAX_FILE, chunk_count, read_chunk};
 use crate::hold::Hold;
 use crate::secrets::receiving::stage_nearby_package;
 use dmsg_types::{Error, Hash, Result, ensure};
@@ -124,6 +124,61 @@ pub struct SendFileItem {
     pub file_id: String,
     /// Optional exact version ID (defaults to current version).
     pub version_id: Option<String>,
+}
+
+/// One independently staged file, read a chunk at a time only after receiver acceptance.
+pub struct StagedSendFile {
+    /// Original display name.
+    pub name: String,
+    /// Media type advertised by the sharing application.
+    pub mime: String,
+    /// Exact size of the staged copy.
+    pub size: u64,
+    /// Verified plaintext SHA-256, in hex.
+    pub sha256: String,
+    /// Read the requested bytes starting at the given offset.
+    pub read: Box<dyn Fn(u64, u32) -> Result<Vec<u8>> + Send + Sync>,
+}
+
+pub(super) enum FileSelection<'a> {
+    Library(&'a [SendFileItem]),
+    Staged(StagedSendFile),
+}
+
+enum OutgoingFile {
+    Library(FileManifest),
+    Staged(StagedSendFile),
+}
+
+impl OutgoingFile {
+    fn metadata(&self) -> (&str, &str, u64, &str) {
+        match self {
+            Self::Library(m) => (&m.name, &m.mime, m.size, &m.sha256),
+            Self::Staged(f) => (&f.name, &f.mime, f.size, &f.sha256),
+        }
+    }
+
+    async fn chunk<H: Hold>(&self, h: &H, seq: u64) -> Result<Zeroizing<Vec<u8>>> {
+        match self {
+            Self::Library(m) => h.with(|c| read_chunk(c.blobs()?, m, seq)).await,
+            Self::Staged(f) => {
+                h.with(|c| c.keys().map(|_| ())).await?;
+                let offset = seq * CHUNK as u64;
+                let length = (f.size - offset).min(CHUNK as u64) as u32;
+                let bytes = Zeroizing::new((f.read)(offset, length)?);
+                ensure(bytes.len() == length as usize, Error::IntegrityFailed)?;
+                Ok(bytes)
+            }
+        }
+    }
+}
+
+impl Drop for OutgoingFile {
+    fn drop(&mut self) {
+        if let Self::Library(m) = self {
+            m.key.zeroize();
+        }
+    }
 }
 
 fn random_16() -> [u8; 16] {
@@ -726,9 +781,42 @@ where
 #[allow(clippy::too_many_arguments)]
 pub async fn send_files_after_handshake<H, T, C, CFut, P>(
     h: &H,
-    mut channel: Channel<T>,
+    channel: Channel<T>,
     secrets: HandshakeSecrets,
     items: &[SendFileItem],
+    alias: Option<String>,
+    share_identity: bool,
+    max_total_bytes: u64,
+    confirm_sas: C,
+    on_progress: P,
+) -> Result<SendOutcome>
+where
+    H: Hold,
+    T: FrameTransport,
+    C: FnOnce(&HandshakeSecrets) -> CFut,
+    CFut: Future<Output = Result<()>>,
+    P: FnMut(Progress),
+{
+    send_file_selection(
+        h,
+        channel,
+        secrets,
+        FileSelection::Library(items),
+        alias,
+        share_identity,
+        max_total_bytes,
+        confirm_sas,
+        on_progress,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn send_file_selection<H, T, C, CFut, P>(
+    h: &H,
+    mut channel: Channel<T>,
+    secrets: HandshakeSecrets,
+    selection: FileSelection<'_>,
     alias: Option<String>,
     share_identity: bool,
     max_total_bytes: u64,
@@ -742,41 +830,49 @@ where
     CFut: Future<Output = Result<()>>,
     P: FnMut(Progress),
 {
-    ensure(
-        !items.is_empty() && items.len() <= MAX_SESSION_FILES,
-        Error::QuotaExceeded,
-    )?;
-
     // Confirm SAS before leaking any filenames in browse mode.
     if !secrets.qr_bound {
         confirm_sas(&secrets).await?;
     }
 
-    // Resolve immutable manifests from the library (pinning exact versions).
-    let manifests: Vec<(u32, FileManifest)> = h
-        .with(|c| {
-            let mut out = Vec::with_capacity(items.len());
-            let mut total = 0u64;
-            for (i, item) in items.iter().enumerate() {
-                let (_, _, manifest) =
-                    c.library_manifest(&item.file_id, item.version_id.as_deref())?;
-                total = total
-                    .checked_add(manifest.size)
-                    .ok_or(Error::QuotaExceeded)?;
-                ensure(total <= max_total_bytes, Error::QuotaExceeded)?;
-                out.push((i as u32, manifest));
-            }
-            Ok(out)
-        })
-        .await?;
-
-    let summaries: Vec<FileSummary> = manifests
+    let files = match selection {
+        FileSelection::Library(items) => {
+            ensure(
+                !items.is_empty() && items.len() <= MAX_SESSION_FILES,
+                Error::QuotaExceeded,
+            )?;
+            h.with(|c| {
+                let mut files = Vec::with_capacity(items.len());
+                let mut total = 0u64;
+                for item in items {
+                    let (_, _, manifest) =
+                        c.library_manifest(&item.file_id, item.version_id.as_deref())?;
+                    total = total
+                        .checked_add(manifest.size)
+                        .ok_or(Error::QuotaExceeded)?;
+                    ensure(total <= max_total_bytes, Error::QuotaExceeded)?;
+                    files.push(OutgoingFile::Library(manifest));
+                }
+                Ok(files)
+            })
+            .await?
+        }
+        FileSelection::Staged(file) => {
+            ensure(file.size <= max_total_bytes, Error::QuotaExceeded)?;
+            vec![OutgoingFile::Staged(file)]
+        }
+    };
+    let summaries = files
         .iter()
-        .map(|(index, m)| FileSummary {
-            index: *index,
-            name: m.name.clone(),
-            mime: m.mime.clone(),
-            size: m.size,
+        .enumerate()
+        .map(|(index, file)| {
+            let (name, mime, size, _) = file.metadata();
+            FileSummary {
+                index: index as u32,
+                name: name.into(),
+                mime: mime.into(),
+                size,
+            }
         })
         .collect();
 
@@ -809,10 +905,11 @@ where
     }
 
     let selected_set: BTreeSet<u32> = selected.iter().copied().collect();
-    let total_bytes: u64 = manifests
+    let total_bytes: u64 = files
         .iter()
-        .filter(|(idx, _)| selected_set.contains(idx))
-        .map(|(_, m)| m.size)
+        .enumerate()
+        .filter(|(idx, _)| selected_set.contains(&(*idx as u32)))
+        .map(|(_, f)| f.metadata().2)
         .sum();
     let mut progress = Progress {
         total_items: selected_set.len() as u32,
@@ -826,25 +923,26 @@ where
     let mut peer_identity = None;
     let mut sent_items = 0u32;
 
-    for (index, mut manifest) in manifests {
+    for (index, file) in files.into_iter().enumerate() {
+        let index = index as u32;
+        let (name, mime, size, sha256) = file.metadata();
         if !selected_set.contains(&index) {
-            manifest.key.zeroize();
             continue;
         }
-        progress.current_name = Some(manifest.name.clone());
+        progress.current_name = Some(name.to_owned());
         on_progress(progress.clone());
 
         channel
             .send(&Body::FileBegin {
                 index,
-                name: manifest.name.clone(),
-                mime: manifest.mime.clone(),
-                size: manifest.size,
-                sha256: manifest.sha256.clone(),
+                name: name.to_owned(),
+                mime: mime.to_owned(),
+                size,
+                sha256: sha256.to_owned(),
             })
             .await?;
 
-        let count = chunk_count(manifest.size);
+        let count = chunk_count(size);
         let mut overall = Sha256::new();
         for seq in 0..count {
             while credits == 0 {
@@ -856,22 +954,17 @@ where
                             Some(verify_identity(h, &secrets.transcript, "receiver", ctrl).await?);
                     }
                     Body::Abort { code } => {
-                        manifest.key.zeroize();
                         return Err(Error::Unavailable(format!(
                             "nearby: receiver aborted ({code})"
                         )));
                     }
                     _ => {
-                        manifest.key.zeroize();
                         channel.abort("PROTOCOL_ERROR").await;
                         return Err(Error::IntegrityFailed);
                     }
                 }
             }
-            let plain = h
-                .with(|c| read_chunk(c.blobs()?, &manifest, seq))
-                .await
-                .inspect_err(|_| manifest.key.zeroize())?;
+            let plain = file.chunk(h, seq).await?;
             overall.update(&plain);
             let len = plain.len() as u64;
             channel
@@ -880,18 +973,16 @@ where
                     seq: seq as u32,
                     bytes: ByteBuf::from(plain.to_vec()),
                 })
-                .await
-                .inspect_err(|_| manifest.key.zeroize())?;
+                .await?;
             credits -= 1;
             progress.bytes += len;
             on_progress(progress.clone());
         }
         ensure(
-            hex::encode(overall.finalize()) == manifest.sha256,
+            hex::encode(overall.finalize()) == sha256,
             Error::IntegrityFailed,
         )?;
-        let sha256 = manifest.sha256.clone();
-        manifest.key.zeroize();
+        let sha256 = sha256.to_owned();
 
         channel.send(&Body::FileEnd { index, sha256 }).await?;
 

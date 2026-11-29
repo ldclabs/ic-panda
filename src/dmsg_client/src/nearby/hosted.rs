@@ -5,9 +5,9 @@
 use super::offer::{NearbyOffer, RelayOffer, advert, pk_hint, sanitize_alias};
 use super::relay::{RelayRoom, WsFrameTransport, cancel_room, create_room};
 use super::session::{
-    Progress, ReceiveDecision, ReceiveOutcome, SendFileItem, SendOutcome, receive_after_handshake,
-    receiver_handshake, send_files_after_handshake, send_secret_package_after_handshake,
-    sender_handshake,
+    FileSelection, Progress, ReceiveDecision, ReceiveOutcome, SendFileItem, SendOutcome,
+    StagedSendFile, receive_after_handshake, receiver_handshake, send_file_selection,
+    send_files_after_handshake, send_secret_package_after_handshake, sender_handshake,
 };
 use super::wire::{
     Channel, EphemeralKey, FileSummary, FrameTransport, HandshakeSecrets, OfferKind, RECEIVER,
@@ -743,6 +743,17 @@ impl NearbyHost {
                 ensure(total <= MAX_SESSION_BYTES, Error::QuotaExceeded)?;
                 (OfferKind::Files, total, items.len())
             }
+            SendPayload::StagedFile(file) => {
+                crate::library::catalog::validate_name(&file.name)?;
+                ensure(file.size <= super::MAX_SESSION_BYTES, Error::QuotaExceeded)?;
+                ensure(
+                    file.mime.len() <= 255
+                        && file.sha256.len() == 64
+                        && file.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
+                    Error::InvalidInput("staged file metadata".into()),
+                )?;
+                (OfferKind::Files, file.size, 1)
+            }
             SendPayload::VaultItem {
                 input,
                 max_plain_bytes,
@@ -963,6 +974,8 @@ pub enum SendTarget {
 pub enum SendPayload {
     /// One or more library files.
     Files(Vec<SendFileItem>),
+    /// A system-share attachment that is outside the sender's library.
+    StagedFile(StagedSendFile),
     /// One Vault entry snapshot selection (`dmsg-secret-package/1`).
     VaultItem {
         /// Pinned sender selection.
@@ -1378,6 +1391,20 @@ async fn run_sender<H: Hold + Clone + Send + 'static>(
     };
 
     match payload {
+        SendPayload::StagedFile(file) => {
+            send_file_selection(
+                &bound,
+                channel,
+                secrets,
+                FileSelection::Staged(file),
+                alias,
+                share_identity,
+                max_bytes,
+                confirm_sas,
+                on_progress,
+            )
+            .await
+        }
         SendPayload::Files(items) => {
             send_files_after_handshake(
                 &bound,

@@ -118,10 +118,11 @@ extension SessionModel {
         filesPendingImports = counts.0; filesSharedImports = counts.1
     }
 
-    /// Shares saved while dMsg was away announce themselves once per launch.
+    /// Present new shares when this account's workspace becomes visible.
     func announceIncomingShares() {
         #if DEBUG
-        if uiTesting { return }
+        // System share QA uses the real extension inbox with a simulator fixture account.
+        if uiTesting && !ProcessInfo.processInfo.arguments.contains("--ui-system-shares") { return }
         #endif
         guard unlocked, let account = session?.account, let entries = try? IncomingShares().list() else { return }
         let hash = IncomingShares.accountHash(account)

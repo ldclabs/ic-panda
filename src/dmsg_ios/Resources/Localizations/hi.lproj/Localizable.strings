@@ -1860,6 +1860,8 @@
 	<string>अनुमोदन रिकॉर्ड खोलें</string>
 	<key>Open approvals</key>
 	<string>स्वीकृतियां खोलें</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>इन आइटम को इम्पोर्ट करने या पास के डिवाइस के साथ शेयर करने के लिए dMsg खोलें और अनलॉक करें।</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>होम स्क्रीन पर निजी सामग्री को उजागर किए बिना dMsg खोलें।</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>सेटिंग्स सहेजें</string>
 	<key>Save the selected version?</key>
 	<string>चयनित संस्करण सहेजें?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>इन आइटमों को dMsg के लिए सहेजें। एक खाता चुनें और ऐप खोलने और अनलॉक करने के बाद उन्हें आयात करें।</string>
 	<key>Save to Files</key>
 	<string>फ़ाइलों में सहेजें</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>एक अलग संस्करण के रूप में सहेजा गया. समन्वयन विरोधों की समीक्षा करें.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>सहेजा गया डेटा बदल गया है। फिर लोड करें और प्रकाशित करने से पहले सुरक्षित ड्राफ़्ट जाँचें।</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>dMsg के लिए सहेजा गया। इन वस्तुओं की समीक्षा और आयात करने के लिए ऐप खोलें।</string>
 	<key>Saved locally</key>
 	<string>डिवाइस पर सहेजा गया</string>
 	<key>Saved locally first. Sync status is shown separately.</key>

@@ -1273,7 +1273,7 @@
 	<key>Import into dMsg</key>
 	<string>导入到 dMsg</string>
 	<key>Import into this account</key>
-	<string>导入到此账号</string>
+	<string>导入此账号</string>
 	<key>Import passwords</key>
 	<string>导入密码</string>
 	<key>Import photo</key>
@@ -1860,6 +1860,8 @@
 	<string>查看审批记录</string>
 	<key>Open approvals</key>
 	<string>打开审批中心</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>打开并解锁 dMsg，即可选择导入或近场分享。</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>打开 dMsg，不在主屏幕显示私密内容。</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>保存设置</string>
 	<key>Save the selected version?</key>
 	<string>保存所选版本？</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>为 dMsg 暂存这些内容。打开并解锁应用后，选择账号再导入。</string>
 	<key>Save to Files</key>
 	<string>保存到文件</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>已保存为独立版本，请处理同步冲突。</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>已保存的资料有变化。请重新加载，再核对保留的草稿后发布。</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>已为 dMsg 暂存。请打开应用查看并导入。</string>
 	<key>Saved locally</key>
 	<string>已保存到本机</string>
 	<key>Saved locally first. Sync status is shown separately.</key>
@@ -2805,7 +2803,7 @@
 	<key>Shared snapshots</key>
 	<string>已分享的快照</string>
 	<key>Shared with dMsg</key>
-	<string>从其他 App 导入</string>
+	<string>分享给 dMsg</string>
 	<key>Show</key>
 	<string>显示</string>
 	<key>Show dismissed findings</key>

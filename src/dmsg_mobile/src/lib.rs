@@ -29,7 +29,7 @@ mod messaging;
 mod models;
 pub use messaging::LetterDraftInput;
 mod nearby;
-pub use nearby::{NearbyDestination, NearbyFileItem};
+pub use nearby::{NearbyDestination, NearbyFileItem, NearbyFileReader, NearbyStagedFile};
 mod notifications;
 pub use notifications::{
     NotificationPresentationContext, NotificationPresentationResult, ReminderScope, VisibleReminder,

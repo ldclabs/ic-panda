@@ -5,6 +5,7 @@ import UIKit
 enum NativeTheme {
     static let forest = UIColor(named: "Forest")!
     static let paper = UIColor(named: "Paper")!
+    static let paperGrouped = UIColor(named: "PaperGrouped")!
 
     /// Thumbnails, quotes and small avatars.
     static let radiusSmall: CGFloat = 8

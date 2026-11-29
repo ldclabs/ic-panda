@@ -1860,6 +1860,8 @@
 	<string>Apri il record di approvazione</string>
 	<key>Open approvals</key>
 	<string>Approvazioni aperte</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Apri e sblocca dMsg per importare questi elementi o condividerli con un dispositivo nelle vicinanze.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Apri dMsg senza esporre i contenuti privati nella schermata principale.</string>
 	<key>Open dMsg workspace</key>
@@ -2572,8 +2574,6 @@
 	<string>Salva impostazioni</string>
 	<key>Save the selected version?</key>
 	<string>Salvare la versione selezionata?</string>
-	<key>Save these items for dMsg. Choose an account and import them after opening and unlocking the app.</key>
-	<string>Salva questi articoli per dMsg. Scegli un account e importalo dopo aver aperto e sbloccato l'app.</string>
 	<key>Save to Files</key>
 	<string>Salva in File</string>
 	<key>Save to dMsg</key>
@@ -2586,8 +2586,6 @@
 	<string>Salvato come versione separata. Esamina i conflitti di sincronizzazione.</string>
 	<key>Saved data changed. Reload it, then review your preserved draft before publishing.</key>
 	<string>I dati salvati sono cambiati. Ricaricali e controlla la bozza conservata prima di pubblicare.</string>
-	<key>Saved for dMsg. Open the app to review and import these items.</key>
-	<string>Salvato per dMsg. Apri l'app per rivedere e importare questi elementi.</string>
 	<key>Saved locally</key>
 	<string>Salvato sul dispositivo</string>
 	<key>Saved locally first. Sync status is shown separately.</key>
