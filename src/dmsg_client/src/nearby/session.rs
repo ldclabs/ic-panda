@@ -857,8 +857,9 @@ where
             })
             .await?
         }
-        FileSelection::Staged(file) => {
+        FileSelection::Staged(mut file) => {
             ensure(file.size <= max_total_bytes, Error::QuotaExceeded)?;
+            file.sha256.make_ascii_lowercase();
             vec![OutgoingFile::Staged(file)]
         }
     };

@@ -98,6 +98,7 @@ struct IncomingSharesView: View {
                     if !model.unlocked { IntentNavigation.shared.destination = .imports }
                 }.toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { choosingAccount = false } } }
             } }
+            .onChange(of: model.showingJoinAccount) { _, joining in if joining { choosingAccount = false } }
             .sheet(item: $preview) { file in
                 if model.unlocked && !model.concealed { VerifiedPreview(url: file.url) }
             }

@@ -55,6 +55,24 @@ final class CoreBridgeTests: XCTestCase {
     }
 
     @MainActor
+    func testSystemShareKeepsTheURLWhenTheProviderAlsoOffersATitle() async throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let store = try IncomingShares(root: base)
+        let url = try XCTUnwrap(URL(string: "https://example.test/article"))
+        let provider = NSItemProvider(item: url as NSURL, typeIdentifier: UTType.url.identifier)
+        provider.suggestedName = "Article title"
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.plainText.identifier, visibility: .all) { complete in
+            complete(Data("Article title".utf8), nil); return nil
+        }
+
+        try await IncomingAttachment(provider: provider).stage(in: store)
+
+        let entry = try XCTUnwrap(store.list().first)
+        XCTAssertEqual(try String(contentsOf: store.file(entry), encoding: .utf8), url.absoluteString)
+    }
+
+    @MainActor
     func testSystemSharesKeepTheirNamesAndImportOnceIntoTheSelectedFolder() async throws {
         let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }

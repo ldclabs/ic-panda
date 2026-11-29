@@ -14,9 +14,10 @@ struct IncomingAttachment {
     }
 
     private var fileType: UTType? {
-        provider.registeredContentTypes.first {
+        let hasURL = provider.hasItemConformingToTypeIdentifier(UTType.url.identifier)
+        return provider.registeredContentTypes.first {
             $0.conforms(to: .data) && !$0.conforms(to: .url) &&
-                (!$0.conforms(to: .plainText) || provider.suggestedName != nil)
+                (!$0.conforms(to: .plainText) || (!hasURL && provider.suggestedName != nil))
         }
     }
 
@@ -52,7 +53,13 @@ struct IncomingAttachment {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 provider.loadItem(forTypeIdentifier: type.identifier) { value, error in
                     continuation.resume(with: Result {
-                        guard let text = (value as? URL)?.absoluteString ?? (value as? String) else { throw error ?? CocoaError(.fileReadUnknown) }
+                        let encoded = (value as? Data).flatMap { data in
+                            if type == .url { return URL(dataRepresentation: data, relativeTo: nil)?.absoluteString }
+                            return String(data: data, encoding: .utf8)
+                        }
+                        guard let text = (value as? URL)?.absoluteString ?? (value as? String) ?? encoded else {
+                            throw error ?? CocoaError(.fileReadUnknown)
+                        }
                         _ = try storage.stageText(text)
                     })
                 }

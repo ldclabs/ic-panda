@@ -59,7 +59,14 @@ struct RootView: View {
             NavigationStack { ConversationSetupView(invitation: invitation.value) { _ in model.selectedTab = .messages } }
         }
         .onChange(of: connect.pending) { _, _ in showApprovals = false; showIncoming = false }
-        .sheet(isPresented: $showIncoming) { NavigationStack { IncomingSharesView(showsDone: true) }.opacity(model.unlocked ? 1 : 0).allowsHitTesting(model.unlocked) }
+        .sheet(isPresented: Binding(
+            get: { showIncoming && !model.showingJoinAccount },
+            set: { if !model.showingJoinAccount { showIncoming = $0 } }
+        )) {
+            NavigationStack { IncomingSharesView(showsDone: true) }
+                .opacity(model.unlocked ? 1 : 0)
+                .allowsHitTesting(model.unlocked)
+        }
         .sheet(isPresented: $model.showingJoinAccount) {
             NavigationStack {
                 DesktopPairingView().toolbar {

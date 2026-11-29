@@ -493,7 +493,7 @@ mod tests {
                 name: "mobile-awdl.txt".into(),
                 mime: "text/plain".into(),
                 size: bytes.len() as u64,
-                sha256: hex::encode(*dmsg_client::codec::sha256(&bytes)),
+                sha256: hex::encode_upper(*dmsg_client::codec::sha256(&bytes)),
                 read: Box::new(move |offset, length| {
                     counter.fetch_add(1, Ordering::Relaxed);
                     Ok(bytes[offset as usize..offset as usize + length as usize].to_vec())
