@@ -580,6 +580,7 @@ impl Drop for Headless {
 /// server committed would. WebSocket upgrades are tunneled as they are.
 struct Proxy {
     origin: String,
+    state: std::sync::Arc<ProxyState>,
     /// `(method, path fragment)` of requests whose next reply is lost.
     rules: std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>>,
     /// One-shot definitive nonce refusals, before forwarding a delegation write.
@@ -587,6 +588,38 @@ struct Proxy {
     /// Lose one IC CommitRoot reply, after forwarding the signed mutation.
     root_commit: std::sync::Arc<std::sync::atomic::AtomicBool>,
     uploads: std::sync::Arc<std::sync::Mutex<UploadFaults>>,
+}
+
+struct ProxyState {
+    rules: std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>>,
+    nonces: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    root_commit: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    uploads: std::sync::Arc<std::sync::Mutex<UploadFaults>>,
+    /// Persistent `(method, path suffix)` rules returning a relay `NOT_FOUND` envelope.
+    not_found: std::sync::Mutex<Vec<(String, String)>>,
+    counts: std::sync::Mutex<RequestCounts>,
+}
+
+#[derive(Default, Clone, Debug)]
+struct RequestCounts {
+    ic_queries: std::collections::BTreeMap<String, usize>,
+    ic_calls: std::collections::BTreeMap<String, usize>,
+    ic_read_states: usize,
+    relay: std::collections::BTreeMap<(String, String), usize>,
+}
+
+impl RequestCounts {
+    fn ic_query_total(&self) -> usize {
+        self.ic_queries.values().sum()
+    }
+
+    fn ic_call_total(&self) -> usize {
+        self.ic_calls.values().sum()
+    }
+
+    fn relay_total(&self) -> usize {
+        self.relay.values().sum()
+    }
 }
 
 #[derive(Default)]
@@ -606,25 +639,28 @@ impl Proxy {
         let origin = format!("http://{}", listener.local_addr().unwrap());
         let rules = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let nonces = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-        let nonce_rules = nonces.clone();
         let root_commit = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let commit_rule = root_commit.clone();
         let uploads = std::sync::Arc::new(std::sync::Mutex::new(UploadFaults::default()));
-        let upload_rules = uploads.clone();
-        let shared = rules.clone();
+        let state = std::sync::Arc::new(ProxyState {
+            rules: rules.clone(),
+            nonces: nonces.clone(),
+            root_commit: root_commit.clone(),
+            uploads: uploads.clone(),
+            not_found: std::sync::Mutex::new(Vec::new()),
+            counts: std::sync::Mutex::new(RequestCounts::default()),
+        });
+        let shared = state.clone();
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
-                let (upstream, rules) = (upstream.clone(), shared.clone());
-                let nonces = nonce_rules.clone();
-                let root_commit = commit_rule.clone();
-                let uploads = upload_rules.clone();
+                let (upstream, state) = (upstream.clone(), shared.clone());
                 std::thread::spawn(move || {
-                    let _ = Self::serve(stream, &upstream, &rules, &nonces, &root_commit, &uploads);
+                    let _ = Self::serve(stream, &upstream, &state);
                 });
             }
         });
         Self {
             origin,
+            state,
             rules,
             nonces,
             root_commit,
@@ -646,12 +682,120 @@ impl Proxy {
     }
 
     fn nonce_conflict_next(&self, max: u64) {
-        self.nonces.lock().unwrap().push(max.to_string());
+        self.state.nonces.lock().unwrap().push(max.to_string());
     }
 
     fn lose_root_commit(&self) {
         self.root_commit
             .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    fn reject_not_found(&self, method: &str, suffix: &str) {
+        self.state
+            .not_found
+            .lock()
+            .unwrap()
+            .push((method.into(), suffix.into()));
+    }
+
+    fn clear_not_found(&self) {
+        self.state.not_found.lock().unwrap().clear();
+    }
+
+    fn clear_counts(&self) {
+        *self.state.counts.lock().unwrap() = RequestCounts::default();
+    }
+
+    fn counts(&self) -> RequestCounts {
+        self.state.counts.lock().unwrap().clone()
+    }
+
+    fn ic_envelope_method(bytes: &[u8]) -> Option<(String, Vec<u8>)> {
+        let bytes = bytes.strip_prefix(&[0xd9, 0xd9, 0xf7]).unwrap_or(bytes);
+        let envelope = cbor2::from_slice::<cbor2::Value>(bytes).ok()?;
+        let content = envelope
+            .as_map()?
+            .iter()
+            .find_map(|(k, v)| (k.as_text() == Some("content")).then_some(v))?;
+        let fields = content.as_map()?;
+        let field = |name| {
+            fields
+                .iter()
+                .find_map(|(k, v)| (k.as_text() == Some(name)).then_some(v))
+        };
+        let name = field("method_name")?.as_text()?.to_string();
+        let arg = field("arg")?.as_bytes()?.to_vec();
+        Some((name, arg))
+    }
+
+    fn normalize_relay_path(path: &str) -> String {
+        let base = path.split('?').next().unwrap_or(path);
+        let parts: Vec<&str> = base.split('/').collect();
+        let mut out = Vec::with_capacity(parts.len());
+        let mut i = 0;
+        while i < parts.len() {
+            let part = parts[i];
+            out.push(part);
+            if matches!(part, "accounts" | "channels") && i + 1 < parts.len() {
+                out.push(if part == "accounts" {
+                    ":account"
+                } else {
+                    ":channel"
+                });
+                i += 2;
+                continue;
+            }
+            if matches!(part, "uploads" | "objects")
+                && i + 1 < parts.len()
+                && parts[i + 1].len() == 64
+                && parts[i + 1].bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                out.push(":upload");
+                i += 2;
+                continue;
+            }
+            if part == "chunks" && i + 1 < parts.len() {
+                out.push(":part");
+                i += 2;
+                continue;
+            }
+            i += 1;
+        }
+        out.join("/")
+    }
+
+    fn record_request(state: &ProxyState, method: &str, path: &str, body: &[u8]) {
+        let mut counts = state.counts.lock().unwrap();
+        if path.ends_with("/query") {
+            let key =
+                Self::ic_envelope_method(body).map_or_else(|| "unknown".into(), |(name, _)| name);
+            *counts.ic_queries.entry(key).or_default() += 1;
+        } else if path.ends_with("/call") {
+            let key = match Self::ic_envelope_method(body) {
+                Some((name, arg)) if name == "mutate_account" => {
+                    match candid::decode_args::<(dmsg_types::user::AccountMutation,)>(&arg) {
+                        Ok((m,)) => match m.command {
+                            dmsg_types::user::AccountCommand::ReserveRoot { .. } => {
+                                "mutate_account:ReserveRoot".into()
+                            }
+                            dmsg_types::user::AccountCommand::CommitRoot { .. } => {
+                                "mutate_account:CommitRoot".into()
+                            }
+                            _ => name,
+                        },
+                        Err(_) => name,
+                    }
+                }
+                Some((name, _)) => name,
+                None => "unknown".into(),
+            };
+            *counts.ic_calls.entry(key).or_default() += 1;
+        } else if path.ends_with("/read_state") {
+            counts.ic_read_states += 1;
+        } else if path.starts_with("/v1/") || path.starts_with("/public/") {
+            let route = Self::normalize_relay_path(path);
+            *counts.relay.entry((method.into(), route)).or_default() += 1;
+        }
     }
 
     fn ic_method(bytes: &[u8], name: &str, check: impl FnOnce(&[u8]) -> bool) -> bool {
@@ -755,31 +899,48 @@ impl Proxy {
     fn serve(
         client: std::net::TcpStream,
         upstream: &str,
-        rules: &std::sync::Mutex<Vec<(String, String)>>,
-        nonces: &std::sync::Mutex<Vec<String>>,
-        root_commit: &std::sync::atomic::AtomicBool,
-        uploads: &std::sync::Mutex<UploadFaults>,
+        state: &ProxyState,
     ) -> std::io::Result<()> {
         let mut reader = BufReader::new(client.try_clone()?);
         let Some((head, body)) = Self::read_message(&mut reader)? else {
             return Ok(());
         };
-        let mut line = head.lines().next().unwrap_or_default().split_whitespace();
-        if line.next() == Some("POST")
-            && line.next().is_some_and(|p| p.ends_with("/uploads"))
-            && uploads.lock().unwrap().recording
+        let first_line = head.lines().next().unwrap_or_default();
+        let (method, rest) = first_line.split_once(' ').unwrap_or_default();
+        let path = rest.split(' ').next().unwrap_or("");
+        Self::record_request(state, method, path, &body);
+        if state
+            .not_found
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(m, suffix)| m == method && path.ends_with(suffix.as_str()))
+        {
+            let reply = r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND","retryable":false}}"#;
+            let mut client = client;
+            return write!(
+                client,
+                "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                reply.len()
+            );
+        }
+        if method == "POST"
+            && (path.ends_with("/uploads") || path.ends_with("/uploads/inline"))
+            && state.uploads.lock().unwrap().recording
         {
             // Inspect the public signed plan; the real relay still verifies
             // every forwarded command. Refusals happen before any reservation.
-            let wire: Value = cbor2::from_slice(&body).unwrap();
-            let cose = URL_SAFE_NO_PAD
-                .decode(wire["cose_sign1"].as_str().unwrap())
-                .unwrap();
+            #[derive(serde::Deserialize)]
+            struct SignedWire {
+                cose_sign1: String,
+            }
+            let wire: SignedWire = cbor2::from_slice(&body).unwrap();
+            let cose = URL_SAFE_NO_PAD.decode(wire.cose_sign1).unwrap();
             let signed: cbor2::Value =
                 cbor2::from_slice(cose.strip_prefix(&[0xd2]).unwrap()).unwrap();
             let command: dmsg_client::cloud::CommandBody<dmsg_client::upload::UploadPlan> =
                 cbor2::from_slice(signed.as_array().unwrap()[2].as_bytes().unwrap()).unwrap();
-            let mut faults = uploads.lock().unwrap();
+            let mut faults = state.uploads.lock().unwrap();
             faults.plans.push(command.payload);
             if faults.expired > 0 {
                 faults.expired -= 1;
@@ -794,7 +955,7 @@ impl Proxy {
             }
         }
         if head.starts_with("POST /v1/delegations HTTP/")
-            && let Some(max) = nonces.lock().unwrap().pop()
+            && let Some(max) = state.nonces.lock().unwrap().pop()
         {
             let body = r#"{"error":{"code":"nonce_not_greater","message":"test conflict"}}"#;
             let mut client = client;
@@ -821,11 +982,8 @@ impl Proxy {
         let Some((reply_head, reply_body)) = Self::read_message(&mut response)? else {
             return Ok(());
         };
-        let line = head.lines().next().unwrap_or_default();
-        let (method, path) = line.split_once(' ').unwrap_or_default();
-        let path = path.split(' ').next().unwrap_or("");
         let lost = {
-            let mut rules = rules.lock().unwrap();
+            let mut rules = state.rules.lock().unwrap();
             let found = rules.iter().position(|(m, p)| {
                 (m == method && path.contains(p.as_str()))
                     || (m == "IC_QUERY"
@@ -834,9 +992,11 @@ impl Proxy {
             });
             found.map(|i| rules.remove(i)).is_some()
         };
-        let lost_commit = root_commit.load(std::sync::atomic::Ordering::SeqCst)
+        let lost_commit = state.root_commit.load(std::sync::atomic::Ordering::SeqCst)
             && Self::is_root_commit(&body)
-            && root_commit.swap(false, std::sync::atomic::Ordering::SeqCst);
+            && state
+                .root_commit
+                .swap(false, std::sync::atomic::Ordering::SeqCst);
         if lost || lost_commit {
             // The server committed; the client never hears it.
             return client.shutdown(std::net::Shutdown::Both);
@@ -1036,6 +1196,10 @@ impl TlsFront {
 struct Options {
     /// Exercise an unupgraded user home with its real historical Wasm.
     pre_policy_user: bool,
+    /// Install a specific `dmsg_user` Wasm instead of the workspace release build.
+    user_wasm: Option<PathBuf>,
+    /// Configure an account admission issuer on both the relay and user home.
+    admission: bool,
     /// Extra `config.toml` text for device B.
     b_policy: &'static str,
     /// Put fault-injecting proxies in front of the relay and the IC gateway.
@@ -1224,6 +1388,8 @@ impl Env {
 
         let deployment = if options.recovery {
             recovery_deployment(&dir)
+        } else if let Some(wasm) = options.user_wasm.as_deref() {
+            support::Deployment::start_with_user(None, None, Some(wasm))
         } else if options.pre_policy_user {
             let wasm = std::env::var_os("DMSG_PRE_RECOVERY_USER_WASM")
                 .expect("build the pre-policy user Wasm first");
@@ -1248,6 +1414,7 @@ impl Env {
         let connect = format!("http://localhost:{}", free_port());
         launch["connect_origin"] = connect.clone().into();
         launch["promotions"] = options.promotions.into();
+        launch["admission"] = options.admission.into();
         launch["paid_contacts"] = options.paid_contacts.into();
         // The proxy forwards to the relay's port; requests name the proxy.
         let relay_port = launch["port"].as_u64().unwrap();
@@ -1277,6 +1444,22 @@ impl Env {
                 .unwrap(),
         );
         let ready = wait_for(&dir.join("cloud-ready.json"), &mut children);
+        if options.admission {
+            let raw = hex::decode(ready["admission_key_hex"].as_str().unwrap()).unwrap();
+            let key = dmsg_types::Hash::new(raw.try_into().unwrap());
+            let bytes = deployment
+                .ic
+                .update_call(
+                    deployment.user,
+                    deployment.sns,
+                    "admin_set_admission_key",
+                    candid::encode_one(Some(key)).unwrap(),
+                )
+                .unwrap();
+            candid::decode_one::<dmsg_types::Result<()>>(&bytes)
+                .unwrap()
+                .unwrap();
+        }
         if options.promotions {
             let verifier = Principal::from_text(ready["promo_verifier"].as_str().unwrap()).unwrap();
             let cfg = dmsg_types::promo::PromoConfig {
@@ -1841,6 +2024,7 @@ fn recovery_deployment(dir: &Path) -> support::Deployment {
             expires_at: now + 5 * MINUTE,
             proof: Ed25519Signature::new([0; 64]),
             admission: None,
+            root_op_id: None,
         };
         create.proof = Ed25519Signature::new(dmsg_client::crypto::sign(
             &a_keys.signing,
@@ -2782,7 +2966,7 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
         assert_eq!(pending.state, "no_account");
         assert!(pending.setup_pending);
         let relay = env.relay_proxy.as_ref().unwrap();
-        relay.lose_next("POST", "/uploads/finalize");
+        relay.lose_next("POST", "/uploads/inline");
         ic.lose_root_commit();
         let done = phone
             .scoped(pending.generation)
@@ -3038,6 +3222,575 @@ fn mobile_ii_setup_with_hardware_binding_recovers_without_relogin() {
 
 #[test]
 #[ignore = "needs the dmsg binary, PocketIC and the private relay (DMSG_CLOUD_DIR)"]
+fn mobile_ii_setup_request_budget() {
+    use dmsg_client::{
+        Client,
+        crypto::Key,
+        secure::{Presence, PresenceKey},
+        testing::{self, MemoryStorage},
+    };
+    use dmsg_mobile::MobileEngine;
+    use dmsg_types::Hash;
+    use k256::elliptic_curve::zeroize::Zeroizing;
+    use std::sync::Arc;
+
+    struct BudgetHardware;
+
+    impl PresenceKey for BudgetHardware {
+        fn presence(&self) -> Option<Presence> {
+            Some(Presence::Biometrics)
+        }
+
+        fn create(&self, _: bool) -> dmsg_types::Result<(Vec<u8>, Vec<u8>, Zeroizing<Key>)> {
+            Ok((vec![31], vec![32], Zeroizing::new([33; 32])))
+        }
+
+        fn open(
+            &self,
+            handle: &[u8],
+            context: &[u8],
+            _: bool,
+        ) -> dmsg_types::Result<Zeroizing<Key>> {
+            assert_eq!((handle, context), (&[31][..], &[32][..]));
+            Ok(Zeroizing::new([33; 32]))
+        }
+
+        fn biometry_state(&self) -> Option<Hash> {
+            Some(Hash::new([34; 32]))
+        }
+
+        fn confirm(&self, _: &str) -> dmsg_types::Result<()> {
+            Ok(())
+        }
+    }
+
+    let env = Env::launch(
+        "mobile-ii-setup-budget",
+        Options {
+            proxies: true,
+            admission: true,
+            ..Options::default()
+        },
+    );
+    let ic = env.ic_proxy.as_ref().unwrap();
+    let relay = env.relay_proxy.as_ref().unwrap();
+    let mut config = testing::config(false);
+    config.ic_host = ic.origin.clone();
+    config.root_key = Some(hex::decode(&env.deployment.root_key_hex).unwrap());
+    config.handle = env.deployment.handle;
+    config.relay = env.relay.clone();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
+    let run_case = |seed: u8, hardware: bool| {
+        rt.block_on(async {
+            let storage = Arc::new(MemoryStorage::default());
+            let mut client = Client::open(
+                config.clone(),
+                &env.dir.join(format!("budget-phone-{seed}")),
+                Some(storage),
+            )
+            .unwrap();
+            if hardware {
+                client.set_presence_key(Arc::new(BudgetHardware));
+            }
+            let phone = MobileEngine::integration_fixture(
+                client,
+                env.dir.join(format!("budget-staging-{seed}")),
+            );
+            let start = phone.begin_login().await.unwrap();
+            let (_, fragment) = start.url.split_once('#').unwrap();
+            let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+            let callback = format!(
+                "{}#{}",
+                request.next_url,
+                URL_SAFE_NO_PAD.encode(login_callback(&request, seed))
+            );
+            let signed_in = phone.complete_login(callback).await.unwrap();
+            assert_eq!(signed_in.state, "no_account");
+
+            ic.clear_counts();
+            relay.clear_counts();
+            let done = phone
+                .scoped(signed_in.generation)
+                .unwrap()
+                .initialize_account()
+                .await
+                .unwrap();
+            assert_eq!(done.state, "unlocked");
+            assert!(!done.setup_pending);
+            let ic_counts = ic.counts();
+            let relay_counts = relay.counts();
+            // Verify the inline-uploaded root object passes full sync/export verification.
+            phone
+                .scoped(done.generation)
+                .unwrap()
+                .sync(false, dmsg_mobile::OperationToken::new())
+                .await
+                .unwrap();
+            phone.shutdown().await.unwrap();
+            (ic_counts, relay_counts)
+        })
+    };
+
+    let (hw_ic, hw_relay) = run_case(71, true);
+    eprintln!(
+        "[budget hardware] ic_queries={} {:?}, ic_calls={} {:?}, read_states={}, relay={} {:?}",
+        hw_ic.ic_query_total(),
+        hw_ic.ic_queries,
+        hw_ic.ic_call_total(),
+        hw_ic.ic_calls,
+        hw_ic.ic_read_states,
+        hw_relay.relay_total(),
+        hw_relay.relay,
+    );
+    assert_eq!(hw_ic.ic_call_total(), 2, "unexpected IC calls: {hw_ic:?}");
+    assert_eq!(hw_ic.ic_calls.get("create_account"), Some(&1));
+    assert_eq!(hw_ic.ic_calls.get("mutate_account:CommitRoot"), Some(&1));
+    assert_eq!(hw_ic.ic_calls.get("mutate_account:ReserveRoot"), None);
+    assert_eq!(
+        hw_ic.ic_query_total(),
+        10,
+        "unexpected IC queries: {hw_ic:?}"
+    );
+    assert_eq!(
+        hw_relay.relay_total(),
+        2,
+        "unexpected relay requests: {hw_relay:?}"
+    );
+    assert_eq!(
+        hw_relay
+            .relay
+            .get(&("POST".into(), "/v1/account-admission".into())),
+        Some(&1)
+    );
+    assert_eq!(
+        hw_relay
+            .relay
+            .get(&("POST".into(), "/v1/accounts/:account/uploads/inline".into())),
+        Some(&1)
+    );
+
+    let (plain_ic, plain_relay) = run_case(72, false);
+    eprintln!(
+        "[budget plain] ic_queries={} {:?}, ic_calls={} {:?}, read_states={}, relay={} {:?}",
+        plain_ic.ic_query_total(),
+        plain_ic.ic_queries,
+        plain_ic.ic_call_total(),
+        plain_ic.ic_calls,
+        plain_ic.ic_read_states,
+        plain_relay.relay_total(),
+        plain_relay.relay,
+    );
+    assert_eq!(
+        plain_ic.ic_call_total(),
+        2,
+        "unexpected IC calls: {plain_ic:?}"
+    );
+    assert_eq!(plain_ic.ic_calls.get("create_account"), Some(&1));
+    assert_eq!(plain_ic.ic_calls.get("mutate_account:CommitRoot"), Some(&1));
+    assert_eq!(plain_ic.ic_calls.get("mutate_account:ReserveRoot"), None);
+    assert_eq!(
+        plain_ic.ic_query_total(),
+        7,
+        "unexpected IC queries: {plain_ic:?}"
+    );
+    assert_eq!(
+        plain_relay.relay_total(),
+        2,
+        "unexpected relay requests: {plain_relay:?}"
+    );
+    assert_eq!(
+        plain_relay
+            .relay
+            .get(&("POST".into(), "/v1/account-admission".into())),
+        Some(&1)
+    );
+    assert_eq!(
+        plain_relay
+            .relay
+            .get(&("POST".into(), "/v1/accounts/:account/uploads/inline".into())),
+        Some(&1)
+    );
+}
+
+#[test]
+#[ignore = "needs the dmsg binary, PocketIC and the private relay (DMSG_CLOUD_DIR)"]
+fn account_setup_compatibility_matrix() {
+    use dmsg_client::{
+        Client,
+        testing::{self, MemoryStorage},
+        workspace::Workspace,
+    };
+    use dmsg_mobile::MobileEngine;
+    use dmsg_types::{
+        AccountId, Ed25519Signature, Hash, MINUTE, OpId,
+        user::{AccountInfo, AdmissionTicket, ControllerRole, DeviceInput},
+    };
+    use std::sync::Arc;
+
+    let env = Env::launch(
+        "setup-compat-matrix",
+        Options {
+            proxies: true,
+            ..Options::default()
+        },
+    );
+    let ic = env.ic_proxy.as_ref().unwrap();
+    let relay = env.relay_proxy.as_ref().unwrap();
+    let mut config = testing::config(false);
+    config.ic_host = ic.origin.clone();
+    config.root_key = Some(hex::decode(&env.deployment.root_key_hex).unwrap());
+    config.handle = env.deployment.handle;
+    config.relay = env.relay.clone();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
+    // Combination 2: new client + old relay (404 on /uploads/inline) + new canister.
+    rt.block_on(async {
+        relay.reject_not_found("POST", "/uploads/inline");
+        let storage = Arc::new(MemoryStorage::default());
+        let client = Client::open(
+            config.clone(),
+            &env.dir.join("compat-old-relay"),
+            Some(storage),
+        )
+        .unwrap();
+        let phone =
+            MobileEngine::integration_fixture(client, env.dir.join("compat-old-relay-staging"));
+        let start = phone.begin_login().await.unwrap();
+        let (_, fragment) = start.url.split_once('#').unwrap();
+        let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+        let callback = format!(
+            "{}#{}",
+            request.next_url,
+            URL_SAFE_NO_PAD.encode(login_callback(&request, 73))
+        );
+        let signed_in = phone.complete_login(callback).await.unwrap();
+        assert_eq!(signed_in.state, "no_account");
+
+        ic.clear_counts();
+        relay.clear_counts();
+        let done = phone
+            .scoped(signed_in.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(done.state, "unlocked");
+        assert!(!done.setup_pending);
+        let ic_counts = ic.counts();
+        let relay_counts = relay.counts();
+        assert_eq!(ic_counts.ic_call_total(), 2, "{ic_counts:?}");
+        assert_eq!(ic_counts.ic_calls.get("mutate_account:ReserveRoot"), None);
+        assert_eq!(
+            relay_counts
+                .relay
+                .get(&("POST".into(), "/v1/accounts/:account/uploads/inline".into())),
+            Some(&1),
+            "{relay_counts:?}"
+        );
+        assert_eq!(
+            relay_counts
+                .relay
+                .get(&("POST".into(), "/v1/security/evidence".into())),
+            Some(&1),
+            "{relay_counts:?}"
+        );
+        assert_eq!(
+            relay_counts
+                .relay
+                .get(&("POST".into(), "/v1/accounts/:account/uploads".into())),
+            Some(&1),
+            "{relay_counts:?}"
+        );
+        assert_eq!(
+            relay_counts.relay.get(&(
+                "POST".into(),
+                "/v1/accounts/:account/uploads/finalize".into()
+            )),
+            Some(&1),
+            "{relay_counts:?}"
+        );
+        relay.clear_not_found();
+        phone
+            .scoped(done.generation)
+            .unwrap()
+            .sync(false, dmsg_mobile::OperationToken::new())
+            .await
+            .unwrap();
+        phone.shutdown().await.unwrap();
+    });
+
+    // Combination 4: old client wire format (CreateAccount without root_op_id,
+    // ReserveRoot, independent /v1/security/evidence, three-step upload, CommitRoot)
+    // against new relay + new canister.
+    #[derive(candid::CandidType)]
+    struct LegacyCreateAccount {
+        device: DeviceInput,
+        op_id: OpId,
+        expires_at: u64,
+        proof: Ed25519Signature,
+        admission: Option<AdmissionTicket>,
+    }
+
+    let ws_dir = env.dir.join("compat-old-client");
+    let storage = Arc::new(MemoryStorage::default());
+    rt.block_on(async {
+        let client = Client::open(config.clone(), &ws_dir, Some(storage.clone())).unwrap();
+        let phone =
+            MobileEngine::integration_fixture(client, env.dir.join("compat-old-client-staging-1"));
+        let start = phone.begin_login().await.unwrap();
+        let (_, fragment) = start.url.split_once('#').unwrap();
+        let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+        let callback = format!(
+            "{}#{}",
+            request.next_url,
+            URL_SAFE_NO_PAD.encode(login_callback(&request, 74))
+        );
+        let signed_in = phone.complete_login(callback).await.unwrap();
+        assert_eq!(signed_in.state, "no_account");
+        phone.shutdown().await.unwrap();
+    });
+    let caller = Principal::from_text(login_principal(74)).unwrap();
+    let ws = Workspace::open(
+        &ws_dir
+            .join("logins")
+            .join(caller.to_text())
+            .join("workspace.sqlite"),
+        &config.environment,
+        now_ms(),
+    )
+    .unwrap();
+    let keys = ws.unlock_provisional().unwrap();
+    let device = ws.device_input(ControllerRole::Administrator);
+    drop(ws);
+
+    let now = env.deployment.ic.get_time().as_nanos_since_unix_epoch() / 1_000_000;
+    let op_id = Hash::new([74; 32]);
+    let expires_at = now + 5 * MINUTE;
+    let proof = Ed25519Signature::new(dmsg_client::crypto::sign(
+        &keys.signing,
+        dmsg_protocol::digest(
+            "dmsg/create-account/v1",
+            &(env.deployment.user, caller, &device, op_id, expires_at),
+        )
+        .as_slice(),
+    ));
+    let reply = env
+        .deployment
+        .ic
+        .update_call(
+            env.deployment.user,
+            caller,
+            "create_account",
+            candid::encode_args((LegacyCreateAccount {
+                device,
+                op_id,
+                expires_at,
+                proof,
+                admission: None,
+            },))
+            .unwrap(),
+        )
+        .unwrap();
+    let account_id = candid::decode_one::<dmsg_types::Result<AccountId>>(&reply)
+        .unwrap()
+        .unwrap();
+    let info_reply = env
+        .deployment
+        .ic
+        .query_call(
+            env.deployment.user,
+            caller,
+            "get_account",
+            candid::encode_args((account_id,)).unwrap(),
+        )
+        .unwrap();
+    let before = candid::decode_one::<dmsg_types::Result<AccountInfo>>(&info_reply)
+        .unwrap()
+        .unwrap();
+    assert!(before.root_slot.is_none());
+    assert_eq!(before.account_version, 0);
+
+    // Force three-step upload so the new relay exercises independent evidence
+    // + reserve/chunks/finalize alongside ReserveRoot + CommitRoot on the new canister.
+    relay.reject_not_found("POST", "/uploads/inline");
+    ic.clear_counts();
+    relay.clear_counts();
+    rt.block_on(async {
+        let client = Client::open(config.clone(), &ws_dir, Some(storage)).unwrap();
+        let phone =
+            MobileEngine::integration_fixture(client, env.dir.join("compat-old-client-staging-2"));
+        let start = phone.begin_login().await.unwrap();
+        let (_, fragment) = start.url.split_once('#').unwrap();
+        let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+        let callback = format!(
+            "{}#{}",
+            request.next_url,
+            URL_SAFE_NO_PAD.encode(login_callback(&request, 74))
+        );
+        let signed_in = phone.complete_login(callback).await.unwrap();
+        assert_eq!(signed_in.state, "root_required");
+        let done = phone
+            .scoped(signed_in.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(done.state, "unlocked");
+        assert!(!done.setup_pending);
+        let ic_counts = ic.counts();
+        let relay_counts = relay.counts();
+        assert_eq!(
+            ic_counts.ic_calls.get("mutate_account:ReserveRoot"),
+            Some(&1)
+        );
+        assert_eq!(
+            ic_counts.ic_calls.get("mutate_account:CommitRoot"),
+            Some(&1)
+        );
+        assert_eq!(
+            relay_counts
+                .relay
+                .get(&("POST".into(), "/v1/security/evidence".into())),
+            Some(&1)
+        );
+        assert_eq!(
+            relay_counts
+                .relay
+                .get(&("POST".into(), "/v1/accounts/:account/uploads".into())),
+            Some(&1)
+        );
+        assert_eq!(
+            relay_counts.relay.get(&(
+                "POST".into(),
+                "/v1/accounts/:account/uploads/finalize".into()
+            )),
+            Some(&1)
+        );
+        relay.clear_not_found();
+        phone
+            .scoped(done.generation)
+            .unwrap()
+            .sync(false, dmsg_mobile::OperationToken::new())
+            .await
+            .unwrap();
+        phone.shutdown().await.unwrap();
+    });
+    let after_reply = env
+        .deployment
+        .ic
+        .query_call(
+            env.deployment.user,
+            caller,
+            "get_account",
+            candid::encode_args((account_id,)).unwrap(),
+        )
+        .unwrap();
+    let after = candid::decode_one::<dmsg_types::Result<AccountInfo>>(&after_reply)
+        .unwrap()
+        .unwrap();
+    assert_eq!(after.account_version, 2);
+}
+
+#[test]
+#[ignore = "needs the dmsg binary, PocketIC, private relay (DMSG_CLOUD_DIR) and DMSG_PRE_RESERVE_USER_WASM"]
+fn account_setup_with_old_user_canister() {
+    use dmsg_client::{
+        Client,
+        testing::{self, MemoryStorage},
+    };
+    use dmsg_mobile::MobileEngine;
+    use std::sync::Arc;
+
+    let wasm = std::env::var_os("DMSG_PRE_RESERVE_USER_WASM")
+        .expect("build the pre-reserve user Wasm and set DMSG_PRE_RESERVE_USER_WASM");
+    let env = Env::launch(
+        "setup-old-user-canister",
+        Options {
+            proxies: true,
+            admission: true,
+            user_wasm: Some(PathBuf::from(wasm)),
+            ..Options::default()
+        },
+    );
+    let ic = env.ic_proxy.as_ref().unwrap();
+    let relay = env.relay_proxy.as_ref().unwrap();
+    let mut config = testing::config(false);
+    config.ic_host = ic.origin.clone();
+    config.root_key = Some(hex::decode(&env.deployment.root_key_hex).unwrap());
+    config.handle = env.deployment.handle;
+    config.relay = env.relay.clone();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
+    // Combination 3: new client + new relay + old dmsg_user canister (ignores root_op_id).
+    rt.block_on(async {
+        let storage = Arc::new(MemoryStorage::default());
+        let client = Client::open(
+            config.clone(),
+            &env.dir.join("compat-old-canister"),
+            Some(storage),
+        )
+        .unwrap();
+        let phone =
+            MobileEngine::integration_fixture(client, env.dir.join("compat-old-canister-staging"));
+        let start = phone.begin_login().await.unwrap();
+        let (_, fragment) = start.url.split_once('#').unwrap();
+        let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
+        let callback = format!(
+            "{}#{}",
+            request.next_url,
+            URL_SAFE_NO_PAD.encode(login_callback(&request, 75))
+        );
+        let signed_in = phone.complete_login(callback).await.unwrap();
+        assert_eq!(signed_in.state, "no_account");
+
+        ic.clear_counts();
+        relay.clear_counts();
+        let done = phone
+            .scoped(signed_in.generation)
+            .unwrap()
+            .initialize_account()
+            .await
+            .unwrap();
+        assert_eq!(done.state, "unlocked");
+        assert!(!done.setup_pending);
+        let ic_counts = ic.counts();
+        let relay_counts = relay.counts();
+        assert_eq!(ic_counts.ic_call_total(), 3, "{ic_counts:?}");
+        assert_eq!(ic_counts.ic_calls.get("create_account"), Some(&1));
+        assert_eq!(
+            ic_counts.ic_calls.get("mutate_account:ReserveRoot"),
+            Some(&1)
+        );
+        assert_eq!(
+            ic_counts.ic_calls.get("mutate_account:CommitRoot"),
+            Some(&1)
+        );
+        assert_eq!(relay_counts.relay_total(), 2, "{relay_counts:?}");
+        assert_eq!(
+            relay_counts
+                .relay
+                .get(&("POST".into(), "/v1/account-admission".into())),
+            Some(&1)
+        );
+        assert_eq!(
+            relay_counts
+                .relay
+                .get(&("POST".into(), "/v1/accounts/:account/uploads/inline".into())),
+            Some(&1)
+        );
+        phone
+            .scoped(done.generation)
+            .unwrap()
+            .sync(false, dmsg_mobile::OperationToken::new())
+            .await
+            .unwrap();
+        phone.shutdown().await.unwrap();
+    });
+}
+
+#[test]
+#[ignore = "needs the dmsg binary, PocketIC and the private relay (DMSG_CLOUD_DIR)"]
 fn desktop_initial_root_setup_retries_without_replacing_the_account() {
     let mut env = Env::launch(
         "initial-root-setup",
@@ -3100,11 +3853,10 @@ fn desktop_initial_root_setup_retries_without_replacing_the_account() {
         a.fail(&["legacy", "pair", "--origin", "https://dmsg.net"]),
         "RECOVERY_INCOMPLETE"
     );
-    // Lose the upload reservation, finalize and IC commit replies. The same
-    // upload plan and both operation receipts must settle inside one RPC.
+    // Lose the inline upload and IC commit replies. The same upload plan and
+    // operation receipt must settle inside one RPC.
     let relay = env.relay_proxy.as_ref().unwrap();
-    relay.lose_next("POST", "/uploads/finalize");
-    relay.lose_next("POST", "/uploads");
+    relay.lose_next("POST", "/uploads/inline");
     env.ic_proxy.as_ref().unwrap().lose_root_commit();
     let created = a.run(&["account", "create"]);
     assert_eq!(env.relay_proxy.as_ref().unwrap().pending(), 0);
@@ -3122,7 +3874,7 @@ fn desktop_initial_root_setup_retries_without_replacing_the_account() {
     assert_eq!(status["device_id"], login["device_id"]);
     assert_eq!(status["setup_pending"], false);
     let version = a.run(&["account", "show"])["account_version"].clone();
-    assert_eq!(version, 2);
+    assert_eq!(version, 1);
     let note = a.run(&["vault", "add", "--title", "survives setup retry"]);
 
     // Both a repeated click and a lost successful reply leave the same
@@ -3173,7 +3925,7 @@ fn desktop_initial_root_setup_retries_without_replacing_the_account() {
     let committed = c.run(&["account", "show"]);
     assert_eq!(committed["root_generation"], 1);
     assert_eq!(registered["account"], committed["account"]);
-    assert_eq!(committed["account_version"], 2);
+    assert_eq!(committed["account_version"], 1);
     assert_eq!(c.run(&["status"])["state"], "unlocked");
 }
 

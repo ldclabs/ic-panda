@@ -768,6 +768,7 @@ impl Fixture {
             expires_at: expires,
             proof,
             admission: None,
+            root_op_id: None,
         }
     }
     fn create(&self, n: u8) -> AccountId {

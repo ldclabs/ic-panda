@@ -425,6 +425,15 @@ struct WireBody<'a> {
     notification: Option<PublishNotification>,
 }
 
+#[derive(Serialize)]
+struct InlineUploadBody<'a> {
+    cose_sign1: &'a str,
+    chunks: Vec<&'a Bytes>,
+    manifest: &'a Bytes,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    evidence: Option<&'a Evidence>,
+}
+
 /// Content-free channel publication classification, bound by the HTTP PoP.
 /// It never changes the original v1 message/COSE bytes or declares urgency.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -568,6 +577,7 @@ pub struct Cloud {
     http: reqwest::Client,
     origin: Url,
     local: bool,
+    inline_upload_unsupported: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Cloud {
@@ -590,7 +600,21 @@ impl Cloud {
             origin: url,
             enabled: tokio::sync::watch::channel(Network::Online).0,
             local,
+            inline_upload_unsupported: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
+                false,
+            )),
         })
+    }
+
+    pub(crate) fn supports_inline_upload(&self) -> bool {
+        !self
+            .inline_upload_unsupported
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub(crate) fn disable_inline_upload(&self) {
+        self.inline_upload_unsupported
+            .store(true, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Anonymous HTTP transport for relay services and public images: no
@@ -686,7 +710,8 @@ impl Cloud {
         receiver: Option<&str>,
         binary: bool,
     ) -> Result<Reply> {
-        let finalize = url.path().ends_with("/uploads/finalize");
+        let finalize =
+            url.path().ends_with("/uploads/finalize") || url.path().ends_with("/uploads/inline");
         // Issuing a short-lived admission signature does not create an account
         // or consume the ticket. It is safe to retry despite using POST.
         let admission = method == reqwest::Method::POST && url.path() == "/v1/account-admission";
@@ -1152,6 +1177,46 @@ impl Cloud {
             body.len() <= if sealed.is_some() { MAX_BODY } else { 262_144 },
             Error::QuotaExceeded,
         )?;
+        let pop = sign_http(signer, &url, "POST", &body, &request_id, deadline)?;
+        Ok(Prepared {
+            method: reqwest::Method::POST,
+            url,
+            body: Some(body),
+            pop,
+        })
+    }
+
+    /// Prepare an inline small-object upload: standard `dmsg/upload/reserve/v1`
+    /// command beside its ciphertext chunks, manifest and optional certified evidence.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn prepare_inline_upload<P: Serialize>(
+        &self,
+        signer: &Signer<'_>,
+        path: &str,
+        plan: &P,
+        chunks: &[Vec<u8>],
+        manifest: &[u8],
+        evidence: Option<&Evidence>,
+        request_id: &Hash,
+        now: u64,
+    ) -> Result<Prepared> {
+        let url = self.url(path)?;
+        let request_id = hex::encode(**request_id);
+        let deadline = signer.deadline(now)?;
+        let command = sign_command(
+            signer,
+            "dmsg/upload/reserve/v1",
+            plan,
+            &request_id,
+            deadline,
+        );
+        let body = canonical(&InlineUploadBody {
+            cose_sign1: &command,
+            chunks: chunks.iter().map(|c| Bytes::new(c)).collect(),
+            manifest: Bytes::new(manifest),
+            evidence,
+        });
+        ensure(body.len() <= 262_144, Error::QuotaExceeded)?;
         let pop = sign_http(signer, &url, "POST", &body, &request_id, deadline)?;
         Ok(Prepared {
             method: reqwest::Method::POST,

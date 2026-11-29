@@ -83,6 +83,8 @@ struct UploadRef<'a> {
 /// A new plan should leave this much time to start. Existing reservations
 /// remain resumable until their actual deadline; their leases may be shorter.
 const UPLOAD_MARGIN_MS: u64 = 300_000;
+/// Largest ciphertext total (chunks + manifest) eligible for single-request inline upload.
+pub(crate) const INLINE_UPLOAD_MAX_BYTES: u64 = 64 * 1024;
 
 /// Leave five minutes below the relay's 24-hour limit. This exceeds the
 /// clock skew permitted by the account certificates and request proofs;
@@ -128,25 +130,34 @@ impl Client {
         base: &str,
         plan: &UploadPlan,
         manifest: &[u8],
-        sent: usize,
         source: Source,
-        mut progress: impl FnMut(&Self, usize) -> Result<()> + Send,
+        fresh: bool,
     ) -> Result<()> {
-        upload(&self.hold(), base, plan, manifest, sent, source, |c, n| {
-            progress(c, n)
+        let total = plan
+            .chunks
+            .iter()
+            .try_fold(plan.manifest_size, |acc, c| acc.checked_add(c.size))
+            .ok_or(Error::QuotaExceeded)?;
+        if fresh
+            && plan.kind == "root"
+            && total <= INLINE_UPLOAD_MAX_BYTES
+            && base.starts_with("/v1/accounts/")
+        {
+            return upload_inline(&self.hold(), base, plan, manifest, source)
+                .await
+                .map(|_| ());
+        }
+        let acknowledged = BTreeSet::new();
+        let start = if fresh {
+            UploadStart::Fresh
+        } else {
+            UploadStart::Resume(&acknowledged)
+        };
+        upload_parts_with_start(&self.hold(), base, plan, manifest, start, source, |_, _| {
+            Ok(())
         })
         .await
         .map(|_| ())
-    }
-
-    /// [`download`] by a caller that holds the client throughout.
-    pub(crate) async fn download(
-        &mut self,
-        upload_id: &str,
-        chunk: &str,
-        digest: &str,
-    ) -> Result<Vec<u8>> {
-        download(&self.hold(), upload_id, chunk, digest).await
     }
 }
 
@@ -210,6 +221,13 @@ pub(crate) enum PartProgress {
     Committing,
 }
 
+pub(crate) enum UploadStart<'a> {
+    /// Plan was just generated locally and has never been sent to the relay.
+    Fresh,
+    /// Existing plan that may already be staged or committed on the relay.
+    Resume(&'a BTreeSet<usize>),
+}
+
 /// Resume independently acknowledged immutable blocks. Only a failed block is
 /// retried; successful replies are journaled before another slot is admitted.
 pub(crate) async fn upload_parts<H: Hold>(
@@ -219,22 +237,51 @@ pub(crate) async fn upload_parts<H: Hold>(
     manifest: &[u8],
     acknowledged: &BTreeSet<usize>,
     source: Source,
+    progress: impl FnMut(&mut Client, PartProgress) -> Result<()> + Send,
+) -> Result<Option<String>> {
+    upload_parts_with_start(
+        h,
+        base,
+        plan,
+        manifest,
+        UploadStart::Resume(acknowledged),
+        source,
+        progress,
+    )
+    .await
+}
+
+async fn upload_parts_with_start<H: Hold>(
+    h: &H,
+    base: &str,
+    plan: &UploadPlan,
+    manifest: &[u8],
+    start: UploadStart<'_>,
+    source: Source,
     mut progress: impl FnMut(&mut Client, PartProgress) -> Result<()> + Send,
 ) -> Result<Option<String>> {
     let path = format!("{base}/uploads/{}", plan.upload_id);
-    // A pooled connection can close while a large edition is prepared.
-    // Recheck this read once with fresh request authentication, keeping the
-    // same upload ID. Mutation replies are still reconciled by their caller.
-    let status = match h.find(&path).await {
-        Err(error @ Error::Unavailable(_)) if crate::transport::retry_after(&error).is_none() => {
-            h.find(&path).await?
+    let (previous, acknowledged) = match start {
+        UploadStart::Fresh => (None, None),
+        UploadStart::Resume(acknowledged) => {
+            // A pooled connection can close while a large edition is prepared.
+            // Recheck this read once with fresh request authentication, keeping the
+            // same upload ID. Mutation replies are still reconciled by their caller.
+            let status = match h.find(&path).await {
+                Err(error @ Error::Unavailable(_))
+                    if crate::transport::retry_after(&error).is_none() =>
+                {
+                    h.find(&path).await?
+                }
+                result => result?,
+            };
+            let previous: Option<UploadStatus> = status
+                .map(serde_json::from_value)
+                .transpose()
+                .map_err(|_| Error::IntegrityFailed)?;
+            (previous, Some(acknowledged))
         }
-        result => result?,
     };
-    let previous: Option<UploadStatus> = status
-        .map(serde_json::from_value)
-        .transpose()
-        .map_err(|_| Error::IntegrityFailed)?;
     let now = crate::now_ms();
     let reserve = match &previous {
         Some(previous) => {
@@ -277,7 +324,9 @@ pub(crate) async fn upload_parts<H: Hold>(
     let width = if plan.kind == "envelopes" { 8 } else { 4 };
     let count = plan.chunks.len();
     let parts: Vec<usize> = (0..=count)
-        .filter(|i| previous.is_none() || *i == count || !acknowledged.contains(i))
+        .filter(|i| {
+            previous.is_none() || *i == count || acknowledged.is_none_or(|done| !done.contains(i))
+        })
         .collect();
     let mut pending = stream::iter(parts.into_iter().map(|index| {
         let path = &path;
@@ -326,6 +375,123 @@ pub(crate) async fn upload_parts<H: Hold>(
     }
     h.with(|c| progress(c, PartProgress::Committing)).await?;
     finalize(h, base, plan).await
+}
+
+/// Single-request inline upload for small fresh account objects (such as root bundles).
+/// Falls back transparently to three-step upload when an older relay does not serve the route.
+pub(crate) async fn upload_inline<H: Hold>(
+    h: &H,
+    base: &str,
+    plan: &UploadPlan,
+    manifest: &[u8],
+    source: Source,
+) -> Result<Option<String>> {
+    ensure(
+        plan.expires_at > crate::now_ms() + UPLOAD_MARGIN_MS,
+        Error::ResultExpired,
+    )?;
+    let relay = h.with(|c| Ok(c.relay())).await?;
+    if !relay.supports_inline_upload() {
+        return upload_parts_with_start(
+            h,
+            base,
+            plan,
+            manifest,
+            UploadStart::Fresh,
+            source,
+            |_, _| Ok(()),
+        )
+        .await;
+    }
+    let path = format!("{base}/uploads/inline");
+    let request_id = Hash::new(crate::crypto::random_id());
+    let prepare = |c: &mut Client| {
+        let store = c.source(source)?;
+        let mut chunks = Vec::with_capacity(plan.chunks.len());
+        for chunk in &plan.chunks {
+            let bytes = store
+                .chunk(&chunk.digest)?
+                .ok_or(Error::RecoveryIncomplete)?;
+            ensure(bytes.len() as u64 == chunk.size, Error::IntegrityFailed)?;
+            chunks.push(bytes);
+        }
+        c.signed_inline_upload(&path, plan, &chunks, manifest, &request_id)
+    };
+    let (prepared, attached_evidence) = match h.with(prepare).await {
+        Ok(ready) => ready,
+        Err(Error::PolicyStale) => {
+            h.warm(crate::client::Warm::Relay).await?;
+            h.with(prepare).await?
+        }
+        Err(error) => return Err(error),
+    };
+    let result = match relay.send(prepared).await {
+        Ok(result) => {
+            if let Some(certified_at) = attached_evidence {
+                h.with(|c| {
+                    if c.security
+                        .as_ref()
+                        .is_some_and(|s| s.certified_at == certified_at)
+                    {
+                        c.published = Some(certified_at);
+                    }
+                    Ok(())
+                })
+                .await?;
+            }
+            result
+        }
+        Err(Error::NotFound | Error::UnsupportedProtocol) => {
+            relay.disable_inline_upload();
+            return upload_parts_with_start(
+                h,
+                base,
+                plan,
+                manifest,
+                UploadStart::Fresh,
+                source,
+                |_, _| Ok(()),
+            )
+            .await;
+        }
+        Err(Error::PolicyStale) => {
+            h.warm(crate::client::Warm::RelayFresh).await?;
+            let acknowledged = BTreeSet::new();
+            return upload_parts_with_start(
+                h,
+                base,
+                plan,
+                manifest,
+                UploadStart::Resume(&acknowledged),
+                source,
+                |_, _| Ok(()),
+            )
+            .await;
+        }
+        Err(error @ (Error::ExecutionUnknown | Error::Unavailable(_)))
+            if matches!(plan.kind.as_str(), "backup" | "root")
+                && crate::transport::retry_after(&error).is_none() =>
+        {
+            if let Ok(Some(status)) = h.find(&format!("{base}/uploads/{}", plan.upload_id)).await {
+                let status: UploadStatus =
+                    serde_json::from_value(status).map_err(|_| Error::IntegrityFailed)?;
+                ensure(status.plan == *plan, Error::IdempotencyConflict)?;
+                if status.status == "committed" {
+                    return Ok(status.public_url);
+                }
+            }
+            return Err(error);
+        }
+        Err(error) => return Err(error),
+    };
+    ensure(
+        result["upload_id"] == plan.upload_id.as_str()
+            && result["digest"] == plan.manifest_digest.as_str()
+            && result["object_id"] == plan.object_id.as_str()
+            && result["version_id"] == plan.version_id.as_str(),
+        Error::IntegrityFailed,
+    )?;
+    Ok(None)
 }
 
 // A committed avatar may still be waiting for its public object. Reuse the same

@@ -103,6 +103,7 @@ flowchart LR
 - 配置了 `admission_key` 时，须附带该密钥签发的 `AdmissionTicket`：对 `dmsg/account-admission/v1`（home、caller、期限）的 Ed25519 签名，期限最长 10 分钟。票据由云端按来源限流签发（[cloud 合同](../../docs/protocol/cloud_zh.md)），只用于防滥用，不授予账户或设备权限。每个 Principal 在一个 home 只能建一个账户，所以票据不需要 nonce。未配置时任何非匿名 Principal 都可以创建。
 - 受全局 `max_accounts` 和每 UTC 日 `daily_new_accounts` 限制；票据签发方失控也越不过这两个上限。
 - 初始设备必须是同时具备 `RootManage` 与 `VaultUnlock` 的管理员，并对 `dmsg/create-account/v1`（home、caller、设备、`op_id`、期限）签名，期限最长 5 分钟。
+- 可选 `root_op_id`（非全零 32 字节）会在同一消息内预留第 1 代内容根槽位（`expected_generation = 0`、`generation = 1`、`security_epoch = 0`、15 分钟有效，`next_root_generation = 2`，`account_version` 仍为 0），使首次初始化可直接执行 `CommitRoot` 而省略 `ReserveRoot`；不改变 `dmsg/create-account/v1` 签名域，未升级节点忽略该字段、旧客户端省略时行为不变。
 - `AccountId` 由持久化的 `XidGenerator` 分配，格式为 `秒级时间戳[4] ‖ 分配器指纹[5] ‖ 计数[3]`。指纹由 `(environment, issuer_namespace, 本 canister)` 派生；同一秒内或时钟回退时继续递增计数，计数耗尽时明确失败。
 - 账户、登录路由、日配额和分配器在同一消息内提交。
 

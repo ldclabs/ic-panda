@@ -40,6 +40,7 @@ fn account() -> AccountState {
             expires_at: expiry,
             proof: proof.to_bytes().into(),
             admission: None,
+            root_op_id: None,
         },
         fixtures::NOW,
     )

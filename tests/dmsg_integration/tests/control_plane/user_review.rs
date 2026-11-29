@@ -592,3 +592,55 @@ fn recovery_policy_upgrade_preserves_existing_accounts_and_defaults_new_accounts
     assert_eq!(f.account_id(1, &id).current_root, Some(root));
     assert_eq!(f.account_id(1, &id).recovery_enabled, Some(false));
 }
+
+#[test]
+fn create_account_pre_reserves_root_slot_and_retry_keeps_it() {
+    let f = Fixture::new();
+    let root_op = Hash::new([91; 32]);
+    let input = CreateAccount {
+        root_op_id: Some(root_op),
+        ..f.create_input(1)
+    };
+    let id: AccountId =
+        update::<_, Result<AccountId>>(&f.ic, f.user, person(1), "create_account", (input,))
+            .unwrap();
+    let before = f.account_id(1, &id);
+    assert_eq!(before.account_version, 0);
+    let slot = before.root_slot.clone().expect("pre-reserved root slot");
+    assert_eq!(slot.op_id, root_op);
+    assert_eq!(slot.expected_generation, 0);
+    assert_eq!(slot.generation, 1);
+    assert_eq!(slot.security_epoch, 0);
+
+    // Repeating create_account from the same caller returns the original account
+    // without overwriting or extending its pre-reserved root slot.
+    let retry = CreateAccount {
+        root_op_id: Some(Hash::new([92; 32])),
+        ..f.create_input(1)
+    };
+    let again: AccountId =
+        update::<_, Result<AccountId>>(&f.ic, f.user, person(1), "create_account", (retry,))
+            .unwrap();
+    assert_eq!(again, id);
+    assert_eq!(f.account_id(1, &id).root_slot, Some(slot));
+
+    // Direct CommitRoot succeeds without ReserveRoot, advancing account_version 0 -> 1.
+    let root = f.root_ref(1, &id, 1);
+    let receipt = f
+        .mutate(
+            1,
+            &id,
+            AccountCommand::CommitRoot {
+                expected_generation: 0,
+                op_id: root_op,
+                root: root.clone(),
+            },
+        )
+        .unwrap();
+    assert_eq!(receipt.account_version, 1);
+    let after = f.account_id(1, &id);
+    assert_eq!(after.account_version, 1);
+    assert_eq!(after.current_root, Some(root));
+    assert!(after.root_slot.is_none());
+    assert_eq!(after.vault_write_state, VaultWriteState::Ready);
+}

@@ -425,3 +425,160 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
         Some(Error::IntegrityFailed)
     );
 }
+
+#[test]
+fn registration_preflight_and_admission_cache_selection() {
+    let home_a = Principal::from_slice(&[1, 1]);
+    let home_b = Principal::from_slice(&[2, 2]);
+    let home_c = Principal::from_slice(&[3, 3]);
+    let caller = Principal::from_slice(&[9, 9]);
+    let other_caller = Principal::from_slice(&[8, 8]);
+    let now = 1_000_000;
+    let ticket = AdmissionTicket {
+        expires_at: now + 120_000,
+        signature: Ed25519Signature::new([7; 64]),
+    };
+
+    // Reuse cached home and ticket across multi-home retries while > 60s remains.
+    let cached = (home_b, caller, ticket.clone());
+    assert_eq!(
+        pick_registration_home(&[home_a, home_b], caller, Some(&cached), now).unwrap(),
+        (home_b, Some(ticket.clone()))
+    );
+
+    // Near expiry (<= 60s), other caller, or retired home drops the cache.
+    let (_, reused_near_expiry) =
+        pick_registration_home(&[home_a, home_b], caller, Some(&cached), now + 60_000).unwrap();
+    assert!(reused_near_expiry.is_none());
+    let (_, reused_other) =
+        pick_registration_home(&[home_a, home_b], other_caller, Some(&cached), now).unwrap();
+    assert!(reused_other.is_none());
+    let (picked, reused_retired) =
+        pick_registration_home(&[home_a, home_c], caller, Some(&cached), now).unwrap();
+    assert!(picked == home_a || picked == home_c);
+    assert!(reused_retired.is_none());
+
+    let user_init = |admission_key: Option<Hash>| UserInit {
+        environment: dmsg_types::Environment::Local,
+        issuer_namespace: "https://dmsg.test/u/".into(),
+        home_cose: home_a,
+        handle_canister: home_a,
+        payment_canister: home_a,
+        commerce_canister: home_a,
+        membership_canister: home_a,
+        max_accounts: 100,
+        daily_new_accounts: 10,
+        principal_origin: "https://id.dmsg.test".into(),
+        directory_canister: home_a,
+        governance: home_a,
+        admission_key,
+    };
+
+    // Admission errors are ignored when the home does not require admission.
+    assert!(matches!(
+        resolve_registration_preflight(
+            Ok(None),
+            Ok(user_init(None)),
+            Err(Error::Unavailable(
+                "relay UNAVAILABLE: not configured".into()
+            )),
+        ),
+        Ok(RegistrationPreflight::Ready(None))
+    ));
+
+    // Admission errors propagate when the home requires admission.
+    assert_eq!(
+        resolve_registration_preflight(
+            Ok(None),
+            Ok(user_init(Some(Hash::new([1; 32])))),
+            Err(Error::Unavailable("relay UNAVAILABLE: down".into())),
+        )
+        .err(),
+        Some(Error::Unavailable("relay UNAVAILABLE: down".into()))
+    );
+
+    // Existing account takes precedence over admission failures.
+    let existing = (home_a, AccountId([5; 12]));
+    assert!(matches!(
+        resolve_registration_preflight(
+            Ok(Some(existing)),
+            Ok(user_init(Some(Hash::new([1; 32])))),
+            Err(Error::Unavailable("relay UNAVAILABLE: down".into())),
+        ),
+        Ok(RegistrationPreflight::Existing(found)) if found == existing
+    ));
+
+    // Required admission succeeds and returns the ticket.
+    assert!(matches!(
+        resolve_registration_preflight(
+            Ok(None),
+            Ok(user_init(Some(Hash::new([1; 32])))),
+            Ok(ticket.clone()),
+        ),
+        Ok(RegistrationPreflight::Ready(Some(t))) if t == ticket
+    ));
+}
+
+#[test]
+fn verified_account_cache_invalidation_and_single_consumption() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let mut state = crate::testing::account_state(&client);
+    state.security.snapshot.devices_root = digest("dmsg/devices/v1", &state.security.devices);
+    let account = state.info.account_id;
+    let certified_at = state.security.certified_at;
+
+    // Fresh entry is consumed once and tolerates small clock skew (now < certified_at).
+    client.record_verified_account(&account, &state).unwrap();
+    assert!(
+        client
+            .take_fresh_verified_account(&account, certified_at.saturating_sub(2_000))
+            .is_some()
+    );
+    assert!(
+        client
+            .take_fresh_verified_account(&account, certified_at)
+            .is_none()
+    );
+
+    // Entries older than 30s or belonging to another account are rejected.
+    client.record_verified_account(&account, &state).unwrap();
+    assert!(
+        client
+            .take_fresh_verified_account(&account, certified_at + VERIFIED_ACCOUNT_MAX_AGE_MS + 1)
+            .is_none()
+    );
+    client.record_verified_account(&account, &state).unwrap();
+    assert!(
+        client
+            .take_fresh_verified_account(&AccountId([9; 12]), certified_at)
+            .is_none()
+    );
+
+    // Observing a newer Security clears any older verified_account.
+    client.record_verified_account(&account, &state).unwrap();
+    let mut newer = state.security.clone();
+    newer.snapshot.account_version += 1;
+    client.observe(&account, &newer).unwrap();
+    assert!(
+        client
+            .take_fresh_verified_account(&account, certified_at)
+            .is_none()
+    );
+
+    // lock() clears verified_account and admission_cache.
+    state.security = newer;
+    state.info.account_version += 1;
+    client.record_verified_account(&account, &state).unwrap();
+    client.admission_cache = Some((
+        state.info.home_user,
+        Principal::from_slice(&[7]),
+        AdmissionTicket {
+            expires_at: certified_at + 120_000,
+            signature: Ed25519Signature::new([3; 64]),
+        },
+    ));
+    client.lock();
+    assert!(client.verified_account.is_none());
+    assert!(client.admission_cache.is_none());
+}

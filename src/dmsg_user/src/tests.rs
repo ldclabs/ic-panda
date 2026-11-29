@@ -90,6 +90,7 @@ fn fresh_fixture() -> TestAccount {
             .to_bytes()
             .into(),
         admission: None,
+        root_op_id: None,
     };
     TestAccount {
         account: account::create(p(5), p(6), AccountId([8; 12]), p(1), &input, 1).unwrap(),
@@ -1742,6 +1743,7 @@ fn only_a_change_of_root_recipients_requires_a_rekey() {
         expires_at: MINUTE,
         proof: Default::default(),
         admission: None,
+        root_op_id: None,
     };
     assert!(account::create(p(5), p(6), AccountId([7; 12]), p(1), &create, 1).is_err());
     let request = RecoveryRequest {
@@ -2758,4 +2760,177 @@ fn a_policy_change_waits_for_already_authorized_derivations() {
     s.execution_expirations.insert(pending, Some(DAY));
     apply(&mut s, change, 3).unwrap();
     assert_eq!(s.recovery_enabled, Some(false));
+}
+
+#[test]
+fn create_account_optional_root_op_id_pre_reserves_generation_one() {
+    let make_input = |root_op_id: Option<OpId>| CreateAccount {
+        device: device(1, true),
+        op_id: Hash::new([9; 32]),
+        expires_at: MINUTE,
+        proof: sk(1)
+            .sign(
+                digest(
+                    "dmsg/create-account/v1",
+                    &(p(5), p(1), device(1, true), Hash::new([9; 32]), MINUTE),
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into(),
+        admission: None,
+        root_op_id,
+    };
+
+    // 1. Omitted root_op_id keeps legacy behavior (no slot, next_root_generation = 1).
+    let legacy =
+        account::create(p(5), p(6), AccountId([8; 12]), p(1), &make_input(None), 10).unwrap();
+    assert!(legacy.root_slot.is_none());
+    assert_eq!(legacy.next_root_generation, 1);
+    assert_eq!(legacy.account_version, 0);
+
+    // 2. All-zero root_op_id is rejected before writing state.
+    assert!(matches!(
+        account::create(
+            p(5),
+            p(6),
+            AccountId([8; 12]),
+            p(1),
+            &make_input(Some(Hash::new([0; 32]))),
+            10,
+        ),
+        Err(Error::InvalidInput(_))
+    ));
+
+    // 3. Valid root_op_id pre-reserves generation 1 and allows direct CommitRoot.
+    let root_op = Hash::new([88; 32]);
+    let mut s = TestAccount {
+        account: account::create(
+            p(5),
+            p(6),
+            AccountId([8; 12]),
+            p(1),
+            &make_input(Some(root_op)),
+            10,
+        )
+        .unwrap(),
+        executions: BTreeMap::new(),
+    };
+    assert_eq!(s.account_version, 0);
+    assert_eq!(s.next_root_generation, 2);
+    assert_eq!(
+        s.root_slot,
+        Some(RootReservation {
+            op_id: root_op,
+            expected_generation: 0,
+            generation: 1,
+            security_epoch: 0,
+            expires_at: 10 + 15 * MINUTE,
+        })
+    );
+    let root = root_ref(&s, 1);
+    let receipt = apply(
+        &mut s,
+        AccountCommand::CommitRoot {
+            expected_generation: 0,
+            op_id: root_op,
+            root: root.clone(),
+        },
+        20,
+    )
+    .unwrap();
+    assert_eq!(receipt.account_version, 1);
+    assert_eq!(s.account_version, 1);
+    assert_eq!(s.current_root, Some(root));
+    assert!(s.root_slot.is_none());
+    assert_eq!(s.vault_write_state, VaultWriteState::Ready);
+
+    // 4. Expired pre-reserved slot cannot commit and can be replaced by ReserveRoot.
+    let mut expired = TestAccount {
+        account: account::create(
+            p(5),
+            p(6),
+            AccountId([8; 12]),
+            p(1),
+            &make_input(Some(root_op)),
+            10,
+        )
+        .unwrap(),
+        executions: BTreeMap::new(),
+    };
+    let root_gen1 = root_ref(&expired, 1);
+    assert_eq!(
+        apply(
+            &mut expired,
+            AccountCommand::CommitRoot {
+                expected_generation: 0,
+                op_id: root_op,
+                root: root_gen1,
+            },
+            10 + 15 * MINUTE,
+        ),
+        Err(Error::Expired)
+    );
+    let replacement = Hash::new([89; 32]);
+    apply(
+        &mut expired,
+        AccountCommand::ReserveRoot {
+            expected_generation: 0,
+            op_id: replacement,
+        },
+        10 + 15 * MINUTE,
+    )
+    .unwrap();
+    assert_eq!(
+        expired
+            .root_slot
+            .as_ref()
+            .map(|slot| (slot.op_id, slot.generation)),
+        Some((replacement, 2))
+    );
+    assert_eq!(expired.next_root_generation, 3);
+}
+
+#[test]
+fn create_account_candid_compatible_with_and_without_root_op_id() {
+    #[derive(candid::CandidType, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
+    struct LegacyCreateAccount {
+        device: DeviceInput,
+        op_id: OpId,
+        expires_at: u64,
+        proof: Ed25519Signature,
+        admission: Option<AdmissionTicket>,
+    }
+
+    let dev = device(1, true);
+    let op_id = Hash::new([9; 32]);
+    let proof: Ed25519Signature = sk(1)
+        .sign(digest("dmsg/create-account/v1", &(p(5), p(1), &dev, op_id, MINUTE)).as_slice())
+        .to_bytes()
+        .into();
+
+    // New client -> old canister (extra optional field ignored by Candid subtyping).
+    let new_input = CreateAccount {
+        device: dev.clone(),
+        op_id,
+        expires_at: MINUTE,
+        proof,
+        admission: None,
+        root_op_id: Some(Hash::new([77; 32])),
+    };
+    let encoded_new = candid::encode_one(&new_input).unwrap();
+    let decoded_old: LegacyCreateAccount = candid::decode_one(&encoded_new).unwrap();
+    assert_eq!(decoded_old.device, dev);
+    assert_eq!(decoded_old.op_id, op_id);
+    assert_eq!(decoded_old.expires_at, MINUTE);
+    assert_eq!(decoded_old.proof, proof);
+    assert_eq!(decoded_old.admission, None);
+
+    // Old client -> new canister (missing optional field decodes as None).
+    let encoded_old = candid::encode_one(&decoded_old).unwrap();
+    let decoded_new: CreateAccount = candid::decode_one(&encoded_old).unwrap();
+    assert_eq!(decoded_new.root_op_id, None);
+    assert_eq!(decoded_new.device, dev);
+    assert_eq!(decoded_new.op_id, op_id);
+    assert_eq!(decoded_new.proof, proof);
 }

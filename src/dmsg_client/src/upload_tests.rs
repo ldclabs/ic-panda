@@ -613,3 +613,224 @@ async fn lost_backup_and_root_commits_are_confirmed_under_the_original_plan() {
         );
     }
 }
+
+#[tokio::test]
+async fn inline_upload_attaches_unpublished_evidence_and_falls_back_on_not_found() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    async fn read_request(socket: &mut tokio::net::TcpStream) -> (String, Vec<u8>) {
+        let mut buf = Vec::new();
+        let header_end = loop {
+            let mut part = [0u8; 4096];
+            let n = socket.read(&mut part).await.unwrap();
+            assert!(n > 0);
+            buf.extend_from_slice(&part[..n]);
+            if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                break pos + 4;
+            }
+        };
+        let head = String::from_utf8_lossy(&buf[..header_end]).into_owned();
+        let length = head
+            .lines()
+            .find_map(|line| {
+                let (k, v) = line.split_once(':')?;
+                k.eq_ignore_ascii_case("content-length")
+                    .then(|| v.trim().parse::<usize>().ok())
+                    .flatten()
+            })
+            .unwrap_or(0);
+        while buf.len() < header_end + length {
+            let mut part = [0u8; 4096];
+            let n = socket.read(&mut part).await.unwrap();
+            assert!(n > 0);
+            buf.extend_from_slice(&part[..n]);
+        }
+        let target = head.lines().next().unwrap().to_owned();
+        (target, buf[header_end..header_end + length].to_vec())
+    }
+
+    #[derive(serde::Deserialize)]
+    struct InlineWire {
+        cose_sign1: String,
+        chunks: Vec<serde_bytes::ByteBuf>,
+        manifest: serde_bytes::ByteBuf,
+        evidence: Option<crate::cloud::Evidence>,
+    }
+
+    let make_root_plan = || {
+        let mut plan = fixture("root", false).0;
+        plan.root_generation = 1;
+        plan.chunks = vec![ChunkRef {
+            digest: hex::encode(*dmsg_protocol::sha256(b"chunk")),
+            size: 5,
+        }];
+        plan.manifest_digest = hex::encode(*dmsg_protocol::sha256(b"manifest"));
+        plan.manifest_size = 8;
+        plan.expires_at = expires_at(crate::now_ms());
+        plan
+    };
+
+    // 1. Inline upload attaches unpublished evidence and marks security published on success.
+    {
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, false, None);
+        crate::testing::warm(&mut client);
+        client.published = None;
+        let certified_at = client.security.as_ref().unwrap().certified_at;
+        let plan = make_root_plan();
+        client
+            .workspace
+            .store
+            .put_chunk(&plan.chunks[0].digest, b"chunk")
+            .unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        crate::testing::relay_to(
+            &mut client,
+            &format!("http://{}", listener.local_addr().unwrap()),
+        );
+        let expected_plan = plan.clone();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let (first_line, body) = read_request(&mut socket).await;
+            assert!(first_line.starts_with("POST /v1/accounts/test/uploads/inline "));
+            let wire: InlineWire = cbor2::from_slice(&body).unwrap();
+            assert!(!wire.cose_sign1.is_empty());
+            assert!(wire.evidence.is_some());
+            assert_eq!(wire.chunks.len(), 1);
+            assert_eq!(wire.chunks[0].as_ref(), b"chunk");
+            assert_eq!(wire.manifest.as_ref(), b"manifest");
+            let reply = serde_json::json!({
+                "ok": true,
+                "data": {
+                    "upload_id": expected_plan.upload_id,
+                    "object_id": expected_plan.object_id,
+                    "version_id": expected_plan.version_id,
+                    "digest": expected_plan.manifest_digest,
+                    "total_bytes": 13,
+                    "root_generation": expected_plan.root_generation,
+                    "epoch": 0,
+                    "kind": "root"
+                }
+            })
+            .to_string();
+            socket
+                .write_all(
+                    format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+                        reply.len()
+                    )
+                    .as_bytes(),
+                )
+                .await
+                .unwrap();
+        });
+        client
+            .upload("/v1/accounts/test", &plan, b"manifest", Source::Store, true)
+            .await
+            .unwrap();
+        assert_eq!(client.published, Some(certified_at));
+        server.await.unwrap();
+    }
+
+    // 2. Old relay returning NOT_FOUND falls back to three-step upload and caches unsupported flag.
+    {
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, false, None);
+        crate::testing::warm(&mut client);
+        client.published = None;
+        let plan = make_root_plan();
+        client
+            .workspace
+            .store
+            .put_chunk(&plan.chunks[0].digest, b"chunk")
+            .unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        crate::testing::relay_to(
+            &mut client,
+            &format!("http://{}", listener.local_addr().unwrap()),
+        );
+        let expected_plan = plan.clone();
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let seen_server = seen.clone();
+        let server = tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    break;
+                };
+                let (first_line, _) = read_request(&mut socket).await;
+                let path = first_line
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("")
+                    .to_owned();
+                seen_server.lock().unwrap().push(first_line.clone());
+                let (status, body) = if path.ends_with("/uploads/inline") {
+                    (
+                        404,
+                        r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND"}}"#
+                            .to_owned(),
+                    )
+                } else if path.ends_with("/uploads/finalize") {
+                    (
+                        200,
+                        serde_json::json!({
+                            "ok": true,
+                            "data": {
+                                "upload_id": expected_plan.upload_id,
+                                "object_id": expected_plan.object_id,
+                                "version_id": expected_plan.version_id,
+                                "digest": expected_plan.manifest_digest,
+                                "total_bytes": 13,
+                                "root_generation": expected_plan.root_generation,
+                                "epoch": 0,
+                                "kind": "root"
+                            }
+                        })
+                        .to_string(),
+                    )
+                } else {
+                    (200, r#"{"ok":true,"data":{}}"#.to_owned())
+                };
+                let _ = socket
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {status} Test\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .await;
+            }
+        });
+        client
+            .upload("/v1/accounts/test", &plan, b"manifest", Source::Store, true)
+            .await
+            .unwrap();
+        assert!(!client.cloud.supports_inline_upload());
+        let first_count = seen.lock().unwrap().len();
+        assert!(
+            seen.lock()
+                .unwrap()
+                .iter()
+                .any(|l| l.starts_with("POST /v1/accounts/test/uploads/inline "))
+        );
+        assert!(
+            seen.lock()
+                .unwrap()
+                .iter()
+                .any(|l| l.starts_with("POST /v1/security/evidence "))
+        );
+        // Second upload skips /uploads/inline completely.
+        client
+            .upload("/v1/accounts/test", &plan, b"manifest", Source::Store, true)
+            .await
+            .unwrap();
+        let second_slice = &seen.lock().unwrap()[first_count..];
+        assert!(
+            !second_slice
+                .iter()
+                .any(|l| l.starts_with("POST /v1/accounts/test/uploads/inline "))
+        );
+        server.abort();
+    }
+}

@@ -43,9 +43,9 @@ backed up.
 | [`transfer`] | dmsg-device-transfer/1: local content from one active device of the account to another over a local connection. The signed hello with the session key sealed by HPKE, AES-256-GCM frames, the manifest of transferable record names, resumable sessions and the receiver's additive merge; the host supplies the connection |
 | [`moved`] | Workspaces copied from another computer and set aside under `moved/`, opened as the device each was with the user home's unlock secret for it: importing a copy's file library through the device transfer's merge, and having its device approve this one as its successor |
 | [`recovery`] | Recovery after every device is lost: the delayed takeover request, its completion, the one vetKD derivation of the committed root and opening the bundle's recovery envelope, then a new root |
-| [`root`] | RootBundle v3 (v2 read compatibility): wrapping, parsing, opening with the previous-root chain, and the reserve → wrap → upload → commit sequence |
+| [`root`] | RootBundle v3 (v2 read compatibility): wrapping, parsing, opening with the previous-root chain, and the optional `create_account.root_op_id` pre-reservation (or `ReserveRoot`) → wrap → inline/resumable upload → commit sequence |
 | [`cloud`] | dmsg-cloud/1: security evidence, device commands and HTTP proof of possession, presigned commands, chunks, stored-command verification |
-| [`upload`] | Account uploads, resumable after the chunks already stored |
+| [`upload`] | Account uploads: single-request `POST /uploads/inline` (<= 64 KiB `kind=root` with optional inline single-account evidence and automatic 404 fallback) and resumable multi-step uploads |
 | [`content`] | Encrypted object versions, the cloud object container, upload manifests and local writes; a version on a stale base is a conflict copy |
 | [`vault`] | Items and their versions: add, edit, trash, restore, local search, conflict copies and their resolution |
 | [`files`] | The file format: 1 MiB chunks with deterministic nonces under a per-version key, verified reads and exports, and the `BlobStore` trait over where chunks live (the store's `chunks` table or the library's directory) |

@@ -604,6 +604,7 @@ fn user_capacity_profile() {
                 expires_at: expires,
                 proof,
                 admission: None,
+                root_op_id: None,
             }
         };
         let (create_cycles, reply) = spent(

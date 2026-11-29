@@ -1058,12 +1058,15 @@ impl Client {
     }
 
     async fn reconciled_root_state(&mut self) -> Result<AccountState> {
-        if let Err(error) = self.resume().await
-            && error != Error::Expired
-        {
-            return Err(error);
-        }
+        let resumed = match self.resume().await {
+            Ok(journal) => journal.is_some(),
+            Err(Error::Expired) => true,
+            Err(error) => return Err(error),
+        };
         let account = self.account()?.clone();
+        if !resumed && let Some(state) = self.take_fresh_verified_account(&account.id, now_ms()) {
+            return Ok(state);
+        }
         self.refresh(account.home, &account.id).await
     }
 
@@ -1081,8 +1084,14 @@ impl Client {
                             .and_then(|r| Some((r.generation, r.committed_digest()?))),
                     Error::RecoveryIncomplete,
                 )?;
+                let op_id = if current.is_none() {
+                    self.confirmed_create_root_op_id(&account.id)?
+                } else {
+                    None
+                }
+                .unwrap_or_else(|| Hash::new(crate::crypto::random_id()));
                 RootJob {
-                    op_id: Hash::new(crate::crypto::random_id()),
+                    op_id,
                     expected_generation: current.as_ref().map_or(0, |c| c.generation),
                     context: None,
                     candidate: None,
@@ -1137,7 +1146,7 @@ impl Client {
                 .info
                 .root_slot
                 .clone()
-                .filter(|s| s.expires_at > state.security.certified_at);
+                .filter(|s| s.expires_at > now_ms().max(state.security.certified_at));
             let slot = match live {
                 Some(slot) => slot,
                 None => {
@@ -1238,6 +1247,7 @@ impl Client {
         let bytes = job.bytes.clone().ok_or(Error::IntegrityFailed)?.into_vec();
         let reference = root_reference(&parse_bundle(&bytes)?)?;
         let placeholder = canonical(&Vec::<u8>::new());
+        let mut fresh = job.plan.is_none();
         let plan = job
             .plan
             .get_or_insert_with(|| UploadPlan {
@@ -1266,14 +1276,14 @@ impl Client {
         let mut renewed = false;
         loop {
             let plan = job.plan.as_ref().ok_or(Error::IntegrityFailed)?;
+            let attempt_fresh = std::mem::replace(&mut fresh, false);
             match self
                 .upload(
                     &self.base()?,
                     plan,
                     &bytes,
-                    0,
                     crate::files::Source::Store,
-                    |_, _| Ok(()),
+                    attempt_fresh,
                 )
                 .await
             {
@@ -1287,25 +1297,48 @@ impl Client {
                 }
             }
         }
-        let plan = job.plan.as_ref().ok_or(Error::IntegrityFailed)?;
-        self.download(&plan.upload_id, "manifest", &plan.manifest_digest)
-            .await?;
-        let committed = self
-            .mutate(
-                AccountCommand::CommitRoot {
-                    expected_generation: job.expected_generation,
-                    op_id: job.op_id,
-                    root: reference,
-                },
-                None,
-            )
-            .await?;
-        let current = committed
-            .info
-            .current_root
-            .as_ref()
-            .ok_or(Error::PolicyStale)?;
-        self.activate(job, current)
+        let command = AccountCommand::CommitRoot {
+            expected_generation: job.expected_generation,
+            op_id: job.op_id,
+            root: reference.clone(),
+        };
+        match self
+            .dispatch_mutation_with_state(&state, command.clone(), None)
+            .await
+        {
+            Ok(()) => {
+                // Confirmed by subnet consensus with version floor persisted in save_journal.
+                // Drop stale pre-commit security so subsequent relay calls fetch Ready state.
+                self.security = None;
+                self.published = None;
+                self.verified_account = None;
+                self.activate(job, &reference)
+            }
+            Err(Error::VersionConflict) => {
+                let latest = self.refresh(account.home, &account.id).await?;
+                if let Some(current) = &latest.info.current_root
+                    && current.bundle_digest == reference.bundle_digest
+                {
+                    return self.activate(job, current);
+                }
+                ensure(
+                    latest.info.account_version != state.info.account_version
+                        && job.reservation_current(
+                            latest.info.root_slot.as_ref(),
+                            latest.info.security_epoch,
+                            now_ms(),
+                        ),
+                    Error::VersionConflict,
+                )?;
+                self.dispatch_mutation_with_state(&latest, command, None)
+                    .await?;
+                self.security = None;
+                self.published = None;
+                self.verified_account = None;
+                self.activate(job, &reference)
+            }
+            Err(error) => Err(error),
+        }
     }
 
     /// Activate only the candidate matching the freshly verified commitment.

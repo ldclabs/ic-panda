@@ -661,6 +661,10 @@ type CreateAccount = record {
   proof : blob;
   // Exclusive deadline in Unix milliseconds (`now < expires_at`).
   expires_at : nat64;
+  // Optional idempotency identifier to pre-reserve generation-1 content root
+  // during account creation (same 15-minute slot semantics as `ReserveRoot`).
+  // Omitted from `dmsg/create-account/v1` so unupgraded user homes ignore it.
+  root_op_id : opt blob;
 };
 // Delegation ceiling of a controller, immutable once published.
 type DelegationAuthority = variant {

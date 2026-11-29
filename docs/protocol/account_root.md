@@ -127,11 +127,11 @@ Deploy reader support before the user canister and client update; older clients 
 
 ## Initialization and root rotation
 
-1. Verify account and device capabilities; reserve a generation with a separate op_id (`ReserveRoot`). Abandoned/expired reservations can leave generation gaps.
-2. Generate a random VRK locally. The rotation job and candidate root are LDK-sealed in `root-job` and reused on retries. Wrap for every active `VaultUnlock` device in the certified table; query and check the COSE recovery public key, create the IBE envelope and produce one immutable bundle encoding.
-3. Persist the upload plan and upload_id. Retries query the same upload and reuse its plan/ciphertext. After upload and finalize, download the manifest and check SHA-256 again.
+1. Verify account and device capabilities and obtain a root-generation slot: on initial account creation, `create_account` may carry an optional `root_op_id` to pre-reserve generation 1 for 15 minutes (keeping the `dmsg/create-account/v1` signing domain unchanged so unupgraded homes ignore it). Rotations, expired slots and unupgraded homes reserve a generation with a separate `op_id` via `ReserveRoot`. Abandoned/expired reservations can leave generation gaps.
+2. Generate a random VRK locally. The rotation job and candidate root are LDK-sealed in `root-job` and reused on retries. Wrap for every active `VaultUnlock` device in the certified table; when on-chain recovery is enabled, query and check the COSE recovery public key, create the IBE envelope and produce one immutable bundle encoding.
+3. Persist the upload plan and `upload_id`. Fresh `kind=root` uploads of at most 64 KiB use `POST /v1/accounts/:account/uploads/inline` (falling back to the query/reserve/chunk/finalize path on 404 or retry while reusing the same plan and ciphertext). The relay checks every chunk and manifest SHA-256 before committing; the client does not re-download the manifest after finalize.
 4. Perform the unique user `CommitRoot` CAS. Successful upload does not substitute for successful on-chain commit.
-5. Enable the root after reading back the certified commitment. On initial binding the workspace then belongs to the account; before that it has no content. After rotation, old roots are read through the new bundle's `previous` chain.
+5. Activate the root once `CommitRoot` receives subnet consensus confirmation and persists its version floor (clearing the pre-commit security cache so subsequent relay calls refresh to `Ready`). On initial binding the workspace belongs to the account once bound; after rotation, old roots are read through the new bundle's `previous` chain.
 
 This process makes no on-chain key call. Only changes to root recipients (adding/revoking a `VaultUnlock` device or changing that capability) and login recovery set `vault_write_state` to `RekeyRequired`; an administrator rotates the root. Authentication bindings and other capability changes only advance the security epoch. Other recipients download the current bundle and open their own envelopes.
 

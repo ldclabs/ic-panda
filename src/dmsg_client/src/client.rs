@@ -534,9 +534,13 @@ pub struct Client {
     resident: Option<Zeroizing<Key>>,
     pub(crate) root: Option<RootKeys>,
     pub(crate) security: Option<Security>,
+    /// Freshly verified full account state, consumed once by `reconciled_root_state`.
+    pub(crate) verified_account: Option<crate::account::AccountState>,
     /// When the security the relay holds was certified.
     pub(crate) published: Option<u64>,
     pub(crate) located: Option<(Principal, AccountId)>,
+    /// Cached account-admission ticket `(home, principal, ticket)` reused across setup retries.
+    pub(crate) admission_cache: Option<(Principal, Principal, dmsg_types::user::AdmissionTicket)>,
     /// The deployment's user homes, read once from the handle registry.
     pub(crate) homes: Option<Vec<Principal>>,
     /// Approved attestations running in steps outside the client, by
@@ -949,8 +953,10 @@ impl Client {
             resident: None,
             root: None,
             security: None,
+            verified_account: None,
             published: None,
             located: None,
+            admission_cache: None,
             homes: None,
             peers: BTreeMap::new(),
             payer: None,
@@ -1175,8 +1181,10 @@ impl Client {
         self.resident = None;
         self.root = None;
         self.security = None;
+        self.verified_account = None;
         self.published = None;
         self.located = None;
+        self.admission_cache = None;
         self.payer = None;
         self.wallet_ic = None;
         self.chains = None;
@@ -1549,7 +1557,9 @@ impl Client {
             if let Some((home, account)) = self.located {
                 let state = self.refresh(home, &account).await?;
                 if state.active(&self.workspace.meta.device_id).is_ok() {
-                    let (_, prepared) = self.prepare_join_with_state(home, account, state).await?;
+                    let (_, prepared) = self
+                        .prepare_join_with_state(home, account, state, None)
+                        .await?;
                     if prepared.is_some() {
                         return Ok(prepared);
                     }
@@ -1784,8 +1794,9 @@ impl Client {
             };
             let account = self.account()?.clone();
             // The device may have been revoked while the system was asking.
-            let security = self.refresh_security(account.home, &account.id).await?;
-            self.check_revoked(&security)?;
+            // Refresh the full verified account state once so immediate root setup can reuse it.
+            let state = self.refresh(account.home, &account.id).await?;
+            self.check_revoked(&state.security)?;
             let (prepared, _) = pending.take().ok_or(Error::IntegrityFailed)?;
             if fast_only {
                 self.unlock_login_only(&prepared.secret, now_ms())?;
@@ -2347,8 +2358,10 @@ impl Client {
         self.keys = None;
         self.root = None;
         self.security = None;
+        self.verified_account = None;
         self.published = None;
         self.located = None;
+        self.admission_cache = None;
         self.payer = None;
         self.wallet_ic = None;
         self.chains = None;
@@ -2722,6 +2735,36 @@ impl Client {
         let state = self.fresh_state().ok_or(Error::PolicyStale)?;
         self.cloud
             .prepare_put(&self.signer(state)?, path, bytes, now_ms())
+    }
+
+    /// Prepare an inline account upload using local fresh security, attaching
+    /// certified evidence only when the relay does not yet hold it.
+    pub(crate) fn signed_inline_upload(
+        &self,
+        path: &str,
+        plan: &crate::upload::UploadPlan,
+        chunks: &[Vec<u8>],
+        manifest: &[u8],
+        request_id: &Hash,
+    ) -> Result<(Prepared, Option<u64>)> {
+        let account = self.account()?;
+        let state = self
+            .security
+            .as_ref()
+            .filter(|s| fresh(s, &account.id))
+            .ok_or(Error::PolicyStale)?;
+        let attach = self.published != Some(state.certified_at);
+        let prepared = self.cloud.prepare_inline_upload(
+            &self.signer(state)?,
+            path,
+            plan,
+            chunks,
+            manifest,
+            attach.then_some(&state.evidence),
+            request_id,
+            now_ms(),
+        )?;
+        Ok((prepared, attach.then_some(state.certified_at)))
     }
 
     pub(crate) fn signer<'a>(&'a self, state: &'a Security) -> Result<Signer<'a>> {

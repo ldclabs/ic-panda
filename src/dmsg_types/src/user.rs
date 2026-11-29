@@ -392,6 +392,11 @@ pub struct CreateAccount {
     pub proof: Ed25519Signature,
     /// Issuer ticket; required when the home has an `admission_key`.
     pub admission: Option<AdmissionTicket>,
+    /// Optional idempotency identifier to pre-reserve generation-1 content root
+    /// during account creation (same 15-minute slot semantics as `ReserveRoot`).
+    /// Omitted from `dmsg/create-account/v1` so unupgraded user homes ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_op_id: Option<OpId>,
 }
 
 /// Sensitive account mutation covered by an [`Approval`].

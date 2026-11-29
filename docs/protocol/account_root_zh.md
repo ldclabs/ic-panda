@@ -129,11 +129,11 @@ v3 的 `recoveryKey` 与 `recovery` 必须同时存在或同时省略，关闭�
 
 ## 初始化与换根顺序
 
-1. 验证账户与设备能力；用单独 op_id 预留根代次（`ReserveRoot`）。丢弃/过期预留可能产生代次间隙。
+1. 验证账户与设备能力；确定根代次预留槽：首次创建账户时，`create_account` 可附带可选 `root_op_id` 预留第 1 代槽位（15 分钟有效，`dmsg/create-account/v1` 签名域保持不变；未升级的 user home 忽略该字段）。已有账户换根、槽位过期或未预留时，用单独 `op_id` 调用 `ReserveRoot`。丢弃/过期预留可能产生代次间隙。
 2. 本地生成随机 VRK（换根任务连同候选根用 LDK 封存为本机记录 `root-job`，重试复用），按认证设备表封装给每台持有 `VaultUnlock` 的活跃设备，仅在链上恢复开启时查询并核对 COSE 恢复公钥后生成 IBE 恢复信封，生成唯一 bundle 字节。
-3. 上传计划与 upload_id 持久化；重试查询同一上传，复用计划和密文。上传并 finalize 后，下载 manifest 再核对 SHA-256。
+3. 上传计划与 `upload_id` 持久化；首次上传小于等于 64 KiB 的 `kind=root` 根包时使用 `POST /v1/accounts/:account/uploads/inline` 单步提交（旧中继返回 404 或重试时自动回退到查询/预留/分块/finalize 三步路径，复用同一计划与密文）。中继在提交前已校验所有块与 manifest 的 SHA-256，客户端无需在 finalize 后重新下载 manifest。
 4. 执行唯一的 user `CommitRoot` CAS。上传成功不能替代链上提交成功。
-5. 读回认证承诺后启用新根：首次绑定时工作区才归属账户（此前没有内容）；换根后，旧根经新根包的 `previous` 链读取。
+5. `CommitRoot` 收到子网共识回执并推进本地版本下界后启用新根（清空提交前的安全缓存，后续中继请求按需刷新为 `Ready` 状态）：首次绑定时工作区才归属账户（此前没有内容）；换根后，旧根经新根包的 `previous` 链读取。
 
 全程没有链上密钥调用。只有根包接收者变化（新增或撤销持有 `VaultUnlock` 的设备，或为设备增减这项能力）、链上恢复开关变化和登录恢复会让 `vault_write_state` 变为 `RekeyRequired`，管理员换根即可；认证绑定和其他能力的变化只递增 security epoch。其他接收者下载当前根包、解开自己的信封即可读取。
 

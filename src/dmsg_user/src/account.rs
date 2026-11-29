@@ -38,6 +38,22 @@ pub(crate) fn create(
         .as_slice(),
         input.proof.as_slice(),
     )?;
+    let (root_slot, next_root_generation) = match input.root_op_id {
+        Some(root_op_id) => {
+            nonzero(root_op_id.as_slice())?;
+            (
+                Some(RootReservation {
+                    op_id: root_op_id,
+                    expected_generation: 0,
+                    generation: 1,
+                    security_epoch: 0,
+                    expires_at: now + 15 * MINUTE,
+                }),
+                2,
+            )
+        }
+        None => (None, 1),
+    };
     Ok(AccountState {
         created_at_ms: now,
         account_id,
@@ -62,8 +78,8 @@ pub(crate) fn create(
         pending_recovery: None,
         completed_recovery: None,
         current_root: None,
-        root_slot: None,
-        next_root_generation: 1,
+        root_slot,
+        next_root_generation,
         vault_write_state: VaultWriteState::Uninitialized,
         sensitive_policy: SensitivePolicy::default(),
         budget: Budget::default(),
