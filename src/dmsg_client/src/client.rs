@@ -1547,7 +1547,7 @@ impl Client {
             self.keys = Some(self.workspace.unlock_provisional()?);
             self.located = found;
             if let Some((home, account)) = self.located {
-                let state = self.refresh_checked(home, &account, None, true).await?;
+                let state = self.refresh(home, &account).await?;
                 if state.active(&self.workspace.meta.device_id).is_ok() {
                     let (_, prepared) = self.prepare_join_with_state(home, account, state).await?;
                     if prepared.is_some() {

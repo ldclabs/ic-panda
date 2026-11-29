@@ -56,6 +56,52 @@ fn document_pending_reads_the_journal_and_excludes_other_account_operations() {
     assert_eq!(client.document_pending(), Err(Error::Locked));
 }
 
+#[test]
+fn confirmed_root_mutation_keeps_its_version_floor_after_reopen() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let state = crate::testing::account_state(&client);
+    let account = state.info.account_id;
+    client.observe(&account, &state.security).unwrap();
+    let mutation = client
+        .prepare_mutation(
+            &state,
+            AccountCommand::ReserveRoot {
+                expected_generation: 0,
+                op_id: Hash::new([1; 32]),
+            },
+            None,
+        )
+        .unwrap();
+    let mut journal = Journal {
+        home: state.info.home_user,
+        caller: Principal::anonymous(),
+        account: Some(account),
+        request: Request::Mutate(mutation),
+        stage: Stage::Unknown,
+    };
+    client.save_journal(&journal).unwrap();
+    client.observe(&account, &state.security).unwrap();
+    journal.stage = Stage::Confirmed;
+    client.save_journal(&journal).unwrap();
+    drop(client);
+
+    let mut reopened = crate::testing::reopen_fixture(&dir.0).unwrap();
+    assert!(reopened.pending().unwrap().is_none());
+    assert_eq!(
+        reopened.observe(&account, &state.security),
+        Err(Error::PolicyStale)
+    );
+    let mut caught_up = state.security.clone();
+    caught_up.snapshot.account_version += 1;
+    reopened.observe(&account, &caught_up).unwrap();
+    caught_up.snapshot.security_epoch -= 1;
+    assert_eq!(
+        reopened.observe(&account, &caught_up),
+        Err(Error::PolicyStale)
+    );
+}
+
 /// `get_handle_config` from a registry before the revenue account (schema
 /// 9), as the mainnet handle answered on 2026-10-17.
 const SCHEMA_9: &str = "4449444c036c08fc80e50d7995b487de0871a9cbadc30968d397c0ea0a01f0e2cb820b7dee9e89f00b02a2d2bea80c68c0ead8890e026b03cbf2f8607f9994c6bb027fdbcefad80f7f6d680100e80300001168747470733a2f2f646d73672e6e65742f010a00000000020000a7010101904e01010a000000000130926b0101010a00000000020000a6010101010a000000000130926b0101";
@@ -305,6 +351,10 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
 
     let (absent, root) = certified_security_batch(home, &account, None, now);
     assert_eq!(
+        verify_security_bundle(home, &account, &absent, Err(Error::NotFound), &root, now).err(),
+        Some(Error::NotFound)
+    );
+    assert_eq!(
         verify_security(
             home,
             &account,
@@ -321,6 +371,15 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
         certified_security_batch(home, &account, Some(&state.security.snapshot), now);
     let mut forged = batch.clone();
     forged.entries[0].value = None;
+    // An absent device bundle cannot vouch for an invalid absence witness.
+    assert_eq!(
+        verify_security_bundle(home, &account, &forged, Err(Error::NotFound), &root, now).err(),
+        Some(Error::IntegrityFailed)
+    );
+    assert_eq!(
+        verify_security_bundle(home, &account, &batch, Err(Error::NotFound), &root, now).err(),
+        Some(Error::PolicyStale)
+    );
     assert_eq!(
         verify_security(
             home,
@@ -342,8 +401,7 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
             home,
             &account,
             &batch,
-            &newer_bundle,
-            state.security.devices.clone(),
+            Ok((newer_bundle, state.security.devices.clone())),
             &root,
             now,
         )
@@ -359,8 +417,7 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
             home,
             &account,
             &batch,
-            &bad_bundle,
-            state.security.devices.clone(),
+            Ok((bad_bundle, state.security.devices.clone())),
             &root,
             now,
         )

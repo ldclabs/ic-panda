@@ -570,13 +570,7 @@ fn outcome(
     reply: Result<Result<OperationReceipt>>,
 ) -> (Stage, Result<()>) {
     match reply {
-        Ok(Ok(receipt))
-            if receipt.id == mutation.approval.request_id
-                && receipt.digest == digest("dmsg/account-operation/v2", mutation)
-                && mutation.expected_version.checked_add(1) == Some(receipt.account_version) =>
-        {
-            (Stage::Confirmed, Ok(()))
-        }
+        Ok(Ok(receipt)) if receipt_matches(mutation, &receipt) => (Stage::Confirmed, Ok(())),
         Ok(Err(error)) if !matches!(error, Error::Expired | Error::ResultExpired) => {
             (Stage::Rejected, Err(error))
         }

@@ -140,6 +140,17 @@ impl Security {
         )
     }
 
+    fn check_version(&self, previous: Option<(u64, u64, u64)>) -> Result<()> {
+        if let Some((version, epoch, generation)) = previous {
+            let seen = self.version();
+            ensure(
+                seen.0 >= version && seen.1 >= epoch && seen.2 >= generation,
+                Error::PolicyStale,
+            )?;
+        }
+        Ok(())
+    }
+
     /// A device of the account, revoked or not.
     pub fn device(&self, id: &Hash) -> Option<&Device> {
         self.devices.get(id)
@@ -158,6 +169,28 @@ impl Security {
 
 pub(crate) fn observed_security_key(account: &AccountId) -> String {
     format!("observed:{account}")
+}
+
+fn account_read_error(error: Error, known: bool) -> Error {
+    match error {
+        Error::NotFound if known => Error::PolicyStale,
+        other => other,
+    }
+}
+
+fn query_value<T>(reply: Result<T>) -> Result<Option<T>> {
+    match reply {
+        Ok(value) => Ok(Some(value)),
+        Err(Error::NotFound) => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum AccountRead {
+    Current,
+    AfterRegistration,
+    AfterRecovery,
 }
 
 /// Account state proven by an IC certificate: the owner's `get_account`
@@ -261,22 +294,23 @@ fn verify_security_bundle(
     home: Principal,
     account: &AccountId,
     batch: &CertifiedBatch,
-    bundle_snapshot: &SecuritySnapshot,
-    devices: BTreeMap<Hash, Device>,
+    bundle: Result<(SecuritySnapshot, BTreeMap<Hash, Device>)>,
     root_key: &[u8],
     now: u64,
 ) -> Result<Security> {
-    ensure(
-        bundle_snapshot.account_id == *account
-            && bundle_snapshot.home_user == home
-            && bundle_snapshot.devices_root == digest("dmsg/devices/v1", &devices),
-        Error::IntegrityFailed,
-    )?;
+    let bundle = query_value(bundle)?;
+    if let Some((reported, devices)) = &bundle {
+        ensure(
+            reported.account_id == *account
+                && reported.home_user == home
+                && reported.devices_root == digest("dmsg/devices/v1", devices),
+            Error::IntegrityFailed,
+        )?;
+    }
     let (snapshot, value, certified_at) =
-        match verify_certified_snapshot(home, account, batch, root_key, now) {
-            Err(Error::NotFound) => return Err(Error::PolicyStale),
-            other => other?,
-        };
+        verify_certified_snapshot(home, account, batch, root_key, now)
+            .map_err(|error| account_read_error(error, bundle.is_some()))?;
+    let (bundle_snapshot, devices) = bundle.ok_or(Error::PolicyStale)?;
     ensure(
         snapshot.account_version == bundle_snapshot.account_version
             && snapshot.security_epoch == bundle_snapshot.security_epoch,
@@ -300,26 +334,26 @@ pub fn verify_account(
     root_key: &[u8],
     now: u64,
 ) -> Result<AccountState> {
+    let (snapshot, value, certified_at) =
+        verify_certified_snapshot(home, account, batch, root_key, now)
+            .map_err(|error| account_read_error(error, true))?;
+    check_account_info(&info, &snapshot)?;
+    // This public verifier receives a device map without its query version.
+    ensure(info.devices == devices, Error::PolicyStale)?;
+    let security = finish_security(home, account, batch, snapshot, value, certified_at, devices)?;
+    Ok(AccountState { info, security })
+}
+
+fn check_account_info(info: &AccountInfo, snapshot: &SecuritySnapshot) -> Result<()> {
     ensure(
-        info.account_id == *account && info.home_user == home,
+        info.account_id == snapshot.account_id && info.home_user == snapshot.home_user,
         Error::IntegrityFailed,
     )?;
-    ensure(
-        canonical(&info.devices) == canonical(&devices),
-        Error::PolicyStale,
-    )?;
-    let (snapshot, value, certified_at) =
-        match verify_certified_snapshot(home, account, batch, root_key, now) {
-            Err(Error::NotFound) => return Err(Error::PolicyStale),
-            other => other?,
-        };
     ensure(
         snapshot.account_version == info.account_version
             && snapshot.security_epoch == info.security_epoch,
         Error::PolicyStale,
     )?;
-    let security = finish_security(home, account, batch, snapshot, value, certified_at, devices)?;
-    let snapshot = &security.snapshot;
     let pending = info
         .pending_recovery
         .as_ref()
@@ -335,8 +369,7 @@ pub fn verify_account(
             && snapshot.content_root_digest == info.current_root.as_ref().map(|r| r.bundle_digest)
             && snapshot.pending_recovery_digest == pending,
         Error::IntegrityFailed,
-    )?;
-    Ok(AccountState { info, security })
+    )
 }
 
 /// One account update, journaled before dispatch.
@@ -374,6 +407,12 @@ pub struct Journal {
     pub request: Request,
     /// Progress.
     pub stage: Stage,
+}
+
+fn receipt_matches(mutation: &AccountMutation, receipt: &OperationReceipt) -> bool {
+    receipt.id == mutation.approval.request_id
+        && receipt.digest == digest("dmsg/account-operation/v2", mutation)
+        && mutation.expected_version.checked_add(1) == Some(receipt.account_version)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -429,28 +468,7 @@ async fn fetch_security_once(ic: &Ic, home: Principal, account: &AccountId) -> R
         device_bundle(ic, home, account),
     ))
     .await;
-    let batch = batch?;
-    let bundle = bundle?;
-    let present = bundle.is_ok()
-        || batch
-            .as_ref()
-            .is_ok_and(|b| b.entries.first().is_some_and(|e| e.value.is_some()));
-    let (batch, (bundle_snapshot, devices)) = match (batch, bundle) {
-        (Ok(batch), Ok(bundle)) => (batch, bundle),
-        (Err(Error::NotFound), _) | (_, Err(Error::NotFound)) if present => {
-            return Err(Error::PolicyStale);
-        }
-        (batch, bundle) => (batch?, bundle?),
-    };
-    verify_security_bundle(
-        home,
-        account,
-        &batch,
-        &bundle_snapshot,
-        devices,
-        &ic.root_key(),
-        now_ms(),
-    )
+    verify_security_bundle(home, account, &batch?, bundle?, &ic.root_key(), now_ms())
 }
 
 /// The account's certified security as its user home answers now, read
@@ -505,13 +523,12 @@ pub(crate) async fn find_account(
 }
 
 /// An account's certified security leaf at `home`.
-pub(crate) async fn security_batch(
-    ic: &Ic,
-    home: Principal,
-    account: &AccountId,
-) -> Result<Result<CertifiedBatch>> {
-    ic.query(home, "security_snapshot_batch", (vec![*account],))
-        .await
+async fn security_batch(ic: &Ic, home: Principal, account: &AccountId) -> Result<CertifiedBatch> {
+    let reply: Result<CertifiedBatch> = ic
+        .query(home, "security_snapshot_batch", (vec![*account],))
+        .await?;
+    // Even an absent key has a witness in a successful batch.
+    query_value(reply)?.ok_or(Error::IntegrityFailed)
 }
 
 /// An account's device map at `home`.
@@ -677,33 +694,47 @@ impl Client {
     /// # Errors
     /// As [`verify_account`]; an older answer returns `Error::PolicyStale`.
     pub async fn refresh(&mut self, home: Principal, account: &AccountId) -> Result<AccountState> {
-        self.refresh_checked(home, account, None, false).await
+        self.refresh_checked(home, account, AccountRead::Current)
+            .await
     }
 
-    pub(crate) async fn refresh_checked(
+    fn knows_account(&self, home: Principal, account: &AccountId) -> bool {
+        self.located == Some((home, *account))
+            || self
+                .workspace
+                .meta
+                .account
+                .as_ref()
+                .is_some_and(|a| a.id == *account && a.home == home)
+            || self
+                .security
+                .as_ref()
+                .is_some_and(|s| s.snapshot.account_id == *account && s.snapshot.home_user == home)
+    }
+
+    async fn refresh_checked(
         &mut self,
         home: Principal,
         account: &AccountId,
-        min_version: Option<u64>,
-        expect_exists: bool,
+        read: AccountRead,
     ) -> Result<AccountState> {
         let ic = self.session()?.ic.clone();
         let key = observed_security_key(account);
         let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
+        let known = !matches!(read, AccountRead::Current)
+            || observed.is_some()
+            || self.knows_account(home, account);
         let state = until_converged(
-            |error| {
-                matches!(error, Error::PolicyStale)
-                    || (expect_exists && matches!(error, Error::NotFound))
-            },
+            |error| matches!(error, Error::PolicyStale),
             || async {
-                let state = read_account_once(&ic, home, account).await?;
-                if let Some(min) = min_version {
-                    ensure(state.info.account_version >= min, Error::PolicyStale)?;
-                }
-                if let Some(previous) = observed {
-                    let seen = state.security.version();
+                let state = read_account_once(&ic, home, account)
+                    .await
+                    .map_err(|error| account_read_error(error, known))?;
+                state.security.check_version(observed)?;
+                if matches!(read, AccountRead::AfterRecovery) {
+                    // An older replica may still have the pre-takeover device map.
                     ensure(
-                        seen.0 >= previous.0 && seen.1 >= previous.1 && seen.2 >= previous.2,
+                        state.device(&self.workspace.meta.device_id).is_some(),
                         Error::PolicyStale,
                     )?;
                 }
@@ -730,26 +761,14 @@ impl Client {
         let ic = self.reader().await?;
         let key = observed_security_key(account);
         let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
-        let expect_exists = self
-            .workspace
-            .meta
-            .account
-            .as_ref()
-            .is_some_and(|a| a.id == *account && a.home == home);
+        let known = observed.is_some() || self.knows_account(home, account);
         let security = until_converged(
-            |error| {
-                matches!(error, Error::PolicyStale)
-                    || (expect_exists && matches!(error, Error::NotFound))
-            },
+            |error| matches!(error, Error::PolicyStale),
             || async {
-                let security = fetch_security_once(&ic, home, account).await?;
-                if let Some(previous) = observed {
-                    let seen = security.version();
-                    ensure(
-                        seen.0 >= previous.0 && seen.1 >= previous.1 && seen.2 >= previous.2,
-                        Error::PolicyStale,
-                    )?;
-                }
+                let security = fetch_security_once(&ic, home, account)
+                    .await
+                    .map_err(|error| account_read_error(error, known))?;
+                security.check_version(observed)?;
                 Ok(security)
             },
         )
@@ -767,15 +786,9 @@ impl Client {
                 Error::IntegrityFailed,
             )?;
         }
-        let seen = security.version();
         let key = observed_security_key(account);
-        if let Some(previous) = self.workspace.store.meta::<(u64, u64, u64)>(&key)? {
-            ensure(
-                seen.0 >= previous.0 && seen.1 >= previous.1 && seen.2 >= previous.2,
-                Error::PolicyStale,
-            )?;
-        }
-        self.workspace.store.set_meta(&key, &seen)?;
+        security.check_version(self.workspace.store.meta(&key)?)?;
+        self.workspace.store.set_meta(&key, &security.version())?;
         self.observe_recovery(security)?;
         crate::vault::backup::remember_permissions(self, security)?;
         self.security = Some(security.clone());
@@ -809,10 +822,27 @@ impl Client {
     }
 
     fn save_journal(&self, journal: &Journal) -> Result<()> {
-        self.workspace.put_private(self.keys()?, JOURNAL, journal)
+        let keys = self.keys()?;
+        if let Request::Mutate(mutation) = &journal.request
+            && journal.stage == Stage::Confirmed
+        {
+            // Every confirmed mutation advances its signed version by one.
+            // Persist that floor before settling the journal, including on replay.
+            let key = observed_security_key(&mutation.account_id);
+            let mut floor: (u64, u64, u64) = self.workspace.store.meta(&key)?.unwrap_or_default();
+            let version = mutation
+                .expected_version
+                .checked_add(1)
+                .ok_or(Error::IntegrityFailed)?;
+            if version > floor.0 {
+                floor.0 = version;
+                self.workspace.store.set_meta(&key, &floor)?;
+            }
+        }
+        self.workspace.put_private(keys, JOURNAL, journal)
     }
 
-    async fn dispatch(&mut self, mut journal: Journal) -> Result<(Journal, Option<u64>)> {
+    async fn dispatch(&mut self, mut journal: Journal) -> Result<Journal> {
         let login = self.session()?;
         ensure(journal.caller == login.principal, Error::AuthRequired)?;
         // Record `unknown` first: the home may commit before the reply is lost.
@@ -822,31 +852,34 @@ impl Client {
             Request::Create(input) => login
                 .ic
                 .update::<_, Result<AccountId>>(journal.home, "create_account", (input,))
-                .await
-                .map(|r| r.map(|account| (Some(account), None))),
-            Request::Mutate(mutation) => login
-                .ic
-                .update::<_, Result<OperationReceipt>>(journal.home, "mutate_account", (mutation,))
-                .await
-                .map(|r| {
-                    r.and_then(|receipt| {
-                        ensure(
-                            receipt.id == mutation.approval.request_id
-                                && receipt.digest == digest("dmsg/account-operation/v2", mutation),
-                            Error::IntegrityFailed,
-                        )
-                        .map(|_| (None, Some(receipt.account_version)))
-                    })
-                }),
-        }?;
+                .await?
+                .map(Some),
+            Request::Mutate(mutation) => {
+                match login
+                    .ic
+                    .update::<_, Result<OperationReceipt>>(
+                        journal.home,
+                        "mutate_account",
+                        (mutation,),
+                    )
+                    .await?
+                {
+                    Ok(receipt) => {
+                        ensure(receipt_matches(mutation, &receipt), Error::IntegrityFailed)?;
+                        Ok(None)
+                    }
+                    Err(error) => Err(error),
+                }
+            }
+        };
         match reply {
-            Ok((account, version)) => {
+            Ok(account) => {
                 if account.is_some() {
                     journal.account = account;
                 }
                 journal.stage = Stage::Confirmed;
                 self.save_journal(&journal)?;
-                Ok((journal, version))
+                Ok(journal)
             }
             Err(error) => {
                 // An expired or pruned receipt after an earlier dispatch is no
@@ -890,12 +923,11 @@ impl Client {
                         (&mutation.account_id, &mutation.approval.request_id),
                     )
                     .await?;
-                match found {
+                // Missing receipts are ResultExpired. NotFound means the replica
+                // cannot see the account that authorized this mutation yet.
+                match found.map_err(|error| account_read_error(error, true)) {
                     Ok(receipt) => {
-                        ensure(
-                            receipt.digest == digest("dmsg/account-operation/v2", mutation),
-                            Error::IntegrityFailed,
-                        )?;
+                        ensure(receipt_matches(mutation, &receipt), Error::IntegrityFailed)?;
                         journal.stage = Stage::Confirmed;
                         self.save_journal(&journal)?;
                         return Ok(Some(journal));
@@ -919,9 +951,7 @@ impl Client {
                 }
             }
         }
-        self.dispatch(journal)
-            .await
-            .map(|(journal, _)| Some(journal))
+        self.dispatch(journal).await.map(Some)
     }
 
     /// Create an account, or finish its interrupted initial root setup.
@@ -1008,14 +1038,16 @@ impl Client {
                 input.device.device_id == self.workspace.meta.device_id,
                 Error::IntegrityFailed,
             )?;
-            return self.prepare_join_confirmed(home, account).await;
+            return self
+                .prepare_join(home, account, AccountRead::AfterRegistration)
+                .await;
         }
         let login = self.session()?;
         let homes = user_homes(&login.ic, self.config.handle, &self.config.user_homes).await?;
-        ensure(
-            find_account(&login.ic, &homes.user_homes).await?.is_none(),
-            Error::IdempotencyConflict,
-        )?;
+        if let Some(found) = find_account(&login.ic, &homes.user_homes).await? {
+            self.located = Some(found);
+            return Err(Error::IdempotencyConflict);
+        }
         let index = usize::from(random_id()[0]) % homes.registration_homes.len().max(1);
         let home = *homes
             .registration_homes
@@ -1048,9 +1080,13 @@ impl Client {
             stage: Stage::Prepared,
         };
         self.save_journal(&journal)?;
-        let (journal, _) = self.dispatch(journal).await?;
-        self.prepare_join_confirmed(home, journal.account.ok_or(Error::IntegrityFailed)?)
-            .await
+        let journal = self.dispatch(journal).await?;
+        self.prepare_join(
+            home,
+            journal.account.ok_or(Error::IntegrityFailed)?,
+            AccountRead::AfterRegistration,
+        )
+        .await
     }
 
     /// Bind a provisional workspace whose device the account has approved.
@@ -1058,7 +1094,9 @@ impl Client {
     /// # Errors
     /// Returns `Error::DeviceNotApproved` until an administrator approves it.
     pub async fn join(&mut self, home: Principal, account: AccountId) -> Result<AccountRef> {
-        let (reference, prepared) = self.prepare_join(home, account).await?;
+        let (reference, prepared) = self
+            .prepare_join(home, account, AccountRead::Current)
+            .await?;
         if let Some(prepared) = prepared {
             let key = prepared.open();
             self.complete_login_unlock(prepared, key).await?;
@@ -1070,52 +1108,17 @@ impl Client {
         &mut self,
         home: Principal,
         account: AccountId,
+        read: AccountRead,
     ) -> Result<(AccountRef, Option<LoginUnlock>)> {
-        let state = self.refresh_checked(home, &account, None, false).await?;
-        self.prepare_join_with_state(home, account, state).await
-    }
-
-    /// Finish binding immediately after an update (`create_account` or
-    /// `complete_recovery`) confirmed that this device belongs to `account`.
-    pub(crate) async fn prepare_join_confirmed(
-        &mut self,
-        home: Principal,
-        account: AccountId,
-    ) -> Result<(AccountRef, Option<LoginUnlock>)> {
-        let device_id = self.workspace.meta.device_id;
-        let ic = self.session()?.ic.clone();
-        let key = observed_security_key(&account);
-        let observed = self.workspace.store.meta::<(u64, u64, u64)>(&key)?;
-        let state = until_converged(
-            |error| {
-                matches!(
-                    error,
-                    Error::PolicyStale | Error::NotFound | Error::DeviceNotApproved
-                )
-            },
-            || async {
-                let state = read_account_once(&ic, home, &account).await?;
-                if let Some(previous) = observed {
-                    let seen = state.security.version();
-                    ensure(
-                        seen.0 >= previous.0 && seen.1 >= previous.1 && seen.2 >= previous.2,
-                        Error::PolicyStale,
-                    )?;
-                }
-                state.active(&device_id)?;
-                Ok(state)
-            },
-        )
-        .await
-        .map_err(|error| match error {
-            // The update already confirmed this device, so an answer without
-            // it comes from a replica that has not caught up yet.
-            Error::NotFound | Error::DeviceNotApproved => Error::PolicyStale,
-            error => error,
-        })?;
-        self.observe(&account, &state.security)?;
-        self.observe_recovery_deadline(&state)?;
-        self.observe_hardware(&state.info);
+        let state = self.refresh_checked(home, &account, read).await?;
+        if matches!(read, AccountRead::AfterRegistration)
+            && state.active(&self.workspace.meta.device_id).is_err()
+        {
+            // create_account also returns an existing login's account ID when a
+            // different device registered first. This device now needs pairing.
+            self.located = Some((home, account));
+            return Err(Error::DeviceNotApproved);
+        }
         self.prepare_join_with_state(home, account, state).await
     }
 
@@ -1127,7 +1130,7 @@ impl Client {
     ) -> Result<(AccountRef, Option<LoginUnlock>)> {
         state.active(&self.workspace.meta.device_id)?;
         let secret = until_converged(
-            |error| matches!(error, Error::NotFound | Error::DeviceNotApproved),
+            |error| matches!(error, Error::PolicyStale | Error::DeviceNotApproved),
             || self.unlock_secret(home, &account),
         )
         .await?;
@@ -1167,7 +1170,9 @@ impl Client {
                 (account, self.workspace.meta.device_id),
             )
             .await?;
-        Ok(zeroize::Zeroizing::new(*secret?))
+        let secret =
+            secret.map_err(|error| account_read_error(error, self.knows_account(home, account)))?;
+        Ok(zeroize::Zeroizing::new(*secret))
     }
 
     /// Apply a device-approved mutation. An active device can dispute a
@@ -1207,9 +1212,8 @@ impl Client {
             stage: Stage::Prepared,
         };
         self.save_journal(&journal)?;
-        let (_, version) = self.dispatch(journal).await?;
-        self.refresh_checked(account.home, &account.id, version, true)
-            .await
+        self.dispatch(journal).await?;
+        self.refresh(account.home, &account.id).await
     }
 
     /// Check device rights and sign the mutation against freshly read
@@ -1437,45 +1441,15 @@ async fn read_account_once(ic: &Ic, home: Principal, account: &AccountId) -> Res
         device_bundle(ic, home, account),
     ))
     .await;
-    let info = info?;
-    let batch = batch?;
-    let bundle = bundle?;
-    let present = info.is_ok()
-        || bundle.is_ok()
-        || batch
-            .as_ref()
-            .is_ok_and(|b| b.entries.first().is_some_and(|e| e.value.is_some()));
-    let (info, batch, (bundle_snapshot, devices)) = match (info, batch, bundle) {
-        (Ok(info), Ok(batch), Ok(bundle)) => (info, batch, bundle),
-        (Err(Error::NotFound), _, _)
-        | (_, Err(Error::NotFound), _)
-        | (_, _, Err(Error::NotFound))
-            if present =>
-        {
-            return Err(Error::PolicyStale);
-        }
-        (info, batch, bundle) => (info?, batch?, bundle?),
-    };
-    ensure(
-        bundle_snapshot.account_id == *account
-            && bundle_snapshot.home_user == home
-            && bundle_snapshot.devices_root == digest("dmsg/devices/v1", &devices),
-        Error::IntegrityFailed,
-    )?;
-    ensure(
-        bundle_snapshot.account_version == info.account_version
-            && bundle_snapshot.security_epoch == info.security_epoch,
-        Error::PolicyStale,
-    )?;
-    verify_account(
-        home,
-        account,
-        info,
-        &batch,
-        devices,
-        &ic.root_key(),
-        now_ms(),
-    )
+    let info = query_value(info?)?;
+    let security =
+        verify_security_bundle(home, account, &batch?, bundle?, &ic.root_key(), now_ms())
+            .map_err(|error| account_read_error(error, info.is_some()))?;
+    let info = info.ok_or(Error::PolicyStale)?;
+    check_account_info(&info, &security.snapshot)?;
+    // All three reads now agree on the version, so the maps must match exactly.
+    ensure(info.devices == security.devices, Error::IntegrityFailed)?;
+    Ok(AccountState { info, security })
 }
 
 /// The account's current state, fetched with the login's agent `ic` and

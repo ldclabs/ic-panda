@@ -2714,11 +2714,10 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
     };
     let before = account_count();
     let rt = tokio::runtime::Runtime::new().unwrap();
-    let sign_in = async |seed: u8| {
-        let client =
-            Client::open(config.clone(), &env.dir.join(format!("phone-{seed}")), None).unwrap();
+    let sign_in = async |seed: u8, device: &str| {
+        let client = Client::open(config.clone(), &env.dir.join(device), None).unwrap();
         let phone =
-            MobileEngine::integration_fixture(client, env.dir.join(format!("staging-{seed}")));
+            MobileEngine::integration_fixture(client, env.dir.join(format!("staging-{device}")));
         let start = phone.begin_login().await.unwrap();
         let (_, fragment) = start.url.split_once('#').unwrap();
         let request = decode_request(&URL_SAFE_NO_PAD.decode(fragment).unwrap()).unwrap();
@@ -2732,7 +2731,7 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
         (phone, signed_in)
     };
     rt.block_on(async {
-        let (phone, signed_in) = sign_in(62).await;
+        let (phone, signed_in) = sign_in(62, "phone-62").await;
         // Discovery exhausts its transport retries. The next attempt reaches
         // create_account, but the home commits it before the reply is lost.
         for _ in 0..3 {
@@ -2769,7 +2768,7 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
     });
     assert_eq!(account_count(), before + 1);
     rt.block_on(async {
-        let (phone, signed_in) = sign_in(63).await;
+        let (phone, signed_in) = sign_in(63, "phone-63").await;
         // A longer outage outlasts all three setup attempts. The UI must
         // still recognize this registration when the person next taps setup.
         for _ in 0..9 {
@@ -2799,6 +2798,34 @@ fn mobile_ii_setup_recovers_interrupted_registration_in_one_call() {
         phone.shutdown().await.unwrap();
     });
     assert_eq!(account_count(), before + 2);
+
+    rt.block_on(async {
+        // Both devices saw no account before either started registration.
+        let (first, first_login) = sign_in(64, "first").await;
+        let (second, second_login) = sign_in(64, "second").await;
+        let left = first.scoped(first_login.generation).unwrap();
+        let right = second.scoped(second_login.generation).unwrap();
+        let (a, b) = tokio::join!(left.initialize_account(), right.initialize_account());
+        let (owner, other, refusal) = match (a, b) {
+            (Ok(owner), Err(error)) => (owner, &second, error),
+            (Err(error), Ok(owner)) => (owner, &first, error),
+            (a, b) => panic!(
+                "expected one registration to win, got {:?} and {:?}",
+                a.err(),
+                b.err()
+            ),
+        };
+        assert_eq!(owner.state, "unlocked");
+        let waiting = other.session_state().await.unwrap();
+        assert_eq!(waiting.state, "pairing_required");
+        assert!(!waiting.setup_pending);
+        assert_ne!(waiting.device_id, owner.device_id);
+        assert!(matches!(refusal, dmsg_mobile::MobileError::Failure { code }
+            if code == "DEVICE_NOT_APPROVED" || code == "IDEMPOTENCY_CONFLICT"));
+        first.shutdown().await.unwrap();
+        second.shutdown().await.unwrap();
+    });
+    assert_eq!(account_count(), before + 3);
 }
 
 #[test]

@@ -148,20 +148,20 @@ The daemon alone enables this target and validates its schema again before
 writing it; the core requires neither an OS logger nor a daemon to run.
 
 IC and relay reads share a bounded transport policy: at most three attempts,
-five seconds per attempt and twelve seconds total, including response bodies,
+eight seconds per attempt and twenty seconds total, including response bodies,
 with jittered backoff. Complete snapshot pages have a separate 15-second attempt / 30-second total budget. Chunk reads of up to 1 MiB allow thirty seconds per
 attempt and sixty in total, so that a slow link can still carry them. Only
 transport interruptions and HTTP 408/500/502/503/504 retry within a request; HTTP 429 defers the next attempt instead of spinning; certificate
 failures, authority refusals and integrity failures do not. IC queries have a
-fifteen-second overall budget; update submission and status waiting have a
+twenty-five-second overall budget. Update submission and status waiting have a
 ninety-second overall budget. Individual mutation HTTP requests have a
 thirty-second budget and are sent once. Certified security-evidence publication
 uses the read policy: replaying the same certificate cannot create an account or
 perform a business action, and exhausted retries report connection unavailability
 instead of an uncertain purchase or registration. The custom IC transport replaces SDK
 retry middleware, and reqwest protocol retries are disabled.
-Active HTTP/2 connections send a liveness ping after five seconds without
-incoming traffic and close if it is not acknowledged within three seconds.
+Active HTTP/2 connections send a liveness ping after three seconds without
+incoming traffic and close if it is not acknowledged within two seconds.
 This lets read retries establish a fresh connection after a network change instead of
 reusing a stalled pooled connection; idle connections do not send pings.
 `NETWORK_UNAVAILABLE` identifies exhausted transient reads. An uncertain
@@ -615,8 +615,10 @@ a bound device with an empty certified root, or a matching committed upload
 awaiting local activation. The desktop and mobile hosts retry each setup step
 (registration, the first hardware unlock and the initial root) after one and
 three seconds; a completed step leaves the next its full budget. Each attempt
-checks fresh state and resumes the original journal. Right after registration,
-a replica that does not list the new device yet answers `PolicyStale`.
+checks fresh state and resumes the original journal. A replica that still
+cannot find the registered account yields `PolicyStale`. If another device
+registered the same login first, its account already has a certified device
+list and the new device proceeds to pairing.
 `create_account` alone registers and binds the device.
 
 Root, vault, account-file, backup, share and avatar upload plans leave five
