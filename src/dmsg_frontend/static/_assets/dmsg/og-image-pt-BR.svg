@@ -81,7 +81,7 @@
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
   <text x="110" y="78" text-anchor="start" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
   <text x="64" y="206" direction="ltr" text-anchor="start" font-size="60" font-weight="700" fill="#123a2b">Mantenha privado</text><text x="64" y="273" direction="ltr" text-anchor="start" font-size="60" font-weight="700" fill="#123a2b">o que importa.</text><text x="64" y="350" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">Escolha quem tem acesso.</text>
-  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Criptografia de ponta a ponta</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Compartilhamento seguro de arquivos</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Acesso de IA sob seu controle</text></g>
+  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Cofre criptografado de ponta a ponta</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Compartilhamento e coleta controlados de arquivos</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Acesso delimitado para IA e aprovação local</text></g>
   <text x="64" y="581" text-anchor="start" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">Um espaço de trabalho privado para a era da IA.</text>
+  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">Criptografia de Ponta a Ponta · Regras Públicas On-Chain</text>
   </g></svg>

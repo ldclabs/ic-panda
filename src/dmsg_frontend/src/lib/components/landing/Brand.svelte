@@ -33,5 +33,5 @@
     <g mask="url(#{cut})"><path d={POST} /><path d={DOME} /></g>
     <path class="brand-gem" d={GEM} />
   </svg>
-  <span>dMsg</span>
+  <span>{$t('dMsg')}</span>
 </a>

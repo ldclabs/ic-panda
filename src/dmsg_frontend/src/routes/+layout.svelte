@@ -18,14 +18,15 @@
 
   // Localize the SPA fallback metadata in place, without duplicate tags.
   $: if (browser) {
-    // Shared links show the page's promise; the tab title names the product.
-    const title = `${$t('Keep what matters private.')} ${$t('Choose who gets access.')}`
+    // Shared links show the brand and promise; the tab title names the product.
+    const title = `${$t('dMsg')} — ${$t('Keep what matters private.')} ${$t('Choose who gets access.')}`
     const description = $t(
-      'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.'
+      'End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.'
     )
     const image = `https://dmsg.net/_assets/dmsg/og-image${$locale === 'en' ? '' : `-${$locale}`}.png`
     const metadata = {
       'meta[name="description"]': description,
+      'meta[property="og:site_name"]': $t('dMsg'),
       'meta[property="og:title"]': title,
       'meta[property="og:description"]': description,
       'meta[property="og:image:alt"]': title,
@@ -42,7 +43,11 @@
 </script>
 
 <svelte:head>
-  <title>{$t('dMsg — Encrypted Vault, File Sharing & AI Permissions')}</title>
+  <title
+    >{$t(
+      'dMsg — Private Workspace: Encrypted Vault, File Sharing & AI Permissions'
+    )}</title
+  >
 </svelte:head>
 
 <slot />

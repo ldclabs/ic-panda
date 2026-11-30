@@ -81,7 +81,7 @@
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
   <text x="110" y="78" text-anchor="start" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
   <text x="64" y="206" direction="ltr" text-anchor="start" font-size="68" font-weight="700" fill="#123a2b">大切なものは、</text><text x="64" y="281" direction="ltr" text-anchor="start" font-size="68" font-weight="700" fill="#123a2b">プライベートに。</text><text x="64" y="358" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">誰がアクセスできるかは、</text><text x="64" y="408" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">あなたが決める。</text>
-  <g fill="#55715a"><text x="64" y="476" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">エンドツーエンド暗号化</text><text x="64" y="504" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">安全なファイル共有</text><text x="64" y="532" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">AI のアクセスはあなたが管理</text></g>
+  <g fill="#55715a"><text x="64" y="476" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">エンドツーエンド暗号化保管庫</text><text x="64" y="504" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">期限・取り消し付きファイル共有と収集</text><text x="64" y="532" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">AI権限範囲とローカル承認</text></g>
   <text x="64" y="581" text-anchor="start" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">AI 時代のプライベートワークスペース。</text>
+  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">エンドツーエンド暗号化 · 公開オンチェーン規則</text>
   </g></svg>

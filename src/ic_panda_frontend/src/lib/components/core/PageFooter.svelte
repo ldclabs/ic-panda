@@ -20,7 +20,7 @@
       items: [
         { label: 'Anda', href: LINKS.anda, external: true },
         { label: 'TokenList', href: LINKS.tokenlist, external: true },
-        { label: 'dMsg', href: '/#dmsg', external: false }
+        { label: $t('dMsg'), href: '/#dmsg', external: false }
       ]
     },
     {

@@ -90,10 +90,11 @@
 <div class="lanes">
   <div class="lane lane-device">
     <label class="lane-head" for={id}
-      ><Glyph name="laptop" size={18} /><strong>{$t('On your device')}</strong
+      ><Glyph name="laptop" size={18} /><strong
+        >{$t('On your authorized device')}</strong
       ></label
     >
-    <small>{$t('Readable when the protected content is unlocked')}</small>
+    <small>{$t('Plaintext unlocked locally in memory')}</small>
     <textarea
       {id}
       value={text}
@@ -110,10 +111,11 @@
 
   <div class="lane lane-cloud">
     <span class="lane-head"
-      ><Glyph name="cloud" size={18} /><strong>{$t('In the dMsg cloud')}</strong
+      ><Glyph name="cloud" size={18} /><strong
+        >{$t('In the dMsg cloud relay')}</strong
       ></span
     >
-    <small>{$t('Encrypted content and delivery metadata')}</small>
+    <small>{$t('Ciphertext blobs and delivery metadata')}</small>
     <code class="cipher" aria-label={$t('Ciphertext')}>{shown}</code>
     <ul class="meta">
       <li><span>{$t('account')}</span><code>{ACCOUNT}</code></li>
@@ -128,10 +130,10 @@
   <div class="lane lane-icp">
     <span class="lane-head"
       ><Glyph name="badge" size={18} /><strong
-        >{$t('On the Internet Computer')}</strong
+        >{$t('On the Internet Computer (ICP)')}</strong
       ></span
     >
-    <small>{$t('Public account, device and authorization records')}</small>
+    <small>{$t('Certified account, device & governance records')}</small>
     <ul class="ledger">
       <li><Glyph name="key" size={14} />{$t('Account, devices and logins')}</li>
       <li

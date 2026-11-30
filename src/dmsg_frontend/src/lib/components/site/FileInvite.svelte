@@ -33,25 +33,29 @@
   aria-labelledby="invite-title"
   data-testid={`${kind}-invite`}
 >
-  <h2 id="invite-title">{$t('Share files privately. Collect them too.')}</h2>
+  <h2 id="invite-title"
+    >{$t('End-to-end encrypted sharing & file collection—with dMsg.')}</h2
+  >
   <ul>
     <li
       ><Glyph name="check" size={16} /><span
         >{$t(
-          'Share a file by link that can expire, ask for a password or be revoked.'
+          'Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.'
         )}</span
       ></li
     >
     <li
       ><Glyph name="check" size={16} /><span
         >{$t(
-          'Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.'
+          'Collect client files via write-only encrypted upload links (included on Plus and above).'
         )}</span
       ></li
     >
     <li
       ><Glyph name="check" size={16} /><span
-        >{$t('Recipients and uploaders need no account or app.')}</span
+        >{$t(
+          'Recipients and senders use their browser directly—no account or app required.'
+        )}</span
       ></li
     >
   </ul>

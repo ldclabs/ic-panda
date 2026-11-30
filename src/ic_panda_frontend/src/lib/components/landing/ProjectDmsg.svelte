@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { locale, t } from '$lib/i18n'
   import Reveal from '$lib/components/ui/Reveal.svelte'
   import { DMSG_CAPABILITIES, LINKS } from '$lib/site'
   import LinkOut from './LinkOut.svelte'
@@ -14,23 +14,23 @@
     <header class="border-ink/10 border-b p-6 md:p-10">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <p class="eyebrow"
-          >{$t('dMsg · Private Workspace · Identity Signing')}</p
+          >{$t('dMsg · Private Workspace · End-to-End Encrypted')}</p
         >
         <span
           class="border-ink/20 text-ink-70 rounded-md border px-3 py-1.5 font-mono text-xs"
         >
-          {$t('Chrome Extension')}
+          {$t('iOS · macOS · Windows · CLI')}
         </span>
       </div>
       <h3
         id="dmsg-title"
         class="display mt-6 max-w-3xl text-[clamp(2rem,4.5vw,3.25rem)]"
       >
-        {$t('Work privately.')}<br />{$t('Sign with intent.')}
+        {$t('Encrypted on your device.')}<br />{$t('Governed in public.')}
       </h3>
       <p class="text-ink-70 mt-6 max-w-2xl leading-relaxed text-pretty">
         {$t(
-          'Your private workspace in Chrome. Keep credentials and files in an encrypted vault, collaborate in private channels, and approve identity and signing requests across the applications you use.'
+          'An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across QR-verified devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.'
         )}
       </p>
       <p class="text-ink-70 mt-4 max-w-2xl text-sm leading-relaxed">
@@ -43,7 +43,7 @@
     <div class="bg-ink/10 grid grid-cols-1 gap-px md:grid-cols-2">
       {#each DMSG_CAPABILITIES as capability (capability.index)}
         <div class="bg-white p-6 md:p-8">
-          <p class="eyebrow">{capability.index} / dMsg</p>
+          <p class="eyebrow">{capability.index} / {$t('dMsg')}</p>
           <h4 class="mt-5 font-mono text-lg font-semibold tracking-tight">
             {$t(capability.name)}
           </h4>
@@ -63,7 +63,7 @@
         >
         <p class="text-ink-70 mt-3 text-sm leading-relaxed text-pretty">
           {$t(
-            'Your extension handles encryption and decryption. Cloudflare stores ciphertext and runs delivery, while ICP anchors identity, key control, and payment settlement. Ordinary messages stay off the blockchain.'
+            'Native mobile, desktop, and CLI clients handle encryption and decryption locally. Cloudflare stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root anchor account authority, device permissions, and settlement.'
           )}
         </p>
         <p class="text-ink-70 mt-3 text-sm leading-relaxed text-pretty">
@@ -78,7 +78,7 @@
         >
         <p class="text-ink-70 mt-3 text-sm leading-relaxed text-pretty">
           {$t(
-            'Sign a TokenList file statement or manage a personal alink controller key. Each connection has a defined scope, and formal signatures return to the extension for your confirmation.'
+            'Connect MCP AI clients under dedicated Agent IDs with masked secrets, or review web signing requests via connect.dmsg.net without browser extensions. Formal signatures and supported local token actions always wait for your confirmation.'
           )}
         </p>
         <p class="text-ink-70 mt-3 text-sm leading-relaxed text-pretty">
@@ -96,8 +96,11 @@
         {$t('Useful on your own.')}<br />{$t('Connected on your terms.')}
       </p>
       <div class="flex flex-wrap items-center gap-x-8 gap-y-4">
-        <LinkOut href={LINKS.dmsgOverview} label={$t('How dMsg Works')} />
-        <LinkOut href={LINKS.dmsg} label={$t('Open dMsg')} />
+        <LinkOut
+          href={$locale === 'zh' ? LINKS.dmsgOverviewZh : LINKS.dmsgOverview}
+          label={$t('Read Architecture & Overview')}
+        />
+        <LinkOut href={LINKS.dmsg} label={$t('Get dMsg')} />
       </div>
     </footer>
   </article>

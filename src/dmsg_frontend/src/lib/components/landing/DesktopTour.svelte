@@ -28,46 +28,49 @@
       glyph: 'chat',
       label: 'Channels',
       detail:
-        'Share messages and files in end-to-end encrypted channels with people you invite.',
+        'Exchange end-to-end encrypted messages and attachments with invited members.',
       key: '1'
     },
     files: {
       glyph: 'folder',
       label: 'Files',
       detail:
-        'Keep files encrypted on this device. Choose which ones to back up or share.',
+        'Keep files encrypted on this device; explicitly back up or share selected copies.',
       key: '2'
     },
     vault: {
       glyph: 'vault',
       label: 'Vault',
       detail:
-        'Keep private notes, logins and keys together in your encrypted vault.',
+        'Store logins, TOTP codes, API keys, SSH keys and notes in your encrypted vault.',
       key: '3'
     },
     inbox: {
       glyph: 'inbox',
       label: 'Inbox',
-      detail: 'Receive private letters and choose who can contact you.',
+      detail:
+        'Receive encrypted letters under the contact and pricing rules you set.',
       key: '4'
     },
     approvals: {
       glyph: 'pen',
       label: 'Signatures & approvals',
       detail:
-        'Review requests, approve signatures and keep a record of your decisions.',
+        'Inspect exact payloads, approve signatures or token use, and audit past decisions.',
       key: '5'
     },
     agents: {
       glyph: 'robot',
       label: 'Agents',
-      detail: 'Choose what each agent can access and review its activity.',
+      detail:
+        'Manage hosted Agent IDs, scoped capability grants and MCP activity.',
       key: '6'
     },
     wallets: {
       glyph: 'coins',
       label: 'Multisig wallets',
-      detail: 'Manage shared assets with approval rules you choose.',
+      detail:
+        'Propose and approve shared-asset transactions under M-of-N rules.',
       key: '8'
     }
   }

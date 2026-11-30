@@ -53,7 +53,7 @@
     {
       glyph: 'apple',
       name: 'iOS · iPadOS',
-      key: 'Download on the App Store'
+      key: 'Available on the App Store (iOS 18 / iPadOS 18 or later)'
     },
     {
       glyph: 'apple',
@@ -63,14 +63,18 @@
     {
       glyph: 'windows',
       name: 'Windows',
-      key: 'x64 · desktop app and command line, less tested'
+      key: 'x64 · desktop app and command line (less validation coverage than macOS)'
     },
     {
       glyph: 'terminal',
       name: 'Linux',
       key: 'Command line · x86_64 and arm64'
     },
-    { glyph: 'time', name: 'Android', key: 'In development' }
+    {
+      glyph: 'time',
+      name: 'Android',
+      key: 'In internal testing · public release in progress'
+    }
   ]
   const DOCS = '/_/docs'
   // The public record of ICPanda DAO's SNS: proposals, votes and the
@@ -107,10 +111,14 @@
   const SECTIONS = [...navigation.map((item) => item.id), 'desktop']
   // In page order, so each item leads to the next section down.
   const benefits = [
-    { id: 'space', glyph: 'lock', label: 'End-to-end encryption' },
-    { id: 'desktop', glyph: 'laptop', label: 'Vault sync across devices' },
-    { id: 'collaboration', glyph: 'link', label: 'Secure file sharing' },
-    { id: 'agents', glyph: 'robot', label: 'AI access you control' }
+    { id: 'space', glyph: 'lock', label: 'End-to-end encrypted vault' },
+    { id: 'desktop', glyph: 'laptop', label: 'Device-verified sync' },
+    {
+      id: 'collaboration',
+      glyph: 'link',
+      label: 'Controlled file sharing & collection'
+    },
+    { id: 'agents', glyph: 'robot', label: 'Scoped AI access & local approval' }
   ] as const
   const EVERYDAY: {
     glyph?: GlyphName
@@ -120,161 +128,161 @@
   }[] = [
     {
       keys: ['⌘', 'K'],
-      title: 'Find it quickly.',
-      text: 'Open the command palette with ⌘K or Ctrl+K.'
+      title: 'Command palette.',
+      text: 'Jump to any view or vault item by title with ⌘K or Ctrl+K.'
     },
     {
       glyph: 'fingerprint',
-      title: 'Unlock on your Mac.',
-      text: 'Use Touch ID for supported fast unlock.'
+      title: 'Hardware fast unlock.',
+      text: 'Unlock with Touch ID on Mac or Face ID / Touch ID on iPhone and iPad.'
     },
     {
       glyph: 'dark',
-      title: 'Make it comfortable.',
-      text: 'Choose a light or dark appearance and your preferred language.'
+      title: 'System autofill & 23 languages.',
+      text: 'Use credential autofill and Files integration on mobile, with light/dark themes and 23 interface languages.'
     }
   ]
   const STEPS: { glyph: GlyphName; title: string; text: string }[] = [
     {
       glyph: 'cloud-down',
       title: 'Collect',
-      text: 'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.'
+      text: 'Create an encrypted file-request link for a client or partner. They upload directly in their browser with no dMsg account or app install.'
     },
     {
       glyph: 'folder',
       title: 'Keep',
-      text: 'Review incoming files and choose which ones to save to your encrypted library.'
+      text: 'Inspect incoming submissions on your device and explicitly save chosen files into your encrypted local library.'
     },
     {
       glyph: 'link',
       title: 'Deliver',
-      text: 'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.'
+      text: 'Send a separately encrypted file copy or selected vault-item snapshot by link or in an encrypted channel. The rest of your vault and files stay untouched.'
     }
   ]
   const UPLOAD: { title: string; text: string }[] = [
     {
-      title: 'Request the files.',
-      text: 'Create an upload link with a title and instructions.'
+      title: 'Create an upload-only link.',
+      text: 'Set a title, instructions and expiry (up to 90 days).'
     },
     {
-      title: 'Let your client send them.',
-      text: 'They upload in the browser without creating an account.'
+      title: 'Client encrypts in browser.',
+      text: 'Files are sealed in the sender’s browser; no account or app needed.'
     },
     {
-      title: 'Save what you need.',
-      text: 'Review received files and save selected items to your encrypted library.'
+      title: 'Verify and save locally.',
+      text: 'Only your authorized devices can decrypt and save incoming files.'
     }
   ]
   const BOUNDARIES: { title: string; text: string }[] = [
     {
-      title: 'Encryption protects content.',
-      text: 'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.'
+      title: 'Encryption protects content, not operational metadata.',
+      text: 'Object sizes, timestamps, IP/device context, and public identity or delegation records required by protocol remain visible.'
     },
     {
-      title: 'External AI has its own data policies.',
-      text: 'If you let an external AI client read content, its handling of that content matters too.'
+      title: 'On-chain governance is itself a trusted party.',
+      text: 'An adopted ICPanda DAO proposal can upgrade canister code; inspect live canisters, upgrade history and voting power distribution on the public dashboard.'
     },
     {
-      title: 'A shared copy can remain.',
-      text: 'Revoking access cannot erase a download, screenshot or secret that someone has already received.'
+      title: 'Client releases and cloud delivery sit outside SNS voting.',
+      text: 'Desktop/mobile binaries and the production Cloudflare ciphertext relay have separate release and availability trust boundaries.'
     },
     {
-      title: 'A vote can change the rules.',
-      text: 'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.'
+      title: 'Revocation cannot erase copies already received.',
+      text: 'Revoking a link, device or agent stops new authorizations, but cannot wipe downloaded files, screenshots or plaintext already read by an external AI client.'
     }
   ]
   let section = $state('')
   const current = $derived(section === 'desktop' ? 'space' : section)
   const questions = $derived<{ id?: string; q: string; a: string[] }[]>([
     {
-      q: $t('Can I use dMsg on my own?'),
+      q: $t('Can I use dMsg on my own without a team or AI agent?'),
       a: [
         $t(
-          'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.'
+          'Yes. You can use dMsg purely as a personal end-to-end encrypted vault and local file library for passwords, TOTP codes, keys, notes and documents. Inviting collaborators or connecting an AI agent via MCP is optional.'
         )
       ]
     },
     {
-      q: $t('What syncs across my devices?'),
+      q: $t('What syncs automatically across my devices, and what stays local?'),
       a: [
         $t(
-          'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.'
+          'Encrypted vault entries sync across devices you explicitly authorize to unlock your vault. Signing in on a new device does not decrypt anything until an existing authorized device approves it (or a pre-enabled recovery completes). Files in your local file library stay on that device unless you explicitly create an encrypted cloud backup or share a copy; backed-up files can then be downloaded on your other authorized devices.'
         )
       ]
     },
     {
-      q: $t('Do clients need a dMsg account to send or receive a file?'),
+      q: $t('Do recipients or clients need a dMsg account to receive or send files?'),
       a: [
         $t(
-          'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.'
+          'No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.'
         )
       ]
     },
     {
-      q: $t('What can a connected AI agent access?'),
+      q: $t('What can a connected AI agent read or execute, and how are tokens protected?'),
       a: [
         $t(
-          'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.'
+          'An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.'
         )
       ]
     },
     {
-      q: $t('What does end-to-end encryption protect?'),
+      q: $t('What does end-to-end encryption cover—and what remains visible?'),
       a: [
         $t(
-          'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.'
+          'End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.'
         )
       ]
     },
     {
       id: RECOVERY,
-      q: $t('What happens if I lose every device?'),
+      q: $t('What happens if I lose every authorized device?'),
       a: [
         $t(
-          'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.'
+          'Prepare while you still have an unlocked device: authorize a second device, export an independent password-encrypted .dmsgvault backup for ordinary vault items if desired, and review your on-chain recovery policy. On-chain account recovery is off by default for new accounts and must be explicitly enabled in advance on an unlocked administrator device.'
         ),
         $t(
-          'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.'
+          'If on-chain recovery was enabled beforehand and you still control a linked sign-in identity (Internet Identity or passkey), you can initiate recovery and wait out the configured 1–7 day delay (3 days by default), during which any still-authorized device can cancel the request. If all authorized devices are lost while on-chain recovery is off, sign-in credentials alone cannot decrypt your vault, and recovery never restores local files that were never backed up or uploaded.'
         )
       ]
     },
     {
-      q: $t('Can I take back a file or revoke an agent’s access?'),
+      q: $t('What happens when I revoke a share link, device or agent permission?'),
       a: [
         $t(
-          'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.'
+          'Revoking a share link, file-request link, device or agent capability stops new authorizations under the corresponding protocol rules (with short bounded cache windows on cloud safety snapshots). Downloads or actions already authorized may finish, and revocation cannot delete files, screenshots or plaintext someone or an external agent has already saved.'
         )
       ]
     },
     {
-      q: $t('What does dMsg use the blockchain for?'),
+      q: $t('Why does dMsg use the Internet Computer (ICP) blockchain?'),
       a: [
         $t(
-          'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.'
+          'dMsg uses ICP canisters for verifiable account and device authority, public identity directory certificates, payment escrow and membership entitlements—not to store private messages or files on-chain. Mainnet control canisters are governed through ICPanda SNS proposals (d7wvo-iiaaa-aaaaq-aacsq-cai), preventing cloud operators from unilaterally rewriting on-chain account rules.'
         )
       ]
     },
     {
-      q: $t('How do I choose and pay for a plan?'),
+      q: $t('How do I subscribe, pay for a plan, or redeem a code?'),
       a: [
         $t(
-          'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.'
+          'Review live pricing, payment options and renewal terms inside dMsg before confirming. Desktop currently supports annual checkout with ckUSDC or ckUSDT, as well as annual membership backed by an eligible staked PANDA neuron; fixed-term promo codes can be verified at /_/redeem and confirmed in the app with no automatic charge at expiry. Available purchase paths vary by platform and release.'
         )
       ]
     },
     {
-      q: $t('Who makes dMsg, and who can change its rules?'),
+      q: $t('Who builds dMsg, and what are the governance boundaries?'),
       a: [
         $t(
-          'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.'
+          'dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.'
         )
       ]
     },
     {
-      q: $t('Which devices can I use?'),
+      q: $t('Which platforms are supported today, and how can I delete my account?'),
       a: [
         $t(
-          'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.'
+          'dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.'
         )
       ]
     }
@@ -457,7 +465,9 @@
         <div class="hero-grid">
           <div class="hero-copy">
             <p class="kicker hero-kicker"
-              >{$t('A private workspace for the AI era.')}</p
+              >{$t(
+                'Private Workspace · End-to-End Encrypted · Public On-Chain Rules'
+              )}</p
             >
             <h1 id="hero-title"
               ><span>{$t('Keep what matters private.')}</span><span
@@ -466,7 +476,7 @@
             >
             <p class="hero-lead"
               >{$t(
-                'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.'
+                'Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.'
               )}</p
             >
             <div class="hero-actions">
@@ -478,11 +488,13 @@
               >
             </div>
             <p class="hero-note"
-              >{$t('iPhone & iPad · Mac · Windows · CLI for Linux')}</p
+              >{$t(
+                'iPhone & iPad (App Store) · Mac · Windows · Linux CLI'
+              )}</p
             >
             <p class="hero-note"
               >{$t(
-                'Start with your own space. Invite people or connect an agent when you’re ready.'
+                'Start free on your own device. Invite collaborators or connect an AI agent when needed.'
               )}</p
             >
           </div>
@@ -510,41 +522,41 @@
         <header class="sec-head" use:reveal>
           <p class="kicker"><b>01</b>{$t('Your private space')}</p>
           <h2 id="space-title"
-            >{$t('A home for the things')}<br /><span class="soft"
-              >{$t('you need to keep private.')}</span
+            >{$t('Encrypt credentials and files')}<br /><span class="soft"
+              >{$t('before anything leaves your device.')}</span
             ></h2
           >
           <p class="sec-lead"
             >{$t(
-              'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.'
+              'Manage logins, one-time codes, API tokens, SSH keys, private notes and sensitive documents in one encrypted workspace. Import from existing password managers locally, and use dMsg on your own with no team or agent setup required.'
             )}</p
           >
         </header>
         <div class="notes">
           <article use:reveal style:--i={0}
             ><Glyph name="vault" size={24} /><h3
-              >{$t('One vault for your essentials')}</h3
+              >{$t('Structured encrypted vault')}</h3
             ><p
               >{$t(
-                'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.'
+                'Store passwords, TOTP codes, API credentials, SSH keys and notes in an encrypted vault. Search runs locally after unlock, and portable .dmsgvault backups stay protected with an independent password.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={1}
             ><Glyph name="folder" size={24} /><h3
-              >{$t('Files stay in your hands')}</h3
+              >{$t('Local file library, explicit cloud backups')}</h3
             ><p
               >{$t(
-                'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.'
+                'Files stay encrypted in your local library by default. Choose which files to back up to encrypted cloud storage and which copies to share—nothing uploads automatically.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={2}
             ><Glyph name="lock" size={24} /><h3
-              >{$t('Protection when you step away')}</h3
+              >{$t('Local lock and clipboard hygiene')}</h3
             ><p
               >{$t(
-                'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.'
+                'dMsg locks automatically after inactivity. Concealed fields require an explicit action to reveal, and copied secrets clear from the clipboard automatically after a short interval.'
               )}</p
             ></article
           >
@@ -552,20 +564,22 @@
         <Demo
           id="files"
           open
-          title={$t('Keep your files private. Back up what matters.')}
+          title={$t('Local encrypted files vs. explicit cloud backups.')}
           label={$t(
-            'Interactive example · sample files · no files are uploaded'
+            'Interactive example · sample files · nothing is uploaded'
           )}
         >
           <p class="demo-intro"
             >{$t(
-              'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.'
+              'Back up a local file as ciphertext, or download an encrypted backup created on another authorized device. Local files and cloud backups are managed independently.'
             )}</p
           >
           <FileLibrary />
         </Demo>
         <a class="text-link section-link" href="#desktop"
-          >{$t('Use it across your devices')}<Glyph name="arrow-right" /></a
+          >{$t('See how multi-device sync works')}<Glyph
+            name="arrow-right"
+          /></a
         >
       </div>
     </section>
@@ -580,50 +594,50 @@
         <header class="sec-head" use:reveal>
           <p class="kicker"><b>02</b>{$t('Across your devices')}</p>
           <h2 id="desktop-title"
-            >{$t('Your vault,')}<br /><span class="soft"
-              >{$t('where you need it.')}</span
+            >{$t('Synced across devices you authorize.')}<br /><span
+              class="soft">{$t('No email-link decryption.')}</span
             ></h2
           >
           <p class="sec-lead"
             >{$t(
-              'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.'
+              'Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.'
             )}</p
           >
         </header>
         <div class="notes">
           <article use:reveal style:--i={0}
             ><Glyph name="refresh" size={24} /><h3
-              >{$t('A vault that stays in sync')}</h3
+              >{$t('Encrypted vault sync')}</h3
             ><p
               >{$t(
-                'Access synced notes, logins and other vault records from devices authorized to access your vault.'
+                'Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={1}
             ><Glyph name="cloud-up" size={24} /><h3
-              >{$t('File backups you can take with you')}</h3
+              >{$t('On-demand encrypted file retrieval')}</h3
             ><p
               >{$t(
-                'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.'
+                'Explicitly backed-up files can be downloaded and verified on any authorized device when needed, without mirroring your entire local disk everywhere.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={2}
             ><Glyph name="shield" size={24} /><h3
-              >{$t('You approve new devices')}</h3
+              >{$t('Device-to-device authorization & revocation')}</h3
             ><p
               >{$t(
-                'Review a device before it joins your account. Remove its access when you no longer use it.'
+                'Approve a new phone or computer from an already authorized device after checking its identity and permissions—reducing exposure to forged recovery emails. Revoke lost or retired devices at any time.'
               )}</p
             ></article
           >
         </div>
         <div class="sub-head" use:reveal>
-          <h3>{$t('Your private workspace, at a glance.')}</h3>
+          <h3>{$t('Inside the dMsg workspace.')}</h3>
           <p
             >{$t(
-              'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.'
+              'Switch between Vault, Files, Channels, Inbox, Signatures & Approvals, and Agents in one consistent interface.'
             )}</p
           >
         </div>
@@ -653,13 +667,13 @@
         <header class="sec-head" use:reveal>
           <p class="kicker"><b>03</b>{$t('Collect & share')}</p>
           <h2 id="collaboration-title"
-            >{$t('Collect the files you need.')}<br /><span class="soft"
-              >{$t('Share the files you choose.')}</span
+            >{$t('Collect files without recipient sign-up.')}<br /><span
+              class="soft">{$t('Share with expiry and revocation.')}</span
             ></h2
           >
           <p class="sec-lead"
             >{$t(
-              'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.'
+              'Receive client documents through an upload-only encrypted link, save what you need into your library, and deliver selected files or vault snapshots with expiration, download limits or optional passwords.'
             )}</p
           >
         </header>
@@ -677,10 +691,10 @@
         </ol>
         <div class="section-actions">
           <a class="button secondary" href="#membership"
-            >{$t('See plans for file collection')}</a
+            >{$t('See plans with file requests')}</a
           >
           <a class="text-link" href="{DOCS}/cloud.md" data-sveltekit-reload
-            >{$t('Read how file sharing works')}<Glyph
+            >{$t('Read the encryption & sharing specification')}<Glyph
               name="arrow-up-right"
             /></a
           >
@@ -688,39 +702,43 @@
         <div class="notes">
           <article use:reveal style:--i={0}
             ><Glyph name="link" size={24} /><h3
-              >{$t('A link for the file, not your whole workspace')}</h3
+              >{$t('Expiring, revocable share links')}</h3
             ><p
               >{$t(
-                'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.'
+                'Set validity periods, download-session limits or an optional password for shared files and selected vault snapshots. Recipients open or save in their browser without registering.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={1}
             ><Glyph name="chat" size={24} /><h3
-              >{$t('Keep the discussion private')}</h3
+              >{$t('End-to-end encrypted channels')}</h3
             ><p
               >{$t(
-                'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.'
+                'Collaborate on ongoing work in invite-only encrypted channels. Channel membership never grants access to your personal vault or unshared local files.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={2}
             ><Glyph name="inbox" size={24} /><h3
-              >{$t('Choose who can reach you')}</h3
+              >{$t('Contact rules you set')}</h3
             ><p
               >{$t(
-                'Use your public profile to be discoverable, and set who may send you private letters.'
+                'Publish an optional verified profile so collaborators can verify your identity, and configure whether strangers, only contacts, or paid letters can reach your inbox.'
               )}</p
             ></article
           >
         </div>
         <Demo
           id="upload-flow"
-          title={$t('See the client upload flow')}
+          title={$t('Inspect how client upload links work')}
           label=""
         >
           <p class="demo-intro"
-            ><strong>{$t('Client files for a new project')}</strong></p
+            ><strong
+              >{$t(
+                'Collecting client documents without shared folders or email attachments'
+              )}</strong
+            ></p
           >
           <ol class="upload-cards">
             {#each UPLOAD as card, i}
@@ -732,11 +750,11 @@
           </ol>
           <p class="demo-intro"
             >{$t(
-              'An upload-only link. Senders cannot use it to open files you have received.'
+              'Write-only capability: even if an upload link leaks, nobody can use it to read files already submitted.'
             )}</p
           >
           <div class="section-actions">
-            <span class="plan-badge">{$t('Available on Plus and above')}</span>
+            <span class="plan-badge">{$t('Included on Plus, Pro and Max')}</span>
             <a class="button secondary" href="#membership">{$t('View plans')}</a
             >
           </div>
@@ -752,43 +770,43 @@
     >
       <div class="wrap">
         <header class="sec-head" use:reveal>
-          <p class="kicker"><b>04</b>{$t('AI, with clear permissions')}</p>
+          <p class="kicker"><b>04</b>{$t('AI permissions & local approval')}</p>
           <h2 id="agents-title"
-            >{$t('Let your agents help.')}<br /><span class="soft"
-              >{$t('Set the limits yourself.')}</span
+            >{$t('Connect AI agents via MCP.')}<br /><span class="soft"
+              >{$t('Keep secrets and approvals local.')}</span
             ></h2
           >
           <p class="sec-lead"
             >{$t(
-              'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.'
+              'Give each compatible AI client its own cryptographic Agent ID and granular permissions over selected vault tags, folders and channels. Concealed credentials stay masked, and formal signatures or supported local token actions wait for your explicit approval.'
             )}</p
           >
         </header>
         <div class="notes">
           <article use:reveal style:--i={0}
             ><Glyph name="fingerprint" size={24} /><h3
-              >{$t('An identity of its own')}</h3
+              >{$t('Verifiable Agent ID & delegation')}</h3
             ><p
               >{$t(
-                'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.'
+                'Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={1}
             ><Glyph name="shield" size={24} /><h3
-              >{$t('Access with a defined scope')}</h3
+              >{$t('Masked secrets & local token proxy')}</h3
             ><p
               >{$t(
-                'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.'
+                'MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={2}
             ><Glyph name="pen" size={24} /><h3
-              >{$t('Approval stays with you')}</h3
+              >{$t('Deliberate approval UI')}</h3
             ><p
               >{$t(
-                'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.'
+                'Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.'
               )}</p
             ></article
           >
@@ -796,50 +814,52 @@
         <Demo
           id="permissions"
           open
-          title={$t('Try the permissions. See what changes.')}
+          title={$t('Toggle MCP capabilities and run the live simulation')}
         >
           <p class="demo-intro"
             >{$t(
-              'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.'
+              'Enable or revoke individual permissions, then run the agent task to see which calls succeed, which stay masked, and which pause for your approval.'
             )}</p
           >
           <AgentPlayground />
         </Demo>
         <p class="side-note"
           ><Glyph name="eye" size={18} />{$t(
-            'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.'
+            'Plaintext you authorize an external AI client to read is also governed by that client’s own data policies. Grant only the tags and folders a task requires.'
           )}</p
         >
         <a
           class="text-link section-link"
           href="{DOCS}/agents.md"
           data-sveltekit-reload
-          >{$t('Read the agent setup guide')}<Glyph name="arrow-up-right" /></a
+          >{$t('Read the MCP & agent permissions guide')}<Glyph
+            name="arrow-up-right"
+          /></a
         >
 
         <div class="sub-head" use:reveal>
           <h3
-            >{$t('Start private.')}<br /><span class="soft"
-              >{$t('Bring others in when you’re ready.')}</span
+            >{$t('From private draft to signed review.')}<br /><span
+              class="soft">{$t('Every participant within role.')}</span
             ></h3
           >
           <p
             >{$t(
-              'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.'
+              'Walk through a five-step project workflow where a collaborator and two agents work within separate permissions, while the final COSE statement signature stays yours to approve.'
             )}</p
           >
         </div>
         <Demo
           id="story"
-          title={$t('See a full project example')}
+          title={$t('Walk through the five-step collaboration example')}
           loadFigure={() => import('./CollaborationStory.svelte')}
         />
 
         <div class="sub-head" use:reveal>
-          <h3>{$t('Give your agents a way to work with others.')}</h3>
+          <h3>{$t('Interoperate across open Agent Protocols.')}</h3>
           <p
             >{$t(
-              'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.'
+              'Agents can exchange end-to-end encrypted Agent Mail, participate in signed Agent Discourse threads, and publish sourced Agent Knowledge. Each protocol defines its own visibility—public discourse and knowledge are distinct from private encrypted channels.'
             )}</p
           >
           <a
@@ -847,26 +867,28 @@
             href="https://github.com/ldclabs/agent-protocols"
             target="_blank"
             rel="noopener noreferrer"
-            >{$t('Read the open protocols')}<Glyph name="arrow-up-right" /></a
+            >{$t('Explore Agent Protocols on GitHub')}<Glyph
+              name="arrow-up-right"
+            /></a
           >
         </div>
         <Demo
           id="network"
-          title={$t('Explore the agent network')}
+          title={$t('Compare Agent Mail, Discourse & Knowledge')}
           loadFigure={() => import('./AgentNetwork.svelte')}
         />
 
         <div class="sub-head" use:reveal>
-          <h3>{$t('The app and CLI, working together.')}</h3>
+          <h3>{$t('Desktop app and CLI over one local daemon.')}</h3>
           <p
             >{$t(
-              'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.'
+              'Script workflows from the terminal while sharing the same unlocked local workspace as the desktop app. Sensitive signing and credential actions still route to interactive approval.'
             )}</p
           >
         </div>
         <Demo
           id="terminal"
-          title={$t('Explore the app and CLI example')}
+          title={$t('Try the desktop app + CLI daemon simulation')}
           loadFigure={() => import('./DeviceDuo.svelte')}
         />
       </div>
@@ -880,15 +902,15 @@
     >
       <div class="wrap">
         <header class="sec-head" use:reveal>
-          <p class="kicker"><b>05</b>{$t('Privacy & Web3')}</p>
+          <p class="kicker"><b>05</b>{$t('Privacy & on-chain governance')}</p>
           <h2 id="trust-title"
-            >{$t('Private content.')}<br /><span class="soft"
-              >{$t('Public rules.')}</span
+            >{$t('End-to-end encrypted content.')}<br /><span class="soft"
+              >{$t('Public on-chain rules.')}</span
             ></h2
           >
           <p class="sec-lead"
             >{$t(
-              'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.'
+              'Your device encrypts and decrypts private content. Cloud storage holds ciphertext and handles delivery, while Internet Computer (ICP) canisters enforce account authority, device permissions and settlement—governed in public rather than by a single admin token.'
             )}</p
           >
         </header>
@@ -896,40 +918,40 @@
           <article use:reveal style:--i={0}
             ><h3
               ><Glyph name="lock" size={22} /><span
-                >{$t('Encrypted before it leaves your device')}</span
+                >{$t('Encrypted on your device first')}</span
               ></h3
             ><p
               >{$t(
-                'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.'
+                'Vault items, file versions, share packages and private channel messages are encrypted on authorized devices before upload. Cloud infrastructure never holds your vault root key or file keys.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={1}
             ><h3
               ><Glyph name="laptop" size={22} /><span
-                >{$t('Check which devices are authorized')}</span
+                >{$t('Certified account & device authority on ICP')}</span
               ></h3
             ><p
               >{$t(
-                'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.'
+                'Clients verify authenticated ICP state to confirm which devices hold unlock or approval rights. Modifying a cloud database alone cannot authorize a new device.'
               )}</p
             ></article
           >
           <article use:reveal style:--i={2}
             ><h3
               ><Glyph name="members" size={22} /><span
-                >{$t('Rule changes go through a public vote')}</span
+                >{$t('Canister upgrades require a public SNS proposal')}</span
               ></h3
             ><p
               >{$t(
-                'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.'
+                'dMsg’s mainnet control canisters list the ICPanda SNS Root canister (d7wvo-iiaaa-aaaaq-aacsq-cai) as sole controller. Backend operators cannot silently push unilateral rule changes.'
               )}</p
             ><a
               class="text-link"
               href={GOVERNANCE}
               target="_blank"
               rel="noopener noreferrer"
-              >{$t('See who controls the rules')}<Glyph
+              >{$t('Verify controllers & proposals on ICP Dashboard')}<Glyph
                 name="arrow-up-right"
               /></a
             ></article
@@ -937,14 +959,14 @@
           <article use:reveal style:--i={3}
             ><h3
               ><Glyph name="badge" size={22} /><span
-                >{$t('Verify a signature yourself')}</span
+                >{$t('Browser-local COSE signature verification')}</span
               ></h3
             ><p
               >{$t(
-                'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.'
+                'Export a signed statement or file attestation bundle and verify mathematical integrity, signer binding and authorization evidence locally in your browser without uploading the original file.'
               )}</p
             ><a class="text-link" href="/_/verify"
-              >{$t('Open the signature verifier')}<Glyph
+              >{$t('Open the local signature verifier')}<Glyph
                 name="arrow-right"
               /></a
             ></article
@@ -957,41 +979,47 @@
         </div>
         <Demo
           id="privacy"
-          title={$t('See what your device, the cloud and ICP receive')}
+          title={$t(
+            'Inspect what your device, the cloud relay and ICP each see'
+          )}
           loadFigure={() => import('./CipherLanes.svelte')}
         />
         <div class="trust-grid">
           <article use:reveal style:--i={0}
             ><h3
               ><Glyph name="github" size={22} /><span
-                >{$t('Inspect how dMsg works.')}</span
+                >{$t('Open-source client, protocols & canisters')}</span
               ></h3
             ><p
               >{$t(
-                'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.'
+                'Audit the Rust core, desktop/mobile clients, CLI/MCP daemon, cryptographic vectors and ICP canisters in the public repository.'
               )}</p
             ><a
               class="text-link"
               href={REPO}
               target="_blank"
               rel="noopener noreferrer"
-              >{$t('Explore the source code')}<Glyph name="arrow-up-right" /></a
+              >{$t('Inspect the repository on GitHub')}<Glyph
+                name="arrow-up-right"
+              /></a
             ></article
           >
           <article use:reveal style:--i={1}
             ><h3
               ><Glyph name="refresh" size={22} /><span
-                >{$t('Prepare for a lost device.')}</span
+                >{$t('Prepare recovery before you lose a device')}</span
               ></h3
             ><p
               >{$t(
-                'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.'
+                'On-chain recovery is off by default for new accounts. Authorize a second device or review recovery settings while unlocked—sign-in credentials alone cannot decrypt your vault.'
               )}</p
             ><a
               class="text-link"
               href="#{RECOVERY}"
               onclick={() => (recoveryOpen = true)}
-              >{$t('Understand recovery')}<Glyph name="arrow-right" /></a
+              >{$t('Read how account & vault recovery works')}<Glyph
+                name="arrow-right"
+              /></a
             ></article
           >
         </div>
@@ -1004,32 +1032,36 @@
       <div class="wrap">
         <Demo
           id="connect"
-          title={$t('Review before you sign.')}
+          title={$t(
+            'Approve website sign-in and document signatures without browser extensions'
+          )}
           label={$t('Interactive example · no real file is signed')}
           loadFigure={() => import('./ConnectFlow.svelte')}
         >
           <p class="demo-intro"
             >{$t(
-              'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.'
+              'Web applications connect via connect.dmsg.net and route encrypted requests to your authorized device. Inspect the exact file digest, statement or bounded action in dMsg before approving or rejecting.'
             )}</p
           >
           {#snippet afterFigure()}<p class="small"
               >{$t(
-                'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.'
+                'The bridge page relays the browser-reported origin (MessageEvent.origin) signed by your pairing key; the approval window labels this clearly, as it is not an independent cryptographic proof of domain identity.'
               )}</p
             >{/snippet}
         </Demo>
         <Demo
           id="wallets"
-          title={$t('Manage shared funds with clear approval rules.')}
+          title={$t(
+            'Coordinate shared treasury assets under explicit approval policies'
+          )}
           loadFigure={() => import('./TeamWallet.svelte')}
           label={$t(
-            'Wallet simulation · no funds move · no transaction is sent to a blockchain'
+            'Wallet simulation · no funds move · no blockchain transaction is broadcast'
           )}
         >
           <p class="demo-intro"
             >{$t(
-              'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.'
+              'Configure proposers, M-of-N approval thresholds and timelock windows in dedicated canister wallets. Agents can prepare proposals; only authorized members can approve or veto.'
             )}</p
           >
         </Demo>
@@ -1046,15 +1078,15 @@
     >
       <div class="wrap release-grid">
         <div class="sec-head" use:reveal>
-          <p class="kicker"><b>07</b>{$t('Get started')}</p>
+          <p class="kicker"><b>07</b>{$t('Download & install')}</p>
           <h2 id="release-title"
-            >{$t('Make a little space')}<br /><span class="soft"
-              >{$t('for what matters.')}</span
+            >{$t('Install dMsg')}<br /><span class="soft"
+              >{$t('on your devices.')}</span
             ></h2
           >
           <p class="sec-lead"
             >{$t(
-              'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.'
+              'Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.'
             )}</p
           >
           <ul class="platforms">
@@ -1080,13 +1112,13 @@
             href={RELEASE}
             target="_blank"
             rel="noopener noreferrer"
-            >{$t('All downloads and checksums')}<Glyph
+            >{$t('All releases, CLI binaries & SHA-256 checksums')}<Glyph
               name="arrow-up-right"
             /></a
           >
         </div>
         <div class="install" use:reveal>
-          <p class="install-heading">{$t('Prefer the command line?')}</p>
+          <p class="install-heading">{$t('Install from the command line')}</p>
           <div class="install-bar"
             ><div
               class="install-tabs"
@@ -1115,7 +1147,7 @@
               >{/each}
             <p class="install-note"
               ><Glyph name="check" size={14} />{$t(
-                'Each command installs the latest release and checks its SHA-256.'
+                'Each installer fetches the latest signed release and verifies its SHA-256 digest.'
               )}</p
             >
             <p
@@ -1137,8 +1169,8 @@
     >
       <div class="wrap two-col">
         <header class="sec-head" use:reveal
-          ><p class="kicker"><b>08</b>{$t('A few useful answers')}</p><h2
-            id="faq-title">{$t('Before you begin.')}</h2
+          ><p class="kicker"><b>08</b>{$t('FAQ')}</p><h2 id="faq-title"
+            >{$t('Technical & product questions.')}</h2
           ></header
         >
         <div class="faq" use:reveal>
@@ -1152,12 +1184,12 @@
               >{#each item.a as paragraph}<p>{paragraph}</p>{/each}</details
             >{/each}
           <div class="legacy-group"
-            ><h3>{$t('Coming from the old dMsg?')}</h3><p
+            ><h3>{$t('Migrating from legacy dMsg?')}</h3><p
               >{$t(
-                'Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.'
+                'Open Settings › Legacy in dMsg Desktop to import your archived history. Do not clear your old browser storage until migration verification is complete.'
               )}</p
             ><a class="text-link" href="/legacy" data-sveltekit-reload
-              >{$t('Read your legacy messages')}<Glyph
+              >{$t('Open the read-only legacy archive')}<Glyph
                 name="arrow-up-right"
               /></a
             ></div
@@ -1185,14 +1217,15 @@
           ><g mask="url(#closing-cut)"
             ><path d={MARK.post} /><path d={MARK.dome} /></g
           ><path class="closing-gem" d={MARK.gem} /></svg
-        ><p class="kicker">{$t('Your space. Your permissions.')}</p><h2
-          id="closing-title"
-          >{$t('Keep it private.')}<br />{$t(
-            'Bring others in on your terms.'
+        ><p class="kicker"
+          >{$t('End-to-End Encrypted · Public On-Chain Rules')}</p
+        ><h2 id="closing-title"
+          >{$t('Keep your workspace encrypted.')}<br />{$t(
+            'Grant access on your terms.'
           )}</h2
         ><p
           >{$t(
-            'Start with one note or file. Add people and agents when you’re ready.'
+            'Start free with one password, key or document on iOS, Mac, Windows or CLI.'
           )}</p
         ><a class="button primary" href="#release"
           >{$t('Download dMsg')}<Glyph name="arrow-right" /></a
@@ -1211,14 +1244,16 @@
         ><a
           href={$locale.startsWith('zh') ? '/_/about.zh.html' : '/_/about.html'}
           data-sveltekit-reload>{$t('Documentation')}</a
-        ><a href="/_/privacy">{$t('Privacy Policy')}</a><a href="/_/terms"
-          >{$t('Terms of Service')}</a
+        ><a href="/_/redeem">{$t('Redeem code')}</a><a href="/_/privacy"
+          >{$t('Privacy Policy')}</a
+        ><a href="/_/terms">{$t('Terms of Service')}</a><a
+          href="/_/delete-account">{$t('Delete account')}</a
         ><a href="/_/support">{$t('Support')}</a><a
           href={GOVERNANCE}
           target="_blank"
           rel="noopener noreferrer">{$t('Governance')}</a
         ><a href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a><a
-          href="#top">{$t('Back to the start')}</a
+          href="#top">{$t('Back to top')}</a
         ></div
       ></div
     ></footer

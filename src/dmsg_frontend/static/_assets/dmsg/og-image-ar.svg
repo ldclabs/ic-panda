@@ -81,7 +81,7 @@
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
   <text x="1086" y="78" text-anchor="end" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
   <text x="1136" y="206" direction="rtl" text-anchor="start" font-size="64" font-weight="700" fill="#123a2b">حافظ على</text><text x="1136" y="277" direction="rtl" text-anchor="start" font-size="64" font-weight="700" fill="#123a2b">خصوصية ما يهمك.</text><text x="1136" y="354" direction="rtl" text-anchor="start" font-size="49" font-weight="650" fill="#28654a">واختر من يحصل على</text><text x="1136" y="411" direction="rtl" text-anchor="start" font-size="49" font-weight="650" fill="#28654a">الوصول.</text>
-  <g fill="#55715a"><text x="1136" y="479" direction="rtl" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">التشفير من طرف إلى طرف</text><text x="1136" y="507" direction="rtl" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">مشاركة ملفات آمنة</text><text x="1136" y="535" direction="rtl" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">وصول للذكاء الاصطناعي تتحكم فيه</text></g>
+  <g fill="#55715a"><text x="1136" y="479" direction="rtl" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">خزنة مشفرة من طرف إلى طرف</text><text x="1136" y="507" direction="rtl" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">مشاركة وجمع ملفات تحت تحكمك</text><text x="1136" y="535" direction="rtl" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">وصول محدود للذكاء الاصطناعي وموافقة محلية</text></g>
   <text x="1136" y="581" text-anchor="end" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="64" y="584" text-anchor="end" direction="rtl" font-size="13" fill="#62816b">مساحة عمل خاصة لعصر الذكاء الاصطناعي.</text>
+  <text x="64" y="584" text-anchor="end" direction="rtl" font-size="13" fill="#62816b">تشفير من طرف إلى طرف · قواعد عامة على السلسلة</text>
   </g></svg>

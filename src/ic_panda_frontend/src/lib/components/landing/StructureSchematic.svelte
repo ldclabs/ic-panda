@@ -74,14 +74,14 @@
           {$t('Personal Control')}
         </p>
         <span class="text-ink-70 font-mono text-[0.625rem] uppercase">
-          {$t('Chrome extension')}
+          {$t('iOS · Desktop · CLI')}
         </span>
       </div>
       <p class="text-ink-70 mt-2 text-sm leading-snug">
-        {$t('Private workspace · Identity signing')}
+        {$t('Encrypted vault · File sharing · AI approval')}
       </p>
       <p class="mt-3 font-mono text-xs font-semibold">
-        <span class="text-ink-30">→</span> dMsg
+        <span class="text-ink-30">→</span> {$t('dMsg')}
       </p>
     </a>
   </div>

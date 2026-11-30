@@ -37,6 +37,11 @@ async function measure(text, size) {
   return widths.get(key)
 }
 async function wrap(text, size, width, locale) {
+  if (await measure(text, size) <= width) return [text]
+  if (locale.startsWith('zh') && text.includes('，')) {
+    const clauses = text.split(/(?<=，)/).map((line) => line.trim()).filter(Boolean)
+    if (clauses.length === 2 && (await fits(clauses, size, width))) return clauses
+  }
   const words = []
   for (const part of new Intl.Segmenter(locale, { granularity: 'word' }).segment(text)) {
     if (!part.isWordLike && !/\s/.test(part.segment) && words.length) words[words.length - 1] += part.segment
@@ -120,9 +125,9 @@ for (const locale of requested.length ? requested : locales) {
     )
   ].join('')
   const labels = [
-    'End-to-end encryption',
-    'Secure file sharing',
-    'AI access you control'
+    'End-to-end encrypted vault',
+    'Controlled file sharing & collection',
+    'Scoped AI access & local approval'
   ].map(
     (k) => copy[k]
   )
@@ -139,11 +144,11 @@ for (const locale of requested.length ? requested : locales) {
   ${ticket}
   <image href="data:image/svg+xml;base64,${mark}" x="${rtl ? 1102 : 64}" y="48" width="31" height="36"/>
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
-  <text x="${rtl ? 1086 : 110}" y="78" text-anchor="${rtl ? 'end' : 'start'}" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
+  <text x="${rtl ? 1086 : 110}" y="78" text-anchor="${rtl ? 'end' : 'start'}" font-size="31" font-weight="700" fill="#123a2b">${escape(copy.dMsg)}</text>
   ${title}
   <g fill="#55715a">${labels.map((label, i) => text(label, bottomY + i * 28, 18, '#55715a', 450)).join('')}</g>
   <text x="${x}" y="581" text-anchor="${rtl ? 'end' : 'start'}" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="${rtl ? 64 : 1136}" y="584" text-anchor="end" direction="${direction}" font-size="13" fill="#62816b">${escape(copy['A private workspace for the AI era.'])}</text>
+  <text x="${rtl ? 64 : 1136}" y="584" text-anchor="end" direction="${direction}" font-size="13" fill="#62816b">${escape(copy['End-to-End Encrypted · Public On-Chain Rules'])}</text>
   </g></svg>`
   const stem = locale === 'en' ? 'og-image' : `og-image-${locale}`
   await writeFile(new URL(`${stem}.svg`, directory), svg)

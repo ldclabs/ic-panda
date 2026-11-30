@@ -81,7 +81,7 @@
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
   <text x="110" y="78" text-anchor="start" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
   <text x="64" y="206" direction="ltr" text-anchor="start" font-size="78" font-weight="700" fill="#123a2b">ज़रूरी चीज़ें</text><text x="64" y="291" direction="ltr" text-anchor="start" font-size="78" font-weight="700" fill="#123a2b">निजी रखें।</text><text x="64" y="368" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">तय करें कि पहुँच किसे मिले।</text>
-  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">एंड-टू-एंड एन्क्रिप्शन</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">सुरक्षित फ़ाइल साझा करना</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">AI पहुँच, आपके नियंत्रण में</text></g>
+  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">एंड-टू-एंड एन्क्रिप्टेड वॉल्ट</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">नियंत्रित फ़ाइल साझाकरण और संग्रह</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">सीमित AI पहुँच और स्थानीय अनुमोदन</text></g>
   <text x="64" y="581" text-anchor="start" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">AI युग के लिए एक निजी कार्यक्षेत्र।</text>
+  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">एंड-टू-एंड एन्क्रिप्टेड · सार्वजनिक ऑन-चेन नियम</text>
   </g></svg>

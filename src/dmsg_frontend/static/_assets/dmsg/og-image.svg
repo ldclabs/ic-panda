@@ -81,7 +81,7 @@
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
   <text x="110" y="78" text-anchor="start" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
   <text x="64" y="206" direction="ltr" text-anchor="start" font-size="68" font-weight="700" fill="#123a2b">Keep what</text><text x="64" y="281" direction="ltr" text-anchor="start" font-size="68" font-weight="700" fill="#123a2b">matters private.</text><text x="64" y="358" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">Choose who gets access.</text>
-  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">End-to-end encryption</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Secure file sharing</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">AI access you control</text></g>
+  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">End-to-end encrypted vault</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Controlled file sharing &amp; collection</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Scoped AI access &amp; local approval</text></g>
   <text x="64" y="581" text-anchor="start" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">A private workspace for the AI era.</text>
+  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">End-to-End Encrypted · Public On-Chain Rules</text>
   </g></svg>

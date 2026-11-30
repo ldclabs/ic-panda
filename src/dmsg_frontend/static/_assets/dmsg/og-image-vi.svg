@@ -81,7 +81,7 @@
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
   <text x="110" y="78" text-anchor="start" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
   <text x="64" y="206" direction="ltr" text-anchor="start" font-size="54" font-weight="700" fill="#123a2b">Giữ riêng tư những</text><text x="64" y="267" direction="ltr" text-anchor="start" font-size="54" font-weight="700" fill="#123a2b">gì quan trọng.</text><text x="64" y="344" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">Bạn chọn ai được truy</text><text x="64" y="394" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">cập.</text>
-  <g fill="#55715a"><text x="64" y="462" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Mã hóa đầu cuối</text><text x="64" y="490" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Chia sẻ tệp an toàn</text><text x="64" y="518" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Quyền truy cập AI do bạn kiểm soát</text></g>
+  <g fill="#55715a"><text x="64" y="462" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Két mã hóa đầu cuối</text><text x="64" y="490" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Chia sẻ &amp; thu thập tệp có kiểm soát</text><text x="64" y="518" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Truy cập AI giới hạn &amp; phê duyệt cục bộ</text></g>
   <text x="64" y="581" text-anchor="start" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">Không gian làm việc riêng tư cho kỷ nguyên AI.</text>
+  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">Mã hóa đầu cuối · Quy tắc công khai trên chuỗi</text>
   </g></svg>

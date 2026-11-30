@@ -30,7 +30,7 @@
   const KiB = 1024
   const MiB = 1024 * KiB
   const GiB = 1024 * MiB
-  const ROOM = 100 * MiB
+  const ROOM = 256 * MiB
   const LIMIT = 100 * MiB
   const HERE = 'MacBook Air'
   const OTHER = 'Mac mini'
@@ -142,7 +142,7 @@
     local: $t('Only on this device'),
     up: $t('Backing up…'),
     backed: $t('Backed up'),
-    large: $t('Over this plan’s backup file limit')
+    large: $t('Exceeds plan per-file backup limit')
   })
 
   const status = (file: File) =>
@@ -306,7 +306,7 @@
                   )}
                 </p>
                 <p class="fl-room">
-                  {$t('Cloud room: {used} used of {limit}', {
+                  {$t('Cloud storage: {used} used of {limit}', {
                     used: size(used),
                     limit: size(ROOM)
                   })}
@@ -350,7 +350,7 @@
       {/if}
       <p class="fl-foot">
         {$t(
-          'Local files and cloud backups are managed separately. Deleting one does not delete the other.'
+          'Local files and cloud backups are independent—deleting one never deletes the other.'
         )}
       </p>
     </section>
@@ -360,7 +360,7 @@
         <span class="fl-title"
           ><Glyph name="cloud" size={16} /><strong id="fl-cloud"
             >{$t('Encrypted cloud backups')}</strong
-          ><span class="fl-tag">{$t('Free plan example')}</span></span
+          ><span class="fl-tag">{$t('Free plan · 256 MiB')}</span></span
         >
         <small
           >{$t('{used} of {limit}', {
@@ -409,7 +409,7 @@
       </ul>
       <p class="fl-foot">
         {$t(
-          'File names and contents stay encrypted. The service can see backup sizes, times and devices.'
+          'Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.'
         )}
       </p>
     </section>

@@ -41,9 +41,10 @@ export const LINKS = {
   tokenlist: 'https://tokenlist.ing',
 
   dmsg: 'https://dmsg.net',
-  dmsgGithub: 'https://github.com/ldclabs/ic-panda/tree/main/src/ic_message',
-  dmsgOverview:
-    'https://github.com/ldclabs/ic-panda/blob/main/whitepaper/en.md#102-dmsg',
+  dmsgGithub: 'https://github.com/ldclabs/ic-panda',
+  dmsgLegacyGithub: 'https://github.com/ldclabs/ic-panda/tree/main/src/ic_message',
+  dmsgOverview: 'https://dmsg.net/_/about.html',
+  dmsgOverviewZh: 'https://dmsg.net/_/about.zh.html',
 
   // apps still served from this canister
   bridge: 'https://1bridge.app/?token=PANDA&from=ICP&to=BNB',
@@ -156,27 +157,27 @@ export const TOKENLIST_STAGES = [
   }
 ] as const
 
-/** Public capabilities of the dMsg Chrome extension. */
+/** Public capabilities of dMsg across mobile, desktop, and CLI. */
 export const DMSG_CAPABILITIES = [
   {
     index: '01',
-    name: 'Your private vault',
-    body: 'Keep notes, credentials, key material, and files encrypted on your device. Local search, encrypted exports, and recovery put your workspace within reach.'
+    name: 'End-to-end encrypted vault',
+    body: 'Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across QR-verified devices with portable .dmsgvault exports.'
   },
   {
     index: '02',
-    name: 'Encrypted collaboration',
-    body: 'Exchange messages and files in private channels. Choose who joins, what they can share, and which parts of your history they can read.'
+    name: 'Controlled file sharing & collection',
+    body: 'Share selected files or vault snapshots by expiring, revocable link, or collect client files via write-only upload links—directly in the browser with no recipient sign-up.'
   },
   {
     index: '03',
-    name: 'Contact on your terms',
-    body: 'Set a price in supported tokens for unsolicited messages, or accept only contacts and invitations. Payment buys a place in your inbox, never a promised reply.'
+    name: 'Scoped AI permissions via MCP',
+    body: 'Give compatible AI clients dedicated Agent IDs with granular vault-tag, folder, and channel permissions. Concealed secrets stay masked, and supported local token actions require your approval.'
   },
   {
     index: '04',
-    name: 'Sign with clear intent',
-    body: 'Carry your identity across apps. Review the source, exact content, and purpose of a file, statement, or authorization before approving its signature.'
+    name: 'Verifiable signing & on-chain rules',
+    body: 'Approve COSE file or statement signatures and connect.dmsg.net requests on your authorized device. Account and device authority live in ICP canisters governed by ICPanda SNS.'
   }
 ] as const
 

@@ -436,7 +436,7 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
     writeFileSync(target, content)
   }
   const body = (guide) =>
-    `<main class="reading-body">${md.render(guide.text)}<footer><a href="/_/knowledge.json">${guide.lang === 'zh' ? '构建依据与内容哈希' : 'Build provenance and content hashes'}</a> · <a href="/">dMsg</a></footer></main>`
+    `<main class="reading-body">${md.render(guide.text)}<footer><a href="/_/knowledge.json">${guide.lang === 'zh' ? '构建依据与内容哈希' : 'Build provenance and content hashes'}</a> · <a href="/">${guide.lang === 'zh' ? 'dMsg 端密' : 'dMsg'}</a></footer></main>`
   for (const guide of guides) {
     const title = guide.text.split('\n')[0].slice(2)
     const description = plainText(guide.text.split('\n\n')[1])
@@ -453,7 +453,7 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
 <link rel="alternate" hreflang="en" href="${origin}/_/about.html">
 <link rel="alternate" hreflang="zh-Hans" href="${origin}/_/about.zh.html">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="dMsg">
+<meta property="og:site_name" content="${guide.lang === 'zh' ? 'dMsg 端密' : 'dMsg'}">
 <meta property="og:url" content="${origin}${page}">
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
@@ -488,11 +488,12 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
       '@type': 'SoftwareApplication',
       '@id': `${origin}/#app`,
       name: 'dMsg',
+      alternateName: ['dMsg 端密', '端密', 'dMsg - Private Workspace'],
       url: origin + '/',
       description,
       applicationCategory: 'SecurityApplication',
       applicationSubCategory:
-        'Encrypted vault, file sharing and AI agent permissions',
+        'End-to-end encrypted vault, file sharing and AI agent permissions',
       operatingSystem: ['iOS', 'iPadOS', 'macOS', 'Windows', 'Linux (CLI)'],
       image: `${origin}/_assets/dmsg/og-image.png`,
       isAccessibleForFree: true,
@@ -509,17 +510,17 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
         category: plan.usd ? 'Annual membership' : 'Free plan',
         price: String(plan.usd),
         priceCurrency: 'USD',
-        description: `${plan.storage} ${plan.unit} encrypted cloud storage, ${plan.devices} active devices${plan.fileRequests ? ', file requests' : ''}`
+        description: `${plan.storage} ${plan.unit} encrypted cloud storage, ${plan.devices} active devices, ${plan.agentIds} hosted Agent IDs${plan.fileRequests ? ', file requests' : ''}`
       })),
       featureList: [
-        'End-to-end encrypted vault for passwords, notes and keys',
-        'Vault sync across authorized devices',
-        'Encrypted local file library with explicit cloud backups',
-        'File sharing by link without a recipient account',
-        'File request links for collecting files from clients',
+        'End-to-end encrypted vault for passwords, TOTP codes, SSH keys, API tokens and notes',
+        'QR-verified vault sync across authorized devices with no email-link decryption',
+        'Encrypted local file library with explicit cloud backups and portable .dmsgvault exports',
+        'Expiring, revocable file and vault-snapshot sharing links without recipient sign-up',
+        'Write-only encrypted file request links for collecting client files (Plus and above)',
         'End-to-end encrypted channels',
-        'AI agent access through MCP with granted permissions',
-        'Explicit approval of formal signatures',
+        'AI agent access through local MCP with masked secrets and explicit human approval',
+        'Independently verifiable COSE document signatures',
         'Account and device authorization on the Internet Computer, upgraded only by ICPanda DAO proposal',
         'Multisig wallets'
       ]
@@ -529,6 +530,7 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
       '@type': 'WebSite',
       '@id': `${origin}/#website`,
       name: 'dMsg',
+      alternateName: ['dMsg 端密', '端密'],
       url: origin + '/',
       description,
       inLanguage: ['en', 'zh-Hans'],
@@ -566,7 +568,7 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
   write('_/knowledge.json', JSON.stringify(manifest, null, 2) + '\n')
   write(
     'llms.txt',
-    `# dMsg\n\n> dMsg is a private workspace for passwords, notes and files, with an encrypted vault across authorized devices, explicit file backups, secure file exchange and permissioned AI agent access. It uses the Internet Computer for verifiable account and device authorization and supports open Agent Protocols. dMsg is a product of ICPanda DAO, which governs upgrades to its on-chain rules through public proposals.\n\n## Key facts\n\n- Category: end-to-end encrypted vault, file library, file sharing and AI agent permissions.\n- Platforms: iPhone and iPad (App Store), Mac with Apple Silicon, Windows x64; command line also on Linux. Android is in development.\n- Price: ${priceFact(membership, false)}\n- Recipients need no account to open a shared file link or to upload through a file request link. File requests require Plus or above.\n- Vault records sync across authorized devices. Local library files upload only when the owner backs up or shares a copy.\n- AI agents connect through MCP with their own Agent ID and granted capabilities. They can request a formal signature; only you can approve it.\n- Governance: each dMsg control canister lists the ICPanda SNS root as its only controller (checked 2026-11-12); see https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai. Apps and the cloud service are released and operated outside that vote.\n- On-chain recovery is off by default for new accounts and must be enabled in advance.\n\nPublic information requires no login or JavaScript. Workspace access requires the owner's explicit capabilities. These documents are generated with the website from public source; source implementation, released binaries and deployed services can differ. Keep each document's review dates and limitations. Use tools/list for the installed MCP catalog.\n\n## Start here\n\n- [Product, installation, agent setup, pricing and trust boundaries](${origin}/index.md)\n- [简体中文产品与接入指南](${origin}/index.zh.md)\n- [Build revision, generation time and content hashes](${origin}/_/knowledge.json)\n- [Latest releases and checksums](${github}/releases/latest)\n\n## Public implementation and contracts\n\n${sources.map((source) => `- [${source.title}](${source.url})`).join('\n')}\n\n## Optional\n\n- [Complete English guide and public reference bundle](${origin}/llms-full.txt): Large file; prefer individual references for a focused question.\n- [Privacy policy](${origin}/_/privacy)\n- [Terms of service](${origin}/_/terms/v1.txt)\n- [Source repository](${github})\n`
+    `# dMsg (dMsg 端密)\n\n> dMsg is an end-to-end encrypted private workspace for passwords, keys, notes and files. It syncs your encrypted vault across devices you authorize by QR verification, keeps your local file library separate from explicit cloud backups, lets you share expiring file or vault-snapshot links and collect client files in the browser without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval. Account and device authority run on Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), where upgrades require a public DAO proposal.\n\n## Key facts\n\n- Brand names: dMsg (English), dMsg 端密 / 端密 (Chinese), dMsg - Private Workspace (App Store).\n- Category: end-to-end encrypted vault, local file library, controlled file sharing & collection, and AI agent permissions.\n- Platforms: iPhone and iPad (App Store), Mac with Apple Silicon, Windows x64; command line also on Linux. Android is in internal testing.\n- Price: ${priceFact(membership, false)}\n- Recipients need no account to open a shared file or vault-snapshot link, or to upload through a file-request link. File requests require Plus or above.\n- Vault records sync across QR-authorized devices. Local library files upload only when the owner backs up or shares a copy. Portable password-encrypted .dmsgvault exports cover ordinary vault items and optional attachments.\n- AI agents connect through local MCP with their own Agent ID and granted capabilities. Concealed fields and OTP stay masked; supported local credential-use policies (currently GitHub issue.create on a specified repository) and formal signatures require explicit human approval.\n- Governance: each dMsg control canister lists the ICPanda SNS root as its only controller (checked 2026-11-12); see https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai. Apps and the cloud service are released and operated outside that vote.\n- On-chain recovery is off by default for new accounts and must be enabled in advance.\n\nPublic information requires no login or JavaScript. Workspace access requires the owner's explicit capabilities. These documents are generated with the website from public source; source implementation, released binaries and deployed services can differ. Keep each document's review dates and limitations. Use tools/list for the installed MCP catalog.\n\n## Start here\n\n- [Product, installation, agent setup, pricing and trust boundaries](${origin}/index.md)\n- [简体中文产品与接入指南](${origin}/index.zh.md)\n- [Build revision, generation time and content hashes](${origin}/_/knowledge.json)\n- [Latest releases and checksums](${github}/releases/latest)\n\n## Public implementation and contracts\n\n${sources.map((source) => `- [${source.title}](${source.url})`).join('\n')}\n\n## Optional\n\n- [Complete English guide and public reference bundle](${origin}/llms-full.txt): Large file; prefer individual references for a focused question.\n- [Privacy policy](${origin}/_/privacy)\n- [Terms of service](${origin}/_/terms/v1.txt)\n- [Delete account guide](${origin}/_/delete-account)\n- [Redeem membership code](${origin}/_/redeem)\n- [Source repository](${github})\n`
   )
   write(
     'llms-full.txt',

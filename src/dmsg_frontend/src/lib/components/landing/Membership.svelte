@@ -63,15 +63,15 @@
 >
   <div class="wrap">
     <header class="sec-head" use:reveal>
-      <p class="kicker"><b>06</b>{$t('Plans')}</p>
+      <p class="kicker"><b>06</b>{$t('Plans & quotas')}</p>
       <h2 id="membership-title"
         >{$t('Start free.')}<br /><span class="soft"
-          >{$t('Add room when you need it.')}</span
+          >{$t('Scale storage, devices and requests when needed.')}</span
         ></h2
       >
       <p class="sec-lead"
         >{$t(
-          'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.'
+          'Every plan uses the same end-to-end encryption and approval architecture. Upgrade to unlock client file-request links, connect more devices and Agent IDs, and expand encrypted cloud capacity.'
         )}</p
       >
     </header>
@@ -150,17 +150,22 @@
       <div class="plan-notes">
         <p
           >{$t(
-            'Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.'
+            'Channel limits apply to channels you create or sponsor. Ordinary device signatures do not consume the monthly formal-signature allowance.'
           )}</p
         >
         <p
           >{$t(
-            'Wallet activation is charged separately; check availability in the app.'
+            'Hosted Agent ID seats are shared across authorized devices on the same account.'
           )}</p
         >
         <p
           >{$t(
-            'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.'
+            'Multisig wallet activation is billed separately; check current availability in the app.'
+          )}</p
+        >
+        <p
+          >{$t(
+            'The cloud backup file limit applies to explicit cloud backups and incoming file requests (based on the requester’s active plan). File-share links and channel attachments have their own 100 MiB per-file limit.'
           )}</p
         >
       </div>
@@ -170,30 +175,38 @@
       <div class="included">
         <Glyph name="lock" size={22} />
         <div
-          ><h3>{$t('Privacy comes with every plan.')}</h3><p
+          ><h3>{$t('Security included on every tier.')}</h3><p
             >{$t(
-              'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.'
+              'Every plan includes end-to-end encryption, local lock, device revocation and optional recovery configuration. Review recovery prerequisites before relying on them.'
             )}</p
           ></div
         >
       </div>
       <div class="subscribe">
-        <h3>{$t('Choose your plan in dMsg.')}</h3>
+        <h3>{$t('Manage plans or redeem a code in dMsg.')}</h3>
         <p
           >{$t(
-            'Review the current price, payment options and renewal terms in the app before you confirm.'
+            'Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.'
           )}</p
         >
-        <a class="button primary" href="#release"
-          >{$t('Download dMsg')}<Glyph name="arrow-right" /></a
-        >
+        <div class="subscribe-actions">
+          <a class="button primary" href="#release"
+            >{$t('Download dMsg')}<Glyph name="arrow-right" /></a
+          >
+          <a class="text-link" href="/_/redeem"
+            >{$t('Redeem a membership code')}<Glyph name="arrow-right" /></a
+          >
+        </div>
       </div>
     </div>
     <div class="plan-notes">
       <p
-        >{$t('Prices checked on {date}. Confirm current terms in the app.', {
-          date: checkedAt
-        })}</p
+        >{$t(
+          'Prices and quotas checked on {date}. Confirm current live terms in the app.',
+          {
+            date: checkedAt
+          }
+        )}</p
       >
     </div>
   </div>
@@ -390,7 +403,11 @@
     margin-top: 2px;
     color: var(--forest);
   }
-  .subscribe .button {
+  .subscribe-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
     margin-top: 20px;
   }
   .plan-notes {

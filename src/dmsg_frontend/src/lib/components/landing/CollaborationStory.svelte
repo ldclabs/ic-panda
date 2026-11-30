@@ -4,11 +4,11 @@
   import Glyph from './Glyph.svelte'
 
   const STEPS = [
-    { title: 'Keep the brief private.', icon: 'lock' },
+    { title: 'Encrypt the brief locally.', icon: 'lock' },
     { title: 'Invite a collaborator.', icon: 'members' },
-    { title: 'Give an agent a defined role.', icon: 'robot' },
-    { title: 'Let agents coordinate.', icon: 'mail' },
-    { title: 'Review before you sign.', icon: 'pen' }
+    { title: 'Grant scoped agent access.', icon: 'robot' },
+    { title: 'Coordinate over Agent Mail.', icon: 'mail' },
+    { title: 'Inspect and approve the signature.', icon: 'pen' }
   ] as const
   const ACTIONS = [
     'Invite a collaborator',
@@ -17,11 +17,11 @@
     'Review the signature request'
   ]
   const DESCRIPTIONS = [
-    'Save your project brief in your private workspace. Choose when to share it and who can take part.',
-    'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.',
-    'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.',
-    'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.',
-    'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.'
+    'Save project-brief.md in your encrypted workspace before inviting anyone.',
+    'Share the brief with Mei in an end-to-end encrypted channel.',
+    'project-assistant drafts notes within one folder and one channel; your vault stays excluded.',
+    'Your agent exchanges encrypted mail with Mei’s review-assistant and brings the review back.',
+    'Review the exact statement payload locally before approving or rejecting the COSE signature.'
   ]
   const id = $props.id()
   const AGENT = 'project-assistant'

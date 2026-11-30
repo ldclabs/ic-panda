@@ -56,8 +56,8 @@
       from: 'agent',
       via: `agent:${AGENT}`,
       title: 'Sign the project statement',
-      effect: 'Approving signs the statement shown.',
-      approved: 'Signature generated in this example',
+      effect: 'Approving generates a device-signed COSE statement.',
+      approved: 'Approved in this example.',
       rejected: 'Rejected. Nothing was signed.'
     },
     {
@@ -66,7 +66,7 @@
       via: `connect:${SITE}`,
       title: 'Sign in to {site}',
       params: { site: SITE },
-      effect: 'Approving identifies your dMsg account to this site.',
+      effect: 'Approving proves control of your dMsg account to this origin.',
       approved: 'The website received the example result',
       rejected: 'The site is told no; nothing is signed'
     }

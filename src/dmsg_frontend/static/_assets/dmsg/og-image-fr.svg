@@ -81,7 +81,7 @@
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
   <text x="110" y="78" text-anchor="start" font-size="31" font-weight="700" fill="#123a2b">dMsg</text>
   <text x="64" y="206" direction="ltr" text-anchor="start" font-size="66" font-weight="700" fill="#123a2b">Gardez</text><text x="64" y="279" direction="ltr" text-anchor="start" font-size="66" font-weight="700" fill="#123a2b">l’essentiel privé.</text><text x="64" y="356" direction="ltr" text-anchor="start" font-size="42" font-weight="650" fill="#28654a">Choisissez qui y a accès.</text>
-  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Chiffrement de bout en bout</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Partage de fichiers sécurisé</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Un accès IA que vous contrôlez</text></g>
+  <g fill="#55715a"><text x="64" y="447" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Coffre chiffré de bout en bout</text><text x="64" y="475" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Partage et collecte de fichiers contrôlés</text><text x="64" y="503" direction="ltr" text-anchor="start" font-size="18" font-weight="450" fill="#55715a">Accès IA borné et approbation locale</text></g>
   <text x="64" y="581" text-anchor="start" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">Un espace de travail privé pour l’ère de l’IA.</text>
+  <text x="1136" y="584" text-anchor="end" direction="ltr" font-size="13" fill="#62816b">Chiffré de bout en bout · Règles on-chain publiques</text>
   </g></svg>

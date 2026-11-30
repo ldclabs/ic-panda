@@ -60,12 +60,12 @@
         </p>
         <p class="text-ink-70 mt-4 text-sm leading-relaxed text-pretty">
           {$t(
-            'That experience now powers the dMsg Chrome extension: a private vault, encrypted collaboration, and identity signing across applications. Earlier code remains available as part of our engineering history.'
+            'That cryptographic engineering now powers the modern dMsg workspace across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.'
           )}
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
           <LinkOut
-            href={LINKS.dmsgGithub}
+            href={LINKS.dmsgLegacyGithub}
             label={$t('Explore the Earlier Source')}
           />
           <a class="link-mark" href="#dmsg">{$t('Explore dMsg')}</a>

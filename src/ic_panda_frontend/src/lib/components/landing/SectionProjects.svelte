@@ -24,7 +24,7 @@
       <Reveal delay={80}>
         <p class="text-ink-70 text-lg leading-relaxed text-pretty">
           {$t(
-            'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg puts an encrypted private workspace and identity signing tools in your browser.'
+            'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg delivers an end-to-end encrypted private workspace, controlled file exchange, and local AI approval across mobile, desktop, and CLI.'
           )}
         </p>
       </Reveal>

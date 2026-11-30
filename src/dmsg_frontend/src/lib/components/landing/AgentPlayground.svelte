@@ -161,7 +161,7 @@
       else if (call.tool === 'dmsg_vault_read')
         steps.push({
           kind: 'say',
-          key: 'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.'
+          key: 'Found the record. Concealed fields and OTP stay masked. Supported local credential-use policies (such as GitHub issue.create) require per-request approval.'
         })
       await follow()
     }
@@ -170,7 +170,7 @@
     steps.push({
       kind: 'say',
       key: grants['attest.request']
-        ? 'The release statement is ready for your review. I can request your signature, but I can’t approve it.'
+        ? 'Prepared the release statement and submitted an approval request. Only you can approve the signature.'
         : 'The permitted steps are complete. Signature requests are not enabled for this agent.'
     })
     await follow()
@@ -216,7 +216,7 @@
 </script>
 
 <div class="connect-cmd">
-  <span class="cc-label">{$t('Claude Code setup example')}</span>
+  <span class="cc-label">{$t('Claude Code MCP setup example')}</span>
   <!-- Scrollable code block needs keyboard focus access (WCAG 2.1.1). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <code tabindex="0">{COMMAND}</code>
@@ -234,7 +234,7 @@
 </div>
 <p class="connect-note">
   {$t(
-    'Create an Agent ID and grant permissions first. This command contains a placeholder token.'
+    'Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.'
   )}
 </p>
 
@@ -244,7 +244,7 @@
       <span class="agent-orb"><Glyph name="robot" size={20} /></span>
       <span><strong>{AGENT}</strong><code>{DID}</code></span>
     </header>
-    <p class="lab-label">{$t('Permissions you choose')}</p>
+    <p class="lab-label">{$t('Capabilities you grant')}</p>
     {#each GRANTS as grant}
       <label class="switch-row">
         <input
@@ -259,7 +259,7 @@
         >
       </label>
     {/each}
-    <p class="lab-label">{$t('Actions reserved for you')}</p>
+    <p class="lab-label">{$t('Always reserved for you')}</p>
     <ul class="never">
       {#each NEVER as key}
         <li><Glyph name="forbid" size={14} />{$t(key)}</li>
