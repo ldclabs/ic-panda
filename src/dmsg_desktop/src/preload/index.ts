@@ -120,6 +120,7 @@ const api: DesktopBridge = {
   connection: () => unwrap(ipcRenderer.invoke('dmsg:connection')),
   reconnect: () => unwrap(ipcRenderer.invoke('dmsg:reconnect')),
   quit: () => unwrap(ipcRenderer.invoke('dmsg:quit')),
+  restartLockedService: session => unwrap(ipcRenderer.invoke('dmsg:restart-locked-service', session)),
   desktopSettings: () => unwrap(ipcRenderer.invoke('dmsg:desktop-settings')),
   setDesktopSettings: (change) => unwrap(ipcRenderer.invoke('dmsg:set-desktop-settings', change)),
   openLink: (url) => unwrap(ipcRenderer.invoke('dmsg:open-link', url)),

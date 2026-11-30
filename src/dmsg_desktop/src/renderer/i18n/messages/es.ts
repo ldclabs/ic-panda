@@ -360,6 +360,9 @@ export default {
     confirmCheckStatus: "Comprobar estado",
     operationUnknown: "El resultado aún no está confirmado. Revisa el historial de operaciones o aprobaciones antes de volver a enviar.",
     serviceUnavailable: "El servicio no está disponible temporalmente. Inténtalo más tarde.",
+    keychainUnavailable: "dMsg no puede acceder al llavero de macOS. Reinicia el servicio local de dMsg y vuelve a intentarlo.",
+    restartLocalService: "Reiniciar el servicio local",
+    restartServiceBusy: "dMsg está terminando otra tarea. Inténtalo de nuevo en unos instantes.",
 
     loadFailed: 'No se pudo cargar',
     linksSubtitle: "Gestiona los enlaces compartidos. Eliminar el origen local no revoca sus enlaces.",

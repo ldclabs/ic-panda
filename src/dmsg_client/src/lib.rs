@@ -143,6 +143,12 @@ pub fn error_code(error: &Error) -> String {
         return code.clone();
     }
     if let Error::Unavailable(message) = error
+        && cfg!(target_os = "macos")
+        && message.starts_with("credential store: ")
+    {
+        return "KEYCHAIN_UNAVAILABLE".into();
+    }
+    if let Error::Unavailable(message) = error
         && (message.starts_with("storage: ") || message == "corrupt record")
     {
         return "LOCAL_STORAGE_UNAVAILABLE".into();
@@ -187,6 +193,21 @@ mod vectors;
 #[cfg(test)]
 mod error_tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn keychain_access_has_a_distinct_wire_code() {
+        assert_eq!(
+            error_code(&Error::Unavailable(
+                "credential store: access failed".into()
+            )),
+            "KEYCHAIN_UNAVAILABLE"
+        );
+        assert_eq!(
+            error_code(&Error::Unavailable("secure enclave".into())),
+            "UNAVAILABLE"
+        );
+    }
 
     #[test]
     fn passkey_session_capacity_has_a_distinct_wire_code() {

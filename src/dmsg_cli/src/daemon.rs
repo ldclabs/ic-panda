@@ -987,17 +987,22 @@ impl Daemon {
 
     /// Stop after the running operation. With `if_idle`, keep running and
     /// answer what is in flight when anything is.
-    async fn stop(&self, if_idle: bool) -> Result<Value> {
+    async fn stop(&self, if_idle: bool, locked_session: Option<&str>) -> Result<Value> {
         self.stopping.store(true, Ordering::SeqCst);
         // Waiting readers return now instead of at their deadline.
         self.mcp.arrived.notify_waiters();
-        let in_flight = match self.client.lock().await.in_flight() {
-            Ok(in_flight) => in_flight,
-            Err(error) => {
-                self.stopping.store(false, Ordering::SeqCst);
-                return Err(error);
+        let in_flight = {
+            let client = self.client.lock().await;
+            if locked_session.is_some_and(|expected| {
+                client.session_state().state != "locked"
+                    || self.session_token(client.session_generation()) != expected
+            }) {
+                Err(Error::Locked)
+            } else {
+                client.in_flight()
             }
-        };
+        }
+        .inspect_err(|_| self.stopping.store(false, Ordering::SeqCst))?;
         if if_idle && in_flight.any() {
             self.stopping.store(false, Ordering::SeqCst);
             return Ok(json!({"stopped": false, "in_flight": in_flight}));
@@ -2118,7 +2123,11 @@ impl Daemon {
                 }
                 Ok(to_json(&client.reset()?))
             }
-            "daemon/stop" => self.stop(params["if_idle"] == true).await,
+            "daemon/stop" => {
+                let session = optional(params, "locked_session", text)?;
+                self.stop(params["if_idle"] == true, session.as_deref())
+                    .await
+            }
             "daemon/status" => self.status().await,
             "app/initialize" => Ok(json!({
                 "protocol": APP_PROTOCOL,
@@ -4492,6 +4501,34 @@ mod tests {
             async move { daemon.call_files("files/backup", &params).await }
         });
         answers_beside(&daemon, &relay, work).await;
+    }
+
+    #[tokio::test]
+    async fn restart_only_stops_the_displayed_locked_session() {
+        let dir = dmsg_client::testing::TempDir::new();
+        let (daemon, _relay, _ic) = stalled(&dir).await;
+        let old = daemon.status().await.unwrap()["session"].clone();
+        let stop = |session| json!({"if_idle": true, "locked_session": session});
+        assert_eq!(
+            daemon.call_daemon("daemon/stop", &stop(old.clone())).await,
+            Err(Error::Locked)
+        );
+        daemon
+            .call_daemon("session/lock", &Value::Null)
+            .await
+            .unwrap();
+        assert_eq!(
+            daemon.call_daemon("daemon/stop", &stop(old)).await,
+            Err(Error::Locked)
+        );
+        assert!(!daemon.stopping());
+        let current = daemon.status().await.unwrap()["session"].clone();
+        let reply = daemon
+            .call_daemon("daemon/stop", &stop(current))
+            .await
+            .unwrap();
+        assert_eq!(reply["stopped"], true);
+        assert!(daemon.stopping());
     }
 
     #[tokio::test]

@@ -360,6 +360,9 @@ export default {
     confirmCheckStatus: "Vérifier le statut",
     operationUnknown: "Le résultat n’est pas encore confirmé. Vérifiez l’historique des opérations ou des approbations avant de renvoyer.",
     serviceUnavailable: "Ce service est temporairement indisponible. Réessayez plus tard.",
+    keychainUnavailable: "dMsg ne peut pas accéder au trousseau macOS. Redémarrez le service local de dMsg et réessayez.",
+    restartLocalService: "Redémarrer le service local",
+    restartServiceBusy: "dMsg termine une autre tâche. Réessayez dans un instant.",
 
     loadFailed: 'Chargement impossible',
     linksSubtitle: "Gérez les liens partagés. Supprimer la source locale ne révoque pas ses liens.",

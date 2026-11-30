@@ -114,6 +114,12 @@ try {
   await rpc('session/lock')
   await page.getByTestId('local-unlock').waitFor()
   await expectTrayLock(false)
+  const locked = await rpc('daemon/status')
+  await page.evaluate(session => window.dmsg.restartLockedService(session), locked.session)
+  await page.waitForFunction(async instance => {
+    const status = await window.dmsg.call('daemon/status').catch(() => null)
+    return status?.state === 'locked' && status.instance !== instance
+  }, locked.instance)
   await stop(); await open()
   await page.getByTestId('local-unlock').click()
   await page.getByTestId('local-current-password').fill('wrong synthetic password')

@@ -5,6 +5,7 @@ import type { Label } from '../i18n/index.svelte'
 import { call, code, errorText } from '../rpc'
 import { closeLogin, login, startLogin } from './login.svelte'
 import { feedback } from '../feedback.svelte'
+import { showUnlockRecovery } from './UnlockRecovery.svelte'
 
 /**
  * The session actions the sidebar, the locked pages and the command palette
@@ -72,6 +73,7 @@ export function unlock(status: any) {
     try {
       await call('session/unlock', { fast: !!status.fast_unlock })
     } catch (error) {
+      if (showUnlockRecovery(error, status.session)) return
       if (['AUTH_REQUIRED', 'NOT_FOUND'].includes(code(error))) return startLogin()
       if (code(error) !== 'FORBIDDEN') toast(() => errorText(error))
     }
@@ -111,7 +113,19 @@ export const sync = () => attempt(() => call('sync/run'))
 
 /** Another account's workspace opens locked; its fast unlock or a login opens it. */
 export const switchAccount = (account: string, fast: boolean) =>
-  openOnce(() => attempt(() => call(fast ? 'session/unlock' : 'session/switch', fast ? { fast: true, account } : { account })))
+  openOnce(() => attempt(async () => {
+    if (!fast) return call('session/switch', { account })
+    try {
+      await call('session/unlock', { fast: true, account })
+    } catch (error) {
+      // The switch can succeed before the keychain read fails.
+      if (code(error) === 'KEYCHAIN_UNAVAILABLE') {
+        const current = await call('daemon/status')
+        if (current.account === account && current.state === 'locked' && showUnlockRecovery(error, current.session)) return
+      }
+      throw error
+    }
+  }))
 
 /** An account ID shortened for display; the full ID stays one copy away. */
 export const shortId = (id: string) => (id.length > 12 ? `${id.slice(0, 4)}…${id.slice(-4)}` : id)

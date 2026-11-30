@@ -7,6 +7,8 @@ const labels = new Map<string, Label>([
   ['NETWORK_UNAVAILABLE', 'networkUnavailable'],
   ['EXECUTION_UNKNOWN', 'operationUnknown'],
   ['UNAVAILABLE', 'serviceUnavailable'],
+  ['KEYCHAIN_UNAVAILABLE', 'keychainUnavailable'],
+  ['RESTART_BUSY', 'restartServiceBusy'],
   ['LOCAL_STORAGE_UNAVAILABLE', 'localStorageUnavailable'],
   ['PENDING', 'reasonPending'],
   ['MEMBERSHIP_STALE', 'membershipRefreshHint'],

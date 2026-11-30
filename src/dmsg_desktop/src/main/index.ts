@@ -985,6 +985,13 @@ handle('dmsg:set-appearance', 'main', async (_event, next: string) => {
 })
 handle('dmsg:connection', 'any', () => ({ connected: daemon.connected, error: daemon.lastError, recovery: daemon.recovery.state }))
 handle('dmsg:reconnect', 'any', () => (daemon.connected ? undefined : daemon.connect()))
+handle('dmsg:restart-locked-service', 'any', async (_event, session: string) => {
+  if (typeof session !== 'string' || !session) throw new DaemonError('INVALID_INPUT', 'Missing locked session')
+  // The normal socket reconnect starts a fresh daemon for the same home.
+  const result = await daemon.call('daemon/stop', { if_idle: true, locked_session: session }) as { stopped?: boolean } | null
+  if (result?.stopped === false) throw new DaemonError('RESTART_BUSY', 'Local service is busy')
+  if (result?.stopped !== true) throw new DaemonError('UNAVAILABLE', 'Local service did not confirm shutdown')
+})
 handle('dmsg:quit', 'any', () => {
   quitting = true
   app.quit()

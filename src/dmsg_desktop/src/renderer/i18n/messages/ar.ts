@@ -360,6 +360,9 @@ export default {
     confirmCheckStatus: "التحقق من الحالة",
     operationUnknown: "لم تتأكد النتيجة بعد. راجع سجل العمليات أو الموافقات قبل الإرسال مجددًا.",
     serviceUnavailable: "الخدمة غير متاحة مؤقتًا. حاول لاحقًا.",
+    keychainUnavailable: "يتعذّر على dMsg الوصول إلى سلسلة مفاتيح macOS. أعد تشغيل خدمة dMsg المحلية ثم حاول مجددًا.",
+    restartLocalService: "إعادة تشغيل الخدمة المحلية",
+    restartServiceBusy: "يكمل dMsg مهمة أخرى. حاول إعادة تشغيل الخدمة بعد قليل.",
 
     loadFailed: 'تعذّر التحميل',
     linksSubtitle: "إدارة روابط المشاركة. حذف المصدر المحلي لا يلغي روابطه.",

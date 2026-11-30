@@ -2,6 +2,7 @@
   import SecretInput from '../components/SecretInput.svelte'
   import { deviceCapabilityName, deviceRoleName } from './security'
   import Notice from '../components/page/Notice.svelte'
+  import UnlockRecovery, { showUnlockRecovery } from '../shell/UnlockRecovery.svelte'
   import { onMount, tick, untrack } from 'svelte'
   import { noticeVisibility } from '../notification-visibility'
   import { locale, t, stateLabel, type Label } from '../i18n/index.svelte'
@@ -203,11 +204,13 @@
   let unlocking = $state(false)
   async function unlockHere() {
     if (unlocking) return
+    const session = status?.session
     unlocking = true
+    error = ''
     try {
       await call('session/unlock', { fast: true })
     } catch (e) {
-      if (!['FORBIDDEN'].includes(code(e))) error = errorText(e)
+      if (!showUnlockRecovery(e, session) && code(e) !== 'FORBIDDEN') error = errorText(e)
     } finally {
       unlocking = false
     }
@@ -616,6 +619,7 @@
         <span class="grid size-12 place-items-center rounded-2xl border border-line bg-paper text-faint [&_svg]:size-6"><Icon name="lock" /></span>
         <p class="text-body text-muted">{t('approvalLocked')}</p>
         {#if status?.state === 'locked' && status.fast_unlock}
+          <UnlockRecovery session={status.session} />
           <button class={buttonClass('primary')} disabled={unlocking} aria-busy={unlocking} onclick={unlockHere} data-testid="approval-unlock">
             <Icon name={unlocking ? 'pending' : 'unlock'} class={unlocking ? 'motion-safe:animate-spin' : ''} />{t(unlocking ? 'unlocking' : status.fast_presence === 'biometrics' ? 'touchIdUnlock' : 'fastUnlock')}
           </button>

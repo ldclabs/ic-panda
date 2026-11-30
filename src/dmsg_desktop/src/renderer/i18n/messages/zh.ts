@@ -361,6 +361,9 @@ export default {
     confirmCheckStatus: "查看状态",
     operationUnknown: "操作结果尚未确认，请先查看操作或审批记录，避免重复提交。",
     serviceUnavailable: "服务暂时不可用，请稍后重试。",
+    keychainUnavailable: "dMsg 暂时无法访问 macOS 钥匙串。请重启本地服务后重试。",
+    restartLocalService: "重启本地服务",
+    restartServiceBusy: "dMsg 有任务尚未完成，请稍后再试。",
 
     loadFailed: '读取失败',
     linksSubtitle: "管理分享链接；删除本机来源不会撤销链接。",

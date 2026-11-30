@@ -18,6 +18,7 @@
   import { setupStates } from './login.svelte'
   import { entryOf, shortcuts, viewOf, views } from './nav'
   import RecoveryBanner from './RecoveryBanner.svelte'
+  import UnlockRecovery from './UnlockRecovery.svelte'
   import { lock, offerUnlock, settleOffer } from './session'
   import Shortcuts from './Shortcuts.svelte'
   import Sidebar from './Sidebar.svelte'
@@ -362,6 +363,7 @@
     <div class="flex min-w-0 flex-1 flex-col bg-paper">
       {#key viewSession}
         <Header {view} {mod} {collapsed} {scrolled} {windowNav} {go} {reminders} {status} onPalette={() => (palette = true)} />
+        {#if status?.state === 'locked'}<UnlockRecovery session={status.session} />{/if}
       {/key}
       {#if !local}{#key viewSession}<RecoveryBanner />{/key}{/if}
       <main bind:this={mainArea} class="min-h-0 flex-1 overflow-hidden" aria-busy={!Page} onscrollcapture={underTitle} use:arrive={view}>

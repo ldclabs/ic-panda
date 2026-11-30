@@ -364,6 +364,9 @@ const messages = {
     confirmCheckStatus: "Check status",
     operationUnknown: "The result is not confirmed yet. Check the operation or approval history before submitting again.",
     serviceUnavailable: "This service is temporarily unavailable. Please try again later.",
+    keychainUnavailable: "dMsg can’t access the macOS keychain. Restart the local dMsg service and try again.",
+    restartLocalService: "Restart local service",
+    restartServiceBusy: "dMsg is finishing another task. Try restarting the service again shortly.",
 
     loadFailed: 'Could not load',
     linksSubtitle: "Manage shared links. Deleting a local source does not revoke its links.",

@@ -274,6 +274,8 @@ export interface DesktopBridge {
   reconnect(): Promise<void>
   /** Quit the app; for a window that cannot reach its daemon. */
   quit(): Promise<void>
+  /** Restart the local service for the displayed locked session once idle. */
+  restartLockedService(session: string): Promise<void>
   /** This app's own choices; `desktop/changed` events follow a change from the tray. */
   desktopSettings(): Promise<DesktopSettings>
   setDesktopSettings(change: Partial<DesktopSettings>): Promise<DesktopSettings>

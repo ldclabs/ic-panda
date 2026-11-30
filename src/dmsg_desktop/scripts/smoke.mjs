@@ -1961,6 +1961,64 @@ smoke: try {
     assert.deepEqual(pageErrors, [])
     break smoke
   }
+  if (process.env.DMSG_DESKTOP_SMOKE === 'unlock-recovery') {
+    const unlock = methods['session/unlock']
+    let failure = 'UNAVAILABLE'
+    methods['session/unlock'] = () => { throw { code: failure, message: 'fixture' } }
+    fastUnlock = true
+    fastPresence = 'biometrics'
+    session = 'locked'
+    emit('session/changed')
+    await main.evaluate(() => location.hash = '/vault')
+    const step = main.getByTestId('locked-step')
+    const recovery = main.getByTestId('unlock-recovery')
+    await step.click()
+    await main.getByText('This service is temporarily unavailable. Please try again later.').waitFor()
+    assert.equal(await recovery.count(), 0)
+    await dismissNotices(main)
+    failure = 'KEYCHAIN_UNAVAILABLE'
+    await step.click()
+    await recovery.waitFor()
+    await formMatrix(app, main, shots, 'unlock-recovery', '[data-testid="unlock-recovery"]')
+    const opened = app.waitForEvent('window')
+    await main.evaluate(id => window.dmsg.openApproval(id), request.id)
+    const approval = await opened
+    await approval.getByTestId('unlock-recovery').waitFor()
+    const approvalWindow = await app.browserWindow(approval)
+    await approvalWindow.evaluate(win => win.setContentSize(400, 560))
+    await main.evaluate(async () => { await window.dmsg.setLocale('ar'); await window.dmsg.setAppearance('dark') })
+    await approval.waitForSelector('html[dir="rtl"]')
+    await approval.getByTestId('restart-local-service').focus()
+    await approval.screenshot({ path: join(shots, 'unlock-recovery-approval-ar-dark.png'), animations: 'disabled' })
+    await approval.close()
+    await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
+    assert.ok(!calls.some(c => c.method === 'daemon/stop'), 'a failed unlock never restarts automatically')
+    let busy = true
+    methods['daemon/stop'] = p => {
+      assert.deepEqual(p, { if_idle: true, locked_session: status().session })
+      return { stopped: !busy }
+    }
+    const restart = main.getByTestId('restart-local-service')
+    await restart.focus()
+    await main.keyboard.press('Enter')
+    await recovery.getByRole('alert').getByText(/finishing another task/).waitFor()
+    busy = false
+    const release = hold('daemon/stop')
+    await restart.click()
+    await waitFor(() => typeof held.get('daemon/stop') === 'function')
+    assert.ok(await restart.isDisabled())
+    release()
+    methods['session/unlock'] = unlock
+    sessionEpoch++
+    for (const socket of sockets) socket.close()
+    await recovery.waitFor({ state: 'detached' })
+    await step.click()
+    await step.waitFor({ state: 'detached' })
+    assert.equal(session, 'unlocked')
+    assert.equal(calls.filter(c => c.method === 'daemon/stop').length, 2)
+    assert.deepEqual(pageErrors, [])
+    break smoke
+  }
   if (process.env.DMSG_DESKTOP_SMOKE === 'unfunded-order') {
     const created = Date.now() - 2 * DAY
     const id = '88'.repeat(32)
