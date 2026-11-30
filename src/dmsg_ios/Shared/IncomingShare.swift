@@ -13,6 +13,8 @@ struct IncomingShare: Codable, Identifiable, Sendable {
     var batch: String?
     var position: Int?
 
+    var reviewGroup: String { !sha256.isEmpty && accountHash == nil ? batch ?? id : id }
+
     private var isImage: Bool { UTType(filenameExtension: (name as NSString).pathExtension)?.conforms(to: .image) == true }
 
     fileprivate func canBeSameFile(as other: Self) -> Bool {

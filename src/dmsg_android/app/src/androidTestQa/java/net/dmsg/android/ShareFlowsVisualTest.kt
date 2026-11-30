@@ -219,10 +219,11 @@ class ShareFlowsVisualTest {
             compose.waitUntil(15_000) { peers().isNotEmpty() || client.nearby.status.value?.send?.state == "failed" }
             val peer = peers().single()
             assertEquals(files.map { it.name }, peer.files.map { it.name })
-            receiver.nearbyReceiveAccept(peer.peerId, "root", peer.files.map { it.index }, false)
+            receiver.nearbyReceiveAccept(peer.peerId, "root", listOf(peer.files.last().index), false)
             compose.waitUntil(15_000) { client.nearby.status.value?.send?.state == "done" && client.incoming.entries.state.value is ReadState.Empty }
-            val received = parseFiles(runBlocking { receiver.files("root") }.json).second.associateBy { it.name }
-            files.forEach { assertEquals(it.digest, received[it.name]?.sha256) }
+            val received = parseFiles(runBlocking { receiver.files("root") }.json).second.single()
+            assertEquals(files.last().name, received.name)
+            assertEquals(files.last().digest, received.sha256)
         } finally {
             runBlocking { receiver.shutdown() }
             receiver.close()

@@ -791,6 +791,7 @@ class WorkspaceFlowTest {
             assertEquals(baseline, runBlocking { native.files("root").json })
             compose.onNodeWithText(entry.name).performScrollTo().performClick()
             compose.waitUntil(10_000) { client.incoming.previews.value[entry.id] != null }
+            compose.onNodeWithText("Preview · up to 128 KiB").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("External sample share, never a real secret.").performScrollTo().assertIsDisplayed()
             capture("qa-incoming-encrypted-review")
             compose.onNodeWithText("Share nearby").performScrollTo().assertIsDisplayed()

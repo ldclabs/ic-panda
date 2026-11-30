@@ -32,7 +32,7 @@ struct IncomingSharesView: View {
     }
 
     private var batches: [IncomingBatch] {
-        let groups = Dictionary(grouping: entries) { $0.batch ?? $0.id }
+        let groups = Dictionary(grouping: entries, by: \.reviewGroup)
         return groups.map { id, files in
             IncomingBatch(id: id, files: files.sorted { ($0.position ?? 0, $0.id) < ($1.position ?? 0, $1.id) })
         }.sorted { $0.id < $1.id }
@@ -129,11 +129,13 @@ struct IncomingSharesView: View {
                 let destinations = batch.files.map { folderName($0.folder ?? folder) }
                 Text(verbatim: (batch.files.map(\.name) + [model.session?.account].compactMap { $0 } + Set(destinations).sorted()).joined(separator: "\n"))
             }
-            .confirmationDialog("Discard this staged copy?", isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } }),
+            .confirmationDialog("Discard staged copy", isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } }),
                                 titleVisibility: .visible, presenting: discarding) { batch in
                 Button("Discard", role: .destructive) { Task {
                     do { let storage = try IncomingShares(); for entry in batch.files { try storage.remove(entry) }; await load(); await model.loadFileSummary() } catch { model.reportFileError(error) }
                 } }
+            } message: { batch in
+                Text(verbatim: batch.files.map(\.name).joined(separator: "\n"))
             }
     }
 
@@ -190,6 +192,11 @@ struct IncomingSharesView: View {
             }
             model.notice = model.fileImportNotice
             await load(); await model.loadFiles()
-        } catch { if stamp == model.epoch { await load(); model.reportFileError(error) } }
+        } catch {
+            guard stamp == model.epoch else { return }
+            await load()
+            await model.loadFiles()
+            if stamp == model.epoch { model.reportFileError(error) }
+        }
     }
 }

@@ -473,7 +473,8 @@ extension SystemExportsTests {
         let sent = try store.stage(outside, name: "First.pdf", batch: previous)
         let claimed = try store.claim(store.stageText("pending", batch: previous), account: "one", folder: "receipts")
         try store.finishBatch(previous)
-        XCTAssertEqual(Set(try store.selection().map(\.id)), [claimed.id, sent.id])
+        let groups = try Dictionary(grouping: store.selection(), by: \.reviewGroup).mapValues { $0.map(\.id) }
+        XCTAssertEqual(groups, [claimed.id: [claimed.id], previous: [sent.id]])
         let selection = inbox.appending(path: "Selected files.dmsgselection")
         try Data(previous.utf8).write(to: selection)
         try store.receiveInboxDocument(selection, inboxes: [inbox])

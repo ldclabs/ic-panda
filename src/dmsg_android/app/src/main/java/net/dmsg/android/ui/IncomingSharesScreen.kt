@@ -41,7 +41,7 @@ import net.dmsg.android.platform.IncomingShare
     var discard by remember(batch, state.epoch) { mutableStateOf<List<IncomingShare>?>(null) }
     var importing by remember(batch, state.epoch) { mutableStateOf<List<IncomingShare>?>(null) }
     LaunchedEffect(state.epoch, batch) { client.incoming.load(); client.incoming.acknowledge() }
-    val groups = entries.valueOrNull().orEmpty().filter { batch == null || it.batch == batch }.groupBy { it.batch ?: it.id }
+    val groups = entries.valueOrNull().orEmpty().filter { batch == null || it.batch == batch }.groupBy { it.reviewGroup }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -79,7 +79,10 @@ import net.dmsg.android.platform.IncomingShare
                         ListRow(file.name, supporting = fileSize(file.size.toULong()), icon = if (image) Icons.Outlined.Image else Icons.Outlined.Description,
                             onClick = if (preview) ({ if (image) client.incoming.previewImage(file) else client.incoming.preview(file) }) else null)
                         images[file.id]?.takeIf { allowed }?.let { Image(it.asImageBitmap(), file.name, Modifier.fillMaxWidth().heightIn(max = 220.dp), contentScale = ContentScale.Fit) }
-                        previews[file.id]?.takeIf { allowed }?.let { SelectionContainer { Text(it, modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) } }
+                        previews[file.id]?.takeIf { allowed }?.let { text ->
+                            Text(str(R.string.text_preview_up_to_128_kib_87caec2), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            SelectionContainer { Text(text, modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) }
+                        }
                         if (allowed) file.folder?.let { LabelValue(str(R.string.text_destination_63c1289), displayFolder(it)) }
                     }
                     if (running) {

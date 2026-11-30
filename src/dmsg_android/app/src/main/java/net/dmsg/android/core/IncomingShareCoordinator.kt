@@ -186,7 +186,7 @@ class IncomingShareCoordinator(private val client: ClientController, private val
         val stamp = client.currentStamp()?.takeIf(client::accepts) ?: return
         val account = stamp.account ?: return
         val paths = paths() ?: return
-        client.transfers.runLocal("incoming:import:" + (first.batch ?: first.id), first.name, stamp, { core, operation ->
+        client.transfers.runLocal("incoming:import:" + first.reviewGroup, first.name, stamp, { core, operation ->
             val importing = currentCoroutineContext()[Job]
             for (item in items) {
                 check(client.sessionCurrent(stamp) && !client.state.value.concealed) { "LOCKED" }

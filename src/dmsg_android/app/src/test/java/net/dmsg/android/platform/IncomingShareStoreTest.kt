@@ -40,6 +40,7 @@ class IncomingShareStoreTest {
         store.finishBatch(firstBatch)
         assertEquals(listOf(first, second), IncomingShareStore(folder, TestBox()).list())
         val claimed = store.claim(first.id, account, "receipts")
+        assertEquals(mapOf(claimed.id to listOf(claimed), firstBatch to listOf(second)), store.list().groupBy(IncomingShare::reviewGroup))
         store.removeSent(listOf(first, second))
         assertEquals(listOf(claimed), store.list())
         store.beginBatch(secondBatch)

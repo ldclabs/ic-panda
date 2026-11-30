@@ -16,6 +16,7 @@ interface IncomingSealer {
 }
 data class IncomingShare(val id: String, val name: String, val mime: String, val size: Long, val digest: String, val parts: Int, val account: String? = null, val folder: String? = null, val batch: String? = null) {
     val complete get() = transferHex(digest)
+    val reviewGroup get() = if (complete && account == null) batch ?: id else id
 
     // Photo providers can give identical bytes a different name on each delivery.
     fun canBeSameFile(other: IncomingShare) = (name == other.name && mime == other.mime) ||
