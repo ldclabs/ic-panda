@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Je versleutelde werkruimte wordt ingesteld. Houd dMsg open."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Het instellen van je account is nog niet bevestigd. Controleer je verbinding en probeer opnieuw om de opgeslagen configuratie voort te zetten."</string>
     <string name="access_sign_in_another" formatted="false">"Log in op een ander account"</string>
+    <string name="access_workspace_intro" formatted="false">"Synchroniseer je versleutelde kluis op apparaten die je toestemming geeft. Bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt."</string>
     <string name="add_permission" formatted="false">"Bevoegdheid toevoegen"</string>
     <string name="android_purchase_privacy" formatted="false">"Indien ingesteld gebruiken Google Play-aankopen de Google-diensten voor accounts, facturering en apparaatverificatie. Aankooptokens blijven versleuteld bewaard totdat de dienst de levering van rechten verifieert. dMsg-inhoud wordt niet naar Google verzonden. Het onderstaande dienstbeleid beschrijft ook Apple-specifieke diensten die andere dMsg-apps gebruiken."</string>
     <string name="app_language" formatted="false">"Taal"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Het bestand is gewijzigd of kan niet worden gelezen"</string>
     <string name="approval_link" formatted="false">"Koppelen aan een bestaand account"</string>
     <string name="approval_login" formatted="false">"Log in"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Lang document ingekort voor voorbeeldweergave. Download of open extern om alle inhoud te bekijken."</string>
     <string name="preview_unavailable" formatted="false">"Dit bestand is niet meer beschikbaar."</string>
     <string name="preview_unsupported" formatted="false">"Voorbeeldweergave wordt niet ondersteund voor dit bestandstype."</string>
+    <string name="product_category" formatted="false">"Privéwerkruimte met end-to-endversleuteling"</string>
+    <string name="product_summary" formatted="false">"Bewaar wachtwoorden, sleutels en notities in je kluis. Deel bestanden via tijdelijke links. Met Plus of hoger kunnen anderen je ook bestanden sturen vanuit hun browser."</string>
     <string name="promo_applied" formatted="false">"Lidmaatschap geactiveerd. De limieten van je abonnement worden vernieuwd."</string>
     <string name="promo_check_code" formatted="false">"Code controleren"</string>
     <string name="promo_code_label" formatted="false">"Promotiecode"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Een mobiel pakket is beperkt tot 8 MiB inclusief bijlagen. Voorbereiden publiceert het niet; de volgende goedkeuring legt de selectie en bestemming vast."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Een naam of avatar is geen unieke identiteit. Vergelijk de volledige account-ID."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Er is een nieuwere versie beschikbaar. Je concept blijft bewaard; vergelijk de versies voordat je opnieuw opslaat."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Een privéwerkruimte voor het AI-tijdperk."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Een product van ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Een verwijzing identificeert een veld. Deze bevat geen geheime waarde en geeft geen toestemming om die te lezen."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Een momentopname bevat een oudere referentie"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Stel voor om de bevriezing op te heffen"</string>
     <string name="text_proposer_397122c" formatted="false">"Indiener"</string>
     <string name="text_proposer_738e11a" formatted="false">"Indiener"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Bescherm wachtwoorden, notities en bestanden met end-to-endversleuteling. Deel bewust en houd controle over accounttoegang."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Bescherm wachtwoorden, notities en bestanden met end-to-endversleuteling. Synchroniseer tussen apparaten en deel met mensen die je vertrouwt."</string>
     <string name="text_protection_e686a13" formatted="false">"Beveiliging"</string>
     <string name="text_protector_6e00429" formatted="false">"Beschermer #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Openbare avatar"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Back-upwachtwoord bevestigen"</string>
     <string name="vault_backup_same" formatted="false">"Reeds aanwezig"</string>
     <string name="vault_backup_saved" formatted="false">"Lokaal opgeslagen"</string>
-    <string name="vault_backup_scope" formatted="false">"Alleen huidige items. Geschiedenis, prullenbak, concepten, conflictkopieën en door dMsg beheerde sleutels worden overgeslagen."</string>
+    <string name="vault_backup_scope" formatted="false">"Een .dmsgvault-back-up bevat de huidige kluisitems en de bijlagen die je kiest. Hiermee herstel je de toegang tot je account niet. Geschiedenis, prullenbak, concepten, conflictkopieën en door dMsg beheerde sleutels worden overgeslagen."</string>
     <string name="vault_backup_sync" formatted="false">"Items worden zoals gewoonlijk gesynchroniseerd. Bijlagen staan in Bestanden op dit apparaat."</string>
-    <string name="vault_backup_title" formatted="false">"Back-up en herstel"</string>
+    <string name="vault_backup_title" formatted="false">"Kluisback-up maken en herstellen"</string>
     <string name="vault_backup_unavailable" formatted="false">"Sommige bestanden ontbreken. Download ze of exporteer alleen de items."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Er is niets geïmporteerd. Kies de back-up opnieuw."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Back-up kan niet worden geopend. Controleer het wachtwoord of kies een volledig bestand."</string>

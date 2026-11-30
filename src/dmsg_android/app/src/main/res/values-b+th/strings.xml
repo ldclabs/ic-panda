@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"กำลังตั้งค่าพื้นที่ทำงานที่เข้ารหัสของคุณ โปรดเปิด dMsg ค้างไว้"</string>
     <string name="access_setup_unconfirmed" formatted="false">"ยังไม่ได้รับการยืนยันการตั้งค่าบัญชี โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้งเพื่อดำเนินการต่อจากความคืบหน้าที่บันทึกไว้"</string>
     <string name="access_sign_in_another" formatted="false">"ลงชื่อเข้าใช้บัญชีอื่น"</string>
+    <string name="access_workspace_intro" formatted="false">"ซิงค์ตู้นิรภัยที่เข้ารหัสระหว่างอุปกรณ์ที่คุณอนุญาต ไฟล์จะอยู่ในอุปกรณ์นี้จนกว่าคุณจะสำรองข้อมูลหรือแชร์สำเนา"</string>
     <string name="add_permission" formatted="false">"เพิ่มสิทธิ์"</string>
     <string name="android_purchase_privacy" formatted="false">"เมื่อกำหนดค่าแล้ว การซื้อผ่าน Google Play จะใช้บริการบัญชี Google การเรียกเก็บเงิน และการตรวจสอบอุปกรณ์ โทเค็นการซื้อจะถูกเก็บแบบเข้ารหัสจนกว่าบริการจะยืนยันการมอบสิทธิ์ เนื้อหา dMsg จะไม่ถูกส่งให้ Google นโยบายบริการด้านล่างยังอธิบายบริการเฉพาะของ Apple ที่แอป dMsg อื่นใช้ด้วย"</string>
     <string name="app_language" formatted="false">"ภาษา"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"ไฟล์มีการเปลี่ยนแปลงหรือไม่สามารถอ่านได้"</string>
     <string name="approval_link" formatted="false">"เชื่อมโยงกับบัญชีที่มีอยู่"</string>
     <string name="approval_login" formatted="false">"เข้าสู่ระบบ"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"ตัดทอนเอกสารขนาดยาวสำหรับการดูตัวอย่าง ดาวน์โหลดหรือเปิดด้วยแอปภายนอกเพื่อดูทั้งหมด"</string>
     <string name="preview_unavailable" formatted="false">"ไฟล์นี้ไม่สามารถใช้งานได้แล้ว"</string>
     <string name="preview_unsupported" formatted="false">"ไม่รองรับการดูตัวอย่างสำหรับไฟล์ประเภทนี้"</string>
+    <string name="product_category" formatted="false">"พื้นที่ทำงานส่วนตัวที่เข้ารหัสจากต้นทางถึงปลายทาง"</string>
+    <string name="product_summary" formatted="false">"เก็บรหัสผ่าน คีย์ และบันทึกไว้ในตู้นิรภัย แชร์ไฟล์ด้วยลิงก์ที่มีวันหมดอายุ หากใช้แพ็กเกจ Plus ขึ้นไป คุณยังสามารถรับไฟล์ที่ผู้อื่นส่งมาจากเบราว์เซอร์ได้ด้วย"</string>
     <string name="promo_applied" formatted="false">"เปิดใช้งานสมาชิกแล้ว กำลังอัปเดตขีดจำกัดแผนของคุณ"</string>
     <string name="promo_check_code" formatted="false">"ตรวจสอบรหัส"</string>
     <string name="promo_code_label" formatted="false">"รหัสโปรโมชัน"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"แพ็กเกจมือถือจำกัดที่ 8 MiB รวมไฟล์แนบ การเตรียมยังไม่เผยแพร่แพ็กเกจ การอนุมัติถัดไปจะตรึงรายการที่เลือกและปลายทาง"</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"ชื่อหรือรูปประจำตัวไม่ใช่ตัวตนที่ไม่ซ้ำกัน เปรียบเทียบ ID บัญชีทั้งหมด"</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"มีเวอร์ชันใหม่กว่า ฉบับร่างยังอยู่ โปรดเปรียบเทียบเวอร์ชันก่อนบันทึกอีกครั้ง"</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"พื้นที่ทำงานส่วนตัวสำหรับยุค AI"</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"ผลิตภัณฑ์ของ ICPanda DAO"</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"ข้อมูลอ้างอิงระบุช่องข้อมูล ไม่มีค่าลับและไม่ให้สิทธิ์อ่านค่านั้น"</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"สแนปชอตมีข้อมูลประจำตัวที่เก่ากว่า"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"เสนอให้เลิกแช่แข็ง"</string>
     <string name="text_proposer_397122c" formatted="false">"ผู้เสนอ"</string>
     <string name="text_proposer_738e11a" formatted="false">"ผู้เสนอ"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"ปกป้องรหัสผ่าน บันทึก และไฟล์ด้วยการเข้ารหัสจากต้นทางถึงปลายทาง แชร์อย่างรอบคอบและควบคุมการเข้าถึงบัญชี"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"ปกป้องรหัสผ่าน บันทึก และไฟล์ด้วยการเข้ารหัสจากต้นทางถึงปลายทาง ซิงก์ระหว่างอุปกรณ์และแชร์กับคนที่คุณไว้ใจ"</string>
     <string name="text_protection_e686a13" formatted="false">"การป้องกัน"</string>
     <string name="text_protector_6e00429" formatted="false">"ผู้คุ้มครอง #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"อวตารสาธารณะ"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"ยืนยันรหัสผ่านข้อมูลสำรอง"</string>
     <string name="vault_backup_same" formatted="false">"อยู่แล้ว"</string>
     <string name="vault_backup_saved" formatted="false">"บันทึกในอุปกรณ์แล้ว"</string>
-    <string name="vault_backup_scope" formatted="false">"รวมเฉพาะรายการปัจจุบัน ไม่รวมประวัติ ถังขยะ ฉบับร่าง สำเนาที่ขัดแย้ง และคีย์ที่ dMsg จัดการ"</string>
+    <string name="vault_backup_scope" formatted="false">"ข้อมูลสำรอง .dmsgvault เก็บรายการปัจจุบันในตู้นิรภัยและไฟล์แนบที่คุณเลือก ใช้กู้สิทธิ์เข้าถึงบัญชีไม่ได้ ไม่รวมประวัติ ถังขยะ ฉบับร่าง สำเนาที่ขัดแย้ง และคีย์ที่ dMsg จัดการ"</string>
     <string name="vault_backup_sync" formatted="false">"รายการจะซิงค์ตามปกติ ไฟล์แนบอยู่ในคลังไฟล์ของอุปกรณ์นี้"</string>
-    <string name="vault_backup_title" formatted="false">"สำรองและกู้คืน"</string>
+    <string name="vault_backup_title" formatted="false">"สำรองและกู้คืนตู้นิรภัย"</string>
     <string name="vault_backup_unavailable" formatted="false">"บางไฟล์ไม่พร้อมใช้ โปรดดาวน์โหลดไฟล์หรือส่งออกเฉพาะรายการ"</string>
     <string name="vault_backup_uncommitted" formatted="false">"ยังไม่ได้บันทึกการนำเข้า โปรดเลือกข้อมูลสำรองอีกครั้ง"</string>
     <string name="vault_backup_unlockerror" formatted="false">"เปิดข้อมูลสำรองไม่ได้ ตรวจสอบรหัสผ่านหรือเลือกไฟล์ที่สมบูรณ์"</string>

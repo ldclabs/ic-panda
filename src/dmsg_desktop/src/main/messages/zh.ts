@@ -13,7 +13,7 @@ const states: Record<string, string> = {
 }
 
 const text: Text = {
-  about: "关于 dMsg",
+  about: "关于 dMsg 端密",
   settings: "设置…",
   services: "服务",
   hide: "隐藏 dMsg",

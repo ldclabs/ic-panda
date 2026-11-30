@@ -16,6 +16,8 @@
 	<string>30 days</string>
 	<key>7 days</key>
 	<string>7 days</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>A background transfer belongs to another account. Switch to that account to finish or cancel it.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>A file or folder with this name already exists.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>A private workspace for the AI era.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>A product of ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>Background transfer started. Review its progress in Transfers.</string>
 	<key>Backing up…</key>
 	<string>Backing up…</string>
-	<key>Backup and restore</key>
-	<string>Backup and restore</string>
 	<key>Backup failed</key>
 	<string>Backup failed</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>Encrypting and uploading a new copy…</string>
 	<key>Encrypting on this device…</key>
 	<string>Encrypting on this device…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>End-to-end encrypted private workspace</string>
 	<key>Engine</key>
 	<string>Engine</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>Keep draft and leave</string>
 	<key>Keep existing value</key>
 	<string>Keep existing value</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</string>
 	<key>Keep what matters private.</key>
 	<string>Keep what matters private.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>On the new device, choose Open an existing account and scan this code.</string>
 	<key>On this device</key>
 	<string>On this device</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>On your first visit, sign in and follow the steps to create your encrypted workspace.</string>
 	<key>On-chain recovery</key>
 	<string>On-chain recovery</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>One name per line makes a separate link for each. Only you see the names.</string>
 	<key>One-time code</key>
 	<string>One-time code</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>Propose unfreezing</string>
 	<key>Proposer</key>
 	<string>Proposer</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</string>
 	<key>Protection</key>
 	<string>Protection</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>Sync paused</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Sync this conversation before sending.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</string>
 	<key>Synced</key>
 	<string>Synced</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>Value</string>
 	<key>Vault</key>
 	<string>Vault</string>
+	<key>Vault backup and restore</key>
+	<string>Vault backup and restore</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>Vault entries follow normal sync. Attachments are saved in Files on this device.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>You are viewing an immutable historical version.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>You can find past reminders in Recent.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>You can start on this device without signing in.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>You have read-only access to this conversation.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Sine-set up ang iyong naka-encrypt na workspace. Panatilihing bukas ang dMsg."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Hindi pa nakukumpirma ang setup ng account. Suriin ang iyong koneksyon at subukang muli para ipagpatuloy ang naka-save na setup."</string>
     <string name="access_sign_in_another" formatted="false">"Mag-sign in sa ibang account"</string>
+    <string name="access_workspace_intro" formatted="false">"I-sync ang naka-encrypt na vault sa mga device na pinahintulutan mo. Mananatili rito ang mga file hanggang sa i-back up mo ang mga ito o magbahagi ka ng kopya."</string>
     <string name="add_permission" formatted="false">"Magdagdag ng pahintulot"</string>
     <string name="android_purchase_privacy" formatted="false">"Kapag naka-configure, ginagamit ng mga pagbili sa Google Play ang mga serbisyo ng Google account, pagsingil, at pag-verify ng device. Nananatiling naka-encrypt ang mga purchase token hanggang ma-verify ng serbisyo ang paghahatid ng mga karapatan. Hindi ipinapadala sa Google ang nilalaman ng dMsg. Inilalarawan din ng patakaran sa serbisyo sa ibaba ang mga serbisyong para sa Apple na ginagamit ng ibang dMsg app."</string>
     <string name="app_language" formatted="false">"Wika"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Nagbago o hindi mabasa ang file"</string>
     <string name="approval_link" formatted="false">"Mag-link sa isang umiiral nang account"</string>
     <string name="approval_login" formatted="false">"Mag-sign in"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Pinaikli ang mahabang dokumento para sa preview. I-download o buksan sa labas upang makita ang buong nilalaman."</string>
     <string name="preview_unavailable" formatted="false">"Hindi na available ang file na ito."</string>
     <string name="preview_unsupported" formatted="false">"Hindi sinusuportahan ang preview para sa ganitong uri ng file."</string>
+    <string name="product_category" formatted="false">"Pribadong workspace na may end-to-end encryption"</string>
+    <string name="product_summary" formatted="false">"Itago ang mga password, key at tala sa vault. Magbahagi ng file gamit ang link na may takdang bisa. Sa Plus o mas mataas na plan, maaari ka ring tumanggap ng mga file na ipinadala mula sa browser ng iba."</string>
     <string name="promo_applied" formatted="false">"Na-activate ang membership. Nire-refresh ang mga limitasyon ng iyong plan."</string>
     <string name="promo_check_code" formatted="false">"Suriin ang code"</string>
     <string name="promo_code_label" formatted="false">"Promotional code"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Limitado sa 8 MiB ang mobile package, kasama ang mga attachment. Hindi ito nai-publish sa paghahanda lamang; itinatakda ng susunod na pag-apruba ang pagpili at destinasyon."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Hindi natatanging identidad ang pangalan o avatar. Ihambing ang buong account ID."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"May mas bagong bersyon. Pinanatili ang draft; ihambing ang mga bersyon bago mag-save muli."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Isang pribadong workspace para sa panahon ng AI."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Isang produkto ng ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Tinutukoy ng reference ang isang field. Wala itong lihim na halaga at hindi ito nagbibigay ng pahintulot na basahin iyon."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Ang isang snapshot ay naglalaman ng isang mas lumang kredensyal"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Ipanukala ang pag-unfreeze"</string>
     <string name="text_proposer_397122c" formatted="false">"Nagmumungkahi"</string>
     <string name="text_proposer_738e11a" formatted="false">"Nagmumungkahi"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Protektahan ang mga password, tala, at file gamit ang end-to-end encryption. Magbahagi nang maingat at panatilihin ang kontrol sa access sa account."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Protektahan ang mga password, tala, at file gamit ang end-to-end encryption. Mag-sync sa mga device at magbahagi sa mga taong pinagkakatiwalaan."</string>
     <string name="text_protection_e686a13" formatted="false">"Proteksyon"</string>
     <string name="text_protector_6e00429" formatted="false">"Tagapangalaga #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Pampublikong avatar"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Kumpirmahin ang password"</string>
     <string name="vault_backup_same" formatted="false">"Naroroon na"</string>
     <string name="vault_backup_saved" formatted="false">"Na-save sa device"</string>
-    <string name="vault_backup_scope" formatted="false">"Mga kasalukuyang entry lang. Hindi kasama ang history, trash, draft, magkasalungat na kopya at mga key na pinamamahalaan ng dMsg."</string>
+    <string name="vault_backup_scope" formatted="false">"Nasa .dmsgvault backup ang mga kasalukuyang entry sa vault at mga attachment na isasama mo. Hindi nito maibabalik ang access sa account mo. Hindi kasama ang history, trash, draft, magkasalungat na kopya at mga key na pinamamahalaan ng dMsg."</string>
     <string name="vault_backup_sync" formatted="false">"Gaya ng dati ang pag-sync ng mga entry. Nasa Files ng device ang mga attachment."</string>
-    <string name="vault_backup_title" formatted="false">"Pag-backup at pagpapanumbalik"</string>
+    <string name="vault_backup_title" formatted="false">"I-back up at i-restore ang vault"</string>
     <string name="vault_backup_unavailable" formatted="false">"May mga file na hindi available. I-download ang mga ito o mga entry lamang ang i-export."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Walang na-import. Piliin muli ang backup."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Hindi mabuksan ang backup. Suriin ang password o pumili ng kumpletong file."</string>

@@ -141,7 +141,7 @@ struct VaultBackupView: View {
             if !error.isEmpty { NoticeBar(text: error) }
         }
         .disabled(working)
-        .privateScreen().navigationTitle("Backup and restore").navigationBarTitleDisplayMode(
+        .privateScreen().navigationTitle("Vault backup and restore").navigationBarTitleDisplayMode(
             .inline
         )
         .task(id: working) {
@@ -190,7 +190,7 @@ struct VaultBackupView: View {
             let list = inventory.inventory
             Section {
                 Text(
-                    "Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded."
+                    "A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded."
                 )
                 Text(Date(timeIntervalSince1970: Double(inventory.at) / 1000), format: .dateTime)
                 LabeledContent("Trash", value: list.trash.formatted())

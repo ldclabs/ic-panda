@@ -161,7 +161,7 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
                         else Text(str(when (intent) {
                             PasskeyIntent.NEW_WORKSPACE -> R.string.text_your_passkey_will_be_saved_by_your_credential_provider_this_creat_527af1f
                             PasskeyIntent.EXISTING_ACCOUNT -> R.string.access_linked_login
-                            null -> if (anotherAccount) R.string.access_linked_login else R.string.text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150
+                            null -> if (anotherAccount) R.string.access_linked_login else R.string.access_workspace_intro
                         }), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(8.dp))
                     when {

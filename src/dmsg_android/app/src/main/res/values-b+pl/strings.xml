@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Konfigurowanie zaszyfrowanej przestrzeni roboczej. Nie zamykaj dMsg."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Konfiguracja konta nie została jeszcze potwierdzona. Sprawdź połączenie i spróbuj ponownie, aby kontynuować zapisaną konfigurację."</string>
     <string name="access_sign_in_another" formatted="false">"Zaloguj się na inne konto"</string>
+    <string name="access_workspace_intro" formatted="false">"Synchronizuj zaszyfrowany sejf między zatwierdzonymi urządzeniami. Pliki pozostają na tym urządzeniu, dopóki nie utworzysz kopii zapasowej lub nie udostępnisz kopii."</string>
     <string name="add_permission" formatted="false">"Dodaj uprawnienie"</string>
     <string name="android_purchase_privacy" formatted="false">"Po skonfigurowaniu zakupy w Google Play korzystają z usług konta Google, rozliczeń i weryfikacji urządzenia. Tokeny zakupów są przechowywane w postaci zaszyfrowanej, dopóki usługa nie zweryfikuje przyznania uprawnień. Treści dMsg nie są wysyłane do Google. Poniższa polityka usługi opisuje też usługi Apple używane przez inne aplikacje dMsg."</string>
     <string name="app_language" formatted="false">"Język"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Plik został zmieniony lub nie można go odczytać"</string>
     <string name="approval_link" formatted="false">"Połącz z istniejącym kontem"</string>
     <string name="approval_login" formatted="false">"Zaloguj się"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Długi dokument skrócono w podglądzie. Pobierz lub otwórz w zewnętrznej aplikacji, aby zobaczyć całość."</string>
     <string name="preview_unavailable" formatted="false">"Ten plik nie jest już dostępny."</string>
     <string name="preview_unsupported" formatted="false">"Podgląd nie jest obsługiwany dla tego typu pliku."</string>
+    <string name="product_category" formatted="false">"Prywatna przestrzeń robocza z szyfrowaniem end-to-end"</string>
+    <string name="product_summary" formatted="false">"Przechowuj hasła, klucze i notatki w sejfie. Udostępniaj pliki przez wygasające linki. W planie Plus lub wyższym możesz też odbierać pliki przesyłane przez innych z przeglądarki."</string>
     <string name="promo_applied" formatted="false">"Subskrypcja została aktywowana. Limity Twojego planu są odświeżane."</string>
     <string name="promo_check_code" formatted="false">"Sprawdź kod"</string>
     <string name="promo_code_label" formatted="false">"Kod promocyjny"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Pakiet mobilny ma limit 8 MiB wraz z załącznikami. Przygotowanie go nie publikuje; następne zatwierdzenie ustala wybór i miejsce docelowe."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Nazwa lub awatar nie stanowią unikalnej tożsamości. Porównaj pełny identyfikator konta."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Dostępna jest nowsza wersja. Szkic został zachowany; porównaj wersje przed ponownym zapisaniem."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Prywatna przestrzeń robocza na erę AI."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Produkt ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Odwołanie identyfikuje pole. Nie zawiera tajnej wartości ani nie daje pozwolenia na jej odczyt."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Migawka zawiera starsze poświadczenia"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Zaproponuj odmrożenie"</string>
     <string name="text_proposer_397122c" formatted="false">"Wnioskodawca"</string>
     <string name="text_proposer_738e11a" formatted="false">"Wnioskodawca"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Chroń hasła, notatki i pliki szyfrowaniem end-to-end. Udostępniaj świadomie i kontroluj dostęp do konta."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Chroń hasła, notatki i pliki szyfrowaniem end-to-end. Synchronizuj urządzenia i udostępniaj zaufanym osobom."</string>
     <string name="text_protection_e686a13" formatted="false">"Ochrona"</string>
     <string name="text_protector_6e00429" formatted="false">"Opiekun nr"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Awatar publiczny"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Potwierdź hasło kopii"</string>
     <string name="vault_backup_same" formatted="false">"Już obecny"</string>
     <string name="vault_backup_saved" formatted="false">"Zapisano na urządzeniu"</string>
-    <string name="vault_backup_scope" formatted="false">"Tylko bieżące wpisy. Bez historii, kosza, szkiców, kopii konfliktowych i kluczy zarządzanych przez dMsg."</string>
+    <string name="vault_backup_scope" formatted="false">"Kopia .dmsgvault zawiera bieżące wpisy sejfu i wybrane załączniki. Nie przywraca dostępu do konta. Bez historii, kosza, szkiców, kopii konfliktowych i kluczy zarządzanych przez dMsg."</string>
     <string name="vault_backup_sync" formatted="false">"Wpisy synchronizują się jak zwykle. Załączniki są w Plikach na tym urządzeniu."</string>
-    <string name="vault_backup_title" formatted="false">"Kopia zapasowa i przywracanie"</string>
+    <string name="vault_backup_title" formatted="false">"Kopia zapasowa i przywracanie sejfu"</string>
     <string name="vault_backup_unavailable" formatted="false">"Niektóre pliki są niedostępne. Pobierz je lub eksportuj tylko wpisy."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Nie zapisano importu. Wybierz kopię ponownie."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Nie można otworzyć kopii. Sprawdź hasło lub wybierz kompletny plik."</string>

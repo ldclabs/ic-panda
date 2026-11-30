@@ -16,6 +16,8 @@
 	<string>30 دن</string>
 	<key>7 days</key>
 	<string>7 دن</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>.dmsgvault بیک اپ میں والٹ کے موجودہ اندراجات اور آپ کے منتخب کردہ منسلکات محفوظ ہوتے ہیں۔ اس سے اکاؤنٹ تک رسائی بحال نہیں ہوتی۔ سابقہ ریکارڈ، کوڑا دان، مسودے، متصادم نقول اور dMsg کی کلیدیں شامل نہیں۔</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>پس منظر کی منتقلی دوسرے اکاؤنٹ سے تعلق رکھتی ہے۔ اسے ختم کرنے یا منسوخ کرنے کے لیے اس اکاؤنٹ پر جائیں۔</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>اس نام کی فائل یا فولڈر پہلے سے موجود ہے۔</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>مقامی پتے کا L1 ایک ہی آلے کی کلید سے بندھا ہوتا ہے، اس لیے یہ آلہ اپنا پتہ لیتا ہے اور سکے وہاں منتقل ہوتے ہیں۔ ہر مرحلہ ایک تجویز ہے جسے ارکان منظور کرتے ہیں۔</string>
-	<key>A private workspace for the AI era.</key>
-	<string>AI کے دور کے لیے ایک نجی ورک اسپیس۔</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>ICPanda DAO کی ایک پروڈکٹ۔</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>پس منظر کی منتقلی شروع ہو گئی۔ ٹرانسفرز میں اس کی پیشرفت کا جائزہ لیں۔</string>
 	<key>Backing up…</key>
 	<string>بیک اپ لیا جا رہا ہے…</string>
-	<key>Backup and restore</key>
-	<string>بیک اپ اور بحالی</string>
 	<key>Backup failed</key>
 	<string>بیک اپ ناکام</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>نئی کاپی انکرپٹ اور اپ لوڈ ہو رہی ہے…</string>
 	<key>Encrypting on this device…</key>
 	<string>اس آلے پر خفیہ کاری ہو رہی ہے…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>اینڈ ٹو اینڈ خفیہ کردہ نجی کام کی جگہ</string>
 	<key>Engine</key>
 	<string>انجن</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>مسودہ رکھ کر نکلیں</string>
 	<key>Keep existing value</key>
 	<string>موجودہ قدر برقرار رکھیں</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>پاس ورڈ، کلیدیں اور نوٹس اپنی والٹ میں رکھیں۔ محدود مدت کے لنکس سے فائلیں شیئر کریں۔ Plus یا اس سے اوپر کے پلان میں لوگ اپنے براؤزر سے آپ کو فائلیں بھی بھیج سکتے ہیں۔</string>
 	<key>Keep what matters private.</key>
 	<string>جو اہم ہے اسے نجی رکھیں،</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>نئے آلے پر موجودہ اکاؤنٹ کھولنے کا اختیار منتخب کریں اور یہ کوڈ اسکین کریں۔</string>
 	<key>On this device</key>
 	<string>اس ڈیوائس پر</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>اپنے پہلے وزٹ پر، سائن ان کریں اور اپنی انکرپٹڈ ورک اسپیس بنانے کے لیے اقدامات پر عمل کریں۔</string>
 	<key>On-chain recovery</key>
 	<string>آن چین بازیابی</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>ہر سطر میں ایک نام سے ہر شخص کے لیے الگ لنک بنتا ہے۔ نام صرف آپ دیکھتے ہیں۔</string>
 	<key>One-time code</key>
 	<string>ایک بار کا کوڈ</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>صرف موجودہ اندراجات شامل ہیں۔ سابقہ ریکارڈ، کوڑا دان، مسودے، متصادم نقول اور dMsg کی کلیدیں شامل نہیں۔</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>یہاں صرف وہی آلات نظر آتے ہیں جنہوں نے قریبی دریافت فعال کی ہے۔ آپ ہمیشہ وصول کنندہ کا QR کوڈ اسکین کر سکتے ہیں۔</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>غیر منجمد کرنے کی تجویز کریں</string>
 	<key>Proposer</key>
 	<string>تجویز کنندہ</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>پاس ورڈز، نوٹس اور فائلوں کو اینڈ ٹو اینڈ خفیہ کاری سے محفوظ کریں۔ اپنی والٹ کو آلات کے درمیان ہم آہنگ رکھیں، فائلیں محفوظ طریقے سے شیئر کریں اور AI ایجنٹس کی رسائی پر قابو رکھیں۔</string>
 	<key>Protection</key>
 	<string>تحفظ</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>ہم وقت سازی موقوف ہے</string>
 	<key>Sync this conversation before sending.</key>
 	<string>بھیجنے سے پہلے اس گفتگو کو ہم آہنگ کریں۔</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>اپنی خفیہ کردہ والٹ ان آلات پر ہم وقت کریں جن کی آپ اجازت دیتے ہیں۔ فائلیں اس آلے پر رہتی ہیں جب تک آپ بیک اپ نہ لیں یا ان کی نقل شیئر نہ کریں۔</string>
 	<key>Synced</key>
 	<string>مطابقت پذیر</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>قدر</string>
 	<key>Vault</key>
 	<string>محفوظ ذخیرہ</string>
+	<key>Vault backup and restore</key>
+	<string>والٹ کا بیک اپ اور بحالی</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>اندراجات معمول کے مطابق ہم وقت ہوں گے۔ منسلکات اس آلے کی فائلوں میں محفوظ ہیں۔</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>آپ ایک ناقابل تغیر تاریخی ورژن دیکھ رہے ہیں۔</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>پچھلی یاد دہانیاں حالیہ یاد دہانیوں میں مل سکتی ہیں۔</string>
+	<key>You can start on this device without signing in.</key>
+	<string>آپ سائن ان کیے بغیر اس آلے پر شروع کر سکتے ہیں۔</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>آپ کو اس گفتگو میں صرف پڑھنے کی اجازت ہے۔</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

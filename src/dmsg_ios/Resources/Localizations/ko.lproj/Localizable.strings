@@ -16,6 +16,8 @@
 	<string>30일</string>
 	<key>7 days</key>
 	<string>7일</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>.dmsgvault 백업에는 현재 보관함 항목과 선택한 첨부 파일이 저장됩니다. 계정 접근 권한은 복구되지 않습니다. 기록, 휴지통, 초안, 충돌 사본 및 dMsg 관리 키는 제외됩니다.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>백그라운드 전송은 다른 계정에 속합니다. 해당 계정으로 전환하여 완료하거나 취소하세요.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>이 이름의 파일이나 폴더가 이미 있습니다.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>네이티브 주소의 L1은 한 장치의 키에 묶여 있으므로, 이 장치용 새 주소를 만들고 코인을 그리로 옮깁니다. 각 단계는 구성원이 승인하는 제안입니다.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>AI 시대의 프라이빗 워크스페이스.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>ICPanda DAO의 제품.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>백그라운드 전송이 시작되었습니다. 전송에서 진행 상황을 검토하세요.</string>
 	<key>Backing up…</key>
 	<string>백업 중…</string>
-	<key>Backup and restore</key>
-	<string>백업 및 복원</string>
 	<key>Backup failed</key>
 	<string>백업 실패</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>새 사본을 암호화해 올리는 중…</string>
 	<key>Encrypting on this device…</key>
 	<string>이 기기에서 암호화 중…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>종단 간 암호화된 개인 작업 공간</string>
 	<key>Engine</key>
 	<string>엔진</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>초안을 유지하고 나가기</string>
 	<key>Keep existing value</key>
 	<string>기존 값 유지</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>보관함에 비밀번호, 키, 메모를 저장하고 만료 기한이 있는 링크로 파일을 공유하세요. Plus 이상에서는 누구나 브라우저에서 보낸 파일을 받을 수도 있습니다.</string>
 	<key>Keep what matters private.</key>
 	<string>소중한 것은 비공개로.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>새 기기에서 기존 계정 열기를 선택하고 이 코드를 스캔하세요.</string>
 	<key>On this device</key>
 	<string>이 기기에서</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>처음 방문할 때 로그인하고 단계에 따라 암호화된 작업 공간을 만드세요.</string>
 	<key>On-chain recovery</key>
 	<string>온체인 복구</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>한 줄에 이름 하나씩 입력하면 사람마다 별도의 링크가 만들어집니다. 이름은 나만 볼 수 있습니다.</string>
 	<key>One-time code</key>
 	<string>일회용 코드</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>현재 항목만 포함됩니다. 기록, 휴지통, 초안, 충돌 사본 및 dMsg 관리 키는 제외됩니다.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>주변 기기 검색을 켠 기기만 표시됩니다. 언제든 수신 기기의 QR 코드를 스캔할 수도 있습니다.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>동결 해제 제안</string>
 	<key>Proposer</key>
 	<string>제안자</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>비밀번호, 메모, 파일을 종단 간 암호화로 보호하세요. 금고를 기기 간에 동기화하고, 파일을 안전하게 공유하고, AI 에이전트의 접근을 제어할 수 있습니다.</string>
 	<key>Protection</key>
 	<string>보호</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>동기화 일시 중지됨</string>
 	<key>Sync this conversation before sending.</key>
 	<string>보내기 전에 이 대화를 동기화하세요.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>승인한 기기 간에 암호화된 보관함을 동기화하세요. 파일은 백업하거나 사본을 공유할 때까지 이 기기에만 보관됩니다.</string>
 	<key>Synced</key>
 	<string>동기화됨</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>가치</string>
 	<key>Vault</key>
 	<string>금고</string>
+	<key>Vault backup and restore</key>
+	<string>보관함 백업 및 복원</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>항목은 평소처럼 동기화됩니다. 첨부 파일은 이 기기의 파일 보관함에 저장됩니다.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>귀하는 변경할 수 없는 이전 버전을 보고 계십니다.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>이전 알림은 최근 알림에서 확인할 수 있습니다.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>로그인하지 않고 이 기기에서 시작할 수 있습니다.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>이 대화에서는 읽기 권한만 있습니다.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

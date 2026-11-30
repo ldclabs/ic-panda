@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"آپ کی خفیہ کردہ کام کی جگہ ترتیب دی جا رہی ہے۔ براہ کرم dMsg کھلا رکھیں۔"</string>
     <string name="access_setup_unconfirmed" formatted="false">"اکاؤنٹ کی ترتیب کی ابھی تصدیق نہیں ہوئی۔ اپنا کنکشن چیک کریں اور محفوظ شدہ ترتیب جاری رکھنے کے لیے دوبارہ کوشش کریں۔"</string>
     <string name="access_sign_in_another" formatted="false">"دوسرے اکاؤنٹ میں سائن ان کریں"</string>
+    <string name="access_workspace_intro" formatted="false">"اپنی خفیہ کردہ والٹ ان آلات پر ہم وقت کریں جن کی آپ اجازت دیتے ہیں۔ فائلیں اس آلے پر رہتی ہیں جب تک آپ بیک اپ نہ لیں یا ان کی نقل شیئر نہ کریں۔"</string>
     <string name="add_permission" formatted="false">"اجازت شامل کریں"</string>
     <string name="android_purchase_privacy" formatted="false">"ترتیب دیے جانے پر Google Play کی خریداری میں Google اکاؤنٹ، بلنگ اور آلے کی تصدیق کی خدمات استعمال ہوتی ہیں۔ خدمت کی طرف سے حقوق کی فراہمی کی تصدیق تک خریداری کے ٹوکن رمز شدہ حالت میں محفوظ رہتے ہیں۔ dMsg کا مواد Google کو نہیں بھیجا جاتا۔ نیچے دی گئی خدمت کی پالیسی میں دوسرے dMsg ایپس کی استعمال کردہ Apple کی مخصوص خدمات بھی بیان ہیں۔"</string>
     <string name="app_language" formatted="false">"زبان"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"فائل بدل گئی ہے یا پڑھی نہیں جا سکتی"</string>
     <string name="approval_link" formatted="false">"موجودہ اکاؤنٹ سے لنک کریں"</string>
     <string name="approval_login" formatted="false">"سائن ان کریں"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"طویل دستاویز کو پیش منظر کے لیے مختصر کیا گیا ہے۔ مکمل مواد دیکھنے کے لیے ڈاؤن لوڈ کریں یا باہر کھولیں۔"</string>
     <string name="preview_unavailable" formatted="false">"یہ فائل اب دستیاب نہیں ہے۔"</string>
     <string name="preview_unsupported" formatted="false">"اس فائل کی قسم کے لیے پیش منظر دستیاب نہیں ہے۔"</string>
+    <string name="product_category" formatted="false">"اینڈ ٹو اینڈ خفیہ کردہ نجی کام کی جگہ"</string>
+    <string name="product_summary" formatted="false">"پاس ورڈ، کلیدیں اور نوٹس اپنی والٹ میں رکھیں۔ محدود مدت کے لنکس سے فائلیں شیئر کریں۔ Plus یا اس سے اوپر کے پلان میں لوگ اپنے براؤزر سے آپ کو فائلیں بھی بھیج سکتے ہیں۔"</string>
     <string name="promo_applied" formatted="false">"رکنیت فعال ہو گئی ہے۔ آپ کے پلان کی حدود تازہ ہو رہی ہیں۔"</string>
     <string name="promo_check_code" formatted="false">"کوڈ چیک کریں"</string>
     <string name="promo_code_label" formatted="false">"پروموشن کوڈ"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"موبائل پیکیج منسلکات سمیت 8 MiB تک محدود ہے۔ تیاری سے یہ شائع نہیں ہوتا؛ اگلی منظوری انتخاب اور منزل طے کرتی ہے۔"</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"نام یا اوتار منفرد شناخت نہیں ہے۔ مکمل اکاؤنٹ ID کا موازنہ کریں۔"</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"نیا نسخہ دستیاب ہے۔ مسودہ محفوظ ہے؛ دوبارہ محفوظ کرنے سے پہلے نسخوں کا موازنہ کریں۔"</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"AI کے دور کے لیے ایک نجی ورک اسپیس۔"</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"ICPanda DAO کی ایک پروڈکٹ۔"</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"حوالہ کسی فیلڈ کی شناخت کرتا ہے۔ اس میں خفیہ قدر نہیں ہوتی اور اسے پڑھنے کی اجازت بھی نہیں ملتی۔"</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"اسنیپ شاٹ میں ایک پرانی سند ہوتی ہے"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"غیر منجمد کرنے کی تجویز کریں"</string>
     <string name="text_proposer_397122c" formatted="false">"تجویز کنندہ"</string>
     <string name="text_proposer_738e11a" formatted="false">"تجویز کنندہ"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"سرتاسر رمز نگاری سے پاس ورڈ، نوٹس اور فائلیں محفوظ رکھیں۔ سوچ سمجھ کر اشتراک کریں اور اکاؤنٹ تک رسائی قابو میں رکھیں۔"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"سرتاسر رمز نگاری سے پاس ورڈ، نوٹس اور فائلیں محفوظ رکھیں۔ آلات میں ہم وقتی کریں اور قابل اعتماد لوگوں سے اشتراک کریں۔"</string>
     <string name="text_protection_e686a13" formatted="false">"تحفظ"</string>
     <string name="text_protector_6e00429" formatted="false">"محافظ #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"عوامی اوتار"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"پاس ورڈ کی تصدیق کریں"</string>
     <string name="vault_backup_same" formatted="false">"پہلے سے موجود"</string>
     <string name="vault_backup_saved" formatted="false">"آلے پر محفوظ ہو گیا"</string>
-    <string name="vault_backup_scope" formatted="false">"صرف موجودہ اندراجات شامل ہیں۔ سابقہ ریکارڈ، کوڑا دان، مسودے، متصادم نقول اور dMsg کی کلیدیں شامل نہیں۔"</string>
+    <string name="vault_backup_scope" formatted="false">".dmsgvault بیک اپ میں والٹ کے موجودہ اندراجات اور آپ کے منتخب کردہ منسلکات محفوظ ہوتے ہیں۔ اس سے اکاؤنٹ تک رسائی بحال نہیں ہوتی۔ سابقہ ریکارڈ، کوڑا دان، مسودے، متصادم نقول اور dMsg کی کلیدیں شامل نہیں۔"</string>
     <string name="vault_backup_sync" formatted="false">"اندراجات معمول کے مطابق ہم وقت ہوں گے۔ منسلکات اس آلے کی فائلوں میں محفوظ ہیں۔"</string>
-    <string name="vault_backup_title" formatted="false">"بیک اپ اور بحالی"</string>
+    <string name="vault_backup_title" formatted="false">"والٹ کا بیک اپ اور بحالی"</string>
     <string name="vault_backup_unavailable" formatted="false">"کچھ فائلیں دستیاب نہیں۔ انہیں ڈاؤن لوڈ کریں یا صرف اندراجات برآمد کریں۔"</string>
     <string name="vault_backup_uncommitted" formatted="false">"درآمد محفوظ نہیں ہوئی۔ بیک اپ دوبارہ منتخب کریں۔"</string>
     <string name="vault_backup_unlockerror" formatted="false">"بیک اپ نہیں کھل سکا۔ پاس ورڈ جانچیں یا مکمل فائل منتخب کریں۔"</string>

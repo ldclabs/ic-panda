@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"正在准备加密工作空间，请保持 dMsg 打开。"</string>
     <string name="access_setup_unconfirmed" formatted="false">"工作空间尚未准备完成。请检查网络连接后重试，我们会继续上次的进度。"</string>
     <string name="access_sign_in_another" formatted="false">"登录其他账号"</string>
+    <string name="access_workspace_intro" formatted="false">"加密保险库可在你授权的设备间同步。文件保存在本机，由你选择备份或分享副本。"</string>
     <string name="add_permission" formatted="false">"添加权限"</string>
     <string name="android_purchase_privacy" formatted="false">"启用 Google Play 购买后，会使用 Google 账号、结算和设备验证服务。购买凭证将加密保留，直到服务核验交付。dMsg 内容不会发送给 Google。下方服务政策还说明其他 dMsg 应用使用的 Apple 专属服务。"</string>
     <string name="app_language" formatted="false">"应用语言"</string>
+    <string name="app_name" formatted="false">"dMsg 端密"</string>
     <string name="approval_file_changed" formatted="false">"文件已变化或无法读取"</string>
     <string name="approval_link" formatted="false">"关联已有账户"</string>
     <string name="approval_login" formatted="false">"登录"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"文档较长，已截断部分预览内容；可下载或使用外部应用查看完整内容。"</string>
     <string name="preview_unavailable" formatted="false">"此文件已不可用。"</string>
     <string name="preview_unsupported" formatted="false">"暂不支持预览此文件类型。"</string>
+    <string name="product_category" formatted="false">"端到端加密的私密工作台"</string>
+    <string name="product_summary" formatted="false">"在保险库中保存密码、密钥和笔记。通过限时链接分享文件。Plus 及以上会员还可创建收集链接，对方通过浏览器即可上传。"</string>
     <string name="promo_applied" formatted="false">"会员权益已激活，正在刷新当前套餐额度。"</string>
     <string name="promo_check_code" formatted="false">"检查兑换码"</string>
     <string name="promo_code_label" formatted="false">"兑换码"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"移动端包上限为 8 MiB，包含所选附件。准备不会发布，之后的审批将固定选择内容与接收目标。"</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"名称和头像不能唯一确定身份，请核对完整账号 ID。"</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"已有更新的版本。草稿已保留，请核对版本后再保存。"</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"AI 时代的私密工作区。"</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"由 ICPanda DAO 推出的产品。"</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"引用用于定位字段，不含秘密值，也不授予读取权限。"</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"快照包含较旧的凭据"</string>
@@ -254,7 +257,7 @@
     <string name="text_a_trusted_browser_may_request_any_selected_website_login_trust_on_d1fa443" formatted="false">"可信浏览器可以请求任一已选网站的登录凭据。请仅信任你认识的浏览器；签名身份变化后需重新确认。其他应用必须由网站自身声明关联。"</string>
     <string name="text_about_1816eae" formatted="false">"简介"</string>
     <string name="text_about_and_support_b62fe45" formatted="false">"关于与支持"</string>
-    <string name="text_about_dmsg_630408f" formatted="false">"关于 dMsg"</string>
+    <string name="text_about_dmsg_630408f" formatted="false">"关于 dMsg 端密"</string>
     <string name="text_accepting_files_4bcf6d4" formatted="false">"可接收文件"</string>
     <string name="text_access_granted_2f19dc4" formatted="false">"已授予访问"</string>
     <string name="text_account_4ab56e9" formatted="false">"账户"</string>
@@ -1021,7 +1024,7 @@
     <string name="text_keep_this_name_draft_9beac5b" formatted="false">"保留名称草稿？"</string>
     <string name="text_keep_this_original_selection_while_its_result_is_unconfirmed_retr_a3c38d3" formatted="false">"结果未确认时请保留原选择。重试会检查同一份导入回执。"</string>
     <string name="text_keep_transfer_6c3b2ef" formatted="false">"保留传输"</string>
-    <string name="text_keep_what_matters_private_2a3adeb" formatted="false">"重要的事，私密保存。"</string>
+    <string name="text_keep_what_matters_private_2a3adeb" formatted="false">"重要资料，端到端加密。"</string>
     <string name="text_keep_your_changes_01fdac5" formatted="false">"保留这些修改？"</string>
     <string name="text_key_4b6b6ae" formatted="false">"密钥"</string>
     <string name="text_key_label_666f49a" formatted="false">"钥匙名称"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"提议解除冻结"</string>
     <string name="text_proposer_397122c" formatted="false">"提案人"</string>
     <string name="text_proposer_738e11a" formatted="false">"提案者"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"以端到端加密保护密码、笔记和文件，主动选择分享内容，掌握账号访问权限。"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"端到端加密保护密码、笔记与文件。跨设备同步，与信任的人安全分享。"</string>
     <string name="text_protection_e686a13" formatted="false">"保护方式"</string>
     <string name="text_protector_6e00429" formatted="false">"保护钥匙 #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"公开头像"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"再次输入备份口令"</string>
     <string name="vault_backup_same" formatted="false">"已存在"</string>
     <string name="vault_backup_saved" formatted="false">"已保存到本机"</string>
-    <string name="vault_backup_scope" formatted="false">"仅备份当前条目。历史、回收站、草稿、冲突副本及 dMsg 管理的密钥不包含在内。"</string>
+    <string name="vault_backup_scope" formatted="false">".dmsgvault 备份保存当前保险库条目及你选择的附件，无法恢复账号访问权限。历史、回收站、草稿、冲突副本及 dMsg 管理的密钥不包含在内。"</string>
     <string name="vault_backup_sync" formatted="false">"保险库条目按正常流程同步。附件保存在本机文件库。"</string>
-    <string name="vault_backup_title" formatted="false">"备份与恢复"</string>
+    <string name="vault_backup_title" formatted="false">"保险库备份与恢复"</string>
     <string name="vault_backup_unavailable" formatted="false">"部分附件不可用。请先取回附件，或仅导出条目。"</string>
     <string name="vault_backup_uncommitted" formatted="false">"本机没有这次导入的提交记录，请重新选择备份。"</string>
     <string name="vault_backup_unlockerror" formatted="false">"无法解开备份。请核对口令或重新选择完整文件。"</string>

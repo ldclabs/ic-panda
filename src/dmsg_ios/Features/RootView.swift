@@ -314,7 +314,7 @@ struct AccessView: View {
                 ? String(localized: "Use system authentication to unlock the encrypted workspace on this iPhone.")
                 : String(localized: "Sign in again to unlock your encrypted workspace on this iPhone.")
         }
-        return String(localized: "On your first visit, sign in and follow the steps to create your encrypted workspace.")
+        return String(localized: "You can start on this device without signing in.")
     }
 
     var body: some View {
@@ -331,7 +331,7 @@ struct AccessView: View {
                     } else if returning, let account = model.session?.account {
                         returningAccount(account)
                     } else {
-                        Text("Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.")
+                        Text("Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }.multilineTextAlignment(.center).frame(maxWidth: .infinity)

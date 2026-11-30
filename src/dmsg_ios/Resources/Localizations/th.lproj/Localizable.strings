@@ -16,6 +16,8 @@
 	<string>30 วัน</string>
 	<key>7 days</key>
 	<string>7 วัน</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>ข้อมูลสำรอง .dmsgvault เก็บรายการปัจจุบันในตู้นิรภัยและไฟล์แนบที่คุณเลือก ใช้กู้สิทธิ์เข้าถึงบัญชีไม่ได้ ไม่รวมประวัติ ถังขยะ ฉบับร่าง สำเนาที่ขัดแย้ง และคีย์ที่ dMsg จัดการ</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>การโอนในเบื้องหลังเป็นของบัญชีอื่น สลับไปที่บัญชีนั้นเพื่อเสร็จสิ้นหรือยกเลิก</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 ของที่อยู่ native ผูกกับคีย์ของอุปกรณ์เครื่องเดียว อุปกรณ์นี้จึงได้ที่อยู่ของตนเองและเหรียญจะย้ายไปที่นั่น แต่ละขั้นตอนเป็นข้อเสนอที่สมาชิกอนุมัติ</string>
-	<key>A private workspace for the AI era.</key>
-	<string>พื้นที่ทำงานส่วนตัวสำหรับยุค AI</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>ผลิตภัณฑ์ของ ICPanda DAO</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>เริ่มการถ่ายโอนเบื้องหลังแล้ว ตรวจสอบความคืบหน้าในการโอน</string>
 	<key>Backing up…</key>
 	<string>กำลังสำรองข้อมูล…</string>
-	<key>Backup and restore</key>
-	<string>สำรองและกู้คืน</string>
 	<key>Backup failed</key>
 	<string>สำรองข้อมูลไม่สำเร็จ</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>กำลังเข้ารหัสและอัปโหลดสำเนาใหม่…</string>
 	<key>Encrypting on this device…</key>
 	<string>กำลังเข้ารหัสบนอุปกรณ์นี้…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>พื้นที่ทำงานส่วนตัวที่เข้ารหัสจากต้นทางถึงปลายทาง</string>
 	<key>Engine</key>
 	<string>เครื่องยนต์</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>เก็บฉบับร่างแล้วออก</string>
 	<key>Keep existing value</key>
 	<string>เก็บค่าเดิม</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>เก็บรหัสผ่าน คีย์ และบันทึกไว้ในตู้นิรภัย แชร์ไฟล์ด้วยลิงก์ที่มีวันหมดอายุ หากใช้แพ็กเกจ Plus ขึ้นไป คุณยังสามารถรับไฟล์ที่ผู้อื่นส่งมาจากเบราว์เซอร์ได้ด้วย</string>
 	<key>Keep what matters private.</key>
 	<string>เก็บสิ่งสำคัญไว้เป็นส่วนตัว</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>บนอุปกรณ์ใหม่ ให้เลือกเปิดบัญชีที่มีอยู่แล้วสแกนรหัสนี้</string>
 	<key>On this device</key>
 	<string>บนอุปกรณ์นี้</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>ในการเข้าชมครั้งแรก ให้ลงชื่อเข้าใช้และทำตามขั้นตอนเพื่อสร้างพื้นที่ทำงานที่เข้ารหัสของคุณ</string>
 	<key>On-chain recovery</key>
 	<string>การกู้คืนบนเชน</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>หนึ่งชื่อต่อบรรทัดจะสร้างลิงก์แยกสำหรับแต่ละคน มีเพียงคุณที่เห็นชื่อ</string>
 	<key>One-time code</key>
 	<string>รหัสครั้งเดียว</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>รวมเฉพาะรายการปัจจุบัน ไม่รวมประวัติ ถังขยะ ฉบับร่าง สำเนาที่ขัดแย้ง และคีย์ที่ dMsg จัดการ</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>เฉพาะอุปกรณ์ที่เปิดการค้นพบใกล้เคียงเท่านั้นที่จะแสดงที่นี่ คุณสามารถสแกนคิวอาร์โค้ดของผู้รับได้เสมอ</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>เสนอให้เลิกแช่แข็ง</string>
 	<key>Proposer</key>
 	<string>ผู้เสนอ</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>ปกป้องรหัสผ่าน บันทึกย่อ และไฟล์ด้วยการเข้ารหัสตั้งแต่ต้นทางถึงปลายทาง ซิงค์คลังนิรภัยข้ามอุปกรณ์ แชร์ไฟล์อย่างปลอดภัย และควบคุมสิทธิ์เข้าถึงของเอเจนต์ AI</string>
 	<key>Protection</key>
 	<string>การป้องกัน</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>หยุดซิงค์ชั่วคราว</string>
 	<key>Sync this conversation before sending.</key>
 	<string>ซิงค์การสนทนานี้ก่อนส่ง</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>ซิงค์ตู้นิรภัยที่เข้ารหัสระหว่างอุปกรณ์ที่คุณอนุญาต ไฟล์จะอยู่ในอุปกรณ์นี้จนกว่าคุณจะสำรองข้อมูลหรือแชร์สำเนา</string>
 	<key>Synced</key>
 	<string>ซิงค์แล้ว</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>ความคุ้มค่า</string>
 	<key>Vault</key>
 	<string>คลังนิรภัย</string>
+	<key>Vault backup and restore</key>
+	<string>สำรองและกู้คืนตู้นิรภัย</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>รายการจะซิงค์ตามปกติ ไฟล์แนบอยู่ในคลังไฟล์ของอุปกรณ์นี้</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>คุณกำลังดูเวอร์ชันทางประวัติศาสตร์ที่ไม่เปลี่ยนรูป</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>ดูการเตือนก่อนหน้าได้ในรายการล่าสุด</string>
+	<key>You can start on this device without signing in.</key>
+	<string>คุณเริ่มใช้บนอุปกรณ์นี้ได้โดยไม่ต้องลงชื่อเข้าใช้</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>คุณมีสิทธิ์อ่านการสนทนานี้เท่านั้น</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

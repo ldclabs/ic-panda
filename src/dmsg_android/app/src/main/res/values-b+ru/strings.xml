@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Настраиваем ваше зашифрованное пространство. Не закрывайте dMsg."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Настройка аккаунта ещё не подтверждена. Проверьте соединение и повторите попытку, чтобы продолжить сохранённую настройку."</string>
     <string name="access_sign_in_another" formatted="false">"Войти в другой аккаунт"</string>
+    <string name="access_workspace_intro" formatted="false">"Синхронизируйте зашифрованное хранилище между одобренными вами устройствами. Файлы остаются на этом устройстве, пока вы не создадите резервную копию или не поделитесь копией."</string>
     <string name="add_permission" formatted="false">"Добавить разрешение"</string>
     <string name="android_purchase_privacy" formatted="false">"После настройки покупки Google Play используют сервисы аккаунта Google, оплаты и проверки устройства. Токены покупок хранятся в зашифрованном виде, пока сервис не проверит предоставление прав. Содержимое dMsg не передаётся Google. Политика сервиса ниже также описывает сервисы Apple, используемые другими приложениями dMsg."</string>
     <string name="app_language" formatted="false">"Язык"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Файл изменился или не читается"</string>
     <string name="approval_link" formatted="false">"Связать с существующим аккаунтом"</string>
     <string name="approval_login" formatted="false">"Вход"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Длинный документ сокращён в предпросмотре. Скачайте его или откройте во внешнем приложении целиком."</string>
     <string name="preview_unavailable" formatted="false">"Этот файл больше недоступен."</string>
     <string name="preview_unsupported" formatted="false">"Предпросмотр для этого типа файла не поддерживается."</string>
+    <string name="product_category" formatted="false">"Личное рабочее пространство со сквозным шифрованием"</string>
+    <string name="product_summary" formatted="false">"Храните пароли, ключи и заметки в хранилище. Делитесь файлами по ссылкам с ограниченным сроком действия. На тарифе Plus и выше другие люди также могут отправлять вам файлы из браузера."</string>
     <string name="promo_applied" formatted="false">"Подписка активирована. Лимиты тарифа обновляются."</string>
     <string name="promo_check_code" formatted="false">"Проверить код"</string>
     <string name="promo_code_label" formatted="false">"Промокод"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Мобильный пакет ограничен 8 MiB вместе с вложениями. Подготовка не публикует его; следующее одобрение фиксирует выбор и назначение."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Имя или аватар не являются уникальной идентичностью. Сравните полный ID аккаунта."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Доступна более новая версия. Черновик сохранён; сравните версии перед повторным сохранением."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Приватное рабочее пространство для эпохи ИИ."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Продукт ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Ссылка на поле определяет само поле. Она не содержит секретного значения и не даёт права его читать."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Снимок содержит прежние учётные данные"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Предложить разморозку"</string>
     <string name="text_proposer_397122c" formatted="false">"Инициатор"</string>
     <string name="text_proposer_738e11a" formatted="false">"Инициатор"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Защищайте пароли, заметки и файлы сквозным шифрованием. Делитесь осознанно и контролируйте доступ к аккаунту."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Защищайте пароли, заметки и файлы сквозным шифрованием. Синхронизируйте устройства и делитесь с теми, кому доверяете."</string>
     <string name="text_protection_e686a13" formatted="false">"Защита"</string>
     <string name="text_protector_6e00429" formatted="false">"Защитник №"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Публичный аватар"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Подтвердить пароль копии"</string>
     <string name="vault_backup_same" formatted="false">"Уже существует"</string>
     <string name="vault_backup_saved" formatted="false">"Сохранено на устройстве"</string>
-    <string name="vault_backup_scope" formatted="false">"Только текущие записи. История, корзина, черновики, конфликтующие копии и ключи dMsg исключены."</string>
+    <string name="vault_backup_scope" formatted="false">"В резервной копии .dmsgvault сохраняются текущие записи хранилища и выбранные вложения. Она не восстанавливает доступ к аккаунту. История, корзина, черновики, конфликтующие копии и ключи dMsg исключены."</string>
     <string name="vault_backup_sync" formatted="false">"Записи синхронизируются как обычно. Вложения сохранены в файлах на этом устройстве."</string>
-    <string name="vault_backup_title" formatted="false">"Резервное копирование и восстановление"</string>
+    <string name="vault_backup_title" formatted="false">"Резервное копирование и восстановление хранилища"</string>
     <string name="vault_backup_unavailable" formatted="false">"Некоторые файлы недоступны. Скачайте их или экспортируйте только записи."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Импорт не сохранён. Выберите копию снова."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Не удалось открыть копию. Проверьте пароль или выберите полный файл."</string>

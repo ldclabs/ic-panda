@@ -45,9 +45,9 @@ struct AboutDMsgView: View {
     var body: some View {
         List {
             Section {
-                Text("A private workspace for the AI era.").font(.headline)
+                Text("End-to-end encrypted private workspace").font(.headline)
                     .accessibilityIdentifier("about.positioning")
-                Text("Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.")
+                Text("Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.")
                     .foregroundStyle(.secondary)
                 Text("A product of ICPanda DAO.").font(.footnote).foregroundStyle(.secondary)
                 Link("See how dMsg works", destination: URL(string: "https://dmsg.net/")!)

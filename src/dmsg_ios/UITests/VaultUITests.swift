@@ -37,7 +37,7 @@ final class VaultUITests: XCTestCase {
     func testBackupAndRestoreIsReachableFromVaultTools() {
         let app = launch()
         app.buttons["vault.tools"].tap()
-        let tools = app.buttons["Backup and restore"]
+        let tools = app.buttons["Vault backup and restore"]
         XCTAssertTrue(tools.waitForExistence(timeout: 5))
         tools.tap()
         XCTAssertTrue(app.buttons["Export encrypted backup"].waitForExistence(timeout: 5))

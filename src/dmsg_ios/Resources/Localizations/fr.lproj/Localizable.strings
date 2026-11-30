@@ -16,6 +16,8 @@
 	<string>30 jours</string>
 	<key>7 days</key>
 	<string>7 jours</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>Une sauvegarde .dmsgvault contient les entrées actuelles du coffre et les pièces jointes choisies. Elle ne rétablit pas l’accès au compte. Historique, corbeille, brouillons, copies en conflit et clés gérées par dMsg sont exclus.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>Un transfert appartient à un autre compte. Changez de compte pour le terminer ou l’annuler.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>Un fichier ou dossier porte déjà ce nom.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Le L1 d’une adresse native est lié à la clé d’un seul appareil : cet appareil reçoit donc sa propre adresse et les fonds y sont déplacés. Chaque étape est une proposition que les membres approuvent.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>Un espace de travail privé pour l’ère de l’IA.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>Un produit d’ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>Transfert lancé. Consultez sa progression dans Transferts.</string>
 	<key>Backing up…</key>
 	<string>Sauvegarde…</string>
-	<key>Backup and restore</key>
-	<string>Sauvegarde et restauration</string>
 	<key>Backup failed</key>
 	<string>Échec de la sauvegarde</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>Chiffrement et envoi d’une nouvelle copie…</string>
 	<key>Encrypting on this device…</key>
 	<string>Chiffrement sur cet appareil…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>Espace de travail privé chiffré de bout en bout</string>
 	<key>Engine</key>
 	<string>Moteur</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>Garder le brouillon et quitter</string>
 	<key>Keep existing value</key>
 	<string>Conserver la valeur existante</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>Gardez mots de passe, clés et notes dans votre coffre. Partagez vos fichiers par lien à durée limitée. À partir de Plus, vos correspondants peuvent aussi vous envoyer des fichiers depuis leur navigateur.</string>
 	<key>Keep what matters private.</key>
 	<string>Gardez l’essentiel privé.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>Sur le nouvel appareil, choisissez « Ouvrir un compte existant » et scannez ce code.</string>
 	<key>On this device</key>
 	<string>Sur cet appareil</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>Lors de votre première utilisation, connectez-vous et suivez les étapes pour créer votre espace de travail chiffré.</string>
 	<key>On-chain recovery</key>
 	<string>Récupération sur la chaîne</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>Un nom par ligne crée un lien distinct pour chacun. Vous seul voyez les noms.</string>
 	<key>One-time code</key>
 	<string>Code à usage unique</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>Seules les entrées actuelles sont incluses. Historique, corbeille, brouillons, copies en conflit et clés gérées par dMsg sont exclus.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Seuls les appareils ayant activé la découverte apparaissent ici. Vous pouvez toujours scanner le code QR du destinataire.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>Proposer le dégel</string>
 	<key>Proposer</key>
 	<string>Proposant</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>Protégez mots de passe, notes et fichiers par un chiffrement de bout en bout. Synchronisez votre coffre entre vos appareils, partagez des fichiers en toute sécurité et contrôlez l’accès des agents IA.</string>
 	<key>Protection</key>
 	<string>Protection</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>Synchronisation en pause</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Synchronisez cette conversation avant d’envoyer.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>Synchronisez votre coffre chiffré entre vos appareils autorisés. Les fichiers restent sur cet appareil jusqu’à ce que vous les sauvegardiez ou en partagiez une copie.</string>
 	<key>Synced</key>
 	<string>Synchronisé</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>Valeur</string>
 	<key>Vault</key>
 	<string>Coffre</string>
+	<key>Vault backup and restore</key>
+	<string>Sauvegarde et restauration du coffre</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>Les entrées suivent la synchronisation habituelle. Les pièces jointes sont dans Fichiers sur cet appareil.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>Vous consultez une version historique immuable.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>Retrouvez les rappels précédents dans les rappels récents.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>Vous pouvez commencer sur cet appareil sans vous connecter.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>Vous avez uniquement un accès en lecture à cette conversation.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

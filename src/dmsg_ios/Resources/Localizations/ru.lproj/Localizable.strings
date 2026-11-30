@@ -16,6 +16,8 @@
 	<string>30 дней</string>
 	<key>7 days</key>
 	<string>7 дней</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>В резервной копии .dmsgvault сохраняются текущие записи хранилища и выбранные вложения. Она не восстанавливает доступ к аккаунту. История, корзина, черновики, конфликтующие копии и ключи dMsg исключены.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>Фоновая передача принадлежит другому аккаунту. Переключитесь на него для завершения или отмены.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>Файл или папка с таким именем уже существует.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 нативного адреса привязан к ключу одного устройства, поэтому это устройство получает собственный адрес, и средства переводятся на него. Каждый шаг — предложение, которое одобряют участники.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>Приватное рабочее пространство для эпохи ИИ.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>Продукт ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>Фоновая передача начата. Прогресс доступен в разделе «Передачи».</string>
 	<key>Backing up…</key>
 	<string>Копируется…</string>
-	<key>Backup and restore</key>
-	<string>Резервное копирование и восстановление</string>
 	<key>Backup failed</key>
 	<string>Ошибка резервного копирования</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>Шифрование и отправка новой копии…</string>
 	<key>Encrypting on this device…</key>
 	<string>Шифрование на этом устройстве…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>Личное рабочее пространство со сквозным шифрованием</string>
 	<key>Engine</key>
 	<string>Движок</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>Сохранить черновик и выйти</string>
 	<key>Keep existing value</key>
 	<string>Сохранить прежнее значение</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>Храните пароли, ключи и заметки в хранилище. Делитесь файлами по ссылкам с ограниченным сроком действия. На тарифе Plus и выше другие люди также могут отправлять вам файлы из браузера.</string>
 	<key>Keep what matters private.</key>
 	<string>Важное — в приватности.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>На новом устройстве выберите «Открыть существующий аккаунт» и отсканируйте этот код.</string>
 	<key>On this device</key>
 	<string>На этом устройстве</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>При первом использовании войдите и следуйте инструкциям, чтобы создать зашифрованное рабочее пространство.</string>
 	<key>On-chain recovery</key>
 	<string>Восстановление через блокчейн</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>По одному имени в строке — для каждого своя ссылка. Имена видите только вы.</string>
 	<key>One-time code</key>
 	<string>Одноразовый код</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>Только текущие записи. История, корзина, черновики, конфликтующие копии и ключи dMsg исключены.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Здесь отображаются только устройства с включённым обнаружением. Вы всегда можете отсканировать QR-код получателя.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>Предложить разморозку</string>
 	<key>Proposer</key>
 	<string>Инициатор</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>Защитите пароли, заметки и файлы сквозным шифрованием. Синхронизируйте хранилище между устройствами, безопасно делитесь файлами и управляйте доступом ИИ-агентов.</string>
 	<key>Protection</key>
 	<string>Защита</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>Синхронизация приостановлена</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Перед отправкой синхронизируйте беседу.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>Синхронизируйте зашифрованное хранилище между одобренными вами устройствами. Файлы остаются на этом устройстве, пока вы не создадите резервную копию или не поделитесь копией.</string>
 	<key>Synced</key>
 	<string>Синхронизировано</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>Значение</string>
 	<key>Vault</key>
 	<string>Хранилище</string>
+	<key>Vault backup and restore</key>
+	<string>Резервное копирование и восстановление хранилища</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>Записи синхронизируются как обычно. Вложения сохранены в файлах на этом устройстве.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>Вы просматриваете неизменяемую историческую версию.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>Предыдущие напоминания доступны в разделе недавних напоминаний.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>Можно начать работу на этом устройстве без входа в аккаунт.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>В этой беседе вам доступно только чтение.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"आपका एन्क्रिप्ट किया गया कार्यस्थान सेट अप हो रहा है। कृपया dMsg खुला रखें।"</string>
     <string name="access_setup_unconfirmed" formatted="false">"खाते के सेटअप की अभी पुष्टि नहीं हुई है। अपना कनेक्शन जाँचें और सहेजे गए सेटअप को जारी रखने के लिए फिर प्रयास करें।"</string>
     <string name="access_sign_in_another" formatted="false">"दूसरे खाते में साइन इन करें"</string>
+    <string name="access_workspace_intro" formatted="false">"अपनी एन्क्रिप्टेड वॉल्ट को उन डिवाइसों पर सिंक करें जिन्हें आपने अनुमति दी है। फ़ाइलें इसी डिवाइस पर रहती हैं जब तक आप उनका बैकअप नहीं लेते या उनकी कॉपी साझा नहीं करते।"</string>
     <string name="add_permission" formatted="false">"अनुमति जोड़ें"</string>
     <string name="android_purchase_privacy" formatted="false">"कॉन्फ़िगर होने पर Google Play खरीद में Google खाते, बिलिंग और डिवाइस सत्यापन सेवाओं का उपयोग होता है। सेवा द्वारा अधिकार मिलने की पुष्टि होने तक खरीद टोकन एन्क्रिप्ट करके रखे जाते हैं। dMsg की सामग्री Google को नहीं भेजी जाती। नीचे दी गई सेवा नीति में दूसरे dMsg ऐप द्वारा उपयोग की जाने वाली Apple-विशिष्ट सेवाएँ भी बताई गई हैं।"</string>
     <string name="app_language" formatted="false">"भाषा"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"फ़ाइल बदल गई या पढ़ी नहीं जा सकती"</string>
     <string name="approval_link" formatted="false">"किसी मौजूदा खाते से लिंक करें"</string>
     <string name="approval_login" formatted="false">"साइन इन करें"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"लंबा दस्तावेज़ पूर्वावलोकन के लिए छोटा किया गया है। पूरी सामग्री देखने के लिए डाउनलोड करें या बाहर खोलें।"</string>
     <string name="preview_unavailable" formatted="false">"यह फ़ाइल अब उपलब्ध नहीं है।"</string>
     <string name="preview_unsupported" formatted="false">"इस फ़ाइल प्रकार के लिए पूर्वावलोकन समर्थित नहीं है।"</string>
+    <string name="product_category" formatted="false">"एंड-टू-एंड एन्क्रिप्टेड निजी कार्यक्षेत्र"</string>
+    <string name="product_summary" formatted="false">"पासवर्ड, कुंजियाँ और नोट वॉल्ट में रखें। समय-सीमा वाले लिंक से फ़ाइलें साझा करें। Plus या उससे ऊपर के प्लान में कोई भी अपने ब्राउज़र से आपको फ़ाइलें भेज सकता है।"</string>
     <string name="promo_applied" formatted="false">"सदस्यता सक्रिय हो गई है। आपके प्लान की सीमाएं रीफ़्रेश हो रही हैं।"</string>
     <string name="promo_check_code" formatted="false">"कोड जांचें"</string>
     <string name="promo_code_label" formatted="false">"प्रचार कोड"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"मोबाइल पैकेज संलग्नकों सहित 8 MiB तक सीमित है। तैयारी से यह प्रकाशित नहीं होता; अगले अनुमोदन में चयन और गंतव्य तय होते हैं।"</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"नाम या अवतार अद्वितीय पहचान नहीं है। खाते की पूरी ID की तुलना करें।"</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"नया संस्करण उपलब्ध है। ड्राफ़्ट सुरक्षित है; दोबारा सहेजने से पहले संस्करणों की तुलना करें।"</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"AI युग के लिए एक निजी कार्यक्षेत्र।"</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"ICPanda DAO का एक उत्पाद।"</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"संदर्भ किसी फ़ील्ड को पहचानता है। इसमें गोपनीय मान नहीं होता और इसे पढ़ने की अनुमति भी नहीं मिलती।"</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"स्नैपशॉट में एक पुराना क्रेडेंशियल होता है"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"अनफ़्रीज़िंग का प्रस्ताव रखें"</string>
     <string name="text_proposer_397122c" formatted="false">"प्रस्तावक"</string>
     <string name="text_proposer_738e11a" formatted="false">"प्रस्तावक"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"एंड-टू-एंड एन्क्रिप्शन से पासवर्ड, नोट और फ़ाइलें सुरक्षित रखें। सोच-समझकर साझा करें और खाता पहुँच पर नियंत्रण रखें।"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"एंड-टू-एंड एन्क्रिप्शन से पासवर्ड, नोट और फ़ाइलें सुरक्षित रखें। डिवाइसों के बीच सिंक करें और विश्वसनीय लोगों से साझा करें।"</string>
     <string name="text_protection_e686a13" formatted="false">"सुरक्षा"</string>
     <string name="text_protector_6e00429" formatted="false">"संरक्षक #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"सार्वजनिक अवतार"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"बैकअप पासवर्ड की पुष्टि करें"</string>
     <string name="vault_backup_same" formatted="false">"पहले से ही मौजूद है"</string>
     <string name="vault_backup_saved" formatted="false">"डिवाइस पर सहेजा गया"</string>
-    <string name="vault_backup_scope" formatted="false">"केवल वर्तमान प्रविष्टियाँ। इतिहास, ट्रैश, ड्राफ़्ट, परस्पर विरोधी प्रतियाँ और dMsg की प्रबंधित कुंजियाँ शामिल नहीं हैं।"</string>
+    <string name="vault_backup_scope" formatted="false">".dmsgvault बैकअप में वॉल्ट की मौजूदा प्रविष्टियाँ और आपके चुने हुए अटैचमेंट होते हैं। इससे खाते का ऐक्सेस बहाल नहीं होता। इतिहास, ट्रैश, ड्राफ़्ट, परस्पर विरोधी प्रतियाँ और dMsg की प्रबंधित कुंजियाँ शामिल नहीं हैं।"</string>
     <string name="vault_backup_sync" formatted="false">"प्रविष्टियाँ सामान्य रूप से सिंक होंगी। अटैचमेंट इस डिवाइस की फ़ाइलों में हैं।"</string>
-    <string name="vault_backup_title" formatted="false">"बैकअप और बहाली"</string>
+    <string name="vault_backup_title" formatted="false">"वॉल्ट का बैकअप और बहाली"</string>
     <string name="vault_backup_unavailable" formatted="false">"कुछ फ़ाइलें उपलब्ध नहीं हैं। उन्हें डाउनलोड करें या केवल प्रविष्टियाँ निर्यात करें।"</string>
     <string name="vault_backup_uncommitted" formatted="false">"आयात सहेजा नहीं गया। बैकअप फिर से चुनें।"</string>
     <string name="vault_backup_unlockerror" formatted="false">"बैकअप नहीं खुला। पासवर्ड जाँचें या पूरी फ़ाइल चुनें।"</string>

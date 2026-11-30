@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Đang thiết lập không gian làm việc được mã hóa của bạn. Vui lòng giữ dMsg mở."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Việc thiết lập tài khoản chưa được xác nhận. Kiểm tra kết nối và thử lại để tiếp tục quá trình thiết lập đã lưu."</string>
     <string name="access_sign_in_another" formatted="false">"Đăng nhập vào tài khoản khác"</string>
+    <string name="access_workspace_intro" formatted="false">"Đồng bộ két mã hóa giữa các thiết bị bạn cho phép. Tệp nằm trên thiết bị này cho đến khi bạn sao lưu hoặc chia sẻ một bản sao."</string>
     <string name="add_permission" formatted="false">"Thêm quyền"</string>
     <string name="android_purchase_privacy" formatted="false">"Khi được cấu hình, giao dịch Google Play sử dụng dịch vụ tài khoản Google, thanh toán và xác minh thiết bị. Mã thông báo mua hàng được lưu mã hóa cho đến khi dịch vụ xác minh việc cấp quyền lợi. Nội dung dMsg không được gửi tới Google. Chính sách dịch vụ bên dưới cũng mô tả các dịch vụ riêng của Apple được những ứng dụng dMsg khác sử dụng."</string>
     <string name="app_language" formatted="false">"Ngôn ngữ"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Tệp đã thay đổi hoặc không thể đọc được"</string>
     <string name="approval_link" formatted="false">"Liên kết với tài khoản hiện có"</string>
     <string name="approval_login" formatted="false">"Đăng nhập"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Tài liệu dài đã được rút gọn khi xem trước. Hãy tải xuống hoặc mở bằng ứng dụng ngoài để xem toàn bộ."</string>
     <string name="preview_unavailable" formatted="false">"Tệp này không còn khả dụng."</string>
     <string name="preview_unsupported" formatted="false">"Không hỗ trợ xem trước loại tệp này."</string>
+    <string name="product_category" formatted="false">"Không gian làm việc riêng tư được mã hóa đầu cuối"</string>
+    <string name="product_summary" formatted="false">"Lưu mật khẩu, khóa và ghi chú trong két. Chia sẻ tệp bằng liên kết có thời hạn. Với gói Plus trở lên, bạn còn có thể nhận tệp do người khác gửi từ trình duyệt."</string>
     <string name="promo_applied" formatted="false">"Đã kích hoạt hội viên. Hạn mức gói của bạn đang được làm mới."</string>
     <string name="promo_check_code" formatted="false">"Kiểm tra mã"</string>
     <string name="promo_code_label" formatted="false">"Mã khuyến mãi"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Gói di động có giới hạn 8 MiB, gồm cả tệp đính kèm. Chuẩn bị không công bố gói; lần phê duyệt tiếp theo cố định lựa chọn và đích đến."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Tên hoặc ảnh đại diện không phải danh tính duy nhất. Hãy so sánh ID tài khoản đầy đủ."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Có phiên bản mới hơn. Bản nháp được giữ lại; so sánh các phiên bản trước khi lưu lại."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Không gian làm việc riêng tư cho kỷ nguyên AI."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Một sản phẩm của ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Tham chiếu xác định một trường. Nó không chứa giá trị bí mật và không cấp quyền đọc giá trị đó."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Ảnh chụp nhanh chứa thông tin xác thực cũ hơn"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Đề xuất giải tỏa"</string>
     <string name="text_proposer_397122c" formatted="false">"Người đề xuất"</string>
     <string name="text_proposer_738e11a" formatted="false">"Người đề xuất"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Bảo vệ mật khẩu, ghi chú và tệp bằng mã hóa đầu cuối. Chia sẻ có chủ đích và kiểm soát quyền truy cập tài khoản."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Bảo vệ mật khẩu, ghi chú và tệp bằng mã hóa đầu cuối. Đồng bộ giữa thiết bị và chia sẻ với người bạn tin cậy."</string>
     <string name="text_protection_e686a13" formatted="false">"Bảo vệ"</string>
     <string name="text_protector_6e00429" formatted="false">"Người bảo vệ #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Hình đại diện công khai"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Xác nhận mật khẩu"</string>
     <string name="vault_backup_same" formatted="false">"Đã có mặt"</string>
     <string name="vault_backup_saved" formatted="false">"Đã lưu trên thiết bị"</string>
-    <string name="vault_backup_scope" formatted="false">"Chỉ sao lưu mục hiện tại. Loại trừ lịch sử, thùng rác, bản nháp, bản xung đột và khóa do dMsg quản lý."</string>
+    <string name="vault_backup_scope" formatted="false">"Bản sao lưu .dmsgvault chứa các mục hiện tại trong két và tệp đính kèm bạn chọn. Bản sao lưu này không khôi phục quyền truy cập tài khoản. Loại trừ lịch sử, thùng rác, bản nháp, bản xung đột và khóa do dMsg quản lý."</string>
     <string name="vault_backup_sync" formatted="false">"Các mục đồng bộ như thường lệ. Tệp đính kèm được lưu trong Tệp trên thiết bị này."</string>
-    <string name="vault_backup_title" formatted="false">"Sao lưu và khôi phục"</string>
+    <string name="vault_backup_title" formatted="false">"Sao lưu và khôi phục két"</string>
     <string name="vault_backup_unavailable" formatted="false">"Một số tệp chưa có. Hãy tải xuống hoặc chỉ xuất các mục."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Chưa ghi dữ liệu nhập. Hãy chọn lại bản sao lưu."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Không thể mở bản sao lưu. Hãy kiểm tra mật khẩu hoặc chọn tệp đầy đủ."</string>

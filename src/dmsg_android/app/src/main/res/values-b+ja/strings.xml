@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"暗号化されたワークスペースを設定しています。dMsgを開いたままにしてください。"</string>
     <string name="access_setup_unconfirmed" formatted="false">"アカウントの設定結果はまだ確認できていません。接続を確認して再試行すると、保存された設定の続きから再開します。"</string>
     <string name="access_sign_in_another" formatted="false">"別のアカウントにサインインする"</string>
+    <string name="access_workspace_intro" formatted="false">"暗号化された保管庫は、承認したデバイス間で同期できます。ファイルはバックアップするかコピーを共有するまで、このデバイスに保存されます。"</string>
     <string name="add_permission" formatted="false">"権限を追加"</string>
     <string name="android_purchase_privacy" formatted="false">"Google Play の購入機能が設定されている場合、Google アカウント、決済、デバイス検証のサービスを使用します。購入トークンは、サービスが提供を確認するまで暗号化して保存されます。dMsg のコンテンツが Google に送信されることはありません。以下のサービス方針には、ほかの dMsg アプリが使用する Apple 固有のサービスについても記載されています。"</string>
     <string name="app_language" formatted="false">"言語"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"ファイルが変更されたか、読み取れません"</string>
     <string name="approval_link" formatted="false">"既存のアカウントにリンクする"</string>
     <string name="approval_login" formatted="false">"サインイン"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"長いドキュメントのためプレビューを一部省略しました。全文を見るにはダウンロードするか外部アプリで開いてください。"</string>
     <string name="preview_unavailable" formatted="false">"このファイルは利用できなくなりました。"</string>
     <string name="preview_unsupported" formatted="false">"このファイル形式のプレビューには対応していません。"</string>
+    <string name="product_category" formatted="false">"エンドツーエンド暗号化されたプライベートワークスペース"</string>
+    <string name="product_summary" formatted="false">"パスワード、鍵、メモを保管庫に保存し、有効期限付きリンクでファイルを共有できます。Plus 以上では、相手のブラウザからファイルを送ってもらうこともできます。"</string>
     <string name="promo_applied" formatted="false">"メンバーシップが有効になりました。プランの上限を更新しています。"</string>
     <string name="promo_check_code" formatted="false">"コードを確認"</string>
     <string name="promo_code_label" formatted="false">"プロモーションコード"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"モバイル用パッケージは添付ファイルを含め 8 MiB までです。準備だけでは公開されません。次の承認で選択内容と送信先が確定します。"</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"名前やアバターだけでは相手を一意に特定できません。アカウント ID 全体を照合してください。"</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"新しいバージョンがあります。下書きは保持されています。再保存する前にバージョンを比較してください。"</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"AI 時代のプライベートワークスペース。"</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"ICPanda DAO のプロダクト。"</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"参照はフィールドを識別するものです。秘密の値は含まれず、その値を読む権限も付与しません。"</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"スナップショットには古い認証情報が含まれています"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"解凍を提案する"</string>
     <string name="text_proposer_397122c" formatted="false">"提案者"</string>
     <string name="text_proposer_738e11a" formatted="false">"提案者"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"パスワード、メモ、ファイルをエンドツーエンド暗号化で保護します。共有は自分で選び、アカウントへのアクセスを管理できます。"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"パスワード、メモ、ファイルをエンドツーエンド暗号化で保護します。デバイス間で同期し、信頼できる人と共有できます。"</string>
     <string name="text_protection_e686a13" formatted="false">"保護"</string>
     <string name="text_protector_6e00429" formatted="false">"保護者 #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"パブリックアバター"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"パスワードを再入力"</string>
     <string name="vault_backup_same" formatted="false">"すでに存在します"</string>
     <string name="vault_backup_saved" formatted="false">"この端末に保存済み"</string>
-    <string name="vault_backup_scope" formatted="false">"現在の項目のみが対象です。履歴、ゴミ箱、下書き、競合コピー、dMsg 管理の鍵は含まれません。"</string>
+    <string name="vault_backup_scope" formatted="false">".dmsgvault バックアップには現在の保管庫項目と選択した添付ファイルが保存されます。アカウントへのアクセスは復旧できません。履歴、ゴミ箱、下書き、競合コピー、dMsg 管理の鍵は含まれません。"</string>
     <string name="vault_backup_sync" formatted="false">"項目は通常どおり同期されます。添付ファイルはこの端末のファイル庫に保存されます。"</string>
-    <string name="vault_backup_title" formatted="false">"バックアップと復元"</string>
+    <string name="vault_backup_title" formatted="false">"保管庫のバックアップと復元"</string>
     <string name="vault_backup_unavailable" formatted="false">"利用できないファイルがあります。ダウンロードするか、項目のみ書き出してください。"</string>
     <string name="vault_backup_uncommitted" formatted="false">"読み込みは確定していません。バックアップを選び直してください。"</string>
     <string name="vault_backup_unlockerror" formatted="false">"バックアップを開けません。パスワードを確認するか、完全なファイルを選んでください。"</string>

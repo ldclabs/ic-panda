@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Configurando seu espaço criptografado. Mantenha o dMsg aberto."</string>
     <string name="access_setup_unconfirmed" formatted="false">"A configuração da conta ainda não foi confirmada. Verifique sua conexão e tente novamente para continuar a configuração salva."</string>
     <string name="access_sign_in_another" formatted="false">"Faça login em outra conta"</string>
+    <string name="access_workspace_intro" formatted="false">"Sincronize seu cofre criptografado entre os dispositivos que você autorizar. Os arquivos ficam neste dispositivo até você fazer backup ou compartilhar uma cópia."</string>
     <string name="add_permission" formatted="false">"Adicionar permissão"</string>
     <string name="android_purchase_privacy" formatted="false">"Quando configuradas, as compras do Google Play usam serviços de conta Google, faturamento e verificação do dispositivo. Os tokens de compra ficam armazenados com criptografia até o serviço verificar a entrega dos direitos. O conteúdo do dMsg não é enviado ao Google. A política de serviço abaixo também descreve serviços específicos da Apple usados por outros apps dMsg."</string>
     <string name="app_language" formatted="false">"Idioma"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"O arquivo foi alterado ou não pode ser lido"</string>
     <string name="approval_link" formatted="false">"Vincular a uma conta existente"</string>
     <string name="approval_login" formatted="false">"Faça login"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Documento longo truncado na pré-visualização. Baixe ou abra externamente para ver todo o conteúdo."</string>
     <string name="preview_unavailable" formatted="false">"Este arquivo não está mais disponível."</string>
     <string name="preview_unsupported" formatted="false">"A pré-visualização não é compatível com este tipo de arquivo."</string>
+    <string name="product_category" formatted="false">"Espaço de trabalho privado com criptografia de ponta a ponta"</string>
+    <string name="product_summary" formatted="false">"Guarde senhas, chaves e notas no cofre. Compartilhe arquivos por links com prazo de validade. Com o Plus ou superior, você também pode receber arquivos enviados pelo navegador de outras pessoas."</string>
     <string name="promo_applied" formatted="false">"Assinatura ativada. Os limites do seu plano estão sendo atualizados."</string>
     <string name="promo_check_code" formatted="false">"Verificar código"</string>
     <string name="promo_code_label" formatted="false">"Código promocional"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Um pacote móvel tem limite de 8 MiB, incluindo anexos. A preparação não o publica; a aprovação seguinte fixa a seleção e o destino."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Um nome ou avatar não é uma identidade única. Compare o ID completo da conta."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Uma versão mais recente está disponível. Seu rascunho foi mantido; compare as versões antes de salvar novamente."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Um espaço de trabalho privado para a era da IA."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Um produto da ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Uma referência identifica um campo. Ela não contém o valor secreto nem concede permissão para lê-lo."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Um snapshot contém uma credencial mais antiga"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Propor descongelamento"</string>
     <string name="text_proposer_397122c" formatted="false">"Proponente"</string>
     <string name="text_proposer_738e11a" formatted="false">"Proponente"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Proteja senhas, notas e arquivos com criptografia de ponta a ponta. Compartilhe de forma consciente e mantenha o controle do acesso à conta."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Proteja senhas, notas e arquivos com criptografia de ponta a ponta. Sincronize entre dispositivos e compartilhe com pessoas de confiança."</string>
     <string name="text_protection_e686a13" formatted="false">"Proteção"</string>
     <string name="text_protector_6e00429" formatted="false">"Protetor nº"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Avatar público"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Confirmar senha do backup"</string>
     <string name="vault_backup_same" formatted="false">"Já presente"</string>
     <string name="vault_backup_saved" formatted="false">"Salvo no dispositivo"</string>
-    <string name="vault_backup_scope" formatted="false">"Apenas itens atuais. Histórico, lixeira, rascunhos, cópias em conflito e chaves gerenciadas pelo dMsg ficam de fora."</string>
+    <string name="vault_backup_scope" formatted="false">"O backup .dmsgvault guarda os itens atuais do cofre e os anexos que você incluir. Ele não restaura o acesso à sua conta. Histórico, lixeira, rascunhos, cópias em conflito e chaves gerenciadas pelo dMsg ficam de fora."</string>
     <string name="vault_backup_sync" formatted="false">"Os itens seguem a sincronização normal. Os anexos ficam em Arquivos neste dispositivo."</string>
-    <string name="vault_backup_title" formatted="false">"Backup e restauração"</string>
+    <string name="vault_backup_title" formatted="false">"Backup e restauração do cofre"</string>
     <string name="vault_backup_unavailable" formatted="false">"Alguns arquivos estão indisponíveis. Baixe-os ou exporte apenas os itens."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Nenhuma importação foi salva. Escolha o backup novamente."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Não foi possível abrir o backup. Confira a senha ou escolha um arquivo completo."</string>

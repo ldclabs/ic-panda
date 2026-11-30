@@ -16,6 +16,8 @@
 	<string>30 dagen</string>
 	<key>7 days</key>
 	<string>7 dagen</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>Een .dmsgvault-back-up bevat de huidige kluisitems en de bijlagen die je kiest. Hiermee herstel je de toegang tot je account niet. Geschiedenis, prullenbak, concepten, conflictkopieën en door dMsg beheerde sleutels worden overgeslagen.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>Een achtergrondoverdracht hoort bij een ander account. Schakel over naar dat account om het te voltooien of te annuleren.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>Er bestaat al een bestand of map met deze naam.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Het L1 van een native adres is gebonden aan de sleutel van één apparaat, dus dit apparaat krijgt een eigen adres en de munten gaan daarheen. Elke stap is een voorstel dat de leden goedkeuren.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>Een privéwerkruimte voor het AI-tijdperk.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>Een product van ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>Achtergrondoverdracht gestart. Bekijk de voortgang in Overdrachten.</string>
 	<key>Backing up…</key>
 	<string>Een back-up maken…</string>
-	<key>Backup and restore</key>
-	<string>Back-up en herstel</string>
 	<key>Backup failed</key>
 	<string>Back-up mislukt</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>Nieuwe kopie versleutelen en uploaden…</string>
 	<key>Encrypting on this device…</key>
 	<string>Versleutelen op dit apparaat…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>Privéwerkruimte met end-to-endversleuteling</string>
 	<key>Engine</key>
 	<string>Motor</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>Concept bewaren en verlaten</string>
 	<key>Keep existing value</key>
 	<string>Bestaande waarde behouden</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>Bewaar wachtwoorden, sleutels en notities in je kluis. Deel bestanden via tijdelijke links. Met Plus of hoger kunnen anderen je ook bestanden sturen vanuit hun browser.</string>
 	<key>Keep what matters private.</key>
 	<string>Houd wat belangrijk is privé.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>Kies op het nieuwe apparaat ‘Bestaand account openen’ en scan deze code.</string>
 	<key>On this device</key>
 	<string>Op dit apparaat</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>Bij je eerste bezoek logt je in en volgt je de stappen om je gecodeerde werkruimte te creëren.</string>
 	<key>On-chain recovery</key>
 	<string>Herstel via de blockchain</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>Eén naam per regel maakt voor ieder een aparte link. Alleen jij ziet de namen.</string>
 	<key>One-time code</key>
 	<string>Eenmalige code</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>Alleen huidige items. Geschiedenis, prullenbak, concepten, conflictkopieën en door dMsg beheerde sleutels worden overgeslagen.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Alleen apparaten met ontdekking aan verschijnen hier. Je kunt altijd de QR-code van de ontvanger scannen.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>Stel voor om de bevriezing op te heffen</string>
 	<key>Proposer</key>
 	<string>Indiener</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>Bescherm wachtwoorden, notities en bestanden met end-to-endversleuteling. Synchroniseer je kluis tussen apparaten, deel bestanden veilig en bepaal welke toegang AI-agents krijgen.</string>
 	<key>Protection</key>
 	<string>Beveiliging</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>Synchronisatie gepauzeerd</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Synchroniseer dit gesprek voordat je verstuurt.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>Synchroniseer je versleutelde kluis op apparaten die je toestemming geeft. Bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt.</string>
 	<key>Synced</key>
 	<string>Gesynchroniseerd</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>Waarde</string>
 	<key>Vault</key>
 	<string>Kluis</string>
+	<key>Vault backup and restore</key>
+	<string>Kluisback-up maken en herstellen</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>Items worden zoals gewoonlijk gesynchroniseerd. Bijlagen staan in Bestanden op dit apparaat.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>Je bekijkt een onveranderlijke historische versie.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>Eerdere herinneringen vind je onder Recent.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>Je kunt op dit apparaat beginnen zonder in te loggen.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>Je hebt alleen leestoegang tot dit gesprek.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

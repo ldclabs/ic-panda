@@ -16,6 +16,8 @@
 	<string>30 araw</string>
 	<key>7 days</key>
 	<string>7 araw</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>Nasa .dmsgvault backup ang mga kasalukuyang entry sa vault at mga attachment na isasama mo. Hindi nito maibabalik ang access sa account mo. Hindi kasama ang history, trash, draft, magkasalungat na kopya at mga key na pinamamahalaan ng dMsg.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>Ang paglilipat ng background ay kabilang sa isa pang account. Lumipat sa account na iyon para tapusin o kanselahin ito.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>May file o folder na may ganitong pangalan.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>Nakatali ang L1 ng native address sa key ng iisang device, kaya kukuha ang device na ito ng sariling address at doon ililipat ang mga coin. Bawat hakbang ay panukalang inaaprubahan ng mga miyembro.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>Isang pribadong workspace para sa panahon ng AI.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>Isang produkto ng ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>Nagsimula ang paglilipat ng background. Suriin ang progreso nito sa Transfers.</string>
 	<key>Backing up…</key>
 	<string>Bina-back up…</string>
-	<key>Backup and restore</key>
-	<string>Pag-backup at pagpapanumbalik</string>
 	<key>Backup failed</key>
 	<string>Nabigo ang backup</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>Ine-encrypt at ina-upload ang bagong kopya…</string>
 	<key>Encrypting on this device…</key>
 	<string>Ini-encrypt sa device na ito…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>Pribadong workspace na may end-to-end encryption</string>
 	<key>Engine</key>
 	<string>Makina</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>Panatilihin ang draft at umalis</string>
 	<key>Keep existing value</key>
 	<string>Panatilihin ang kasalukuyang halaga</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>Itago ang mga password, key at tala sa vault. Magbahagi ng file gamit ang link na may takdang bisa. Sa Plus o mas mataas na plan, maaari ka ring tumanggap ng mga file na ipinadala mula sa browser ng iba.</string>
 	<key>Keep what matters private.</key>
 	<string>Panatilihing pribado ang mahalaga.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>Sa bagong device, piliing magbukas ng kasalukuyang account at i-scan ang code na ito.</string>
 	<key>On this device</key>
 	<string>Sa device na ito</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>Sa iyong unang pagbisita, mag-sign in at sundin ang mga hakbang upang gawin ang iyong naka-encrypt na workspace.</string>
 	<key>On-chain recovery</key>
 	<string>Pagbawi sa blockchain</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>Isang pangalan bawat linya ay gagawa ng hiwalay na link para sa bawat isa. Ikaw lang ang nakakakita ng mga pangalan.</string>
 	<key>One-time code</key>
 	<string>Isang beses na code</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>Mga kasalukuyang entry lang. Hindi kasama ang history, trash, draft, magkasalungat na kopya at mga key na pinamamahalaan ng dMsg.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Mga device lang na nag-on ng pagtuklas sa malapit ang lilitaw dito. Maaari mong i-scan ang QR code ng tatanggap.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>Ipanukala ang pag-unfreeze</string>
 	<key>Proposer</key>
 	<string>Nagmumungkahi</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>Protektahan ang mga password, tala at file gamit ang end-to-end encryption. I-sync ang iyong vault sa iba't ibang device, magbahagi ng mga file nang ligtas at kontrolin ang access ng mga AI agent.</string>
 	<key>Protection</key>
 	<string>Proteksyon</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>Naka-pause ang pag-sync</string>
 	<key>Sync this conversation before sending.</key>
 	<string>I-sync ang pag-uusap na ito bago magpadala.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>I-sync ang naka-encrypt na vault sa mga device na pinahintulutan mo. Mananatili rito ang mga file hanggang sa i-back up mo ang mga ito o magbahagi ka ng kopya.</string>
 	<key>Synced</key>
 	<string>Naka-sync</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>Halaga</string>
 	<key>Vault</key>
 	<string>Vault</string>
+	<key>Vault backup and restore</key>
+	<string>I-back up at i-restore ang vault</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>Gaya ng dati ang pag-sync ng mga entry. Nasa Files ng device ang mga attachment.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>Tinitingnan mo ang isang hindi nababagong makasaysayang bersyon.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>Makikita ang mga nakaraang paalala sa Kamakailan.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>Puwede kang magsimula sa device na ito nang hindi nagsa-sign in.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>Maaari mo lang basahin ang pag-uusap na ito.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

@@ -122,7 +122,7 @@
     {#if !collapsed}
       {#if !inset}
         <Brand />
-        <span class="me-auto text-title-2 leading-none font-extrabold tracking-[-0.04em]">dMsg</span>
+        <span class="me-auto text-title-2 leading-none font-extrabold tracking-[-0.04em]">{t('productName')}</span>
       {/if}
       {@render windowNav()}
     {/if}

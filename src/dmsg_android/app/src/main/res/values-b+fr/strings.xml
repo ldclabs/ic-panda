@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Configuration de votre espace chiffré. Gardez dMsg ouvert."</string>
     <string name="access_setup_unconfirmed" formatted="false">"La configuration du compte n’est pas encore confirmée. Vérifiez votre connexion et réessayez pour reprendre la configuration enregistrée."</string>
     <string name="access_sign_in_another" formatted="false">"Se connecter à un autre compte"</string>
+    <string name="access_workspace_intro" formatted="false">"Synchronisez votre coffre chiffré entre vos appareils autorisés. Les fichiers restent sur cet appareil jusqu’à ce que vous les sauvegardiez ou en partagiez une copie."</string>
     <string name="add_permission" formatted="false">"Ajouter une autorisation"</string>
     <string name="android_purchase_privacy" formatted="false">"Lorsqu’ils sont configurés, les achats Google Play utilisent les services Google de compte, de facturation et de vérification de l’appareil. Les jetons d’achat sont conservés chiffrés jusqu’à ce que le service vérifie la livraison. Le contenu dMsg n’est pas envoyé à Google. La politique du service ci-dessous décrit aussi les services propres à Apple utilisés par d’autres applications dMsg."</string>
     <string name="app_language" formatted="false">"Langue"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Le fichier a changé ou ne peut pas être lu"</string>
     <string name="approval_link" formatted="false">"Lier à un compte existant"</string>
     <string name="approval_login" formatted="false">"Connexion"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Document long tronqué pour l’aperçu. Téléchargez-le ou ouvrez-le dans une autre application pour tout voir."</string>
     <string name="preview_unavailable" formatted="false">"Ce fichier n’est plus disponible."</string>
     <string name="preview_unsupported" formatted="false">"L’aperçu n’est pas pris en charge pour ce type de fichier."</string>
+    <string name="product_category" formatted="false">"Espace de travail privé chiffré de bout en bout"</string>
+    <string name="product_summary" formatted="false">"Gardez mots de passe, clés et notes dans votre coffre. Partagez vos fichiers par lien à durée limitée. À partir de Plus, vos correspondants peuvent aussi vous envoyer des fichiers depuis leur navigateur."</string>
     <string name="promo_applied" formatted="false">"Abonnement activé. Les limites de votre offre sont en cours d\'actualisation."</string>
     <string name="promo_check_code" formatted="false">"Vérifier le code"</string>
     <string name="promo_code_label" formatted="false">"Code promotionnel"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Un paquet mobile est limité à 8 Mio, pièces jointes comprises. Sa préparation ne le publie pas ; l’approbation suivante fixe la sélection et le destinataire."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Un nom ou un avatar n’est pas une identité unique. Comparez l’identifiant complet du compte."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Une version plus récente est disponible. Votre brouillon est conservé ; comparez les versions avant d’enregistrer à nouveau."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Un espace de travail privé pour l’ère de l’IA."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Un produit d’ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Une référence identifie un champ. Elle ne contient aucune valeur secrète et n’accorde aucun droit de lecture."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Un instantané contient un ancien identifiant"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Proposer le dégel"</string>
     <string name="text_proposer_397122c" formatted="false">"Proposant"</string>
     <string name="text_proposer_738e11a" formatted="false">"Proposant"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Protégez mots de passe, notes et fichiers avec le chiffrement de bout en bout. Partagez de façon réfléchie et gardez le contrôle de l’accès au compte."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Protégez mots de passe, notes et fichiers avec le chiffrement de bout en bout. Synchronisez vos appareils et partagez avec les personnes de confiance."</string>
     <string name="text_protection_e686a13" formatted="false">"Protection"</string>
     <string name="text_protector_6e00429" formatted="false">"Protecteur n° "</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Avatar public"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Confirmer le mot de passe"</string>
     <string name="vault_backup_same" formatted="false">"Déjà présent"</string>
     <string name="vault_backup_saved" formatted="false">"Enregistré sur cet appareil"</string>
-    <string name="vault_backup_scope" formatted="false">"Seules les entrées actuelles sont incluses. Historique, corbeille, brouillons, copies en conflit et clés gérées par dMsg sont exclus."</string>
+    <string name="vault_backup_scope" formatted="false">"Une sauvegarde .dmsgvault contient les entrées actuelles du coffre et les pièces jointes choisies. Elle ne rétablit pas l’accès au compte. Historique, corbeille, brouillons, copies en conflit et clés gérées par dMsg sont exclus."</string>
     <string name="vault_backup_sync" formatted="false">"Les entrées suivent la synchronisation habituelle. Les pièces jointes sont dans Fichiers sur cet appareil."</string>
-    <string name="vault_backup_title" formatted="false">"Sauvegarde et restauration"</string>
+    <string name="vault_backup_title" formatted="false">"Sauvegarde et restauration du coffre"</string>
     <string name="vault_backup_unavailable" formatted="false">"Des fichiers sont indisponibles. Téléchargez-les ou exportez uniquement les entrées."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Aucune importation enregistrée. Choisissez à nouveau la sauvegarde."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Impossible d’ouvrir la sauvegarde. Vérifiez le mot de passe ou choisissez un fichier complet."</string>

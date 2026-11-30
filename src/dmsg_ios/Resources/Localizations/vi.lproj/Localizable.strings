@@ -16,6 +16,8 @@
 	<string>30 ngày</string>
 	<key>7 days</key>
 	<string>7 ngày</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>Bản sao lưu .dmsgvault chứa các mục hiện tại trong két và tệp đính kèm bạn chọn. Bản sao lưu này không khôi phục quyền truy cập tài khoản. Loại trừ lịch sử, thùng rác, bản nháp, bản xung đột và khóa do dMsg quản lý.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>Chuyển nền thuộc về một tài khoản khác. Chuyển sang tài khoản đó để hoàn tất hoặc hủy nó.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>Đã có tệp hoặc thư mục mang tên này.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 của địa chỉ native gắn với khóa của một thiết bị, nên thiết bị này nhận địa chỉ riêng và coin được chuyển sang đó. Mỗi bước là một đề xuất do thành viên phê duyệt.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>Không gian làm việc riêng tư cho kỷ nguyên AI.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>Một sản phẩm của ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>Quá trình chuyển nền đã bắt đầu. Xem lại tiến trình của nó trong Chuyển khoản.</string>
 	<key>Backing up…</key>
 	<string>Đang sao lưu…</string>
-	<key>Backup and restore</key>
-	<string>Sao lưu và khôi phục</string>
 	<key>Backup failed</key>
 	<string>Sao lưu thất bại</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>Đang mã hóa và tải lên bản sao mới…</string>
 	<key>Encrypting on this device…</key>
 	<string>Đang mã hóa trên thiết bị này…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>Không gian làm việc riêng tư được mã hóa đầu cuối</string>
 	<key>Engine</key>
 	<string>Động cơ</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>Giữ bản nháp và rời đi</string>
 	<key>Keep existing value</key>
 	<string>Giữ giá trị hiện có</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>Lưu mật khẩu, khóa và ghi chú trong két. Chia sẻ tệp bằng liên kết có thời hạn. Với gói Plus trở lên, bạn còn có thể nhận tệp do người khác gửi từ trình duyệt.</string>
 	<key>Keep what matters private.</key>
 	<string>Giữ riêng tư những gì quan trọng.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>Trên thiết bị mới, chọn Mở tài khoản hiện có rồi quét mã này.</string>
 	<key>On this device</key>
 	<string>Trên thiết bị này</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>Trong lần truy cập đầu tiên, hãy đăng nhập và làm theo các bước để tạo không gian làm việc được mã hóa của bạn.</string>
 	<key>On-chain recovery</key>
 	<string>Khôi phục trên chuỗi</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>Mỗi dòng một tên sẽ tạo một liên kết riêng cho từng người. Chỉ bạn thấy các tên.</string>
 	<key>One-time code</key>
 	<string>Mã một lần</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>Chỉ sao lưu mục hiện tại. Loại trừ lịch sử, thùng rác, bản nháp, bản xung đột và khóa do dMsg quản lý.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Chỉ thiết bị đã bật tìm thấy ở gần mới hiện tại đây. Bạn luôn có thể quét mã QR của thiết bị nhận.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>Đề xuất giải tỏa</string>
 	<key>Proposer</key>
 	<string>Người đề xuất</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>Bảo vệ mật khẩu, ghi chú và tệp bằng mã hóa đầu cuối. Đồng bộ kho bảo mật giữa các thiết bị, chia sẻ tệp an toàn và kiểm soát quyền truy cập của tác tử AI.</string>
 	<key>Protection</key>
 	<string>Bảo vệ</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>Đồng bộ tạm dừng</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Đồng bộ cuộc trò chuyện này trước khi gửi.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>Đồng bộ két mã hóa giữa các thiết bị bạn cho phép. Tệp nằm trên thiết bị này cho đến khi bạn sao lưu hoặc chia sẻ một bản sao.</string>
 	<key>Synced</key>
 	<string>Đã đồng bộ hóa</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>Giá trị</string>
 	<key>Vault</key>
 	<string>Kho bảo mật</string>
+	<key>Vault backup and restore</key>
+	<string>Sao lưu và khôi phục két</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>Các mục đồng bộ như thường lệ. Tệp đính kèm được lưu trong Tệp trên thiết bị này.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>Bạn đang xem một phiên bản lịch sử bất biến.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>Bạn có thể tìm lời nhắc trước đây trong mục Gần đây.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>Bạn có thể bắt đầu trên thiết bị này mà không cần đăng nhập.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>Bạn chỉ có quyền đọc cuộc trò chuyện này.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

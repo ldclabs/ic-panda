@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Sedang menyediakan ruang kerja disulitkan anda. Sila biarkan dMsg terbuka."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Persediaan akaun belum disahkan. Semak sambungan anda dan cuba lagi untuk meneruskan persediaan yang disimpan."</string>
     <string name="access_sign_in_another" formatted="false">"Log masuk ke akaun lain"</string>
+    <string name="access_workspace_intro" formatted="false">"Segerakkan peti simpanan yang disulitkan pada peranti yang anda benarkan. Fail kekal pada peranti ini sehingga anda membuat sandaran atau berkongsi salinan."</string>
     <string name="add_permission" formatted="false">"Tambah kebenaran"</string>
     <string name="android_purchase_privacy" formatted="false">"Jika dikonfigurasikan, pembelian Google Play menggunakan perkhidmatan akaun Google, pengebilan, dan pengesahan peranti. Token pembelian disimpan disulitkan sehingga perkhidmatan mengesahkan penyerahan hak. Kandungan dMsg tidak dihantar ke Google. Dasar perkhidmatan di bawah juga menjelaskan perkhidmatan khusus Apple yang digunakan aplikasi dMsg lain."</string>
     <string name="app_language" formatted="false">"Bahasa"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Fail berubah atau tidak boleh dibaca"</string>
     <string name="approval_link" formatted="false">"Pautan ke akaun sedia ada"</string>
     <string name="approval_login" formatted="false">"Log masuk"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Dokumen panjang dipendekkan untuk pratonton. Muat turun atau buka secara luaran untuk melihat semua kandungan."</string>
     <string name="preview_unavailable" formatted="false">"Fail ini tidak lagi tersedia."</string>
     <string name="preview_unsupported" formatted="false">"Pratonton tidak disokong untuk jenis fail ini."</string>
+    <string name="product_category" formatted="false">"Ruang kerja peribadi dengan penyulitan hujung ke hujung"</string>
+    <string name="product_summary" formatted="false">"Simpan kata laluan, kunci dan nota dalam peti simpanan. Kongsi fail melalui pautan bertempoh. Dengan pelan Plus atau lebih tinggi, anda juga boleh menerima fail yang dihantar melalui pelayar orang lain."</string>
     <string name="promo_applied" formatted="false">"Keahlian diaktifkan. Had pelan anda sedang dimuat semula."</string>
     <string name="promo_check_code" formatted="false">"Semak kod"</string>
     <string name="promo_code_label" formatted="false">"Kod promosi"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Pakej mudah alih dihadkan 8 MiB termasuk lampiran. Persediaan tidak menerbitkannya; kelulusan seterusnya menetapkan pilihan dan destinasi."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Nama atau avatar bukan identiti unik. Bandingkan ID akaun secara lengkap."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Versi yang lebih baharu tersedia. Draf anda tetap disimpan; bandingkan versinya sebelum menyimpan lagi."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Ruang kerja peribadi untuk era AI."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Produk ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Rujukan mengenal pasti suatu medan. Rujukan tidak mengandungi nilai rahsia dan tidak memberi kebenaran untuk membacanya."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Gambar mengandungi bukti kelayakan yang lebih lama"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Cadangkan nyahbeku"</string>
     <string name="text_proposer_397122c" formatted="false">"Pencadang"</string>
     <string name="text_proposer_738e11a" formatted="false">"Pencadang"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Lindungi kata laluan, nota dan fail dengan penyulitan hujung ke hujung. Kongsi mengikut pilihan anda dan kekalkan kawalan terhadap akses akaun."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Lindungi kata laluan, nota dan fail dengan penyulitan hujung ke hujung. Segerakkan antara peranti dan kongsi dengan orang yang anda percayai."</string>
     <string name="text_protection_e686a13" formatted="false">"Perlindungan"</string>
     <string name="text_protector_6e00429" formatted="false">"Pelindung #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Avatar awam"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Sahkan kata laluan sandaran"</string>
     <string name="vault_backup_same" formatted="false">"Sudah hadir"</string>
     <string name="vault_backup_saved" formatted="false">"Disimpan pada peranti"</string>
-    <string name="vault_backup_scope" formatted="false">"Entri semasa sahaja. Sejarah, sampah, draf, salinan bercanggah dan kunci yang diurus oleh dMsg dikecualikan."</string>
+    <string name="vault_backup_scope" formatted="false">"Sandaran .dmsgvault menyimpan entri semasa dan lampiran yang anda sertakan. Sandaran ini tidak memulihkan akses akaun. Sejarah, sampah, draf, salinan bercanggah dan kunci yang diurus oleh dMsg dikecualikan."</string>
     <string name="vault_backup_sync" formatted="false">"Entri disegerakkan seperti biasa. Lampiran disimpan dalam Fail pada peranti ini."</string>
-    <string name="vault_backup_title" formatted="false">"Sandaran dan pemulihan"</string>
+    <string name="vault_backup_title" formatted="false">"Sandarkan dan pulihkan peti simpanan"</string>
     <string name="vault_backup_unavailable" formatted="false">"Sesetengah fail tidak tersedia. Muat turun atau eksport entri sahaja."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Import belum disimpan. Pilih sandaran semula."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Sandaran tidak dapat dibuka. Semak kata laluan atau pilih fail lengkap."</string>

@@ -16,6 +16,8 @@
 	<string>30 天</string>
 	<key>7 days</key>
 	<string>7 天</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>.dmsgvault 备份保存当前保险库条目及你选择的附件，无法恢复账号访问权限。历史、回收站、草稿、冲突副本及 dMsg 管理的密钥不包含在内。</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>后台传输属于另一个账号，请切换到该账号完成或取消。</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>已存在同名文件或文件夹。</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>原生地址的 L1 只承诺一台设备的钥匙，因此本设备需要自己的新地址，并把币转过去。每一步都是需要成员批准的提案。</string>
-	<key>A private workspace for the AI era.</key>
-	<string>AI 时代的私密工作台。</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>ICPanda DAO 旗下产品。</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -45,7 +45,7 @@
 	<key>About</key>
 	<string>简介</string>
 	<key>About dMsg</key>
-	<string>关于 dMsg</string>
+	<string>关于 dMsg 端密</string>
 	<key>About files and backups</key>
 	<string>关于文件与备份</string>
 	<key>About these benefits</key>
@@ -354,8 +354,6 @@
 	<string>后台传输已启动，请在“传输”中查看进度。</string>
 	<key>Backing up…</key>
 	<string>备份中…</string>
-	<key>Backup and restore</key>
-	<string>备份与恢复</string>
 	<key>Backup failed</key>
 	<string>备份失败</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>正在加密并上传新副本…</string>
 	<key>Encrypting on this device…</key>
 	<string>正在本机加密…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>端到端加密的私密工作台</string>
 	<key>Engine</key>
 	<string>数据库引擎</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,8 +1364,10 @@
 	<string>保留草稿并离开</string>
 	<key>Keep existing value</key>
 	<string>保留现有内容</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>在保险库中保存密码、密钥和笔记。通过限时链接分享文件。Plus 及以上会员还可创建收集链接，对方通过浏览器即可上传。</string>
 	<key>Keep what matters private.</key>
-	<string>重要的资料，私密保管。</string>
+	<string>重要资料，端到端加密。</string>
 	<key>Key</key>
 	<string>密钥</string>
 	<key>Key fingerprint</key>
@@ -1810,8 +1812,6 @@
 	<string>在新设备上选择「打开已有账号」，扫描此码。</string>
 	<key>On this device</key>
 	<string>本机</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>首次使用 dMsg 时，登录后按引导创建你的加密工作区。</string>
 	<key>On-chain recovery</key>
 	<string>链上恢复</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>每行一个名字，每人一条独立链接。名字只有你能看到。</string>
 	<key>One-time code</key>
 	<string>一次性验证码</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>仅备份当前条目。历史、回收站、草稿、冲突副本及 dMsg 管理的密钥不包含在内。</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>只有开启了“允许附近设备发现”的接收端才会出现在这里。你也可以直接扫描对方的二维码。</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>提议解冻</string>
 	<key>Proposer</key>
 	<string>提案者</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>用端到端加密保护密码、笔记与文件。在已授权设备间同步保险库，安全分享文件，并为 AI 助手设置明确的访问权限。</string>
 	<key>Protection</key>
 	<string>保护方式</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>同步已暂停</string>
 	<key>Sync this conversation before sending.</key>
 	<string>发送前请先同步此会话。</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>加密保险库可在你授权的设备间同步。文件保存在本机，由你选择备份或分享副本。</string>
 	<key>Synced</key>
 	<string>已同步</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>内容</string>
 	<key>Vault</key>
 	<string>保险库</string>
+	<key>Vault backup and restore</key>
+	<string>保险库备份与恢复</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>保险库条目按正常流程同步。附件保存在本机文件库。</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>正在查看不可变的历史版本。</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>你仍可在「近期提醒」中查看之前的提醒。</string>
+	<key>You can start on this device without signing in.</key>
+	<string>你也可以直接在本机使用，无需登录。</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>你对此会话只有读取权限。</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
@@ -3615,7 +3617,7 @@
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>dMsg 打开时，保险库会自动同步。</string>
 	<key>dMsg</key>
-	<string>dMsg</string>
+	<string>dMsg 端密</string>
 	<key>dMsg workspace</key>
 	<string>dMsg 工作区</string>
 	<key>dmsg.noticeAccount</key>

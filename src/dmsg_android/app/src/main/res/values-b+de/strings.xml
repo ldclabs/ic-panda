@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Dein verschlüsselter Arbeitsbereich wird eingerichtet. Lass dMsg bitte geöffnet."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Die Kontoeinrichtung ist noch nicht bestätigt. Prüfe deine Verbindung und versuche es erneut, um die gespeicherte Einrichtung fortzusetzen."</string>
     <string name="access_sign_in_another" formatted="false">"Melden Sie sich bei einem anderen Konto an"</string>
+    <string name="access_workspace_intro" formatted="false">"Synchronisieren Sie Ihren verschlüsselten Tresor auf Geräten, die Sie freigeben. Dateien bleiben auf diesem Gerät, bis Sie sie sichern oder eine Kopie teilen."</string>
     <string name="add_permission" formatted="false">"Berechtigung hinzufügen"</string>
     <string name="android_purchase_privacy" formatted="false">"Wenn eingerichtet, nutzen Käufe über Google Play die Google-Dienste für Konten, Zahlungen und Geräteprüfung. Kauf-Token bleiben verschlüsselt gespeichert, bis der Dienst die Bereitstellung bestätigt. Inhalte aus dMsg werden nicht an Google gesendet. Die nachstehenden Dienstrichtlinien beschreiben auch Apple-spezifische Dienste anderer dMsg-Apps."</string>
     <string name="app_language" formatted="false">"Sprache"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Die Datei wurde geändert oder kann nicht gelesen werden"</string>
     <string name="approval_link" formatted="false">"Link zu einem bestehenden Konto"</string>
     <string name="approval_login" formatted="false">"Melden Sie sich an"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Langes Dokument für die Vorschau gekürzt. Zum vollständigen Lesen herunterladen oder extern öffnen."</string>
     <string name="preview_unavailable" formatted="false">"Diese Datei ist nicht mehr verfügbar."</string>
     <string name="preview_unsupported" formatted="false">"Für diesen Dateityp wird keine Vorschau unterstützt."</string>
+    <string name="product_category" formatted="false">"Privater Arbeitsbereich mit Ende-zu-Ende-Verschlüsselung"</string>
+    <string name="product_summary" formatted="false">"Bewahren Sie Passwörter, Schlüssel und Notizen in Ihrem Tresor auf. Teilen Sie Dateien über befristete Links. Ab Plus können Ihnen andere auch Dateien über ihren Browser senden."</string>
     <string name="promo_applied" formatted="false">"Mitgliedschaft aktiviert. Deine Tariflimits werden aktualisiert."</string>
     <string name="promo_check_code" formatted="false">"Code prüfen"</string>
     <string name="promo_code_label" formatted="false">"Aktionscode"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Ein mobiles Paket darf einschließlich Anhängen höchstens 8 MiB groß sein. Die Vorbereitung veröffentlicht es noch nicht; die folgende Genehmigung legt Auswahl und Ziel verbindlich fest."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Ein Name oder Profilbild identifiziert eine Person nicht eindeutig. Vergleiche die vollständige Konto-ID."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Eine neuere Version ist verfügbar. Dein Entwurf bleibt erhalten; vergleiche die Versionen vor dem erneuten Speichern."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"Ein privater Arbeitsbereich für das KI-Zeitalter."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Ein Produkt der ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Ein Verweis bezeichnet ein Feld. Er enthält keinen geheimen Wert und erteilt keine Leseberechtigung."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Ein Snapshot enthält eine ältere Anmeldeinformation"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Schlagen Sie das Auftauen vor"</string>
     <string name="text_proposer_397122c" formatted="false">"Antragsteller"</string>
     <string name="text_proposer_738e11a" formatted="false">"Antragsteller"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Schütze Passwörter, Notizen und Dateien mit Ende-zu-Ende-Verschlüsselung. Teile bewusst und behalte die Kontrolle über den Kontozugriff."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Schütze Passwörter, Notizen und Dateien mit Ende-zu-Ende-Verschlüsselung. Synchronisiere sie zwischen Geräten und teile sie mit Menschen, denen du vertraust."</string>
     <string name="text_protection_e686a13" formatted="false">"Schutz"</string>
     <string name="text_protector_6e00429" formatted="false">"Schutzschlüssel #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Öffentlicher Avatar"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Sicherungspasswort bestätigen"</string>
     <string name="vault_backup_same" formatted="false">"Bereits vorhanden"</string>
     <string name="vault_backup_saved" formatted="false">"Lokal gespeichert"</string>
-    <string name="vault_backup_scope" formatted="false">"Nur aktuelle Einträge. Verlauf, Papierkorb, Entwürfe, Konfliktkopien und von dMsg verwaltete Schlüssel sind ausgeschlossen."</string>
+    <string name="vault_backup_scope" formatted="false">"Eine .dmsgvault-Sicherung enthält aktuelle Tresoreinträge und die ausgewählten Anhänge. Sie stellt den Kontozugriff nicht wieder her. Verlauf, Papierkorb, Entwürfe, Konfliktkopien und von dMsg verwaltete Schlüssel sind ausgeschlossen."</string>
     <string name="vault_backup_sync" formatted="false">"Tresoreinträge werden wie üblich synchronisiert. Anhänge liegen in Dateien auf diesem Gerät."</string>
-    <string name="vault_backup_title" formatted="false">"Sichern und wiederherstellen"</string>
+    <string name="vault_backup_title" formatted="false">"Tresor sichern und wiederherstellen"</string>
     <string name="vault_backup_unavailable" formatted="false">"Einige Dateien fehlen. Lade sie herunter oder exportiere nur die Einträge."</string>
     <string name="vault_backup_uncommitted" formatted="false">"Es wurde nichts importiert. Wähle die Sicherung erneut."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Sicherung nicht lesbar. Prüfe das Passwort oder wähle eine vollständige Datei."</string>

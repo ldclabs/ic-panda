@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Şifreli çalışma alanınız kuruluyor. Lütfen dMsg uygulamasını açık tutun."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Hesap kurulumu henüz onaylanmadı. Bağlantınızı kontrol edip kaydedilen kuruluma devam etmek için yeniden deneyin."</string>
     <string name="access_sign_in_another" formatted="false">"Başka bir hesapta oturum açın"</string>
+    <string name="access_workspace_intro" formatted="false">"Şifreli kasanızı onayladığınız cihazlar arasında eşitleyin. Dosyalar, siz yedekleyene veya bir kopyasını paylaşana kadar bu cihazda kalır."</string>
     <string name="add_permission" formatted="false">"İzin ekle"</string>
     <string name="android_purchase_privacy" formatted="false">"Yapılandırıldığında Google Play satın alımları, Google hesabı, faturalandırma ve cihaz doğrulama hizmetlerini kullanır. Satın alma jetonları, hizmet hakların teslimini doğrulayana kadar şifreli saklanır. dMsg içeriği Google\'a gönderilmez. Aşağıdaki hizmet politikası, diğer dMsg uygulamalarının kullandığı Apple\'a özgü hizmetleri de açıklar."</string>
     <string name="app_language" formatted="false">"Dil"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"Dosya değişti veya okunamıyor"</string>
     <string name="approval_link" formatted="false">"Mevcut bir hesaba bağlantı oluşturma"</string>
     <string name="approval_login" formatted="false">"Oturum aç"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Uzun belge önizleme için kısaltıldı. Tüm içeriği görmek için indirin veya harici olarak açın."</string>
     <string name="preview_unavailable" formatted="false">"Bu dosya artık kullanılamıyor."</string>
     <string name="preview_unsupported" formatted="false">"Bu dosya türü için önizleme desteklenmiyor."</string>
+    <string name="product_category" formatted="false">"Uçtan uca şifreli özel çalışma alanı"</string>
+    <string name="product_summary" formatted="false">"Parolaları, anahtarları ve notları kasanızda saklayın. Dosyaları süreli bağlantılarla paylaşın. Plus ve üzeri planlarda başkalarının tarayıcılarından gönderdiği dosyaları da alabilirsiniz."</string>
     <string name="promo_applied" formatted="false">"Üyelik etkinleştirildi. Plan limitleriniz yenileniyor."</string>
     <string name="promo_check_code" formatted="false">"Kodu kontrol et"</string>
     <string name="promo_code_label" formatted="false">"Promosyon kodu"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"Mobil paket, ekler dahil 8 MiB ile sınırlıdır. Hazırlama paketi yayımlamaz; sonraki onay seçimi ve hedefi sabitler."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"Ad veya avatar benzersiz kimlik değildir. Hesap kimliğinin tamamını karşılaştırın."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"Daha yeni bir sürüm var. Taslağınız korunur; yeniden kaydetmeden önce sürümleri karşılaştırın."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"AI çağı için özel bir çalışma alanı."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"Bir ICPanda DAO ürünü."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"Başvuru bir alanı tanımlar. Gizli değeri içermez ve okuma izni vermez."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"Anlık görüntü daha eski bir kimlik bilgisi içeriyor"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Donmayı çözmeyi öner"</string>
     <string name="text_proposer_397122c" formatted="false">"Teklif sahibi"</string>
     <string name="text_proposer_738e11a" formatted="false">"Teklif sahibi"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Parolaları, notları ve dosyaları uçtan uca şifrelemeyle koruyun. Bilinçli paylaşın ve hesap erişiminin kontrolünü elinizde tutun."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Parolaları, notları ve dosyaları uçtan uca şifrelemeyle koruyun. Cihazlar arasında eşitleyin ve güvendiğiniz kişilerle paylaşın."</string>
     <string name="text_protection_e686a13" formatted="false">"Koruma"</string>
     <string name="text_protector_6e00429" formatted="false">"Koruyucu #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Herkese açık avatar"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Yedek parolasını doğrula"</string>
     <string name="vault_backup_same" formatted="false">"Zaten mevcut"</string>
     <string name="vault_backup_saved" formatted="false">"Cihaza kaydedildi"</string>
-    <string name="vault_backup_scope" formatted="false">"Yalnızca güncel kayıtlar dahil edilir. Geçmiş, çöp kutusu, taslaklar, çakışan kopyalar ve dMsg anahtarları hariç tutulur."</string>
+    <string name="vault_backup_scope" formatted="false">".dmsgvault yedeği güncel kasa kayıtlarını ve seçtiğiniz ekleri saklar. Hesabınıza erişimi geri getirmez. Geçmiş, çöp kutusu, taslaklar, çakışan kopyalar ve dMsg anahtarları hariç tutulur."</string>
     <string name="vault_backup_sync" formatted="false">"Kayıtlar normal şekilde eşitlenir. Ekler bu cihazdaki Dosyalar’a kaydedilir."</string>
-    <string name="vault_backup_title" formatted="false">"Yedekleme ve geri yükleme"</string>
+    <string name="vault_backup_title" formatted="false">"Kasayı yedekle ve geri yükle"</string>
     <string name="vault_backup_unavailable" formatted="false">"Bazı dosyalar kullanılamıyor. Bunları indirin veya yalnızca kayıtları dışa aktarın."</string>
     <string name="vault_backup_uncommitted" formatted="false">"İçe aktarma kaydedilmedi. Yedeği tekrar seçin."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Yedek açılamadı. Parolayı kontrol edin veya eksiksiz bir dosya seçin."</string>

@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"আপনার এনক্রিপ্ট করা কর্মক্ষেত্র সেটআপ হচ্ছে। অনুগ্রহ করে dMsg খোলা রাখুন।"</string>
     <string name="access_setup_unconfirmed" formatted="false">"অ্যাকাউন্ট সেটআপ এখনও নিশ্চিত হয়নি। সংযোগ পরীক্ষা করে সংরক্ষিত সেটআপ চালিয়ে যেতে আবার চেষ্টা করুন।"</string>
     <string name="access_sign_in_another" formatted="false">"অন্য অ্যাকাউন্টে সাইন ইন করুন"</string>
+    <string name="access_workspace_intro" formatted="false">"আপনার অনুমোদিত ডিভাইসগুলোর মধ্যে এনক্রিপ্টেড ভল্ট সিঙ্ক করুন। ব্যাকআপ নেওয়া বা কপি শেয়ার করার আগ পর্যন্ত ফাইল এই ডিভাইসেই থাকে।"</string>
     <string name="add_permission" formatted="false">"অনুমতি যোগ করুন"</string>
     <string name="android_purchase_privacy" formatted="false">"কনফিগার করা থাকলে Google Play-এর কেনাকাটায় Google অ্যাকাউন্ট, বিলিং ও ডিভাইস যাচাই পরিষেবা ব্যবহৃত হয়। পরিষেবা অধিকার সরবরাহ যাচাই না করা পর্যন্ত ক্রয় টোকেন এনক্রিপ্ট করে রাখা হয়। dMsg-এর বিষয়বস্তু Google-এ পাঠানো হয় না। নিচের পরিষেবা নীতিতে অন্য dMsg অ্যাপে ব্যবহৃত Apple-নির্দিষ্ট পরিষেবাও বর্ণিত আছে।"</string>
     <string name="app_language" formatted="false">"ভাষা"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"ফাইল পরিবর্তিত বা পড়া যাবে না"</string>
     <string name="approval_link" formatted="false">"একটি বিদ্যমান অ্যাকাউন্ট লিঙ্ক"</string>
     <string name="approval_login" formatted="false">"সাইন ইন করুন"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"দীর্ঘ নথি প্রিভিউয়ের জন্য সংক্ষিপ্ত করা হয়েছে। সম্পূর্ণ বিষয়বস্তু দেখতে ডাউনলোড বা বাহ্যিকভাবে খুলুন।"</string>
     <string name="preview_unavailable" formatted="false">"এই ফাইলটি আর উপলব্ধ নয়।"</string>
     <string name="preview_unsupported" formatted="false">"এই ফাইল ধরনের জন্য প্রিভিউ সমর্থিত নয়।"</string>
+    <string name="product_category" formatted="false">"এন্ড-টু-এন্ড এনক্রিপ্টেড ব্যক্তিগত কর্মক্ষেত্র"</string>
+    <string name="product_summary" formatted="false">"ভল্টে পাসওয়ার্ড, কী ও নোট রাখুন। মেয়াদযুক্ত লিংকে ফাইল শেয়ার করুন। Plus বা তার ওপরের প্ল্যানে অন্যরা ব্রাউজার থেকে আপনাকে ফাইলও পাঠাতে পারেন।"</string>
     <string name="promo_applied" formatted="false">"সদস্যপদ সক্রিয় হয়েছে। আপনার প্ল্যানের সীমা রিফ্রেশ হচ্ছে।"</string>
     <string name="promo_check_code" formatted="false">"কোড যাচাই করুন"</string>
     <string name="promo_code_label" formatted="false">"প্রোমোশন কোড"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"সংযুক্তিসহ মোবাইল প্যাকেজের সীমা 8 MiB। প্রস্তুত করলেই তা প্রকাশিত হয় না; পরের অনুমোদনে নির্বাচন ও গন্তব্য স্থির হয়।"</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"নাম বা অবতার অনন্য পরিচয় নয়। সম্পূর্ণ অ্যাকাউন্ট ID মিলিয়ে দেখুন।"</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"আরও নতুন সংস্করণ আছে। খসড়া রাখা হয়েছে; আবার সংরক্ষণের আগে সংস্করণগুলো তুলনা করুন।"</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"AI যুগের জন্য একটি ব্যক্তিগত ওয়ার্কস্পেস।"</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"ICPanda DAO-এর একটি পণ্য।"</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"রেফারেন্স একটি ফিল্ড শনাক্ত করে। এতে গোপন মান থাকে না এবং সেটি পড়ার অনুমতিও দেয় না।"</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"একটি স্ন্যাপশটে একটি পুরানো শংসাপত্র রয়েছে৷"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"আনফ্রিজিং প্রস্তাব"</string>
     <string name="text_proposer_397122c" formatted="false">"প্রস্তাবক"</string>
     <string name="text_proposer_738e11a" formatted="false">"প্রস্তাবক"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"এন্ড-টু-এন্ড এনক্রিপশনে পাসওয়ার্ড, নোট ও ফাইল সুরক্ষিত রাখুন। সচেতনভাবে শেয়ার করুন এবং অ্যাকাউন্টের প্রবেশাধিকার নিয়ন্ত্রণ করুন।"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"এন্ড-টু-এন্ড এনক্রিপশনে পাসওয়ার্ড, নোট ও ফাইল সুরক্ষিত রাখুন। ডিভাইসের মধ্যে সিঙ্ক করুন এবং বিশ্বস্তদের সঙ্গে শেয়ার করুন।"</string>
     <string name="text_protection_e686a13" formatted="false">"সুরক্ষা"</string>
     <string name="text_protector_6e00429" formatted="false">"রক্ষক #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"পাবলিক অবতার"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"ব্যাকআপের পাসওয়ার্ড নিশ্চিত করুন"</string>
     <string name="vault_backup_same" formatted="false">"ইতিমধ্যে উপস্থিত"</string>
     <string name="vault_backup_saved" formatted="false">"ডিভাইসে সংরক্ষিত"</string>
-    <string name="vault_backup_scope" formatted="false">"শুধু বর্তমান এন্ট্রি। ইতিহাস, ট্র্যাশ, খসড়া, বিরোধপূর্ণ কপি ও dMsg পরিচালিত কী বাদ থাকে।"</string>
+    <string name="vault_backup_scope" formatted="false">".dmsgvault ব্যাকআপে বর্তমান ভল্ট এন্ট্রি ও আপনার বেছে নেওয়া সংযুক্তি থাকে। এটি দিয়ে অ্যাকাউন্টে প্রবেশাধিকার ফেরানো যায় না। ইতিহাস, ট্র্যাশ, খসড়া, বিরোধপূর্ণ কপি ও dMsg পরিচালিত কী বাদ থাকে।"</string>
     <string name="vault_backup_sync" formatted="false">"এন্ট্রি স্বাভাবিকভাবে সিঙ্ক হয়। সংযুক্তিগুলো এই ডিভাইসের ফাইলে থাকে।"</string>
-    <string name="vault_backup_title" formatted="false">"ব্যাকআপ ও পুনরুদ্ধার"</string>
+    <string name="vault_backup_title" formatted="false">"ভল্ট ব্যাকআপ ও পুনরুদ্ধার"</string>
     <string name="vault_backup_unavailable" formatted="false">"কিছু ফাইল পাওয়া যাচ্ছে না। সেগুলো ডাউনলোড করুন অথবা শুধু এন্ট্রি রপ্তানি করুন।"</string>
     <string name="vault_backup_uncommitted" formatted="false">"আমদানি সংরক্ষিত হয়নি। আবার ব্যাকআপ বেছে নিন।"</string>
     <string name="vault_backup_unlockerror" formatted="false">"ব্যাকআপ খোলা গেল না। পাসওয়ার্ড যাচাই করুন বা সম্পূর্ণ ফাইল বেছে নিন।"</string>

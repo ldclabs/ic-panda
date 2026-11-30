@@ -16,6 +16,8 @@
 	<string>৩০ দিন</string>
 	<key>7 days</key>
 	<string>7 দিন</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>.dmsgvault ব্যাকআপে বর্তমান ভল্ট এন্ট্রি ও আপনার বেছে নেওয়া সংযুক্তি থাকে। এটি দিয়ে অ্যাকাউন্টে প্রবেশাধিকার ফেরানো যায় না। ইতিহাস, ট্র্যাশ, খসড়া, বিরোধপূর্ণ কপি ও dMsg পরিচালিত কী বাদ থাকে।</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>একটি পটভূমি স্থানান্তর অন্য অ্যাকাউন্টের অন্তর্গত। শেষ করতে বা বাতিল করতে সেই অ্যাকাউন্টে স্যুইচ করুন।</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>এই নামে একটি ফাইল বা ফোল্ডার ইতিমধ্যেই আছে।</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>নেটিভ ঠিকানার L1 একটিমাত্র ডিভাইসের কীর সঙ্গে বাঁধা, তাই এই ডিভাইস নিজের ঠিকানা পায় এবং কয়েন সেখানে সরে যায়। প্রতিটি ধাপ সদস্যদের অনুমোদনসাপেক্ষ একটি প্রস্তাব।</string>
-	<key>A private workspace for the AI era.</key>
-	<string>AI যুগের জন্য একটি ব্যক্তিগত ওয়ার্কস্পেস।</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>ICPanda DAO-এর একটি পণ্য।</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>ব্যাকগ্রাউন্ড ট্রান্সফার শুরু হয়েছে। স্থানান্তরে এর অগ্রগতি পর্যালোচনা করুন।</string>
 	<key>Backing up…</key>
 	<string>ব্যাক আপ করা হচ্ছে…</string>
-	<key>Backup and restore</key>
-	<string>ব্যাকআপ ও পুনরুদ্ধার</string>
 	<key>Backup failed</key>
 	<string>ব্যাকআপ ব্যর্থ</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>নতুন কপি এনক্রিপ্ট ও আপলোড হচ্ছে…</string>
 	<key>Encrypting on this device…</key>
 	<string>এই ডিভাইসে এনক্রিপ্ট করা হচ্ছে…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>এন্ড-টু-এন্ড এনক্রিপ্টেড ব্যক্তিগত কর্মক্ষেত্র</string>
 	<key>Engine</key>
 	<string>ইঞ্জিন</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>খসড়া রেখে বের হন</string>
 	<key>Keep existing value</key>
 	<string>বিদ্যমান মান রাখুন</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>ভল্টে পাসওয়ার্ড, কী ও নোট রাখুন। মেয়াদযুক্ত লিংকে ফাইল শেয়ার করুন। Plus বা তার ওপরের প্ল্যানে অন্যরা ব্রাউজার থেকে আপনাকে ফাইলও পাঠাতে পারেন।</string>
 	<key>Keep what matters private.</key>
 	<string>যা গুরুত্বপূর্ণ, তা ব্যক্তিগত রাখুন।</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>নতুন ডিভাইসে বিদ্যমান অ্যাকাউন্ট খোলার বিকল্পটি বেছে নিয়ে এই কোডটি স্ক্যান করুন।</string>
 	<key>On this device</key>
 	<string>এই ডিভাইসে</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>আপনার প্রথম দর্শনে, সাইন ইন করুন এবং আপনার এনক্রিপ্ট করা ওয়ার্কস্পেস তৈরি করতে পদক্ষেপগুলি অনুসরণ করুন৷</string>
 	<key>On-chain recovery</key>
 	<string>অন-চেইন পুনরুদ্ধার</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>প্রতি লাইনে একটি নাম দিলে প্রত্যেকের জন্য আলাদা লিঙ্ক হবে। নামগুলো শুধু আপনি দেখবেন।</string>
 	<key>One-time code</key>
 	<string>এককালীন কোড</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>শুধু বর্তমান এন্ট্রি। ইতিহাস, ট্র্যাশ, খসড়া, বিরোধপূর্ণ কপি ও dMsg পরিচালিত কী বাদ থাকে।</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>শুধুমাত্র যে ডিভাইসগুলো নিকটবর্তী আবিষ্কার চালু করেছে সেগুলো এখানে দেখাবে। আপনি সবসময় প্রাপকের QR কোড স্ক্যান করতে পারেন।</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>আনফ্রিজিং প্রস্তাব</string>
 	<key>Proposer</key>
 	<string>প্রস্তাবক</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>এন্ড-টু-এন্ড এনক্রিপশনে পাসওয়ার্ড, নোট ও ফাইল সুরক্ষিত রাখুন। আপনার ভল্ট সব ডিভাইসে সিঙ্ক করুন, নিরাপদে ফাইল শেয়ার করুন এবং AI এজেন্টের অ্যাক্সেস নিয়ন্ত্রণ করুন।</string>
 	<key>Protection</key>
 	<string>সুরক্ষা</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>সিঙ্ক বিরতিতে আছে</string>
 	<key>Sync this conversation before sending.</key>
 	<string>পাঠানোর আগে এই কথোপকথন সিঙ্ক করুন।</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>আপনার অনুমোদিত ডিভাইসগুলোর মধ্যে এনক্রিপ্টেড ভল্ট সিঙ্ক করুন। ব্যাকআপ নেওয়া বা কপি শেয়ার করার আগ পর্যন্ত ফাইল এই ডিভাইসেই থাকে।</string>
 	<key>Synced</key>
 	<string>সিঙ্ক করা হয়েছে</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>মান</string>
 	<key>Vault</key>
 	<string>ভল্ট</string>
+	<key>Vault backup and restore</key>
+	<string>ভল্ট ব্যাকআপ ও পুনরুদ্ধার</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>এন্ট্রি স্বাভাবিকভাবে সিঙ্ক হয়। সংযুক্তিগুলো এই ডিভাইসের ফাইলে থাকে।</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>আপনি একটি অপরিবর্তনীয় ঐতিহাসিক সংস্করণ দেখছেন।</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>আগের রিমাইন্ডার সাম্প্রতিক রিমাইন্ডারে পাবেন।</string>
+	<key>You can start on this device without signing in.</key>
+	<string>সাইন ইন না করেই এই ডিভাইসে শুরু করতে পারেন।</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>এই কথোপকথনে আপনার কেবল পড়ার অনুমতি আছে।</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

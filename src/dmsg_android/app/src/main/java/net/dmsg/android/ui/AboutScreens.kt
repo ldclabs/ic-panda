@@ -25,9 +25,9 @@ import net.dmsg.android.BuildConfig
 @Composable fun AboutScreen(browser: (String) -> Unit, privacy: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         DetailCard {
-            Text("dMsg", style = MaterialTheme.typography.displaySmall)
-            Text(str(R.string.text_a_private_workspace_for_the_ai_era_17ce1ec), style = MaterialTheme.typography.titleLarge)
-            Text(str(R.string.text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73), style = MaterialTheme.typography.bodyMedium)
+            Text(str(R.string.app_name), style = MaterialTheme.typography.displaySmall)
+            Text(str(R.string.product_category), style = MaterialTheme.typography.titleLarge)
+            Text(str(R.string.product_summary), style = MaterialTheme.typography.bodyMedium)
             LabelValue(str(R.string.text_version_7e42933), BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")")
             if (BuildConfig.IS_STAGING) Text(str(R.string.text_staging_environment_00872b1), color = MaterialTheme.colorScheme.primary)
             Text(str(R.string.text_a_product_of_icpanda_dao_44dd8fa), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"암호화된 작업 공간을 설정하고 있습니다. dMsg를 열어 두세요."</string>
     <string name="access_setup_unconfirmed" formatted="false">"계정 설정 결과가 아직 확인되지 않았습니다. 연결을 확인한 후 다시 시도하면 저장된 설정을 이어서 진행합니다."</string>
     <string name="access_sign_in_another" formatted="false">"다른 계정으로 로그인"</string>
+    <string name="access_workspace_intro" formatted="false">"승인한 기기 간에 암호화된 보관함을 동기화하세요. 파일은 백업하거나 사본을 공유할 때까지 이 기기에만 보관됩니다."</string>
     <string name="add_permission" formatted="false">"권한 추가"</string>
     <string name="android_purchase_privacy" formatted="false">"설정된 경우 Google Play 구매에는 Google 계정, 결제 및 기기 확인 서비스가 사용됩니다. 구매 토큰은 서비스가 권리 제공을 확인할 때까지 암호화되어 보관됩니다. dMsg 콘텐츠는 Google에 전송되지 않습니다. 아래 서비스 정책에는 다른 dMsg 앱에서 사용하는 Apple 전용 서비스도 설명되어 있습니다."</string>
     <string name="app_language" formatted="false">"언어"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"파일이 변경되었거나 읽을 수 없습니다"</string>
     <string name="approval_link" formatted="false">"기존 계정에 연결"</string>
     <string name="approval_login" formatted="false">"로그인"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"긴 문서의 미리보기 일부가 생략되었습니다. 전체 내용을 보려면 다운로드하거나 외부 앱으로 여세요."</string>
     <string name="preview_unavailable" formatted="false">"이 파일은 더 이상 사용할 수 없습니다."</string>
     <string name="preview_unsupported" formatted="false">"이 파일 형식은 미리보기를 지원하지 않습니다."</string>
+    <string name="product_category" formatted="false">"종단 간 암호화된 개인 작업 공간"</string>
+    <string name="product_summary" formatted="false">"보관함에 비밀번호, 키, 메모를 저장하고 만료 기한이 있는 링크로 파일을 공유하세요. Plus 이상에서는 누구나 브라우저에서 보낸 파일을 받을 수도 있습니다."</string>
     <string name="promo_applied" formatted="false">"멤버십이 활성화되었습니다. 요금제 한도를 새로고침하는 중입니다."</string>
     <string name="promo_check_code" formatted="false">"코드 확인"</string>
     <string name="promo_code_label" formatted="false">"프로모션 코드"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"모바일 패키지는 첨부파일을 포함해 8 MiB로 제한됩니다. 준비만으로 게시되지 않으며, 다음 승인에서 선택 항목과 대상을 확정합니다."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"이름이나 아바타는 고유한 신원이 아닙니다. 전체 계정 ID를 비교하세요."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"새 버전이 있습니다. 초안은 유지됩니다. 다시 저장하기 전에 버전을 비교하세요."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"AI 시대의 프라이빗 워크스페이스."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"ICPanda DAO의 제품."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"참조는 필드를 식별합니다. 비밀 값이 들어 있지 않으며 읽기 권한도 부여하지 않습니다."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"스냅샷에 이전 자격 증명이 포함되어 있습니다."</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"동결 해제 제안"</string>
     <string name="text_proposer_397122c" formatted="false">"제안자"</string>
     <string name="text_proposer_738e11a" formatted="false">"제안자"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"종단 간 암호화로 비밀번호, 메모 및 파일을 보호하세요. 신중하게 공유하고 계정 접근을 직접 제어하세요."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"종단 간 암호화로 비밀번호, 메모 및 파일을 보호하세요. 기기 간에 동기화하고 신뢰하는 사람과 공유하세요."</string>
     <string name="text_protection_e686a13" formatted="false">"보호"</string>
     <string name="text_protector_6e00429" formatted="false">"보호자 #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"공개 아바타"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"백업 암호 확인"</string>
     <string name="vault_backup_same" formatted="false">"이미 존재함"</string>
     <string name="vault_backup_saved" formatted="false">"기기에 저장됨"</string>
-    <string name="vault_backup_scope" formatted="false">"현재 항목만 포함됩니다. 기록, 휴지통, 초안, 충돌 사본 및 dMsg 관리 키는 제외됩니다."</string>
+    <string name="vault_backup_scope" formatted="false">".dmsgvault 백업에는 현재 보관함 항목과 선택한 첨부 파일이 저장됩니다. 계정 접근 권한은 복구되지 않습니다. 기록, 휴지통, 초안, 충돌 사본 및 dMsg 관리 키는 제외됩니다."</string>
     <string name="vault_backup_sync" formatted="false">"항목은 평소처럼 동기화됩니다. 첨부 파일은 이 기기의 파일 보관함에 저장됩니다."</string>
-    <string name="vault_backup_title" formatted="false">"백업 및 복원"</string>
+    <string name="vault_backup_title" formatted="false">"보관함 백업 및 복원"</string>
     <string name="vault_backup_unavailable" formatted="false">"일부 파일을 사용할 수 없습니다. 먼저 다운로드하거나 항목만 내보내세요."</string>
     <string name="vault_backup_uncommitted" formatted="false">"가져온 항목이 없습니다. 백업을 다시 선택하세요."</string>
     <string name="vault_backup_unlockerror" formatted="false">"백업을 열 수 없습니다. 암호를 확인하거나 완전한 파일을 선택하세요."</string>

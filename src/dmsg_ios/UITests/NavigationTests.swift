@@ -29,21 +29,36 @@ import XCTest
 }
 
 final class NavigationTests: NavigationTestCase {
+    func testChineseProductNameOnAboutScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        tab(app, symbol: "tab.account", title: "账户").tap()
+        let about = app.buttons["account.about"]
+        for _ in 0..<6 where !about.isHittable { app.swipeUp() }
+        XCTAssertEqual(about.label, "关于 dMsg 端密")
+        about.tap()
+        XCTAssertTrue(app.navigationBars["关于 dMsg 端密"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["about.positioning"].label, "端到端加密的私密工作台")
+        capture(app, name: "About dMsg · zh-Hans")
+    }
+
     func testProductionStartupAllowsPasskeyLoginWithoutStagingConfiguration() {
         let app = XCUIApplication()
         // Exercise normal startup and the real bridge, not presentation fixtures.
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        let login = app.buttons["login.start"]
+        // Startup can show the Internet Identity action while device capabilities load.
+        let login = app.buttons.matching(identifier: "login.start")
+            .matching(NSPredicate(format: "label == %@", "Continue with a passkey")).firstMatch
         XCTAssertTrue(login.waitForExistence(timeout: 10))
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: login)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
         XCTAssertFalse(app.alerts.firstMatch.exists)
-        XCTAssertEqual(login.label, "Continue with a passkey")
         XCTAssertEqual(app.buttons["login.join"].label, "Open an existing account")
         XCTAssertTrue(app.buttons["login.new-workspace"].exists)
         XCTAssertTrue(app.buttons["login.ii"].exists)
-        XCTAssertTrue(app.staticTexts["On your first visit, sign in and follow the steps to create your encrypted workspace."].exists)
+        XCTAssertTrue(app.staticTexts["You can start on this device without signing in."].exists)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Production startup with passkey self-registration"; shot.lifetime = .keepAlways; add(shot)
     }

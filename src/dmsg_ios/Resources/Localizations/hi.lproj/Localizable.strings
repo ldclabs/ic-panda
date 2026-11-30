@@ -16,6 +16,8 @@
 	<string>30 दिन</string>
 	<key>7 days</key>
 	<string>7 दिन</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>.dmsgvault बैकअप में वॉल्ट की मौजूदा प्रविष्टियाँ और आपके चुने हुए अटैचमेंट होते हैं। इससे खाते का ऐक्सेस बहाल नहीं होता। इतिहास, ट्रैश, ड्राफ़्ट, परस्पर विरोधी प्रतियाँ और dMsg की प्रबंधित कुंजियाँ शामिल नहीं हैं।</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>पृष्ठभूमि स्थानांतरण दूसरे खाते से संबंधित है. इसे समाप्त करने या रद्द करने के लिए उस खाते पर स्विच करें।</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>इस नाम की फ़ाइल या फ़ोल्डर पहले से मौजूद है।</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>नेटिव पते का L1 एक ही उपकरण की कुंजी से बँधा होता है, इसलिए यह उपकरण अपना पता पाता है और सिक्के वहाँ ले जाए जाते हैं। हर चरण एक प्रस्ताव है जिसे सदस्य स्वीकृत करते हैं।</string>
-	<key>A private workspace for the AI era.</key>
-	<string>AI युग के लिए एक निजी कार्यक्षेत्र।</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>ICPanda DAO का एक उत्पाद।</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>पृष्ठभूमि स्थानांतरण प्रारंभ हुआ. स्थानान्तरण में इसकी प्रगति की समीक्षा करें।</string>
 	<key>Backing up…</key>
 	<string>बैकअप लिया जा रहा है…</string>
-	<key>Backup and restore</key>
-	<string>बैकअप और बहाली</string>
 	<key>Backup failed</key>
 	<string>बैकअप विफल</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>नई कॉपी एन्क्रिप्ट और अपलोड हो रही है…</string>
 	<key>Encrypting on this device…</key>
 	<string>इस डिवाइस पर एन्क्रिप्ट किया जा रहा है…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>एंड-टू-एंड एन्क्रिप्टेड निजी कार्यक्षेत्र</string>
 	<key>Engine</key>
 	<string>इंजन</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>ड्राफ़्ट रखकर बाहर जाएँ</string>
 	<key>Keep existing value</key>
 	<string>मौजूदा मान रखें</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>पासवर्ड, कुंजियाँ और नोट वॉल्ट में रखें। समय-सीमा वाले लिंक से फ़ाइलें साझा करें। Plus या उससे ऊपर के प्लान में कोई भी अपने ब्राउज़र से आपको फ़ाइलें भेज सकता है।</string>
 	<key>Keep what matters private.</key>
 	<string>ज़रूरी चीज़ें निजी रखें।</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>नए डिवाइस पर मौजूदा खाता खोलने का विकल्प चुनें और यह कोड स्कैन करें।</string>
 	<key>On this device</key>
 	<string>इस डिवाइस पर</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>अपनी पहली यात्रा पर, साइन इन करें और अपना एन्क्रिप्टेड कार्यक्षेत्र बनाने के लिए चरणों का पालन करें।</string>
 	<key>On-chain recovery</key>
 	<string>ऑन-चेन पुनर्प्राप्ति</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>हर पंक्ति में एक नाम से हर व्यक्ति के लिए अलग लिंक बनता है। नाम सिर्फ़ आप देखते हैं।</string>
 	<key>One-time code</key>
 	<string>एक बार का कोड</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>केवल वर्तमान प्रविष्टियाँ। इतिहास, ट्रैश, ड्राफ़्ट, परस्पर विरोधी प्रतियाँ और dMsg की प्रबंधित कुंजियाँ शामिल नहीं हैं।</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>केवल वे डिवाइस यहाँ दिखते हैं जिन्होंने निकटवर्ती खोज चालू की है। आप हमेशा रिसीवर का QR कोड स्कैन कर सकते हैं।</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>अनफ़्रीज़िंग का प्रस्ताव रखें</string>
 	<key>Proposer</key>
 	<string>प्रस्तावक</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>पासवर्ड, नोट और फ़ाइलों को एंड-टू-एंड एन्क्रिप्शन से सुरक्षित रखें। अपनी तिजोरी को सभी डिवाइस पर सिंक करें, फ़ाइलें सुरक्षित रूप से साझा करें और AI एजेंटों की पहुँच पर नियंत्रण रखें।</string>
 	<key>Protection</key>
 	<string>सुरक्षा</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>सिंक रुका हुआ है</string>
 	<key>Sync this conversation before sending.</key>
 	<string>भेजने से पहले इस बातचीत को सिंक करें।</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>अपनी एन्क्रिप्टेड वॉल्ट को उन डिवाइसों पर सिंक करें जिन्हें आपने अनुमति दी है। फ़ाइलें इसी डिवाइस पर रहती हैं जब तक आप उनका बैकअप नहीं लेते या उनकी कॉपी साझा नहीं करते।</string>
 	<key>Synced</key>
 	<string>समन्वयित</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>मूल्य</string>
 	<key>Vault</key>
 	<string>तिजोरी</string>
+	<key>Vault backup and restore</key>
+	<string>वॉल्ट का बैकअप और बहाली</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>प्रविष्टियाँ सामान्य रूप से सिंक होंगी। अटैचमेंट इस डिवाइस की फ़ाइलों में हैं।</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>आप एक अपरिवर्तनीय ऐतिहासिक संस्करण देख रहे हैं।</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>पिछले रिमाइंडर हाल के रिमाइंडर में मिल सकते हैं।</string>
+	<key>You can start on this device without signing in.</key>
+	<string>आप साइन इन किए बिना इस डिवाइस पर शुरू कर सकते हैं।</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>इस बातचीत में आपको केवल पढ़ने की अनुमति है।</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

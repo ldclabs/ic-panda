@@ -70,7 +70,7 @@ struct VaultView: View {
                             Section {
                                 Button("Receive nearby", systemImage: "wave.3.right") { nearbyReceiving = true }
                                 NavigationLink { VaultImportView() } label: { Label("Import passwords", systemImage: "square.and.arrow.down") }
-                                NavigationLink { VaultBackupView() } label: { Label("Backup and restore", systemImage: "externaldrive") }
+                                NavigationLink { VaultBackupView() } label: { Label("Vault backup and restore", systemImage: "externaldrive") }
                                 if model.cloudAccount && hasLocalSource { NavigationLink { LocalImportView() } label: { Label("Import from local account", systemImage: "square.and.arrow.down") } }
                                 if !model.localAccount { NavigationLink { SecretPackageImportView() } label: { Label("Import secret package", systemImage: "shippingbox") } }
                                 if !model.localAccount { NavigationLink { SecretSharesView() } label: { Label("Shared snapshots", systemImage: "link") } }

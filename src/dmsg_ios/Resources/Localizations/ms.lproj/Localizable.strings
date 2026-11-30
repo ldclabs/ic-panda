@@ -16,6 +16,8 @@
 	<string>30 hari</string>
 	<key>7 days</key>
 	<string>7 hari</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>Sandaran .dmsgvault menyimpan entri semasa dan lampiran yang anda sertakan. Sandaran ini tidak memulihkan akses akaun. Sejarah, sampah, draf, salinan bercanggah dan kunci yang diurus oleh dMsg dikecualikan.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>Pemindahan latar belakang kepunyaan akaun lain. Beralih ke akaun itu untuk menyelesaikan atau membatalkannya.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>Fail atau folder dengan nama ini sudah wujud.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>L1 alamat native terikat pada kunci satu peranti, jadi peranti ini mendapat alamatnya sendiri dan syiling dipindahkan ke sana. Setiap langkah ialah cadangan yang diluluskan ahli.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>Ruang kerja peribadi untuk era AI.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>Produk ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>Pemindahan latar belakang bermula. Semak kemajuannya dalam Pemindahan.</string>
 	<key>Backing up…</key>
 	<string>Membuat sandaran…</string>
-	<key>Backup and restore</key>
-	<string>Sandaran dan pemulihan</string>
 	<key>Backup failed</key>
 	<string>Sandaran gagal</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>Menyulitkan dan memuat naik salinan baharu…</string>
 	<key>Encrypting on this device…</key>
 	<string>Menyulitkan pada peranti ini…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>Ruang kerja peribadi dengan penyulitan hujung ke hujung</string>
 	<key>Engine</key>
 	<string>Enjin</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>Simpan draf dan keluar</string>
 	<key>Keep existing value</key>
 	<string>Kekalkan nilai sedia ada</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>Simpan kata laluan, kunci dan nota dalam peti simpanan. Kongsi fail melalui pautan bertempoh. Dengan pelan Plus atau lebih tinggi, anda juga boleh menerima fail yang dihantar melalui pelayar orang lain.</string>
 	<key>Keep what matters private.</key>
 	<string>Kekalkan perkara penting secara peribadi.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>Pada peranti baharu, pilih Buka akaun sedia ada dan imbas kod ini.</string>
 	<key>On this device</key>
 	<string>Pada peranti ini</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>Pada lawatan pertama anda, log masuk dan ikuti langkah untuk mencipta ruang kerja anda yang disulitkan.</string>
 	<key>On-chain recovery</key>
 	<string>Pemulihan pada rantaian</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>Satu nama setiap baris membuat pautan berasingan untuk setiap orang. Hanya anda melihat nama.</string>
 	<key>One-time code</key>
 	<string>Kod sekali sahaja</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>Entri semasa sahaja. Sejarah, sampah, draf, salinan bercanggah dan kunci yang diurus oleh dMsg dikecualikan.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>Hanya peranti yang mengaktifkan penemuan berdekatan muncul di sini. Anda sentiasa boleh mengimbas kod QR penerima.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>Cadangkan nyahbeku</string>
 	<key>Proposer</key>
 	<string>Pencadang</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>Lindungi kata laluan, nota dan fail dengan penyulitan hujung ke hujung. Segerakkan peti besi anda merentasi peranti, kongsi fail dengan selamat dan kawal akses ejen AI.</string>
 	<key>Protection</key>
 	<string>Perlindungan</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>Penyegerakan dijeda</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Segerakkan perbualan ini sebelum menghantar.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>Segerakkan peti simpanan yang disulitkan pada peranti yang anda benarkan. Fail kekal pada peranti ini sehingga anda membuat sandaran atau berkongsi salinan.</string>
 	<key>Synced</key>
 	<string>Disegerakkan</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>Nilai</string>
 	<key>Vault</key>
 	<string>Peti simpanan</string>
+	<key>Vault backup and restore</key>
+	<string>Sandarkan dan pulihkan peti simpanan</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>Entri disegerakkan seperti biasa. Lampiran disimpan dalam Fail pada peranti ini.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>Anda sedang melihat versi sejarah yang tidak boleh diubah.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>Anda boleh mencari peringatan terdahulu dalam Terkini.</string>
+	<key>You can start on this device without signing in.</key>
+	<string>Anda boleh bermula pada peranti ini tanpa log masuk.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>Anda hanya mempunyai akses baca kepada perbualan ini.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

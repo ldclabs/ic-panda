@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"Setting up your encrypted workspace. Please keep dMsg open."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Account setup is not confirmed yet. Check your connection and try again to continue the saved setup."</string>
     <string name="access_sign_in_another" formatted="false">"Sign in to another account"</string>
+    <string name="access_workspace_intro" formatted="false">"Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy."</string>
     <string name="add_permission" formatted="false">"Add permission"</string>
     <string name="android_purchase_privacy" formatted="false">"Google Play purchases use Google account, billing and device verification services when configured. Purchase tokens are retained encrypted until the service verifies delivery. dMsg content is not sent to Google. The service policy below also describes Apple-specific services used by other dMsg apps."</string>
     <string name="app_language" formatted="false">"App language"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"The file changed or cannot be read"</string>
     <string name="approval_link" formatted="false">"Link to an existing account"</string>
     <string name="approval_login" formatted="false">"Sign in"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"Long document truncated for preview. Download or open externally to view all content."</string>
     <string name="preview_unavailable" formatted="false">"This file is no longer available."</string>
     <string name="preview_unsupported" formatted="false">"Preview is not supported for this file type."</string>
+    <string name="product_category" formatted="false">"End-to-end encrypted private workspace"</string>
+    <string name="product_summary" formatted="false">"Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser."</string>
     <string name="promo_applied" formatted="false">"Membership activated. Your plan limits are refreshing."</string>
     <string name="promo_check_code" formatted="false">"Check code"</string>
     <string name="promo_code_label" formatted="false">"Promotion code"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"A mobile package is limited to 8 MiB including attachments. Preparation does not publish it; the next approval fixes the selection and destination."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"A name or avatar is not a unique identity. Compare the complete account ID."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"A newer version is available. Your draft is kept; compare the versions before saving again."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"A private workspace for the AI era."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"A product of ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"A reference identifies a field. It contains no secret value and grants no permission to read it."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"A snapshot contains an older credential"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"Propose unfreezing"</string>
     <string name="text_proposer_397122c" formatted="false">"Proposer"</string>
     <string name="text_proposer_738e11a" formatted="false">"Proposer"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"Protect passwords, notes and files with end-to-end encryption. Share deliberately and stay in control of account access."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"Protect passwords, notes and files with end-to-end encryption. Sync across devices and share with people you trust."</string>
     <string name="text_protection_e686a13" formatted="false">"Protection"</string>
     <string name="text_protector_6e00429" formatted="false">"Protector #"</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"Public avatar"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"Confirm backup password"</string>
     <string name="vault_backup_same" formatted="false">"Already present"</string>
     <string name="vault_backup_saved" formatted="false">"Saved locally"</string>
-    <string name="vault_backup_scope" formatted="false">"Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded."</string>
+    <string name="vault_backup_scope" formatted="false">"A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded."</string>
     <string name="vault_backup_sync" formatted="false">"Vault entries follow normal sync. Attachments are saved in Files on this device."</string>
-    <string name="vault_backup_title" formatted="false">"Backup and restore"</string>
+    <string name="vault_backup_title" formatted="false">"Vault backup and restore"</string>
     <string name="vault_backup_unavailable" formatted="false">"Some linked files are unavailable. Download them or export items only."</string>
     <string name="vault_backup_uncommitted" formatted="false">"No import was committed. Choose the backup again."</string>
     <string name="vault_backup_unlockerror" formatted="false">"Cannot unlock this backup. Check the password or choose a complete backup file."</string>

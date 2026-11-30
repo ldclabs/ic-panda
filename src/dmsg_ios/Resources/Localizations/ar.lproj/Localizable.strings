@@ -16,6 +16,8 @@
 	<string>30 يومًا</string>
 	<key>7 days</key>
 	<string>7 أيام</string>
+	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
+	<string>يحفظ ملف ‎.dmsgvault عناصر الخزنة الحالية والمرفقات التي تختارها. ولا يستعيد صلاحية الدخول إلى حسابك. يُستثنى السجل والمهملات والمسودات والنسخ المتعارضة والمفاتيح التي يديرها dMsg.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
 	<string>تخص عملية النقل حسابًا آخر. بدّل إلى ذلك الحساب لإتمامها أو إلغائها.</string>
 	<key>A channel snapshot is available to members with access to this epoch, including later history grants. It has no link expiry, download-session limit or recall.</key>
@@ -26,8 +28,6 @@
 	<string>يوجد ملف أو مجلد بهذا الاسم بالفعل.</string>
 	<key>A native address's L1 commits to one device's key, so this device gets an address of its own and the coins move to it. Each step is a proposal members approve.</key>
 	<string>يرتبط L1 للعنوان الأصلي بمفتاح جهاز واحد، لذا يحصل هذا الجهاز على عنوان خاص به وتُنقل العملات إليه. كل خطوة مقترح يوافق عليه الأعضاء.</string>
-	<key>A private workspace for the AI era.</key>
-	<string>مساحة عمل خاصة لعصر الذكاء الاصطناعي.</string>
 	<key>A product of ICPanda DAO.</key>
 	<string>أحد منتجات ICPanda DAO.</string>
 	<key>A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.</key>
@@ -354,8 +354,6 @@
 	<string>بدأ النقل في الخلفية. راجع التقدم في «عمليات النقل».</string>
 	<key>Backing up…</key>
 	<string>جارٍ النسخ…</string>
-	<key>Backup and restore</key>
-	<string>النسخ الاحتياطي والاستعادة</string>
 	<key>Backup failed</key>
 	<string>فشل النسخ الاحتياطي</string>
 	<key>Backup list could not be refreshed</key>
@@ -1032,6 +1030,8 @@
 	<string>جارٍ تشفير نسخة جديدة ورفعها…</string>
 	<key>Encrypting on this device…</key>
 	<string>جارٍ التشفير على هذا الجهاز…</string>
+	<key>End-to-end encrypted private workspace</key>
+	<string>مساحة عمل خاصة مشفّرة من طرف إلى طرف</string>
 	<key>Engine</key>
 	<string>المحرّك</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1364,6 +1364,8 @@
 	<string>الاحتفاظ بالمسودة والمغادرة</string>
 	<key>Keep existing value</key>
 	<string>الاحتفاظ بالقيمة الحالية</string>
+	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
+	<string>احفظ كلمات المرور والمفاتيح والملاحظات في خزنتك. شارك الملفات بروابط محدودة الصلاحية. ومع خطة Plus أو أعلى يمكنك أيضاً تلقّي ملفات يرفعها الآخرون من متصفحاتهم.</string>
 	<key>Keep what matters private.</key>
 	<string>حافظ على خصوصية ما يهمك.</string>
 	<key>Key</key>
@@ -1810,8 +1812,6 @@
 	<string>اختر فتح حساب موجود على الجهاز الجديد، ثم امسح هذا الرمز.</string>
 	<key>On this device</key>
 	<string>على هذا الجهاز</string>
-	<key>On your first visit, sign in and follow the steps to create your encrypted workspace.</key>
-	<string>عند الاستخدام لأول مرة، سجّل الدخول واتبع الخطوات لإنشاء مساحة عملك المشفّرة.</string>
 	<key>On-chain recovery</key>
 	<string>الاسترداد عبر السلسلة</string>
 	<key>Once approved, the new device joins with this device's role and the content root moves to it; this device then only finishes the handover.</key>
@@ -1820,8 +1820,6 @@
 	<string>كل اسم في سطر ينشئ رابطًا منفصلًا له. الأسماء تظهر لك وحدك.</string>
 	<key>One-time code</key>
 	<string>رمز لمرة واحدة</string>
-	<key>Only current items are included. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
-	<string>تشمل النسخة العناصر الحالية فقط. يُستثنى السجل والمهملات والمسودات والنسخ المتعارضة والمفاتيح التي يديرها dMsg.</string>
 	<key>Only devices that turned on nearby discovery appear here. You can always scan the receiver's QR code instead.</key>
 	<string>تظهر هنا فقط الأجهزة التي فعّلت الاكتشاف القريب. يمكنك دائماً مسح رمز QR الخاص بالمستلم بدلاً من ذلك.</string>
 	<key>Only do this when you are ready to use it. Copies stay on this device and expire after 30 seconds.</key>
@@ -2090,8 +2088,6 @@
 	<string>اقتراح إلغاء التجميد</string>
 	<key>Proposer</key>
 	<string>مقدّم اقتراح</string>
-	<key>Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.</key>
-	<string>احمِ كلمات المرور والملاحظات والملفات بالتشفير من طرف إلى طرف. زامن خزنتك عبر الأجهزة، وشارك الملفات بأمان، وتحكّم في وصول وكلاء الذكاء الاصطناعي.</string>
 	<key>Protection</key>
 	<string>الحماية</string>
 	<key>Protector %lld</key>
@@ -2970,6 +2966,8 @@
 	<string>المزامنة متوقفة مؤقتًا</string>
 	<key>Sync this conversation before sending.</key>
 	<string>زامن هذه المحادثة قبل الإرسال.</string>
+	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
+	<string>زامن خزنتك المشفّرة بين الأجهزة التي تصرّح لها. تبقى الملفات على هذا الجهاز حتى تنسخها احتياطياً أو تشارك نسخة منها.</string>
 	<key>Synced</key>
 	<string>تمت المزامنة</string>
 	<key>Syncing…</key>
@@ -3412,6 +3410,8 @@
 	<string>القيمة</string>
 	<key>Vault</key>
 	<string>الخزنة</string>
+	<key>Vault backup and restore</key>
+	<string>نسخ الخزنة احتياطياً واستعادتها</string>
 	<key>Vault entries follow normal sync. Attachments are saved in Files on this device.</key>
 	<string>تتم مزامنة العناصر كالمعتاد، وتُحفظ المرفقات في الملفات على هذا الجهاز.</string>
 	<key>Vault snapshot</key>
@@ -3556,6 +3556,8 @@
 	<string>أنت تعرض نسخة تاريخية ثابتة.</string>
 	<key>You can find past reminders in Recent.</key>
 	<string>يمكنك العثور على التذكيرات السابقة في «التذكيرات الأخيرة».</string>
+	<key>You can start on this device without signing in.</key>
+	<string>يمكنك البدء على هذا الجهاز دون تسجيل الدخول.</string>
 	<key>You have read-only access to this conversation.</key>
 	<string>لديك صلاحية القراءة فقط في هذه المحادثة.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>

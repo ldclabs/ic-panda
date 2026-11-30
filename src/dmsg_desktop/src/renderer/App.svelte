@@ -215,7 +215,7 @@
       <div class="grid w-52 max-w-full gap-4" data-testid="daemon-connecting">
         <div class="flex items-center gap-2.5" aria-hidden="true">
           <Brand class="h-8 w-7" />
-          <span class="text-title-2 leading-none font-extrabold tracking-[-0.04em]">dMsg</span>
+          <span class="text-title-2 leading-none font-extrabold tracking-[-0.04em]">{t('productName')}</span>
         </div>
         <Progress label={lastStatus ? t('daemonDisconnected') : t('desktopStarting')} />
       </div>

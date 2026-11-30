@@ -9,9 +9,11 @@
     <string name="access_setting_up_workspace" formatted="false">"جارٍ إعداد مساحة عملك المشفرة. يُرجى إبقاء dMsg مفتوحًا."</string>
     <string name="access_setup_unconfirmed" formatted="false">"لم يتم تأكيد إعداد الحساب بعد. تحقق من اتصالك وحاول مجددًا لمتابعة الإعداد المحفوظ."</string>
     <string name="access_sign_in_another" formatted="false">"تسجيل الدخول إلى حساب آخر"</string>
+    <string name="access_workspace_intro" formatted="false">"زامن خزنتك المشفّرة بين الأجهزة التي تصرّح لها. تبقى الملفات على هذا الجهاز حتى تنسخها احتياطياً أو تشارك نسخة منها."</string>
     <string name="add_permission" formatted="false">"إضافة إذن"</string>
     <string name="android_purchase_privacy" formatted="false">"تستخدم مشتريات Google Play خدمات حساب Google والفوترة والتحقق من الجهاز عند إعدادها. تُحفظ رموز الشراء مشفّرة حتى تتحقق الخدمة من التسليم. لا يُرسل محتوى dMsg إلى Google. تصف سياسة الخدمة أدناه أيضًا الخدمات الخاصة بـ Apple التي تستخدمها تطبيقات dMsg الأخرى."</string>
     <string name="app_language" formatted="false">"اللغة"</string>
+    <string name="app_name" formatted="false">"dMsg"</string>
     <string name="approval_file_changed" formatted="false">"تغيّر الملف أو تتعذّر قراءته"</string>
     <string name="approval_link" formatted="false">"الربط بحساب موجود"</string>
     <string name="approval_login" formatted="false">"تسجيل الدخول"</string>
@@ -162,6 +164,8 @@
     <string name="preview_truncated" formatted="false">"تم اختصار المستند الطويل للمعاينة. نزّله أو افتحه خارجياً لعرض المحتوى بالكامل."</string>
     <string name="preview_unavailable" formatted="false">"هذا الملف لم يعد متاحاً."</string>
     <string name="preview_unsupported" formatted="false">"المعاينة غير مدعومة لهذا النوع من الملفات."</string>
+    <string name="product_category" formatted="false">"مساحة عمل خاصة مشفّرة من طرف إلى طرف"</string>
+    <string name="product_summary" formatted="false">"احفظ كلمات المرور والمفاتيح والملاحظات في خزنتك. شارك الملفات بروابط محدودة الصلاحية. ومع خطة Plus أو أعلى يمكنك أيضاً تلقّي ملفات يرفعها الآخرون من متصفحاتهم."</string>
     <string name="promo_applied" formatted="false">"تم تفعيل العضوية. جارٍ تحديث حدود باقتك."</string>
     <string name="promo_check_code" formatted="false">"التحقق من الرمز"</string>
     <string name="promo_code_label" formatted="false">"الرمز الترويجي"</string>
@@ -245,7 +249,6 @@
     <string name="text_a_mobile_package_is_limited_to_8_mib_including_attachments_prepar_74b5ba7" formatted="false">"يقتصر حجم حزمة الهاتف على 8 MiB بما فيها المرفقات. إعدادها لا ينشرها؛ وتثبّت الموافقة التالية العناصر المختارة والوجهة."</string>
     <string name="text_a_name_or_avatar_is_not_a_unique_identity_compare_the_complete_ac_9255f9b" formatted="false">"الاسم أو الصورة الرمزية ليسا هوية فريدة. قارن معرّف الحساب الكامل."</string>
     <string name="text_a_newer_version_is_available_your_draft_is_kept_compare_the_versi_de2c8b5" formatted="false">"يتوفر إصدار أحدث. تم الاحتفاظ بمسودتك؛ قارن الإصدارات قبل الحفظ مجددًا."</string>
-    <string name="text_a_private_workspace_for_the_ai_era_17ce1ec" formatted="false">"مساحة عمل خاصة لعصر الذكاء الاصطناعي."</string>
     <string name="text_a_product_of_icpanda_dao_44dd8fa" formatted="false">"أحد منتجات ICPanda DAO."</string>
     <string name="text_a_reference_identifies_a_field_it_contains_no_secret_value_and_gr_b9acac1" formatted="false">"يحدّد المرجع حقلًا. لا يتضمن قيمة سرية ولا يمنح إذنًا لقراءتها."</string>
     <string name="text_a_snapshot_contains_an_older_credential_26754df" formatted="false">"لقطة تحتوي على بيانات اعتماد قديمة"</string>
@@ -1382,8 +1385,6 @@
     <string name="text_propose_unfreezing_d275134" formatted="false">"اقتراح إلغاء التجميد"</string>
     <string name="text_proposer_397122c" formatted="false">"مقدّم اقتراح"</string>
     <string name="text_proposer_738e11a" formatted="false">"مقدّم اقتراح"</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_shar_85afd73" formatted="false">"احمِ كلمات المرور والملاحظات والملفات بتشفير من طرف إلى طرف. شارك بوعي وتحكّم في الوصول إلى الحساب."</string>
-    <string name="text_protect_passwords_notes_and_files_with_end_to_end_encryption_sync_50ec150" formatted="false">"احمِ كلمات المرور والملاحظات والملفات بتشفير من طرف إلى طرف. زامن بين الأجهزة وشارك مع من تثق بهم."</string>
     <string name="text_protection_e686a13" formatted="false">"الحماية"</string>
     <string name="text_protector_6e00429" formatted="false">"الحامي رقم "</string>
     <string name="text_public_avatar_4f7d2b1" formatted="false">"صورة شخصية عامة"</string>
@@ -2232,9 +2233,9 @@
     <string name="vault_backup_repeat" formatted="false">"تأكيد كلمة مرور النسخة"</string>
     <string name="vault_backup_same" formatted="false">"موجود بالفعل"</string>
     <string name="vault_backup_saved" formatted="false">"حُفظ على الجهاز"</string>
-    <string name="vault_backup_scope" formatted="false">"تشمل النسخة العناصر الحالية فقط. يُستثنى السجل والمهملات والمسودات والنسخ المتعارضة والمفاتيح التي يديرها dMsg."</string>
+    <string name="vault_backup_scope" formatted="false">"يحفظ ملف ‎.dmsgvault عناصر الخزنة الحالية والمرفقات التي تختارها. ولا يستعيد صلاحية الدخول إلى حسابك. يُستثنى السجل والمهملات والمسودات والنسخ المتعارضة والمفاتيح التي يديرها dMsg."</string>
     <string name="vault_backup_sync" formatted="false">"تتم مزامنة العناصر كالمعتاد، وتُحفظ المرفقات في الملفات على هذا الجهاز."</string>
-    <string name="vault_backup_title" formatted="false">"النسخ الاحتياطي والاستعادة"</string>
+    <string name="vault_backup_title" formatted="false">"نسخ الخزنة احتياطياً واستعادتها"</string>
     <string name="vault_backup_unavailable" formatted="false">"بعض الملفات غير متاح. نزّلها أو صدّر العناصر فقط."</string>
     <string name="vault_backup_uncommitted" formatted="false">"لم تُحفظ عملية الاستيراد. اختر النسخة مجددًا."</string>
     <string name="vault_backup_unlockerror" formatted="false">"تعذر فتح النسخة. تحقّق من كلمة المرور أو اختر ملفًا كاملًا."</string>
