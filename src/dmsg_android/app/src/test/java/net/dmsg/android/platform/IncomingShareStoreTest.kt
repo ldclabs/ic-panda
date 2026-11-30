@@ -1,5 +1,6 @@
 package net.dmsg.android.platform
 
+import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +25,55 @@ class IncomingShareStoreTest {
     }
     private val account = "040g2081040g2081040g"
     private val source = CipherTransferStore.digest("sample provider".toByteArray())
+
+    @Test fun repeatedSharesWithDifferentUrisKeepOnePendingCopy() {
+        val root = temporary.newFolder()
+        val store = IncomingShareStore(root, TestBox())
+        val name = "Screenshot.png"
+        val data = byteArrayOf(1, 2, 3)
+        val otherUri = CipherTransferStore.digest("another picker URI".toByteArray())
+        val first = store.stage(data.inputStream(), name, "image/png", 3, source) { true }!!
+        val reopened = IncomingShareStore(root, TestBox())
+        assertNull(reopened.stage(data.inputStream(), name, "image/png", null, otherUri) { true })
+        assertEquals(listOf(first), reopened.list())
+        assertEquals(listOf(first.id), root.listFiles()!!.filter(File::isDirectory).map { it.name })
+        val edited = reopened.stage(byteArrayOf(1, 2, 4).inputStream(), name, "image/png", 3, otherUri) { true }!!
+        assertNull(reopened.stage(data.inputStream(), "Another.png", "image/png", 3, otherUri) { true })
+        assertEquals(listOf(first, edited), reopened.list())
+        reopened.remove(first.id)
+        assertNull(reopened.stage(data.inputStream(), name, "image/png", 3, otherUri) { true })
+    }
+
+    @Test fun openingAnOldQueueConsolidatesUnclaimedCopiesAndKeepsClaimedImports() {
+        val root = temporary.newFolder()
+        val box = TestBox()
+        val store = IncomingShareStore(root, box)
+        val data = byteArrayOf(1, 2, 3)
+        fun stage(name: String, bytes: ByteArray = data) = store.stage(bytes.inputStream(), name, "application/octet-stream", 3, source) { true }!!
+        val first = stage("Screenshot.png")
+        val duplicate = stage("second.png")
+        val camera = byteArrayOf(1, 2, 4)
+        val unclaimed = stage("Camera.png", camera)
+        val claimed = store.claim(stage("claimed.png", camera).id, account, "chosen-folder")
+
+        // Recreate a 1.1.0 index with two pairs of copies and no recent receipts.
+        // The sealed parts are scoped to their ID and are already in the legacy format.
+        val index = File(root, "pending.sealed")
+        val old = Json.parseToJsonElement(box.open("index", index.readBytes()).decodeToString()).jsonObject
+        val rows = old.getValue("entries").jsonArray.map { row -> JsonObject(row.jsonObject + ("mime" to JsonPrimitive("image/png"))) }
+        val legacy = JsonObject(old + mapOf("entries" to JsonArray(rows), "receipts" to JsonArray(emptyList())))
+        index.writeBytes(box.seal("index", legacy.toString().toByteArray()))
+
+        val reopened = IncomingShareStore(root, box)
+        val original = first.copy(mime = "image/png")
+        assertEquals(listOf(original, claimed.copy(mime = "image/png")), reopened.list())
+        assertFalse(File(root, duplicate.id).exists())
+        assertFalse(File(root, unclaimed.id).exists())
+        assertArrayEquals(data, reopened.image(original))
+        assertNull(reopened.stage(data.inputStream(), first.name, "image/png", 3, source) { true })
+        assertNull(reopened.stage(camera.inputStream(), unclaimed.name, "image/png", 3, source) { true })
+        assertEquals(reopened.list(), IncomingShareStore(root, box).list())
+    }
 
     @Test fun intakeStaysEncryptedAndAClaimedImportRetainsItsAccountFolderAndReceipt() {
         val root = temporary.newFolder()
@@ -109,6 +159,11 @@ class IncomingShareStoreTest {
             store.stage(ByteArrayInputStream(data), "$it.txt", "text/plain", data.size.toLong(), CipherTransferStore.digest(data)) { true }
         }
         assertEquals(10, store.list().size)
+        store.acknowledgeReview()
+        val repeat = "sample 0".toByteArray()
+        assertNull(store.stage(repeat.inputStream(), "0.txt", "text/plain", null, source) { true })
+        assertTrue(store.pendingReview())
+        assertTrue(runCatching { store.stage("sample X".byteInputStream(), "0.txt", "text/plain", null, source) { true } }.isFailure)
         assertTrue(runCatching { store.stage(ByteArrayInputStream(byteArrayOf()), "another", "text/plain", 0, source) { true } }.isFailure)
         assertEquals(10, store.list().size)
     }

@@ -126,10 +126,10 @@ extension SessionModel {
         #endif
         guard unlocked, let account = session?.account, let entries = try? IncomingShares().list() else { return }
         let hash = IncomingShares.accountHash(account)
-        let waiting = entries.filter { $0.accountHash == nil || $0.accountHash == hash }.map(\.id)
-        guard !waiting.allSatisfy(announcedShares.contains) else { return }
-        announcedShares.formUnion(waiting)
-        incomingSharesArrived &+= 1
+        let waiting = Set(entries.filter { $0.accountHash == nil || $0.accountHash == hash }.map { $0.lastDeliveryID ?? $0.id })
+        let hasNewShares = !waiting.isSubset(of: announcedShares)
+        announcedShares = waiting
+        if hasNewShares { incomingSharesArrived &+= 1 }
     }
 
     func fileDetails(_ id: String) async throws -> LibraryDetails {

@@ -732,6 +732,41 @@ class WorkspaceFlowTest {
         } finally { storage.list().forEach { storage.remove(it.id) } }
     }
 
+    @Test fun sharingOneGalleryImageWithTwoUrisKeepsOnePreviewableCopy() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val resolver = app.contentResolver
+        val name = "Screenshot-${UUID.randomUUID()}.png"
+        val metadata = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
+        }
+        val uri = checkNotNull(resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, metadata))
+        val root = File(app.noBackupFilesDir, "system/incoming")
+        val store = net.dmsg.android.platform.IncomingShareStore(root, net.dmsg.android.platform.IncomingKeys(app, root))
+        try {
+            val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+            try { checkNotNull(resolver.openOutputStream(uri)).use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } }
+            finally { bitmap.recycle() }
+            fun share(delivery: Int) {
+                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
+                    .putExtra(android.content.Intent.EXTRA_STREAM, uri.buildUpon().appendQueryParameter("delivery", delivery.toString()).build())
+                compose.runOnIdle { assertTrue(client.incoming.receive(intent)) }
+                compose.waitUntil(10_000) { !client.incoming.intake.value.working && client.incoming.entries.value()?.any { it.name == name } == true }
+                assertNull(client.incoming.intake.value.error)
+            }
+            share(1)
+            val entry = store.list().single { it.name == name }
+            share(2)
+            assertTrue(client.incoming.intake.value.duplicate)
+            assertEquals(entry, store.list().single { it.name == name })
+            compose.onNodeWithText("Preview shared image").performScrollTo().performClick()
+            compose.waitUntil(5_000) { client.incoming.images.value.containsKey(entry.id) }
+        } finally {
+            resolver.delete(uri, null, null)
+            store.list().filter { it.name == name }.forEach { store.remove(it.id) }
+        }
+    }
+
     @Test fun externalProviderShareStaysEncryptedUntilExplicitAccountImportAndIsDeduplicated() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val app = instrumentation.targetContext

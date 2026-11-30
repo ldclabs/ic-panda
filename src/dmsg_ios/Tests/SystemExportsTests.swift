@@ -413,6 +413,18 @@ extension SystemExportsTests {
         XCTAssertNil(staged.accountHash)
         XCTAssertEqual(navigation.destination, .imports)
         XCTAssertEqual(try String(contentsOf: store.file(staged), encoding: .utf8), "shortcut test")
+
+        let model = SessionModel()
+        model.loadFixtures()
+        model.announceIncomingShares()
+        let arrival = model.incomingSharesArrived
+        XCTAssertGreaterThan(arrival, 0)
+        _ = try await intent.perform()
+        model.announceIncomingShares()
+        XCTAssertEqual(model.incomingSharesArrived, arrival + 1)
+        model.announceIncomingShares()
+        XCTAssertEqual(model.incomingSharesArrived, arrival + 1)
+        XCTAssertEqual(try store.list().filter { $0.name == staged.name }.map(\.id), [staged.id])
     }
 
     func testIncomingTextIsStagedAndInterruptedCopyRemainsDiscardable() throws {
@@ -425,5 +437,52 @@ extension SystemExportsTests {
         XCTAssertEqual(try store.list().count, 2)
         try store.remove(interrupted); XCTAssertEqual(try store.list().count, 1)
         try store.remove(record); XCTAssertTrue(try store.list().isEmpty)
+    }
+
+    func testConcurrentImageSharesAndRepeatsWhenTheQueueIsFull() async throws {
+        let directory = try root(), store = try IncomingShares(root: directory)
+        let source = directory.appending(path: "Screenshot.png")
+        try Data([1, 2, 3]).write(to: source)
+        let ids = try await withThrowingTaskGroup(of: String.self) { group in
+            for n in 1...4 {
+                group.addTask { try IncomingShares(root: directory).stage(source, name: "Photo-\(n).png").id }
+            }
+            var ids = Set<String>()
+            for try await id in group { ids.insert(id) }
+            return ids
+        }
+        let first = try XCTUnwrap(store.list().first)
+        XCTAssertEqual(ids, [first.id])
+        XCTAssertEqual(try store.list().count, 1)
+        try Data([3, 2, 1]).write(to: source)
+        XCTAssertNotEqual(try store.stage(source, name: first.name).id, first.id)
+        for n in 0..<8 { _ = try store.stage(source, name: "Document-\(n).bin") }
+        XCTAssertEqual(try store.list().count, 10)
+        try Data([1, 2, 3]).write(to: source)
+        XCTAssertEqual(try store.stage(source).id, first.id)
+        try Data([1, 3, 2]).write(to: source)
+        XCTAssertThrowsError(try store.stage(source)) { XCTAssertEqual(($0 as NSError).code, CocoaError.fileWriteOutOfSpace.rawValue) }
+        XCTAssertEqual(try store.list().count, 10)
+    }
+
+    func testLegacyDuplicateIsRemovedWhileTheClaimedCopyKeepsItsDestination() throws {
+        let directory = try root(), store = try IncomingShares(root: directory)
+        let source = directory.appending(path: "Screenshot.png")
+        try Data([1, 2, 3]).write(to: source)
+        let claimed = try store.claim(store.stage(source), account: "account-one", folder: "chosen-folder")
+        let legacy = IncomingShare(id: UUID().uuidString, name: "Image.png", size: claimed.size, sha256: claimed.sha256)
+        let file = try store.file(legacy)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: source, to: file)
+        try store.write(legacy)
+
+        let reopened = try IncomingShares(root: directory)
+        XCTAssertEqual(try reopened.list().map(\.id), [claimed.id])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path))
+        let repeated = try reopened.stage(source)
+        XCTAssertEqual(repeated.id, claimed.id)
+        XCTAssertEqual(repeated.accountHash, claimed.accountHash)
+        XCTAssertEqual(repeated.folder, claimed.folder)
+        XCTAssertEqual(try Data(contentsOf: reopened.file(repeated)), Data([1, 2, 3]))
     }
 }

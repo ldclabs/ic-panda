@@ -99,11 +99,18 @@ final class CoreBridgeTests: XCTestCase {
         XCTAssertEqual(details.name, "Receipt.png")
         XCTAssertNotNil(details.image)
         try await image.stage(in: store)
+        let first = try XCTUnwrap(store.list().first)
+        photo.suggestedName = "Another export"
+        try await image.stage(in: store)
+        let repeated = try XCTUnwrap(store.list().first)
+        XCTAssertEqual(repeated.id, first.id)
+        XCTAssertNotNil(repeated.lastDeliveryID)
         let source = base.appending(path: "Notes.txt")
         try Data("From Files".utf8).write(to: source)
         let document = NSItemProvider(item: source as NSURL, typeIdentifier: UTType.fileURL.identifier)
         try await IncomingAttachment(provider: document).stage(in: store)
         let entries = try store.list()
+        XCTAssertEqual(entries.count, 2)
         XCTAssertEqual(Set(entries.map(\.name)), ["Receipt.png", "Notes.txt"])
         for entry in entries {
             let reader = IncomingNearbyReader(storage: store, entry: entry, account: account)

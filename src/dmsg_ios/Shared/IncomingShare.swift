@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import UniformTypeIdentifiers
 
 struct IncomingShare: Codable, Identifiable, Sendable {
     let id: String
@@ -8,11 +9,19 @@ struct IncomingShare: Codable, Identifiable, Sendable {
     let sha256: String
     var accountHash: String?
     var folder: String?
+    var lastDeliveryID: String?
+
+    private var isImage: Bool { UTType(filenameExtension: (name as NSString).pathExtension)?.conforms(to: .image) == true }
+
+    fileprivate func canBeSameFile(as other: Self) -> Bool { name == other.name || (isImage && other.isImage) }
+
+    fileprivate func matches(_ other: Self) -> Bool {
+        !sha256.isEmpty && sha256 == other.sha256 && size == other.size && canBeSameFile(as: other)
+    }
 }
 
 struct IncomingShares: Sendable {
     static let group = "group.net.dmsg.ios.incoming"
-    private static let claims = NSLock()
     let root: URL
     init(root: URL? = nil) throws {
         guard let base = root ?? FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.group) else { throw CocoaError(.fileReadNoPermission) }
@@ -21,10 +30,16 @@ struct IncomingShares: Sendable {
         var url = self.root; var flags = URLResourceValues(); flags.isExcludedFromBackup = true; try url.setResourceValues(flags)
     }
     static func accountHash(_ account: String) -> String { SHA256.hash(data: Data(account.utf8)).map { String(format: "%02x", $0) }.joined() }
-    static func digest(_ file: URL) throws -> String {
+    static func digest(_ file: URL, expectedSize: Int64? = nil) throws -> String {
         let input = try FileHandle(forReadingFrom: file); defer { try? input.close() }
         var hash = SHA256()
-        while let bytes = try input.read(upToCount: 1024 * 1024), !bytes.isEmpty { hash.update(data: bytes) }
+        var size: Int64 = 0
+        while let bytes = try input.read(upToCount: 1024 * 1024), !bytes.isEmpty {
+            size += Int64(bytes.count)
+            if let expectedSize, size > expectedSize { throw CocoaError(.fileReadCorruptFile) }
+            hash.update(data: bytes)
+        }
+        if let expectedSize, size != expectedSize { throw CocoaError(.fileReadCorruptFile) }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
     func file(_ record: IncomingShare) throws -> URL {
@@ -36,10 +51,52 @@ struct IncomingShares: Sendable {
               file.resolvingSymlinksInPath().deletingLastPathComponent().standardizedFileURL.path == directory.resolvingSymlinksInPath().standardizedFileURL.path else { throw CocoaError(.fileReadNoPermission) }
         return file
     }
+    // The extension, Shortcuts and the app share these records. Coordinate metadata
+    // changes across processes, keeping the file copy and content hashing outside.
+    private func withQueue<T>(_ operation: () throws -> T) throws -> T {
+        var coordinationError: NSError?
+        var result: Result<T, Error>?
+        NSFileCoordinator().coordinate(writingItemAt: root, options: [], error: &coordinationError) { _ in
+            result = Result { try operation() }
+        }
+        if let coordinationError { throw coordinationError }
+        guard let result else { throw CocoaError(.fileWriteUnknown) }
+        return try result.get()
+    }
+
     func list() throws -> [IncomingShare] {
-        try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+        try withQueue { try pendingRecords() }
+    }
+
+    private func pendingRecords() throws -> [IncomingShare] {
+        let records = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" && UUID(uuidString: $0.deletingPathExtension().lastPathComponent) != nil }
-            .map { try JSONDecoder().decode(IncomingShare.self, from: Data(contentsOf: $0)) }
+            .map { url in
+                let entry = try JSONDecoder().decode(IncomingShare.self, from: Data(contentsOf: url))
+                guard entry.id == url.deletingPathExtension().lastPathComponent else { throw CocoaError(.fileReadCorruptFile) }
+                return entry
+            }
+        // A claimed ID may already be in the account's import journal. Prefer it
+        // when consolidating legacy copies and preserve each import in progress.
+        var kept = records
+        for entry in records where entry.accountHash == nil && !entry.sha256.isEmpty {
+            if try storedCopy(of: entry, in: kept) != nil {
+                try removeFiles(entry)
+                kept.removeAll { $0.id == entry.id }
+            }
+        }
+        return kept
+    }
+
+    private func storedCopy(of entry: IncomingShare, in records: [IncomingShare]) throws -> IncomingShare? {
+        try records.first { candidate in
+            guard entry.id != candidate.id, entry.matches(candidate) else { return false }
+            // A previous discard may have removed the payload before its record.
+            let url = try file(candidate)
+            guard FileManager.default.fileExists(atPath: url.path) else { return false }
+            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            return values.isRegularFile == true && values.fileSize.map(Int64.init) == entry.size
+        }
     }
     func write(_ record: IncomingShare) throws {
         _ = try file(record)
@@ -56,7 +113,7 @@ struct IncomingShares: Sendable {
     }
 
     func claim(_ entry: IncomingShare, account: String, folder: String) throws -> IncomingShare {
-        try Self.claims.withLock {
+        try withQueue {
             var current = try readable(entry, account: account)
             current.accountHash = Self.accountHash(account)
             current.folder = current.folder ?? folder
@@ -65,29 +122,52 @@ struct IncomingShares: Sendable {
         }
     }
     func stage(_ source: URL, name: String? = nil) throws -> IncomingShare {
-        let existing = try list()
-        guard existing.count < 10 else { throw CocoaError(.fileWriteOutOfSpace) }
         let access = source.startAccessingSecurityScopedResource(); defer { if access { source.stopAccessingSecurityScopedResource() } }
         let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard values.isRegularFile == true, let size = values.fileSize, size <= 100 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
-        guard existing.reduce(Int64(size), { $0 + $1.size }) <= 200 * 1024 * 1024 else { throw CocoaError(.fileWriteOutOfSpace) }
         let id = UUID().uuidString
         let filename = name ?? source.lastPathComponent
         let provisional = IncomingShare(id: id, name: filename, size: Int64(size), sha256: "")
         let destination = try file(provisional), directory = destination.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
-        var done = false; defer {
-            if !done {
-                try? FileManager.default.removeItem(at: directory)
-                try? FileManager.default.removeItem(at: root.appending(path: provisional.id + ".json"))
+        var reserved = false
+        var done = false
+        defer { if reserved && !done { try? remove(provisional) } }
+
+        try withQueue {
+            let existing = try pendingRecords()
+            guard existing.count < 10, existing.reduce(Int64(size), { $0 + $1.size }) <= 200 * 1024 * 1024 else {
+                // Check a possible repeat by reading the source without taking a queue slot.
+                guard existing.contains(where: { !$0.sha256.isEmpty && $0.size == provisional.size && $0.canBeSameFile(as: provisional) }) else {
+                    throw CocoaError(.fileWriteOutOfSpace)
+                }
+                return
             }
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
+            reserved = true
+            try write(provisional)
         }
-        try write(provisional)
-        try FileManager.default.copyItem(at: source, to: destination)
-        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: destination.path)
-        guard (try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize) == size else { throw CocoaError(.fileReadCorruptFile) }
-        let final = IncomingShare(id: id, name: filename, size: Int64(size), sha256: try Self.digest(destination))
-        try write(final); done = true; return final
+        if reserved {
+            try FileManager.default.copyItem(at: source, to: destination)
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: destination.path)
+        }
+        let digest = try Self.digest(reserved ? destination : source, expectedSize: provisional.size)
+        let final = IncomingShare(id: id, name: filename, size: provisional.size, sha256: digest)
+        return try withQueue {
+            let existing = try pendingRecords()
+            if reserved && !existing.contains(where: { $0.id == id }) { throw CocoaError(.userCancelled) }
+            if var duplicate = try storedCopy(of: final, in: existing) {
+                // Reopen review on the next foreground without changing the import's ID.
+                duplicate.lastDeliveryID = id
+                try write(duplicate)
+                if reserved { try removeFiles(provisional) }
+                done = true
+                return duplicate
+            }
+            guard reserved else { throw CocoaError(.fileWriteOutOfSpace) }
+            try write(final)
+            done = true
+            return final
+        }
     }
     func stageText(_ text: String) throws -> IncomingShare {
         guard text.utf8.count <= 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
@@ -97,6 +177,10 @@ struct IncomingShares: Sendable {
         return try stage(temporary, name: "Shared text.txt")
     }
     func remove(_ record: IncomingShare) throws {
+        try withQueue { try removeFiles(record) }
+    }
+
+    private func removeFiles(_ record: IncomingShare) throws {
         let directory = try file(record).deletingLastPathComponent()
         if FileManager.default.fileExists(atPath: directory.path) { try FileManager.default.removeItem(at: directory) }
         try FileManager.default.removeItem(at: root.appending(path: record.id + ".json"))

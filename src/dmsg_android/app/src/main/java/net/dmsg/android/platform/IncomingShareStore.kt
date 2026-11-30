@@ -16,14 +16,37 @@ interface IncomingSealer {
 }
 data class IncomingShare(val id: String, val name: String, val mime: String, val size: Long, val digest: String, val parts: Int, val account: String? = null, val folder: String? = null) {
     val complete get() = transferHex(digest)
+
+    // Photo providers can give identical bytes a different name on each delivery.
+    fun canBeSameFile(other: IncomingShare) = name == other.name || (mime.startsWith("image/") && other.mime.startsWith("image/"))
+    fun matchesFile(other: IncomingShare) = digest.isNotEmpty() && digest == other.digest && size == other.size && canBeSameFile(other)
 }
 data class SharedReceipt(val fingerprint: String, val id: String, val at: Long)
 private data class IncomingIndex(val entries: List<IncomingShare> = emptyList(), val receipts: List<SharedReceipt> = emptyList(), val needsReview: Boolean = false)
 
 /** Encrypted intake only. This store cannot open a workspace or choose an account. */
 class IncomingShareStore(val root: File, private val box: IncomingSealer) {
-    init { check(root.mkdirs() || root.isDirectory) }
     private val index get() = File(root, "pending.sealed")
+
+    init {
+        check(root.mkdirs() || root.isDirectory)
+        synchronized(lock) {
+            // Older versions could stage the same file once per picker URI. A claimed
+            // copy has its own import operation and destination and must survive retries.
+            val value = read()
+            val kept = value.entries.filter { it.account != null }.toMutableList()
+            val duplicates = mutableListOf<IncomingShare>()
+            for (item in value.entries.filter { it.account == null }) {
+                if (kept.any(item::matchesFile)) duplicates += item else kept += item
+            }
+            if (duplicates.isNotEmpty()) {
+                // Keep the originals indexed. An interrupted cleanup can run again on open.
+                duplicates.forEach { check(directory(it.id).deleteRecursively()) { "FILE_UNAVAILABLE" } }
+                save(value.copy(entries = value.entries - duplicates.toSet()))
+            }
+        }
+    }
+
     private fun read(): IncomingIndex {
         if (!index.exists()) return IncomingIndex()
         check(index.length() in 1..256L * 1024) { "INTEGRITY_FAILED" }
@@ -58,13 +81,18 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
     fun stage(input: InputStream, name: String, mime: String, expected: Long?, sourceHash: String, current: () -> Boolean): IncomingShare? {
         check(transferHex(sourceHash) && (expected == null || expected in 0..MAX_FILE)) { "FILE_LIMIT" }
         val provisional = IncomingShare(UUID.randomUUID().toString(), safeName(name), mime.take(128), expected ?: MAX_FILE, "", 0)
-        synchronized(lock) {
+        val directory = synchronized(lock) {
             val existing = read()
-            check(existing.entries.size < 10 && existing.entries.sumOf { it.size } + provisional.size <= MAX_TOTAL && root.usableSpace > provisional.size + 8 * 1024 * 1024) { "FILE_LIMIT" }
-            save(existing.copy(entries = existing.entries + provisional, needsReview = true))
+            if (existing.entries.size < 10 && existing.entries.sumOf { it.size } + provisional.size <= MAX_TOTAL && root.usableSpace > provisional.size + 8 * 1024 * 1024) {
+                save(existing.copy(entries = existing.entries + provisional, needsReview = true))
+                directory(provisional.id)
+            } else {
+                // Even a full queue can recognize a pending copy without reserving disk space.
+                check(existing.entries.any { it.complete && it.canBeSameFile(provisional) && (expected == null || expected == it.size) }) { "FILE_LIMIT" }
+                null
+            }
         }
-        val directory = directory(provisional.id)
-        var complete = false
+        var committed = false
         try {
             val hash = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(PART)
@@ -83,12 +111,14 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                     if (count == 0) break
                     size += count; check(size <= (expected ?: MAX_FILE)) { "FILE_LIMIT" }
                     hash.update(buffer, 0, count)
-                    val bytes = if (count == buffer.size) buffer else buffer.copyOf(count)
-                    try { synchronized(lock) {
-                        check(read().entries.any { it.id == provisional.id }) { "CANCELLED" }
-                        atomic(File(directory, parts.toString()), box.seal(provisional.id + ":" + parts, bytes))
-                    } }
-                    finally { if (bytes !== buffer) bytes.fill(0) }
+                    if (directory != null) {
+                        val bytes = if (count == buffer.size) buffer else buffer.copyOf(count)
+                        try { synchronized(lock) {
+                            check(read().entries.any { it.id == provisional.id }) { "CANCELLED" }
+                            atomic(File(directory, parts.toString()), box.seal(provisional.id + ":" + parts, bytes))
+                        } }
+                        finally { if (bytes !== buffer) bytes.fill(0) }
+                    }
                     parts++
                 }
             } finally { buffer.fill(0) }
@@ -98,23 +128,30 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
             val now = System.currentTimeMillis()
             synchronized(lock) {
                 val existing = read()
-                check(existing.entries.any { it.id == provisional.id }) { "CANCELLED" }
+                check(directory == null || existing.entries.any { it.id == provisional.id }) { "CANCELLED" }
                 val receipts = existing.receipts.filter { now >= it.at && now - it.at < 86_400_000 }
-                if (receipts.any { it.fingerprint == fingerprint }) {
-                    save(existing.copy(entries = existing.entries.filterNot { it.id == provisional.id }, receipts = receipts)); return null
+                val incoming = provisional.copy(size = size, digest = digest, parts = parts)
+                val pending = existing.entries.firstOrNull(incoming::matchesFile)
+                val received = receipts.any { it.fingerprint == fingerprint }
+                val updatedReceipts = if (received) receipts else (receipts + SharedReceipt(fingerprint, pending?.id ?: provisional.id, now)).takeLast(256)
+                val item = if (pending != null || received) {
+                    if (directory != null) check(directory.deleteRecursively()) { "FILE_UNAVAILABLE" }
+                    null
+                } else {
+                    check(directory != null) { "FILE_LIMIT" }
+                    incoming.also(::validate)
                 }
-                val item = provisional.copy(size = size, digest = digest, parts = parts)
-                validate(item)
-                save(existing.copy(entries = existing.entries.map { if (it.id == item.id) item else it }, receipts = (receipts + SharedReceipt(fingerprint, item.id, now)).takeLast(256)))
-                complete = true
+                val entries = existing.entries.mapNotNull { if (it.id == provisional.id) item else it }
+                save(existing.copy(entries = entries, receipts = updatedReceipts, needsReview = existing.needsReview || pending != null))
+                committed = true
                 return item
             }
         } finally {
-            if (!complete) {
-                directory.deleteRecursively()
+            if (!committed && directory != null) {
                 synchronized(lock) {
+                    check(directory.deleteRecursively()) { "FILE_UNAVAILABLE" }
                     val value = read()
-                    save(value.copy(entries = value.entries.filterNot { it.id == provisional.id }))
+                    if (value.entries.any { it.id == provisional.id }) save(value.copy(entries = value.entries.filterNot { it.id == provisional.id }))
                 }
             }
         }
