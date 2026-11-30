@@ -439,6 +439,61 @@ extension SystemExportsTests {
         try store.remove(record); XCTAssertTrue(try store.list().isEmpty)
     }
 
+    func testIncomingPhotoCanBeSavedThroughAnAppGroupPathAlias() throws {
+        let parent = try root()
+        let group = parent.appending(path: "group", directoryHint: .isDirectory)
+        let alias = parent.appending(path: "alias", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: group, withIntermediateDirectories: false)
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: group)
+        let source = parent.appending(path: "IMG_1043.jpeg")
+        let bytes = Data([0xff, 0xd8, 0xff, 0xd9])
+        try bytes.write(to: source)
+
+        let sender = try IncomingShares(root: alias)
+        let photo = try sender.stage(source)
+        XCTAssertEqual(try sender.stage(source).id, photo.id)
+
+        let receiver = try IncomingShares(root: group)
+        XCTAssertEqual(try receiver.list().map(\.id), [photo.id])
+        XCTAssertEqual(try Data(contentsOf: receiver.file(photo)), bytes)
+    }
+
+    func testDocumentDeliveryConsumesOnlyTheSystemCopyAndOpensAFreshSelection() throws {
+        let parent = try root(), store = try IncomingShares(root: parent)
+        let inbox = parent.appending(path: "Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: false)
+        let outside = parent.appending(path: "Original.pdf")
+        try Data("%PDF-test".utf8).write(to: outside)
+        let link = inbox.appending(path: "Link.pdf")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside)
+        XCTAssertThrowsError(try store.receiveInboxDocument(outside, inboxes: [inbox]))
+        XCTAssertThrowsError(try store.receiveInboxDocument(link, inboxes: [inbox]))
+
+        let previous = try store.beginBatch()
+        let sent = try store.stage(outside, name: "First.pdf", batch: previous)
+        let claimed = try store.claim(store.stageText("pending", batch: previous), account: "one", folder: "receipts")
+        try store.finishBatch(previous)
+        XCTAssertEqual(Set(try store.selection().map(\.id)), [claimed.id, sent.id])
+        let selection = inbox.appending(path: "Selected files.dmsgselection")
+        try Data(previous.utf8).write(to: selection)
+        try store.receiveInboxDocument(selection, inboxes: [inbox])
+        XCTAssertEqual(Set(try store.selection().map(\.id)), [claimed.id, sent.id])
+        let delivered = inbox.appending(path: "Original.pdf")
+        try FileManager.default.copyItem(at: outside, to: delivered)
+        try store.receiveInboxDocument(delivered, inboxes: [inbox])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: delivered.path))
+        let current = try XCTUnwrap(store.selection().first)
+        try Data(previous.utf8).write(to: selection)
+        XCTAssertThrowsError(try store.receiveInboxDocument(selection, inboxes: [inbox]))
+        XCTAssertEqual(try store.selection().map(\.name), ["Original.pdf"])
+        XCTAssertEqual(try Data(contentsOf: store.file(current)), try Data(contentsOf: outside))
+        XCTAssertEqual(try store.readable(claimed, account: "one").folder, "receipts")
+        try store.removeUnclaimed([sent, claimed])
+        XCTAssertEqual(try store.selection().map(\.id), [current.id])
+        try store.removeUnclaimed([current])
+        XCTAssertTrue(try store.selection().isEmpty)
+    }
+
     func testConcurrentImageSharesAndRepeatsWhenTheQueueIsFull() async throws {
         let directory = try root(), store = try IncomingShares(root: directory)
         let source = directory.appending(path: "Screenshot.png")

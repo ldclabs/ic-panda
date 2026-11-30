@@ -7,7 +7,7 @@ The core protocol lives in `dmsg_client::nearby`, and its wire bytes are pinned 
 
 Two physically nearby dMsg devices (different accounts, same account, or offline Standalone workspaces) transfer selected library files or a `dmsg-secret-package/1` Vault snapshot over an end-to-end encrypted channel.
 
-On Android and iOS, a file received through the system share sheet can also be sent directly from its staged copy. The receiver confirms the same file offer. The sender keeps the copy available for import, another send, or discard.
+On Android and iOS, files selected together in the system share sheet form one nearby offer. The receiver chooses which files to accept. The sender reads the staged files directly and clears the unclaimed copies after a successful send. A failed send can be retried. Opening a new system share presents its own selection.
 
 ## 1. Transport and Discovery
 

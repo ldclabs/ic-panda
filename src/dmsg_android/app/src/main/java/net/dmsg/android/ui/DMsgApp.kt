@@ -300,7 +300,7 @@ import kotlinx.coroutines.launch
                                     "files" -> if (wide) WorkspacePanes(fold, list = { FilesScreen(client, state, page.copy(id = null, revision = null), ::select, share) }, detail = {
                                         if (selected.isNotEmpty()) FilesScreen(client, state, page, ::select, share) else EmptyState(str(R.string.text_choose_a_file_2916860), glyph = R.drawable.glyph_file)
                                     }) else FilesScreen(client, state, page, ::select, share)
-                                    "incoming-shares" -> IncomingSharesScreen(client)
+                                    "incoming-shares" -> IncomingSharesScreen(client, page.id)
                                     "workspace-entries" -> WorkspaceEntriesScreen()
                                     "system-autofill" -> SystemExportsScreen(client, net.dmsg.android.platform.ExportPurpose.credentials)
                                     "system-files" -> SystemExportsScreen(client, net.dmsg.android.platform.ExportPurpose.files)

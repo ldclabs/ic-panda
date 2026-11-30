@@ -15,7 +15,7 @@ final class FileLibraryTests: XCTestCase {
         try await model.installEngineFixture(engine)
         // Model a view still showing its old account when the native session has ended.
         model.installFixtures(SessionSnapshot(generation: 1, sequence: 1, state: "unlocked", account: "test-account", deviceId: "test-device",
-            pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: false, loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil), items: [])
+            pendingSync: 0, conflicts: 0, approvalsWaiting: 0, fastUnlock: false, loginExpiresAtMs: nil, loginRenewable: false, passkeyAvailable: false, setupPending: false, lastSyncAtMs: nil, syncError: nil), items: [], engine: engine)
         XCTAssertNil(model.fileFailureMessage(CocoaError(.userCancelled)))
         XCTAssertNil(model.fileFailureMessage(MobileError.Failure(code: "CANCELLED")))
         XCTAssertTrue(model.unlocked)

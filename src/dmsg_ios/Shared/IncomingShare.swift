@@ -10,10 +10,14 @@ struct IncomingShare: Codable, Identifiable, Sendable {
     var accountHash: String?
     var folder: String?
     var lastDeliveryID: String?
+    var batch: String?
+    var position: Int?
 
     private var isImage: Bool { UTType(filenameExtension: (name as NSString).pathExtension)?.conforms(to: .image) == true }
 
-    fileprivate func canBeSameFile(as other: Self) -> Bool { name == other.name || (isImage && other.isImage) }
+    fileprivate func canBeSameFile(as other: Self) -> Bool {
+        name == other.name || (batch == nil && other.batch == nil && isImage && other.isImage)
+    }
 
     fileprivate func matches(_ other: Self) -> Bool {
         !sha256.isEmpty && sha256 == other.sha256 && size == other.size && canBeSameFile(as: other)
@@ -25,8 +29,14 @@ struct IncomingShares: Sendable {
     let root: URL
     init(root: URL? = nil) throws {
         guard let base = root ?? FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.group) else { throw CocoaError(.fileReadNoPermission) }
-        self.root = base.appending(path: "incoming")
-        try FileManager.default.createDirectory(at: self.root, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete])
+        let directoryName = "incoming"
+        try FileManager.default.createDirectory(
+            at: base.appending(path: directoryName, directoryHint: .isDirectory),
+            withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete]
+        )
+        // Foundation leaves aliases unresolved when a new item's path doesn't exist yet.
+        // Resolve the existing App Group before constructing any paths beneath it.
+        self.root = base.resolvingSymlinksInPath().appending(path: directoryName, directoryHint: .isDirectory)
         var url = self.root; var flags = URLResourceValues(); flags.isExcludedFromBackup = true; try url.setResourceValues(flags)
     }
     static func accountHash(_ account: String) -> String { SHA256.hash(data: Data(account.utf8)).map { String(format: "%02x", $0) }.joined() }
@@ -66,6 +76,44 @@ struct IncomingShares: Sendable {
 
     func list() throws -> [IncomingShare] {
         try withQueue { try pendingRecords() }
+    }
+
+    private var batchURL: URL { root.appending(path: "selection") }
+
+    private func currentBatch() throws -> String? {
+        guard FileManager.default.fileExists(atPath: batchURL.path) else { return nil }
+        return try String(contentsOf: batchURL, encoding: .utf8)
+    }
+
+    func beginBatch() throws -> String {
+        let batch = UUID().uuidString
+        try withQueue { try Data(batch.utf8).write(to: batchURL, options: [.atomic, .completeFileProtection]) }
+        return batch
+    }
+
+    func selection() throws -> [IncomingShare] {
+        try withQueue {
+            let entries = try pendingRecords()
+            guard let batch = try currentBatch() else { return entries }
+            return entries.filter { $0.batch == batch }
+        }
+    }
+
+    func finishBatch(_ batch: String) throws {
+        try withQueue {
+            guard try currentBatch() == batch else { throw CocoaError(.userCancelled) }
+            for entry in try pendingRecords() where entry.accountHash == nil && entry.batch != batch {
+                try removeFiles(entry)
+            }
+        }
+    }
+
+    func removeUnclaimed(_ items: [IncomingShare]) throws {
+        try withQueue {
+            for entry in try pendingRecords() where entry.accountHash == nil && items.contains(where: {
+                $0.id == entry.id && $0.batch == entry.batch && $0.lastDeliveryID == entry.lastDeliveryID
+            }) { try removeFiles(entry) }
+        }
     }
 
     private func pendingRecords() throws -> [IncomingShare] {
@@ -121,21 +169,29 @@ struct IncomingShares: Sendable {
             return current
         }
     }
-    func stage(_ source: URL, name: String? = nil) throws -> IncomingShare {
+    func stage(_ source: URL, name: String? = nil, batch: String? = nil, position: Int? = nil) throws -> IncomingShare {
         let access = source.startAccessingSecurityScopedResource(); defer { if access { source.stopAccessingSecurityScopedResource() } }
         let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard values.isRegularFile == true, let size = values.fileSize, size <= 100 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
         let id = UUID().uuidString
         let filename = name ?? source.lastPathComponent
-        let provisional = IncomingShare(id: id, name: filename, size: Int64(size), sha256: "")
+        let provisional = IncomingShare(id: id, name: filename, size: Int64(size), sha256: "", batch: batch, position: position)
         let destination = try file(provisional), directory = destination.deletingLastPathComponent()
         var reserved = false
         var done = false
         defer { if reserved && !done { try? remove(provisional) } }
 
         try withQueue {
-            let existing = try pendingRecords()
-            guard existing.count < 10, existing.reduce(Int64(size), { $0 + $1.size }) <= 200 * 1024 * 1024 else {
+            var existing = try pendingRecords()
+            func hasRoom() -> Bool { existing.count < 10 && existing.reduce(Int64(size), { $0 + $1.size }) <= 200 * 1024 * 1024 }
+            if let batch {
+                guard try currentBatch() == batch else { throw CocoaError(.userCancelled) }
+                for old in existing where !hasRoom() && old.accountHash == nil && old.batch != batch {
+                    try removeFiles(old)
+                    existing.removeAll { $0.id == old.id }
+                }
+            }
+            guard hasRoom() else {
                 // Check a possible repeat by reading the source without taking a queue slot.
                 guard existing.contains(where: { $0.accountHash == nil && !$0.sha256.isEmpty && $0.size == provisional.size && $0.canBeSameFile(as: provisional) }) else {
                     throw CocoaError(.fileWriteOutOfSpace)
@@ -151,13 +207,16 @@ struct IncomingShares: Sendable {
             try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: destination.path)
         }
         let digest = try Self.digest(reserved ? destination : source, expectedSize: provisional.size)
-        let final = IncomingShare(id: id, name: filename, size: provisional.size, sha256: digest)
+        let final = IncomingShare(id: id, name: filename, size: provisional.size, sha256: digest, batch: batch, position: position)
         return try withQueue {
+            if let batch, try currentBatch() != batch { throw CocoaError(.userCancelled) }
             let existing = try pendingRecords()
             if reserved && !existing.contains(where: { $0.id == id }) { throw CocoaError(.userCancelled) }
             if var duplicate = try storedCopy(of: final, in: existing) {
                 // Reopen review on the next foreground without changing the import's ID.
                 duplicate.lastDeliveryID = id
+                duplicate.batch = batch
+                duplicate.position = position
                 try write(duplicate)
                 if reserved { try removeFiles(provisional) }
                 done = true
@@ -169,12 +228,40 @@ struct IncomingShares: Sendable {
             return final
         }
     }
-    func stageText(_ text: String) throws -> IncomingShare {
+    private static var documentInboxes: [URL] {
+        var inboxes = [URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)]
+        if let bundle = Bundle.main.bundleIdentifier {
+            inboxes.append(URL.temporaryDirectory.appending(path: bundle + "-Inbox", directoryHint: .isDirectory))
+        }
+        return inboxes
+    }
+
+    /// Open-in delivers an app-owned copy. Consume only regular files in the system inboxes.
+    func receiveInboxDocument(_ url: URL, inboxes: [URL] = Self.documentInboxes) throws {
+        let parent = url.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+        guard url.isFileURL, inboxes.contains(where: { $0.resolvingSymlinksInPath().standardizedFileURL.path == parent }),
+              try FileManager.default.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType == .typeRegular else {
+            throw CocoaError(.fileReadNoPermission)
+        }
+        defer { try? FileManager.default.removeItem(at: url) }
+        if url.pathExtension.lowercased() == "dmsgselection" {
+            guard try url.resourceValues(forKeys: [.fileSizeKey]).fileSize == 36,
+                  let batch = try currentBatch(), try String(contentsOf: url, encoding: .utf8) == batch else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return
+        }
+        let batch = try beginBatch()
+        _ = try stage(url, batch: batch)
+        try finishBatch(batch)
+    }
+
+    func stageText(_ text: String, batch: String? = nil, position: Int? = nil) throws -> IncomingShare {
         guard text.utf8.count <= 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
         let temporary = root.appending(path: UUID().uuidString + ".txt")
         defer { try? FileManager.default.removeItem(at: temporary) }
         try Data(text.utf8).write(to: temporary, options: [.completeFileProtection])
-        return try stage(temporary, name: "Shared text.txt")
+        return try stage(temporary, name: "Shared text.txt", batch: batch, position: position)
     }
     func remove(_ record: IncomingShare) throws {
         try withQueue { try removeFiles(record) }

@@ -60,6 +60,14 @@ class WorkspaceNavigation {
         if (existing >= 0) setStack(mutable.value.stack.take(existing + 1)) else push(route)
     }
     fun back() { if (mutable.value.canGoBack) setStack(mutable.value.stack.dropLast(1)) }
+
+    fun reviewIncoming(batch: String?) {
+        val route = Route("incoming-shares", batch)
+        val stack = mutable.value.stack
+        val previous = stack.indexOfFirst { it.page == route.page }
+        if (previous < 0) push(route) else setStack(stack.take(previous) + route)
+    }
+
     fun push(route: Route) {
         if (mutable.value.current != route) {
             val next = mutable.value.stack + route

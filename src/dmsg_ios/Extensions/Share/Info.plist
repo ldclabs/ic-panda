@@ -3,7 +3,12 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>dMsg</string>
+	<string>Share with dMsg</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict><key>CFBundleSymbolName</key><string>square.and.arrow.down</string></dict>
+	</dict>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,22 +24,21 @@
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
-		<string>com.apple.share-services</string>
+		<string>com.apple.ui-services</string>
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).ShareViewController</string>
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>NSExtensionActivationRule</key>
-			<dict>
-				<key>NSExtensionActivationSupportsFileWithMaxCount</key>
-				<integer>10</integer>
-				<key>NSExtensionActivationSupportsImageWithMaxCount</key>
-				<integer>10</integer>
-				<key>NSExtensionActivationSupportsText</key>
-				<true/>
-				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>
-				<integer>1</integer>
-			</dict>
+			<!-- The app opens documents directly. This action stages selections for the app. -->
+			<string>SUBQUERY(extensionItems, $item,
+				$item.attachments.@count &gt; 0 AND $item.attachments.@count &lt;= 10 AND
+				SUBQUERY($item.attachments, $a,
+					(ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.data" OR
+					 ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url") AND
+					NOT (ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "net.dmsg.ios.share-selection")
+				).@count == $item.attachments.@count
+			).@count &gt; 0</string>
 		</dict>
 	</dict>
 </dict>

@@ -7,6 +7,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -25,6 +26,33 @@ class IncomingShareStoreTest {
     }
     private val account = "040g2081040g2081040g"
     private val source = CipherTransferStore.digest("sample provider".toByteArray())
+
+    @Test fun aNewSystemShareKeepsOnlyItsOwnSelectionAndCanResendTheSameSource() {
+        val folder = temporary.newFolder()
+        val store = IncomingShareStore(folder, TestBox())
+        fun stage(name: String, batch: String) = store.stage(name.byteInputStream(), name, "application/octet-stream",
+            name.length.toLong(), source, batch) { true }!!
+        val firstBatch = UUID.randomUUID().toString()
+        val secondBatch = UUID.randomUUID().toString()
+        store.beginBatch(firstBatch)
+        val first = stage("one.png", firstBatch)
+        val second = stage("two.pdf", firstBatch)
+        store.finishBatch(firstBatch)
+        assertEquals(listOf(first, second), IncomingShareStore(folder, TestBox()).list())
+        val claimed = store.claim(first.id, account, "receipts")
+        store.removeSent(listOf(first, second))
+        assertEquals(listOf(claimed), store.list())
+        store.beginBatch(secondBatch)
+        val repeated = stage("two.pdf", secondBatch)
+        val next = stage("three.png", secondBatch)
+        store.finishBatch(secondBatch)
+        assertEquals(listOf(repeated, next), store.list().filter { it.batch == secondBatch })
+        store.removeSent(listOf(second))
+        val empty = UUID.randomUUID().toString()
+        store.beginBatch(empty)
+        store.finishBatch(empty)
+        assertEquals(listOf(claimed), store.list())
+    }
 
     @Test fun repeatedSharesWithDifferentUrisKeepOnePendingCopy() {
         val root = temporary.newFolder()

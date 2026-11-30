@@ -14,15 +14,16 @@ interface IncomingSealer {
     fun seal(scope: String, bytes: ByteArray): ByteArray
     fun open(scope: String, bytes: ByteArray): ByteArray
 }
-data class IncomingShare(val id: String, val name: String, val mime: String, val size: Long, val digest: String, val parts: Int, val account: String? = null, val folder: String? = null) {
+data class IncomingShare(val id: String, val name: String, val mime: String, val size: Long, val digest: String, val parts: Int, val account: String? = null, val folder: String? = null, val batch: String? = null) {
     val complete get() = transferHex(digest)
 
     // Photo providers can give identical bytes a different name on each delivery.
-    fun canBeSameFile(other: IncomingShare) = (name == other.name && mime == other.mime) || (mime.startsWith("image/") && other.mime.startsWith("image/"))
+    fun canBeSameFile(other: IncomingShare) = (name == other.name && mime == other.mime) ||
+        (batch == null && other.batch == null && mime.startsWith("image/") && other.mime.startsWith("image/"))
     fun matchesFile(other: IncomingShare) = digest.isNotEmpty() && digest == other.digest && size == other.size && canBeSameFile(other)
 }
 data class SharedReceipt(val fingerprint: String, val id: String, val at: Long)
-private data class IncomingIndex(val entries: List<IncomingShare> = emptyList(), val receipts: List<SharedReceipt> = emptyList(), val needsReview: Boolean = false)
+private data class IncomingIndex(val entries: List<IncomingShare> = emptyList(), val receipts: List<SharedReceipt> = emptyList(), val needsReview: Boolean = false, val batch: String? = null)
 
 /** Encrypted intake only. This store cannot open a workspace or choose an account. */
 class IncomingShareStore(val root: File, private val box: IncomingSealer) {
@@ -55,20 +56,22 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
         try {
             val value = Json.parseToJsonElement(plain.toString(Charsets.UTF_8)).objectValue()
             val entries = value.rows("entries").map { row ->
-                IncomingShare(row.required("id"), row.required("name"), row.required("mime"), row.requiredUnsigned("size").also { check(it <= MAX_FILE.toULong()) }.toLong(), row.required("digest"), row.requiredUInt("parts").toInt(), row.text("account"), row.text("folder")).also(::validate)
+                IncomingShare(row.required("id"), row.required("name"), row.required("mime"), row.requiredUnsigned("size").also { check(it <= MAX_FILE.toULong()) }.toLong(), row.required("digest"), row.requiredUInt("parts").toInt(), row.text("account"), row.text("folder"), row.text("batch")).also(::validate)
             }
             check(entries.size <= 10 && entries.map { it.id }.distinct().size == entries.size && entries.sumOf { it.size } <= MAX_TOTAL) { "INTEGRITY_FAILED" }
             val receipts = value.rows("receipts").map { SharedReceipt(it.required("fingerprint"), it.required("id"), it.requiredUnsigned("at").toLong()).also { receipt -> check(transferHex(receipt.fingerprint) && uuid(receipt.id) && receipt.at >= 0) } }
             check(receipts.size <= 256) { "INTEGRITY_FAILED" }
-            return IncomingIndex(entries, receipts, value.requiredFlag("needs_review"))
+            return IncomingIndex(entries, receipts, value.requiredFlag("needs_review"), value.text("batch"))
         } finally { plain.fill(0) }
     }
     private fun save(value: IncomingIndex) {
         val data = buildJsonObject {
             put("needs_review", value.needsReview)
+            value.batch?.let { put("batch", it) }
             putJsonArray("entries") { value.entries.forEach { item -> add(buildJsonObject {
                 put("id", item.id); put("name", item.name); put("mime", item.mime); put("size", item.size); put("digest", item.digest); put("parts", item.parts)
                 put("account", item.account?.let(::JsonPrimitive) ?: JsonNull); put("folder", item.folder?.let(::JsonPrimitive) ?: JsonNull)
+                item.batch?.let { put("batch", it) }
             }) } }
             putJsonArray("receipts") { value.receipts.forEach { receipt -> add(buildJsonObject { put("fingerprint", receipt.fingerprint); put("id", receipt.id); put("at", receipt.at) }) } }
         }.toString().toByteArray()
@@ -79,12 +82,44 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
     fun acknowledgeReview() = synchronized(lock) { save(read().copy(needsReview = false)) }
 
     /** Provider size is a bound when supplied; all bytes are sealed before disk. */
-    fun stage(input: InputStream, name: String, mime: String, expected: Long?, sourceHash: String, current: () -> Boolean): IncomingShare? {
+    fun beginBatch(batch: String) = synchronized(lock) {
+        check(uuid(batch)) { "INVALID_INPUT" }
+        save(read().copy(batch = batch, needsReview = false))
+    }
+
+    fun currentBatch() = synchronized(lock) { read().batch }
+
+    fun finishBatch(batch: String) = synchronized(lock) {
+        val index = read()
+        check(index.batch == batch) { "CANCELLED" }
+        retire(index, index.entries.filter { it.account == null && it.batch != batch })
+        Unit
+    }
+
+    // An imported file keeps its idempotency receipt. An abandoned or sent copy can be shared afresh.
+    private fun retire(value: IncomingIndex, items: List<IncomingShare>): IncomingIndex {
+        if (items.isEmpty()) return value
+        val ids = items.map { it.id }.toSet()
+        val next = value.copy(entries = value.entries.filterNot { it.id in ids }, receipts = value.receipts.filterNot { it.id in ids })
+        save(next)
+        ids.forEach { check(directory(it).deleteRecursively()) { "FILE_UNAVAILABLE" } }
+        return next
+    }
+
+    fun stage(input: InputStream, name: String, mime: String, expected: Long?, sourceHash: String, batch: String? = null, current: () -> Boolean): IncomingShare? {
         check(transferHex(sourceHash) && (expected == null || expected in 0..MAX_FILE)) { "FILE_LIMIT" }
-        val provisional = IncomingShare(UUID.randomUUID().toString(), safeName(name), mime.take(128), expected ?: MAX_FILE, "", 0)
+        val provisional = IncomingShare(UUID.randomUUID().toString(), safeName(name), mime.take(128), expected ?: MAX_FILE, "", 0, batch = batch)
         val directory = synchronized(lock) {
-            val existing = read()
-            if (existing.entries.size < 10 && existing.entries.sumOf { it.size } + provisional.size <= MAX_TOTAL && root.usableSpace > provisional.size + 8 * 1024 * 1024) {
+            var existing = read()
+            fun hasRoom() = existing.entries.size < 10 && existing.entries.sumOf { it.size } + provisional.size <= MAX_TOTAL && root.usableSpace > provisional.size + 8 * 1024 * 1024
+            if (batch != null) {
+                check(existing.batch == batch) { "CANCELLED" }
+                for (old in existing.entries.filter { it.account == null && it.batch != batch }.sortedBy { it.canBeSameFile(provisional) }) {
+                    if (hasRoom()) break
+                    existing = retire(existing, listOf(old))
+                }
+            }
+            if (hasRoom()) {
                 save(existing.copy(entries = existing.entries + provisional, needsReview = true))
                 directory(provisional.id)
             } else {
@@ -129,6 +164,7 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
             val now = System.currentTimeMillis()
             synchronized(lock) {
                 val existing = read()
+                check(batch == null || existing.batch == batch) { "CANCELLED" }
                 check(directory == null || existing.entries.any { it.id == provisional.id }) { "CANCELLED" }
                 val receipts = existing.receipts.filter { now >= it.at && now - it.at < 86_400_000 }
                 val incoming = provisional.copy(size = size, digest = digest, parts = parts)
@@ -149,7 +185,11 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                 val updatedReceipts = if (receiptId != null && receipt?.id != receiptId) {
                     (receipts - listOfNotNull(receipt) + SharedReceipt(fingerprint, receiptId, now)).takeLast(256)
                 } else receipts
-                val entries = existing.entries.mapNotNull { if (it.id == provisional.id) item else it }
+                val entries = existing.entries.mapNotNull { if (it.id == provisional.id) item else it }.toMutableList()
+                if (pending != null && batch != null && pending.batch != batch) {
+                    entries.remove(pending)
+                    entries.add(pending.copy(batch = batch))
+                }
                 save(existing.copy(entries = entries, receipts = updatedReceipts, needsReview = existing.needsReview || pending != null))
                 committed = true
                 return item
@@ -228,13 +268,18 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
         check(directory(id).deleteRecursively()) { "FILE_UNAVAILABLE" }
     }
     fun removeAccount(account: String) = synchronized(lock) { read().entries.filter { it.account == account }.forEach { remove(it.id) } }
+    fun removeSent(items: List<IncomingShare>) = synchronized(lock) {
+        val index = read()
+        retire(index, index.entries.filter { it.account == null && it in items })
+        Unit
+    }
     private fun directory(id: String): File {
         check(uuid(id))
         val file = File(root, id); check(file.canonicalFile == File(root.canonicalFile, id)) { "FORBIDDEN" }
         check(file.mkdirs() || file.isDirectory); return file
     }
     private fun validate(item: IncomingShare) {
-        check(uuid(item.id) && item.name == safeName(item.name) && item.mime.length <= 128 && item.size in 0..MAX_FILE && item.parts in 0..100 && (item.digest.isEmpty() || transferHex(item.digest)) && (item.account == null || validAccount(item.account)) && (item.account == null) == (item.folder == null)) { "INTEGRITY_FAILED" }
+        check(uuid(item.id) && (item.batch == null || uuid(item.batch)) && item.name == safeName(item.name) && item.mime.length <= 128 && item.size in 0..MAX_FILE && item.parts in 0..100 && (item.digest.isEmpty() || transferHex(item.digest)) && (item.account == null || validAccount(item.account)) && (item.account == null) == (item.folder == null)) { "INTEGRITY_FAILED" }
     }
     companion object {
         const val PART = 1024 * 1024

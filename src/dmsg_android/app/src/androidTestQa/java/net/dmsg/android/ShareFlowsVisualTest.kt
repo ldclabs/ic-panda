@@ -8,10 +8,20 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import net.dmsg.android.core.ClientController
 import net.dmsg.android.core.ReadState
 import net.dmsg.android.core.Route
+import net.dmsg.android.core.decode
+import net.dmsg.android.core.parseFiles
+import net.dmsg.android.core.parseNearbyStatus
+import net.dmsg.android.platform.AndroidSecurity
 import net.dmsg.android.platform.AppLanguage
+import net.dmsg.android.platform.IncomingShare
+import net.dmsg.android.platform.PresencePrompts
+import net.dmsg.android.platform.PrivateFiles
 import net.dmsg.android.platform.str
+import net.dmsg.core.MobileEngine
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -142,14 +152,21 @@ class ShareFlowsVisualTest {
     @Test fun stagedShareActionsFitChineseAndLargeRightToLeftText() {
         val client = compose.activity.qaClient
         compose.waitUntil(20_000) { client.state.value.unlocked }
-        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(android.content.Intent.EXTRA_TEXT, "Share review " + UUID.randomUUID())
+        val authority = InstrumentationRegistry.getInstrumentation().context.packageName + ".incoming-fixture"
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "image/png"
+            putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, arrayListOf(
+                android.net.Uri.parse("content://$authority/First.png"), android.net.Uri.parse("content://$authority/Second.png")))
         }
         val scale = shell("settings get system font_scale").trim()
+        assertEquals(2, net.dmsg.android.core.incomingPayload(intent)?.uris?.size)
         compose.runOnIdle { assertTrue(client.incoming.receive(intent)) }
-        compose.waitUntil(10_000) { client.incoming.entries.value()?.size == 1 }
-        val entry = client.incoming.entries.value()!!.single()
+        compose.waitUntil(10_000) { !client.incoming.intake.value.working }
+        val intake = client.incoming.intake.value
+        assertNull("Batch intake: $intake", intake.error)
+        compose.waitUntil(10_000) { client.incoming.entries.value() != null }
+        val entries = client.incoming.entries.value()!!.filter { it.batch == intake.batch }
+        assertEquals(setOf("First.png", "Second.png"), entries.map { it.name }.toSet())
         try {
             for (lang in listOf("zh-Hans", "ar")) {
                 switchLanguage(lang)
@@ -162,11 +179,54 @@ class ShareFlowsVisualTest {
                 compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(share))
                 compose.onNodeWithText(share).assertIsDisplayed()
                 capture("incoming-nearby-" + lang)
+                compose.runOnIdle { client.dark(true) }
+                capture("incoming-nearby-" + lang + "-dark")
+                compose.runOnIdle { client.dark(false) }
             }
+            shell(if (scale == "null") "settings delete system font_scale" else "settings put system font_scale " + scale)
+            switchLanguage("zh-Hans")
+            compose.onNodeWithText(str(R.string.nearby_share)).performScrollTo().performClick()
+            compose.waitUntil(5_000) { client.nearby.selectedFiles.value.map { it.id } == entries.map { it.id } }
+            sendToTestReceiver(client, entries)
+            val next = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://$authority/Third.png"))
+            }
+            compose.runOnIdle { assertTrue(client.incoming.receive(next)) }
+            compose.waitUntil(10_000) { client.incoming.entries.value()?.singleOrNull()?.name == "Third.png" }
+            assertNotEquals(entries.first().batch, client.incoming.entries.value()!!.single().batch)
+            compose.onNodeWithText("Third.png").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("First.png").assertDoesNotExist()
+            compose.onNodeWithText("Second.png").assertDoesNotExist()
+            capture("incoming-next-zh-Hans")
         } finally {
             shell(if (scale == "null") "settings delete system font_scale" else "settings put system font_scale " + scale)
-            compose.runOnIdle { client.incoming.discard(entry) }
+            compose.runOnIdle { client.incoming.discard(client.incoming.entries.value().orEmpty()) }
             compose.waitUntil(10_000) { client.incoming.entries.state.value is ReadState.Empty }
+        }
+    }
+
+    private fun sendToTestReceiver(client: ClientController, files: List<IncomingShare>) {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val directory = File(app.cacheDir, "batch-receiver-" + UUID.randomUUID())
+        val staging = File(directory, "staging").apply { mkdirs() }
+        val platform = OfflineAccountTest.FixtureHardware(AndroidSecurity(app, PrivateFiles(app), PresencePrompts()))
+        val receiver = runBlocking { MobileEngine.openUiFixture(File(directory, "home").path, staging.path, platform) }
+        try {
+            val receive = checkNotNull(parseNearbyStatus(runBlocking { receiver.nearbyReceiveStart("Test receiver", false) }.decode()).receive)
+            compose.runOnIdle { client.nearby.sendFiles(receive.offer, null, client.nearby.selectedFiles.value, false) }
+            fun peers() = parseNearbyStatus(receiver.nearbyStatus().decode()).receive?.pendingPeers.orEmpty()
+            compose.waitUntil(15_000) { peers().isNotEmpty() || client.nearby.status.value?.send?.state == "failed" }
+            val peer = peers().single()
+            assertEquals(files.map { it.name }, peer.files.map { it.name })
+            receiver.nearbyReceiveAccept(peer.peerId, "root", peer.files.map { it.index }, false)
+            compose.waitUntil(15_000) { client.nearby.status.value?.send?.state == "done" && client.incoming.entries.state.value is ReadState.Empty }
+            val received = parseFiles(runBlocking { receiver.files("root") }.json).second.associateBy { it.name }
+            files.forEach { assertEquals(it.digest, received[it.name]?.sha256) }
+        } finally {
+            runBlocking { receiver.shutdown() }
+            receiver.close()
+            directory.deleteRecursively()
         }
     }
 

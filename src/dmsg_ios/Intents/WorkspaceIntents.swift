@@ -32,10 +32,13 @@ struct ImportIntoDMsgIntent: AppIntent {
     @Parameter(title: "Files") var files: [IntentFile]
     @MainActor func perform() async throws -> some IntentResult {
         guard !files.isEmpty, files.count <= 10 else { throw CocoaError(.fileReadTooLarge) }
-        for file in files {
+        let storage = try IncomingShares()
+        let batch = try storage.beginBatch()
+        for (index, file) in files.enumerated() {
             guard let url = file.fileURL else { throw CocoaError(.fileReadUnknown) }
-            _ = try await Task.detached { try IncomingShares().stage(url) }.value
+            _ = try await Task.detached { try storage.stage(url, batch: batch, position: index) }.value
         }
+        try storage.finishBatch(batch)
         IntentNavigation.shared.destination = .imports
         return .result()
     }

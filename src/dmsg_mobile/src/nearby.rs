@@ -246,29 +246,37 @@ impl MobileEngine {
         .await
     }
 
-    /// Send a staged system share through the ordinary nearby file transfer.
-    pub async fn nearby_send_staged_file(
+    /// Send the selected system-share attachments in one nearby transfer.
+    pub async fn nearby_send_staged_files(
         &self,
         destination: NearbyDestination,
-        file: NearbyStagedFile,
-        reader: Box<dyn NearbyFileReader>,
+        files: Vec<NearbyStagedFile>,
+        readers: Vec<Box<dyn NearbyFileReader>>,
         alias: Option<String>,
         share_identity: bool,
     ) -> Result<ObjectSnapshot> {
-        let file = StagedSendFile {
-            name: file.name,
-            mime: file.mime,
-            size: file.size,
-            sha256: file.sha256,
-            read: Box::new(move |offset, length| {
-                reader
-                    .read(offset, length)
-                    .map_err(|_| Error::IntegrityFailed)
-            }),
-        };
+        ensure(
+            files.len() == readers.len(),
+            Error::InvalidInput("file readers".into()),
+        )?;
+        let items = files
+            .into_iter()
+            .zip(readers)
+            .map(|(file, reader)| StagedSendFile {
+                name: file.name,
+                mime: file.mime,
+                size: file.size,
+                sha256: file.sha256,
+                read: Box::new(move |offset, length| {
+                    reader
+                        .read(offset, length)
+                        .map_err(|_| Error::IntegrityFailed)
+                }),
+            })
+            .collect();
         self.nearby_send_inner(
             destination,
-            SendPayload::StagedFile(file),
+            SendPayload::StagedFiles(items),
             alias,
             share_identity,
         )
@@ -489,16 +497,27 @@ mod tests {
         let payload = if staged {
             let bytes = vec![19; dmsg_client::files::CHUNK + 17];
             let counter = reads.clone();
-            SendPayload::StagedFile(StagedSendFile {
-                name: "mobile-awdl.txt".into(),
-                mime: "text/plain".into(),
-                size: bytes.len() as u64,
-                sha256: hex::encode_upper(*dmsg_client::codec::sha256(&bytes)),
-                read: Box::new(move |offset, length| {
-                    counter.fetch_add(1, Ordering::Relaxed);
-                    Ok(bytes[offset as usize..offset as usize + length as usize].to_vec())
-                }),
-            })
+            SendPayload::StagedFiles(vec![
+                StagedSendFile {
+                    name: "mobile-awdl.txt".into(),
+                    mime: "text/plain".into(),
+                    size: bytes.len() as u64,
+                    sha256: hex::encode_upper(*dmsg_client::codec::sha256(&bytes)),
+                    read: Box::new(move |offset, length| {
+                        counter.fetch_add(1, Ordering::Relaxed);
+                        Ok(bytes[offset as usize..offset as usize + length as usize].to_vec())
+                    }),
+                },
+                StagedSendFile {
+                    name: "second.pdf".into(),
+                    mime: "application/pdf".into(),
+                    size: 3,
+                    sha256: hex::encode(*dmsg_client::codec::sha256(b"pdf")),
+                    read: Box::new(|offset, length| {
+                        Ok(b"pdf"[offset as usize..offset as usize + length as usize].to_vec())
+                    }),
+                },
+            ])
         } else {
             let path = dir.0.join("mobile-awdl.txt");
             std::fs::write(&path, b"hello ios awdl bridge").unwrap();
@@ -631,7 +650,12 @@ mod tests {
         assert_eq!(reads.load(Ordering::Relaxed), 0);
         r_nearby
             .core
-            .receive_accept(&peer_id, ROOT.into(), vec![0], false)
+            .receive_accept(
+                &peer_id,
+                ROOT.into(),
+                if staged { vec![0, 1] } else { vec![0] },
+                false,
+            )
             .unwrap();
 
         for _ in 0..100 {
@@ -643,6 +667,7 @@ mod tests {
                     "mobile-awdl.txt"
                 );
                 if staged {
+                    assert_eq!(rv["receive"]["outcome"]["files"][1]["name"], "second.pdf");
                     assert_eq!(reads.load(Ordering::Relaxed), 2);
                     assert!(
                         s_scoped

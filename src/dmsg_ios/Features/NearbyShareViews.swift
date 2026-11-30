@@ -262,7 +262,7 @@ struct NearbyReceiveSheet: View {
 struct NearbySendFilesSheet: View {
     private let files: NearbyFileSelection
     init(files: [LibraryFile]) { self.files = .library(files) }
-    init(staged: IncomingShare) { self.files = .staged(staged) }
+    init(staged: [IncomingShare]) { self.files = .staged(staged) }
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var offerText = ""
@@ -290,8 +290,8 @@ struct NearbySendFilesSheet: View {
                     switch files {
                     case .library(let items):
                         ForEach(items) { file in fileRow(file.name, size: file.size) }
-                    case .staged(let entry):
-                        fileRow(entry.name, size: UInt64(entry.size))
+                    case .staged(let entries):
+                        ForEach(entries) { entry in fileRow(entry.name, size: UInt64(entry.size)) }
                     }
                 }
                 NearbyTargetPickerSection(

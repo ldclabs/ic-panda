@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 enum NearbyFileSelection {
     case library([LibraryFile])
-    case staged(IncomingShare)
+    case staged([IncomingShare])
 }
 
 final class IncomingNearbyReader: NearbyFileReader {
@@ -173,6 +173,7 @@ final class NearbyShareModel {
     private var closingReceive: Task<Void, Never>?
     private var browseGeneration = 0
     private var watcher: Task<Void, Never>?
+    private var pendingSend: (id: UInt64, files: [IncomingShare])?
     private var epoch = 0
     private var reloadedFilesForReceiveId: UInt64?
 
@@ -335,17 +336,20 @@ final class NearbyShareModel {
                 snap = try await engine.nearbySendFiles(destination: destination(engine, offer: offer, peer: peer),
                     files: items.map { NearbyFileItem(fileId: $0.id, versionId: $0.current) },
                     alias: UIDevice.current.name, shareIdentity: shareIdentity)
-            case .staged(let entry):
+            case .staged(let entries):
                 guard model.unlocked, !model.concealed, let account = model.session?.account else { throw CancellationError() }
                 let storage = try IncomingShares()
-                let current = try storage.readable(entry, account: account)
-                let mime = UTType(filenameExtension: (current.name as NSString).pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-                let file = NearbyStagedFile(name: current.name, mime: mime, size: UInt64(current.size), sha256: current.sha256)
-                snap = try await engine.nearbySendStagedFile(destination: destination(engine, offer: offer, peer: peer),
-                    file: file, reader: IncomingNearbyReader(storage: storage, entry: current, account: account),
+                let items = try entries.map { try storage.readable($0, account: account) }
+                let files = items.map { item in
+                    let mime = UTType(filenameExtension: (item.name as NSString).pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+                    return NearbyStagedFile(name: item.name, mime: mime, size: UInt64(item.size), sha256: item.sha256)
+                }
+                snap = try await engine.nearbySendStagedFiles(destination: destination(engine, offer: offer, peer: peer),
+                    files: files, readers: items.map { IncomingNearbyReader(storage: storage, entry: $0, account: account) },
                     alias: UIDevice.current.name, shareIdentity: shareIdentity)
             }
             status = try model.decode(snap)
+            if case .staged(let entries) = files, let id = status?.send?.id { pendingSend = (id, entries) }
             watch(model)
         } catch {
             stopConnectors()
@@ -405,6 +409,7 @@ final class NearbyShareModel {
         epoch += 1
         watcher?.cancel()
         watcher = nil
+        pendingSend = nil
         listener?.stop()
         listener = nil
         stopBrowse()
@@ -432,6 +437,14 @@ final class NearbyShareModel {
                 guard let self, current == self.epoch, let engine = model.engine else { return }
                 if let next: Status = try? model.decode(engine.nearbyStatus()) {
                     self.status = next
+                    if let pending = self.pendingSend, let send = next.send, pending.id == send.id, !send.active {
+                        self.pendingSend = nil
+                        if send.state == "done" {
+                            do { try IncomingShares().removeUnclaimed(pending.files); await model.loadFileSummary() }
+                            catch { model.reportFileError(error) }
+                            guard !Task.isCancelled, current == self.epoch else { return }
+                        }
+                    }
                     if let recv = next.receive, !recv.active, recv.progress.completedItems > 0,
                        recv.outcome?.kind != "secret_package",
                        self.reloadedFilesForReceiveId != recv.id {

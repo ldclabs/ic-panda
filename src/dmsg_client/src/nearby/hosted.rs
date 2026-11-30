@@ -743,16 +743,24 @@ impl NearbyHost {
                 ensure(total <= MAX_SESSION_BYTES, Error::QuotaExceeded)?;
                 (OfferKind::Files, total, items.len())
             }
-            SendPayload::StagedFile(file) => {
-                crate::library::catalog::validate_name(&file.name)?;
-                ensure(file.size <= super::MAX_SESSION_BYTES, Error::QuotaExceeded)?;
+            SendPayload::StagedFiles(files) => {
                 ensure(
-                    file.mime.len() <= 255
-                        && file.sha256.len() == 64
-                        && file.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
-                    Error::InvalidInput("staged file metadata".into()),
+                    !files.is_empty() && files.len() <= super::MAX_SESSION_FILES,
+                    Error::QuotaExceeded,
                 )?;
-                (OfferKind::Files, file.size, 1)
+                let mut total = 0u64;
+                for file in files {
+                    crate::library::catalog::validate_name(&file.name)?;
+                    ensure(
+                        file.mime.len() <= 255
+                            && file.sha256.len() == 64
+                            && file.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
+                        Error::InvalidInput("staged file metadata".into()),
+                    )?;
+                    total = total.checked_add(file.size).ok_or(Error::QuotaExceeded)?;
+                }
+                ensure(total <= MAX_SESSION_BYTES, Error::QuotaExceeded)?;
+                (OfferKind::Files, total, files.len())
             }
             SendPayload::VaultItem {
                 input,
@@ -974,8 +982,8 @@ pub enum SendTarget {
 pub enum SendPayload {
     /// One or more library files.
     Files(Vec<SendFileItem>),
-    /// A system-share attachment that is outside the sender's library.
-    StagedFile(StagedSendFile),
+    /// Attachments from one system share, outside the sender's library.
+    StagedFiles(Vec<StagedSendFile>),
     /// One Vault entry snapshot selection (`dmsg-secret-package/1`).
     VaultItem {
         /// Pinned sender selection.
@@ -1391,12 +1399,12 @@ async fn run_sender<H: Hold + Clone + Send + 'static>(
     };
 
     match payload {
-        SendPayload::StagedFile(file) => {
+        SendPayload::StagedFiles(files) => {
             send_file_selection(
                 &bound,
                 channel,
                 secrets,
-                FileSelection::Staged(file),
+                FileSelection::Staged(files),
                 alias,
                 share_identity,
                 max_bytes,

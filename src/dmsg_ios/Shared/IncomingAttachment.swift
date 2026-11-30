@@ -27,30 +27,28 @@ struct IncomingAttachment {
 
     private var hasFile: Bool { provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) || fileType != nil }
 
-    func details() async -> Details {
-        guard hasFile else { return Details(name: name) }
-        return (try? await withFile { url, name in
-            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
-            let type = UTType(filenameExtension: (name as NSString).pathExtension)
-            var image: CGImage?
-            if type?.conforms(to: .image) == true,
-               let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) {
-                image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                    kCGImageSourceCreateThumbnailFromImageAlways: true,
-                    kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceThumbnailMaxPixelSize: 480,
-                ] as CFDictionary)
-            }
-            return Details(name: name, size: size, image: image)
-        }) ?? Details(name: name)
+    nonisolated static func fileDetails(_ url: URL, _ name: String) throws -> Details {
+        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        let type = UTType(filenameExtension: (name as NSString).pathExtension)
+        var image: CGImage?
+        if type?.conforms(to: .image) == true,
+           let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) {
+            image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 480,
+            ] as CFDictionary)
+        }
+        return Details(name: name, size: size, image: image)
     }
 
-    func stage(in storage: IncomingShares) async throws {
+    @discardableResult
+    func stage(in storage: IncomingShares, batch: String? = nil, position: Int? = nil) async throws -> IncomingShare {
         if hasFile {
-            _ = try await withFile { try storage.stage($0, name: $1) }
+            return try await withFile { try storage.stage($0, name: $1, batch: batch, position: position) }
         } else {
             let type: UTType = provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) ? .url : .plainText
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<IncomingShare, Error>) in
                 provider.loadItem(forTypeIdentifier: type.identifier) { value, error in
                     continuation.resume(with: Result {
                         let encoded = (value as? Data).flatMap { data in
@@ -60,7 +58,7 @@ struct IncomingAttachment {
                         guard let text = (value as? URL)?.absoluteString ?? (value as? String) ?? encoded else {
                             throw error ?? CocoaError(.fileReadUnknown)
                         }
-                        _ = try storage.stageText(text)
+                        return try storage.stageText(text, batch: batch, position: position)
                     })
                 }
             }

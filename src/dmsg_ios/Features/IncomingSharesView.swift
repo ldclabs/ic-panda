@@ -1,6 +1,11 @@
 import QuickLook
 import SwiftUI
 
+private struct IncomingBatch: Identifiable {
+    let id: String
+    let files: [IncomingShare]
+}
+
 struct IncomingSharesView: View {
     var showsDone = false
     @Environment(\.dismiss) private var dismiss
@@ -10,9 +15,9 @@ struct IncomingSharesView: View {
     @State private var destination: (id: String, name: String)?
     @State private var choosingFolder = false
     @State private var choosingAccount = false
-    @State private var importing: IncomingShare?
-    @State private var nearby: IncomingShare?
-    @State private var discarding: IncomingShare?
+    @State private var importing: IncomingBatch?
+    @State private var nearby: IncomingBatch?
+    @State private var discarding: IncomingBatch?
     @State private var preview: FileDetailView.SharedFile?
     @State private var working = false
     @State private var failed = false
@@ -24,6 +29,13 @@ struct IncomingSharesView: View {
         if id == "root" { return String(localized: "Files") }
         if let destination, destination.id == id { return destination.name }
         return model.filesListings[id]?.folder?.name ?? id
+    }
+
+    private var batches: [IncomingBatch] {
+        let groups = Dictionary(grouping: entries) { $0.batch ?? $0.id }
+        return groups.map { id, files in
+            IncomingBatch(id: id, files: files.sorted { ($0.position ?? 0, $0.id) < ($1.position ?? 0, $1.id) })
+        }.sorted { $0.id < $1.id }
     }
 
     var body: some View {
@@ -48,29 +60,35 @@ struct IncomingSharesView: View {
                     Button("Switch account", glyph: .account) { choosingAccount = true }
                         .accessibilityIdentifier("incoming.account")
                 }.disabled(working)
-                ForEach(entries) { entry in
+                ForEach(batches) { batch in
+                    let owner = IncomingShares.accountHash(account)
+                    let available = batch.files.allSatisfy { !$0.sha256.isEmpty && ($0.accountHash == nil || $0.accountHash == owner) }
                     Section {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: entry.name).font(.body.weight(.semibold))
-                            Text(entry.size, format: .byteCount(style: .file)).rowSubtitle()
-                        }
-                        if entry.sha256.isEmpty {
-                            Text("The source copy was interrupted. Discard it and select the source again.")
-                        } else if entry.accountHash == nil || entry.accountHash == IncomingShares.accountHash(account) {
-                            if let original = entry.folder { LabeledContent("Destination folder", value: folderName(original)) }
-                            Button("Preview file", systemImage: "eye") { Task { await openPreview(entry) } }
+                        LabeledContent("Selected files", value: batch.files.count.formatted())
+                        ForEach(batch.files) { entry in
+                            let readable = !entry.sha256.isEmpty && (entry.accountHash == nil || entry.accountHash == owner)
+                            Button { Task { await openPreview(entry) } } label: {
+                                LabeledContent {
+                                    Text(entry.size, format: .byteCount(style: .file)).rowSubtitle()
+                                } label: { Text(verbatim: entry.name) }
+                            }.disabled(!readable)
+                                .accessibilityHint(Text("Preview file"))
                                 .accessibilityIdentifier("incoming.preview.\(entry.id)")
-                            Button("Import into this account", systemImage: "square.and.arrow.down") { importing = entry }
-                                .accessibilityIdentifier("incoming.import.\(entry.id)")
-                            Button("Share nearby", systemImage: "dot.radiowaves.left.and.right") { nearby = entry }
-                                .accessibilityIdentifier("incoming.nearby.\(entry.id)")
+                            if readable, let original = entry.folder { LabeledContent("Destination folder", value: folderName(original)) }
+                        }
+                        if available {
+                            Button("Import into this account", systemImage: "square.and.arrow.down") { importing = batch }
+                                .accessibilityIdentifier("incoming.import.\(batch.id)")
+                            Button("Share nearby", systemImage: "dot.radiowaves.left.and.right") { nearby = batch }
+                                .accessibilityIdentifier("incoming.nearby.\(batch.id)")
+                        } else if batch.files.contains(where: { $0.sha256.isEmpty }) {
+                            Text("The source copy was interrupted. Discard it and select the source again.")
                         } else {
                             Text("Continue this import in the account you originally selected.")
                         }
-                        Button(role: .destructive) { discarding = entry } label: {
+                        Button(role: .destructive) { discarding = batch } label: {
                             Label("Discard staged copy", systemImage: "trash").foregroundStyle(.red)
-                        }
-                            .accessibilityIdentifier("incoming.discard.\(entry.id)")
+                        }.accessibilityIdentifier("incoming.discard.\(batch.id)")
                     }.disabled(working)
                 }
             }
@@ -102,18 +120,19 @@ struct IncomingSharesView: View {
             .sheet(item: $preview) { file in
                 if model.unlocked && !model.concealed { VerifiedPreview(url: file.url) }
             }
-            .sheet(item: $nearby) { entry in NavigationStack { NearbySendFilesSheet(staged: entry) } }
+            .sheet(item: $nearby, onDismiss: { Task { await load() } }) { batch in NavigationStack { NearbySendFilesSheet(staged: batch.files) } }
             .onChange(of: model.concealed) { _, concealed in if concealed { preview = nil } }
             .confirmationDialog("Import into this account", isPresented: Binding(get: { importing != nil }, set: { if !$0 { importing = nil } }),
-                                titleVisibility: .visible, presenting: importing) { entry in
-                Button("Import") { Task { await receive(entry) } }
-            } message: { entry in
-                Text(verbatim: [entry.name, model.session?.account, folderName(entry.folder ?? folder)].compactMap { $0 }.joined(separator: "\n"))
+                                titleVisibility: .visible, presenting: importing) { batch in
+                Button("Import") { Task { await receive(batch) } }
+            } message: { batch in
+                let destinations = batch.files.map { folderName($0.folder ?? folder) }
+                Text(verbatim: (batch.files.map(\.name) + [model.session?.account].compactMap { $0 } + Set(destinations).sorted()).joined(separator: "\n"))
             }
             .confirmationDialog("Discard this staged copy?", isPresented: Binding(get: { discarding != nil }, set: { if !$0 { discarding = nil } }),
-                                titleVisibility: .visible, presenting: discarding) { entry in
+                                titleVisibility: .visible, presenting: discarding) { batch in
                 Button("Discard", role: .destructive) { Task {
-                    do { try IncomingShares().remove(entry); await load(); await model.loadFileSummary() } catch { model.reportFileError(error) }
+                    do { let storage = try IncomingShares(); for entry in batch.files { try storage.remove(entry) }; await load(); await model.loadFileSummary() } catch { model.reportFileError(error) }
                 } }
             }
     }
@@ -121,7 +140,11 @@ struct IncomingSharesView: View {
     private func load() async {
         let stamp = model.epoch
         do {
-            let items = try await Task.detached { try IncomingShares().list() }.value
+            let currentOnly = showsDone
+            let items = try await Task.detached {
+                let storage = try IncomingShares()
+                return try currentOnly ? storage.selection() : storage.list()
+            }.value
             guard stamp == model.epoch, !Task.isCancelled else { return }
             entries = items; failed = false; loaded = true
         } catch { if stamp == model.epoch, !Task.isCancelled { failed = true; loaded = true } }
@@ -145,23 +168,26 @@ struct IncomingSharesView: View {
         } catch { if stamp == model.epoch { model.reportFileError(error) } }
     }
 
-    private func receive(_ entry: IncomingShare) async {
+    private func receive(_ batch: IncomingBatch) async {
         guard model.unlocked, !model.concealed, let account = model.session?.account, let paths = model.files, let engine = model.engine, !working else { return }
         let stamp = model.epoch, selectedFolder = folder
         working = true; defer { working = false }
         do {
             let storage = try IncomingShares()
-            let record = try await Task.detached {
-                try paths.prepareSharedImport(entry, from: storage, account: account, folder: selectedFolder)
-            }.value
-            guard stamp == model.epoch, !model.concealed else { return }
-            _ = try await model.transfer.run(entry.name) {
-                try await engine.importFile(name: record.handle, folder: record.folder, sharedId: entry.id, operation: $0)
+            for entry in batch.files {
+                guard stamp == model.epoch, model.unlocked, !model.concealed else { return }
+                let record = try await Task.detached {
+                    try paths.prepareSharedImport(entry, from: storage, account: account, folder: selectedFolder)
+                }.value
+                guard stamp == model.epoch, !model.concealed else { return }
+                _ = try await model.transfer.run(entry.name) {
+                    try await engine.importFile(name: record.handle, folder: record.folder, sharedId: entry.id, operation: $0)
+                }
+                try paths.finishImport(paths.staging.appending(path: record.handle))
+                try storage.remove(entry)
+                guard stamp == model.epoch, !model.concealed else { return }
+                model.revealLocalFileListing(in: record.folder)
             }
-            try paths.finishImport(paths.staging.appending(path: record.handle))
-            try storage.remove(entry)
-            guard stamp == model.epoch else { return }
-            model.revealLocalFileListing(in: record.folder)
             model.notice = model.fileImportNotice
             await load(); await model.loadFiles()
         } catch { if stamp == model.epoch { await load(); model.reportFileError(error) } }

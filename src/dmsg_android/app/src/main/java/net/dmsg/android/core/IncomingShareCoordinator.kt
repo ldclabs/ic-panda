@@ -36,7 +36,7 @@ fun incomingPayload(intent: Intent): IncomingPayload? {
     check(uris.size + (if (text != null) 1 else 0) <= 10) { "FILE_LIMIT" }
     return IncomingPayload(uris, text, intent.type?.take(128) ?: "application/octet-stream")
 }
-data class IncomingIntake(val working: Boolean = false, val count: Int = 0, val error: String? = null, val duplicate: Boolean = false)
+data class IncomingIntake(val working: Boolean = false, val count: Int = 0, val error: String? = null, val duplicate: Boolean = false, val batch: String? = null)
 
 /** The external sender only gets a bounded encrypted queue. Import is a separate
  * action through the one foreground Client after the user chooses an account. */
@@ -69,10 +69,16 @@ class IncomingShareCoordinator(private val client: ClientController, private val
             ?: run { onFinished(); return false }
         if (receiving?.isActive == true) { intakeValue.value = intakeValue.value.copy(error = "PENDING"); onFinished(); return true }
         reviewNavigation = client.beginNavigationIntent()
-        intakeValue.value = IncomingIntake(working = true)
+        val batch = UUID.randomUUID().toString()
+        intakeValue.value = IncomingIntake(working = true, batch = batch)
+        if (client.nearby.selectedFiles.value.any { it.staged != null }) client.nearby.prepareSendFiles(emptyList())
+        previewValue.value = emptyMap()
+        imageValue.value = emptyMap()
+        entries.reset()
         receiving = scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
+                    storage.beginBatch(batch)
                     var duplicated = false
                     val task = currentCoroutineContext()[Job]
                     fun current() = task?.isActive != false && !context.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
@@ -94,7 +100,7 @@ class IncomingShareCoordinator(private val client: ClientController, private val
                             context.contentResolver.openAssetFileDescriptor(uri, "r", cancellation)?.use { descriptor ->
                                 descriptor.createInputStream().use { stream ->
                                     input.set(stream)
-                                    val item = storage.stage(stream, name, mime, size, CipherTransferStore.digest(uri.toString().toByteArray()), ::current)
+                                    val item = storage.stage(stream, name, mime, size, CipherTransferStore.digest(uri.toString().toByteArray()), batch, ::current)
                                     duplicated = duplicated || item == null
                                 }
                             } ?: error("FILE_UNAVAILABLE")
@@ -103,17 +109,18 @@ class IncomingShareCoordinator(private val client: ClientController, private val
                     payload.text?.let { text ->
                         val bytes = text.toByteArray()
                         try {
-                            val item = storage.stage(ByteArrayInputStream(bytes), "Shared text.txt", "text/plain", bytes.size.toLong(), CipherTransferStore.digest(bytes), ::current)
+                            val item = storage.stage(ByteArrayInputStream(bytes), "Shared text.txt", "text/plain", bytes.size.toLong(), CipherTransferStore.digest(bytes), batch, ::current)
                             duplicated = duplicated || item == null
                         } finally { bytes.fill(0) }
                     }
+                    storage.finishBatch(batch)
                     storage.list().size to duplicated
                 }
-                intakeValue.value = IncomingIntake(count = result.first, duplicate = result.second)
-                routeIfReady(); load()
+                intakeValue.value = IncomingIntake(count = result.first, duplicate = result.second, batch = batch)
             } catch (error: CancellationException) { intakeValue.value = intakeValue.value.copy(working = false, error = "CANCELLED"); throw error }
             catch (error: Throwable) { intakeValue.value = intakeValue.value.copy(working = false, error = client.errorCode(error)) }
             finally { input.getAndSet(null)?.let { stream -> cleanup.launch { runCatching { stream.close() } } }; signal.getAndSet(null)?.cancel() }
+            routeIfReady(); load()
         }
         receiving?.invokeOnCompletion(onCancelling = true, invokeImmediately = true) { cause ->
             if (cause != null) closeInput()
@@ -131,8 +138,8 @@ class IncomingShareCoordinator(private val client: ClientController, private val
         checked = stamp
         checking = scope.launch {
             try {
-                val pending = withContext(Dispatchers.IO) { storage.list().size to storage.pendingReview() }
-                intakeValue.value = intakeValue.value.copy(count = pending.first)
+                val pending = withContext(Dispatchers.IO) { Triple(storage.list().size, storage.pendingReview(), storage.currentBatch()) }
+                intakeValue.value = intakeValue.value.copy(count = pending.first, batch = intakeValue.value.batch ?: pending.third)
                 if (client.sessionCurrent(stamp)) {
                     if (pending.second && client.navigationIntent == 0L) reviewNavigation = 0L
                     routeIfReady()
@@ -143,8 +150,9 @@ class IncomingShareCoordinator(private val client: ClientController, private val
     fun acknowledge() = client.perform({ storage.acknowledgeReview() }, key = "incoming:reviewed", quiet = true) { load() }
     fun routeIfReady() {
         val request = reviewNavigation ?: return
+        if (intakeValue.value.working) return
         if (request != client.navigationIntent) { reviewNavigation = null; return }
-        if (client.state.value.unlocked && !client.state.value.concealed) { reviewNavigation = null; client.navigation.push(Route("incoming-shares")) }
+        if (client.state.value.unlocked && !client.state.value.concealed) { reviewNavigation = null; client.navigation.reviewIncoming(intakeValue.value.batch) }
     }
     fun load() {
         if (!client.state.value.unlocked) return
@@ -152,12 +160,14 @@ class IncomingShareCoordinator(private val client: ClientController, private val
         client.perform({ storage.list() }, key = "incoming:list", replace = true, quiet = true, onError = { entries.fail(read, it) }) { values -> entries.accept(read, values); intakeValue.value = intakeValue.value.copy(count = values.size) }
     }
     fun preview(item: IncomingShare) = client.perform({ storage.preview(item) }, key = "incoming:preview:" + item.id) { text ->
-        if (text != null) previewValue.value += item.id to text
+        if (text != null && entries.value()?.contains(item) == true) previewValue.value += item.id to text
     }
     fun previewImage(item: IncomingShare) = client.perform({
         val bytes = storage.image(item)
         try { BoundedImages.decode(bytes, 640) } finally { bytes.fill(0) }
-    }, key = "incoming:image:" + item.id) { bitmap -> imageValue.value += item.id to bitmap }
+    }, key = "incoming:image:" + item.id) { bitmap ->
+        if (entries.value()?.contains(item) == true) imageValue.value += item.id to bitmap
+    }
 
     fun nearbyReader(item: IncomingShare, stamp: SessionStamp): NearbyFileReader {
         check(item.complete && stamp.account != null && (item.account == null || item.account == stamp.account)) { "WRONG_ACCOUNT" }
@@ -171,27 +181,43 @@ class IncomingShareCoordinator(private val client: ClientController, private val
         }
     }
 
-    fun import(item: IncomingShare, folder: String) {
+    fun import(items: List<IncomingShare>, folder: String) {
+        val first = items.firstOrNull() ?: return
         val stamp = client.currentStamp()?.takeIf(client::accepts) ?: return
         val account = stamp.account ?: return
         val paths = paths() ?: return
-        client.transfers.runLocal("incoming:import:" + item.id, item.name, stamp, { core, operation ->
+        client.transfers.runLocal("incoming:import:" + (first.batch ?: first.id), first.name, stamp, { core, operation ->
             val importing = currentCoroutineContext()[Job]
-            val claimed = storage.claim(item.id, account, folder)
-            val directory = File(paths.staging, account + "/dmsg-import-" + UUID.randomUUID()).apply { check(mkdirs()) }
-            val target = File(directory, claimed.name)
-            try {
-                storage.materialize(claimed, target) { importing?.isActive != false && client.sessionCurrent(stamp) && !client.state.value.concealed }
-                val handle = account + "/" + directory.name + "/" + target.name
-                val imported = parseFile(core.importFile(handle, claimed.folder ?: folder, claimed.id, operation).decode().objectValue()["file"]!!.objectValue())
-                storage.remove(claimed.id)
-                imported
-            } finally { directory.deleteRecursively() }
-        }, onError = { load() }) {
-            previewValue.value -= item.id; imageValue.value -= item.id; load(); client.library.browse(); client.notice("FILE_SAVED_LOCALLY")
+            for (item in items) {
+                check(client.sessionCurrent(stamp) && !client.state.value.concealed) { "LOCKED" }
+                val claimed = storage.claim(item.id, account, folder)
+                val directory = File(paths.staging, account + "/dmsg-import-" + UUID.randomUUID()).apply { check(mkdirs()) }
+                val target = File(directory, claimed.name)
+                try {
+                    storage.materialize(claimed, target) { importing?.isActive != false && client.sessionCurrent(stamp) && !client.state.value.concealed }
+                    val handle = account + "/" + directory.name + "/" + target.name
+                    core.importFile(handle, claimed.folder ?: folder, claimed.id, operation)
+                    storage.remove(claimed.id)
+                } finally { directory.deleteRecursively() }
+            }
+        }, onError = { load(); client.library.browse() }) {
+            forgetPreviews(items); load(); client.library.browse(); client.notice("FILE_SAVED_LOCALLY")
         }
     }
-    fun discard(item: IncomingShare) = client.perform({ storage.remove(item.id) }, key = "incoming:discard:" + item.id) { previewValue.value -= item.id; imageValue.value -= item.id; load() }
+
+    fun discard(items: List<IncomingShare>) = client.perform({ items.forEach { storage.remove(it.id) } }, key = "incoming:discard") {
+        forgetPreviews(items); load()
+    }
+
+    fun sent(items: List<IncomingShare>) = client.perform({ storage.removeSent(items) }, key = "incoming:sent:" + items.first().id) {
+        forgetPreviews(items); load()
+    }
+
+    private fun forgetPreviews(items: List<IncomingShare>) {
+        val ids = items.map { it.id }.toSet()
+        previewValue.value -= ids
+        imageValue.value -= ids
+    }
     fun forget(account: String) { storage.removeAccount(account) }
     fun clear() { checked = null; checking?.cancel(); entries.reset(); previewValue.value = emptyMap(); imageValue.value = emptyMap() }
     fun stop() {

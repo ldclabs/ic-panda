@@ -15,6 +15,10 @@ struct DMsgApp: App {
                 #endif
                 .task { await model.start() }
                 .onOpenURL { url in
+                    if url.isFileURL {
+                        Task { await model.receiveSharedDocument(url) }
+                        return
+                    }
                     if model.localAccount, url.host != "open" { return }
                     if let invitation = ChannelInvitationLink(url) { ChannelNavigation.shared.pending = invitation }
                     if let link = ConnectLink(url) { ConnectNavigation.shared.pending = link }

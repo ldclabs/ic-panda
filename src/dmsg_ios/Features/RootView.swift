@@ -64,6 +64,7 @@ struct RootView: View {
             set: { if !model.showingJoinAccount { showIncoming = $0 } }
         )) {
             NavigationStack { IncomingSharesView(showsDone: true) }
+                .id(model.incomingSharesArrived)
                 .opacity(model.unlocked ? 1 : 0)
                 .allowsHitTesting(model.unlocked)
         }

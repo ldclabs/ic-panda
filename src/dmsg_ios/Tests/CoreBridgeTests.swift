@@ -95,11 +95,10 @@ final class CoreBridgeTests: XCTestCase {
             complete(png, nil); return nil
         }
         let image = IncomingAttachment(provider: photo)
-        let details = await image.details()
+        let first = try await image.stage(in: store)
+        let details = try IncomingAttachment.fileDetails(store.file(first), first.name)
         XCTAssertEqual(details.name, "Receipt.png")
         XCTAssertNotNil(details.image)
-        try await image.stage(in: store)
-        let first = try XCTUnwrap(store.list().first)
         photo.suggestedName = "Another export"
         try await image.stage(in: store)
         let repeated = try XCTUnwrap(store.list().first)

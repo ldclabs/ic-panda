@@ -1,14 +1,40 @@
 import SwiftUI
 import UIKit
 
-final class ShareViewController: UIViewController {
+final class ShareViewController: UIViewController, @MainActor UIDocumentInteractionControllerDelegate {
+    private var handoff: UIDocumentInteractionController?
+
+    private func openSelection(_ batch: String) throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: batch, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                               attributes: [.protectionKey: FileProtectionType.complete])
+        let url = directory.appending(path: String(localized: "Selected files") + ".dmsgselection")
+        try Data(batch.utf8).write(to: url, options: [.atomic, .completeFileProtection])
+        let document = UIDocumentInteractionController(url: url)
+        document.uti = "net.dmsg.ios.share-selection"
+        document.name = "dMsg"
+        document.delegate = self
+        handoff = document
+        let anchor = CGRect(x: view.bounds.midX, y: view.safeAreaInsets.top, width: 1, height: 1)
+        guard document.presentOpenInMenu(from: anchor, in: view, animated: true) else { throw CocoaError(.featureUnsupported) }
+    }
+
+    func documentInteractionController(_ controller: UIDocumentInteractionController, didEndSendingToApplication application: String?) {
+        if application == "net.dmsg.ios" { extensionContext?.completeRequest(returningItems: nil) }
+    }
+
+    isolated deinit {
+        if let directory = handoff?.url?.deletingLastPathComponent() { try? FileManager.default.removeItem(at: directory) }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
         let sheet = ShareReview(attachments: providers.map(IncomingAttachment.init), cancel: { [weak self] in
             self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
-        }, done: { [weak self] in
-            self?.extensionContext?.completeRequest(returningItems: nil)
+        }, open: { [weak self] batch in
+            guard let self else { throw CancellationError() }
+            try self.openSelection(batch)
         })
         let host = UIHostingController(rootView: sheet)
         addChild(host)
@@ -22,14 +48,16 @@ final class ShareViewController: UIViewController {
 private struct ShareReview: View {
     let attachments: [IncomingAttachment]
     let cancel: () -> Void
-    let done: () -> Void
+    let open: (String) throws -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var details: [Int: IncomingAttachment.Details] = [:]
-    @State private var saved = 0
+    @State private var staged: [IncomingShare] = []
+    private var saved: Int { staged.count }
     @State private var saving = false
     @State private var failed = false
+    @State private var batch: String?
     private var valid: Bool { (1...10).contains(attachments.count) }
-    private var complete: Bool { valid && saved == attachments.count }
+    @State private var prepared = false
 
     var body: some View {
         NavigationStack {
@@ -52,13 +80,12 @@ private struct ShareReview: View {
                             }
                         }.accessibilityElement(children: .combine)
                     }
-                } footer: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if complete { Text("Saved on this device") }
-                        Text("Open and unlock dMsg to import these items or share them nearby.")
-                    }
+                } header: {
+                    Text("Selected files")
                 }
-                if failed || !valid {
+                if failed && prepared {
+                    Label("The operation could not be completed. Please try again.", systemImage: "exclamationmark.circle")
+                } else if failed || !valid {
                     Label("The selected items could not be staged. Open dMsg and try importing them there.", systemImage: "exclamationmark.circle")
                 }
                 if saving { ProgressView(value: Double(saved), total: Double(attachments.count)) }
@@ -67,37 +94,51 @@ private struct ShareReview: View {
             .navigationTitle("Shared with dMsg")
             .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
             .toolbar {
-                if !complete {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel).disabled(saving) }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        if !staged.isEmpty { try? IncomingShares().removeUnclaimed(staged) }
+                        cancel()
+                    }.disabled(saving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if complete { Button("Done", action: done) }
-                    else { Button(LocalizedStringKey(failed ? "Retry" : "Save to dMsg")) { Task { await save() } }.disabled(saving || !valid) }
+                    Button(LocalizedStringKey(failed ? "Retry" : "Continue")) { Task { await save() } }
+                        .disabled(saving || !valid)
                 }
             }
         }
         .tint(Color(uiColor: NativeTheme.forest))
         .interactiveDismissDisabled(saving)
         .task {
-            guard valid else { return }
-            for index in attachments.indices {
-                let detail = await attachments[index].details()
-                guard !Task.isCancelled else { return }
-                details[index] = detail
-            }
+            if valid && batch == nil { await save() }
         }
     }
 
     private func save() async {
-        guard valid, !saving, !complete else { return }
+        guard valid, !saving else { return }
         saving = true; failed = false
         defer { saving = false }
         do {
             let storage = try IncomingShares()
+            let active = try batch ?? storage.beginBatch()
+            batch = active
             while saved < attachments.count {
-                try await attachments[saved].stage(in: storage)
-                saved += 1
+                try Task.checkCancellation()
+                let index = saved
+                let item = try await attachments[index].stage(in: storage, batch: active, position: index)
+                staged.append(item)
+                details[index] = await Task.detached {
+                    (try? IncomingAttachment.fileDetails(storage.file(item), item.name))
+                        ?? IncomingAttachment.Details(name: item.name, size: Int(item.size))
+                }.value
             }
+            try Task.checkCancellation()
+            try storage.finishBatch(active)
+            prepared = true
+            try open(active)
+        } catch is CancellationError {
+            return
+        } catch let error as CocoaError where error.code == .userCancelled {
+            cancel()
         } catch { failed = true }
     }
 }

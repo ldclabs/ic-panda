@@ -142,7 +142,7 @@ pub struct StagedSendFile {
 
 pub(super) enum FileSelection<'a> {
     Library(&'a [SendFileItem]),
-    Staged(StagedSendFile),
+    Staged(Vec<StagedSendFile>),
 }
 
 enum OutgoingFile {
@@ -857,10 +857,16 @@ where
             })
             .await?
         }
-        FileSelection::Staged(mut file) => {
-            ensure(file.size <= max_total_bytes, Error::QuotaExceeded)?;
-            file.sha256.make_ascii_lowercase();
-            vec![OutgoingFile::Staged(file)]
+        FileSelection::Staged(items) => {
+            let mut total = 0u64;
+            let mut files = Vec::with_capacity(items.len());
+            for mut file in items {
+                total = total.checked_add(file.size).ok_or(Error::QuotaExceeded)?;
+                ensure(total <= max_total_bytes, Error::QuotaExceeded)?;
+                file.sha256.make_ascii_lowercase();
+                files.push(OutgoingFile::Staged(file));
+            }
+            files
         }
     };
     let summaries = files

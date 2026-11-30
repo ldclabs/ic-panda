@@ -15,20 +15,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.IncomingShare
 
-@Composable fun IncomingSharesScreen(client: ClientController) {
+@Composable fun IncomingSharesScreen(client: ClientController, batch: String? = null) {
     val entries by client.incoming.entries.state.collectAsStateWithLifecycle()
     val intake by client.incoming.intake.collectAsStateWithLifecycle()
     val previews by client.incoming.previews.collectAsStateWithLifecycle()
     val images by client.incoming.images.collectAsStateWithLifecycle()
     val tree by client.library.tree.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
-    var destination by remember { mutableStateOf(emptyList<LibraryFolder>()) }
+    var destination by remember(batch, state.epoch) { mutableStateOf(emptyList<LibraryFolder>()) }
     val folder = destination.folderId
     fun displayFolder(id: String?): String = when (id) {
         null, folder -> destination.folderLabel
@@ -36,10 +37,11 @@ import net.dmsg.android.platform.IncomingShare
         else -> tree.valueOrNull()?.find { it.id == id }?.let { (it.path + it.name).joinToString(" / ") } ?: str(R.string.file_original_folder)
     }
     LaunchedEffect(Unit) { if (client.library.tree.value() == null) client.library.loadTree() }
-    var choosing by remember { mutableStateOf(false) }
-    var discard by remember { mutableStateOf<IncomingShare?>(null) }
-    var importing by remember { mutableStateOf<IncomingShare?>(null) }
-    LaunchedEffect(state.epoch) { client.incoming.load(); client.incoming.acknowledge() }
+    var choosing by remember(batch, state.epoch) { mutableStateOf(false) }
+    var discard by remember(batch, state.epoch) { mutableStateOf<List<IncomingShare>?>(null) }
+    var importing by remember(batch, state.epoch) { mutableStateOf<List<IncomingShare>?>(null) }
+    LaunchedEffect(state.epoch, batch) { client.incoming.load(); client.incoming.acknowledge() }
+    val groups = entries.valueOrNull().orEmpty().filter { batch == null || it.batch == batch }.groupBy { it.batch ?: it.id }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,67 +61,61 @@ import net.dmsg.android.platform.IncomingShare
                     OutlinedButton(onClick = client.incoming::stop, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_stop_receiving_d2c4d33)) }
                 }
                 ReadFeedback(entries, client.incoming::load)
-                if (entries is ReadState.Empty && !intake.working) EmptyState(str(R.string.text_no_shared_items_waiting_0f756a2), icon = Icons.Outlined.MoveToInbox)
+                if (entries.valueOrNull() != null && groups.isEmpty() && !intake.working) EmptyState(str(R.string.text_no_shared_items_waiting_0f756a2), icon = Icons.Outlined.MoveToInbox)
             }
         }
-        entries.valueOrNull().orEmpty().forEach { entry ->
-            item(key = entry.id) {
+        groups.forEach { (id, files) ->
+            item(key = id) {
+                val importingKey = "incoming:import:" + id
+                val running = state.working(importingKey)
+                val busy = intake.working || running || state.working("incoming:discard")
+                val available = files.all { it.complete && (it.account == null || it.account == state.session?.account) }
                 DetailCard {
-                    Text(entry.name, style = MaterialTheme.typography.titleMedium)
-                    Text(fileSize(entry.size.toULong()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val busy = state.working("incoming:import:" + entry.id) || state.working("incoming:discard:" + entry.id)
-                    if (state.working("incoming:import:" + entry.id)) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(str(R.string.text_verifying_and_importing_61b4964), style = MaterialTheme.typography.bodyMedium)
-                        OutlinedButton(onClick = { client.transfers.cancel("incoming:import:" + entry.id); client.incoming.load() }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.text_stop_importing_f7fe029)) }
+                    Text(pluralStringResource(R.plurals.files, files.size, files.size), style = MaterialTheme.typography.titleMedium)
+                    files.forEach { file ->
+                        val allowed = file.account == null || file.account == state.session?.account
+                        val image = file.mime.startsWith("image/") && file.size <= 8 * 1024 * 1024
+                        val preview = allowed && file.complete && (image || file.mime.startsWith("text/"))
+                        ListRow(file.name, supporting = fileSize(file.size.toULong()), icon = if (image) Icons.Outlined.Image else Icons.Outlined.Description,
+                            onClick = if (preview) ({ if (image) client.incoming.previewImage(file) else client.incoming.preview(file) }) else null)
+                        images[file.id]?.takeIf { allowed }?.let { Image(it.asImageBitmap(), file.name, Modifier.fillMaxWidth().heightIn(max = 220.dp), contentScale = ContentScale.Fit) }
+                        previews[file.id]?.takeIf { allowed }?.let { SelectionContainer { Text(it, modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) } }
+                        if (allowed) file.folder?.let { LabelValue(str(R.string.text_destination_63c1289), displayFolder(it)) }
                     }
-                    if (!entry.complete) Notice(str(R.string.text_the_source_copy_was_interrupted_discard_it_and_share_the_source_a_12f4b77), true)
-                    else if (entry.account == null || entry.account == state.session?.account) {
-                        if (entry.mime.startsWith("image/") && entry.size <= 8 * 1024 * 1024) OutlinedButton(onClick = { client.incoming.previewImage(entry) }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.Visibility, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_preview_shared_image_c1b8c69))
-                        }
-                        images[entry.id]?.let { Image(it.asImageBitmap(), str(R.string.text_shared_image_preview_a2021ea), Modifier.fillMaxWidth().heightIn(max = 220.dp), contentScale = ContentScale.Fit) }
-                        if (entry.mime.startsWith("text/")) OutlinedButton(onClick = { client.incoming.preview(entry) }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.Visibility, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_preview_shared_text_e851a01))
-                        }
-                        previews[entry.id]?.let { preview ->
-                            Text(str(R.string.text_preview_up_to_128_kib_87caec2), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            SelectionContainer { Text(preview, modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) }
-                        }
-                        if (entry.account != null) LabelValue(str(R.string.text_destination_63c1289), displayFolder(entry.folder))
-                        Button(onClick = { importing = entry }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    if (running) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        TextButton(onClick = { client.transfers.cancel(importingKey); client.incoming.load() }) { Text(str(R.string.text_stop_importing_f7fe029)) }
+                    }
+                    if (available) {
+                        Button(onClick = { importing = files }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Outlined.Download, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_import_into_this_account_098cc0d))
                         }
                         OutlinedButton(onClick = {
-                            client.nearby.prepareSendFiles(listOf(NearbySelectedFile(entry)))
+                            client.nearby.prepareSendFiles(files.map(::NearbySelectedFile))
                             client.navigation.push(Route("nearby-send-files"))
                         }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Outlined.WifiTethering, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.nearby_share))
                         }
-                    } else {
-                        Notice(str(R.string.text_continue_this_import_in_the_account_originally_selected_92d1041))
-                        OutlinedButton(onClick = { client.navigation.push(Route("accounts")) }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.SwitchAccount, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_switch_account_52f71df))
-                        }
-                    }
-                    TextButton(onClick = { discard = entry }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp))
-                        Text(str(R.string.text_discard_staged_copy_5a040f7), color = MaterialTheme.colorScheme.error)
+                    } else if (files.any { !it.complete }) Notice(str(R.string.text_the_source_copy_was_interrupted_discard_it_and_share_the_source_a_12f4b77), true)
+                    else Notice(str(R.string.text_continue_this_import_in_the_account_originally_selected_92d1041))
+                    TextButton(onClick = { discard = files }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_discard_staged_copy_5a040f7), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         }
     }
-    importing?.let { item -> AlertDialog(onDismissRequest = { importing = null }, title = { Text(str(R.string.text_import_this_shared_copy_38939c9)) }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(item.name)
+    importing?.let { files -> AlertDialog(onDismissRequest = { importing = null }, title = { Text(str(R.string.text_import_into_this_account_098cc0d)) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(files.joinToString("\n") { it.name })
             TransferIdentity(str(R.string.text_account_4ab56e9), state.session?.account.orEmpty())
-            LabelValue(str(R.string.text_destination_63c1289), displayFolder(item.folder))
-            Text(str(R.string.text_the_file_is_encrypted_into_this_account_s_local_library_this_does_e6007cb))
+            LabelValue(str(R.string.text_destination_63c1289), files.map { displayFolder(it.folder) }.distinct().joinToString("\n"))
         }
-    }, confirmButton = { TextButton(onClick = { importing = null; client.incoming.import(item, folder) }) { Text(str(R.string.text_import_1a200b3)) } }, dismissButton = { TextButton(onClick = { importing = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
-    discard?.let { item -> AlertDialog(onDismissRequest = { discard = null }, title = { Text(str(R.string.text_discard_this_staged_copy_db153d3)) }, text = { Text(str(R.string.text_only_the_pending_encrypted_copy_is_removed_its_source_and_any_fil_550e351)) }, confirmButton = {
-        TextButton(onClick = { discard = null; client.incoming.discard(item) }) { Text(str(R.string.text_discard_475cd3e), color = MaterialTheme.colorScheme.error) }
+    }, confirmButton = { TextButton(onClick = { importing = null; client.incoming.import(files, folder) }) { Text(str(R.string.text_import_1a200b3)) } }, dismissButton = { TextButton(onClick = { importing = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
+    discard?.let { files -> AlertDialog(onDismissRequest = { discard = null }, title = { Text(str(R.string.text_discard_staged_copy_5a040f7)) }, text = {
+        Text(files.joinToString("\n") { it.name }, modifier = Modifier.verticalScroll(rememberScrollState()))
+    }, confirmButton = {
+        TextButton(onClick = { discard = null; client.incoming.discard(files) }) { Text(str(R.string.text_discard_475cd3e), color = MaterialTheme.colorScheme.error) }
     }, dismissButton = { TextButton(onClick = { discard = null }) { Text(str(R.string.text_cancel_998b9c4)) } }) }
     if (choosing) FileFolderDialog(client, str(R.string.text_import_destination_4146867), { choosing = false }, initial = destination) {
         destination = it; choosing = false

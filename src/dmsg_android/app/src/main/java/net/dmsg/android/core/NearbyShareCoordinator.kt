@@ -330,12 +330,13 @@ class NearbyShareCoordinator(
         errorValue.value = null
         val target = destination(offer, peer)
         client.perform({ core ->
-            val staged = files.singleOrNull()?.staged
-            val result = if (staged != null) {
-                val file = NearbyStagedFile(staged.name, staged.mime, staged.size.toULong(), staged.digest)
-                core.nearbySendStagedFile(target, file, client.incoming.nearbyReader(staged, stamp), deviceAlias(), shareIdentity)
+            val staged = files.mapNotNull { it.staged }
+            val result = if (staged.isNotEmpty()) {
+                check(staged.size == files.size) { "INVALID_INPUT" }
+                core.nearbySendStagedFiles(target,
+                    staged.map { NearbyStagedFile(it.name, it.mime, it.size.toULong(), it.digest) },
+                    staged.map { client.incoming.nearbyReader(it, stamp) }, deviceAlias(), shareIdentity)
             } else {
-                check(files.none { it.staged != null }) { "INVALID_INPUT" }
                 core.nearbySendFiles(target, files.map { NearbyFileItem(it.id, it.version) }, deviceAlias(), shareIdentity)
             }
             parseNearbyStatus(result.decode())
@@ -344,7 +345,7 @@ class NearbyShareCoordinator(
         }) { next ->
             if (current != sequence) return@perform
             statusValue.value = next
-            startWatch(stamp, current)
+            startWatch(stamp, current, files.mapNotNull { it.staged }, next.send?.id)
         }
     }
 
@@ -392,7 +393,8 @@ class NearbyShareCoordinator(
         }
     }
 
-    private fun startWatch(stamp: SessionStamp, current: Long) {
+    private fun startWatch(stamp: SessionStamp, current: Long, staged: List<IncomingShare> = emptyList(), sendId: ULong? = null) {
+        var awaitingSent = staged.isNotEmpty()
         stopWatch()
         watch = scope.launch {
             while (isActive && current == sequence && client.accepts(stamp)) {
@@ -401,6 +403,10 @@ class NearbyShareCoordinator(
                 client.perform({ core -> parseNearbyStatus(core.nearbyStatus().decode()) }, key = "nearby:status", quiet = true) { next ->
                     if (current != sequence) return@perform
                     statusValue.value = next
+                    if (awaitingSent && next.send?.state == "done" && next.send.id == sendId) {
+                        awaitingSent = false
+                        client.incoming.sent(staged)
+                    }
                     val recv = next.receive
                     if (recv != null && !recv.active && recv.progress.completedItems > 0u && recv.outcome?.kind != "secret_package" && reloadedReceiveId != recv.id) {
                         reloadedReceiveId = recv.id

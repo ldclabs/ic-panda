@@ -758,8 +758,8 @@ class WorkspaceFlowTest {
             val entry = store.list().single { it.name == name }
             share(2)
             assertTrue(client.incoming.intake.value.duplicate)
-            assertEquals(entry, store.list().single { it.name == name })
-            compose.onNodeWithText("Preview shared image").performScrollTo().performClick()
+            assertEquals(entry.id, store.list().single { it.name == name }.id)
+            compose.onNodeWithText(name).performScrollTo().performClick()
             compose.waitUntil(5_000) { client.incoming.images.value.containsKey(entry.id) }
         } finally {
             resolver.delete(uri, null, null)
@@ -789,7 +789,7 @@ class WorkspaceFlowTest {
             assertEquals("External sample.txt", entry.name)
             for (file in root.walkTopDown().filter(File::isFile)) assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains("External sample share"))
             assertEquals(baseline, runBlocking { native.files("root").json })
-            compose.onNodeWithText("Preview shared text").performScrollTo().performClick()
+            compose.onNodeWithText(entry.name).performScrollTo().performClick()
             compose.waitUntil(10_000) { client.incoming.previews.value[entry.id] != null }
             compose.onNodeWithText("External sample share, never a real secret.").performScrollTo().assertIsDisplayed()
             capture("qa-incoming-encrypted-review")
@@ -809,7 +809,7 @@ class WorkspaceFlowTest {
             assertEquals(baseline, runBlocking { native.files("root").json })
             compose.onNodeWithText("Import into this account").performScrollTo().performClick()
             compose.onNodeWithText("Import", useUnmergedTree = true).performClick()
-            compose.waitUntil(10_000) { client.incoming.entries.state.value is ReadState.Empty && !client.state.value.working("incoming:import:" + entry.id) }
+            compose.waitUntil(10_000) { client.incoming.entries.state.value is ReadState.Empty && !client.state.value.working("incoming:import:" + entry.batch) }
             val files = net.dmsg.android.core.parseFiles(runBlocking { native.files("root").json }).second
             assertEquals(1, files.size)
             assertEquals(entry.digest, files.single().sha256)
