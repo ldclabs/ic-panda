@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "Twoja rola",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Powyższy wybór zostanie zapisany względem ostatniej wczytanej rewizji. Sprawdź go przed kontynuowaniem.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Okres subskrypcji się zmienił. Odśwież członkostwo i sprawdź je ponownie.",
-  "widget_description": "Otwórz prywatną przestrzeń roboczą. Nie pokazuje się tutaj treści kont."
+  "widget_description": "Otwórz prywatną przestrzeń roboczą. Nie pokazuje się tutaj treści kont.",
+  "update_available_play": "Wersja dMsg %1$s jest dostępna w Google Play.",
+  "update_required_play": "Ta wersja dMsg nie jest już obsługiwana. Zaktualizuj do wersji %1$s w Google Play.",
+  "update_available_direct": "Wersja dMsg %1$s jest dostępna.",
+  "update_required_direct": "Ta wersja dMsg nie jest już obsługiwana. Zaktualizuj do wersji %1$s.",
+  "update_to_version": "Zaktualizuj do %1$s"
 }

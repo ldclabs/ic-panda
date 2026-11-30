@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "আপনার ভূমিকা",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "উপরের নির্বাচন শেষ লোড হওয়া সংশোধন অনুযায়ী সংরক্ষিত হবে। এগোনোর আগে দেখুন।",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "সাবস্ক্রিপশনের মেয়াদ বদলেছে। সদস্য তথ্য রিফ্রেশ করে আবার দেখুন।",
-  "widget_description": "ব্যক্তিগত কর্মক্ষেত্র খুলুন। এখানে অ্যাকাউন্টের বিষয়বস্তু দেখানো হয় না।"
+  "widget_description": "ব্যক্তিগত কর্মক্ষেত্র খুলুন। এখানে অ্যাকাউন্টের বিষয়বস্তু দেখানো হয় না।",
+  "update_available_play": "dMsg %1$s Google Play-তে উপলব্ধ।",
+  "update_required_play": "dMsg-এর এই সংস্করণটি আর সমর্থিত নয়। Google Play থেকে %1$s সংস্করণে আপডেট করুন।",
+  "update_available_direct": "dMsg %1$s উপলব্ধ।",
+  "update_required_direct": "dMsg-এর এই সংস্করণটি আর সমর্থিত নয়। %1$s সংস্করণে আপডেট করুন।",
+  "update_to_version": "%1$s-এ আপডেট করুন"
 }

@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Votre rôle"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Les sélections ci-dessus seront enregistrées par rapport à la dernière révision chargée. Vérifiez-les avant de continuer."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Votre période d’abonnement a changé. Actualisez l’abonnement et vérifiez-la à nouveau."</string>
+    <string name="update_action" formatted="false">"Mettre à jour"</string>
+    <string name="update_available" formatted="false">"Mise à jour disponible"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s est disponible."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s est disponible sur Google Play."</string>
+    <string name="update_check" formatted="false">"Rechercher des mises à jour"</string>
+    <string name="update_check_failed" formatted="false">"Impossible de rechercher des mises à jour."</string>
+    <string name="update_checking" formatted="false">"Recherche de mises à jour…"</string>
+    <string name="update_later" formatted="false">"Plus tard"</string>
+    <string name="update_latest" formatted="false">"Vous utilisez la dernière version."</string>
+    <string name="update_required" formatted="false">"Mise à jour requise"</string>
+    <string name="update_required_direct" formatted="true">"Cette version de dMsg n’est plus prise en charge. Passez à la version %1$s."</string>
+    <string name="update_required_play" formatted="true">"Cette version de dMsg n’est plus prise en charge. Passez à la version %1$s sur Google Play."</string>
+    <string name="update_to_version" formatted="true">"Mettre à jour vers %1$s"</string>
     <string name="use_on_device" formatted="false">"Utiliser uniquement sur cet appareil"</string>
     <string name="vault_backup_changed" formatted="false">"Contenu différent · enregistrer une copie"</string>
     <string name="vault_backup_deleted" formatted="false">"Supprimé ici · enregistrer une copie"</string>

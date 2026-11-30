@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Ваша роль"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Выбор выше будет сохранён относительно последней загруженной ревизии. Проверьте его перед продолжением."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Период подписки изменился. Обновите членство и проверьте ещё раз."</string>
+    <string name="update_action" formatted="false">"Обновить"</string>
+    <string name="update_available" formatted="false">"Доступно обновление"</string>
+    <string name="update_available_direct" formatted="true">"Доступна версия dMsg %1$s."</string>
+    <string name="update_available_play" formatted="true">"Версия dMsg %1$s доступна в Google Play."</string>
+    <string name="update_check" formatted="false">"Проверить обновления"</string>
+    <string name="update_check_failed" formatted="false">"Не удалось проверить обновления."</string>
+    <string name="update_checking" formatted="false">"Проверка обновлений…"</string>
+    <string name="update_later" formatted="false">"Позже"</string>
+    <string name="update_latest" formatted="false">"У вас установлена последняя версия."</string>
+    <string name="update_required" formatted="false">"Требуется обновление"</string>
+    <string name="update_required_direct" formatted="true">"Эта версия dMsg больше не поддерживается. Обновитесь до версии %1$s."</string>
+    <string name="update_required_play" formatted="true">"Эта версия dMsg больше не поддерживается. Обновитесь до версии %1$s в Google Play."</string>
+    <string name="update_to_version" formatted="true">"Обновить до %1$s"</string>
     <string name="use_on_device" formatted="false">"Использовать только на этом устройстве"</string>
     <string name="vault_backup_changed" formatted="false">"Содержимое отличается · сохранить копию"</string>
     <string name="vault_backup_deleted" formatted="false">"Удалено здесь · сохранить копию"</string>

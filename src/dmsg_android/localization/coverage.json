@@ -1,163 +1,163 @@
 {
   "en": {
-    "strings": 2267,
+    "strings": 2280,
     "ios_reused": 0,
     "android_translations": 0,
     "missing": [],
-    "ios_sha256": "66e4b637ed87f55aa4a9882cc16128f447e254ebd929fffa2509cf1a49b190d7"
+    "ios_sha256": "a4a36aaa8828fe471ad0b37e4c9d594d0ccff99d3c7fd2b0861d2730e0601072"
   },
   "zh-Hans": {
-    "strings": 2267,
-    "ios_reused": 65,
+    "strings": 2280,
+    "ios_reused": 73,
     "android_translations": 0,
     "missing": [],
-    "ios_sha256": "0e2ebf2abbd0d87b18c73420f30195b863ed2f738e6a4a54c6b52d40661c8275"
+    "ios_sha256": "ece8a7d8bbc883527c44b2ca19e25fdb8ffae26ecdf1bba780bb6ded00cb5bef"
   },
   "zh-Hant": {
-    "strings": 2267,
-    "ios_reused": 1025,
-    "android_translations": 1238,
+    "strings": 2280,
+    "ios_reused": 1033,
+    "android_translations": 1243,
     "missing": [],
-    "ios_sha256": "256b547905ef893817f050dc6354bb99cea197157d135525969a6229d7c68d24"
+    "ios_sha256": "43db6d596fc784b6db680133f928cf312ed3d3304f11a5c5394b789e83a69053"
   },
   "ar": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "ab48d1e3baf724372d2cb410111ae36e7dfb34ab6a30a8acfbe21d30284e23d7"
+    "ios_sha256": "be67559c8803a7115ac1c59f272891a85893c1495cbad9ffd510f23690aa6275"
   },
   "bn": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "fa587644ec941dd60b86b387ea960ad33c970b82acd89f5f5dad5c8912d6b51b"
+    "ios_sha256": "aafc9a882e9edbaea82a5059da18ee39dc6dd8ed8c4eefc96dd5d5ea3022f1ee"
   },
   "de": {
-    "strings": 2267,
-    "ios_reused": 1024,
-    "android_translations": 1240,
+    "strings": 2280,
+    "ios_reused": 1032,
+    "android_translations": 1245,
     "missing": [],
-    "ios_sha256": "4dc8709ac374cfa7a0910883cc1186b04ae1467b49c147e5c229a78f9b8ec51a"
+    "ios_sha256": "4931780994e8a01033d0e7934acbe1d593b78728c5e880509ebeca3bc4fc7d0a"
   },
   "es": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "06b2ed698e366d957c36632d06f8b61432da01aecf13ac5125c485a821c7f318"
+    "ios_sha256": "d5ea6cee8f5ec01965945f8d324a6a5348589e9c2c63af293b3928d6a5c28448"
   },
   "fil": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "7aad9d355e0a78049d854b75b824deaa4edd5c8f6d85e96b4dde199ccc3ebc13"
+    "ios_sha256": "2d7505b4b088875372babd7a51fce0db861f48c0fb0529b52d0e25f38642ec59"
   },
   "fr": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "516b57331d2e4135187bb0cdd51d99bd6cc9d2fcfb472c7b0929375aede6c97d"
+    "ios_sha256": "338cb76308c4df9f38f1087804df9c79b6e362e2d9cd36a223de0ae977b8a4ac"
   },
   "hi": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "995c8733a370cab9422b4871c7c7022b0731c1b6b1a6923af42c428a8e33431f"
+    "ios_sha256": "beee3d83c57e5de040838f43358112c0b5555db986f4af86e701799056e0c39c"
   },
   "id": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "d44f998e6a1f13b0fcbbbd80e61ce0d45367ff20977897d08c3a02ccb78e4ee8"
+    "ios_sha256": "0a6fb2e1432c2e1d019079ac3c438183a08ec8bd993f60423bfdb3986e69872b"
   },
   "it": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "c684ceb59dfc264f520959a84dfbecf5cff9232f61978f459132eea78555d830"
+    "ios_sha256": "7f8541e892f9f423dcc3191730ef5bb9475e044cd2ede0bf796ed2642cc174a7"
   },
   "ja": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "599272988e00e38e2ac65e6cb5b0b6f4c07b825f0e3c8bc03b996fdeaa19520c"
+    "ios_sha256": "78a6ef676cb50991eb9698e04165f86acbb668c87259189618091cdd1762ed5b"
   },
   "ko": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "fc8a029d0464dbfa0f8bdc4658f1b8578a91f2cb12fca9500ba1674d73c4094d"
+    "ios_sha256": "c8abf1178c39ea28000855dce93f2bb57b870e64a7522a9c6cc24d5b6c58710f"
   },
   "ms": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "3bfeaee50b5981a8fce299cf84cf0c28629fc2702521a1d73f14dbfdf9ae4f4e"
+    "ios_sha256": "e0f40bb09356af8bc60318ad33f357f5c8253253ed7c2a50a69c48d3baad6198"
   },
   "nl": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "f93762f48ed499629d1a9236a89ddae7492e4cb05a6ed17662d32722d54cfbdb"
+    "ios_sha256": "89465da43395cca2fa4760be2e4abf68d75f74567332915a35d4cbc4db0e6892"
   },
   "pl": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "d84f25ac1a307d579dd7b65bacb28fa45792208dd2c1ba69fe3651409da8c230"
+    "ios_sha256": "004ed80fa02005e470624351655b0667456ef07798bc6de86331670c3faecbcb"
   },
   "pt-BR": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "e033d572f6b0915f1949f909afd09da8a206ed280b5998a6ad0af550d04aad3a"
+    "ios_sha256": "80627a49e0fc057ddb12ec41dcc63eabd13740f8170eca65fd29595cda4d7cae"
   },
   "ru": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "dfbd342acce301881715eabc4926631c2a53ba69da7b4cc5816bd0685fc7f19b"
+    "ios_sha256": "9299f7f69b9515fdc4ac0033e4c602d15c77638efaaf59673a4fab9f5bdceb2e"
   },
   "th": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "17021dffd432bd7a1d17add5ab2bf9f51bc3781c84ba608885cf2a1f7e29365d"
+    "ios_sha256": "0f45fae734d10257d6abe76a37fa2d08f8d1724f0479402fbe8426f21992a88e"
   },
   "tr": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "3cb80c7d60e8609c211d627e87f30140c06c5073f42eeb0b8987ad17f789efe2"
+    "ios_sha256": "74d470d891dc35cc58ae0e05119fd196ff2a2b98b147d31f044fc9bff1af33e4"
   },
   "ur": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "59a4a1a4282b29c69fb2ca4c465b3d16b4634e7bf67e67fe1db3a9f38b530ef3"
+    "ios_sha256": "e808cf0a84595541ac671aa05989057ee139095188eed67ac2d98d0497bf1b1f"
   },
   "vi": {
-    "strings": 2267,
-    "ios_reused": 1027,
-    "android_translations": 1237,
+    "strings": 2280,
+    "ios_reused": 1035,
+    "android_translations": 1242,
     "missing": [],
-    "ios_sha256": "7e6c180d1bacb3a31b3ba24133140dda5d7202c9356c6c68ea1f26715d063967"
+    "ios_sha256": "710a6a09a08e5d549203c5049f74aebf07cd7abc0c354d18fa03e60d04880ddc"
   }
 }

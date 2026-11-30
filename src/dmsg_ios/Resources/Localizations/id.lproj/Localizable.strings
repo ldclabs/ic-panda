@@ -3740,5 +3740,27 @@
 	<string>dibuat</string>
 	<key>not available</key>
 	<string>tidak tersedia</string>
+	<key>Check for updates</key>
+	<string>Periksa pembaruan</string>
+	<key>Checking for updates…</key>
+	<string>Memeriksa pembaruan…</string>
+	<key>Update available</key>
+	<string>Pembaruan tersedia</string>
+	<key>Update required</key>
+	<string>Pembaruan diperlukan</string>
+	<key>Update</key>
+	<string>Perbarui</string>
+	<key>Later</key>
+	<string>Nanti</string>
+	<key>You are using the latest version.</key>
+	<string>Anda menggunakan versi terbaru.</string>
+	<key>Could not check for updates.</key>
+	<string>Tidak dapat memeriksa pembaruan.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ tersedia di App Store.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Versi dMsg ini tidak lagi didukung. Perbarui ke versi %@ di App Store.</string>
+	<key>Update to %@</key>
+	<string>Perbarui ke %@</string>
 </dict>
 </plist>

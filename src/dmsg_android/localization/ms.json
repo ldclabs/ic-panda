@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "Peranan anda",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Pilihan di atas akan disimpan terhadap semakan terbaru yang dimuat. Semak sebelum meneruskan.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Tempoh langganan berubah. Muat semula keahlian dan semak lagi.",
-  "widget_description": "Buka ruang kerja peribadi. Tiada kandungan akaun yang dipaparkan di sini."
+  "widget_description": "Buka ruang kerja peribadi. Tiada kandungan akaun yang dipaparkan di sini.",
+  "update_available_play": "dMsg %1$s tersedia di Google Play.",
+  "update_required_play": "Versi dMsg ini tidak lagi disokong. Kemas kini ke versi %1$s di Google Play.",
+  "update_available_direct": "dMsg %1$s tersedia.",
+  "update_required_direct": "Versi dMsg ini tidak lagi disokong. Kemas kini ke versi %1$s.",
+  "update_to_version": "Kemas kini ke %1$s"
 }

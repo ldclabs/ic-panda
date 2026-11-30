@@ -3740,5 +3740,27 @@
 	<string>oluşturuldu</string>
 	<key>not available</key>
 	<string>kullanılamıyor</string>
+	<key>Check for updates</key>
+	<string>Güncellemeleri denetle</string>
+	<key>Checking for updates…</key>
+	<string>Güncellemeler denetleniyor…</string>
+	<key>Update available</key>
+	<string>Güncelleme mevcut</string>
+	<key>Update required</key>
+	<string>Güncelleme gerekli</string>
+	<key>Update</key>
+	<string>Güncelle</string>
+	<key>Later</key>
+	<string>Daha sonra</string>
+	<key>You are using the latest version.</key>
+	<string>En son sürümü kullanıyorsunuz.</string>
+	<key>Could not check for updates.</key>
+	<string>Güncellemeler denetlenemedi.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ App Store’da mevcut.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg’nin bu sürümü artık desteklenmiyor. App Store üzerinden %@ sürümüne güncelleyin.</string>
+	<key>Update to %@</key>
+	<string>%@ sürümüne güncelle</string>
 </dict>
 </plist>

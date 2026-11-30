@@ -257,7 +257,7 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
         }
     }
     if (choosingLanguage) LanguagePicker { choosingLanguage = false }
-    information?.let { PublicInformationDialog(it, { information = null }, browser) }
+    information?.let { PublicInformationDialog(client, it, { information = null }, browser) }
     if (choosingAccount) androidx.compose.ui.window.Dialog(onDismissRequest = { choosingAccount = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         SyncSystemBars()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) {

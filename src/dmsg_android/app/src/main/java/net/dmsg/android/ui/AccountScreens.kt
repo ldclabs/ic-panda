@@ -33,6 +33,7 @@ import net.dmsg.core.*
 
 @Composable fun AccountScreen(client: ClientController, state: UiState, go: (String) -> Unit, openLogin: (String) -> Unit) {
     var signingOut by remember { mutableStateOf(false) }
+    val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(workspaceScrollState(client.navigation, "account:index")).padding(pagePadding())) {
         AccountIdentityHeader(client, openLogin)
         SectionTitle(str(R.string.text_identity_and_security_b4f1b0c))
@@ -61,7 +62,7 @@ import net.dmsg.core.*
             ListRow(str(R.string.text_send_feedback_73e1781), icon = Icons.Outlined.Feedback) { go("feedback") }
             ListRow(str(R.string.text_notifications_3e7769a), icon = Icons.Outlined.NotificationsNone) { go("notifications") }
             ListRow(str(R.string.text_advanced), icon = Icons.Outlined.Tune) { go("advanced") }
-            ListRow(str(R.string.text_about_dmsg_630408f), icon = Icons.Outlined.Info) { go("about") }
+            ListRow(str(R.string.text_about_dmsg_630408f), icon = Icons.Outlined.Info, trailing = { DotBadge(updateState.hasUpdate) }) { go("about") }
         }
         Section(Modifier.padding(top = 24.dp), iconColor = MaterialTheme.colorScheme.errorContainer) {
             ListRow(str(R.string.text_sign_out_7bfa045), icon = Icons.AutoMirrored.Outlined.Logout, destructive = true) { signingOut = true }

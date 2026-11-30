@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Deine Rolle"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Deine Auswahl oben wird auf Grundlage der zuletzt geladenen Revision gespeichert. Prüfe sie, bevor du fortfährst."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Deine Abonnementlaufzeit hat sich geändert. Aktualisiere die Mitgliedschaft und prüfe sie erneut."</string>
+    <string name="update_action" formatted="false">"Aktualisieren"</string>
+    <string name="update_available" formatted="false">"Update verfügbar"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s ist verfügbar."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s ist bei Google Play verfügbar."</string>
+    <string name="update_check" formatted="false">"Nach Updates suchen"</string>
+    <string name="update_check_failed" formatted="false">"Updates konnten nicht geprüft werden."</string>
+    <string name="update_checking" formatted="false">"Suche nach Updates…"</string>
+    <string name="update_later" formatted="false">"Später"</string>
+    <string name="update_latest" formatted="false">"Sie verwenden die neueste Version."</string>
+    <string name="update_required" formatted="false">"Update erforderlich"</string>
+    <string name="update_required_direct" formatted="true">"Diese Version von dMsg wird nicht mehr unterstützt. Aktualisieren Sie auf Version %1$s."</string>
+    <string name="update_required_play" formatted="true">"Diese Version von dMsg wird nicht mehr unterstützt. Aktualisieren Sie bei Google Play auf Version %1$s."</string>
+    <string name="update_to_version" formatted="true">"Auf %1$s aktualisieren"</string>
     <string name="use_on_device" formatted="false">"Nur auf diesem Gerät verwenden"</string>
     <string name="vault_backup_changed" formatted="false">"Abweichender Inhalt · Kopie speichern"</string>
     <string name="vault_backup_deleted" formatted="false">"Hier gelöscht · Kopie speichern"</string>

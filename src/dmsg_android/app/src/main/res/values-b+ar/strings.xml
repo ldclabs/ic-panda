@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"دورك"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"ستُحفظ اختياراتك أعلاه بناءً على أحدث مراجعة محمّلة. راجعها قبل المتابعة."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"تغيّرت فترة اشتراكك. حدّث العضوية وراجعها مجددًا."</string>
+    <string name="update_action" formatted="false">"تحديث"</string>
+    <string name="update_available" formatted="false">"يتوفر تحديث"</string>
+    <string name="update_available_direct" formatted="true">"الإصدار dMsg %1$s متوفر."</string>
+    <string name="update_available_play" formatted="true">"الإصدار dMsg %1$s متوفر على Google Play."</string>
+    <string name="update_check" formatted="false">"التحقق من التحديثات"</string>
+    <string name="update_check_failed" formatted="false">"تعذّر التحقق من التحديثات."</string>
+    <string name="update_checking" formatted="false">"جارٍ التحقق من التحديثات…"</string>
+    <string name="update_later" formatted="false">"لاحقًا"</string>
+    <string name="update_latest" formatted="false">"أنت تستخدم أحدث إصدار."</string>
+    <string name="update_required" formatted="false">"التحديث مطلوب"</string>
+    <string name="update_required_direct" formatted="true">"لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %1$s."</string>
+    <string name="update_required_play" formatted="true">"لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %1$s على Google Play."</string>
+    <string name="update_to_version" formatted="true">"التحديث إلى %1$s"</string>
     <string name="use_on_device" formatted="false">"الاستخدام على هذا الجهاز فقط"</string>
     <string name="vault_backup_changed" formatted="false">"محتوى مختلف · حفظ نسخة"</string>
     <string name="vault_backup_deleted" formatted="false">"محذوف هنا · حفظ نسخة"</string>

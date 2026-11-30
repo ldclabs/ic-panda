@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"你的角色"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"上方選擇將基於最新讀取的版本儲存，請核對後繼續。"</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"訂閱期限已變化，請重新整理會員後重新核對。"</string>
+    <string name="update_action" formatted="false">"更新"</string>
+    <string name="update_available" formatted="false">"有可用更新"</string>
+    <string name="update_available_direct" formatted="true">"已有新版 dMsg %1$s。"</string>
+    <string name="update_available_play" formatted="true">"Google Play 已有新版 dMsg %1$s。"</string>
+    <string name="update_check" formatted="false">"檢查更新"</string>
+    <string name="update_check_failed" formatted="false">"無法檢查更新。"</string>
+    <string name="update_checking" formatted="false">"正在檢查更新…"</string>
+    <string name="update_later" formatted="false">"稍後"</string>
+    <string name="update_latest" formatted="false">"目前已是最新版本。"</string>
+    <string name="update_required" formatted="false">"需要更新"</string>
+    <string name="update_required_direct" formatted="true">"目前版本的 dMsg 已不再支援，請更新至 %1$s。"</string>
+    <string name="update_required_play" formatted="true">"目前版本的 dMsg 已不再支援，請前往 Google Play 更新至 %1$s。"</string>
+    <string name="update_to_version" formatted="true">"更新至 %1$s"</string>
     <string name="use_on_device" formatted="false">"僅在本機使用"</string>
     <string name="vault_backup_changed" formatted="false">"內容不同，可另存副本"</string>
     <string name="vault_backup_deleted" formatted="false">"本機已刪除，可另存副本"</string>

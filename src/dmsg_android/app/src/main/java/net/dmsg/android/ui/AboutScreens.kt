@@ -3,6 +3,9 @@ package net.dmsg.android.ui
 import net.dmsg.android.ui.kit.*
 import net.dmsg.android.R
 import net.dmsg.android.platform.str
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -18,11 +21,39 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.dmsg.android.BuildConfig
+import net.dmsg.android.core.AppUpdateCoordinator
+import net.dmsg.android.core.AppUpdateKind
+import net.dmsg.android.core.ClientController
 
-@Composable fun AboutScreen(browser: (String) -> Unit, privacy: () -> Unit) {
+internal fun openAppStore(context: Context, url: String, browser: (String) -> Unit) {
+    if (BuildConfig.HAS_FCM && AppUpdateCoordinator.isPlayListing(url)) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, AppUpdateCoordinator.PLAY_MARKET_URI.toUri()))
+            return
+        } catch (_: ActivityNotFoundException) {
+            /* fall back to the HTTPS Play Store listing in the browser */
+        }
+    }
+    browser(url)
+}
+
+internal fun appUpdateMessage(version: String, required: Boolean): String = when {
+    BuildConfig.HAS_FCM && required -> str(R.string.update_required_play, version)
+    BuildConfig.HAS_FCM -> str(R.string.update_available_play, version)
+    required -> str(R.string.update_required_direct, version)
+    else -> str(R.string.update_available_direct, version)
+}
+
+@Composable fun AboutScreen(client: ClientController, browser: (String) -> Unit, privacy: () -> Unit) {
+    val context = LocalContext.current
+    val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
+    val availableVersion = updateState.latestVersion?.takeIf { updateState.hasUpdate }
+    val storeUrl = updateState.storeUrl
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         DetailCard {
             Text(str(R.string.app_name), style = MaterialTheme.typography.displaySmall)
@@ -33,7 +64,33 @@ import net.dmsg.android.BuildConfig
             Text(str(R.string.text_a_product_of_icpanda_dao_44dd8fa), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(str(R.string.text_dao_proposals_can_upgrade_on_chain_code_app_and_cloud_service_rel_24439eb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (availableVersion != null && storeUrl != null) {
+            Notice(
+                text = appUpdateMessage(availableVersion, updateState.required),
+                warning = updateState.required,
+                action = {
+                    TextButton(onClick = {
+                        client.appUpdates.acknowledgeOpenStore()
+                        openAppStore(context, storeUrl, browser)
+                    }) { Text(str(R.string.update_to_version, availableVersion)) }
+                },
+            )
+        }
         Section {
+            val statusText = when {
+                updateState.checking -> str(R.string.update_checking)
+                updateState.kind == AppUpdateKind.UpToDate -> str(R.string.update_latest)
+                updateState.kind == AppUpdateKind.Failed -> str(R.string.update_check_failed)
+                availableVersion != null -> str(R.string.update_to_version, availableVersion)
+                else -> null
+            }
+            ListRow(
+                headline = str(R.string.update_check),
+                icon = Icons.Outlined.SystemUpdate,
+                supporting = statusText,
+                enabled = !updateState.checking,
+                onClick = client.appUpdates::checkManually,
+            )
             ListRow(str(R.string.text_privacy_policy_d216307), icon = Icons.Outlined.Policy, onClick = privacy)
             ListRow(str(R.string.text_terms_of_service_01b68b7), icon = Icons.Outlined.Description) { browser("https://dmsg.net/_/terms") }
             ListRow(str(R.string.text_contact_support_70c3b08), icon = Icons.Outlined.SupportAgent) { browser("https://dmsg.net/_/support") }
@@ -94,7 +151,7 @@ import net.dmsg.android.BuildConfig
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun PublicInformationDialog(page: String, close: () -> Unit, browser: (String) -> Unit) {
+@Composable internal fun PublicInformationDialog(client: ClientController, page: String, close: () -> Unit, browser: (String) -> Unit) {
     var current by remember(page) { mutableStateOf(page) }
     fun back() { if (current == "privacy" && page == "about") current = "about" else close() }
     Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -106,7 +163,7 @@ import net.dmsg.android.BuildConfig
                     navigationIcon = { IconButton(onClick = ::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, str(R.string.text_back_5db5cac)) } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
                 )
-                Box(Modifier.weight(1f).navigationBarsPadding()) { if (current == "privacy") PrivacyScreen(browser) else AboutScreen(browser) { current = "privacy" } }
+                Box(Modifier.weight(1f).navigationBarsPadding()) { if (current == "privacy") PrivacyScreen(browser) else AboutScreen(client, browser) { current = "privacy" } }
             }
         }
     }

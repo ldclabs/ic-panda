@@ -3740,5 +3740,27 @@
 	<string>สร้างแล้ว</string>
 	<key>not available</key>
 	<string>ไม่พร้อมใช้งาน</string>
+	<key>Check for updates</key>
+	<string>ตรวจสอบการอัปเดต</string>
+	<key>Checking for updates…</key>
+	<string>กำลังตรวจสอบการอัปเดต…</string>
+	<key>Update available</key>
+	<string>มีอัปเดตใหม่</string>
+	<key>Update required</key>
+	<string>จำเป็นต้องอัปเดต</string>
+	<key>Update</key>
+	<string>อัปเดต</string>
+	<key>Later</key>
+	<string>ภายหลัง</string>
+	<key>You are using the latest version.</key>
+	<string>คุณกำลังใช้งานเวอร์ชันล่าสุดแล้ว</string>
+	<key>Could not check for updates.</key>
+	<string>ไม่สามารถตรวจสอบการอัปเดตได้</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ พร้อมให้ดาวน์โหลดบน App Store แล้ว</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg เวอร์ชันนี้ไม่ได้รับการรองรับอีกต่อไป โปรดอัปเดตเป็นเวอร์ชัน %@ บน App Store</string>
+	<key>Update to %@</key>
+	<string>อัปเดตเป็น %@</string>
 </dict>
 </plist>

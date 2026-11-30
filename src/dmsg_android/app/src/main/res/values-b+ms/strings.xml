@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Peranan anda"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Pilihan di atas akan disimpan terhadap semakan terbaru yang dimuat. Semak sebelum meneruskan."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Tempoh langganan berubah. Muat semula keahlian dan semak lagi."</string>
+    <string name="update_action" formatted="false">"Kemas kini"</string>
+    <string name="update_available" formatted="false">"Kemas kini tersedia"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s tersedia."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s tersedia di Google Play."</string>
+    <string name="update_check" formatted="false">"Semak kemas kini"</string>
+    <string name="update_check_failed" formatted="false">"Tidak dapat menyemak kemas kini."</string>
+    <string name="update_checking" formatted="false">"Menyemak kemas kini…"</string>
+    <string name="update_later" formatted="false">"Kemudian"</string>
+    <string name="update_latest" formatted="false">"Anda sedang menggunakan versi terkini."</string>
+    <string name="update_required" formatted="false">"Kemas kini diperlukan"</string>
+    <string name="update_required_direct" formatted="true">"Versi dMsg ini tidak lagi disokong. Kemas kini ke versi %1$s."</string>
+    <string name="update_required_play" formatted="true">"Versi dMsg ini tidak lagi disokong. Kemas kini ke versi %1$s di Google Play."</string>
+    <string name="update_to_version" formatted="true">"Kemas kini ke %1$s"</string>
     <string name="use_on_device" formatted="false">"Gunakan pada peranti ini sahaja"</string>
     <string name="vault_backup_changed" formatted="false">"Kandungan berlainan · simpan salinan"</string>
     <string name="vault_backup_deleted" formatted="false">"Dipadam di sini · simpan salinan"</string>

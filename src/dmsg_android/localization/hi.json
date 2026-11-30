@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "आपकी भूमिका",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "ऊपर के चयन आखिरी लोड संशोधन के आधार पर सहेजे जाएँगे। जारी रखने से पहले समीक्षा करें।",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "सदस्यता अवधि बदली है। सदस्य जानकारी रीफ़्रेश करके फिर जाँचें।",
-  "widget_description": "निजी कार्यक्षेत्र खोलें। यहाँ खाते की सामग्री नहीं दिखती।"
+  "widget_description": "निजी कार्यक्षेत्र खोलें। यहाँ खाते की सामग्री नहीं दिखती।",
+  "update_available_play": "dMsg %1$s Google Play पर उपलब्ध है।",
+  "update_required_play": "dMsg का यह संस्करण अब समर्थित नहीं है। Google Play पर संस्करण %1$s में अपडेट करें।",
+  "update_available_direct": "dMsg %1$s उपलब्ध है।",
+  "update_required_direct": "dMsg का यह संस्करण अब समर्थित नहीं है। संस्करण %1$s में अपडेट करें।",
+  "update_to_version": "%1$s में अपडेट करें"
 }

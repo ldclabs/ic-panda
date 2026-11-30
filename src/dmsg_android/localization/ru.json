@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "Ваша роль",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Выбор выше будет сохранён относительно последней загруженной ревизии. Проверьте его перед продолжением.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Период подписки изменился. Обновите членство и проверьте ещё раз.",
-  "widget_description": "Откройте приватное рабочее пространство. Данные аккаунтов здесь не показываются."
+  "widget_description": "Откройте приватное рабочее пространство. Данные аккаунтов здесь не показываются.",
+  "update_available_play": "Версия dMsg %1$s доступна в Google Play.",
+  "update_required_play": "Эта версия dMsg больше не поддерживается. Обновитесь до версии %1$s в Google Play.",
+  "update_available_direct": "Доступна версия dMsg %1$s.",
+  "update_required_direct": "Эта версия dMsg больше не поддерживается. Обновитесь до версии %1$s.",
+  "update_to_version": "Обновить до %1$s"
 }

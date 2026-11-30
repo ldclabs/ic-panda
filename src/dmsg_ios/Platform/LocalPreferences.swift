@@ -23,6 +23,10 @@ struct LocalPreferences: Codable, Equatable {
     /// Accounts that dismissed the reminder about files without a cloud backup.
     var backupHintDismissed: Set<String>?
     var nearbyDiscoveryAccounts: Set<String>?
+    /// Last successful `/public/client-versions` check timestamp in Unix milliseconds.
+    var lastUpdateCheckAtMs: Int64?
+    /// Latest optional update version dismissed via "Later".
+    var dismissedUpdateVersion: String?
     static func read(at root: URL) throws -> Self {
         let file = root.appending(path: "privacy-preferences.json")
         guard FileManager.default.fileExists(atPath: file.path) else { return Self() }

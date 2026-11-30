@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "دورك",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "ستُحفظ اختياراتك أعلاه بناءً على أحدث مراجعة محمّلة. راجعها قبل المتابعة.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "تغيّرت فترة اشتراكك. حدّث العضوية وراجعها مجددًا.",
-  "widget_description": "افتح مساحة عمل خاصة. لا يُعرض هنا أي محتوى من الحساب."
+  "widget_description": "افتح مساحة عمل خاصة. لا يُعرض هنا أي محتوى من الحساب.",
+  "update_available_play": "الإصدار dMsg %1$s متوفر على Google Play.",
+  "update_required_play": "لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %1$s على Google Play.",
+  "update_available_direct": "الإصدار dMsg %1$s متوفر.",
+  "update_required_direct": "لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %1$s.",
+  "update_to_version": "التحديث إلى %1$s"
 }

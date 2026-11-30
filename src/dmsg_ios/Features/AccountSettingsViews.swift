@@ -42,6 +42,9 @@ struct AdvancedAccountView: View {
 }
 
 struct AboutDMsgView: View {
+    @Environment(SessionModel.self) private var model
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
         List {
             Section {
@@ -59,9 +62,42 @@ struct AboutDMsgView: View {
             }
             Section {
                 LabeledContent("Version", value: "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
+                if let version = model.appUpdates.availableVersion, let storeURL = model.appUpdates.storeURL {
+                    if model.appUpdates.isRequired {
+                        NoticeBar(text: String(localized: "This version of dMsg is no longer supported. Update to version \(version) on the App Store."))
+                    }
+                    Button {
+                        model.acknowledgeAppUpdateOpen()
+                        openURL(storeURL)
+                    } label: {
+                        Label(String(localized: "Update to \(version)"), systemImage: "arrow.down.circle")
+                    }.accessibilityIdentifier("about.update-store")
+                }
+                Button {
+                    model.checkAppUpdateManually()
+                } label: {
+                    HStack {
+                        Label(model.appUpdates.checking ? String(localized: "Checking for updates…") : String(localized: "Check for updates"), systemImage: "arrow.triangle.2.circlepath")
+                        if model.appUpdates.checking {
+                            Spacer()
+                            ProgressView().controlSize(.small).accessibilityHidden(true)
+                        }
+                    }
+                }.disabled(model.appUpdates.checking).accessibilityIdentifier("about.check-updates")
                 NavigationLink("Privacy policy") { PrivacyPolicyView() }
                 Link("Terms of service", destination: URL(string: "https://dmsg.net/_/terms")!)
                 Link("Contact support", destination: URL(string: "https://dmsg.net/_/support")!)
+            } footer: {
+                switch model.appUpdates.state {
+                case .upToDate:
+                    Text("You are using the latest version.")
+                case .available(let version, _):
+                    Text(String(localized: "dMsg \(version) is available on the App Store."))
+                case .failed:
+                    Text("Could not check for updates.")
+                default:
+                    EmptyView()
+                }
             }
         }.privateScreen().navigationTitle("About dMsg")
     }

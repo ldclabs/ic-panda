@@ -72,7 +72,19 @@ struct AccountView: View {
                 NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell") }
                 LanguageSettingsLink()
                 NavigationLink { AdvancedAccountView() } label: { Label("Advanced", systemImage: "slider.horizontal.3") }.accessibilityIdentifier("account.advanced")
-                NavigationLink { AboutDMsgView() } label: { Label("About dMsg", systemImage: "info.circle") }.accessibilityIdentifier("account.about")
+                NavigationLink { AboutDMsgView() } label: {
+                    Label {
+                        if model.appUpdates.hasUpdate {
+                            HStack {
+                                Text("About dMsg")
+                                Spacer()
+                                Text("Update").font(.footnote).foregroundStyle(Theme.forest)
+                            }
+                        } else {
+                            Text("About dMsg")
+                        }
+                    } icon: { Image(systemName: "info.circle") }
+                }.accessibilityIdentifier("account.about")
             }
             Section {
                 SettingsAction("Sign out", role: .destructive) { signingOut = true }.disabled(model.busy).accessibilityIdentifier("account.sign-out")

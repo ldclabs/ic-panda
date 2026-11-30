@@ -3740,5 +3740,27 @@
 	<string>مُنشأ</string>
 	<key>not available</key>
 	<string>غير متاح</string>
+	<key>Check for updates</key>
+	<string>التحقق من التحديثات</string>
+	<key>Checking for updates…</key>
+	<string>جارٍ التحقق من التحديثات…</string>
+	<key>Update available</key>
+	<string>يتوفر تحديث</string>
+	<key>Update required</key>
+	<string>التحديث مطلوب</string>
+	<key>Update</key>
+	<string>تحديث</string>
+	<key>Later</key>
+	<string>لاحقًا</string>
+	<key>You are using the latest version.</key>
+	<string>أنت تستخدم أحدث إصدار.</string>
+	<key>Could not check for updates.</key>
+	<string>تعذّر التحقق من التحديثات.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>الإصدار dMsg %@ متوفر على App Store.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %@ على App Store.</string>
+	<key>Update to %@</key>
+	<string>التحديث إلى %@</string>
 </dict>
 </plist>

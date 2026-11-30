@@ -3740,5 +3740,27 @@
 	<string>made</string>
 	<key>not available</key>
 	<string>not available</string>
+	<key>Check for updates</key>
+	<string>Check for updates</string>
+	<key>Checking for updates…</key>
+	<string>Checking for updates…</string>
+	<key>Update available</key>
+	<string>Update available</string>
+	<key>Update required</key>
+	<string>Update required</string>
+	<key>Update</key>
+	<string>Update</string>
+	<key>Later</key>
+	<string>Later</string>
+	<key>You are using the latest version.</key>
+	<string>You are using the latest version.</string>
+	<key>Could not check for updates.</key>
+	<string>Could not check for updates.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ is available on the App Store.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>This version of dMsg is no longer supported. Update to version %@ on the App Store.</string>
+	<key>Update to %@</key>
+	<string>Update to %@</string>
 </dict>
 </plist>

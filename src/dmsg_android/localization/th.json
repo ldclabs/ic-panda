@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "บทบาทของคุณ",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "ตัวเลือกด้านบนจะบันทึกกับรุ่นล่าสุดที่โหลด ตรวจทานก่อนดำเนินการต่อ",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "ระยะเวลาสมัครสมาชิกของคุณเปลี่ยนแล้ว รีเฟรชสมาชิกและตรวจทานอีกครั้ง",
-  "widget_description": "เปิดพื้นที่ทำงานส่วนตัว ที่นี่ไม่แสดงเนื้อหาบัญชี"
+  "widget_description": "เปิดพื้นที่ทำงานส่วนตัว ที่นี่ไม่แสดงเนื้อหาบัญชี",
+  "update_available_play": "dMsg %1$s พร้อมให้ดาวน์โหลดบน Google Play แล้ว",
+  "update_required_play": "dMsg เวอร์ชันนี้ไม่ได้รับการรองรับอีกต่อไป โปรดอัปเดตเป็นเวอร์ชัน %1$s บน Google Play",
+  "update_available_direct": "มี dMsg เวอร์ชัน %1$s แล้ว",
+  "update_required_direct": "dMsg เวอร์ชันนี้ไม่ได้รับการรองรับอีกต่อไป โปรดอัปเดตเป็นเวอร์ชัน %1$s",
+  "update_to_version": "อัปเดตเป็น %1$s"
 }

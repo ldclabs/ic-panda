@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Il tuo ruolo"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Le selezioni qui sopra saranno salvate rispetto all\'ultima revisione caricata. Esaminale prima di continuare."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Il periodo dell\'abbonamento è cambiato. Aggiorna l\'abbonamento ed esaminalo di nuovo."</string>
+    <string name="update_action" formatted="false">"Aggiorna"</string>
+    <string name="update_available" formatted="false">"Aggiornamento disponibile"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s è disponibile."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s è disponibile su Google Play."</string>
+    <string name="update_check" formatted="false">"Verifica aggiornamenti"</string>
+    <string name="update_check_failed" formatted="false">"Impossibile verificare gli aggiornamenti."</string>
+    <string name="update_checking" formatted="false">"Verifica degli aggiornamenti…"</string>
+    <string name="update_later" formatted="false">"Più tardi"</string>
+    <string name="update_latest" formatted="false">"Stai utilizzando la versione più recente."</string>
+    <string name="update_required" formatted="false">"Aggiornamento richiesto"</string>
+    <string name="update_required_direct" formatted="true">"Questa versione di dMsg non è più supportata. Aggiorna alla versione %1$s."</string>
+    <string name="update_required_play" formatted="true">"Questa versione di dMsg non è più supportata. Aggiorna alla versione %1$s su Google Play."</string>
+    <string name="update_to_version" formatted="true">"Aggiorna a %1$s"</string>
     <string name="use_on_device" formatted="false">"Usa solo su questo dispositivo"</string>
     <string name="vault_backup_changed" formatted="false">"Contenuto diverso · salva copia"</string>
     <string name="vault_backup_deleted" formatted="false">"Eliminata qui · salva copia"</string>

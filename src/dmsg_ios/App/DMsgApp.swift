@@ -91,6 +91,10 @@ struct DMsgApp: App {
                         do { try await Task.sleep(for: .seconds(model.pollSeconds(60))) } catch { break }
                     }
                 }
+                .task(id: "app-update:\(scenePhase == .active):\(model.unlocked):\(model.concealed):\(model.cloudAccount)") {
+                    guard scenePhase == .active, model.unlocked, !model.concealed, model.cloudAccount else { return }
+                    model.checkAppUpdateIfDue()
+                }
                 .onChange(of: scenePhase) { _, phase in
                     if phase != .active { model.notifications.clearVisibility() }
                     switch phase {

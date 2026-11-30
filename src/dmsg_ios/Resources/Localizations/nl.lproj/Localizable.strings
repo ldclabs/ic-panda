@@ -3740,5 +3740,27 @@
 	<string>gemaakt</string>
 	<key>not available</key>
 	<string>niet beschikbaar</string>
+	<key>Check for updates</key>
+	<string>Controleren op updates</string>
+	<key>Checking for updates…</key>
+	<string>Controleren op updates…</string>
+	<key>Update available</key>
+	<string>Update beschikbaar</string>
+	<key>Update required</key>
+	<string>Update vereist</string>
+	<key>Update</key>
+	<string>Bijwerken</string>
+	<key>Later</key>
+	<string>Later</string>
+	<key>You are using the latest version.</key>
+	<string>Je gebruikt de nieuwste versie.</string>
+	<key>Could not check for updates.</key>
+	<string>Kan niet controleren op updates.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ is beschikbaar in de App Store.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %@ in de App Store.</string>
+	<key>Update to %@</key>
+	<string>Bijwerken naar %@</string>
 </dict>
 </plist>

@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"自分の役割"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"上の選択内容は、最後に読み込んだリビジョンを基準に保存されます。続行する前に確認してください。"</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"定期購入の期間が変更されました。会員状態を更新し、再確認してください。"</string>
+    <string name="update_action" formatted="false">"アップデート"</string>
+    <string name="update_available" formatted="false">"アップデートがあります"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s が利用可能です。"</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s が Google Play で利用可能です。"</string>
+    <string name="update_check" formatted="false">"アップデートを確認"</string>
+    <string name="update_check_failed" formatted="false">"アップデートを確認できませんでした。"</string>
+    <string name="update_checking" formatted="false">"アップデートを確認中…"</string>
+    <string name="update_later" formatted="false">"あとで"</string>
+    <string name="update_latest" formatted="false">"最新バージョンを使用しています。"</string>
+    <string name="update_required" formatted="false">"アップデートが必要です"</string>
+    <string name="update_required_direct" formatted="true">"このバージョンの dMsg はサポートが終了しました。バージョン %1$s にアップデートしてください。"</string>
+    <string name="update_required_play" formatted="true">"このバージョンの dMsg はサポートが終了しました。Google Play でバージョン %1$s にアップデートしてください。"</string>
+    <string name="update_to_version" formatted="true">"%1$s にアップデート"</string>
     <string name="use_on_device" formatted="false">"この端末のみで使う"</string>
     <string name="vault_backup_changed" formatted="false">"内容が異なります・コピーを保存"</string>
     <string name="vault_backup_deleted" formatted="false">"この端末で削除済み・コピーを保存"</string>

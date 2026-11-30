@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "自分の役割",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "上の選択内容は、最後に読み込んだリビジョンを基準に保存されます。続行する前に確認してください。",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "定期購入の期間が変更されました。会員状態を更新し、再確認してください。",
-  "widget_description": "プライベートなワークスペースを開きます。ここにはアカウントの内容は表示されません。"
+  "widget_description": "プライベートなワークスペースを開きます。ここにはアカウントの内容は表示されません。",
+  "update_available_play": "dMsg %1$s が Google Play で利用可能です。",
+  "update_required_play": "このバージョンの dMsg はサポートが終了しました。Google Play でバージョン %1$s にアップデートしてください。",
+  "update_available_direct": "dMsg %1$s が利用可能です。",
+  "update_required_direct": "このバージョンの dMsg はサポートが終了しました。バージョン %1$s にアップデートしてください。",
+  "update_to_version": "%1$s にアップデート"
 }

@@ -1238,5 +1238,10 @@
   "text_your_role_2f39a6c": "Deine Rolle",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Deine Auswahl oben wird auf Grundlage der zuletzt geladenen Revision gespeichert. Prüfe sie, bevor du fortfährst.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Deine Abonnementlaufzeit hat sich geändert. Aktualisiere die Mitgliedschaft und prüfe sie erneut.",
-  "widget_description": "Öffne einen privaten Arbeitsbereich. Hier werden keine Kontoinhalte angezeigt."
+  "widget_description": "Öffne einen privaten Arbeitsbereich. Hier werden keine Kontoinhalte angezeigt.",
+  "update_available_play": "dMsg %1$s ist bei Google Play verfügbar.",
+  "update_required_play": "Diese Version von dMsg wird nicht mehr unterstützt. Aktualisieren Sie bei Google Play auf Version %1$s.",
+  "update_available_direct": "dMsg %1$s ist verfügbar.",
+  "update_required_direct": "Diese Version von dMsg wird nicht mehr unterstützt. Aktualisieren Sie auf Version %1$s.",
+  "update_to_version": "Auf %1$s aktualisieren"
 }

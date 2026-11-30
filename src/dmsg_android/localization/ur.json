@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "آپ کا کردار",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "اوپر کے انتخاب آخری لوڈ شدہ ترمیم کے مطابق محفوظ ہوں گے۔ جاری رکھنے سے پہلے جائزہ لیں۔",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "سبسکرپشن کی مدت بدل گئی۔ رکنیت تازہ کر کے پھر دیکھیں۔",
-  "widget_description": "نجی کام کا ماحول کھولیں۔ یہاں اکاؤنٹ کا مواد نہیں دکھایا جاتا۔"
+  "widget_description": "نجی کام کا ماحول کھولیں۔ یہاں اکاؤنٹ کا مواد نہیں دکھایا جاتا۔",
+  "update_available_play": "dMsg %1$s Google Play پر دستیاب ہے۔",
+  "update_required_play": "dMsg کا یہ ورژن اب سپورٹ نہیں کیا جاتا۔ Google Play پر ورژن %1$s پر اپ ڈیٹ کریں۔",
+  "update_available_direct": "dMsg %1$s دستیاب ہے۔",
+  "update_required_direct": "dMsg کا یہ ورژن اب سپورٹ نہیں کیا جاتا۔ ورژن %1$s پر اپ ڈیٹ کریں۔",
+  "update_to_version": "%1$s پر اپ ڈیٹ کریں"
 }

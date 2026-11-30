@@ -3740,5 +3740,27 @@
 	<string>creata</string>
 	<key>not available</key>
 	<string>non disponibile</string>
+	<key>Check for updates</key>
+	<string>Verifica aggiornamenti</string>
+	<key>Checking for updates…</key>
+	<string>Verifica degli aggiornamenti…</string>
+	<key>Update available</key>
+	<string>Aggiornamento disponibile</string>
+	<key>Update required</key>
+	<string>Aggiornamento richiesto</string>
+	<key>Update</key>
+	<string>Aggiorna</string>
+	<key>Later</key>
+	<string>Più tardi</string>
+	<key>You are using the latest version.</key>
+	<string>Stai utilizzando la versione più recente.</string>
+	<key>Could not check for updates.</key>
+	<string>Impossibile verificare gli aggiornamenti.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ è disponibile su App Store.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Questa versione di dMsg non è più supportata. Aggiorna alla versione %@ su App Store.</string>
+	<key>Update to %@</key>
+	<string>Aggiorna a %@</string>
 </dict>
 </plist>

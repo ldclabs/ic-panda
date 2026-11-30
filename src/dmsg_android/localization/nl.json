@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "Je rol",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Je selecties hierboven worden opgeslagen tegen de laatst geladen revisie. Controleer ze voordat je doorgaat.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Je abonnementsperiode is gewijzigd. Vernieuw je lidmaatschap en controleer het opnieuw.",
-  "widget_description": "Open een privéwerkruimte. Hier wordt geen accountinhoud getoond."
+  "widget_description": "Open een privéwerkruimte. Hier wordt geen accountinhoud getoond.",
+  "update_available_play": "dMsg %1$s is beschikbaar op Google Play.",
+  "update_required_play": "Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %1$s op Google Play.",
+  "update_available_direct": "dMsg %1$s is beschikbaar.",
+  "update_required_direct": "Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %1$s.",
+  "update_to_version": "Bijwerken naar %1$s"
 }

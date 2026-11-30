@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Rolünüz"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Yukarıdaki seçimler son yüklenen revizyona göre kaydedilir. Devam etmeden inceleyin."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Abonelik döneminiz değişti. Üyeliği yenileyip yeniden inceleyin."</string>
+    <string name="update_action" formatted="false">"Güncelle"</string>
+    <string name="update_available" formatted="false">"Güncelleme mevcut"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s mevcut."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s Google Play’de mevcut."</string>
+    <string name="update_check" formatted="false">"Güncellemeleri denetle"</string>
+    <string name="update_check_failed" formatted="false">"Güncellemeler denetlenemedi."</string>
+    <string name="update_checking" formatted="false">"Güncellemeler denetleniyor…"</string>
+    <string name="update_later" formatted="false">"Daha sonra"</string>
+    <string name="update_latest" formatted="false">"En son sürümü kullanıyorsunuz."</string>
+    <string name="update_required" formatted="false">"Güncelleme gerekli"</string>
+    <string name="update_required_direct" formatted="true">"dMsg’nin bu sürümü artık desteklenmiyor. %1$s sürümüne güncelleyin."</string>
+    <string name="update_required_play" formatted="true">"dMsg’nin bu sürümü artık desteklenmiyor. Google Play üzerinden %1$s sürümüne güncelleyin."</string>
+    <string name="update_to_version" formatted="true">"%1$s sürümüne güncelle"</string>
     <string name="use_on_device" formatted="false">"Yalnızca bu cihazda kullan"</string>
     <string name="vault_backup_changed" formatted="false">"İçerik farklı · kopya kaydet"</string>
     <string name="vault_backup_deleted" formatted="false">"Burada silindi · kopya kaydet"</string>

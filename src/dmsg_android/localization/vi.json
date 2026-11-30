@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "Vai trò của bạn",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Lựa chọn bên trên sẽ được lưu theo bản sửa đổi tải gần nhất. Kiểm tra trước khi tiếp tục.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Kỳ đăng ký thay đổi. Làm mới tư cách thành viên rồi kiểm tra lại.",
-  "widget_description": "Mở không gian làm việc riêng. Không nội dung tài khoản nào được hiển thị tại đây."
+  "widget_description": "Mở không gian làm việc riêng. Không nội dung tài khoản nào được hiển thị tại đây.",
+  "update_available_play": "dMsg %1$s đã có trên Google Play.",
+  "update_required_play": "Phiên bản dMsg này không còn được hỗ trợ. Hãy cập nhật lên phiên bản %1$s trên Google Play.",
+  "update_available_direct": "Đã có phiên bản dMsg %1$s.",
+  "update_required_direct": "Phiên bản dMsg này không còn được hỗ trợ. Hãy cập nhật lên phiên bản %1$s.",
+  "update_to_version": "Cập nhật lên %1$s"
 }

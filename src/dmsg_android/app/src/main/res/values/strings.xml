@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Your role"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Your selections above will be saved against the latest loaded revision. Review them before continuing."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Your subscription term changed. Refresh membership and review it again."</string>
+    <string name="update_action" formatted="false">"Update"</string>
+    <string name="update_available" formatted="false">"Update available"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s is available."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s is available on Google Play."</string>
+    <string name="update_check" formatted="false">"Check for updates"</string>
+    <string name="update_check_failed" formatted="false">"Could not check for updates."</string>
+    <string name="update_checking" formatted="false">"Checking for updates…"</string>
+    <string name="update_later" formatted="false">"Later"</string>
+    <string name="update_latest" formatted="false">"You are using the latest version."</string>
+    <string name="update_required" formatted="false">"Update required"</string>
+    <string name="update_required_direct" formatted="true">"This version of dMsg is no longer supported. Update to version %1$s."</string>
+    <string name="update_required_play" formatted="true">"This version of dMsg is no longer supported. Update to version %1$s on Google Play."</string>
+    <string name="update_to_version" formatted="true">"Update to %1$s"</string>
     <string name="use_on_device" formatted="false">"Use only on this device"</string>
     <string name="vault_backup_changed" formatted="false">"Different content · save a copy"</string>
     <string name="vault_backup_deleted" formatted="false">"Deleted here · save a copy"</string>

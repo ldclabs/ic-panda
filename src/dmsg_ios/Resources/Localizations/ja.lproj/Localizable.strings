@@ -3740,5 +3740,27 @@
 	<string>作成済み</string>
 	<key>not available</key>
 	<string>利用不可</string>
+	<key>Check for updates</key>
+	<string>アップデートを確認</string>
+	<key>Checking for updates…</key>
+	<string>アップデートを確認中…</string>
+	<key>Update available</key>
+	<string>アップデートがあります</string>
+	<key>Update required</key>
+	<string>アップデートが必要です</string>
+	<key>Update</key>
+	<string>アップデート</string>
+	<key>Later</key>
+	<string>あとで</string>
+	<key>You are using the latest version.</key>
+	<string>最新バージョンを使用しています。</string>
+	<key>Could not check for updates.</key>
+	<string>アップデートを確認できませんでした。</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ が App Store で利用可能です。</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>このバージョンの dMsg はサポートが終了しました。App Store でバージョン %@ にアップデートしてください。</string>
+	<key>Update to %@</key>
+	<string>%@ にアップデート</string>
 </dict>
 </plist>

@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "Iyong tungkulin",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Ise-save ang mga pinili sa itaas batay sa pinakahuling na-load na rebisyon. Suriin bago magpatuloy.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Nagbago ang panahon ng subscription. I-refresh ang membership at suriin muli.",
-  "widget_description": "Magbukas ng pribadong workspace. Walang nilalaman ng account na ipinapakita rito."
+  "widget_description": "Magbukas ng pribadong workspace. Walang nilalaman ng account na ipinapakita rito.",
+  "update_available_play": "Available na ang dMsg %1$s sa Google Play.",
+  "update_required_play": "Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %1$s sa Google Play.",
+  "update_available_direct": "Available na ang dMsg %1$s.",
+  "update_required_direct": "Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %1$s.",
+  "update_to_version": "Mag-update sa %1$s"
 }

@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
     val blockedListing by client.safety.blocked.state.collectAsStateWithLifecycle()
     val syncStatus by client.synchronization.status.collectAsStateWithLifecycle()
     val noticeStatus by client.notifications.status.state.collectAsStateWithLifecycle()
+    val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
     val navBadges = remember(channelListing, incomingLetters, blockedListing, state.session?.account) {
         val conversations = unreadConversationCount(channelListing.valueOrNull().orEmpty())
         val letters = unreadLetterCount(incomingLetters.valueOrNull().orEmpty(), state.session?.account, blockedListing.valueOrNull())
@@ -309,7 +310,7 @@ import kotlinx.coroutines.launch
                                     "account" -> if (local) LocalSettings(client, ::go) else AccountScreen(client, state, ::go, openLogin)
                                     "system-integrations" -> SystemIntegrationsScreen(client)
                                     "advanced" -> AdvancedAccountScreen(client)
-                                    "about" -> AboutScreen(browser) { client.navigation.push(Route("privacy")) }
+                                    "about" -> AboutScreen(client, browser) { client.navigation.push(Route("privacy")) }
                                     "privacy" -> PrivacyScreen(browser)
                                     "profile" -> PublicProfileScreen(client)
                                     "browser-connections" -> BrowserConnectionsScreen(client, browser)
@@ -425,6 +426,23 @@ import kotlinx.coroutines.launch
             if (discardEditor && state.unlocked && !state.concealed) AlertDialog(onDismissRequest = { discardEditor = false }, title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
                 confirmButton = { TextButton(onClick = { discardEditor = false; client.vaultDrafts.keep() }) { Text(str(R.string.text_keep_draft_89639c8)) } },
                 dismissButton = { TextButton(onClick = { client.vaultDrafts.discard(); discardEditor = false }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
+            val updatePrompt = updateState.prompt
+            if (updatePrompt != null && state.unlocked && !state.concealed && !showEditor && !discardEditor && activePreview == null) {
+                AlertDialog(
+                    onDismissRequest = client.appUpdates::dismissPrompt,
+                    title = { Text(str(if (updatePrompt.required) R.string.update_required else R.string.update_available)) },
+                    text = { Text(appUpdateMessage(updatePrompt.version, updatePrompt.required)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            client.appUpdates.acknowledgeOpenStore()
+                            openAppStore(context, updatePrompt.storeUrl, browser)
+                        }) { Text(str(R.string.update_action)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = client.appUpdates::dismissPrompt) { Text(str(R.string.update_later)) }
+                    },
+                )
+            }
         }
     }
     }

@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Je rol"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Je selecties hierboven worden opgeslagen tegen de laatst geladen revisie. Controleer ze voordat je doorgaat."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Je abonnementsperiode is gewijzigd. Vernieuw je lidmaatschap en controleer het opnieuw."</string>
+    <string name="update_action" formatted="false">"Bijwerken"</string>
+    <string name="update_available" formatted="false">"Update beschikbaar"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s is beschikbaar."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s is beschikbaar op Google Play."</string>
+    <string name="update_check" formatted="false">"Controleren op updates"</string>
+    <string name="update_check_failed" formatted="false">"Kan niet controleren op updates."</string>
+    <string name="update_checking" formatted="false">"Controleren op updates…"</string>
+    <string name="update_later" formatted="false">"Later"</string>
+    <string name="update_latest" formatted="false">"Je gebruikt de nieuwste versie."</string>
+    <string name="update_required" formatted="false">"Update vereist"</string>
+    <string name="update_required_direct" formatted="true">"Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %1$s."</string>
+    <string name="update_required_play" formatted="true">"Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %1$s op Google Play."</string>
+    <string name="update_to_version" formatted="true">"Bijwerken naar %1$s"</string>
     <string name="use_on_device" formatted="false">"Alleen op dit apparaat gebruiken"</string>
     <string name="vault_backup_changed" formatted="false">"Andere inhoud · kopie opslaan"</string>
     <string name="vault_backup_deleted" formatted="false">"Hier verwijderd · kopie opslaan"</string>

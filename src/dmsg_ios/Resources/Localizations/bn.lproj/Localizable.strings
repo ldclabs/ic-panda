@@ -3740,5 +3740,27 @@
 	<string>তৈরি হয়েছে</string>
 	<key>not available</key>
 	<string>উপলব্ধ নয়</string>
+	<key>Check for updates</key>
+	<string>আপডেট পরীক্ষা করুন</string>
+	<key>Checking for updates…</key>
+	<string>আপডেট পরীক্ষা করা হচ্ছে…</string>
+	<key>Update available</key>
+	<string>আপডেট উপলব্ধ</string>
+	<key>Update required</key>
+	<string>আপডেট প্রয়োজন</string>
+	<key>Update</key>
+	<string>আপডেট করুন</string>
+	<key>Later</key>
+	<string>পরে</string>
+	<key>You are using the latest version.</key>
+	<string>আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।</string>
+	<key>Could not check for updates.</key>
+	<string>আপডেট পরীক্ষা করা যায়নি।</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ App Store-এ উপলব্ধ।</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg-এর এই সংস্করণটি আর সমর্থিত নয়। App Store থেকে %@ সংস্করণে আপডেট করুন।</string>
+	<key>Update to %@</key>
+	<string>%@-এ আপডেট করুন</string>
 </dict>
 </plist>

@@ -3740,5 +3740,27 @@
 	<string>nagawa na</string>
 	<key>not available</key>
 	<string>hindi available</string>
+	<key>Check for updates</key>
+	<string>Tingnan ang mga update</string>
+	<key>Checking for updates…</key>
+	<string>Tinitingnan ang mga update…</string>
+	<key>Update available</key>
+	<string>May available na update</string>
+	<key>Update required</key>
+	<string>Kinakailangan ang update</string>
+	<key>Update</key>
+	<string>I-update</string>
+	<key>Later</key>
+	<string>Mamaya</string>
+	<key>You are using the latest version.</key>
+	<string>Ginagamit mo ang pinakabagong bersyon.</string>
+	<key>Could not check for updates.</key>
+	<string>Hindi matingnan ang mga update.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>Available na ang dMsg %@ sa App Store.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %@ sa App Store.</string>
+	<key>Update to %@</key>
+	<string>Mag-update sa %@</string>
 </dict>
 </plist>

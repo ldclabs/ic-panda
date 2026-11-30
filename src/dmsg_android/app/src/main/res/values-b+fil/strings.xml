@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Iyong tungkulin"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Ise-save ang mga pinili sa itaas batay sa pinakahuling na-load na rebisyon. Suriin bago magpatuloy."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"Nagbago ang panahon ng subscription. I-refresh ang membership at suriin muli."</string>
+    <string name="update_action" formatted="false">"I-update"</string>
+    <string name="update_available" formatted="false">"May available na update"</string>
+    <string name="update_available_direct" formatted="true">"Available na ang dMsg %1$s."</string>
+    <string name="update_available_play" formatted="true">"Available na ang dMsg %1$s sa Google Play."</string>
+    <string name="update_check" formatted="false">"Tingnan ang mga update"</string>
+    <string name="update_check_failed" formatted="false">"Hindi matingnan ang mga update."</string>
+    <string name="update_checking" formatted="false">"Tinitingnan ang mga update…"</string>
+    <string name="update_later" formatted="false">"Mamaya"</string>
+    <string name="update_latest" formatted="false">"Ginagamit mo ang pinakabagong bersyon."</string>
+    <string name="update_required" formatted="false">"Kinakailangan ang update"</string>
+    <string name="update_required_direct" formatted="true">"Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %1$s."</string>
+    <string name="update_required_play" formatted="true">"Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %1$s sa Google Play."</string>
+    <string name="update_to_version" formatted="true">"Mag-update sa %1$s"</string>
     <string name="use_on_device" formatted="false">"Gamitin lang sa device na ito"</string>
     <string name="vault_backup_changed" formatted="false">"Magkaibang nilalaman · mag-save ng kopya"</string>
     <string name="vault_backup_deleted" formatted="false">"Tinanggal dito · mag-save ng kopya"</string>

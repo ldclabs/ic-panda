@@ -1236,5 +1236,10 @@
   "text_your_role_2f39a6c": "你的角色",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "上方選擇將基於最新讀取的版本儲存，請核對後繼續。",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "訂閱期限已變化，請重新整理會員後重新核對。",
-  "widget_description": "開啟私密工作區，此處不展示賬號內容。"
+  "widget_description": "開啟私密工作區，此處不展示賬號內容。",
+  "update_available_play": "Google Play 已有新版 dMsg %1$s。",
+  "update_required_play": "目前版本的 dMsg 已不再支援，請前往 Google Play 更新至 %1$s。",
+  "update_available_direct": "已有新版 dMsg %1$s。",
+  "update_required_direct": "目前版本的 dMsg 已不再支援，請更新至 %1$s。",
+  "update_to_version": "更新至 %1$s"
 }

@@ -3740,5 +3740,27 @@
 	<string>بن گئی</string>
 	<key>not available</key>
 	<string>دستیاب نہیں</string>
+	<key>Check for updates</key>
+	<string>اپ ڈیٹس چیک کریں</string>
+	<key>Checking for updates…</key>
+	<string>اپ ڈیٹس چیک کی جا رہی ہیں…</string>
+	<key>Update available</key>
+	<string>اپ ڈیٹ دستیاب ہے</string>
+	<key>Update required</key>
+	<string>اپ ڈیٹ ضروری ہے</string>
+	<key>Update</key>
+	<string>اپ ڈیٹ کریں</string>
+	<key>Later</key>
+	<string>بعد میں</string>
+	<key>You are using the latest version.</key>
+	<string>آپ تازہ ترین ورژن استعمال کر رہے ہیں۔</string>
+	<key>Could not check for updates.</key>
+	<string>اپ ڈیٹس چیک نہیں کی جا سکیں۔</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ App Store پر دستیاب ہے۔</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg کا یہ ورژن اب سپورٹ نہیں کیا جاتا۔ App Store پر ورژن %@ پر اپ ڈیٹ کریں۔</string>
+	<key>Update to %@</key>
+	<string>%@ پر اپ ڈیٹ کریں</string>
 </dict>
 </plist>

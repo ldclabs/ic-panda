@@ -1235,5 +1235,10 @@
   "text_your_role_2f39a6c": "Rolünüz",
   "text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b": "Yukarıdaki seçimler son yüklenen revizyona göre kaydedilir. Devam etmeden inceleyin.",
   "text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d": "Abonelik döneminiz değişti. Üyeliği yenileyip yeniden inceleyin.",
-  "widget_description": "Özel çalışma alanı açın. Burada hesap içeriği gösterilmez."
+  "widget_description": "Özel çalışma alanı açın. Burada hesap içeriği gösterilmez.",
+  "update_available_play": "dMsg %1$s Google Play’de mevcut.",
+  "update_required_play": "dMsg’nin bu sürümü artık desteklenmiyor. Google Play üzerinden %1$s sürümüne güncelleyin.",
+  "update_available_direct": "dMsg %1$s mevcut.",
+  "update_required_direct": "dMsg’nin bu sürümü artık desteklenmiyor. %1$s sürümüne güncelleyin.",
+  "update_to_version": "%1$s sürümüne güncelle"
 }

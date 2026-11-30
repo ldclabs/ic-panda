@@ -3740,5 +3740,27 @@
 	<string>создан</string>
 	<key>not available</key>
 	<string>недоступен</string>
+	<key>Check for updates</key>
+	<string>Проверить обновления</string>
+	<key>Checking for updates…</key>
+	<string>Проверка обновлений…</string>
+	<key>Update available</key>
+	<string>Доступно обновление</string>
+	<key>Update required</key>
+	<string>Требуется обновление</string>
+	<key>Update</key>
+	<string>Обновить</string>
+	<key>Later</key>
+	<string>Позже</string>
+	<key>You are using the latest version.</key>
+	<string>У вас установлена последняя версия.</string>
+	<key>Could not check for updates.</key>
+	<string>Не удалось проверить обновления.</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>Версия dMsg %@ доступна в App Store.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Эта версия dMsg больше не поддерживается. Обновитесь до версии %@ в App Store.</string>
+	<key>Update to %@</key>
+	<string>Обновить до %@</string>
 </dict>
 </plist>

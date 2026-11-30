@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var showApprovals = false
     @State private var showIncoming = false
     @State private var showGlobalSearch = false
@@ -89,6 +90,28 @@ struct RootView: View {
         .onChange(of: model.epoch) { _, _ in
             if showIncoming { model.announcedShares.removeAll() }
             showApprovals = false; showIncoming = false; showGlobalSearch = false
+        }
+        .alert(
+            model.appUpdates.prompt?.required == true ? String(localized: "Update required") : String(localized: "Update available"),
+            isPresented: Binding(
+                get: { model.unlocked && !model.concealed && model.appUpdates.prompt != nil },
+                set: { presented in if !presented { model.appUpdates.prompt = nil } }
+            ),
+            presenting: model.appUpdates.prompt
+        ) { prompt in
+            Button("Update") {
+                model.acknowledgeAppUpdateOpen()
+                openURL(prompt.storeURL)
+            }
+            Button("Later", role: .cancel) {
+                model.dismissAppUpdatePrompt()
+            }
+        } message: { prompt in
+            if prompt.required {
+                Text(String(localized: "This version of dMsg is no longer supported. Update to version \(prompt.version) on the App Store."))
+            } else {
+                Text(String(localized: "dMsg \(prompt.version) is available on the App Store."))
+            }
         }
     }
     private func routeIntent() {

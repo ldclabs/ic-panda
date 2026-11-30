@@ -74,6 +74,7 @@ pub mod succession;
 pub mod sync;
 pub mod transfer;
 mod transport;
+pub mod updates;
 pub mod upload;
 pub mod vault;
 pub mod wallet;

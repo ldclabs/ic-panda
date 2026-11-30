@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"Tu rol"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"Las selecciones anteriores se guardarán con respecto a la última revisión cargada. Revísalas antes de continuar."</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"El período de tu suscripción ha cambiado. Actualiza la membresía y revísalo de nuevo."</string>
+    <string name="update_action" formatted="false">"Actualizar"</string>
+    <string name="update_available" formatted="false">"Actualización disponible"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s está disponible."</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s está disponible en Google Play."</string>
+    <string name="update_check" formatted="false">"Buscar actualizaciones"</string>
+    <string name="update_check_failed" formatted="false">"No se pudieron buscar actualizaciones."</string>
+    <string name="update_checking" formatted="false">"Buscando actualizaciones…"</string>
+    <string name="update_later" formatted="false">"Más tarde"</string>
+    <string name="update_latest" formatted="false">"Estás usando la última versión."</string>
+    <string name="update_required" formatted="false">"Actualización necesaria"</string>
+    <string name="update_required_direct" formatted="true">"Esta versión de dMsg ya no es compatible. Actualiza a la versión %1$s."</string>
+    <string name="update_required_play" formatted="true">"Esta versión de dMsg ya no es compatible. Actualiza a la versión %1$s en Google Play."</string>
+    <string name="update_to_version" formatted="true">"Actualizar a %1$s"</string>
     <string name="use_on_device" formatted="false">"Usar solo en este dispositivo"</string>
     <string name="vault_backup_changed" formatted="false">"Contenido distinto · guardar copia"</string>
     <string name="vault_backup_deleted" formatted="false">"Eliminada aquí · guardar copia"</string>

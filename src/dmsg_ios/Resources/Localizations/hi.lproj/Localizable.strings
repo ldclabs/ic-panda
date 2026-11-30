@@ -3740,5 +3740,27 @@
 	<string>बनी</string>
 	<key>not available</key>
 	<string>उपलब्ध नहीं</string>
+	<key>Check for updates</key>
+	<string>अपडेट जांचें</string>
+	<key>Checking for updates…</key>
+	<string>अपडेट जांचे जा रहे हैं…</string>
+	<key>Update available</key>
+	<string>अपडेट उपलब्ध है</string>
+	<key>Update required</key>
+	<string>अपडेट आवश्यक है</string>
+	<key>Update</key>
+	<string>अपडेट करें</string>
+	<key>Later</key>
+	<string>बाद में</string>
+	<key>You are using the latest version.</key>
+	<string>आप नवीनतम संस्करण का उपयोग कर रहे हैं।</string>
+	<key>Could not check for updates.</key>
+	<string>अपडेट की जांच नहीं की जा सकी।</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ App Store पर उपलब्ध है।</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg का यह संस्करण अब समर्थित नहीं है। App Store पर संस्करण %@ में अपडेट करें।</string>
+	<key>Update to %@</key>
+	<string>%@ में अपडेट करें</string>
 </dict>
 </plist>

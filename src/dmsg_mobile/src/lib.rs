@@ -51,6 +51,8 @@ mod sync;
 pub use sync::ContentSyncStatus;
 mod succession;
 mod transfer;
+mod updates;
+pub use updates::AppUpdateInfo;
 mod vault;
 mod vault_backup;
 pub use vault::VaultBrowseRequest;

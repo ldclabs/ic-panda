@@ -2219,6 +2219,19 @@
     <string name="text_your_role_2f39a6c" formatted="false">"আপনার ভূমিকা"</string>
     <string name="text_your_selections_above_will_be_saved_against_the_latest_loaded_rev_b1c5c6b" formatted="false">"উপরের নির্বাচন শেষ লোড হওয়া সংশোধন অনুযায়ী সংরক্ষিত হবে। এগোনোর আগে দেখুন।"</string>
     <string name="text_your_subscription_term_changed_refresh_membership_and_review_it_a_a24389d" formatted="false">"সাবস্ক্রিপশনের মেয়াদ বদলেছে। সদস্য তথ্য রিফ্রেশ করে আবার দেখুন।"</string>
+    <string name="update_action" formatted="false">"আপডেট করুন"</string>
+    <string name="update_available" formatted="false">"আপডেট উপলব্ধ"</string>
+    <string name="update_available_direct" formatted="true">"dMsg %1$s উপলব্ধ।"</string>
+    <string name="update_available_play" formatted="true">"dMsg %1$s Google Play-তে উপলব্ধ।"</string>
+    <string name="update_check" formatted="false">"আপডেট পরীক্ষা করুন"</string>
+    <string name="update_check_failed" formatted="false">"আপডেট পরীক্ষা করা যায়নি।"</string>
+    <string name="update_checking" formatted="false">"আপডেট পরীক্ষা করা হচ্ছে…"</string>
+    <string name="update_later" formatted="false">"পরে"</string>
+    <string name="update_latest" formatted="false">"আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।"</string>
+    <string name="update_required" formatted="false">"আপডেট প্রয়োজন"</string>
+    <string name="update_required_direct" formatted="true">"dMsg-এর এই সংস্করণটি আর সমর্থিত নয়। %1$s সংস্করণে আপডেট করুন।"</string>
+    <string name="update_required_play" formatted="true">"dMsg-এর এই সংস্করণটি আর সমর্থিত নয়। Google Play থেকে %1$s সংস্করণে আপডেট করুন।"</string>
+    <string name="update_to_version" formatted="true">"%1$s-এ আপডেট করুন"</string>
     <string name="use_on_device" formatted="false">"শুধু এই ডিভাইসে ব্যবহার করুন"</string>
     <string name="vault_backup_changed" formatted="false">"বিষয়বস্তু আলাদা · কপি রাখুন"</string>
     <string name="vault_backup_deleted" formatted="false">"এখানে মুছে ফেলা · কপি রাখুন"</string>

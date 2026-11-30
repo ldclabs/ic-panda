@@ -10092,5 +10092,57 @@
   "app_name": {
     "en": "dMsg",
     "ios": "dMsg"
+  },
+  "update_check": {
+    "en": "Check for updates",
+    "ios": "Check for updates"
+  },
+  "update_checking": {
+    "en": "Checking for updates…",
+    "ios": "Checking for updates…"
+  },
+  "update_available": {
+    "en": "Update available",
+    "ios": "Update available"
+  },
+  "update_required": {
+    "en": "Update required",
+    "ios": "Update required"
+  },
+  "update_action": {
+    "en": "Update",
+    "ios": "Update"
+  },
+  "update_later": {
+    "en": "Later",
+    "ios": "Later"
+  },
+  "update_latest": {
+    "en": "You are using the latest version.",
+    "ios": "You are using the latest version."
+  },
+  "update_check_failed": {
+    "en": "Could not check for updates.",
+    "ios": "Could not check for updates."
+  },
+  "update_available_play": {
+    "en": "dMsg %1$s is available on Google Play.",
+    "zh-Hans": "Google Play 已有新版 dMsg %1$s。"
+  },
+  "update_required_play": {
+    "en": "This version of dMsg is no longer supported. Update to version %1$s on Google Play.",
+    "zh-Hans": "当前版本的 dMsg 已不再受支持，请前往 Google Play 更新至 %1$s。"
+  },
+  "update_available_direct": {
+    "en": "dMsg %1$s is available.",
+    "zh-Hans": "已有新版 dMsg %1$s。"
+  },
+  "update_required_direct": {
+    "en": "This version of dMsg is no longer supported. Update to version %1$s.",
+    "zh-Hans": "当前版本的 dMsg 已不再受支持，请更新至 %1$s。"
+  },
+  "update_to_version": {
+    "en": "Update to %1$s",
+    "zh-Hans": "更新至 %1$s"
   }
 }

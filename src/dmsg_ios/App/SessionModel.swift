@@ -176,6 +176,7 @@ final class SessionModel {
     let push = NativePush()
     let notifications = NativeNotifications()
     let purchases = PurchaseModel()
+    let appUpdates = AppUpdateModel()
     let webLogin = WebLogin()
     let passkeyLogin = PasskeyLogin()
     private let privacyShield = PrivacyShield()
@@ -377,6 +378,8 @@ final class SessionModel {
             immediateBackgroundLock = preferences.immediateBackgroundLock
             backupHintDismissed = preferences.backupHintDismissed ?? []
             selectedTab = preferences.lastTab.flatMap(AppTab.init(rawValue:)) ?? .vault
+            appUpdates.restore(lastCheckAtMs: preferences.lastUpdateCheckAtMs,
+                               dismissedVersion: preferences.dismissedUpdateVersion)
             let security = try await Task.detached {
                 try AppleSecurity(installation: files.installation, environment: deployment.name,
                                   notificationWorkspace: files.workspace)
@@ -880,11 +883,48 @@ final class SessionModel {
     }
 
     private func writePreferences(at root: URL) throws {
+        let updatePrefs = appUpdates.snapshotPreferences()
         try LocalPreferences(immediateBackgroundLock: immediateBackgroundLock, manualSyncAccounts: manualSyncAccounts,
                              syncIntroduced: syncIntroduced, notificationSetupDismissed: notificationSetupDismissed,
                              accountIdentities: accountIdentities, deviceLabels: deviceLabels,
                              lastTab: selectedTab.rawValue, backupHintDismissed: backupHintDismissed,
-                             nearbyDiscoveryAccounts: nearbyDiscoveryAccounts).write(at: root)
+                             nearbyDiscoveryAccounts: nearbyDiscoveryAccounts,
+                             lastUpdateCheckAtMs: updatePrefs.lastCheckAtMs,
+                             dismissedUpdateVersion: updatePrefs.dismissedVersion).write(at: root)
+    }
+
+    private func persistPreferencesQuietly() {
+        guard let files else { return }
+        try? writePreferences(at: files.root)
+    }
+
+    func checkAppUpdateIfDue() {
+        #if DEBUG
+        return
+        #else
+        guard environment == "production", let engine else { return }
+        appUpdates.checkAutomaticallyIfDue(persist: { [weak self] in self?.persistPreferencesQuietly() }) { version in
+            try await engine.checkAppUpdate(platform: "ios", currentVersion: version, currentBuild: nil)
+        }
+        #endif
+    }
+
+    func checkAppUpdateManually() {
+        guard let engine else {
+            appUpdates.checkManually(persist: {}) { _ in throw MobileError.Failure(code: "UNAVAILABLE") }
+            return
+        }
+        appUpdates.checkManually(persist: { [weak self] in self?.persistPreferencesQuietly() }) { version in
+            try await engine.checkAppUpdate(platform: "ios", currentVersion: version, currentBuild: nil)
+        }
+    }
+
+    func dismissAppUpdatePrompt() {
+        appUpdates.dismissPrompt { persistPreferencesQuietly() }
+    }
+
+    func acknowledgeAppUpdateOpen() {
+        appUpdates.acknowledgeOpenStore()
     }
 
     /// The engine decides when a pass is due and says what moved; this keeps
