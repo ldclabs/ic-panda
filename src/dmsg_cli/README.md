@@ -1392,9 +1392,10 @@ The daemon listens on `127.0.0.1` only.
   `ap/read {agent?, session?, uri}` (a resource from local state, changing nothing),
   `mcp-events/create|list|rotate|delete|bind|poll|ack|status`,
   `hint/status`, `workspace/reset`, `daemon/stop {if_idle?, locked_session?}` →
-  `{stopped, in_flight: {approvals, account_update, root_rotation}}`.
+  `{stopped, in_flight: {approvals, account_update, root_rotation, snapshot_work, unlock?}}`.
   The desktop's unlock recovery passes the session token from `daemon/status`.
-  The daemon returns `LOCKED` if that session has changed or is already unlocked. While a
+  The daemon returns `LOCKED` if that session has changed or is already unlocked.
+  An unlock in progress returns `stopped: false` with `in_flight.unlock: true`. While a
   stop decides or after it, every method but `app/initialize`,
   `daemon/status`, `session/status` and `events/poll` answers `UNAVAILABLE`.
 - An Agent ID's credential (`Bearer dmsg-agent-…`) reaches only `POST /app/v1`

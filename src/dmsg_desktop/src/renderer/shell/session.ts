@@ -62,20 +62,19 @@ function openOnce(work: () => Promise<unknown>): Promise<void> {
  */
 export function unlock(status: any) {
   if (status?.state === 'unlocked') return
-  if (status?.account_kind === 'local') {
-    if (status.local_unlock_method === 'hardware') return openOnce(() => attempt(() => call('session/local_unlock')))
-    return
-  }
-  if (!status?.fast_unlock && !status?.login_renewable) return startLogin()
+  const local = status?.account_kind === 'local'
+  if (local && status.local_unlock_method !== 'hardware') return
+  if (!local && !status?.fast_unlock && !status?.login_renewable) return startLogin()
   // The system's question takes the focus; the window it returns to does not ask again.
-  offered = true
+  if (!local) offered = true
   return openOnce(async () => {
     try {
-      await call('session/unlock', { fast: !!status.fast_unlock })
+      if (local) await call('session/local_unlock')
+      else await call('session/unlock', { fast: !!status.fast_unlock })
     } catch (error) {
       if (showUnlockRecovery(error, status.session)) return
-      if (['AUTH_REQUIRED', 'NOT_FOUND'].includes(code(error))) return startLogin()
-      if (code(error) !== 'FORBIDDEN') toast(() => errorText(error))
+      if (!local && ['AUTH_REQUIRED', 'NOT_FOUND'].includes(code(error))) return startLogin()
+      if (local || code(error) !== 'FORBIDDEN') toast(() => errorText(error))
     }
   })
 }
@@ -120,8 +119,10 @@ export const switchAccount = (account: string, fast: boolean) =>
     } catch (error) {
       // The switch can succeed before the keychain read fails.
       if (code(error) === 'KEYCHAIN_UNAVAILABLE') {
-        const current = await call('daemon/status')
-        if (current.account === account && current.state === 'locked' && showUnlockRecovery(error, current.session)) return
+        const readStatus = () => call('daemon/status')
+        // The switch event can invalidate this read while it is in flight.
+        const current = await readStatus().catch(e => code(e) === 'LOCKED' ? readStatus() : null).catch(() => null)
+        if (current?.account === account && current.state === 'locked' && showUnlockRecovery(error, current.session)) return
       }
       throw error
     }

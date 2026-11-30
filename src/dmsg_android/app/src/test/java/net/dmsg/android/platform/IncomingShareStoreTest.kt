@@ -56,23 +56,50 @@ class IncomingShareStoreTest {
         val unclaimed = stage("Camera.png", camera)
         val claimed = store.claim(stage("claimed.png", camera).id, account, "chosen-folder")
 
-        // Recreate a 1.1.0 index with two pairs of copies and no recent receipts.
+        // Recreate a 1.1.0 index with two pairs of copies.
         // The sealed parts are scoped to their ID and are already in the legacy format.
         val index = File(root, "pending.sealed")
         val old = Json.parseToJsonElement(box.open("index", index.readBytes()).decodeToString()).jsonObject
         val rows = old.getValue("entries").jsonArray.map { row -> JsonObject(row.jsonObject + ("mime" to JsonPrimitive("image/png"))) }
-        val legacy = JsonObject(old + mapOf("entries" to JsonArray(rows), "receipts" to JsonArray(emptyList())))
+        val legacy = JsonObject(old + ("entries" to JsonArray(rows)))
         index.writeBytes(box.seal("index", legacy.toString().toByteArray()))
 
         val reopened = IncomingShareStore(root, box)
         val original = first.copy(mime = "image/png")
-        assertEquals(listOf(original, claimed.copy(mime = "image/png")), reopened.list())
+        assertEquals(listOf(original, unclaimed.copy(mime = "image/png"), claimed.copy(mime = "image/png")), reopened.list())
         assertFalse(File(root, duplicate.id).exists())
-        assertFalse(File(root, unclaimed.id).exists())
         assertArrayEquals(data, reopened.image(original))
         assertNull(reopened.stage(data.inputStream(), first.name, "image/png", 3, source) { true })
         assertNull(reopened.stage(camera.inputStream(), unclaimed.name, "image/png", 3, source) { true })
+        reopened.claim(first.id, account, "root")
+        val repeated = reopened.stage(data.inputStream(), duplicate.name, "image/png", 3, source) { true }!!
+        assertNull(repeated.account)
+        assertArrayEquals(data, reopened.image(repeated))
         assertEquals(reopened.list(), IncomingShareStore(root, box).list())
+    }
+
+    @Test fun aRepeatedShareCanBeImportedIntoAnotherAccountWhileTheOriginalIsClaimed() {
+        val store = IncomingShareStore(temporary.newFolder(), TestBox())
+        val data = byteArrayOf(1, 2, 3)
+        fun stage(uri: String) = store.stage(data.inputStream(), "Screenshot.png", "image/png", 3, uri) { true }
+        val first = store.claim(stage(source)!!.id, account, "original-folder")
+        val second = stage(source)!!
+        assertNotEquals(first.id, second.id)
+        assertNull(second.account)
+        assertNull(stage(CipherTransferStore.digest("other URI".toByteArray())))
+        val otherAccount = "081040g2081040g20810"
+        val claimed = store.claim(second.id, otherAccount, "other-folder")
+        assertEquals(listOf(first, claimed), store.list())
+        assertEquals(otherAccount, claimed.account)
+        assertEquals("other-folder", claimed.folder)
+    }
+
+    @Test fun aGenericDeliveryDoesNotHideAnImagePreviewWithTheSameName() {
+        val store = IncomingShareStore(temporary.newFolder(), TestBox())
+        val data = byteArrayOf(1, 2, 3)
+        val generic = store.stage(data.inputStream(), "Screenshot.png", "application/octet-stream", 3, source) { true }!!
+        val image = store.stage(data.inputStream(), generic.name, "image/png", 3, source) { true }!!
+        assertArrayEquals(data, store.image(image))
     }
 
     @Test fun intakeStaysEncryptedAndAClaimedImportRetainsItsAccountFolderAndReceipt() {

@@ -465,24 +465,42 @@ extension SystemExportsTests {
         XCTAssertEqual(try store.list().count, 10)
     }
 
-    func testLegacyDuplicateIsRemovedWhileTheClaimedCopyKeepsItsDestination() throws {
+    func testLegacyDuplicatesKeepAnUnclaimedCopyAlongsideTheClaimedImport() throws {
         let directory = try root(), store = try IncomingShares(root: directory)
         let source = directory.appending(path: "Screenshot.png")
         try Data([1, 2, 3]).write(to: source)
         let claimed = try store.claim(store.stage(source), account: "account-one", folder: "chosen-folder")
-        let legacy = IncomingShare(id: UUID().uuidString, name: "Image.png", size: claimed.size, sha256: claimed.sha256)
-        let file = try store.file(legacy)
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: source, to: file)
-        try store.write(legacy)
+        for name in ["Image.png", "Photo.png"] {
+            let legacy = IncomingShare(id: UUID().uuidString, name: name, size: claimed.size, sha256: claimed.sha256)
+            let file = try store.file(legacy)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source, to: file)
+            try store.write(legacy)
+        }
 
         let reopened = try IncomingShares(root: directory)
-        XCTAssertEqual(try reopened.list().map(\.id), [claimed.id])
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path))
+        let pending = try reopened.list()
+        XCTAssertEqual(pending.count, 2)
+        XCTAssertEqual(pending.first { $0.id == claimed.id }?.folder, "chosen-folder")
+        let unclaimed = try XCTUnwrap(pending.first { $0.accountHash == nil })
         let repeated = try reopened.stage(source)
-        XCTAssertEqual(repeated.id, claimed.id)
-        XCTAssertEqual(repeated.accountHash, claimed.accountHash)
-        XCTAssertEqual(repeated.folder, claimed.folder)
+        XCTAssertEqual(repeated.id, unclaimed.id)
         XCTAssertEqual(try Data(contentsOf: reopened.file(repeated)), Data([1, 2, 3]))
+    }
+
+    func testRepeatedShareCanBeImportedIntoAnotherAccountWhileOriginalIsClaimed() throws {
+        let directory = try root(), store = try IncomingShares(root: directory)
+        let source = directory.appending(path: "Screenshot.png")
+        try Data([1, 2, 3]).write(to: source)
+        let first = try store.claim(store.stage(source), account: "account-one", folder: "original-folder")
+        let second = try store.stage(source, name: "Photo.png")
+        XCTAssertNotEqual(second.id, first.id)
+        XCTAssertNil(second.accountHash)
+        XCTAssertEqual(try store.stage(source).id, second.id)
+        let other = try store.claim(second, account: "account-two", folder: "other-folder")
+        let entries = try store.list()
+        XCTAssertEqual(Set(entries.map(\.id)), [first.id, other.id])
+        XCTAssertEqual(try store.readable(first, account: "account-one").folder, "original-folder")
+        XCTAssertEqual(try store.readable(other, account: "account-two").folder, "other-folder")
     }
 }

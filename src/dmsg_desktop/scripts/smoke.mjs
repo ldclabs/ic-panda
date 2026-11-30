@@ -2015,6 +2015,42 @@ smoke: try {
     await step.click()
     await step.waitFor({ state: 'detached' })
     assert.equal(session, 'unlocked')
+
+    const other = '0123456789abcdefghjg'
+    const accounts = methods['session/accounts']
+    methods['session/accounts'] = () => [...accounts(), { account: other, bound: true, fast_unlock: true }]
+    let selected = account
+    let switchEvent = false
+    methods['session/unlock'] = params => {
+      assert.deepEqual(params, { fast: true, account: other })
+      selected = other
+      session = 'locked'
+      sessionEpoch++
+      switchEvent = true
+      throw { code: 'KEYCHAIN_UNAVAILABLE', message: 'fixture' }
+    }
+    methods['daemon/status'] = () => {
+      if (switchEvent) {
+        switchEvent = false
+        emit('session/changed')
+      }
+      return { ...status(), account: selected }
+    }
+    await main.getByTestId('account-switcher').click()
+    await main.getByTestId('account-menu').locator(`[data-value="${other}"]`).click()
+    await recovery.waitFor()
+
+    methods['daemon/status'] = () => ({ ...status(), account_kind: 'local', local_unlock_method: 'hardware' })
+    methods['session/local_unlock'] = () => { throw { code: 'KEYCHAIN_UNAVAILABLE', message: 'fixture' } }
+    session = 'locked'
+    sessionEpoch++
+    emit('session/changed')
+    await main.getByTestId('local-unlock').click()
+    await main.getByTestId('local-submit').click()
+    await main.getByTestId('local-account-dialog').waitFor({ state: 'hidden' })
+    await recovery.waitFor()
+    await restart.focus()
+    assert.equal(await restart.getAttribute('aria-describedby'), await recovery.locator('p').first().getAttribute('id'))
     assert.equal(calls.filter(c => c.method === 'daemon/stop').length, 2)
     assert.deepEqual(pageErrors, [])
     break smoke

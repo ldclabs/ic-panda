@@ -9,6 +9,7 @@
   import { t, type Label } from '../i18n/index.svelte'
   import { call, code, errorText, size, when } from '../rpc'
   import { feedback } from '../feedback.svelte'
+  import { showUnlockRecovery } from './UnlockRecovery.svelte'
 
   type Action = 'create' | 'unlock' | 'password' | 'delete' | 'import'
   type FileVersion = { index: number; name: string; path: string[]; size: number; version: string; current: boolean; created_at: number; local: boolean }
@@ -60,6 +61,7 @@
   }
   async function submit() {
     if (!ready) return
+    const session = status?.session
     busy = true; error = ''
     try {
       if (action === 'import' && !plan) {
@@ -76,6 +78,7 @@
       close(); await refresh()
     } catch (e) {
       if (alive) {
+        if (action === 'unlock' && showUnlockRecovery(e, session)) { close(); return }
         const failure = code(e)
         error = errorText(e)
         if (failure === 'LOCAL_UNLOCK_FAILED') void refuse()

@@ -76,8 +76,8 @@ struct IncomingShares: Sendable {
                 guard entry.id == url.deletingPathExtension().lastPathComponent else { throw CocoaError(.fileReadCorruptFile) }
                 return entry
             }
-        // A claimed ID may already be in the account's import journal. Prefer it
-        // when consolidating legacy copies and preserve each import in progress.
+        // An unclaimed copy can go to any account. Each claimed ID belongs to
+        // a separate import, with its own destination and journal.
         var kept = records
         for entry in records where entry.accountHash == nil && !entry.sha256.isEmpty {
             if try storedCopy(of: entry, in: kept) != nil {
@@ -90,7 +90,7 @@ struct IncomingShares: Sendable {
 
     private func storedCopy(of entry: IncomingShare, in records: [IncomingShare]) throws -> IncomingShare? {
         try records.first { candidate in
-            guard entry.id != candidate.id, entry.matches(candidate) else { return false }
+            guard candidate.accountHash == nil, entry.id != candidate.id, entry.matches(candidate) else { return false }
             // A previous discard may have removed the payload before its record.
             let url = try file(candidate)
             guard FileManager.default.fileExists(atPath: url.path) else { return false }
@@ -137,7 +137,7 @@ struct IncomingShares: Sendable {
             let existing = try pendingRecords()
             guard existing.count < 10, existing.reduce(Int64(size), { $0 + $1.size }) <= 200 * 1024 * 1024 else {
                 // Check a possible repeat by reading the source without taking a queue slot.
-                guard existing.contains(where: { !$0.sha256.isEmpty && $0.size == provisional.size && $0.canBeSameFile(as: provisional) }) else {
+                guard existing.contains(where: { $0.accountHash == nil && !$0.sha256.isEmpty && $0.size == provisional.size && $0.canBeSameFile(as: provisional) }) else {
                     throw CocoaError(.fileWriteOutOfSpace)
                 }
                 return

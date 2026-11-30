@@ -988,7 +988,12 @@ impl Daemon {
     /// Stop after the running operation. With `if_idle`, keep running and
     /// answer what is in flight when anything is.
     async fn stop(&self, if_idle: bool, locked_session: Option<&str>) -> Result<Value> {
-        self.stopping.store(true, Ordering::SeqCst);
+        ensure(
+            !self.stopping.swap(true, Ordering::SeqCst),
+            Error::Unavailable("the daemon is stopping".into()),
+        )?;
+        let unlock_turn = locked_session.and_then(|_| self.try_turn("session/unlock"));
+        let unlocking = locked_session.is_some() && unlock_turn.is_none();
         // Waiting readers return now instead of at their deadline.
         self.mcp.arrived.notify_waiters();
         let in_flight = {
@@ -1003,8 +1008,12 @@ impl Daemon {
             }
         }
         .inspect_err(|_| self.stopping.store(false, Ordering::SeqCst))?;
-        if if_idle && in_flight.any() {
+        if unlocking || (if_idle && in_flight.any()) {
             self.stopping.store(false, Ordering::SeqCst);
+            let mut in_flight = to_json(&in_flight);
+            if unlocking {
+                in_flight["unlock"] = true.into();
+            }
             return Ok(json!({"stopped": false, "in_flight": in_flight}));
         }
         self.stop.notify_one();
@@ -1318,7 +1327,7 @@ impl Daemon {
         let generation = client.session_generation();
         let initialized = dmsg_client::sync::initialized(&client)?;
         let progress = self.sync_progress_for(generation);
-        let session = format!("{}:{}", self.instance, generation);
+        let session = self.session_token(generation);
         drop(client);
         let mut value = serde_json::to_value(status).expect("status serializes");
         value["offline_mode"] = offline.into();
@@ -1664,6 +1673,16 @@ impl Daemon {
             "session/local_create" | "session/local_unlock" | "session/local_password" => {
                 let create = method == "session/local_create";
                 let change = method == "session/local_password";
+                let _turn = if method == "session/local_unlock" {
+                    let turn = self.turn("session/unlock").await;
+                    ensure(
+                        !self.stopping(),
+                        Error::Unavailable("the daemon is stopping".into()),
+                    )?;
+                    Some(turn)
+                } else {
+                    None
+                };
                 let next = params["new_password"]
                     .as_str()
                     .map(|v| zeroize::Zeroizing::new(v.to_owned()));
@@ -1719,6 +1738,10 @@ impl Daemon {
                 }
                 let queued = self.client.lock().await.session_generation();
                 let _turn = self.turn("session/unlock").await;
+                ensure(
+                    !self.stopping(),
+                    Error::Unavailable("the daemon is stopping".into()),
+                )?;
                 // Starting an unlock is activity too: an expired idle deadline
                 // must not invalidate its off-lock system presence prompt.
                 if !pairing_poll {
@@ -4523,11 +4546,16 @@ mod tests {
         );
         assert!(!daemon.stopping());
         let current = daemon.status().await.unwrap()["session"].clone();
-        let reply = daemon
-            .call_daemon("daemon/stop", &stop(current))
-            .await
-            .unwrap();
+        let params = stop(current);
+        let unlocking = daemon.turn("session/unlock").await;
+        let reply = daemon.call_daemon("daemon/stop", &params).await.unwrap();
+        assert_eq!(reply["stopped"], false);
+        assert_eq!(reply["in_flight"]["unlock"], true);
+        assert!(!daemon.stopping());
+        drop(unlocking);
+        let reply = daemon.call_daemon("daemon/stop", &params).await.unwrap();
         assert_eq!(reply["stopped"], true);
+        assert!(daemon.call_daemon("daemon/stop", &params).await.is_err());
         assert!(daemon.stopping());
     }
 

@@ -20,6 +20,7 @@
   import { buttonClass } from '../components/ui'
   import { t } from '../i18n/index.svelte'
 
+  const description = $props.id()
   let { session }: { session: string } = $props()
   let pending = $state(false)
   let failure = $state<unknown>(null)
@@ -40,8 +41,8 @@
 
 {#if session && $failedSession === session}
   <Notice tone="warn" class="mx-3 mt-2 text-start" testid="unlock-recovery">
-    <p>{t('keychainUnavailable')}</p>
+    <p id={description}>{t('keychainUnavailable')}</p>
     {#if failure}<p class="mt-1" role="alert">{errorText(failure)}</p>{/if}
-    <button class={buttonClass('secondary', 'sm', 'mt-2')} onclick={restart} disabled={pending} aria-busy={pending} data-testid="restart-local-service">{t('restartLocalService')}</button>
+    <button class={buttonClass('secondary', 'sm', 'mt-2')} onclick={restart} disabled={pending} aria-busy={pending} aria-describedby={description} data-testid="restart-local-service">{t('restartLocalService')}</button>
   </Notice>
 {/if}

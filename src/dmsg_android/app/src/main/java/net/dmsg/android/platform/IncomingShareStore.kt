@@ -18,7 +18,7 @@ data class IncomingShare(val id: String, val name: String, val mime: String, val
     val complete get() = transferHex(digest)
 
     // Photo providers can give identical bytes a different name on each delivery.
-    fun canBeSameFile(other: IncomingShare) = name == other.name || (mime.startsWith("image/") && other.mime.startsWith("image/"))
+    fun canBeSameFile(other: IncomingShare) = (name == other.name && mime == other.mime) || (mime.startsWith("image/") && other.mime.startsWith("image/"))
     fun matchesFile(other: IncomingShare) = digest.isNotEmpty() && digest == other.digest && size == other.size && canBeSameFile(other)
 }
 data class SharedReceipt(val fingerprint: String, val id: String, val at: Long)
@@ -31,18 +31,19 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
     init {
         check(root.mkdirs() || root.isDirectory)
         synchronized(lock) {
-            // Older versions could stage the same file once per picker URI. A claimed
-            // copy has its own import operation and destination and must survive retries.
+            // Keep the unclaimed inbox separate from imports that have a destination.
             val value = read()
-            val kept = value.entries.filter { it.account != null }.toMutableList()
-            val duplicates = mutableListOf<IncomingShare>()
+            val kept = mutableListOf<IncomingShare>()
+            val duplicates = mutableMapOf<String, String>()
             for (item in value.entries.filter { it.account == null }) {
-                if (kept.any(item::matchesFile)) duplicates += item else kept += item
+                val original = kept.firstOrNull(item::matchesFile)
+                if (original == null) kept += item else duplicates[item.id] = original.id
             }
             if (duplicates.isNotEmpty()) {
                 // Keep the originals indexed. An interrupted cleanup can run again on open.
-                duplicates.forEach { check(directory(it.id).deleteRecursively()) { "FILE_UNAVAILABLE" } }
-                save(value.copy(entries = value.entries - duplicates.toSet()))
+                duplicates.keys.forEach { check(directory(it).deleteRecursively()) { "FILE_UNAVAILABLE" } }
+                val receipts = value.receipts.map { receipt -> duplicates[receipt.id]?.let { receipt.copy(id = it) } ?: receipt }
+                save(value.copy(entries = value.entries.filterNot { it.id in duplicates }, receipts = receipts))
             }
         }
     }
@@ -88,7 +89,7 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                 directory(provisional.id)
             } else {
                 // Even a full queue can recognize a pending copy without reserving disk space.
-                check(existing.entries.any { it.complete && it.canBeSameFile(provisional) && (expected == null || expected == it.size) }) { "FILE_LIMIT" }
+                check(existing.entries.any { it.account == null && it.complete && it.canBeSameFile(provisional) && (expected == null || expected == it.size) }) { "FILE_LIMIT" }
                 null
             }
         }
@@ -131,9 +132,12 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                 check(directory == null || existing.entries.any { it.id == provisional.id }) { "CANCELLED" }
                 val receipts = existing.receipts.filter { now >= it.at && now - it.at < 86_400_000 }
                 val incoming = provisional.copy(size = size, digest = digest, parts = parts)
-                val pending = existing.entries.firstOrNull(incoming::matchesFile)
-                val received = receipts.any { it.fingerprint == fingerprint }
-                val updatedReceipts = if (received) receipts else (receipts + SharedReceipt(fingerprint, pending?.id ?: provisional.id, now)).takeLast(256)
+                val pending = existing.entries.firstOrNull { it.account == null && incoming.matchesFile(it) }
+                val receipt = receipts.firstOrNull { it.fingerprint == fingerprint }
+                // A receipt for a pending copy can only reuse compatible, unclaimed content.
+                val received = receipt != null && existing.entries.none {
+                    it.id == receipt.id && (it.account != null || !incoming.matchesFile(it))
+                }
                 val item = if (pending != null || received) {
                     if (directory != null) check(directory.deleteRecursively()) { "FILE_UNAVAILABLE" }
                     null
@@ -141,6 +145,10 @@ class IncomingShareStore(val root: File, private val box: IncomingSealer) {
                     check(directory != null) { "FILE_LIMIT" }
                     incoming.also(::validate)
                 }
+                val receiptId = pending?.id ?: item?.id
+                val updatedReceipts = if (receiptId != null && receipt?.id != receiptId) {
+                    (receipts - listOfNotNull(receipt) + SharedReceipt(fingerprint, receiptId, now)).takeLast(256)
+                } else receipts
                 val entries = existing.entries.mapNotNull { if (it.id == provisional.id) item else it }
                 save(existing.copy(entries = entries, receipts = updatedReceipts, needsReview = existing.needsReview || pending != null))
                 committed = true
