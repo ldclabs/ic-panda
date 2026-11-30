@@ -4,6 +4,18 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 
 ## 1.1.0
 
+### Build 13 — 2026-11-30
+
+- Send a file shared from another app to a nearby dMsg device without
+  importing it into your workspace first.
+- Sharing the same photo with dMsg more than once leaves one copy waiting
+  for review, even if the source app changes its filename. If an import is
+  already in progress, you can share the photo again for another account.
+- Unlocking dMsg repairs affected Autofill catalogs and keeps your
+  remembered login choices. The vault now shows recently updated items first.
+- The welcome screen explains when vault items sync and when files leave
+  the device. The backup screen lists what a vault backup can restore.
+
 ### Build 12 — 2026-11-29
 
 - Creating a cloud workspace takes fewer network requests and keeps the

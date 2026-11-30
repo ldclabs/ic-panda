@@ -5,6 +5,22 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 1.3.2
+
+### Build 43 — 2026-11-30
+
+- Review files shared from other apps after unlocking dMsg. Preview a file,
+  choose the account and folder to import it into, or send it directly to
+  a nearby dMsg device.
+- Shared links keep their URL when the source app also supplies a title.
+  You can pair an existing account from share review and return to the
+  pending items afterward.
+- Sharing the same photo repeatedly leaves one copy waiting for review.
+  If an import is already in progress, you can share the photo again for
+  another account without changing the original destination.
+- The welcome screen explains when vault items sync and when files leave
+  the device. The backup screen lists what a vault backup can restore.
+
 ## 1.3.1
 
 ### Build 42 — 2026-11-29

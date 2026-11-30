@@ -6,6 +6,18 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [1.6.4] - 2026-11-30
+
+- If dMsg cannot access the macOS Keychain while unlocking or switching
+  accounts, you can restart the local dMsg service from the same screen
+  and retry. An unlock already in progress can finish safely.
+- Save and Cancel stay in the vault item's header as you scroll through
+  a long edit form.
+- The welcome screen explains which devices can sync your vault and when
+  files leave the device. The backup screen explains that a `.dmsgvault`
+  file restores vault items and any included attachments. Recovering
+  account access is a separate process.
+
 ## [1.6.3] - 2026-11-29
 
 - Creating a cloud workspace takes fewer network requests. Setup retries
@@ -1087,6 +1099,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[1.6.4]: https://github.com/ldclabs/ic-panda/compare/1.6.3...1.6.4
 [1.6.3]: https://github.com/ldclabs/ic-panda/compare/1.6.2...1.6.3
 [1.6.2]: https://github.com/ldclabs/ic-panda/compare/1.6.1...1.6.2
 [1.6.1]: https://github.com/ldclabs/ic-panda/compare/1.6.0...1.6.1
