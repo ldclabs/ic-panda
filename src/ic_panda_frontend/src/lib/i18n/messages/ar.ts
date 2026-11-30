@@ -115,31 +115,16 @@ export default {
   'Markets': 'أسواق',
   'Verifiable capital formation': 'تكوين رأس مال قابل للتحقّق',
   'Personal Control': 'تحكّم شخصي',
-  'Chrome extension': 'إضافة Chrome',
-  'Private workspace · Identity signing': 'مساحة خاصة · توقيع الهوية',
   'Governance · Coordination · Treasury': 'حوكمة · تنسيق · خزينة',
-  'dMsg · Private Workspace · Identity Signing':
-    'dMsg · مساحة خاصة · توقيع الهوية',
-  'Chrome Extension': 'إضافة Chrome',
-  'Work privately.': 'اعمل بخصوصية تامة.',
-  'Sign with intent.': 'وقّع بوعي وتحكّم كامل.',
-  'Your private workspace in Chrome. Keep credentials and files in an encrypted vault, collaborate in private channels, and approve identity and signing requests across the applications you use.':
-    'مساحتك الخاصة في Chrome. احفظ بيانات الاعتماد والملفات في خزنة مشفّرة، وتعاون في قنوات خاصة، ووافق على طلبات الهوية والتوقيع عبر تطبيقاتك.',
   'Useful before you invite anyone. Connected when you choose to share.':
     'أداة متكاملة وفعالة قبل دعوة أي شخص. وتتصل بالعالم فور اختيارك للمشاركة.',
   'Encrypted on your device': 'مشفّر على جهازك',
-  'Your extension handles encryption and decryption. Cloudflare stores ciphertext and runs delivery, while ICP anchors identity, key control, and payment settlement. Ordinary messages stay off the blockchain.':
-    'تتولّى الإضافة التشفير وفكّه. تخزّن Cloudflare النص المشفّر وتوصله، ويثبّت ICP الهوية والتحكم بالمفاتيح وتسوية المدفوعات. تبقى الرسائل العادية خارج السلسلة.',
   'Keep working with your local data, search on your device, and take encrypted exports with you. Account recovery and content recovery remain distinct, with recovery material in your hands.':
     'واصل العمل ببياناتك المحلية والبحث على جهازك وخذ صادراتك المشفّرة معك. استرداد الحساب والمحتوى منفصلان، ومواد الاسترداد بين يديك.',
   'Connect with permission': 'اتصال بإذن',
-  'Sign a TokenList file statement or manage a personal alink controller key. Each connection has a defined scope, and formal signatures return to the extension for your confirmation.':
-    'وقّع بيان ملف TokenList أو أدر مفتاح وحدة تحكم alink شخصية. لكل اتصال نطاق محدّد، وتعود التوقيعات الرسمية للإضافة لتأكيدك.',
   'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
     'ربط التطبيق لا يمنحه خزنتك أو مفاتيحك الخاصة. ترتبط الصلاحيات بالهوية والمحتوى والإجراء الذي توافق عليه.',
   'Connected on your terms.': 'تواصل يخضع لشروطك واختيارك.',
-  'How dMsg Works': 'كيف يعمل dMsg',
-  'Open dMsg': 'فتح dMsg',
   'Our History': 'تاريخنا',
   'Engineering that': 'هندسة',
   'carries forward.': 'تواصل التقدّم.',
@@ -152,8 +137,6 @@ export default {
     'بدأ dMsg كتطبيق مراسلة لامركزي مشفّر من طرف إلى طرف، مبني بالكامل على Internet Computer.',
   'dMsg explored sovereign identity, encrypted communication, decentralized storage, and cryptographic key management — ideas that helped shape later ICPanda DAO infrastructure.':
     'استكشف dMsg الهوية المستقلة والاتصال المشفّر والتخزين اللامركزي وإدارة المفاتيح؛ أفكار ساهمت في تشكيل بنية ICPanda DAO اللاحقة.',
-  'That experience now powers the dMsg Chrome extension: a private vault, encrypted collaboration, and identity signing across applications. Earlier code remains available as part of our engineering history.':
-    'تدعم هذه الخبرة إضافة dMsg: خزنة خاصة وتعاون مشفّر وتوقيع هوية عبر التطبيقات. تبقى الشيفرة المبكرة متاحة ضمن تاريخنا الهندسي.',
   'Explore the Earlier Source': 'استكشف الشيفرة المبكرة',
   'Build the commons.': 'ابنوا المشاع.',
   'Protocols become infrastructure when others can build on them.':
@@ -214,8 +197,6 @@ export default {
   'Open infrastructure for': 'بنية مفتوحة لـ',
   'intelligence, markets,': 'الذكاء والأسواق،',
   'and personal control.': 'والتحكّم الشخصي.',
-  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg puts an encrypted private workspace and identity signing tools in your browser.':
-    'يطوّر Anda الإدراك الآلي المستمر. يبني TokenList تكوين رأس مال قابلًا للتحقّق. يضع dMsg مساحة خاصة مشفّرة وأدوات توقيع الهوية في متصفحك.',
   'Sovereign AI · Open Protocols': 'ذكاء اصطناعي مستقل · بروتوكولات مفتوحة',
   'Give intelligence a past.': 'منح الذكاء ذاكرة وتاريخًا.',
   'AI agents should not start from zero every time. Anda develops open protocols, infrastructure, and benchmarks for agents that preserve cognitive state, learn from experience, and let the past meaningfully change future decisions.':
@@ -281,18 +262,6 @@ export default {
     'استخدم مزادات المقاصة المستمرة لاكتشاف أسعار شفاف وتوزيع الرموز.',
   'Move from issuance to long-term community coordination and on-chain governance.':
     'انتقل من الإصدار إلى تنسيق مجتمعي طويل الأمد وحوكمة على السلسلة.',
-  'Your private vault': 'خزنتك الخاصة',
-  'Keep notes, credentials, key material, and files encrypted on your device. Local search, encrypted exports, and recovery put your workspace within reach.':
-    'احفظ الملاحظات وبيانات الاعتماد والمفاتيح والملفات مشفّرة على جهازك. البحث المحلي والتصدير المشفّر والاسترداد تجعل مساحتك في متناولك.',
-  'Encrypted collaboration': 'تعاون مشفّر',
-  'Exchange messages and files in private channels. Choose who joins, what they can share, and which parts of your history they can read.':
-    'تبادل الرسائل والملفات في قنوات خاصة. اختر من ينضم وما يمكنه مشاركته وأي أجزاء من السجل يقرأها.',
-  'Contact on your terms': 'تواصل بشروطك',
-  'Set a price in supported tokens for unsolicited messages, or accept only contacts and invitations. Payment buys a place in your inbox, never a promised reply.':
-    'حدّد سعرًا بالرموز المدعومة للرسائل غير المطلوبة، أو اقبل جهات الاتصال والدعوات فقط. يشتري الدفع مكانًا في الوارد، لا وعدًا بالرد.',
-  'Sign with clear intent': 'وقّع بنيّة واضحة',
-  'Carry your identity across apps. Review the source, exact content, and purpose of a file, statement, or authorization before approving its signature.':
-    'استخدم هويتك عبر التطبيقات. راجع المصدر والمحتوى الدقيق والغرض من ملف أو بيان أو تفويض قبل الموافقة على توقيعه.',
   'Proposals': 'المقترحات',
   'See what the DAO is deciding.': 'شاهد ما تقرّره DAO.',
   'View Proposals': 'عرض المقترحات',
@@ -361,9 +330,9 @@ export default {
   "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
   "Encrypted on your device.": "تشفير على جهازك.",
   "Governed in public.": "وحوكمة علنية.",
-  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across QR-verified devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "مساحة عمل مشفرة من طرف إلى طرف لكلمات المرور والمفاتيح والملاحظات والملفات. زامن عبر الأجهزة الموثّقة برمز QR، واجمع الملفات وشاركها بروابط متصفح دون تسجيل للمستلم، واضبط إجراءات وكلاء الذكاء الاصطناعي وتوقيعات COSE بموافقة بشرية محلية.",
+  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across authorized devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "مساحة عمل مشفرة من طرف إلى طرف لكلمات المرور والمفاتيح والملاحظات والملفات. زامن عبر الأجهزة المخوّلة، واجمع الملفات وشاركها بروابط متصفح دون تسجيل للمستلم، واضبط إجراءات وكلاء الذكاء الاصطناعي وتوقيعات COSE بموافقة بشرية محلية.",
   "End-to-end encrypted vault": "خزنة مشفرة من طرف إلى طرف",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across QR-verified devices with portable .dmsgvault exports.": "احفظ كلمات المرور ورموز TOTP ورموز API ومفاتيح SSH والملاحظات والملفات المحلية مشفرة على جهازك. زامن خزنتك عبر الأجهزة الموثّقة بـ QR مع نسخ تصدير محمولة .dmsgvault.",
+  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across authorized devices and export a portable .dmsgvault backup.": "احفظ كلمات المرور ورموز TOTP ورموز API ومفاتيح SSH والملاحظات والملفات المحلية مشفرة على جهازك. زامن خزنتك بين الأجهزة المخوّلة وصدّر نسخة احتياطية محمولة بصيغة .dmsgvault.",
   "Controlled file sharing & collection": "مشاركة وجمع ملفات تحت تحكمك",
   "Share selected files or vault snapshots by expiring, revocable link, or collect client files via write-only upload links—directly in the browser with no recipient sign-up.": "شارك ملفات مختارة أو لقطات خزنة عبر روابط مؤقتة وقابلة للإلغاء، أو اجمع ملفات العملاء عبر روابط رفع للكتابة فقط — مباشرة في المتصفح دون تسجيل للمستلم.",
   "Scoped AI permissions via MCP": "أذونات ذكاء اصطناعي محدودة عبر MCP",

@@ -56,9 +56,6 @@ const en = {
   "This file cannot be previewed here. You can still download it.": "This file cannot be previewed here. You can still download it.",
   "This file is too large to preview here. You can download it instead.": "This file is too large to preview here. You can download it instead.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "Reading or downloading uses one download session. Saving after reading does not use another.",
-  "Share files privately. Collect them too.": "Share files privately. Collect them too.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.",
-  "Recipients and uploaders need no account or app.": "Recipients and uploaders need no account or app.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.",
   "Return to the dMsg app": "Return to the dMsg app",
   "Continue with a passkey": "Continue with a passkey",
@@ -78,9 +75,6 @@ const en = {
   "Active channels": "Active channels",
   "Formal signatures / month": "Formal signatures / month",
   "Multisig wallet slots": "Multisig wallet slots",
-  "Privacy comes with every plan.": "Privacy comes with every plan.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.",
-  "Wallet activation is charged separately; check availability in the app.": "Wallet activation is charged separately; check availability in the app.",
   "Cloud backup file limit": "Cloud backup file limit",
   "Prices checked on {date}. Confirm current terms in the app.": "Prices checked on {date}. Confirm current terms in the app.",
   "Sign in to dMsg": "Sign in to dMsg",
@@ -177,8 +171,6 @@ const en = {
   'Main navigation': 'Main navigation',
   'Close navigation': 'Close navigation',
   'Open navigation': 'Open navigation',
-  'A few useful answers': 'A few useful answers',
-  'Read your legacy messages': 'Read your legacy messages',
   'Built by': 'Built by',
   'Legacy app · Read-only': 'Legacy app · Read-only',
   'File': 'File',
@@ -574,7 +566,6 @@ const en = {
   'Addresses': 'Addresses',
   'Admin': 'Admin',
   'Agents': 'Agents',
-  'All downloads and checksums': 'All downloads and checksums',
   'An agent acting for {member}': 'An agent acting for {member}',
   'App': 'App',
   'Apple Silicon · desktop app and command line':
@@ -586,7 +577,6 @@ const en = {
   'Approver': 'Approver',
   'Ask you to sign a statement': 'Ask you to sign a statement',
   'Auditor': 'Auditor',
-  'Back to the start': 'Back to the start',
   'Back up': 'Back up',
   'Backed up': 'Backed up',
   'Backing up, sharing or deleting files':
@@ -600,7 +590,6 @@ const en = {
   'Ciphertext': 'Ciphertext',
   'Click again to copy': 'Click again to copy',
   'Click again to show': 'Click again to show',
-  'Cloud room: {used} used of {limit}': 'Cloud room: {used} used of {limit}',
   'Command line · x86_64 and arm64': 'Command line · x86_64 and arm64',
   'Contracts': 'Contracts',
   'Copy': 'Copy',
@@ -641,7 +630,6 @@ const en = {
   'Nothing to review yet. The request appears here when it reaches this device.':
     'Nothing to review yet. The request appears here when it reaches this device.',
   'On another device': 'On another device',
-  'On your device': 'On your device',
   'Only on this device': 'Only on this device',
   'Origin': 'Origin',
   'Pairing browsers': 'Pairing browsers',
@@ -705,8 +693,6 @@ const en = {
   'Unlock to review this request.': 'Unlock to review this request.',
   'Unlocked': 'Unlocked',
   'Up to {amount} in 24 hours': 'Up to {amount} in 24 hours',
-  'Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.':
-    'Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.',
   'Vault': 'Vault',
   'Vault locked': 'Vault locked',
   'Vetoed': 'Vetoed',
@@ -729,8 +715,6 @@ const en = {
   'device': 'device',
   'size': 'size',
   'time': 'time',
-  'x64 · desktop app and command line, less tested':
-    'x64 · desktop app and command line, less tested',
   '{bytes} bytes': '{bytes} bytes',
   '{count} files · {size}': '{count} files · {size}',
   '{count} items': '{count} items',
@@ -791,8 +775,6 @@ const en = {
   'No account needed': 'No account needed',
   'Nothing to install': 'Nothing to install',
   'Decrypted only in your browser': 'Decrypted only in your browser',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Share a file by link that can expire, ask for a password or be revoked.',
   'See how dMsg works': 'See how dMsg works',
   'Download on the App Store': 'Download on the App Store',
   'A file shared with you': 'A file shared with you',
@@ -881,15 +863,7 @@ const en = {
   'Download dMsg': 'Download dMsg',
   'Private space': 'Private space',
   'Agent network': 'Agent network',
-  'Read the open protocols': 'Read the open protocols',
   'Privacy & trust': 'Privacy & trust',
-  'See what your device, the cloud and ICP receive':
-    'See what your device, the cloud and ICP receive',
-  'Prepare for a lost device.': 'Prepare for a lost device.',
-  'Prefer the command line?': 'Prefer the command line?',
-  'Before you begin.': 'Before you begin.',
-  'Coming from the old dMsg?': 'Coming from the old dMsg?',
-  'Can I use dMsg on my own?': 'Can I use dMsg on my own?',
   'Interactive example · sample data · nothing is sent':
     'Interactive example · sample data · nothing is sent',
   'Project steps': 'Project steps',
@@ -1033,279 +1007,33 @@ const en = {
     'Keep this page open until your files are sent.',
   'Choose who gets access.': 'Choose who gets access.',
   'Keep what matters private.': 'Keep what matters private.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — Encrypted Vault, File Sharing & AI Permissions',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.',
-  'A home for the things': 'A home for the things',
-  'A link for the file, not your whole workspace':
-    'A link for the file, not your whole workspace',
-  'A private workspace for the AI era.': 'A private workspace for the AI era.',
   'A product of ICPanda DAO.': 'A product of ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.',
-  'A shared copy can remain.': 'A shared copy can remain.',
-  'A vault that stays in sync': 'A vault that stays in sync',
-  'A vote can change the rules.': 'A vote can change the rules.',
-  'AI access you control': 'AI access you control',
   'AI permissions': 'AI permissions',
-  'AI, with clear permissions': 'AI, with clear permissions',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'Access synced notes, logins and other vault records from devices authorized to access your vault.',
-  'Access with a defined scope': 'Access with a defined scope',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.',
   'Across your devices': 'Across your devices',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.',
-  'An identity of its own': 'An identity of its own',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'An upload-only link. Senders cannot use it to open files you have received.',
-  'Approval stays with you': 'Approval stays with you',
-  'Available on Plus and above': 'Available on Plus and above',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.',
-  'Bring others in on your terms.': 'Bring others in on your terms.',
-  'Bring others in when you’re ready.': 'Bring others in when you’re ready.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Can I take back a file or revoke an agent’s access?',
-  'Check which devices are authorized': 'Check which devices are authorized',
-  'Choose a light or dark appearance and your preferred language.':
-    'Choose a light or dark appearance and your preferred language.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.',
-  'Choose who can reach you': 'Choose who can reach you',
-  'Client files for a new project': 'Client files for a new project',
   'Collect': 'Collect',
   'Collect & share': 'Collect & share',
-  'Collect the files you need.': 'Collect the files you need.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.',
-  'Create an upload link with a title and instructions.':
-    'Create an upload link with a title and instructions.',
   'Deliver': 'Deliver',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Do clients need a dMsg account to send or receive a file?',
   'Download for Windows': 'Download for Windows',
-  'Encrypted before it leaves your device':
-    'Encrypted before it leaves your device',
-  'Encryption protects content.': 'Encryption protects content.',
   'End-to-end encryption': 'End-to-end encryption',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.',
-  'Explore the app and CLI example': 'Explore the app and CLI example',
-  'Explore the source code': 'Explore the source code',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.',
-  'External AI has its own data policies.':
-    'External AI has its own data policies.',
-  'File backups you can take with you': 'File backups you can take with you',
   'File requests · Plus and above': 'File requests · Plus and above',
-  'Files stay in your hands': 'Files stay in your hands',
-  'Find it quickly.': 'Find it quickly.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.',
-  'Get started': 'Get started',
-  'Give your agents a way to work with others.':
-    'Give your agents a way to work with others.',
   'Governance': 'Governance',
-  'How do I choose and pay for a plan?': 'How do I choose and pay for a plan?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'If you let an external AI client read content, its handling of that content matters too.',
-  'In development': 'In development',
-  'Inspect how dMsg works.': 'Inspect how dMsg works.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.',
   'Interactive example · no real file is signed':
     'Interactive example · no real file is signed',
-  'Interactive example · sample files · no files are uploaded':
-    'Interactive example · sample files · no files are uploaded',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.',
   'Keep': 'Keep',
-  'Keep it private.': 'Keep it private.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.',
-  'Keep the discussion private': 'Keep the discussion private',
-  'Keep your files private. Back up what matters.':
-    'Keep your files private. Back up what matters.',
-  'Let your agents help.': 'Let your agents help.',
-  'Let your client send them.': 'Let your client send them.',
-  'Make a little space': 'Make a little space',
-  'Make it comfortable.': 'Make it comfortable.',
-  'Manage shared funds with clear approval rules.':
-    'Manage shared funds with clear approval rules.',
   'On-chain rules governed in public.': 'On-chain rules governed in public.',
-  'One vault for your essentials': 'One vault for your essentials',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Open the command palette with ⌘K or Ctrl+K.',
-  'Open the signature verifier': 'Open the signature verifier',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.',
-  'Privacy & Web3': 'Privacy & Web3',
-  'Private content.': 'Private content.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.',
-  'Protection when you step away': 'Protection when you step away',
-  'Public rules.': 'Public rules.',
-  'Read how file sharing works': 'Read how file sharing works',
-  'Read the agent setup guide': 'Read the agent setup guide',
-  'Request the files.': 'Request the files.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Review a device before it joins your account. Remove its access when you no longer use it.',
-  'Review before you sign.': 'Review before you sign.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Review incoming files and choose which ones to save to your encrypted library.',
-  'Review received files and save selected items to your encrypted library.':
-    'Review received files and save selected items to your encrypted library.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Revoking access cannot erase a download, screenshot or secret that someone has already received.',
-  'Rule changes go through a public vote':
-    'Rule changes go through a public vote',
-  'Save what you need.': 'Save what you need.',
-  'Secure file sharing': 'Secure file sharing',
   'See a full project example': 'See a full project example',
   'See how it works': 'See how it works',
-  'See plans for file collection': 'See plans for file collection',
-  'See the client upload flow': 'See the client upload flow',
-  'See who controls the rules': 'See who controls the rules',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.',
-  'Set the limits yourself.': 'Set the limits yourself.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.',
-  'Share the files you choose.': 'Share the files you choose.',
-  'Start private.': 'Start private.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Start with one note or file. Add people and agents when you’re ready.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Start with your own space. Invite people or connect an agent when you’re ready.',
-  'The app and CLI, working together.': 'The app and CLI, working together.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.',
-  'They upload in the browser without creating an account.':
-    'They upload in the browser without creating an account.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.',
-  'Try the permissions. See what changes.':
-    'Try the permissions. See what changes.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.',
-  'Understand recovery': 'Understand recovery',
-  'Unlock on your Mac.': 'Unlock on your Mac.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.',
-  'Use Touch ID for supported fast unlock.':
-    'Use Touch ID for supported fast unlock.',
-  'Use it across your devices': 'Use it across your devices',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Use your public profile to be discoverable, and set who may send you private letters.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.',
   'Vault sync across devices': 'Vault sync across devices',
-  'Verify a signature yourself': 'Verify a signature yourself',
   'View plans': 'View plans',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Wallet simulation · no funds move · no transaction is sent to a blockchain',
-  'What can a connected AI agent access?':
-    'What can a connected AI agent access?',
-  'What does dMsg use the blockchain for?':
-    'What does dMsg use the blockchain for?',
-  'What does end-to-end encryption protect?':
-    'What does end-to-end encryption protect?',
-  'What happens if I lose every device?':
-    'What happens if I lose every device?',
-  'What syncs across my devices?': 'What syncs across my devices?',
-  'Which devices can I use?': 'Which devices can I use?',
-  'Who makes dMsg, and who can change its rules?':
-    'Who makes dMsg, and who can change its rules?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.',
-  'You approve new devices': 'You approve new devices',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.',
   'Your private space': 'Your private space',
-  'Your private workspace, at a glance.':
-    'Your private workspace, at a glance.',
-  'Your space. Your permissions.': 'Your space. Your permissions.',
-  'Your vault,': 'Your vault,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.',
-  'for what matters.': 'for what matters.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone & iPad · Mac · Windows · CLI for Linux',
-  'where you need it.': 'where you need it.',
-  'you need to keep private.': 'you need to keep private.',
-  'Add room when you need it.': 'Add room when you need it.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.',
-  'Choose your plan in dMsg.': 'Choose your plan in dMsg.',
   'Compare plan limits': 'Compare plan limits',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.',
   'File requests included': 'File requests included',
   'Plans': 'Plans',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Review the current price, payment options and renewal terms in the app before you confirm.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.',
   'For everyday file exchange.': 'For everyday file exchange.',
   'For more files and devices.': 'For more files and devices.',
   'For more storage and heavier use.': 'For more storage and heavier use.',
   'For your everyday essentials.': 'For your everyday essentials.',
   'Access to the selected folder': 'Access to the selected folder',
-  'Approving identifies your dMsg account to this site.':
-    'Approving identifies your dMsg account to this site.',
-  'Approving signs the statement shown.':
-    'Approving signs the statement shown.',
   'Encrypted before sync': 'Encrypted before sync',
   'End-to-end encrypted channel': 'End-to-end encrypted channel',
   'No pending approval requests': 'No pending approval requests',
@@ -1320,19 +1048,12 @@ const en = {
   'Your device': 'Your device',
   'A project ready for review.': 'A project ready for review.',
   'Brief saved privately': 'Brief saved privately',
-  'Give an agent a defined role.': 'Give an agent a defined role.',
   'Here is the brief. Can you review it before Friday?':
     'Here is the brief. Can you review it before Friday?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.',
   'Invite a collaborator': 'Invite a collaborator',
   'Invite a collaborator.': 'Invite a collaborator.',
   'I’m in. Let’s prepare the review notes together.':
     'I’m in. Let’s prepare the review notes together.',
-  'Keep the brief private.': 'Keep the brief private.',
-  'Let agents coordinate.': 'Let agents coordinate.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.',
   'No collaborators or agents have access yet':
     'No collaborators or agents have access yet',
   'Pause demo': 'Pause demo',
@@ -1347,8 +1068,6 @@ const en = {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Review the brief. Prepare feedback. Agree on the next steps.',
   'Review the signature request': 'Review the signature request',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'Save your project brief in your private workspace. Choose when to share it and who can take part.',
   'Send an encrypted message': 'Send an encrypted message',
   'Set the agent’s access': 'Set the agent’s access',
   'Start demo': 'Start demo',
@@ -1356,26 +1075,8 @@ const en = {
     'The project brief and review notes have been reviewed.',
   'The review notes are ready. Anything to add?':
     'The review notes are ready. Anything to add?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.',
-  'Choose what each agent can access and review its activity.':
-    'Choose what each agent can access and review its activity.',
   'Fixed. The review notes are ready.': 'Fixed. The review notes are ready.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Keep files encrypted on this device. Choose which ones to back up or share.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Keep private notes, logins and keys together in your encrypted vault.',
-  'Manage shared assets with approval rules you choose.':
-    'Manage shared assets with approval rules you choose.',
   'Project brief': 'Project brief',
-  'Receive private letters and choose who can contact you.':
-    'Receive private letters and choose who can contact you.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'Review requests, approve signatures and keep a record of your decisions.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Share messages and files in end-to-end encrypted channels with people you invite.',
   'Thanks. Let’s go over it on Friday.': 'Thanks. Let’s go over it on Friday.',
   'Automatic uploads in this example': 'Automatic uploads in this example',
   'Backup created. The service received an encrypted copy.':
@@ -1392,17 +1093,12 @@ const en = {
   'Download to this device': 'Download to this device',
   'Downloaded and checked: {name}.': 'Downloaded and checked: {name}.',
   'Encrypted cloud backups': 'Encrypted cloud backups',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'File names and contents stay encrypted. The service can see backup sizes, times and devices.',
   'Free plan example': 'Free plan example',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Local files and cloud backups are managed separately. Deleting one does not delete the other.',
   'Moved to trash on this device. Kept for {days} days.':
     'Moved to trash on this device. Kept for {days} days.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Moved to trash on this device. The cloud backup is unchanged.',
   'On this device': 'On this device',
-  'Over this plan’s backup file limit': 'Over this plan’s backup file limit',
   'Permanently delete backup': 'Permanently delete backup',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Trash · kept {days} days. Cloud backups are not affected.',
@@ -1410,23 +1106,16 @@ const en = {
     'Try backing up a file, then downloading a cloud copy created on your other device.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Upload an encrypted copy of this file. Your local file stays on this device.',
-  'Actions reserved for you': 'Actions reserved for you',
   'Agent and controller key management': 'Agent and controller key management',
   'Approving payments and checkout': 'Approving payments and checkout',
   'Approving requests': 'Approving requests',
   'Choose permissions, then run the demo.':
     'Choose permissions, then run the demo.',
-  'Claude Code setup example': 'Claude Code setup example',
   'Copy example command': 'Copy example command',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Create an Agent ID and grant permissions first. This command contains a placeholder token.',
   'Deployment record found': 'Deployment record found',
   'Example activity log': 'Example activity log',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.',
   'No activity in this example yet.': 'No activity in this example yet.',
   'Permission not granted': 'Permission not granted',
-  'Permissions you choose': 'Permissions you choose',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.',
   'Run the demo': 'Run the demo',
@@ -1435,8 +1124,6 @@ const en = {
     'Saved a new version in your file library. You choose whether to back it up or share it.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'The permitted steps are complete. Signature requests are not enabled for this agent.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'The release statement is ready for your review. I can request your signature, but I can’t approve it.',
   'This example log shows actions and results.':
     'This example log shows actions and results.',
   'Update posted to the channel': 'Update posted to the channel',
@@ -1498,13 +1185,7 @@ const en = {
   'Waiting for member approvals. The agent cannot approve.':
     'Waiting for member approvals. The agent cannot approve.',
   'Wallet members': 'Wallet members',
-  'Encrypted content and delivery metadata':
-    'Encrypted content and delivery metadata',
   'On the Internet Computer': 'On the Internet Computer',
-  'Public account, device and authorization records':
-    'Public account, device and authorization records',
-  'Readable when the protected content is unlocked':
-    'Readable when the protected content is unlocked',
   'The signed agreement is ready for review.':
     'The signed agreement is ready for review.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1528,7 +1209,7 @@ const en = {
   "Do recipients or clients need a dMsg account to receive or send files?": "Do recipients or clients need a dMsg account to receive or send files?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "What can a connected AI agent read or execute, and how are tokens protected?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.",
   "What does end-to-end encryption cover—and what remains visible?": "What does end-to-end encryption cover—and what remains visible?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.",
   "What happens if I lose every authorized device?": "What happens if I lose every authorized device?",
@@ -1543,7 +1224,7 @@ const en = {
   "Who builds dMsg, and what are the governance boundaries?": "Who builds dMsg, and what are the governance boundaries?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.",
   "Which platforms are supported today, and how can I delete my account?": "Which platforms are supported today, and how can I delete my account?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Private Workspace · End-to-End Encrypted · Public On-Chain Rules",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone & iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1563,7 +1244,7 @@ const en = {
   "See how multi-device sync works": "See how multi-device sync works",
   "Synced across devices you authorize.": "Synced across devices you authorize.",
   "No email-link decryption.": "No email-link decryption.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.",
   "Encrypted vault sync": "Encrypted vault sync",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.",
   "On-demand encrypted file retrieval": "On-demand encrypted file retrieval",
@@ -1594,7 +1275,7 @@ const en = {
   "Verifiable Agent ID & delegation": "Verifiable Agent ID & delegation",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.",
   "Masked secrets & local token proxy": "Masked secrets & local token proxy",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.",
   "Deliberate approval UI": "Deliberate approval UI",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.",
   "Toggle MCP capabilities and run the live simulation": "Toggle MCP capabilities and run the live simulation",
@@ -1645,7 +1326,6 @@ const en = {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.",
   "All releases, CLI binaries & SHA-256 checksums": "All releases, CLI binaries & SHA-256 checksums",
   "Install from the command line": "Install from the command line",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Each installer fetches the latest signed release and verifies its SHA-256 digest.",
   "FAQ": "FAQ",
   "Technical & product questions.": "Technical & product questions.",
   "Migrating from legacy dMsg?": "Migrating from legacy dMsg?",
@@ -1659,7 +1339,6 @@ const en = {
   "Exceeds plan per-file backup limit": "Exceeds plan per-file backup limit",
   "Cloud storage: {used} used of {limit}": "Cloud storage: {used} used of {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Local files and cloud backups are independent—deleting one never deletes the other.",
-  "Free plan · 256 MiB": "Free plan · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.",
   "Claude Code MCP setup example": "Claude Code MCP setup example",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.",
@@ -1683,9 +1362,8 @@ const en = {
   "Manage plans or redeem a code in dMsg.": "Manage plans or redeem a code in dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.",
   "Redeem a membership code": "Redeem a membership code",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Prices and quotas checked on {date}. Confirm current live terms in the app.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "End-to-end encrypted sharing & file collection—with dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Collect client files via write-only encrypted upload links (included on Plus and above).",
   "Recipients and senders use their browser directly—no account or app required.": "Recipients and senders use their browser directly—no account or app required.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.",

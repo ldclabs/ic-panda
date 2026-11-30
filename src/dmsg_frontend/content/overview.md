@@ -1,6 +1,6 @@
 # dMsg — End-to-End Encrypted Private Workspace
 
-dMsg is an end-to-end encrypted private workspace for passwords, keys, notes and files. It syncs your encrypted vault across devices you authorize by QR verification, keeps your local file library separate from explicit cloud backups, lets you share expiring file or vault-snapshot links and collect client files in the browser without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval. Account and device authority run on Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), where upgrades require a public DAO proposal.
+dMsg is an end-to-end encrypted private workspace for passwords, keys, notes and files. It syncs your encrypted vault across authorized devices, keeps your local file library separate from explicit cloud backups, lets you share expiring file or vault-snapshot links and collect client files in the browser without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval. Account and device authority run on Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), where upgrades require a public DAO proposal.
 
 [简体中文](https://dmsg.net/_/about.zh.html) · [Latest releases and checksums](https://github.com/ldclabs/ic-panda/releases/latest) · [Public source](https://github.com/ldclabs/ic-panda) · [Agent reading index](https://dmsg.net/llms.txt)
 
@@ -23,19 +23,19 @@ Store passwords, TOTP codes, API tokens, SSH keys, private notes and sensitive d
 
 ### Sync across devices you authorize
 
-Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification—signing in alone never grants vault decryption access, reducing exposure to forged recovery emails. Vault entries sync as ciphertext across authorized devices with visible conflict copies instead of silent overwrites. Local library files do not upload automatically; explicitly backed-up files can be downloaded and verified on any authorized device on demand.
+Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID—signing in alone never grants vault decryption access, reducing exposure to forged recovery emails. Vault entries sync as ciphertext across authorized devices with visible conflict copies instead of silent overwrites. Local library files do not upload automatically; explicitly backed-up files can be downloaded and verified on any authorized device on demand.
 
 ### Collect and share without recipient sign-up
 
 - **Collect:** create an upload-only encrypted file-request link (up to 90 days) for clients or partners. They encrypt and upload directly in their browser without a dMsg account, and the link cannot be used to read previously submitted files. File requests require Plus or above.
 - **Keep:** inspect incoming submissions on your device and explicitly save chosen files into your encrypted local library.
-- **Deliver:** share a separately encrypted file copy or selected vault-item snapshot with expiration, download-session limits, optional password and instant revocation—or collaborate in an end-to-end encrypted channel. Joining a channel never grants access to your vault.
+- **Deliver:** share a separately encrypted file copy or selected vault-item snapshot with expiration, download-session limits, optional password and revocation—or collaborate in an end-to-end encrypted channel. Joining a channel never grants access to your vault.
 
 Publish an optional certified public profile so collaborators can verify your identity, and configure whether strangers, only contacts, or paid letters can reach your inbox.
 
 ### Connect AI agents via MCP with local approval
 
-Connect compatible AI clients through `dmsg mcp`. Each agent operates under its own Agent ID and only accesses the vault tags, folders and channels you grant. `dmsg_vault_read` always masks passwords and OTP secrets. For supported local credential-use policies (currently supporting GitHub `issue.create` on a specified repository via `secret.use`), your token never leaves your device in plaintext and executes only after per-request approval. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay (with a one-second hold for high-risk actions) to prevent accidental confirmation. Agents can also interoperate over open [Agent Protocols](https://github.com/ldclabs/agent-protocols) (encrypted Agent Mail, signed Agent Discourse and sourced Agent Knowledge), where each mode keeps its own visibility.
+Connect compatible AI clients through `dmsg mcp`. Each agent operates under its own Agent ID and only accesses the vault tags, folders and channels you grant. `dmsg_vault_read` always masks passwords and OTP secrets. After you approve `issue.create` for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay (with a one-second hold for high-risk actions) to prevent accidental confirmation. Agents can also interoperate over open [Agent Protocols](https://github.com/ldclabs/agent-protocols) (encrypted Agent Mail, signed Agent Discourse and sourced Agent Knowledge), where each mode keeps its own visibility.
 
 ### Sign and verify
 
@@ -86,7 +86,7 @@ Use the server's `tools/list` response for the installed version's exact tools a
 
 ## Integrate a website
 
-The `dmsg-sdk` package exposes authentication, document signing, typed application actions and checkout through `dmsg-connect/1`. The bridge relays the browser-reported origin (`MessageEvent.origin`) and encrypted requests to the user's device; it cannot approve, sign or read the vault. Applications must preserve operation IDs and reconcile uncertain results instead of submitting a second operation.
+The `dmsg-sdk` package exposes authentication, document signing, typed application actions and checkout through `dmsg-connect/1`. The bridge signs the browser-reported origin (`MessageEvent.origin`) with its pairing key and relays the encrypted request to the user's device. Approval and formal signing take place on the authorized device, and the bridge cannot read the vault. Applications must preserve operation IDs and reconcile uncertain results instead of submitting a second operation.
 
 Start with the [SDK guide](https://dmsg.net/_/docs/sdk.md), [connection protocol](https://dmsg.net/_/docs/connect.md), and [integration contract](https://dmsg.net/_/docs/integration.md).
 
@@ -122,7 +122,7 @@ No. Recipients can preview or download shared files—and view or copy shared va
 
 ### What can a connected AI agent read or execute, and how are tokens protected?
 
-An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client's data policies.
+An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client's data policies.
 
 ### What does end-to-end encryption cover—and what remains visible?
 
@@ -150,7 +150,7 @@ dMsg is built by ICPanda DAO. Upgrades to dMsg's on-chain canisters require a pu
 
 ### Which platforms are supported today, and how can I delete my account?
 
-dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.
+dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See [/_/delete-account](https://dmsg.net/_/delete-account) for instructions on removing local data and requesting permanent deletion of your cloud account.
 
 ## Public documentation and current status
 

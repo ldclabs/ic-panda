@@ -3,6 +3,7 @@
   import { t, tr } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import type { GlyphName } from './glyphs'
+  import membership from './membership.json'
   import { prefersReducedMotion } from './motion'
 
   // The rules of `dmsg files`: the library lives on this device, only Back up
@@ -30,8 +31,9 @@
   const KiB = 1024
   const MiB = 1024 * KiB
   const GiB = 1024 * MiB
-  const ROOM = 256 * MiB
-  const LIMIT = 100 * MiB
+  const free = membership.plans.find((plan) => plan.name === 'Free')!
+  const ROOM = free.storage * (free.unit === 'GiB' ? GiB : MiB)
+  const LIMIT = free.backupFileMiB * MiB
   const HERE = 'MacBook Air'
   const OTHER = 'Mac mini'
   const DAYS = 30
@@ -360,7 +362,7 @@
         <span class="fl-title"
           ><Glyph name="cloud" size={16} /><strong id="fl-cloud"
             >{$t('Encrypted cloud backups')}</strong
-          ><span class="fl-tag">{$t('Free plan · 256 MiB')}</span></span
+          ><span class="fl-tag">{$t('Free plan example')}</span></span
         >
         <small
           >{$t('{used} of {limit}', {

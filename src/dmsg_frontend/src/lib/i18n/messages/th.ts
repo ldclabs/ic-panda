@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "ไม่สามารถดูตัวอย่างไฟล์นี้ได้ที่นี่ คุณยังดาวน์โหลดได้",
   "This file is too large to preview here. You can download it instead.": "ไฟล์นี้ใหญ่เกินกว่าจะดูตัวอย่างได้ คุณสามารถดาวน์โหลดแทนได้",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "การอ่านหรือดาวน์โหลดใช้หนึ่งเซสชันดาวน์โหลด การบันทึกหลังอ่านไม่ใช้เซสชันเพิ่ม",
-  "Share files privately. Collect them too.": "แชร์และรับไฟล์อย่างเป็นส่วนตัว",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "รับไฟล์ผ่านลิงก์อัปโหลดส่วนตัว มีเพียงคุณที่เปิดไฟล์ที่ได้รับได้ ใช้งานได้ใน Plus ขึ้นไป",
-  "Recipients and uploaders need no account or app.": "ผู้รับและผู้อัปโหลดไม่ต้องมีบัญชีหรือติดตั้งแอป",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "เบราว์เซอร์นี้ไม่สามารถใช้พาสคีย์ได้ โปรดใช้เบราว์เซอร์เวอร์ชันล่าสุดหรือเลือก Internet Identity ใน dMsg",
   "Return to the dMsg app": "กลับไปที่แอป dMsg",
   "Continue with a passkey": "ดำเนินการต่อด้วยพาสคีย์",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "ช่องที่ใช้งาน",
   "Formal signatures / month": "ลายเซ็นอย่างเป็นทางการ / เดือน",
   "Multisig wallet slots": "โควตากระเป๋าเงินหลายลายเซ็น",
-  "Privacy comes with every plan.": "ความเป็นส่วนตัวในทุกแพ็กเกจ",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "ขีดจำกัดใช้กับช่องที่คุณสร้างหรือสนับสนุน ลายเซ็นอุปกรณ์ทั่วไปไม่ใช้โควตารายเดือน",
-  "Wallet activation is charged separately; check availability in the app.": "มีค่าธรรมเนียมเปิดใช้งานกระเป๋าเงินแยกต่างหาก ตรวจสอบความพร้อมในแอป",
   "Cloud backup file limit": "ขนาดสูงสุดต่อไฟล์สำรองบนคลาวด์",
   "Prices checked on {date}. Confirm current terms in the app.": "ตรวจสอบราคาเมื่อ {date} โปรดยืนยันเงื่อนไขปัจจุบันในแอป",
   "Sign in to dMsg": "ลงชื่อเข้าใช้ dMsg",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "การนำทางหลัก",
   "Close navigation": "ปิดการนำทาง",
   "Open navigation": "เปิดการนำทาง",
-  "A few useful answers": "คำตอบที่เป็นประโยชน์บางประการ",
-  "Read your legacy messages": "อ่านข้อความเดิมของคุณ",
   "Built by": "พัฒนาโดย",
   "Legacy app · Read-only": "แอปรุ่นเก่า · อ่านอย่างเดียว",
   "File": "ไฟล์",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "ที่อยู่",
   "Admin": "ผู้ดูแลระบบ",
   "Agents": "เอเจนต์",
-  "All downloads and checksums": "การดาวน์โหลดและเช็คซัมทั้งหมด",
   "An agent acting for {member}": "เอเจนต์ที่ทำหน้าที่ให้กับ {member}",
   "App": "แอพ",
   "Apple Silicon · desktop app and command line": "Apple Silicon · แอปเดสก์ท็อปและบรรทัดคำสั่ง",
@@ -501,7 +492,6 @@ export default {
   "Approver": "ผู้อนุมัติ",
   "Ask you to sign a statement": "ขอให้คุณลงนามในแถลงการณ์",
   "Auditor": "ผู้ตรวจสอบบัญชี",
-  "Back to the start": "กลับไปที่จุดเริ่มต้น",
   "Back up": "สำรองข้อมูล",
   "Backed up": "สำรองข้อมูลแล้ว",
   "Backing up, sharing or deleting files": "การสำรองข้อมูล การแชร์ หรือการลบไฟล์",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "ไซเฟอร์เท็กซ์",
   "Click again to copy": "คลิกอีกครั้งเพื่อคัดลอก",
   "Click again to show": "คลิกอีกครั้งเพื่อแสดง",
-  "Cloud room: {used} used of {limit}": "พื้นที่คลาวด์: ใช้ไป {used} จาก {limit}",
   "Command line · x86_64 and arm64": "บรรทัดคำสั่ง · x86_64 และ arm64",
   "Contracts": "สัญญา",
   "Copy": "คัดลอก",
@@ -549,7 +538,6 @@ export default {
   "Note": "หมายเหตุ",
   "Nothing to review yet. The request appears here when it reaches this device.": "ไม่มีอะไรจะรีวิวเลย คำขอจะปรากฏที่นี่เมื่อมาถึงอุปกรณ์นี้",
   "On another device": "บนอุปกรณ์อื่น",
-  "On your device": "บนอุปกรณ์ของคุณ",
   "Only on this device": "บนอุปกรณ์นี้เท่านั้น",
   "Origin": "ต้นกำเนิด",
   "Pairing browsers": "การจับคู่เบราว์เซอร์",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "ปลดล็อกเพื่อตรวจสอบคำขอนี้",
   "Unlocked": "ปลดล็อกแล้ว",
   "Up to {amount} in 24 hours": "สูงถึง {amount} ใน 24 ชั่วโมง",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "ใช้ dMsg ตัวเก่าหรือเปล่า? เริ่มการย้ายข้อมูลในแอปเดสก์ท็อปภายใต้การตั้งค่า > ดั้งเดิม และเก็บข้อมูลเบราว์เซอร์เก่าของคุณไว้จนกว่าจะเสร็จสิ้น",
   "Vault": "คลังนิรภัย",
   "Vault locked": "ห้องนิรภัยถูกล็อค",
   "Vetoed": "คัดค้าน",
@@ -625,7 +612,6 @@ export default {
   "device": "อุปกรณ์",
   "size": "ขนาด",
   "time": "เวลา",
-  "x64 · desktop app and command line, less tested": "x64 · แอปเดสก์ท็อปและบรรทัดคำสั่ง ทดสอบน้อย",
   "{bytes} bytes": "{bytes} ไบต์",
   "{count} files · {size}": "ไฟล์ {count} · {size}",
   "{count} items": "รายการ {count}",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'ไม่ต้องมีบัญชี',
   'Nothing to install': 'ไม่ต้องติดตั้ง',
   'Decrypted only in your browser': 'ถอดรหัสในเบราว์เซอร์ของคุณเท่านั้น',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'แชร์ไฟล์ด้วยลิงก์ที่กำหนดวันหมดอายุ ขอรหัสผ่าน หรือเพิกถอนได้',
   'See how dMsg works': 'ดูว่า dMsg ทำงานอย่างไร',
   'Download on the App Store': 'ดาวน์โหลดจาก App Store',
   "A file shared with you": "ไฟล์ที่แชร์กับคุณ",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "ดาวน์โหลด dMsg",
   "Private space": "พื้นที่ส่วนตัว",
   "Agent network": "เครือข่ายเอเจนต์",
-  "Read the open protocols": "อ่านโปรโตคอลแบบเปิด",
   "Privacy & trust": "ความเป็นส่วนตัวและความไว้วางใจ",
-  "See what your device, the cloud and ICP receive": "ดูว่าอุปกรณ์ ระบบคลาวด์ และ ICP ของคุณได้รับอะไรบ้าง",
-  "Prepare for a lost device.": "เตรียมรับมือกับเครื่องที่สูญหาย",
-  "Prefer the command line?": "ต้องการบรรทัดคำสั่งหรือไม่?",
-  "Before you begin.": "ก่อนที่คุณจะเริ่ม",
-  "Coming from the old dMsg?": "มาจาก dMsg ตัวเก่าเหรอ?",
-  "Can I use dMsg on my own?": "ฉันสามารถใช้ dMsg ด้วยตัวเองได้หรือไม่?",
   "Interactive example · sample data · nothing is sent": "ตัวอย่างเชิงโต้ตอบ · ข้อมูลตัวอย่าง · ไม่มีการส่งอะไรเลย",
   "Project steps": "ขั้นตอนโครงการ",
   "Private project": "โครงการส่วนตัว",
@@ -873,277 +850,34 @@ export default {
     'โปรดเปิดหน้านี้ไว้จนกว่าจะส่งไฟล์เสร็จ',
   'Choose who gets access.': 'เลือกได้ว่าใครเข้าถึงได้',
   'Keep what matters private.': 'เก็บสิ่งสำคัญไว้เป็นส่วนตัว',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'ปกป้องรหัสผ่าน บันทึกย่อ และไฟล์ด้วยการเข้ารหัสตั้งแต่ต้นทางถึงปลายทาง ซิงค์คลังนิรภัยข้ามอุปกรณ์ แชร์ไฟล์อย่างปลอดภัย และควบคุมสิทธิ์เข้าถึงของเอเจนต์ AI',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — คลังนิรภัยเข้ารหัส การแชร์ไฟล์ และสิทธิ์ของ AI',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'ลูกค้าสามารถอัปโหลดผ่านลิงก์ขอไฟล์ หรือเปิดลิงก์ดาวน์โหลดไฟล์ในเบราว์เซอร์ได้โดยไม่ต้องมีบัญชี dMsg การสร้างลิงก์ขอไฟล์ต้องใช้แพ็กเกจ Plus ขึ้นไป ส่วนการเข้าร่วมช่อง dMsg เป็นการทำงานร่วมกันอีกแบบหนึ่งที่ต้องใช้บัญชี',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'เว็บไซต์ที่เชื่อมต่ออยู่สามารถขอลายเซ็นได้ ตรวจสอบแอปพลิเคชัน ไฟล์ และคำขอใน dMsg แล้วอนุมัติหรือปฏิเสธ ไม่ต้องใช้ส่วนขยายเบราว์เซอร์',
-  'A home for the things': 'พื้นที่สำหรับสิ่งที่',
-  'A link for the file, not your whole workspace':
-    'ลิงก์สำหรับไฟล์นั้น ไม่ใช่ทั้งพื้นที่ทำงานของคุณ',
-  'A private workspace for the AI era.': 'พื้นที่ทำงานส่วนตัวสำหรับยุค AI',
   'A product of ICPanda DAO.': 'ผลิตภัณฑ์ของ ICPanda DAO',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'ข้อเสนอที่ DAO รับรองสามารถอัปเกรดโค้ดบนเชนได้ ธรรมาภิบาลจึงเป็นส่วนหนึ่งของสิ่งที่คุณไว้วางใจ ส่วนแอปและบริการคลาวด์เผยแพร่และดำเนินการนอกเหนือการลงคะแนนนั้น',
-  'A shared copy can remain.': 'สำเนาที่แชร์ไปแล้วอาจยังคงอยู่',
-  'A vault that stays in sync': 'คลังนิรภัยที่ซิงค์อยู่เสมอ',
-  'A vote can change the rules.': 'การลงคะแนนสามารถเปลี่ยนกฎได้',
-  'AI access you control': 'สิทธิ์เข้าถึงของ AI ที่คุณควบคุม',
   'AI permissions': 'สิทธิ์ของ AI',
-  'AI, with clear permissions': 'AI พร้อมสิทธิ์ที่ชัดเจน',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'เข้าถึงบันทึกย่อ ข้อมูลเข้าสู่ระบบ และรายการอื่นในคลังนิรภัยที่ซิงค์แล้ว จากอุปกรณ์ที่ได้รับสิทธิ์เข้าถึงคลังนิรภัยของคุณ',
-  'Access with a defined scope': 'สิทธิ์เข้าถึงในขอบเขตที่กำหนด',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'ข้อมูลบัญชีและอุปกรณ์บน ICP ช่วยให้ไคลเอนต์ตรวจสอบได้ว่าใครได้รับอนุญาตให้เข้าถึงบัญชีและอนุมัติการดำเนินการ',
   'Across your devices': 'ข้ามอุปกรณ์ของคุณ',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'เพิ่มอุปกรณ์ที่ได้รับสิทธิ์อีกเครื่อง และตรวจสอบการตั้งค่าการกู้คืนขณะที่คุณยังเข้าถึงได้ อ่านเงื่อนไขการกู้คืนก่อนที่จะพึ่งพา',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID ใช้ระบุตัวเอเจนต์ การมอบสิทธิ์ที่มีลายเซ็นช่วยให้ผู้อื่นตรวจสอบได้ว่าเอเจนต์เป็นตัวแทนของใครได้บ้างและในขอบเขตใด',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'เอเจนต์สามารถเตรียมงานและขอลายเซ็นอย่างเป็นทางการได้ คุณตรวจสอบคำขอและตัดสินใจว่าจะอนุมัติหรือไม่',
-  'An identity of its own': 'ตัวตนเป็นของตัวเอง',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'ลิงก์สำหรับอัปโหลดเท่านั้น ผู้ส่งไม่สามารถใช้ลิงก์นี้เปิดไฟล์ที่คุณได้รับ',
-  'Approval stays with you': 'การอนุมัติยังอยู่ที่คุณ',
-  'Available on Plus and above': 'ใช้ได้ในแพ็กเกจ Plus ขึ้นไป',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'สำรองไฟล์อย่างชัดเจนทีละไฟล์ แล้วดาวน์โหลดไฟล์สำรองที่เข้ารหัสนั้นบนอุปกรณ์อื่นที่ได้รับสิทธิ์ คลังไฟล์ในเครื่องทั้งหมดจะไม่ถูกอัปโหลดโดยอัตโนมัติ',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'นำเอกสารของลูกค้าเข้าสู่พื้นที่ทำงานส่วนตัว เก็บไฟล์ที่ต้องการ และส่งสำเนาที่เลือกกลับไป ใช้ช่องที่เข้ารหัสเมื่องานต้องมีการพูดคุยต่อเนื่อง',
-  'Bring others in on your terms.': 'ชวนผู้อื่นเข้าร่วมตามเงื่อนไขของคุณ',
-  'Bring others in when you’re ready.': 'ชวนผู้อื่นเข้าร่วมเมื่อคุณพร้อม',
-  'Can I take back a file or revoke an agent’s access?':
-    'ฉันเรียกไฟล์คืนหรือเพิกถอนสิทธิ์ของเอเจนต์ได้หรือไม่?',
-  'Check which devices are authorized': 'ตรวจสอบว่าอุปกรณ์ใดได้รับสิทธิ์',
-  'Choose a light or dark appearance and your preferred language.':
-    'เลือกธีมสว่างหรือมืด และภาษาที่คุณต้องการ',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'เลือกแพ็กเกจใน dMsg และตรวจสอบราคาปัจจุบัน วิธีชำระเงินที่มี และเงื่อนไขการต่ออายุก่อนยืนยัน ขั้นตอนสมัครสมาชิกบนเดสก์ท็อปในปัจจุบันรองรับ ckUSDC หรือ ckUSDT และสามารถสมัครสมาชิกรายปีผ่าน PANDA neuron ที่เข้าเกณฑ์ได้ด้วย ช่องทางการซื้อที่มีอาจแตกต่างกันไปตามแพลตฟอร์มและรุ่น',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'เลือกรายการ โฟลเดอร์ และช่องที่เอเจนต์ใช้ได้ เปลี่ยนหรือเพิกถอนสิทธิ์ได้เมื่อความต้องการของคุณเปลี่ยนไป',
-  'Choose who can reach you': 'เลือกว่าใครติดต่อคุณได้',
-  'Client files for a new project': 'ไฟล์ของลูกค้าสำหรับโปรเจกต์ใหม่',
   'Collect': 'รวบรวม',
   'Collect & share': 'รวบรวมและแชร์',
-  'Collect the files you need.': 'รวบรวมไฟล์ที่คุณต้องการ',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'เชื่อมต่อไคลเอนต์ AI ที่รองรับผ่าน MCP ให้เอเจนต์แต่ละตัวมีตัวตนของตัวเองและสิทธิ์เข้าถึงที่กำหนดไว้ต่อรายการ โฟลเดอร์ และช่องที่เลือก เอเจนต์ทำงานได้ภายในสิทธิ์เหล่านั้นและขอลายเซ็นให้คุณตรวจสอบได้',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'เนื้อหาที่คุณอนุญาตให้ไคลเอนต์ AI ภายนอกอ่าน จะได้รับการจัดการตามนโยบายข้อมูลของไคลเอนต์นั้นด้วย ให้สิทธิ์เข้าถึงเฉพาะสิ่งที่งานนั้นต้องใช้',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'สร้างลิงก์อัปโหลดสำหรับลูกค้าหรือผู้ร่วมงาน พวกเขาส่งไฟล์จากเบราว์เซอร์ได้โดยไม่ต้องสร้างบัญชี dMsg',
-  'Create an upload link with a title and instructions.':
-    'สร้างลิงก์อัปโหลดพร้อมชื่อเรื่องและคำแนะนำ',
   'Deliver': 'ส่งมอบ',
-  'Do clients need a dMsg account to send or receive a file?':
-    'ลูกค้าต้องมีบัญชี dMsg เพื่อส่งหรือรับไฟล์หรือไม่?',
   'Download for Windows': 'ดาวน์โหลดสำหรับ Windows',
-  'Encrypted before it leaves your device': 'เข้ารหัสก่อนออกจากอุปกรณ์ของคุณ',
-  'Encryption protects content.': 'การเข้ารหัสปกป้องเนื้อหา',
   'End-to-end encryption': 'การเข้ารหัสตั้งแต่ต้นทางถึงปลายทาง',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'การเข้ารหัสตั้งแต่ต้นทางถึงปลายทางทำให้เนื้อหาของคุณเป็นส่วนตัว กฎที่กำหนดว่าอุปกรณ์ใดเข้าถึงบัญชีของคุณได้ทำงานบนบล็อกเชน Internet Computer (ICP) ซึ่งแอปของคุณตรวจสอบได้ และการเปลี่ยนแปลงใดๆ ต้องผ่านการลงคะแนนสาธารณะ',
-  'Explore the app and CLI example': 'สำรวจตัวอย่างแอปและ CLI',
-  'Explore the source code': 'สำรวจซอร์สโค้ด',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'สำรวจคลังนิรภัย ไฟล์ และการสนทนาที่เข้ารหัสของคุณ เปิดมุมมองการอนุมัติและเอเจนต์เมื่อคุณต้องการควบคุมมากขึ้น',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'ส่งออกลายเซ็นพร้อมหลักฐาน แล้วตรวจสอบในเบราว์เซอร์ ไฟล์ต้นฉบับยังคงอยู่บนคอมพิวเตอร์ของคุณระหว่างการตรวจสอบ',
-  'External AI has its own data policies.': 'AI ภายนอกมีนโยบายข้อมูลของตัวเอง',
-  'File backups you can take with you': 'ไฟล์สำรองที่คุณนำไปใช้ที่อื่นได้',
   'File requests · Plus and above': 'คำขอไฟล์ · Plus ขึ้นไป',
-  'Files stay in your hands': 'ไฟล์อยู่ในมือคุณ',
-  'Find it quickly.': 'ค้นหาได้รวดเร็ว',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'ติดตามโปรเจกต์หนึ่งตั้งแต่บรีฟส่วนตัวจนถึงการรีวิวร่วมกัน ทั้งคนและเอเจนต์เข้าร่วมในบทบาทที่ต่างกัน ส่วนลายเซ็นสุดท้ายยังรอการอนุมัติจากคุณ',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'สำหรับข้อมูลและการดำเนินการที่ได้รับการปกป้องซึ่งเข้าถึงผ่าน dMsg สิทธิ์ที่คุณให้จะกำหนดขอบเขตของเอเจนต์ การอ่านและเขียนที่ได้รับอนุญาตทำงานได้ภายในขอบเขตนั้น ส่วนคำขอลายเซ็นอย่างเป็นทางการของคุณยังต้องได้รับการอนุมัติจากคุณ ค่าข้อมูลรับรองที่ถูกซ่อนมีการควบคุมแยกต่างหาก เนื้อหาที่ส่งไปยังไคลเอนต์ AI ภายนอกยังเป็นไปตามการจัดการข้อมูลของไคลเอนต์นั้นด้วย',
-  'Get started': 'เริ่มต้นใช้งาน',
-  'Give your agents a way to work with others.':
-    'เปิดทางให้เอเจนต์ของคุณทำงานร่วมกับผู้อื่น',
   'Governance': 'ธรรมาภิบาล',
-  'How do I choose and pay for a plan?':
-    'ฉันจะเลือกและชำระค่าแพ็กเกจได้อย่างไร?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'หากคุณเปิดใช้การกู้คืนไว้ล่วงหน้าและยังลงชื่อเข้าใช้ด้วย Internet Identity ที่เชื่อมโยงไว้ได้ คุณสามารถเริ่มการกู้คืนได้ โดยต้องรอตามระยะเวลาที่ตั้งไว้ อุปกรณ์ใดก็ตามที่ยังได้รับสิทธิ์สามารถคัดค้านคำขอได้ในช่วงเวลานั้น หากอุปกรณ์ที่ได้รับสิทธิ์สูญหายทั้งหมดและไม่ได้เปิดใช้การกู้คืนไว้ การเข้าสู่ระบบเพียงอย่างเดียวไม่สามารถกู้คืนเนื้อหาที่เข้ารหัสได้ การกู้คืนยังไม่สามารถนำไฟล์ในเครื่องที่ไม่เคยอัปโหลดหรือสำรองไว้กลับคืนมาได้',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'หากคุณให้ไคลเอนต์ AI ภายนอกอ่านเนื้อหา วิธีที่ไคลเอนต์นั้นจัดการเนื้อหาก็สำคัญเช่นกัน',
-  'In development': 'กำลังพัฒนา',
-  'Inspect how dMsg works.': 'ตรวจสอบการทำงานของ dMsg',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'ติดตั้ง dMsg ตั้งค่าบัญชี และบันทึกโน้ตหรือไฟล์ส่วนตัวชิ้นแรก เพิ่มอุปกรณ์อีกเครื่องและตรวจสอบการตั้งค่าการกู้คืน เมื่อคุณเริ่มใช้เป็นประจำทุกวัน',
   'Interactive example · no real file is signed':
     'ตัวอย่างเชิงโต้ตอบ · ไม่มีการลงนามไฟล์จริง',
-  'Interactive example · sample files · no files are uploaded':
-    'ตัวอย่างเชิงโต้ตอบ · ไฟล์ตัวอย่าง · ไม่มีการอัปโหลดไฟล์',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'เชิญผู้คนเข้าสู่ช่องที่เข้ารหัสตั้งแต่ต้นทางถึงปลายทางเพื่อแลกเปลี่ยนข้อความและไฟล์ การเข้าร่วมช่องไม่ได้ทำให้พวกเขาเข้าถึงคลังนิรภัยของคุณ',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'ปกป้องเนื้อหาส่วนตัว เช่น รายการในคลังนิรภัย ข้อความในช่องส่วนตัว และสำเนาไฟล์ที่เข้ารหัส ระหว่างปลายทางที่ได้รับสิทธิ์ แต่ไม่ได้ซ่อนรายละเอียดทุกอย่างของบริการ ขนาด เวลา ข้อมูลอุปกรณ์ และข้อมูลตัวตนหรือการอนุญาตสาธารณะบางส่วนอาจยังมองเห็นได้',
   'Keep': 'เก็บรักษา',
-  'Keep it private.': 'เก็บไว้เป็นส่วนตัว',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'เก็บรหัสผ่าน รหัสใช้ครั้งเดียว บันทึกย่อส่วนตัว และคีย์ไว้ในคลังนิรภัยที่เข้ารหัส แสดงหรือคัดลอกค่าที่ละเอียดอ่อนเมื่อคุณต้องการ',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'เก็บข้อมูลส่วนตัวและสิ่งจำเป็นในการทำงานไว้ด้วยกัน ทั้งบันทึกย่อส่วนตัว ข้อมูลเข้าสู่ระบบ สัญญา หรือสำเนาหนังสือเดินทาง เริ่มต้นได้ด้วยตัวเอง ไม่ต้องตั้งค่าทีมหรือเอเจนต์',
-  'Keep the discussion private': 'เก็บการสนทนาไว้เป็นส่วนตัว',
-  'Keep your files private. Back up what matters.':
-    'เก็บไฟล์ของคุณไว้เป็นส่วนตัว สำรองสิ่งที่สำคัญ',
-  'Let your agents help.': 'ให้เอเจนต์ของคุณช่วย',
-  'Let your client send them.': 'ให้ลูกค้าของคุณส่งมา',
-  'Make a little space': 'สร้างพื้นที่เล็กๆ',
-  'Make it comfortable.': 'ปรับให้ใช้งานสบาย',
-  'Manage shared funds with clear approval rules.':
-    'จัดการเงินทุนร่วมด้วยกฎการอนุมัติที่ชัดเจน',
   'On-chain rules governed in public.': 'กฎบนเชนที่กำกับดูแลอย่างเปิดเผย',
-  'One vault for your essentials': 'คลังนิรภัยเดียวสำหรับสิ่งจำเป็นของคุณ',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'เปิดแถบคำสั่งด้วย ⌘K หรือ Ctrl+K',
-  'Open the signature verifier': 'เปิดเครื่องมือตรวจสอบลายเซ็น',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'เตรียมตัวขณะที่คุณยังเข้าถึงได้ เพิ่มอุปกรณ์ที่ได้รับสิทธิ์อีกเครื่องและตรวจสอบการตั้งค่าการกู้คืนบนเชนซึ่งเป็นตัวเลือกเสริม การกู้คืนบนเชนปิดไว้โดยค่าเริ่มต้นสำหรับบัญชีใหม่ และต้องเปิดใช้ล่วงหน้าจากอุปกรณ์ผู้ดูแลระบบที่ได้รับสิทธิ์และยังปลดล็อกได้',
-  'Privacy & Web3': 'ความเป็นส่วนตัวและ Web3',
-  'Private content.': 'เนื้อหาเป็นส่วนตัว',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'ปกป้องรหัสผ่าน บันทึกย่อ และไฟล์ด้วยการเข้ารหัสตั้งแต่ต้นทางถึงปลายทาง ซิงค์คลังนิรภัยข้ามอุปกรณ์ของคุณ แชร์ไฟล์ที่เลือก และให้เอเจนต์ AI ที่เชื่อมต่อมีสิทธิ์เข้าถึงที่กำหนดไว้อย่างชัดเจน',
-  'Protection when you step away': 'ปกป้องเมื่อคุณไม่อยู่หน้าจอ',
-  'Public rules.': 'กฎเป็นสาธารณะ',
-  'Read how file sharing works': 'อ่านวิธีการแชร์ไฟล์',
-  'Read the agent setup guide': 'อ่านคู่มือตั้งค่าเอเจนต์',
-  'Request the files.': 'ขอไฟล์',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'ตรวจสอบอุปกรณ์ก่อนเข้าร่วมบัญชีของคุณ และเพิกถอนสิทธิ์เมื่อคุณไม่ได้ใช้อุปกรณ์นั้นแล้ว',
-  'Review before you sign.': 'ตรวจสอบก่อนลงนาม',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'ตรวจสอบไฟล์ที่เข้ามาและเลือกไฟล์ที่จะบันทึกลงคลังไฟล์ที่เข้ารหัส',
-  'Review received files and save selected items to your encrypted library.':
-    'ตรวจสอบไฟล์ที่ได้รับและบันทึกรายการที่เลือกลงคลังไฟล์ที่เข้ารหัส',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'การเพิกถอนลิงก์แชร์หรือสิทธิ์ของเอเจนต์จะหยุดการอนุญาตใหม่ตามกฎที่เกี่ยวข้อง การดาวน์โหลดหรือการดำเนินการที่ได้รับอนุญาตไปแล้วอาจยังดำเนินการจนเสร็จ การเพิกถอนไม่สามารถลบไฟล์ที่ผู้อื่นดาวน์โหลดไปแล้ว ภาพหน้าจอที่ถ่ายไว้ หรือเนื้อหาที่เอเจนต์ภายนอกได้รับไปแล้ว',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'การเพิกถอนสิทธิ์ไม่สามารถลบไฟล์ที่ดาวน์โหลดไปแล้ว ภาพหน้าจอ หรือความลับที่ผู้อื่นได้รับไปแล้ว',
-  'Rule changes go through a public vote':
-    'การเปลี่ยนกฎต้องผ่านการลงคะแนนสาธารณะ',
-  'Save what you need.': 'บันทึกสิ่งที่คุณต้องการ',
-  'Secure file sharing': 'การแชร์ไฟล์อย่างปลอดภัย',
   'See a full project example': 'ดูตัวอย่างโปรเจกต์ฉบับเต็ม',
   'See how it works': 'ดูวิธีการทำงาน',
-  'See plans for file collection': 'ดูแพ็กเกจสำหรับการรวบรวมไฟล์',
-  'See the client upload flow': 'ดูขั้นตอนการอัปโหลดของลูกค้า',
-  'See who controls the rules': 'ดูว่าใครควบคุมกฎ',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'ส่งไฟล์ที่เลือกพร้อมลิงก์ดาวน์โหลด ผู้รับเปิดไฟล์ในเบราว์เซอร์ได้โดยไม่ต้องสร้างบัญชี dMsg',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'เมตาดาต้าของบริการ เช่น ขนาด เวลา และข้อมูลอุปกรณ์ อาจยังมองเห็นได้ ข้อมูลตัวตนและการอนุญาตสาธารณะก็มองเห็นได้เช่นกันในส่วนที่โปรโตคอลกำหนด',
-  'Set the limits yourself.': 'กำหนดขอบเขตได้ด้วยตัวคุณเอง',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'กำหนดว่าใครเสนอได้ ใครอนุมัติได้ และข้อเสนอจะดำเนินการต่อได้เมื่อใด เอเจนต์เตรียมข้อเสนอได้ ส่วนสมาชิกที่ได้รับสิทธิ์เป็นผู้ตัดสินใจอนุมัติ',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'แชร์สำเนาที่เข้ารหัสแยกต่างหากผ่านลิงก์หรือในช่อง ไฟล์อื่นและรายการในคลังนิรภัยของคุณยังคงเป็นส่วนตัว',
-  'Share the files you choose.': 'แชร์ไฟล์ที่คุณเลือก',
-  'Start private.': 'เริ่มต้นอย่างเป็นส่วนตัว',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'เริ่มจากบันทึกย่อหรือไฟล์เดียว เพิ่มคนและเอเจนต์เมื่อคุณพร้อม',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'เริ่มจากพื้นที่ของคุณเอง เชิญผู้คนหรือเชื่อมต่อเอเจนต์เมื่อคุณพร้อม',
-  'The app and CLI, working together.': 'แอปและ CLI ทำงานร่วมกัน',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'ไคลเอนต์ เดมอนในเครื่อง โปรโตคอล และ canister เผยแพร่ไว้ในที่เก็บซอร์สโค้ด บริการคลาวด์ที่ใช้งานจริงมีขอบเขตความไว้วางใจด้านการดำเนินงานแยกต่างหาก',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'หน้าเชื่อมต่อรายงานต้นทางของเว็บไซต์ตามที่เบราว์เซอร์ของคุณระบุ หน้าต่างอนุมัติแสดงแหล่งที่มานี้ แต่ไม่ใช่หลักฐานอิสระที่ยืนยันตัวตนของเว็บไซต์',
-  'They upload in the browser without creating an account.':
-    'พวกเขาอัปโหลดในเบราว์เซอร์ได้โดยไม่ต้องสร้างบัญชี',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'ลองสร้างไฟล์สำรองบนคลาวด์ที่เข้ารหัส แล้วดาวน์โหลดไฟล์สำรองที่สร้างบนอุปกรณ์อื่นที่ได้รับสิทธิ์ ไฟล์ในเครื่องและไฟล์สำรองบนคลาวด์จัดการแยกกัน',
-  'Try the permissions. See what changes.':
-    'ลองตั้งค่าสิทธิ์ แล้วดูว่าอะไรเปลี่ยนไป',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'เปิดหรือปิดสิทธิ์ แล้วเรียกใช้ตัวอย่าง ดูว่าขั้นตอนใดดำเนินการต่อได้และคำขอใดรอการตัดสินใจของคุณ',
-  'Understand recovery': 'ทำความเข้าใจการกู้คืน',
-  'Unlock on your Mac.': 'ปลดล็อกบน Mac ของคุณ',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'การอัปเกรดกฎบัญชีและอุปกรณ์บนเชนของ dMsg ต้องมีข้อเสนอจาก ICPanda DAO ผู้ดูแลคลาวด์ของเราไม่สามารถเปลี่ยนกฎเหล่านั้นได้เอง และทุกคนตรวจสอบได้ว่าใครควบคุมกฎเหล่านั้น',
-  'Use Touch ID for supported fast unlock.':
-    'ใช้ Touch ID เพื่อปลดล็อกอย่างรวดเร็วในอุปกรณ์ที่รองรับ',
-  'Use it across your devices': 'ใช้งานข้ามอุปกรณ์ของคุณ',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'ใช้แอปเดสก์ท็อปหรือบรรทัดคำสั่งเพื่อทำงานกับคลังนิรภัยเดียวกันบนอุปกรณ์นี้ ตรวจสอบคำขอลงนามก่อนดำเนินการ',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'ใช้คลังนิรภัยที่เข้ารหัสเดียวกันบนอุปกรณ์ที่คุณอนุญาตให้เข้าถึง เก็บไฟล์สำรองไว้ให้ดาวน์โหลดได้เมื่อต้องการใช้ที่อื่น ขณะที่คลังไฟล์ในเครื่องยังอยู่ในการควบคุมของคุณ',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'ใช้โปรไฟล์สาธารณะเพื่อให้ผู้อื่นค้นพบคุณ และกำหนดว่าใครส่งจดหมายส่วนตัวถึงคุณได้',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'เนื้อหาในคลังนิรภัยและสำเนาไฟล์ถูกเข้ารหัสบนอุปกรณ์ของคุณก่อนส่งไปยังคลาวด์ ข้อความในช่องส่วนตัวถูกเข้ารหัสสำหรับผู้เข้าร่วม',
   'Vault sync across devices': 'ซิงค์คลังนิรภัยข้ามอุปกรณ์',
-  'Verify a signature yourself': 'ตรวจสอบลายเซ็นด้วยตัวเอง',
   'View plans': 'ดูแพ็กเกจ',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'การจำลองกระเป๋าเงิน · ไม่มีการเคลื่อนย้ายเงิน · ไม่มีการส่งธุรกรรมไปยังบล็อกเชน',
-  'What can a connected AI agent access?':
-    'เอเจนต์ AI ที่เชื่อมต่อเข้าถึงอะไรได้บ้าง?',
-  'What does dMsg use the blockchain for?': 'dMsg ใช้บล็อกเชนเพื่ออะไร?',
-  'What does end-to-end encryption protect?':
-    'การเข้ารหัสตั้งแต่ต้นทางถึงปลายทางปกป้องอะไร?',
-  'What happens if I lose every device?':
-    'จะเกิดอะไรขึ้นหากฉันทำอุปกรณ์หายทั้งหมด?',
-  'What syncs across my devices?': 'อะไรบ้างที่ซิงค์ข้ามอุปกรณ์ของฉัน?',
-  'Which devices can I use?': 'ฉันใช้อุปกรณ์ใดได้บ้าง?',
-  'Who makes dMsg, and who can change its rules?':
-    'ใครสร้าง dMsg และใครเปลี่ยนกฎได้?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'ด้วย Agent Protocols แบบเปิด เอเจนต์สามารถแลกเปลี่ยนอีเมลที่เข้ารหัส เข้าร่วมการสนทนาที่มีลายเซ็น และเผยแพร่ความรู้พร้อมแหล่งที่มา แต่ละโหมดระบุการมองเห็นและวัตถุประสงค์ไว้อย่างชัดเจน',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'ได้ เริ่มจากบันทึกย่อส่วนตัว ข้อมูลเข้าสู่ระบบ และไฟล์ คุณใช้พื้นที่ทำงานของตัวเองได้ก่อนเชิญใครหรือเชื่อมต่อเอเจนต์ AI',
-  'You approve new devices': 'คุณเป็นผู้อนุมัติอุปกรณ์ใหม่',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'รายการในคลังนิรภัยที่เข้ารหัสจะซิงค์ข้ามอุปกรณ์ที่ได้รับสิทธิ์เข้าถึงคลังนิรภัยของคุณ อุปกรณ์ใหม่ต้องได้รับการอนุมัติ การลงชื่อเข้าใช้เพียงอย่างเดียวไม่ได้ให้สิทธิ์ถอดรหัส ไฟล์ในคลังไฟล์ในเครื่องจะอยู่บนอุปกรณ์นั้น เว้นแต่คุณจะสำรองหรือแชร์สำเนาอย่างชัดเจน คุณดาวน์โหลดไฟล์สำรองบนคลาวด์บนอุปกรณ์อื่นที่ได้รับสิทธิ์เข้าถึงเนื้อหาของคุณได้ dMsg ไม่ได้ทำสำเนาคลังไฟล์ในเครื่องทั้งหมดของคุณโดยอัตโนมัติ',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'คลังไฟล์ของคุณยังคงเข้ารหัสอยู่บนอุปกรณ์ เลือกไฟล์ที่จะสำรองและสำเนาที่จะแชร์',
   'Your private space': 'พื้นที่ส่วนตัวของคุณ',
-  'Your private workspace, at a glance.':
-    'พื้นที่ทำงานส่วนตัวของคุณ ดูได้ในพริบตา',
-  'Your space. Your permissions.': 'พื้นที่ของคุณ สิทธิ์ของคุณ',
-  'Your vault,': 'คลังนิรภัยของคุณ',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg มีแอปสำหรับ iPhone และ iPad แอป Mac สำหรับ Apple Silicon แอป Windows x64 และ CLI ที่รองรับ Linux ด้วย เวอร์ชัน Android กำลังพัฒนา ดูแพ็กเกจปัจจุบันและหมายเหตุของแต่ละแพลตฟอร์มได้ในส่วนดาวน์โหลด',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg เป็นผลิตภัณฑ์ของ ICPanda DAO และ DAO ยังกำกับดูแลกฎบนเชนของ dMsg ด้วย การอัปเกรดกฎเหล่านั้นต้องมีข้อเสนอและการลงคะแนนสาธารณะ ซึ่งทุกคนติดตามได้บนแดชบอร์ด ICP แอปและบริการคลาวด์เผยแพร่และดำเนินการแยกต่างหาก คุณดูซอร์สโค้ดสาธารณะ เอกสาร ข้อมูลการสนับสนุน และข้อกำหนดการให้บริการได้จากลิงก์ด้านล่าง',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg จะล็อกเมื่อไม่มีการใช้งาน ค่าที่ละเอียดอ่อนต้องคลิกอย่างตั้งใจเพื่อแสดงหรือคัดลอก และความลับที่คัดลอกไว้จะถูกล้างออกจากคลิปบอร์ดหลังผ่านไปไม่นาน',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg ใช้ Internet Computer (ICP) สำหรับข้อมูลการอนุญาตบัญชีและอุปกรณ์ รวมถึงฟังก์ชันโปรโตคอลอื่นที่ตรวจสอบได้ การเปลี่ยนแปลงโค้ดบนเชนนั้นต้องมีข้อเสนอสาธารณะของ ICPanda DAO จึงไม่สามารถทำได้จากบริการคลาวด์ของเราเพียงอย่างเดียว เนื้อหาไฟล์ส่วนตัวและเนื้อความของข้อความส่วนตัวไม่ได้เผยแพร่เป็นเนื้อหาสาธารณะบนบล็อกเชน เอกสารอธิบายว่าข้อมูลใดเป็นสาธารณะ และส่วนใดยังขึ้นอยู่กับบริการคลาวด์และบริการกู้คืน',
-  'for what matters.': 'สำหรับสิ่งที่สำคัญ',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone และ iPad · Mac · Windows · CLI สำหรับ Linux',
-  'where you need it.': 'อยู่ทุกที่ที่คุณต้องการ',
-  'you need to keep private.': 'คุณต้องเก็บไว้เป็นส่วนตัว',
-  'Add room when you need it.': 'เพิ่มพื้นที่เมื่อคุณต้องการ',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'เลือกพื้นที่จัดเก็บและจำนวนอุปกรณ์ที่เหมาะกับงานประจำวันของคุณ อัปเกรดเพื่อรวบรวมไฟล์ผ่านลิงก์อัปโหลดและเพิ่มพื้นที่ได้มากขึ้น',
-  'Choose your plan in dMsg.': 'เลือกแพ็กเกจของคุณใน dMsg',
   'Compare plan limits': 'เปรียบเทียบขีดจำกัดของแพ็กเกจ',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'ทุกแพ็กเกจมีการเข้ารหัสและการเพิกถอนสิทธิ์อุปกรณ์ การตั้งค่าการกู้คืนมีให้ในทุกแพ็กเกจ โปรดตรวจสอบข้อกำหนดในการตั้งค่าก่อนที่จะพึ่งพาการกู้คืน',
   'File requests included': 'รวมคำขอไฟล์',
   'Plans': 'แพ็กเกจ',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'ตรวจสอบราคาปัจจุบัน ตัวเลือกการชำระเงิน และเงื่อนไขการต่ออายุในแอปก่อนยืนยัน',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'ขีดจำกัดขนาดไฟล์สำรองใช้กับการสำรองบนคลาวด์ การแชร์ไฟล์และไฟล์แนบในช่องมีขีดจำกัดของตัวเอง',
   'For everyday file exchange.': 'สำหรับการแลกเปลี่ยนไฟล์ในชีวิตประจำวัน',
   'For more files and devices.': 'สำหรับไฟล์และอุปกรณ์ที่มากขึ้น',
   'For more storage and heavier use.':
     'สำหรับพื้นที่จัดเก็บที่มากขึ้นและการใช้งานหนัก',
   'For your everyday essentials.': 'สำหรับสิ่งจำเป็นในชีวิตประจำวันของคุณ',
   'Access to the selected folder': 'สิทธิ์เข้าถึงโฟลเดอร์ที่เลือก',
-  'Approving identifies your dMsg account to this site.':
-    'การอนุมัติจะระบุบัญชี dMsg ของคุณให้เว็บไซต์นี้ทราบ',
-  'Approving signs the statement shown.': 'การอนุมัติจะลงนามในข้อความที่แสดง',
   'Encrypted before sync': 'เข้ารหัสก่อนซิงค์',
   'End-to-end encrypted channel': 'ช่องที่เข้ารหัสตั้งแต่ต้นทางถึงปลายทาง',
   'No pending approval requests': 'ไม่มีคำขออนุมัติที่รอดำเนินการ',
@@ -1158,19 +892,12 @@ export default {
   'Your device': 'อุปกรณ์ของคุณ',
   'A project ready for review.': 'โปรเจกต์พร้อมให้รีวิว',
   'Brief saved privately': 'บันทึกบรีฟไว้เป็นส่วนตัวแล้ว',
-  'Give an agent a defined role.': 'ให้เอเจนต์มีบทบาทที่กำหนดไว้',
   'Here is the brief. Can you review it before Friday?':
     'นี่คือบรีฟนะ ช่วยรีวิวก่อนวันศุกร์ได้ไหม?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'เชิญ Mei เข้าสู่ช่องที่เข้ารหัสตั้งแต่ต้นทางถึงปลายทาง แชร์บรีฟและหารือขั้นตอนถัดไปร่วมกัน',
   'Invite a collaborator': 'เชิญผู้ร่วมงาน',
   'Invite a collaborator.': 'เชิญผู้ร่วมงาน',
   'I’m in. Let’s prepare the review notes together.':
     'โอเค มาเตรียมบันทึกรีวิวด้วยกันเลย',
-  'Keep the brief private.': 'เก็บบรีฟไว้เป็นส่วนตัว',
-  'Let agents coordinate.': 'ให้เอเจนต์ประสานงานกัน',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'ให้เอเจนต์เตรียมร่างโดยใช้หนึ่งโฟลเดอร์และหนึ่งช่อง โฟลเดอร์อื่นและคลังนิรภัยของคุณอยู่นอกสิทธิ์เข้าถึงของเอเจนต์',
   'No collaborators or agents have access yet':
     'ยังไม่มีผู้ร่วมงานหรือเอเจนต์ที่มีสิทธิ์เข้าถึง',
   'Pause demo': 'หยุดเดโมชั่วคราว',
@@ -1185,8 +912,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'รีวิวบรีฟ เตรียมความคิดเห็น ตกลงขั้นตอนถัดไป',
   'Review the signature request': 'ตรวจสอบคำขอลายเซ็น',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'บันทึกบรีฟโปรเจกต์ไว้ในพื้นที่ทำงานส่วนตัว เลือกได้ว่าจะแชร์เมื่อใดและใครเข้าร่วมได้',
   'Send an encrypted message': 'ส่งข้อความที่เข้ารหัส',
   'Set the agent’s access': 'กำหนดสิทธิ์เข้าถึงของเอเจนต์',
   'Start demo': 'เริ่มเดโม',
@@ -1194,26 +919,8 @@ export default {
     'บรีฟโปรเจกต์และบันทึกรีวิวได้รับการตรวจทานแล้ว',
   'The review notes are ready. Anything to add?':
     'บันทึกรีวิวพร้อมแล้ว มีอะไรจะเพิ่มไหม?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'เอเจนต์ของคุณขอลายเซ็นบนแถลงการณ์โปรเจกต์ ตรวจสอบข้อความที่แน่นอน แล้วอนุมัติหรือปฏิเสธ',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'เอเจนต์ของคุณส่งข้อความที่เข้ารหัสถึงเอเจนต์ของ Mei แล้วนำผลรีวิวกลับมาที่โปรเจกต์',
-  'Choose what each agent can access and review its activity.':
-    'เลือกสิ่งที่เอเจนต์แต่ละตัวเข้าถึงได้และตรวจสอบกิจกรรมของเอเจนต์',
   'Fixed. The review notes are ready.': 'แก้แล้ว บันทึกรีวิวพร้อมแล้ว',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'เก็บไฟล์แบบเข้ารหัสไว้บนอุปกรณ์นี้ เลือกไฟล์ที่จะสำรองหรือแชร์',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'เก็บบันทึกย่อส่วนตัว ข้อมูลเข้าสู่ระบบ และคีย์ไว้ด้วยกันในคลังนิรภัยที่เข้ารหัส',
-  'Manage shared assets with approval rules you choose.':
-    'จัดการสินทรัพย์ร่วมด้วยกฎการอนุมัติที่คุณเลือก',
   'Project brief': 'บรีฟโปรเจกต์',
-  'Receive private letters and choose who can contact you.':
-    'รับจดหมายส่วนตัวและเลือกว่าใครติดต่อคุณได้',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'ตรวจสอบคำขอ อนุมัติลายเซ็น และเก็บบันทึกการตัดสินใจของคุณ',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'แชร์ข้อความและไฟล์ในช่องที่เข้ารหัสตั้งแต่ต้นทางถึงปลายทางกับผู้คนที่คุณเชิญ',
   'Thanks. Let’s go over it on Friday.': 'ขอบคุณ ไว้คุยกันวันศุกร์นะ',
   'Automatic uploads in this example': 'การอัปโหลดอัตโนมัติในตัวอย่างนี้',
   'Backup created. The service received an encrypted copy.':
@@ -1230,18 +937,12 @@ export default {
   'Download to this device': 'ดาวน์โหลดลงอุปกรณ์นี้',
   'Downloaded and checked: {name}.': 'ดาวน์โหลดและตรวจสอบแล้ว: {name}',
   'Encrypted cloud backups': 'ไฟล์สำรองบนคลาวด์ที่เข้ารหัส',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'ชื่อไฟล์และเนื้อหายังคงเข้ารหัส บริการมองเห็นขนาด เวลา และอุปกรณ์ของไฟล์สำรองได้',
   'Free plan example': 'ตัวอย่างแพ็กเกจ Free',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'ไฟล์ในเครื่องและไฟล์สำรองบนคลาวด์จัดการแยกกัน การลบอย่างหนึ่งไม่ได้ลบอีกอย่างหนึ่ง',
   'Moved to trash on this device. Kept for {days} days.':
     'ย้ายไปถังขยะบนอุปกรณ์นี้แล้ว เก็บไว้ {days} วัน',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'ย้ายไปถังขยะบนอุปกรณ์นี้แล้ว ไฟล์สำรองบนคลาวด์ไม่เปลี่ยนแปลง',
   'On this device': 'บนอุปกรณ์นี้',
-  'Over this plan’s backup file limit':
-    'เกินขีดจำกัดขนาดไฟล์สำรองของแพ็กเกจนี้',
   'Permanently delete backup': 'ลบไฟล์สำรองอย่างถาวร',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'ถังขยะ · เก็บไว้ {days} วัน ไม่กระทบไฟล์สำรองบนคลาวด์',
@@ -1249,22 +950,15 @@ export default {
     'ลองสำรองไฟล์ แล้วดาวน์โหลดสำเนาบนคลาวด์ที่สร้างบนอุปกรณ์อีกเครื่องของคุณ',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'อัปโหลดสำเนาที่เข้ารหัสของไฟล์นี้ ไฟล์ในเครื่องของคุณยังคงอยู่บนอุปกรณ์นี้',
-  'Actions reserved for you': 'การดำเนินการที่สงวนไว้สำหรับคุณ',
   'Agent and controller key management': 'การจัดการคีย์ของเอเจนต์และผู้ควบคุม',
   'Approving payments and checkout': 'การอนุมัติการชำระเงินและการชำระค่าสินค้า',
   'Approving requests': 'การอนุมัติคำขอ',
   'Choose permissions, then run the demo.': 'เลือกสิทธิ์ แล้วเรียกใช้เดโม',
-  'Claude Code setup example': 'ตัวอย่างการตั้งค่า Claude Code',
   'Copy example command': 'คัดลอกคำสั่งตัวอย่าง',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'สร้าง Agent ID และให้สิทธิ์ก่อน คำสั่งนี้มีโทเค็นตัวแทน',
   'Deployment record found': 'พบบันทึกการดีพลอย',
   'Example activity log': 'บันทึกกิจกรรมตัวอย่าง',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'พบบันทึกแล้ว ช่องที่ถูกซ่อนยังคงปิดบังอยู่ คำขอใช้ข้อมูลรับรองผ่าน MCP ที่รองรับต้องได้รับการอนุมัติแยกต่างหาก',
   'No activity in this example yet.': 'ยังไม่มีกิจกรรมในตัวอย่างนี้',
   'Permission not granted': 'ไม่ได้รับสิทธิ์',
-  'Permissions you choose': 'สิทธิ์ที่คุณเลือก',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'เตรียม v1.4 หน่อย: หาบันทึกการดีพลอย บันทึกโน้ตประจำรุ่น โพสต์อัปเดต แล้วขอลายเซ็นฉัน',
   'Run the demo': 'เรียกใช้เดโม',
@@ -1273,8 +967,6 @@ export default {
     'บันทึกเวอร์ชันใหม่ในคลังไฟล์ของคุณแล้ว คุณเลือกได้ว่าจะสำรองหรือแชร์',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'ขั้นตอนที่ได้รับอนุญาตเสร็จสิ้นแล้ว เอเจนต์นี้ไม่ได้เปิดใช้คำขอลายเซ็น',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'แถลงการณ์ประจำรุ่นพร้อมให้คุณตรวจสอบแล้ว ฉันขอลายเซ็นของคุณได้ แต่อนุมัติเองไม่ได้',
   'This example log shows actions and results.':
     'บันทึกตัวอย่างนี้แสดงการดำเนินการและผลลัพธ์',
   'Update posted to the channel': 'โพสต์อัปเดตในช่องแล้ว',
@@ -1333,13 +1025,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'รอการอนุมัติจากสมาชิก เอเจนต์อนุมัติไม่ได้',
   'Wallet members': 'สมาชิกกระเป๋าเงิน',
-  'Encrypted content and delivery metadata':
-    'เนื้อหาที่เข้ารหัสและเมตาดาต้าการส่ง',
   'On the Internet Computer': 'บน Internet Computer',
-  'Public account, device and authorization records':
-    'ข้อมูลบัญชี อุปกรณ์ และการอนุญาตแบบสาธารณะ',
-  'Readable when the protected content is unlocked':
-    'อ่านได้เมื่อปลดล็อกเนื้อหาที่ได้รับการปกป้อง',
   'The signed agreement is ready for review.':
     'ข้อตกลงที่ลงนามแล้วพร้อมให้ตรวจสอบ',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1363,7 +1049,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "ผู้รับหรือลูกค้าต้องมีบัญชี dMsg เพื่อรับหรือส่งไฟล์หรือไม่?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "ไม่ต้อง ผู้รับสามารถดูตัวอย่างหรือดาวน์โหลดไฟล์ที่แชร์ รวมถึงดูหรือคัดลอกสแนปช็อตรายการตู้นิรภัยที่แชร์ได้โดยตรงในเบราว์เซอร์โดยไม่ต้องสมัครหรือติดตั้ง dMsg ลูกค้ายังสามารถอัปโหลดไฟล์ในเบราว์เซอร์ผ่านลิงก์ขอรับไฟล์แบบส่วนตัวได้ (การสร้างลิงก์ขอรับไฟล์ต้องใช้แผน Plus ขึ้นไป) ส่วนการเข้าร่วมแชนเนลเข้ารหัสแบบต่อเนื่องจำเป็นต้องมีบัญชี dMsg",
   "What can a connected AI agent read or execute, and how are tokens protected?": "เอเจนต์ AI ที่เชื่อมต่ออ่านหรือดำเนินการอะไรได้บ้าง และโทเคนได้รับการปกป้องอย่างไร?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "ไคลเอนต์ AI ที่เชื่อมต่อผ่าน dmsg mcp จะทำงานภายใต้ Agent ID ของตนเองและอ่านหรือเขียนได้เฉพาะแท็กตู้นิรภัย โฟลเดอร์ไฟล์ และแชนเนลที่คุณอนุญาต dmsg_vault_read จะปิดบังรหัสผ่านและรหัสลับ OTP เสมอ สำหรับนโยบายการใช้ข้อมูลรับรองในเครื่องที่รองรับ (ปัจจุบันรองรับ GitHub issue.create บนรีโพซิทอรีที่ระบุผ่าน secret.use) โทเคนจะไม่ออกจากอุปกรณ์ของคุณในรูปข้อความธรรมดาและจะทำงานต่อเมื่อคุณอนุมัติคำขอนั้นใน dMsg ข้อความธรรมดาใดก็ตามที่คุณอนุญาตให้ไคลเอนต์ AI ภายนอกอ่านจะอยู่ภายใต้นโยบายข้อมูลของไคลเอนต์นั้นด้วย",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "ไคลเอนต์ AI ที่เชื่อมต่อผ่าน dmsg mcp จะทำงานภายใต้ Agent ID ของตนเองและอ่านหรือเขียนได้เฉพาะแท็กตู้นิรภัย โฟลเดอร์ไฟล์ และแชนเนลที่คุณอนุญาต dmsg_vault_read จะปิดบังรหัสผ่านและรหัสลับ OTP เสมอ เมื่อคุณอนุมัติคำขอ issue.create สำหรับรีโพซิทอรีที่กำหนด dMsg จะส่งโทเคนให้ GitHub ผ่าน HTTPS โดยเอเจนต์จะไม่ได้รับโทเคน ข้อความธรรมดาใดก็ตามที่คุณอนุญาตให้ไคลเอนต์ AI ภายนอกอ่านจะอยู่ภายใต้นโยบายข้อมูลของไคลเอนต์นั้นด้วย",
   "What does end-to-end encryption cover—and what remains visible?": "การเข้ารหัสต้นทางถึงปลายทางครอบคลุมอะไรบ้าง และอะไรที่ยังมองเห็นได้?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "การเข้ารหัสต้นทางถึงปลายทางปกป้องรายการตู้นิรภัย เนื้อหาไฟล์ในเครื่องและไฟล์สำรอง ชื่อไฟล์ในรายการกำกับ สแนปช็อตที่แชร์ และข้อความในแชนเนลส่วนตัวระหว่างอุปกรณ์ที่ได้รับอนุญาต แต่ไม่ได้ซ่อนเมตาดาต้าการดำเนินงาน เช่น ขนาดข้อมูลเข้ารหัส เวลาประทับ ข้อมูลการเชื่อมต่อ หรือระเบียนตัวตนสาธารณะ ชื่อผู้ใช้ และการมอบสิทธิ์ที่โปรโตคอลกำหนด",
   "What happens if I lose every authorized device?": "จะเกิดอะไรขึ้นหากฉันทำอุปกรณ์ที่ได้รับอนุญาตทั้งหมดหาย?",
@@ -1378,7 +1064,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "ใครเป็นผู้สร้าง dMsg และขอบเขตการกำกับดูแลคืออะไร?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg พัฒนาโดย ICPanda DAO การอัปเกรดคานิสเตอร์บนเชนของ dMsg ต้องผ่านข้อเสนอสาธารณะและการลงคะแนนบนแดชบอร์ด ICPanda SNS ตัวระบบกำกับดูแลเองถือเป็นฝ่ายที่ต้องไว้วางใจ ขณะที่รุ่นแอปเดสก์ท็อป/มือถือและโครงสร้างพื้นฐานคลาวด์สำหรับการให้บริการถูกดูแลและเผยแพร่นอกการลงคะแนนบนเชนดังกล่าว",
   "Which platforms are supported today, and how can I delete my account?": "ตอนนี้รองรับแพลตฟอร์มใดบ้าง และฉันจะลบบัญชีได้อย่างไร?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg เปิดให้ดาวน์โหลดบน App Store สำหรับ iPhone และ iPad พร้อมแอปเดสก์ท็อปสำหรับ macOS (Apple Silicon) และ Windows (x64) รวมถึงไบนารี CLI สำหรับ macOS, Windows และ Linux (x86_64 / arm64) ส่วน Android อยู่ระหว่างการทดสอบภายใน คุณสามารถลบข้อมูลพื้นที่ทำงานในเครื่องหรือลบบัญชีบริการคลาวด์ dMsg อย่างถาวรได้ตลอดเวลา ดูขั้นตอนที่ /_/delete-account",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg เปิดให้ดาวน์โหลดบน App Store สำหรับ iPhone และ iPad พร้อมแอปเดสก์ท็อปสำหรับ macOS (Apple Silicon) และ Windows (x64) รวมถึงไบนารี CLI สำหรับ macOS, Windows และ Linux (x86_64 / arm64) ส่วน Android อยู่ระหว่างการทดสอบภายใน ดูวิธีลบข้อมูลในเครื่องและขอลบบัญชีคลาวด์อย่างถาวรที่ /_/delete-account",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "พื้นที่ทำงานส่วนตัว · เข้ารหัสต้นทางถึงปลายทาง · กฎสาธารณะบนเชน",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "เก็บรหัสผ่าน คีย์ บันทึก และไฟล์ในพื้นที่ทำงานที่เข้ารหัสต้นทางถึงปลายทาง ซิงก์ตู้นิรภัยข้ามอุปกรณ์ที่ได้รับอนุญาต รับและแชร์ไฟล์ผ่านลิงก์ที่มีวันหมดอายุ พร้อมกำหนดสิทธิ์และการอนุมัติในเครื่องสำหรับเอเจนต์ AI",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone และ iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1398,7 +1084,7 @@ export default {
   "See how multi-device sync works": "ดูการทำงานของการซิงก์หลายอุปกรณ์",
   "Synced across devices you authorize.": "ซิงก์ข้ามอุปกรณ์ที่คุณอนุญาต",
   "No email-link decryption.": "ไม่มีการถอดรหัสผ่านลิงก์อีเมล",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "ลงชื่อเข้าใช้ด้วยพาสคีย์หรือ Internet Identity จากนั้นอนุมัติอุปกรณ์ใหม่แต่ละเครื่องจากอุปกรณ์ที่ได้รับอนุญาตเดิมด้วยการสแกน QR และตรวจสอบรหัสอุปกรณ์ การลงชื่อเข้าใช้เพียงอย่างเดียวจะไม่ปลดล็อกตู้นิรภัยเข้ารหัสของคุณ",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "ลงชื่อเข้าใช้ด้วยพาสคีย์หรือ Internet Identity จากนั้นอนุมัติอุปกรณ์ใหม่แต่ละเครื่องจากอุปกรณ์ที่ได้รับอนุญาตเดิมโดยสแกนหรือวางคำขอจับคู่แล้วตรวจสอบรหัสอุปกรณ์ การลงชื่อเข้าใช้เพียงอย่างเดียวจะไม่ปลดล็อกตู้นิรภัยเข้ารหัสของคุณ",
   "Encrypted vault sync": "การซิงก์ตู้นิรภัยแบบเข้ารหัส",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "ข้อมูลเข้าสู่ระบบ คีย์ และบันทึกจะซิงก์เป็นข้อมูลเข้ารหัสข้ามอุปกรณ์ที่คุณอนุญาตให้ปลดล็อกตู้นิรภัย โดยเก็บสำเนาที่ขัดแย้งไว้แทนการเขียนทับเงียบ ๆ",
   "On-demand encrypted file retrieval": "ดึงไฟล์เข้ารหัสตามต้องการ",
@@ -1429,7 +1115,7 @@ export default {
   "Verifiable Agent ID & delegation": "Agent ID ที่ตรวจสอบได้และการมอบสิทธิ์",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "เอเจนต์แต่ละตัวทำงานภายใต้ Agent ID ของตนเองแทนคีย์หลักของคุณ การมอบสิทธิ์เอเจนต์แบบลงนามช่วยให้บริการต่าง ๆ ตรวจสอบได้ว่าเอเจนต์เป็นตัวแทนของใครและมีขอบเขตใดบ้าง",
   "Masked secrets & local token proxy": "ข้อมูลลับที่ปิดบังและพร็อกซีโทเคนในเครื่อง",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "การอ่านตู้นิรภัยผ่าน MCP จะปิดบังรหัสผ่านและคีย์ OTP เสมอ สำหรับนโยบายการใช้ข้อมูลรับรองในเครื่องที่รองรับ (ปัจจุบันรองรับ GitHub issue.create บนรีโพซิทอรีที่ระบุ) โทเคนจะอยู่บนอุปกรณ์ของคุณและทำงานเมื่ออนุมัติแต่ละคำขอเท่านั้น",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "การอ่านตู้นิรภัยผ่าน MCP จะปิดบังรหัสผ่านและคีย์ OTP เสมอ เมื่อคุณอนุมัติคำขอ issue.create สำหรับรีโพซิทอรีที่กำหนด dMsg จะส่งโทเคนให้ GitHub ผ่าน HTTPS โดยเอเจนต์จะไม่ได้รับโทเคน",
   "Deliberate approval UI": "หน้าจออนุมัติที่รอบคอบ",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "เอเจนต์สามารถร่างเนื้อหาและส่งคำขอลายเซ็นหรือการใช้ข้อมูลรับรองได้ แต่ไม่สามารถอนุมัติเองได้ บนเดสก์ท็อป ปุ่มปฏิเสธจะถูกโฟกัสเป็นค่าเริ่มต้น และปุ่มอนุมัติจะปลดล็อกหลังหน่วงเวลา 1.2 วินาทีเพื่อป้องกันการกดพลาด",
   "Toggle MCP capabilities and run the live simulation": "สลับสิทธิ์ MCP และทดลองจำลองการทำงาน",
@@ -1480,7 +1166,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "สร้างพื้นที่ทำงานเข้ารหัส เก็บข้อมูลเข้าสู่ระบบ คีย์ หรือเอกสารแรกของคุณ และอนุญาตอุปกรณ์เครื่องที่สองด้วยการสแกน QR เมื่อพร้อม",
   "All releases, CLI binaries & SHA-256 checksums": "รุ่นทั้งหมด ไบนารี CLI และค่าตรวจสอบ SHA-256",
   "Install from the command line": "ติดตั้งผ่านบรรทัดคำสั่ง",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "ตัวติดตั้งแต่ละตัวจะดึงรุ่นล่าสุดที่ลงนามแล้วและตรวจสอบค่าแฮช SHA-256",
   "FAQ": "คำถามที่พบบ่อย",
   "Technical & product questions.": "คำถามด้านเทคนิคและผลิตภัณฑ์",
   "Migrating from legacy dMsg?": "กำลังย้ายข้อมูลจาก dMsg รุ่นเก่าใช่ไหม?",
@@ -1494,7 +1179,6 @@ export default {
   "Exceeds plan per-file backup limit": "เกินขีดจำกัดขนาดไฟล์สำรองต่อไฟล์ของแผน",
   "Cloud storage: {used} used of {limit}": "พื้นที่คลาวด์: ใช้แล้ว {used} จาก {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "ไฟล์ในเครื่องและข้อมูลสำรองบนคลาวด์แยกจากกัน การลบฝั่งหนึ่งจะไม่ลบอีกฝั่ง",
-  "Free plan · 256 MiB": "แผนฟรี · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "เนื้อหาและชื่อไฟล์จะถูกเข้ารหัสก่อนอัปโหลด ขนาดออบเจกต์ เวลาประทับ และรหัสอุปกรณ์ยังคงมองเห็นได้โดยระบบ",
   "Claude Code MCP setup example": "ตัวอย่างการตั้งค่า Claude Code MCP",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "สร้าง Agent ID และกำหนดสิทธิ์ใน dMsg ก่อน โทเคนที่แสดงเป็นเพียงตัวอย่าง",
@@ -1518,9 +1202,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "จัดการแผนหรือแลกรหัสใน dMsg",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "ตรวจสอบราคาปัจจุบัน วิธีชำระเงินที่รองรับ และเงื่อนไขการต่ออายุในแอปก่อนชำระเงิน หรือแลกรหัสสมาชิกแบบกำหนดระยะเวลาโดยไม่มีการเรียกเก็บอัตโนมัติเมื่อหมดอายุ",
   "Redeem a membership code": "แลกรหัสสมาชิก",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "ตรวจสอบราคาและโควตาเมื่อ {date} โปรดยืนยันเงื่อนไขล่าสุดในแอป",
   "End-to-end encrypted sharing & file collection—with dMsg.": "การแชร์และรับไฟล์แบบเข้ารหัสต้นทางถึงปลายทางด้วย dMsg",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "แชร์ไฟล์หรือสแนปช็อตตู้นิรภัยผ่านลิงก์พร้อมกำหนดวันหมดอายุ จำกัดเซสชัน รหัสผ่านเสริม และเพิกถอนได้ทันที",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "แชร์ไฟล์หรือสแนปช็อตตู้นิรภัยผ่านลิงก์พร้อมกำหนดวันหมดอายุ จำกัดเซสชัน รหัสผ่านเสริม และเพิกถอนได้",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "รับไฟล์จากลูกค้าผ่านลิงก์อัปโหลดเข้ารหัสแบบเขียนอย่างเดียว (รวมอยู่ในแผน Plus ขึ้นไป)",
   "Recipients and senders use their browser directly—no account or app required.": "ผู้รับและผู้ส่งใช้งานผ่านเบราว์เซอร์ได้ทันที ไม่ต้องมีบัญชีหรือแอป",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "พื้นที่ทำงานส่วนตัวแบบเข้ารหัสต้นทางถึงปลายทางสำหรับรหัสผ่าน คีย์ บันทึก และไฟล์ ซิงก์ข้ามอุปกรณ์ที่ได้รับอนุญาต รับและแชร์ไฟล์ผ่านลิงก์มีวันหมดอายุ และควบคุมสิทธิ์เอเจนต์ AI ผ่าน MCP ภายใต้กฎสาธารณะบนเชน",

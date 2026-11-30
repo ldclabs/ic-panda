@@ -1,6 +1,6 @@
 # dMsg 端密 — 端到端加密的私密工作台
 
-dMsg 端密是一款面向个人、专业团队与 AI 代理的端到端加密私密工作台：在通过扫码核验的已授权设备间同步密码、密钥与笔记保险库，将本地加密文件库与主动云备份分开管理，支持对方浏览器免注册的限时文件与条目快照分享及文件收集（Plus 及以上），并通过本机 MCP 为 AI 助手提供隐藏字段遮蔽与逐次人工审批。账户与设备权限规则运行在 Internet Computer（ICP）主网容器上，唯一控制者为 ICPanda SNS Root（d7wvo-iiaaa-aaaaq-aacsq-cai），升级须经公开治理提案。
+dMsg 端密是一款面向个人、专业团队与 AI 代理的端到端加密私密工作台：在已授权设备间同步密码、密钥与笔记保险库，将本地加密文件库与主动云备份分开管理，支持对方浏览器免注册的限时文件与条目快照分享及文件收集（Plus 及以上），并通过本机 MCP 为 AI 助手提供隐藏字段遮蔽与逐次人工审批。账户与设备权限规则运行在 Internet Computer（ICP）主网容器上，唯一控制者为 ICPanda SNS Root（d7wvo-iiaaa-aaaaq-aacsq-cai），升级须经公开治理提案。
 
 [English](https://dmsg.net/_/about.html) · [最新发布与校验值](https://github.com/ldclabs/ic-panda/releases/latest) · [公开源码](https://github.com/ldclabs/ic-panda) · [智能体阅读索引](https://dmsg.net/llms.txt)
 
@@ -23,7 +23,7 @@ dMsg 端密是一款面向个人、专业团队与 AI 代理的端到端加密�
 
 ### 扫码核验多端同步，降低邮件钓鱼风险
 
-支持使用通行密钥（Passkey）或 Internet Identity 登录；新设备加入时，须由已授权设备扫码并核对设备 ID 与权限后批准，仅完成登录无法获得解密权。保险库条目以密文在已授权设备间增量同步，并发编辑保留可见冲突副本而非静默覆盖。主动创建云备份的重要文件，可在其他已授权设备上按需下载并校验完整性。
+支持使用通行密钥（Passkey）或 Internet Identity 登录；新设备加入时，可在已有授权设备上扫码或粘贴配对请求，核对设备 ID 与权限后批准，仅完成登录无法获得解密权。保险库条目以密文在已授权设备间增量同步，并发编辑保留可见冲突副本而非静默覆盖。主动创建云备份的重要文件，可在其他已授权设备上按需下载并校验完整性。
 
 ### 免注册收集与受控分享
 
@@ -35,11 +35,11 @@ dMsg 端密是一款面向个人、专业团队与 AI 代理的端到端加密�
 
 ### 通过 MCP 为 AI 划定权限与本机审批
 
-通过 `dmsg mcp` 接入兼容的 AI 客户端。每个 Agent 使用独立 `Agent ID`，仅能在你授予的标签、文件夹与频道范围内读写。`dmsg_vault_read` 始终遮蔽密码与 OTP 字段。对于受支持的本机凭据代用策略（当前公开 MCP 适配器支持指定仓库的 GitHub `issue.create`），令牌明文全程不离本机，仅在单次人工批准后由本机执行。桌面审批窗口默认聚焦「拒绝」，「批准」按钮设 1.2 秒确认延迟（高风险操作需长按 1 秒），减少弹窗疲劳下的误触。Agent 亦可通过开放 [Agent Protocols](https://github.com/ldclabs/agent-protocols) 参与加密 `Agent Mail`、带签名 `Agent Discourse` 与附来源 `Agent Knowledge`，各协议公开边界清晰区分。
+通过 `dmsg mcp` 接入兼容的 AI 客户端。每个 Agent 使用独立 `Agent ID`，仅能在你授予的标签、文件夹与频道范围内读写。`dmsg_vault_read` 始终遮蔽密码与 OTP 字段。你批准对指定仓库的 `issue.create` 请求后，dMsg 通过 HTTPS 将令牌发送给 GitHub。智能体无法取得令牌。桌面审批窗口默认聚焦「拒绝」，「批准」按钮设 1.2 秒确认延迟（高风险操作需长按 1 秒），减少弹窗疲劳下的误触。Agent 亦可通过开放 [Agent Protocols](https://github.com/ldclabs/agent-protocols) 参与加密 `Agent Mail`、带签名 `Agent Discourse` 与附来源 `Agent Knowledge`，各协议公开边界清晰区分。
 
 ### 跨应用签署与独立验证
 
-第三方网页经 `connect.dmsg.net` 桥接页将密封请求发往你的授权设备，无需安装浏览器扩展。导出的 COSE 签名证据包可在[本地签名验证器](https://dmsg.net/_/verify)离线核验，原文件无需上传。团队多签钱包按多签阈值与等待期规则管理共同资产；Agent 可协助准备提案，不能替代成员批准。
+第三方网页经 `connect.dmsg.net` 桥接页将密封请求发往你的授权设备，无需安装浏览器扩展。导出的 COSE 签名证据包可在[本地签名验证器](https://dmsg.net/_/verify)中核验。浏览器会联网读取 ICP 配置，原文件留在本机。团队多签钱包按多签阈值与等待期规则管理共同资产；Agent 可协助准备提案，不能替代成员批准。
 
 ## 内容端到端加密，规则链上公开可查
 
@@ -86,7 +86,7 @@ brew install ldclabs/tap/dmsg
 
 ## 网站集成
 
-`dmsg-sdk` 经 `dmsg-connect/1` 提供身份认证、文档签名、受限应用动作与结账能力。桥接页转述浏览器提供的来源（`MessageEvent.origin`）并将密封请求交给用户授权设备，自身不持有密钥、不能批准或读取保险库。应用应保留原 operation ID，结果未知时先对账避免重复提交。
+`dmsg-sdk` 经 `dmsg-connect/1` 提供身份认证、文档签名、受限应用动作与结账能力。桥接页用浏览器中的配对密钥签名转述来源（`MessageEvent.origin`），并将密封请求交给用户的授权设备。审批和正式签署由授权设备完成，桥接页无法读取保险库。应用应保留原 operation ID，结果未知时先对账避免重复提交。
 
 入口：[SDK 指南](https://dmsg.net/_/docs/sdk.md)、[连接协议](https://dmsg.net/_/docs/connect.md)、[集成合同](https://dmsg.net/_/docs/integration.md)。
 
@@ -114,7 +114,7 @@ Free、Plus、Pro、Max 享有相同的端到端加密与审批安全架构，�
 
 ### 哪些数据会自动跨设备同步，哪些留在当前设备？
 
-加密保险库条目会在你明确批准具备解锁权限的设备间自动同步；新设备仅完成登录不会获得解密权，须经已有授权设备扫码核对批准。本地文件库中的文件默认只保存在当前设备，仅在你主动点击创建加密云备份或分享副本时才会上传密文；已备份文件可在其他授权设备上按需下载。端密不会自动镜像整块本地文件库。
+加密保险库条目会在你明确批准具备解锁权限的设备间自动同步；新设备仅完成登录不会获得解密权，须经已有授权设备核对批准，或完成事先启用的恢复流程。本地文件库中的文件默认只保存在当前设备，仅在你主动点击创建加密云备份或分享副本时才会上传密文；已备份文件可在其他授权设备上按需下载。端密不会自动镜像整块本地文件库。
 
 ### 合作方或客户收发文件需要注册端密账号吗？
 
@@ -122,7 +122,7 @@ Free、Plus、Pro、Max 享有相同的端到端加密与审批安全架构，�
 
 ### 接入的 AI Agent 能访问什么？API 令牌会暴露给 AI 吗？
 
-通过 dmsg mcp 接入的 AI 客户端使用独立 Agent ID，仅能在你授予的标签、文件夹与频道范围内读写。MCP 读取保险库时始终遮蔽密码与 OTP 字段。对于受支持的本机凭据代用策略（当前公开 MCP 适配器支持指定仓库的 GitHub issue.create），令牌明文全程不离开你的设备，且每次调用均须你在桌面端或交互式终端亲自批准后才会执行。你允许外部 AI 客户端读取的明文内容，同时受该客户端自身数据政策影响。
+通过 dmsg mcp 接入的 AI 客户端使用独立 Agent ID，仅能在你授予的标签、文件夹与频道范围内读写。MCP 读取保险库时始终遮蔽密码与 OTP 字段。你批准对指定仓库的 issue.create 请求后，dMsg 通过 HTTPS 将令牌发送给 GitHub。智能体无法取得令牌。你允许外部 AI 客户端读取的明文内容，同时受该客户端自身数据政策影响。
 
 ### 端到端加密保护哪些范围？哪些信息仍然可见？
 
@@ -150,7 +150,7 @@ dMsg 端密是 ICPanda DAO 旗下产品。链上控制容器的代码升级须�
 
 ### 目前支持哪些设备平台？如何永久删除账户数据？
 
-目前提供 iPhone 与 iPad 版（App Store）、macOS（Apple Silicon）与 Windows（x64）桌面客户端，以及支持 macOS、Windows 与 Linux（x86_64 / arm64）的 dmsg 命令行工具；Android 客户端正在内部测试中。你可以随时清理本机工作区或永久注销端密云端账户，完整步骤见公开指南 /_/delete-account。
+目前提供 iPhone 与 iPad 版（App Store）、macOS（Apple Silicon）与 Windows（x64）桌面客户端，以及支持 macOS、Windows 与 Linux（x86_64 / arm64）的 dmsg 命令行工具；Android 客户端正在内部测试中。清理本机数据和申请永久删除云端账户的步骤见 [删除账户指南](https://dmsg.net/_/delete-account)。
 
 ## 公开文档与版本依据
 

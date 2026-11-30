@@ -40,7 +40,7 @@
     <li
       ><Glyph name="check" size={16} /><span
         >{$t(
-          'Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.'
+          'Share files or vault snapshots by link with expiration, session limits, optional password and revocation.'
         )}</span
       ></li
     >

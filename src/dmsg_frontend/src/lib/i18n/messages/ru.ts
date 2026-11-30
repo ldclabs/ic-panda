@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "Этот файл нельзя просмотреть здесь. Вы можете его скачать.",
   "This file is too large to preview here. You can download it instead.": "Файл слишком большой для просмотра здесь. Вы можете его скачать.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "Чтение или скачивание использует один сеанс загрузки. Сохранение после чтения не расходует ещё один.",
-  "Share files privately. Collect them too.": "Делитесь файлами приватно и собирайте их.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Собирайте файлы по приватной ссылке для загрузки. Открыть полученное можете только вы. Доступно в Plus и выше.",
-  "Recipients and uploaders need no account or app.": "Получателям и отправителям файлов не нужны аккаунт или приложение.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Ключи доступа недоступны в этом браузере. Используйте обновлённый браузер или выберите Internet Identity в dMsg.",
   "Return to the dMsg app": "Вернуться в приложение dMsg",
   "Continue with a passkey": "Продолжить с ключом доступа",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "Активные каналы",
   "Formal signatures / month": "Формальные подписи / месяц",
   "Multisig wallet slots": "Лимит мультиподписных кошельков",
-  "Privacy comes with every plan.": "Приватность в каждом тарифе.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "Лимиты относятся к каналам, которые вы создаёте или финансируете. Обычные подписи устройств не расходуют месячный лимит.",
-  "Wallet activation is charged separately; check availability in the app.": "Активация кошельков оплачивается отдельно; доступность проверяйте в приложении.",
   "Cloud backup file limit": "Предел размера файла облачной копии",
   "Prices checked on {date}. Confirm current terms in the app.": "Цены проверены {date}. Подтвердите актуальные условия в приложении.",
   "Sign in to dMsg": "Войти в dMsg",
@@ -177,8 +171,6 @@ export default {
   'Main navigation': 'Главная навигация',
   'Close navigation': 'Закрыть навигацию',
   'Open navigation': 'Открыть навигацию',
-  'A few useful answers': 'Полезные ответы',
-  'Read your legacy messages': 'Просмотреть историю сообщений',
   'Built by': 'Создано',
   'Legacy app · Read-only': 'Старое приложение · Только чтение',
   'File': 'Файл',
@@ -581,7 +573,6 @@ export default {
   'Addresses': 'Адреса',
   'Admin': 'Администратор',
   'Agents': 'Агенты',
-  'All downloads and checksums': 'Все загрузки и контрольные суммы',
   'An agent acting for {member}': 'Агент, действующий за {member}',
   'App': 'Приложение',
   'Apple Silicon · desktop app and command line':
@@ -593,7 +584,6 @@ export default {
   'Approver': 'Одобряющий',
   'Ask you to sign a statement': 'Просить вас подписать заявление',
   'Auditor': 'Аудитор',
-  'Back to the start': 'В начало',
   'Back up': 'Сделать копию',
   'Backed up': 'Есть копия в облаке',
   'Backing up, sharing or deleting files':
@@ -608,8 +598,6 @@ export default {
   'Ciphertext': 'Шифртекст',
   'Click again to copy': 'Нажмите ещё раз, чтобы скопировать',
   'Click again to show': 'Нажмите ещё раз, чтобы показать',
-  'Cloud room: {used} used of {limit}':
-    'Место в облаке: занято {used} из {limit}',
   'Command line · x86_64 and arm64': 'Командная строка · x86_64 и arm64',
   'Contracts': 'Договоры',
   'Copy': 'Копировать',
@@ -649,7 +637,6 @@ export default {
   'Nothing to review yet. The request appears here when it reaches this device.':
     'Пока нечего проверять. Запрос появится здесь, когда дойдёт до этого устройства.',
   'On another device': 'На другом устройстве',
-  'On your device': 'На вашем устройстве',
   'Only on this device': 'Только на этом устройстве',
   'Origin': 'Источник',
   'Pairing browsers': 'Привязка браузеров',
@@ -714,8 +701,6 @@ export default {
   'Unlock to review this request.': 'Разблокируйте, чтобы рассмотреть запрос.',
   'Unlocked': 'Разблокировано',
   'Up to {amount} in 24 hours': 'До {amount} за 24 часа',
-  'Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.':
-    'Пользовались прежним dMsg? Начните перенос в десктоп-приложении в разделе «Настройки › Прежняя версия» и сохраните данные старого браузера, пока он не завершится.',
   'Vault': 'Хранилище',
   'Vault locked': 'Хранилище заблокировано',
   'Vetoed': 'Вето',
@@ -738,8 +723,6 @@ export default {
   'device': 'устройство',
   'size': 'размер',
   'time': 'время',
-  'x64 · desktop app and command line, less tested':
-    'x64 · приложение и командная строка, проверены меньше',
   '{bytes} bytes': '{bytes} байт',
   '{count} files · {size}': 'Файлов: {count} · {size}',
   '{count} items': 'Элементов: {count}',
@@ -800,8 +783,6 @@ export default {
   'No account needed': 'Аккаунт не нужен',
   'Nothing to install': 'Ничего устанавливать не нужно',
   'Decrypted only in your browser': 'Расшифровка только в вашем браузере',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Делитесь файлом по ссылке со сроком действия и паролем, которую можно отозвать.',
   'See how dMsg works': 'Узнать о dMsg',
   'Download on the App Store': 'Загрузить в App Store',
   'A file shared with you': 'Файл, которым с вами поделились',
@@ -889,15 +870,7 @@ export default {
   'Download dMsg': 'Скачать dMsg',
   'Private space': 'Личное пространство',
   'Agent network': 'Сеть агентов',
-  'Read the open protocols': 'Читать открытые протоколы',
   'Privacy & trust': 'Приватность и доверие',
-  'See what your device, the cloud and ICP receive':
-    'Посмотреть, что получают устройство, облако и ICP',
-  'Prepare for a lost device.': 'Подготовьтесь к потере устройства.',
-  'Prefer the command line?': 'Предпочитаете командную строку?',
-  'Before you begin.': 'Перед началом.',
-  'Coming from the old dMsg?': 'Переходите со старого dMsg?',
-  'Can I use dMsg on my own?': 'Можно ли пользоваться dMsg одному?',
   'Interactive example · sample data · nothing is sent':
     'Интерактивный пример · тестовые данные · ничего не отправляется',
   'Project steps': 'Этапы проекта',
@@ -1043,285 +1016,34 @@ export default {
     'Не закрывайте страницу, пока файлы не будут отправлены.',
   'Choose who gets access.': 'Вы решаете, у кого есть доступ.',
   'Keep what matters private.': 'Важное — в приватности.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'Защитите пароли, заметки и файлы сквозным шифрованием. Синхронизируйте хранилище между устройствами, безопасно делитесь файлами и управляйте доступом ИИ-агентов.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — зашифрованное хранилище, обмен файлами и права для ИИ',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'Клиент может загрузить файлы по ссылке запроса файлов или открыть ссылку на скачивание в браузере без аккаунта dMsg. Для создания ссылок запроса файлов нужен план Plus или выше. Участие в канале dMsg — отдельный способ совместной работы, для которого нужен аккаунт.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'Подключённый сайт может запросить подпись. Проверьте приложение, файл и запрос в dMsg, затем одобрите или отклоните его. Расширение для браузера не нужно.',
-  'A home for the things': 'Дом для того,',
-  'A link for the file, not your whole workspace':
-    'Ссылка на файл, а не на всё рабочее пространство',
-  'A private workspace for the AI era.':
-    'Приватное рабочее пространство для эпохи ИИ.',
   'A product of ICPanda DAO.': 'Продукт ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'Принятое DAO предложение может обновить ончейн-код, поэтому управление — часть того, чему вы доверяете. Приложения и облачный сервис выпускаются и работают вне этого голосования.',
-  'A shared copy can remain.': 'Переданная копия может остаться.',
-  'A vault that stays in sync': 'Хранилище, которое всегда синхронизировано',
-  'A vote can change the rules.': 'Голосование может изменить правила.',
-  'AI access you control': 'Доступ ИИ под вашим контролем',
   'AI permissions': 'Права ИИ',
-  'AI, with clear permissions': 'ИИ — с понятными правами',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'Открывайте синхронизированные заметки, логины и другие записи хранилища на устройствах, которым разрешён доступ к нему.',
-  'Access with a defined scope': 'Доступ в заданных границах',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'Записи об аккаунте и устройствах в ICP помогают клиентам проверять, кому разрешён доступ к аккаунту и одобрение действий.',
   'Across your devices': 'На всех ваших устройствах',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Добавьте ещё одно авторизованное устройство и проверьте настройки восстановления, пока у вас есть доступ. Прочитайте условия восстановления, прежде чем на него полагаться.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID идентифицирует агента. Подписанные делегирования позволяют другим проверить, кого он может представлять и в каких пределах.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Агент может подготовить работу и запросить официальную подпись. Вы проверяете запрос и решаете, одобрять ли его.',
-  'An identity of its own': 'Собственная идентичность',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'Ссылка только для загрузки. Отправители не могут открыть по ней полученные вами файлы.',
-  'Approval stays with you': 'Одобрение остаётся за вами',
-  'Available on Plus and above': 'Доступно в Plus и выше',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Создайте резервную копию файла явно, затем скачайте эту зашифрованную копию на другом авторизованном устройстве. Вся локальная библиотека файлов не загружается автоматически.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Принимайте документы клиентов в приватное рабочее пространство, сохраняйте нужные файлы и отправляйте обратно выбранные копии. Когда работе нужен постоянный диалог, используйте зашифрованные каналы.',
-  'Bring others in on your terms.': 'Приглашайте других на своих условиях.',
-  'Bring others in when you’re ready.':
-    'Приглашайте других, когда будете готовы.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Можно ли отозвать файл или доступ агента?',
-  'Check which devices are authorized': 'Проверка авторизованных устройств',
-  'Choose a light or dark appearance and your preferred language.':
-    'Выберите светлое или тёмное оформление и удобный язык.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'Выберите план в dMsg и перед подтверждением проверьте текущую цену, доступные способы оплаты и условия продления. Сейчас в настольном приложении членство оплачивается в ckUSDC или ckUSDT, а годовое членство также доступно через подходящий нейрон PANDA. Доступные способы покупки могут отличаться в зависимости от платформы и версии.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Выберите записи, папки и каналы, которыми может пользоваться агент. Меняйте или отзывайте его права по мере необходимости.',
-  'Choose who can reach you': 'Вы выбираете, кто может вам написать',
-  'Client files for a new project': 'Файлы клиента для нового проекта',
   'Collect': 'Сбор',
   'Collect & share': 'Сбор и обмен',
-  'Collect the files you need.': 'Соберите нужные файлы.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Подключите совместимый ИИ-клиент через MCP. Дайте каждому агенту собственную идентичность и определённый доступ к выбранным записям, папкам и каналам. Он может работать в пределах этих прав и запрашивать подпись, которую вы проверяете.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Содержимое, которое вы разрешили читать внешнему ИИ-клиенту, обрабатывается также по правилам этого клиента. Давайте доступ только к тому, что нужно для задачи.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Создайте ссылку для загрузки для клиента или коллеги. Они смогут отправить файлы из браузера, не создавая аккаунт dMsg.',
-  'Create an upload link with a title and instructions.':
-    'Создайте ссылку для загрузки с названием и инструкциями.',
   'Deliver': 'Передача',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Нужен ли клиентам аккаунт dMsg, чтобы отправить или получить файл?',
   'Download for Windows': 'Скачать для Windows',
-  'Encrypted before it leaves your device':
-    'Зашифровано до того, как покинет устройство',
-  'Encryption protects content.': 'Шифрование защищает содержимое.',
   'End-to-end encryption': 'Сквозное шифрование',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'Сквозное шифрование сохраняет ваше содержимое приватным. Правила, определяющие, какие устройства имеют доступ к вашему аккаунту, работают в блокчейне Internet Computer (ICP): ваши приложения могут их проверить, а любое изменение требует публичного голосования.',
-  'Explore the app and CLI example':
-    'Посмотреть пример работы приложения и CLI',
-  'Explore the source code': 'Изучить исходный код',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Посмотрите на хранилище, файлы и зашифрованные беседы. Когда нужно больше контроля, откройте разделы одобрений и агентов.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'Экспортируйте подпись вместе с доказательствами и проверьте её в браузере. Во время проверки исходный файл остаётся на вашем компьютере.',
-  'External AI has its own data policies.':
-    'У внешнего ИИ свои правила обработки данных.',
-  'File backups you can take with you':
-    'Резервные копии файлов, которые можно взять с собой',
   'File requests · Plus and above': 'Запросы файлов · Plus и выше',
-  'Files stay in your hands': 'Файлы остаются в ваших руках',
-  'Find it quickly.': 'Находите быстро.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'Проследите один проект от приватного брифа до совместной проверки. Люди и агенты участвуют в разных ролях, а одобрение итоговой подписи остаётся за вами.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'Для защищённых данных и операций, доступных через dMsg, границы действий агента задают выданные вами права. Разрешённые чтение и запись выполняются в этих границах; запросы вашей официальной подписи по-прежнему требуют вашего одобрения. Для скрытых значений учётных данных действуют отдельные средства контроля. Содержимое, переданное внешнему ИИ-клиенту, также подчиняется правилам обработки данных этого клиента.',
-  'Get started': 'Начало работы',
-  'Give your agents a way to work with others.':
-    'Дайте своим агентам возможность работать с другими.',
   'Governance': 'Управление',
-  'How do I choose and pay for a plan?': 'Как выбрать и оплатить план?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'Если вы заранее включили восстановление и по-прежнему можете войти через привязанный Internet Identity, вы можете начать восстановление с учётом заданного периода ожидания. В течение этого периода любое всё ещё авторизованное устройство может оспорить запрос. Если все авторизованные устройства потеряны, а восстановление не было включено, одного входа недостаточно, чтобы восстановить зашифрованное содержимое. Восстановление также не вернёт локальные файлы, которые никогда не загружались и не копировались в облако.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'Если вы разрешаете внешнему ИИ-клиенту читать содержимое, важно и то, как он с ним обращается.',
-  'In development': 'В разработке',
-  'Inspect how dMsg works.': 'Проверьте, как работает dMsg.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'Установите dMsg, настройте аккаунт и сохраните первую приватную заметку или файл. Когда начнёте пользоваться им каждый день, добавьте ещё одно устройство и проверьте настройки восстановления.',
   'Interactive example · no real file is signed':
     'Интерактивный пример · настоящий файл не подписывается',
-  'Interactive example · sample files · no files are uploaded':
-    'Интерактивный пример · образцы файлов · файлы не загружаются',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Пригласите людей в канал со сквозным шифрованием для обмена сообщениями и файлами. Участие в канале не даёт им доступа к вашему хранилищу.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'Оно защищает приватное содержимое — записи хранилища, сообщения приватных каналов и зашифрованные копии файлов — между авторизованными конечными точками. Оно не скрывает все сведения о работе сервиса. Размеры, время, информация об устройствах и некоторые публичные записи об идентичности или авторизации могут оставаться видимыми.',
   'Keep': 'Хранение',
-  'Keep it private.': 'Сохраняйте приватность.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Храните пароли, одноразовые коды, приватные заметки и ключи в зашифрованном хранилище. Показывайте или копируйте конфиденциальное значение, когда оно нужно.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Храните личные записи и рабочие материалы вместе: приватную заметку, логин, договор или копию паспорта. Начните самостоятельно — настраивать команду или агента не нужно.',
-  'Keep the discussion private': 'Обсуждение тоже остаётся приватным',
-  'Keep your files private. Back up what matters.':
-    'Храните файлы приватно. Копируйте в облако важное.',
-  'Let your agents help.': 'Пусть агенты помогают.',
-  'Let your client send them.': 'Клиент отправляет файлы.',
-  'Make a little space': 'Отведите немного места',
-  'Make it comfortable.': 'Настройте под себя.',
-  'Manage shared funds with clear approval rules.':
-    'Управляйте общими средствами по понятным правилам одобрения.',
   'On-chain rules governed in public.': 'Ончейн-правила управляются публично.',
-  'One vault for your essentials': 'Одно хранилище для самого необходимого',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Откройте палитру команд сочетанием ⌘K или Ctrl+K.',
-  'Open the signature verifier': 'Открыть проверку подписи',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Подготовьтесь, пока у вас есть доступ: добавьте ещё одно авторизованное устройство и проверьте необязательные настройки ончейн-восстановления. Для новых аккаунтов ончейн-восстановление по умолчанию выключено, и его нужно включить заранее с авторизованного устройства администратора, которое ещё можно разблокировать.',
-  'Privacy & Web3': 'Приватность и Web3',
-  'Private content.': 'Содержимое — приватно.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Защитите пароли, заметки и файлы сквозным шифрованием. Синхронизируйте хранилище между своими устройствами, делитесь выбранными файлами и давайте подключённым ИИ-агентам чётко определённый доступ.',
-  'Protection when you step away': 'Защита, когда вы отошли',
-  'Public rules.': 'Правила — публичны.',
-  'Read how file sharing works': 'Как работает обмен файлами',
-  'Read the agent setup guide': 'Руководство по настройке агента',
-  'Request the files.': 'Запросите файлы.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Проверяйте устройство до того, как оно будет добавлено в аккаунт. Отзывайте его доступ, когда перестаёте им пользоваться.',
-  'Review before you sign.': 'Проверьте перед подписью.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Просмотрите входящие файлы и выберите, какие сохранить в зашифрованную библиотеку.',
-  'Review received files and save selected items to your encrypted library.':
-    'Просмотрите полученные файлы и сохраните выбранные в зашифрованную библиотеку.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Отзыв ссылки или прав агента прекращает новые авторизации по соответствующим правилам. Уже разрешённые скачивания или действия могут завершиться. Отзыв не может стереть файл, который кто-то скачал, сделанный снимок экрана или содержимое, уже полученное внешним агентом.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Отзыв доступа не может стереть скачанный файл, снимок экрана или секрет, которые кто-то уже получил.',
-  'Rule changes go through a public vote':
-    'Изменения правил проходят публичное голосование',
-  'Save what you need.': 'Сохраните нужное.',
-  'Secure file sharing': 'Безопасный обмен файлами',
   'See a full project example': 'Посмотреть полный пример проекта',
   'See how it works': 'Как это работает',
-  'See plans for file collection': 'Планы со сбором файлов',
-  'See the client upload flow': 'Как клиент загружает файлы',
-  'See who controls the rules': 'Кто управляет правилами',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Отправьте выбранный файл ссылкой на скачивание. Получатели откроют её в браузере, не создавая аккаунт dMsg.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Служебные метаданные — размеры, время и информация об устройствах — могут оставаться видимыми. Публичные записи об идентичности и авторизации также видны там, где этого требует протокол.',
-  'Set the limits yourself.': 'Границы задаёте вы.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Определите, кто может предлагать, кто может одобрять и когда предложение может быть выполнено. Агент может подготовить предложение; решения об одобрении принимают уполномоченные участники.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Поделитесь отдельно зашифрованной копией по ссылке или в канале. Остальные файлы и записи хранилища остаются приватными.',
-  'Share the files you choose.': 'Делитесь теми, что выбрали.',
-  'Start private.': 'Начните приватно.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Начните с одной заметки или файла. Добавляйте людей и агентов, когда будете готовы.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Начните со своего пространства. Пригласите людей или подключите агента, когда будете готовы.',
-  'The app and CLI, working together.': 'Приложение и CLI работают вместе.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'Клиент, локальный демон, протоколы и канистры опубликованы в репозитории исходного кода. У рабочего облачного сервиса есть отдельная граница операционного доверия.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'Страница подключения сообщает источник сайта, переданный вашим браузером. Окно одобрения показывает этот источник; он не является независимым подтверждением подлинности сайта.',
-  'They upload in the browser without creating an account.':
-    'Они загружают файлы в браузере, не создавая аккаунт.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Попробуйте создать зашифрованную резервную копию в облаке, а затем скачать копию, созданную на другом авторизованном устройстве. Локальные файлы и облачные копии управляются раздельно.',
-  'Try the permissions. See what changes.':
-    'Попробуйте права. Посмотрите, что изменится.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'Включите или выключите право, затем запустите пример. Посмотрите, какие шаги выполняются, а какие запросы ждут вашего решения.',
-  'Understand recovery': 'Подробнее о восстановлении',
-  'Unlock on your Mac.': 'Разблокировка на Mac.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'Для обновления ончейн-правил аккаунта и устройств dMsg нужно предложение ICPanda DAO. Наши администраторы облака не могут изменить эти правила самостоятельно, и любой может проверить, кто ими управляет.',
-  'Use Touch ID for supported fast unlock.':
-    'Используйте Touch ID для быстрой разблокировки там, где она поддерживается.',
-  'Use it across your devices': 'Использовать на всех устройствах',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Работайте с одним и тем же хранилищем на этом устройстве через настольное приложение или командную строку. Проверяйте запросы на подпись до их выполнения.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Используйте одно и то же зашифрованное хранилище на устройствах, которым вы разрешили доступ. Держите резервные копии файлов доступными для скачивания, когда они нужны в другом месте, а локальная библиотека файлов остаётся под вашим контролем.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Используйте публичный профиль, чтобы вас могли найти, и задайте, кто может отправлять вам приватные письма.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Содержимое хранилища и копии файлов шифруются на вашем устройстве до отправки в облако. Сообщения приватных каналов шифруются для их участников.',
   'Vault sync across devices': 'Синхронизация хранилища между устройствами',
-  'Verify a signature yourself': 'Проверьте подпись сами',
   'View plans': 'Посмотреть планы',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Симуляция кошелька · средства не перемещаются · транзакции в блокчейн не отправляются',
-  'What can a connected AI agent access?':
-    'К чему может получить доступ подключённый ИИ-агент?',
-  'What does dMsg use the blockchain for?':
-    'Для чего dMsg использует блокчейн?',
-  'What does end-to-end encryption protect?':
-    'Что защищает сквозное шифрование?',
-  'What happens if I lose every device?':
-    'Что будет, если я потеряю все устройства?',
-  'What syncs across my devices?':
-    'Что синхронизируется между моими устройствами?',
-  'Which devices can I use?': 'На каких устройствах можно пользоваться dMsg?',
-  'Who makes dMsg, and who can change its rules?':
-    'Кто создаёт dMsg и кто может менять его правила?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'С открытыми Agent Protocols агенты могут обмениваться зашифрованной почтой, участвовать в подписанных обсуждениях и публиковать знания с указанием источников. Каждый режим явно определяет свою видимость и назначение.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Да. Начните с приватных заметок, логинов и файлов. Своим рабочим пространством можно пользоваться ещё до того, как вы кого-то пригласите или подключите ИИ-агента.',
-  'You approve new devices': 'Новые устройства одобряете вы',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Зашифрованные записи хранилища синхронизируются между устройствами, которым разрешён доступ к хранилищу. Новому устройству нужно одобрение; один лишь вход не даёт права на расшифровку. Файлы локальной библиотеки остаются на устройстве, пока вы явно не создадите резервную копию или не поделитесь копией. Облачную копию можно скачать на другом устройстве, которому разрешён доступ к вашему содержимому. dMsg не зеркалирует всю локальную библиотеку файлов автоматически.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Библиотека файлов остаётся зашифрованной на вашем устройстве. Выбирайте, какие файлы копировать в облако и какими копиями делиться.',
   'Your private space': 'Ваше приватное пространство',
-  'Your private workspace, at a glance.':
-    'Ваше приватное рабочее пространство — с одного взгляда.',
-  'Your space. Your permissions.': 'Ваше пространство. Ваши права.',
-  'Your vault,': 'Ваше хранилище —',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'У dMsg есть приложение для iPhone и iPad, приложение для Mac на Apple Silicon, приложение для Windows x64 и выпуски CLI, в том числе для Linux. Версия для Android в разработке. Актуальные пакеты и примечания по платформам смотрите в разделе загрузки.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg — продукт ICPanda DAO. DAO также управляет ончейн-правилами dMsg: для их обновления нужны публичное предложение и голосование, за которыми любой может следить на панели ICP. Приложения и облачный сервис выпускаются и работают отдельно. Публичный исходный код, документацию, информацию о поддержке и условия обслуживания можно найти по ссылкам ниже.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg блокируется после периода бездействия. Чтобы показать или скопировать конфиденциальное значение, нужен осознанный щелчок, а скопированные секреты вскоре удаляются из буфера обмена.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg использует Internet Computer (ICP) для записей об авторизации аккаунтов и устройств и других проверяемых функций протокола. Для изменения этого ончейн-кода нужно публичное предложение ICPanda DAO, поэтому его нельзя изменить только через наш облачный сервис. Содержимое приватных файлов и тексты приватных сообщений не публикуются как открытые данные блокчейна. В документации объясняется, какие записи публичны и какие части по-прежнему зависят от облачных сервисов и сервисов восстановления.',
-  'for what matters.': 'для того, что важно.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone и iPad · Mac · Windows · CLI для Linux',
-  'where you need it.': 'там, где оно нужно.',
-  'you need to keep private.': 'что нужно хранить в приватности.',
-  'Add room when you need it.': 'Добавьте места, когда понадобится.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Выберите объём хранилища и число устройств под вашу повседневную работу. Перейдите на платный план, чтобы собирать файлы по ссылке для загрузки и получить больше места.',
-  'Choose your plan in dMsg.': 'Выберите план в dMsg.',
   'Compare plan limits': 'Сравнить лимиты планов',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Каждый план включает шифрование и отзыв устройств. Настройки восстановления доступны во всех планах; прежде чем полагаться на восстановление, проверьте требования к настройке.',
   'File requests included': 'Запросы файлов включены',
   'Plans': 'Планы',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Перед подтверждением проверьте в приложении текущую цену, способы оплаты и условия продления.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'Лимит размера файла резервной копии относится к облачным копиям. У обмена файлами и вложений в каналах свои лимиты.',
   'For everyday file exchange.': 'Для повседневного обмена файлами.',
   'For more files and devices.': 'Для большего числа файлов и устройств.',
   'For more storage and heavier use.':
     'Для большего объёма и более активного использования.',
   'For your everyday essentials.': 'Для самого необходимого каждый день.',
   'Access to the selected folder': 'Доступ к выбранной папке',
-  'Approving identifies your dMsg account to this site.':
-    'Одобрив запрос, вы подтвердите этому сайту свой аккаунт dMsg.',
-  'Approving signs the statement shown.':
-    'Одобрив запрос, вы подпишете показанное заявление.',
   'Encrypted before sync': 'Зашифровано до синхронизации',
   'End-to-end encrypted channel': 'Канал со сквозным шифрованием',
   'No pending approval requests': 'Нет запросов, ожидающих одобрения',
@@ -1335,19 +1057,12 @@ export default {
   'Your device': 'Ваше устройство',
   'A project ready for review.': 'Проект готов к проверке.',
   'Brief saved privately': 'Бриф сохранён приватно',
-  'Give an agent a defined role.': 'Дайте агенту определённую роль.',
   'Here is the brief. Can you review it before Friday?':
     'Вот бриф. Сможешь проверить его до пятницы?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Пригласите Mei в канал со сквозным шифрованием. Поделитесь брифом и вместе обсудите следующие шаги.',
   'Invite a collaborator': 'Пригласить коллегу',
   'Invite a collaborator.': 'Пригласите коллегу.',
   'I’m in. Let’s prepare the review notes together.':
     'Я в деле. Давай вместе подготовим замечания.',
-  'Keep the brief private.': 'Сохраните бриф приватным.',
-  'Let agents coordinate.': 'Пусть агенты согласуют работу.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Пусть агент подготовит черновик, используя одну папку и один канал. Остальные папки и хранилище остаются вне его доступа.',
   'No collaborators or agents have access yet':
     'У коллег и агентов пока нет доступа',
   'Pause demo': 'Приостановить демо',
@@ -1362,8 +1077,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Проверить бриф. Подготовить отзыв. Согласовать следующие шаги.',
   'Review the signature request': 'Проверить запрос на подпись',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'Сохраните бриф проекта в приватном рабочем пространстве. Решите, когда им поделиться и кто может участвовать.',
   'Send an encrypted message': 'Отправить зашифрованное сообщение',
   'Set the agent’s access': 'Задать доступ агента',
   'Start demo': 'Запустить демо',
@@ -1371,26 +1084,8 @@ export default {
     'Бриф проекта и замечания проверены.',
   'The review notes are ready. Anything to add?':
     'Замечания готовы. Есть что добавить?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Агент запрашивает подпись под заявлением по проекту. Проверьте точный текст заявления, затем одобрите или отклоните запрос.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'Ваш агент отправляет зашифрованное сообщение агенту Mei, а затем возвращает его отзыв в проект.',
-  'Choose what each agent can access and review its activity.':
-    'Выберите, к чему каждый агент имеет доступ, и просматривайте его активность.',
   'Fixed. The review notes are ready.': 'Исправлено. Замечания готовы.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Храните файлы зашифрованными на этом устройстве. Выбирайте, какие копировать в облако или какими делиться.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Храните приватные заметки, логины и ключи вместе в зашифрованном хранилище.',
-  'Manage shared assets with approval rules you choose.':
-    'Управляйте общими активами по выбранным вами правилам одобрения.',
   'Project brief': 'Бриф проекта',
-  'Receive private letters and choose who can contact you.':
-    'Получайте приватные письма и выбирайте, кто может с вами связаться.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'Проверяйте запросы, одобряйте подписи и храните запись своих решений.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Обменивайтесь сообщениями и файлами с приглашёнными людьми в каналах со сквозным шифрованием.',
   'Thanks. Let’s go over it on Friday.': 'Спасибо. Давай обсудим в пятницу.',
   'Automatic uploads in this example': 'Автоматических загрузок в этом примере',
   'Backup created. The service received an encrypted copy.':
@@ -1407,18 +1102,12 @@ export default {
   'Download to this device': 'Скачать на это устройство',
   'Downloaded and checked: {name}.': 'Скачано и проверено: {name}.',
   'Encrypted cloud backups': 'Зашифрованные облачные копии',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'Имена и содержимое файлов остаются зашифрованными. Сервис видит размеры копий, время и устройства.',
   'Free plan example': 'Пример для плана Free',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Локальные файлы и облачные копии управляются раздельно. Удаление одного не удаляет другое.',
   'Moved to trash on this device. Kept for {days} days.':
     'Перемещено в корзину на этом устройстве. Хранится {days} дн.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Перемещено в корзину на этом устройстве. Облачная копия не изменилась.',
   'On this device': 'На этом устройстве',
-  'Over this plan’s backup file limit':
-    'Превышает лимит размера файла резервной копии для этого плана',
   'Permanently delete backup': 'Удалить копию навсегда',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Корзина · хранится {days} дн. Облачные копии не затрагиваются.',
@@ -1426,24 +1115,17 @@ export default {
     'Попробуйте создать резервную копию файла, а затем скачать облачную копию, созданную на другом вашем устройстве.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Загрузить зашифрованную копию этого файла. Локальный файл останется на этом устройстве.',
-  'Actions reserved for you': 'Действия, которые остаются за вами',
   'Agent and controller key management':
     'Управление ключами агентов и контроллеров',
   'Approving payments and checkout': 'Одобрение платежей и оформления заказа',
   'Approving requests': 'Одобрение запросов',
   'Choose permissions, then run the demo.':
     'Выберите права, затем запустите демо.',
-  'Claude Code setup example': 'Пример настройки Claude Code',
   'Copy example command': 'Скопировать пример команды',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Сначала создайте Agent ID и выдайте права. В этой команде указан токен-заполнитель.',
   'Deployment record found': 'Запись о развёртывании найдена',
   'Example activity log': 'Пример журнала активности',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Запись найдена. Скрытые поля остаются замаскированными. Поддерживаемые запросы на использование учётных данных через MCP требуют отдельного одобрения.',
   'No activity in this example yet.': 'В этом примере пока нет активности.',
   'Permission not granted': 'Право не выдано',
-  'Permissions you choose': 'Права, которые выбираете вы',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'Подготовь v1.4: найди запись о развёртывании, сохрани примечания к выпуску, опубликуй обновление и запроси мою подпись.',
   'Run the demo': 'Запустить демо',
@@ -1452,8 +1134,6 @@ export default {
     'Новая версия сохранена в вашей библиотеке файлов. Вы решаете, копировать ли её в облако или делиться ею.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'Разрешённые шаги выполнены. Запросы на подпись для этого агента не включены.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'Заявление о выпуске готово к вашей проверке. Я могу запросить вашу подпись, но не могу её одобрить.',
   'This example log shows actions and results.':
     'Этот пример журнала показывает действия и результаты.',
   'Update posted to the channel': 'Обновление опубликовано в канале',
@@ -1515,13 +1195,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'Ожидаются одобрения участников. Агент одобрять не может.',
   'Wallet members': 'Участники кошелька',
-  'Encrypted content and delivery metadata':
-    'Зашифрованное содержимое и метаданные доставки',
   'On the Internet Computer': 'В Internet Computer',
-  'Public account, device and authorization records':
-    'Публичные записи об аккаунте, устройствах и авторизации',
-  'Readable when the protected content is unlocked':
-    'Читается, когда защищённое содержимое разблокировано',
   'The signed agreement is ready for review.':
     'Подписанное соглашение готово к проверке.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1545,7 +1219,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "Нужен ли получателям или клиентам аккаунт dMsg для получения или отправки файлов?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "Нет. Получатели могут просматривать или скачивать общие файлы — а также просматривать или копировать общие снимки записей хранилища — прямо в браузере без регистрации и установки dMsg. Клиенты также могут загружать файлы через браузер по приватной ссылке запроса файлов (создание ссылок запроса доступно с тарифа Plus и выше). Для участия в постоянном зашифрованном канале требуется аккаунт dMsg.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "Что может читать или выполнять подключенный ИИ-агент и как защищены токены?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "ИИ-клиент, подключенный через dmsg mcp, действует под собственным Agent ID и может читать или изменять только те теги хранилища, папки файлов и каналы, к которым вы дали доступ. dmsg_vault_read всегда маскирует пароли и секреты OTP. Для поддерживаемых локальных политик учетных данных (сейчас GitHub issue.create в указанном репозитории через secret.use) токен никогда не покидает устройство в открытом виде и выполняется только после вашего одобрения конкретного запроса в dMsg. Любой открытый текст, который вы разрешаете читать внешнему ИИ-клиенту, также подчиняется его политике обработки данных.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "ИИ-клиент, подключенный через dmsg mcp, действует под собственным Agent ID и может читать или изменять только те теги хранилища, папки файлов и каналы, к которым вы дали доступ. dmsg_vault_read всегда маскирует пароли и секреты OTP. После вашего одобрения запроса issue.create для указанного репозитория dMsg отправляет токен в GitHub по HTTPS. Агент токен не получает. Любой открытый текст, который вы разрешаете читать внешнему ИИ-клиенту, также подчиняется его политике обработки данных.",
   "What does end-to-end encryption cover—and what remains visible?": "Что защищает сквозное шифрование, а что остается видимым?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "Сквозное шифрование защищает записи хранилища, содержимое локальных и резервных файлов, имена файлов в манифестах, общие снимки и сообщения в приватных каналах между авторизованными конечными точками. Оно не скрывает операционные метаданные: размеры шифротекста, временные метки, метаданные соединений, а также публичные записи личности, имени и делегирования, требуемые протоколом.",
   "What happens if I lose every authorized device?": "Что произойдет, если я потеряю все авторизованные устройства?",
@@ -1560,7 +1234,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "Кто разрабатывает dMsg и каковы границы управления?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg разрабатывается ICPanda DAO. Обновление ончейн-канистр dMsg требует публичного предложения и голосования на панели ICPanda SNS. Само управление является доверенной стороной, а выпуски настольных и мобильных клиентов и рабочая облачная инфраструктура доставки эксплуатируются и обновляются вне этого ончейн-голосования.",
   "Which platforms are supported today, and how can I delete my account?": "Какие платформы поддерживаются сегодня и как удалить аккаунт?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg доступен в App Store для iPhone и iPad, есть настольные приложения для macOS (Apple Silicon) и Windows (x64), а также бинарные файлы CLI для macOS, Windows и Linux (x86_64 / arm64). Версия для Android проходит внутреннее тестирование. Вы можете в любой момент удалить локальные данные рабочего пространства или безвозвратно удалить облачный аккаунт dMsg — пошаговые инструкции приведены на /_/delete-account.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg доступен в App Store для iPhone и iPad, есть настольные приложения для macOS (Apple Silicon) и Windows (x64), а также бинарные файлы CLI для macOS, Windows и Linux (x86_64 / arm64). Версия для Android проходит внутреннее тестирование. На странице /_/delete-account описано, как удалить локальные данные и запросить окончательное удаление облачной учётной записи.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Приватное рабочее пространство · Сквозное шифрование · Публичные правила в блокчейне",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Храните пароли, ключи, заметки и файлы в рабочем пространстве со сквозным шифрованием. Синхронизируйте хранилище между авторизованными устройствами, собирайте и отправляйте файлы по ссылкам со сроком действия, а также задавайте явные права и локальное подтверждение для ИИ-агентов.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone и iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1580,7 +1254,7 @@ export default {
   "See how multi-device sync works": "Как работает синхронизация между устройствами",
   "Synced across devices you authorize.": "Синхронизация между авторизованными устройствами.",
   "No email-link decryption.": "Без расшифровки по ссылке из письма.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Войдите с помощью ключа доступа или Internet Identity, затем одобрите новое устройство с уже авторизованного устройства, отсканировав QR-код и сверив ID устройства. Один лишь вход никогда не разблокирует зашифрованное хранилище.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Войдите с помощью ключа доступа или Internet Identity, затем одобрите новое устройство с уже авторизованного устройства, отсканировав или вставив запрос на сопряжение и сверив ID устройства. Один лишь вход никогда не разблокирует зашифрованное хранилище.",
   "Encrypted vault sync": "Зашифрованная синхронизация хранилища",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Логины, ключи и заметки синхронизируются в зашифрованном виде между устройствами, которым разрешено открывать хранилище; конфликтные копии сохраняются, а не перезаписываются незаметно.",
   "On-demand encrypted file retrieval": "Загрузка зашифрованных файлов по запросу",
@@ -1611,7 +1285,7 @@ export default {
   "Verifiable Agent ID & delegation": "Проверяемый Agent ID и делегирование",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Каждый агент действует под собственным Agent ID, а не с вашим корневым ключом. Подписанные делегирования агента позволяют сервисам проверять, кого представляет агент и каковы его точные границы доступа.",
   "Masked secrets & local token proxy": "Маскировка секретов и локальный прокси токенов",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "Чтение хранилища через MCP всегда маскирует пароли и OTP-секреты. Для поддерживаемых локальных политик учетных данных (сейчас поддерживается GitHub issue.create в указанном репозитории) ваш токен остается на устройстве и срабатывает только после одобрения каждого запроса.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "Чтение хранилища через MCP всегда маскирует пароли и OTP-секреты. После вашего одобрения запроса issue.create для указанного репозитория dMsg отправляет токен в GitHub по HTTPS. Агент токен не получает.",
   "Deliberate approval UI": "Осознанный интерфейс подтверждения",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Агенты могут готовить черновики и отправлять запросы на подпись или использование учетных данных, но никогда не могут одобрять их сами. В настольном приложении фокус по умолчанию стоит на «Отклонить», а «Одобрить» разблокируется через 1,2 секунды для защиты от случайного нажатия.",
   "Toggle MCP capabilities and run the live simulation": "Переключите права MCP и запустите интерактивную симуляцию",
@@ -1662,7 +1336,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Создайте зашифрованное рабочее пространство, сохраните первый логин, ключ или документ и при готовности авторизуйте второе устройство по QR-коду.",
   "All releases, CLI binaries & SHA-256 checksums": "Все релизы, бинарные файлы CLI и контрольные суммы SHA-256",
   "Install from the command line": "Установка из командной строки",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Каждый установщик загружает последний подписанный релиз и проверяет его контрольную сумму SHA-256.",
   "FAQ": "Вопросы и ответы",
   "Technical & product questions.": "Технические и продуктовые вопросы.",
   "Migrating from legacy dMsg?": "Переходите со старой версии dMsg?",
@@ -1676,7 +1349,6 @@ export default {
   "Exceeds plan per-file backup limit": "Превышает лимит размера файла по тарифу",
   "Cloud storage: {used} used of {limit}": "Облачное хранилище: использовано {used} из {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Локальные файлы и облачные резервные копии независимы — удаление одного никогда не удаляет другое.",
-  "Free plan · 256 MiB": "Бесплатный тариф · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "Содержимое и имена файлов шифруются до загрузки; размер объекта, временная метка и ID устройства остаются видны сервису.",
   "Claude Code MCP setup example": "Пример настройки MCP для Claude Code",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Сначала создайте Agent ID и выдайте права в dMsg. Показанный токен — заглушка.",
@@ -1700,9 +1372,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "Управляйте тарифами или активируйте код в dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Проверьте актуальные цены, поддерживаемые способы оплаты и условия продления в приложении перед оплатой или активируйте код подписки на фиксированный срок без автосписания после истечения.",
   "Redeem a membership code": "Активировать код подписки",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Цены и квоты проверены {date}. Актуальные условия уточняйте в приложении.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "Обмен и сбор файлов со сквозным шифрованием в dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Делитесь файлами или снимками хранилища по ссылке со сроком действия, лимитом сессий, дополнительным паролем и мгновенным отзывом.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Делитесь файлами или снимками хранилища по ссылке со сроком действия, лимитом сессий, дополнительным паролем и отзывом.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Собирайте файлы от клиентов по зашифрованным ссылкам только на запись (доступно в Plus и выше).",
   "Recipients and senders use their browser directly—no account or app required.": "Получатели и отправители пользуются прямо браузером — без аккаунта и приложения.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "Приватное рабочее пространство со сквозным шифрованием для паролей, ключей, заметок и файлов. Синхронизируйте между авторизованными устройствами, собирайте и отправляйте файлы по ссылкам со сроком действия и управляйте доступом ИИ-агентов через MCP по публичным ончейн-правилам.",

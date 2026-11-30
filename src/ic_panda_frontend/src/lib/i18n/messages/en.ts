@@ -116,33 +116,17 @@ const en = {
   'Markets': 'Markets',
   'Verifiable capital formation': 'Verifiable capital formation',
   'Personal Control': 'Personal Control',
-  'Chrome extension': 'Chrome extension',
-  'Private workspace · Identity signing':
-    'Private workspace · Identity signing',
   'Governance · Coordination · Treasury':
     'Governance · Coordination · Treasury',
-  'dMsg · Private Workspace · Identity Signing':
-    'dMsg · Private Workspace · Identity Signing',
-  'Chrome Extension': 'Chrome Extension',
-  'Work privately.': 'Work privately.',
-  'Sign with intent.': 'Sign with intent.',
-  'Your private workspace in Chrome. Keep credentials and files in an encrypted vault, collaborate in private channels, and approve identity and signing requests across the applications you use.':
-    'Your private workspace in Chrome. Keep credentials and files in an encrypted vault, collaborate in private channels, and approve identity and signing requests across the applications you use.',
   'Useful before you invite anyone. Connected when you choose to share.':
     'Useful before you invite anyone. Connected when you choose to share.',
   'Encrypted on your device': 'Encrypted on your device',
-  'Your extension handles encryption and decryption. Cloudflare stores ciphertext and runs delivery, while ICP anchors identity, key control, and payment settlement. Ordinary messages stay off the blockchain.':
-    'Your extension handles encryption and decryption. Cloudflare stores ciphertext and runs delivery, while ICP anchors identity, key control, and payment settlement. Ordinary messages stay off the blockchain.',
   'Keep working with your local data, search on your device, and take encrypted exports with you. Account recovery and content recovery remain distinct, with recovery material in your hands.':
     'Keep working with your local data, search on your device, and take encrypted exports with you. Account recovery and content recovery remain distinct, with recovery material in your hands.',
   'Connect with permission': 'Connect with permission',
-  'Sign a TokenList file statement or manage a personal alink controller key. Each connection has a defined scope, and formal signatures return to the extension for your confirmation.':
-    'Sign a TokenList file statement or manage a personal alink controller key. Each connection has a defined scope, and formal signatures return to the extension for your confirmation.',
   'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
     'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.',
   'Connected on your terms.': 'Connected on your terms.',
-  'How dMsg Works': 'How dMsg Works',
-  'Open dMsg': 'Open dMsg',
   'Our History': 'Our History',
   'Engineering that': 'Engineering that',
   'carries forward.': 'carries forward.',
@@ -155,8 +139,6 @@ const en = {
     'dMsg began as a decentralized end-to-end encrypted messaging application built fully on the Internet Computer.',
   'dMsg explored sovereign identity, encrypted communication, decentralized storage, and cryptographic key management — ideas that helped shape later ICPanda DAO infrastructure.':
     'dMsg explored sovereign identity, encrypted communication, decentralized storage, and cryptographic key management — ideas that helped shape later ICPanda DAO infrastructure.',
-  'That experience now powers the dMsg Chrome extension: a private vault, encrypted collaboration, and identity signing across applications. Earlier code remains available as part of our engineering history.':
-    'That experience now powers the dMsg Chrome extension: a private vault, encrypted collaboration, and identity signing across applications. Earlier code remains available as part of our engineering history.',
   'Explore the Earlier Source': 'Explore the Earlier Source',
   'Build the commons.': 'Build the commons.',
   'Protocols become infrastructure when others can build on them.':
@@ -217,8 +199,6 @@ const en = {
   'Open infrastructure for': 'Open infrastructure for',
   'intelligence, markets,': 'intelligence, markets,',
   'and personal control.': 'and personal control.',
-  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg puts an encrypted private workspace and identity signing tools in your browser.':
-    'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg puts an encrypted private workspace and identity signing tools in your browser.',
   'Sovereign AI · Open Protocols': 'Sovereign AI · Open Protocols',
   'Give intelligence a past.': 'Give intelligence a past.',
   'AI agents should not start from zero every time. Anda develops open protocols, infrastructure, and benchmarks for agents that preserve cognitive state, learn from experience, and let the past meaningfully change future decisions.':
@@ -285,18 +265,6 @@ const en = {
     'Use Continuous Clearing Auctions for transparent price discovery and token distribution.',
   'Move from issuance to long-term community coordination and on-chain governance.':
     'Move from issuance to long-term community coordination and on-chain governance.',
-  'Your private vault': 'Your private vault',
-  'Keep notes, credentials, key material, and files encrypted on your device. Local search, encrypted exports, and recovery put your workspace within reach.':
-    'Keep notes, credentials, key material, and files encrypted on your device. Local search, encrypted exports, and recovery put your workspace within reach.',
-  'Encrypted collaboration': 'Encrypted collaboration',
-  'Exchange messages and files in private channels. Choose who joins, what they can share, and which parts of your history they can read.':
-    'Exchange messages and files in private channels. Choose who joins, what they can share, and which parts of your history they can read.',
-  'Contact on your terms': 'Contact on your terms',
-  'Set a price in supported tokens for unsolicited messages, or accept only contacts and invitations. Payment buys a place in your inbox, never a promised reply.':
-    'Set a price in supported tokens for unsolicited messages, or accept only contacts and invitations. Payment buys a place in your inbox, never a promised reply.',
-  'Sign with clear intent': 'Sign with clear intent',
-  'Carry your identity across apps. Review the source, exact content, and purpose of a file, statement, or authorization before approving its signature.':
-    'Carry your identity across apps. Review the source, exact content, and purpose of a file, statement, or authorization before approving its signature.',
   'Proposals': 'Proposals',
   'See what the DAO is deciding.': 'See what the DAO is deciding.',
   'View Proposals': 'View Proposals',
@@ -369,9 +337,9 @@ const en = {
   "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
   "Encrypted on your device.": "Encrypted on your device.",
   "Governed in public.": "Governed in public.",
-  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across QR-verified devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across QR-verified devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.",
+  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across authorized devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across authorized devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.",
   "End-to-end encrypted vault": "End-to-end encrypted vault",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across QR-verified devices with portable .dmsgvault exports.": "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across QR-verified devices with portable .dmsgvault exports.",
+  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across authorized devices and export a portable .dmsgvault backup.": "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across authorized devices and export a portable .dmsgvault backup.",
   "Controlled file sharing & collection": "Controlled file sharing & collection",
   "Share selected files or vault snapshots by expiring, revocable link, or collect client files via write-only upload links—directly in the browser with no recipient sign-up.": "Share selected files or vault snapshots by expiring, revocable link, or collect client files via write-only upload links—directly in the browser with no recipient sign-up.",
   "Scoped AI permissions via MCP": "Scoped AI permissions via MCP",

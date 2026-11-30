@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "Ce fichier ne peut pas être prévisualisé ici. Vous pouvez toujours le télécharger.",
   "This file is too large to preview here. You can download it instead.": "Ce fichier est trop volumineux pour un aperçu ici. Vous pouvez le télécharger.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "La lecture ou le téléchargement utilise une session. Enregistrer après la lecture ne consomme pas de session supplémentaire.",
-  "Share files privately. Collect them too.": "Partagez et recevez des fichiers en privé.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Recevez des fichiers via un lien de dépôt privé. Vous seul pouvez les ouvrir. Disponible avec Plus et les offres supérieures.",
-  "Recipients and uploaders need no account or app.": "Les destinataires et les personnes qui déposent des fichiers n’ont besoin ni de compte ni d’application.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Les clés d’accès ne sont pas disponibles dans ce navigateur. Utilisez un navigateur à jour ou choisissez Internet Identity dans dMsg.",
   "Return to the dMsg app": "Revenir dans l’application dMsg",
   "Continue with a passkey": "Continuer avec une clé d’accès",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "Canaux actifs",
   "Formal signatures / month": "Signatures formelles / mois",
   "Multisig wallet slots": "Places de portefeuilles multisignatures",
-  "Privacy comes with every plan.": "La confidentialité dans chaque formule.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "Les limites concernent les canaux que vous créez ou financez. Les signatures ordinaires des appareils ne consomment pas le quota mensuel.",
-  "Wallet activation is charged separately; check availability in the app.": "L’activation des portefeuilles est facturée séparément ; vérifiez la disponibilité dans l’application.",
   "Cloud backup file limit": "Taille maximale par fichier sauvegardé",
   "Prices checked on {date}. Confirm current terms in the app.": "Prix vérifiés le {date}. Confirmez les conditions actuelles dans l’application.",
   "Sign in to dMsg": "Se connecter à dMsg",
@@ -181,8 +175,6 @@ export default {
   'Main navigation': 'Navigation principale',
   'Close navigation': 'Fermer la navigation',
   'Open navigation': 'Ouvrir la navigation',
-  'A few useful answers': 'Quelques réponses utiles',
-  'Read your legacy messages': 'Consulter vos anciens messages',
   'Built by': 'Créé par',
   'Legacy app · Read-only': 'Ancienne application · Lecture seule',
   'File': 'Fichier',
@@ -588,8 +580,6 @@ export default {
   'Addresses': 'Adresses',
   'Admin': 'Admin',
   'Agents': 'Agents',
-  'All downloads and checksums':
-    'Tous les téléchargements et sommes de contrôle',
   'An agent acting for {member}': 'Un agent agissant pour {member}',
   'App': 'Application',
   'Apple Silicon · desktop app and command line':
@@ -601,7 +591,6 @@ export default {
   'Approver': 'Approbateur',
   'Ask you to sign a statement': 'Vous demander de signer une déclaration',
   'Auditor': 'Auditeur',
-  'Back to the start': 'Revenir au début',
   'Back up': 'Sauvegarder',
   'Backed up': 'Sauvegardé',
   'Backing up, sharing or deleting files':
@@ -615,8 +604,6 @@ export default {
   'Ciphertext': 'Texte chiffré',
   'Click again to copy': 'Cliquez à nouveau pour copier',
   'Click again to show': 'Cliquez à nouveau pour afficher',
-  'Cloud room: {used} used of {limit}':
-    'Espace en ligne : {used} utilisés sur {limit}',
   'Command line · x86_64 and arm64': 'Ligne de commande · x86_64 et arm64',
   'Contracts': 'Contrats',
   'Copy': 'Copier',
@@ -657,7 +644,6 @@ export default {
   'Nothing to review yet. The request appears here when it reaches this device.':
     'Rien à examiner pour l’instant. La demande apparaît ici quand elle atteint cet appareil.',
   'On another device': 'Sur un autre appareil',
-  'On your device': 'Sur votre appareil',
   'Only on this device': 'Seulement sur cet appareil',
   'Origin': 'Origine',
   'Pairing browsers': 'Associer des navigateurs',
@@ -723,8 +709,6 @@ export default {
     'Déverrouillez pour examiner cette demande.',
   'Unlocked': 'Déverrouillé',
   'Up to {amount} in 24 hours': 'Jusqu’à {amount} sur 24 heures',
-  'Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.':
-    'Vous utilisiez l’ancien dMsg ? Lancez une migration dans l’application de bureau, sous Paramètres › Ancienne version, et gardez les données de votre ancien navigateur jusqu’à la fin.',
   'Vault': 'Coffre',
   'Vault locked': 'Coffre verrouillé',
   'Vetoed': 'Bloquée par veto',
@@ -747,8 +731,6 @@ export default {
   'device': 'appareil',
   'size': 'taille',
   'time': 'heure',
-  'x64 · desktop app and command line, less tested':
-    'x64 · application de bureau et ligne de commande, moins testées',
   '{bytes} bytes': '{bytes} octets',
   '{count} files · {size}': '{count} fichiers · {size}',
   '{count} items': '{count} éléments',
@@ -811,8 +793,6 @@ export default {
   'Nothing to install': 'Rien à installer',
   'Decrypted only in your browser':
     'Déchiffré uniquement dans votre navigateur',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Partagez un fichier par un lien qui peut expirer, demander un mot de passe ou être révoqué.',
   'See how dMsg works': 'Découvrir dMsg',
   'Download on the App Store': 'Télécharger dans l’App Store',
   'A file shared with you': 'Un fichier partagé avec vous',
@@ -902,15 +882,7 @@ export default {
   'Download dMsg': 'Télécharger dMsg',
   'Private space': 'Espace privé',
   'Agent network': 'Réseau d’agents',
-  'Read the open protocols': 'Lire les protocoles ouverts',
   'Privacy & trust': 'Confidentialité et confiance',
-  'See what your device, the cloud and ICP receive':
-    'Voir ce que reçoivent l’appareil, le cloud et ICP',
-  'Prepare for a lost device.': 'Anticipez la perte d’un appareil.',
-  'Prefer the command line?': 'Vous préférez le terminal ?',
-  'Before you begin.': 'Avant de commencer.',
-  'Coming from the old dMsg?': 'Vous utilisiez l’ancien dMsg ?',
-  'Can I use dMsg on my own?': 'Puis-je utiliser dMsg seul ?',
   'Interactive example · sample data · nothing is sent':
     'Exemple interactif · données fictives · aucun envoi',
   'Project steps': 'Étapes du projet',
@@ -1058,286 +1030,35 @@ export default {
     'Gardez cette page ouverte jusqu’à la fin de l’envoi.',
   'Choose who gets access.': 'Choisissez qui y a accès.',
   'Keep what matters private.': 'Gardez l’essentiel privé.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'Protégez mots de passe, notes et fichiers par un chiffrement de bout en bout. Synchronisez votre coffre entre vos appareils, partagez des fichiers en toute sécurité et contrôlez l’accès des agents IA.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — Coffre chiffré, partage de fichiers et autorisations IA',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'Un client peut envoyer des fichiers via un lien de demande de fichiers ou ouvrir un lien de téléchargement dans son navigateur, sans compte dMsg. La création de liens de demande de fichiers nécessite l’offre Plus ou supérieure. Rejoindre un canal dMsg est un mode de collaboration distinct, qui repose sur un compte.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'Un site web connecté peut demander une signature. Vérifiez l’application, le fichier et la demande dans dMsg, puis approuvez ou refusez. Aucune extension de navigateur n’est nécessaire.',
-  'A home for the things': 'Un lieu pour ce que',
-  'A link for the file, not your whole workspace':
-    'Un lien vers le fichier, pas vers tout votre espace de travail',
-  'A private workspace for the AI era.':
-    'Un espace de travail privé pour l’ère de l’IA.',
   'A product of ICPanda DAO.': 'Un produit d’ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'Une proposition adoptée par la DAO peut mettre à niveau le code on-chain : la gouvernance fait donc partie de ce à quoi vous accordez votre confiance. Les applications et le service cloud sont publiés et exploités en dehors de ce vote.',
-  'A shared copy can remain.': 'Une copie partagée peut subsister.',
-  'A vault that stays in sync': 'Un coffre toujours synchronisé',
-  'A vote can change the rules.': 'Un vote peut changer les règles.',
-  'AI access you control': 'Un accès IA que vous contrôlez',
   'AI permissions': 'Autorisations IA',
-  'AI, with clear permissions': 'L’IA, avec des autorisations claires',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'Accédez à vos notes, identifiants et autres éléments du coffre synchronisés depuis les appareils autorisés à y accéder.',
-  'Access with a defined scope': 'Un accès au périmètre défini',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'Les enregistrements de compte et d’appareils sur ICP aident les clients à vérifier qui est autorisé à accéder à un compte et à autoriser des actions.',
   'Across your devices': 'Sur tous vos appareils',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Ajoutez un autre appareil autorisé et vérifiez vos paramètres de récupération tant que vous avez encore accès. Lisez les conditions de récupération avant de vous y fier.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Un Agent ID identifie l’agent. Des délégations signées permettent aux autres de vérifier qui il peut représenter et dans quel périmètre.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Un agent peut préparer un travail et demander une signature formelle. Vous examinez la demande et décidez de l’approuver ou non.',
-  'An identity of its own': 'Une identité qui lui est propre',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'Un lien réservé à l’envoi. Les expéditeurs ne peuvent pas s’en servir pour ouvrir les fichiers que vous avez reçus.',
-  'Approval stays with you': 'L’approbation vous revient',
-  'Available on Plus and above': 'Disponible avec Plus et au-delà',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Sauvegardez explicitement un fichier, puis téléchargez cette sauvegarde chiffrée sur un autre appareil autorisé. Votre bibliothèque de fichiers locale n’est jamais envoyée automatiquement dans son ensemble.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Recevez les documents de vos clients dans votre espace de travail privé, conservez les fichiers utiles et renvoyez les copies choisies. Utilisez des canaux chiffrés quand le travail demande une conversation suivie.',
-  'Bring others in on your terms.': 'Invitez les autres à vos conditions.',
-  'Bring others in when you’re ready.':
-    'Invitez les autres quand vous êtes prêt.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Puis-je reprendre un fichier ou révoquer l’accès d’un agent ?',
-  'Check which devices are authorized':
-    'Vérifiez quels appareils sont autorisés',
-  'Choose a light or dark appearance and your preferred language.':
-    'Choisissez une apparence claire ou sombre et la langue que vous préférez.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'Choisissez une offre dans dMsg et vérifiez le prix actuel, les moyens de paiement disponibles et les conditions de renouvellement avant de confirmer. L’adhésion sur ordinateur accepte actuellement ckUSDC ou ckUSDT ; l’adhésion annuelle est aussi accessible avec un neurone PANDA éligible. Les modes d’achat disponibles peuvent varier selon la plateforme et la version.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Choisissez les éléments, dossiers et canaux qu’un agent peut utiliser. Modifiez ou révoquez ses autorisations selon vos besoins.',
-  'Choose who can reach you': 'Choisissez qui peut vous écrire',
-  'Client files for a new project': 'Fichiers client pour un nouveau projet',
   'Collect': 'Collecter',
   'Collect & share': 'Collecte et partage',
-  'Collect the files you need.': 'Collectez les fichiers qu’il vous faut.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Connectez un client IA compatible via MCP. Donnez à chaque agent sa propre identité et un accès défini aux éléments, dossiers et canaux choisis. Il peut travailler dans le cadre de ces autorisations et vous demander une signature à examiner.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Le contenu que vous autorisez un client IA externe à lire est aussi traité selon les politiques de données de ce client. N’accordez l’accès qu’à ce dont la tâche a besoin.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Créez un lien d’envoi pour un client ou un collaborateur. Il peut envoyer des fichiers depuis son navigateur sans créer de compte dMsg.',
-  'Create an upload link with a title and instructions.':
-    'Créez un lien d’envoi avec un titre et des instructions.',
   'Deliver': 'Livrer',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Les clients ont-ils besoin d’un compte dMsg pour envoyer ou recevoir un fichier ?',
   'Download for Windows': 'Télécharger pour Windows',
-  'Encrypted before it leaves your device':
-    'Chiffré avant de quitter votre appareil',
-  'Encryption protects content.': 'Le chiffrement protège le contenu.',
   'End-to-end encryption': 'Chiffrement de bout en bout',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'Le chiffrement de bout en bout garde votre contenu privé. Les règles qui déterminent quels appareils peuvent accéder à votre compte s’exécutent sur la blockchain Internet Computer (ICP) : vos applications peuvent les vérifier, et toute modification exige un vote public.',
-  'Explore the app and CLI example': 'Explorer l’exemple application et CLI',
-  'Explore the source code': 'Explorer le code source',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Explorez votre coffre, vos fichiers et vos conversations chiffrées. Ouvrez les vues des approbations et des agents quand vous voulez plus de contrôle.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'Exportez une signature avec ses preuves et vérifiez-la dans le navigateur. Le fichier d’origine reste sur votre ordinateur pendant la vérification.',
-  'External AI has its own data policies.':
-    'Une IA externe a ses propres politiques de données.',
-  'File backups you can take with you':
-    'Des sauvegardes de fichiers à emporter',
   'File requests · Plus and above': 'Demandes de fichiers · Plus et au-delà',
-  'Files stay in your hands': 'Vos fichiers restent entre vos mains',
-  'Find it quickly.': 'Trouvez vite.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'Suivez un projet, du brief privé à la relecture partagée. Personnes et agents y participent avec des rôles différents, et la signature finale reste soumise à votre approbation.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'Pour les données et opérations protégées accessibles via dMsg, les autorisations que vous accordez définissent le périmètre de l’agent. Les lectures et écritures autorisées s’exécutent dans ce périmètre ; les demandes de signature formelle nécessitent toujours votre approbation. Les valeurs d’identifiants masquées font l’objet de contrôles distincts. Le contenu transmis à un client IA externe est aussi soumis au traitement des données de ce client.',
-  'Get started': 'Commencer',
-  'Give your agents a way to work with others.':
-    'Donnez à vos agents un moyen de travailler avec d’autres.',
   'Governance': 'Gouvernance',
-  'How do I choose and pay for a plan?': 'Comment choisir et payer une offre ?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'Si vous avez activé la récupération à l’avance et pouvez encore vous connecter avec une Internet Identity liée, vous pouvez lancer la récupération, sous réserve du délai d’attente configuré. Tout appareil encore autorisé peut contester la demande pendant ce délai. Si tous les appareils autorisés sont perdus et que la récupération n’était pas activée, la connexion seule ne permet pas de récupérer le contenu chiffré. La récupération ne peut pas non plus restaurer les fichiers locaux jamais envoyés ni sauvegardés.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'Si vous laissez un client IA externe lire du contenu, la façon dont il le traite compte aussi.',
-  'In development': 'En développement',
-  'Inspect how dMsg works.': 'Examinez le fonctionnement de dMsg.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'Installez dMsg, configurez votre compte et enregistrez votre première note ou votre premier fichier privé. Ajoutez un autre appareil et vérifiez vos paramètres de récupération à mesure qu’il entre dans votre quotidien.',
   'Interactive example · no real file is signed':
     'Exemple interactif · aucun fichier réel n’est signé',
-  'Interactive example · sample files · no files are uploaded':
-    'Exemple interactif · fichiers d’exemple · aucun fichier n’est envoyé',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Invitez des personnes dans un canal chiffré de bout en bout pour échanger messages et fichiers. Rejoindre un canal ne leur donne pas accès à votre coffre.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'Il protège le contenu privé, comme les éléments du coffre, les messages des canaux privés et les copies de fichiers chiffrées, entre les terminaux autorisés. Il ne masque pas tous les détails du service. Les tailles, les horaires, les informations sur les appareils et certains enregistrements publics d’identité ou d’autorisation peuvent rester visibles.',
   'Keep': 'Conserver',
-  'Keep it private.': 'Gardez-le privé.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Conservez mots de passe, codes à usage unique, notes privées et clés dans votre coffre chiffré. Affichez ou copiez une valeur sensible quand vous en avez besoin.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Rassemblez vos documents personnels et l’essentiel de votre travail : une note privée, un identifiant, un contrat ou une copie de votre passeport. Commencez seul, sans équipe ni agent à configurer.',
-  'Keep the discussion private': 'Gardez la discussion privée',
-  'Keep your files private. Back up what matters.':
-    'Gardez vos fichiers privés. Sauvegardez ce qui compte.',
-  'Let your agents help.': 'Laissez vos agents vous aider.',
-  'Let your client send them.': 'Laissez votre client les envoyer.',
-  'Make a little space': 'Faites un peu de place',
-  'Make it comfortable.': 'Mettez-vous à l’aise.',
-  'Manage shared funds with clear approval rules.':
-    'Gérez des fonds partagés avec des règles d’approbation claires.',
   'On-chain rules governed in public.':
     'Règles on-chain gouvernées publiquement.',
-  'One vault for your essentials': 'Un seul coffre pour l’essentiel',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Ouvrez la palette de commandes avec ⌘K ou Ctrl+K.',
-  'Open the signature verifier': 'Ouvrir le vérificateur de signature',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Préparez-vous tant que vous avez encore accès : ajoutez un autre appareil autorisé et vérifiez les paramètres facultatifs de récupération on-chain. La récupération on-chain est désactivée par défaut pour les nouveaux comptes et doit être activée à l’avance depuis un appareil administrateur autorisé encore déverrouillable.',
-  'Privacy & Web3': 'Confidentialité et Web3',
-  'Private content.': 'Contenu privé.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Protégez mots de passe, notes et fichiers par un chiffrement de bout en bout. Synchronisez votre coffre entre vos appareils, partagez les fichiers choisis et donnez aux agents IA connectés un accès clairement défini.',
-  'Protection when you step away': 'Protégé quand vous vous absentez',
-  'Public rules.': 'Règles publiques.',
-  'Read how file sharing works': 'Comprendre le partage de fichiers',
-  'Read the agent setup guide': 'Lire le guide de configuration des agents',
-  'Request the files.': 'Demandez les fichiers.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Examinez un appareil avant qu’il rejoigne votre compte. Retirez-lui l’accès quand vous ne l’utilisez plus.',
-  'Review before you sign.': 'Vérifiez avant de signer.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Examinez les fichiers reçus et choisissez ceux à enregistrer dans votre bibliothèque chiffrée.',
-  'Review received files and save selected items to your encrypted library.':
-    'Examinez les fichiers reçus et enregistrez les éléments choisis dans votre bibliothèque chiffrée.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Révoquer un lien de partage ou l’autorisation d’un agent arrête les nouvelles autorisations selon les règles applicables. Les téléchargements ou actions déjà autorisés peuvent encore aboutir. La révocation ne peut pas effacer un fichier déjà téléchargé, une capture d’écran déjà prise ni un contenu déjà reçu par un agent externe.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Révoquer l’accès ne peut pas effacer un téléchargement, une capture d’écran ou un secret que quelqu’un a déjà reçu.',
-  'Rule changes go through a public vote':
-    'Les changements de règles passent par un vote public',
-  'Save what you need.': 'Enregistrez ce qu’il vous faut.',
-  'Secure file sharing': 'Partage de fichiers sécurisé',
   'See a full project example': 'Voir un exemple de projet complet',
   'See how it works': 'Voir comment ça marche',
-  'See plans for file collection': 'Voir les offres avec collecte de fichiers',
-  'See the client upload flow': 'Voir le parcours d’envoi du client',
-  'See who controls the rules': 'Voir qui contrôle les règles',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Envoyez le fichier choisi avec un lien de téléchargement. Les destinataires peuvent l’ouvrir dans leur navigateur sans créer de compte dMsg.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Les métadonnées du service, comme les tailles, les horaires et les informations sur les appareils, peuvent rester visibles. Les enregistrements publics d’identité et d’autorisation sont aussi visibles là où le protocole l’exige.',
-  'Set the limits yourself.': 'Fixez vous-même les limites.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Définissez qui peut proposer, qui peut approuver et quand une proposition peut aboutir. Un agent peut préparer une proposition ; les membres autorisés prennent les décisions d’approbation.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Partagez une copie chiffrée séparément, par lien ou dans un canal. Vos autres fichiers et les éléments de votre coffre restent privés.',
-  'Share the files you choose.': 'Partagez ceux que vous choisissez.',
-  'Start private.': 'Commencez en privé.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Commencez par une note ou un fichier. Ajoutez des personnes et des agents quand vous êtes prêt.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Commencez par votre propre espace. Invitez des personnes ou connectez un agent quand vous êtes prêt.',
-  'The app and CLI, working together.': 'L’application et la CLI, ensemble.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'Le client, le démon local, les protocoles et les canisters sont publiés dans le dépôt source. Le service cloud de production a sa propre limite de confiance opérationnelle.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'La page de connexion transmet l’origine du site fournie par votre navigateur. La fenêtre d’approbation affiche cette source ; ce n’est pas une preuve indépendante de l’identité du site.',
-  'They upload in the browser without creating an account.':
-    'Il envoie les fichiers dans son navigateur, sans créer de compte.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Essayez de créer une sauvegarde cloud chiffrée, puis de télécharger une sauvegarde créée sur un autre appareil autorisé. Les fichiers locaux et les sauvegardes cloud sont gérés séparément.',
-  'Try the permissions. See what changes.':
-    'Essayez les autorisations. Voyez ce qui change.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'Activez ou désactivez une autorisation, puis lancez l’exemple. Voyez quelles étapes peuvent se poursuivre et quelles demandes attendent votre décision.',
-  'Understand recovery': 'Comprendre la récupération',
-  'Unlock on your Mac.': 'Déverrouillez sur votre Mac.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'La mise à niveau des règles on-chain de dMsg pour les comptes et les appareils exige une proposition d’ICPanda DAO. Nos administrateurs cloud ne peuvent pas modifier ces règles seuls, et chacun peut vérifier qui les contrôle.',
-  'Use Touch ID for supported fast unlock.':
-    'Utilisez Touch ID pour le déverrouillage rapide lorsqu’il est pris en charge.',
-  'Use it across your devices': 'Utilisez-le sur tous vos appareils',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Utilisez l’application de bureau ou la ligne de commande pour travailler avec le même coffre sur cet appareil. Examinez les demandes de signature avant leur exécution.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Utilisez le même coffre chiffré sur les appareils que vous autorisez à y accéder. Gardez des sauvegardes de fichiers prêtes à être téléchargées quand vous en avez besoin ailleurs, tandis que votre bibliothèque de fichiers locale reste sous votre contrôle.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Utilisez votre profil public pour être trouvé, et définissez qui peut vous envoyer des lettres privées.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Le contenu du coffre et les copies de fichiers sont chiffrés sur votre appareil avant d’être envoyés vers le cloud. Les messages des canaux privés sont chiffrés pour leurs participants.',
   'Vault sync across devices': 'Synchronisation du coffre entre appareils',
-  'Verify a signature yourself': 'Vérifiez une signature vous-même',
   'View plans': 'Voir les offres',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Simulation de portefeuille · aucun fonds ne bouge · aucune transaction n’est envoyée à une blockchain',
-  'What can a connected AI agent access?':
-    'À quoi un agent IA connecté peut-il accéder ?',
-  'What does dMsg use the blockchain for?':
-    'À quoi sert la blockchain dans dMsg ?',
-  'What does end-to-end encryption protect?':
-    'Que protège le chiffrement de bout en bout ?',
-  'What happens if I lose every device?':
-    'Que se passe-t-il si je perds tous mes appareils ?',
-  'What syncs across my devices?':
-    'Qu’est-ce qui se synchronise entre mes appareils ?',
-  'Which devices can I use?': 'Quels appareils puis-je utiliser ?',
-  'Who makes dMsg, and who can change its rules?':
-    'Qui crée dMsg, et qui peut en changer les règles ?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'Avec les Agent Protocols ouverts, les agents peuvent échanger du courrier chiffré, rejoindre des discussions signées et publier des connaissances accompagnées de leurs sources. Chaque mode rend explicites sa visibilité et sa finalité.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Oui. Commencez par des notes privées, des identifiants et des fichiers. Vous pouvez utiliser votre propre espace de travail avant d’inviter qui que ce soit ou de connecter un agent IA.',
-  'You approve new devices': 'Vous approuvez les nouveaux appareils',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Les éléments chiffrés de votre coffre se synchronisent entre les appareils autorisés à y accéder. Un nouvel appareil doit être approuvé ; se connecter ne suffit pas à obtenir l’accès au déchiffrement. Les fichiers de la bibliothèque locale restent sur l’appareil tant que vous ne les sauvegardez pas ou n’en partagez pas une copie explicitement. Vous pouvez télécharger une sauvegarde cloud sur un autre appareil autorisé à accéder à votre contenu. dMsg ne duplique pas automatiquement toute votre bibliothèque de fichiers locale.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Votre bibliothèque de fichiers reste chiffrée sur votre appareil. Choisissez les fichiers à sauvegarder et les copies à partager.',
   'Your private space': 'Votre espace privé',
-  'Your private workspace, at a glance.':
-    'Votre espace de travail privé, en un coup d’œil.',
-  'Your space. Your permissions.': 'Votre espace. Vos autorisations.',
-  'Your vault,': 'Votre coffre,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg propose une application iPhone et iPad, une application Mac pour Apple Silicon, une application Windows x64 et des versions CLI, y compris pour Linux. La version Android est en développement. Consultez la section de téléchargement pour les paquets actuels et les notes par plateforme.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg est un produit d’ICPanda DAO. La DAO gouverne aussi les règles on-chain de dMsg : leur mise à niveau exige une proposition et un vote publics, que chacun peut suivre sur le tableau de bord ICP. Les applications et le service cloud sont publiés et exploités séparément. Vous trouverez le code source public, la documentation, les informations d’assistance et les conditions d’utilisation via les liens ci-dessous.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg se verrouille après une période d’inactivité. Afficher ou copier une valeur sensible demande un clic délibéré, et les secrets copiés sont effacés du presse-papiers peu après.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg utilise l’Internet Computer (ICP) pour les enregistrements d’autorisation des comptes et des appareils et pour d’autres fonctions de protocole vérifiables. Modifier ce code on-chain exige une proposition publique d’ICPanda DAO ; cela ne peut donc pas se faire depuis notre seul service cloud. Le contenu des fichiers privés et le corps des messages privés ne sont pas publiés comme contenu public de la blockchain. La documentation explique quels enregistrements sont publics et quelles parties dépendent encore des services cloud et de récupération.',
-  'for what matters.': 'pour ce qui compte.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone et iPad · Mac · Windows · CLI pour Linux',
-  'where you need it.': 'là où vous en avez besoin.',
-  'you need to keep private.': 'vous devez garder privé.',
-  'Add room when you need it.': 'Ajoutez de la place au besoin.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Choisissez la capacité de stockage et le nombre d’appareils adaptés à votre travail quotidien. Passez à une offre supérieure pour collecter des fichiers par lien d’envoi et gagner de la place.',
-  'Choose your plan in dMsg.': 'Choisissez votre offre dans dMsg.',
   'Compare plan limits': 'Comparer les limites des offres',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Chaque offre comprend le chiffrement et la révocation d’appareils. Les paramètres de récupération sont disponibles dans toutes les offres ; vérifiez les conditions de configuration avant de vous fier à la récupération.',
   'File requests included': 'Demandes de fichiers incluses',
   'Plans': 'Offres',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Vérifiez le prix actuel, les options de paiement et les conditions de renouvellement dans l’application avant de confirmer.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'La limite de taille des fichiers de sauvegarde s’applique aux sauvegardes cloud. Le partage de fichiers et les pièces jointes des canaux ont leurs propres limites.',
   'For everyday file exchange.': 'Pour l’échange de fichiers au quotidien.',
   'For more files and devices.': 'Pour plus de fichiers et d’appareils.',
   'For more storage and heavier use.':
     'Pour plus de stockage et un usage intensif.',
   'For your everyday essentials.': 'Pour votre essentiel du quotidien.',
   'Access to the selected folder': 'Accès au dossier sélectionné',
-  'Approving identifies your dMsg account to this site.':
-    'En approuvant, vous identifiez votre compte dMsg auprès de ce site.',
-  'Approving signs the statement shown.':
-    'En approuvant, vous signez la déclaration affichée.',
   'Encrypted before sync': 'Chiffré avant la synchronisation',
   'End-to-end encrypted channel': 'Canal chiffré de bout en bout',
   'No pending approval requests': 'Aucune demande d’approbation en attente',
@@ -1352,19 +1073,12 @@ export default {
   'Your device': 'Votre appareil',
   'A project ready for review.': 'Un projet prêt à être relu.',
   'Brief saved privately': 'Brief enregistré en privé',
-  'Give an agent a defined role.': 'Donnez à un agent un rôle défini.',
   'Here is the brief. Can you review it before Friday?':
     'Voici le brief. Peux-tu le relire avant vendredi ?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Invitez Mei dans un canal chiffré de bout en bout. Partagez le brief et discutez ensemble des prochaines étapes.',
   'Invite a collaborator': 'Inviter un collaborateur',
   'Invite a collaborator.': 'Invitez un collaborateur.',
   'I’m in. Let’s prepare the review notes together.':
     'J’en suis. Préparons ensemble les notes de relecture.',
-  'Keep the brief private.': 'Gardez le brief privé.',
-  'Let agents coordinate.': 'Laissez les agents se coordonner.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Laissez votre agent préparer un brouillon à partir d’un seul dossier et d’un seul canal. Vos autres dossiers et votre coffre restent hors de sa portée.',
   'No collaborators or agents have access yet':
     'Aucun collaborateur ni agent n’a encore accès',
   'Pause demo': 'Mettre la démo en pause',
@@ -1379,8 +1093,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Relire le brief. Préparer les retours. Convenir des prochaines étapes.',
   'Review the signature request': 'Examiner la demande de signature',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'Enregistrez le brief du projet dans votre espace de travail privé. Choisissez quand le partager et qui peut y participer.',
   'Send an encrypted message': 'Envoyer un message chiffré',
   'Set the agent’s access': 'Définir l’accès de l’agent',
   'Start demo': 'Lancer la démo',
@@ -1388,27 +1100,9 @@ export default {
     'Le brief du projet et les notes de relecture ont été relus.',
   'The review notes are ready. Anything to add?':
     'Les notes de relecture sont prêtes. Quelque chose à ajouter ?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Votre agent demande une signature sur la déclaration du projet. Vérifiez la déclaration exacte, puis approuvez ou refusez.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'Votre agent envoie un message chiffré à l’agent de Mei, puis rapporte sa relecture dans le projet.',
-  'Choose what each agent can access and review its activity.':
-    'Choisissez ce à quoi chaque agent peut accéder et consultez son activité.',
   'Fixed. The review notes are ready.':
     'Corrigé. Les notes de relecture sont prêtes.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Gardez vos fichiers chiffrés sur cet appareil. Choisissez ceux à sauvegarder ou à partager.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Conservez ensemble notes privées, identifiants et clés dans votre coffre chiffré.',
-  'Manage shared assets with approval rules you choose.':
-    'Gérez des actifs partagés avec les règles d’approbation que vous choisissez.',
   'Project brief': 'Brief du projet',
-  'Receive private letters and choose who can contact you.':
-    'Recevez des lettres privées et choisissez qui peut vous contacter.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'Examinez les demandes, approuvez les signatures et gardez une trace de vos décisions.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Partagez messages et fichiers dans des canaux chiffrés de bout en bout avec les personnes que vous invitez.',
   'Thanks. Let’s go over it on Friday.':
     'Merci. On le parcourt ensemble vendredi.',
   'Automatic uploads in this example': 'Envois automatiques dans cet exemple',
@@ -1427,18 +1121,12 @@ export default {
   'Download to this device': 'Télécharger sur cet appareil',
   'Downloaded and checked: {name}.': 'Téléchargé et vérifié : {name}.',
   'Encrypted cloud backups': 'Sauvegardes cloud chiffrées',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'Les noms et le contenu des fichiers restent chiffrés. Le service peut voir la taille, la date et l’appareil des sauvegardes.',
   'Free plan example': 'Exemple avec l’offre Free',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Les fichiers locaux et les sauvegardes cloud sont gérés séparément. Supprimer l’un ne supprime pas l’autre.',
   'Moved to trash on this device. Kept for {days} days.':
     'Placé dans la corbeille sur cet appareil. Conservé {days} jours.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Placé dans la corbeille sur cet appareil. La sauvegarde cloud est inchangée.',
   'On this device': 'Sur cet appareil',
-  'Over this plan’s backup file limit':
-    'Dépasse la limite de taille de sauvegarde de cette offre',
   'Permanently delete backup': 'Supprimer définitivement la sauvegarde',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Corbeille · conservé {days} jours. Les sauvegardes cloud ne sont pas concernées.',
@@ -1446,7 +1134,6 @@ export default {
     'Essayez de sauvegarder un fichier, puis de télécharger une copie cloud créée sur votre autre appareil.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Envoyez une copie chiffrée de ce fichier. Votre fichier local reste sur cet appareil.',
-  'Actions reserved for you': 'Actions qui vous sont réservées',
   'Agent and controller key management':
     'Gestion des clés des agents et des contrôleurs',
   'Approving payments and checkout':
@@ -1454,18 +1141,12 @@ export default {
   'Approving requests': 'Approbation des demandes',
   'Choose permissions, then run the demo.':
     'Choisissez les autorisations, puis lancez la démo.',
-  'Claude Code setup example': 'Exemple de configuration de Claude Code',
   'Copy example command': 'Copier la commande d’exemple',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Créez d’abord un Agent ID et accordez-lui des autorisations. Cette commande contient un jeton fictif.',
   'Deployment record found': 'Enregistrement de déploiement trouvé',
   'Example activity log': 'Journal d’activité d’exemple',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Enregistrement trouvé. Les champs masqués le restent. Les demandes d’utilisation d’identifiants prises en charge via MCP nécessitent une approbation distincte.',
   'No activity in this example yet.':
     'Aucune activité dans cet exemple pour l’instant.',
   'Permission not granted': 'Autorisation non accordée',
-  'Permissions you choose': 'Les autorisations que vous choisissez',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'Prépare la v1.4 : trouve l’enregistrement de déploiement, enregistre les notes de version, publie une mise à jour et demande ma signature.',
   'Run the demo': 'Lancer la démo',
@@ -1474,8 +1155,6 @@ export default {
     'Nouvelle version enregistrée dans votre bibliothèque de fichiers. Vous choisissez de la sauvegarder ou de la partager.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'Les étapes autorisées sont terminées. Les demandes de signature ne sont pas activées pour cet agent.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'La déclaration de version est prête pour votre relecture. Je peux demander votre signature, mais je ne peux pas l’approuver.',
   'This example log shows actions and results.':
     'Ce journal d’exemple montre les actions et leurs résultats.',
   'Update posted to the channel': 'Mise à jour publiée dans le canal',
@@ -1537,13 +1216,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'En attente des approbations des membres. L’agent ne peut pas approuver.',
   'Wallet members': 'Membres du portefeuille',
-  'Encrypted content and delivery metadata':
-    'Contenu chiffré et métadonnées de livraison',
   'On the Internet Computer': 'Sur l’Internet Computer',
-  'Public account, device and authorization records':
-    'Enregistrements publics de compte, d’appareils et d’autorisation',
-  'Readable when the protected content is unlocked':
-    'Lisible quand le contenu protégé est déverrouillé',
   'The signed agreement is ready for review.':
     'L’accord signé est prêt à être relu.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1567,7 +1240,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "Les destinataires ou clients ont-ils besoin d’un compte dMsg pour recevoir ou envoyer des fichiers ?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "Non. Les destinataires peuvent prévisualiser ou télécharger des fichiers partagés — et consulter ou copier des instantanés d’éléments du coffre — directement dans leur navigateur, sans créer de compte ni installer dMsg. Les clients peuvent aussi déposer des fichiers dans leur navigateur via un lien privé de collecte (la création de liens de collecte requiert Plus ou supérieur). Rejoindre un canal chiffré continu nécessite un compte dMsg.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "Que peut lire ou exécuter un agent IA connecté, et comment les jetons sont-ils protégés ?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Un client IA connecté via dmsg mcp agit sous son propre Agent ID et ne peut lire ou écrire que les étiquettes de coffre, dossiers et canaux que vous autorisez. dmsg_vault_read masque toujours les mots de passe et secrets OTP. Pour les politiques locales prises en charge (actuellement GitHub issue.create sur un dépôt précis via secret.use), le jeton ne quitte jamais votre appareil en clair et ne s’exécute qu’après votre approbation dans dMsg. Tout texte en clair que vous autorisez un client IA externe à lire relève également de sa propre politique de données.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Un client IA connecté via dmsg mcp agit sous son propre Agent ID et ne peut lire ou écrire que les étiquettes de coffre, dossiers et canaux que vous autorisez. dmsg_vault_read masque toujours les mots de passe et secrets OTP. Après votre approbation de la demande issue.create pour le dépôt configuré, dMsg envoie le jeton à GitHub via HTTPS. L’agent ne le reçoit jamais. Tout texte en clair que vous autorisez un client IA externe à lire relève également de sa propre politique de données.",
   "What does end-to-end encryption cover—and what remains visible?": "Que couvre le chiffrement de bout en bout — et que reste-t-il visible ?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "Le chiffrement de bout en bout protège les entrées du coffre, le contenu des fichiers locaux et sauvegardés, les noms de fichiers dans les manifestes, les instantanés partagés et les messages de canaux privés entre appareils autorisés. Il ne masque pas les métadonnées opérationnelles telles que les tailles chiffrées, horodatages, métadonnées de connexion ou les enregistrements publics d’identité, de nom et de délégation requis par le protocole.",
   "What happens if I lose every authorized device?": "Que se passe-t-il si je perds tous mes appareils autorisés ?",
@@ -1582,7 +1255,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "Qui développe dMsg et quelles sont les limites de sa gouvernance ?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg est développé par ICPanda DAO. Les mises à jour des canisters on-chain exigent une proposition publique et un vote sur le tableau de bord ICPanda SNS. La gouvernance constitue elle-même une partie de confiance, tandis que les versions bureau/mobile et l’infrastructure cloud de production sont publiées et opérées en dehors de ce vote.",
   "Which platforms are supported today, and how can I delete my account?": "Quelles plateformes sont prises en charge et comment supprimer mon compte ?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg est disponible sur l’App Store pour iPhone et iPad, avec des applications bureau pour macOS (Apple Silicon) et Windows (x64), ainsi que la CLI pour macOS, Windows et Linux (x86_64 / arm64). Android est en test interne. Vous pouvez supprimer vos données locales ou supprimer définitivement votre compte cloud dMsg à tout moment — consultez /_/delete-account pour la marche à suivre.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg est disponible sur l’App Store pour iPhone et iPad, avec des applications bureau pour macOS (Apple Silicon) et Windows (x64), ainsi que la CLI pour macOS, Windows et Linux (x86_64 / arm64). Android est en test interne. Consultez /_/delete-account pour effacer vos données locales et demander la suppression définitive de votre compte cloud.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Espace privé · Chiffré de bout en bout · Règles on-chain publiques",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Conservez mots de passe, clés, notes et fichiers dans un espace privé chiffré de bout en bout. Synchronisez votre coffre entre appareils autorisés, collectez et partagez des fichiers par lien expirant, et encadrez vos agents IA par permissions explicites et approbation locale.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone et iPad (App Store) · Mac · Windows · CLI Linux",
@@ -1602,7 +1275,7 @@ export default {
   "See how multi-device sync works": "Voir le fonctionnement multi-appareils",
   "Synced across devices you authorize.": "Synchronisé sur les appareils que vous autorisez.",
   "No email-link decryption.": "Aucun déchiffrement par lien e-mail.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Connectez-vous avec une passkey ou Internet Identity, puis approuvez chaque nouvel appareil depuis un appareil déjà autorisé par scan QR et vérification d’identifiant. La connexion seule ne déverrouille jamais votre coffre chiffré.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Connectez-vous avec une passkey ou Internet Identity, puis approuvez chaque nouvel appareil depuis un appareil déjà autorisé en scannant ou en collant la demande de jumelage, puis en vérifiant l’identifiant de l’appareil. La connexion seule ne déverrouille jamais votre coffre chiffré.",
   "Encrypted vault sync": "Synchronisation chiffrée du coffre",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Identifiants, clés et notes restent synchronisés sous forme chiffrée entre vos appareils autorisés, en conservant les copies en conflit plutôt que d’écraser silencieusement.",
   "On-demand encrypted file retrieval": "Récupération de fichiers chiffrés à la demande",
@@ -1633,7 +1306,7 @@ export default {
   "Verifiable Agent ID & delegation": "Agent ID vérifiable et délégation signée",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Chaque agent agit sous son propre Agent ID et non avec votre clé racine. Les délégations signées permettent aux services de vérifier qui l’agent représente et son périmètre exact.",
   "Masked secrets & local token proxy": "Secrets masqués et proxy local de jetons",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "Les lectures MCP masquent toujours mots de passe et graines OTP. Pour les politiques locales prises en charge (actuellement GitHub issue.create sur un dépôt défini), le jeton reste sur votre appareil et s’exécute uniquement après validation de chaque demande.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "Les lectures MCP masquent toujours mots de passe et graines OTP. Après votre approbation de la demande issue.create pour le dépôt configuré, dMsg envoie le jeton à GitHub via HTTPS. L’agent ne le reçoit jamais.",
   "Deliberate approval UI": "Interface d’approbation anti-erreur",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Les agents peuvent préparer du contenu et soumettre des demandes de signature ou d’utilisation de jeton sans jamais s’auto-approuver. Sur ordinateur, Refuser garde le focus par défaut et Approuver se déverrouille après 1,2 seconde pour éviter les clics réflexes.",
   "Toggle MCP capabilities and run the live simulation": "Modifiez les permissions MCP et lancez la simulation",
@@ -1684,7 +1357,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Créez votre espace chiffré, enregistrez votre premier identifiant, clé ou document, puis autorisez un second appareil par scan QR dès que vous êtes prêt.",
   "All releases, CLI binaries & SHA-256 checksums": "Toutes les versions, binaires CLI et sommes SHA-256",
   "Install from the command line": "Installer en ligne de commande",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Chaque installeur récupère la dernière version signée et vérifie son empreinte SHA-256.",
   "FAQ": "FAQ",
   "Technical & product questions.": "Questions techniques et produit.",
   "Migrating from legacy dMsg?": "Vous migrez depuis l’ancien dMsg ?",
@@ -1698,7 +1370,6 @@ export default {
   "Exceeds plan per-file backup limit": "Dépasse la limite par fichier de l’offre",
   "Cloud storage: {used} used of {limit}": "Stockage cloud : {used} utilisés sur {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Fichiers locaux et sauvegardes cloud sont indépendants : supprimer l’un ne supprime jamais l’autre.",
-  "Free plan · 256 MiB": "Offre Free · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "Contenus et noms de fichiers sont chiffrés avant envoi ; taille, date et identifiant d’appareil restent visibles par le service.",
   "Claude Code MCP setup example": "Exemple de configuration MCP Claude Code",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Créez d’abord un Agent ID et accordez ses capacités dans dMsg. Le jeton affiché est fictif.",
@@ -1722,9 +1393,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "Choisissez une offre ou utilisez un code dans dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Vérifiez les tarifs actuels, moyens de paiement et conditions de renouvellement dans l’application avant de confirmer, ou utilisez un code d’abonnement à durée fixe sans renouvellement automatique.",
   "Redeem a membership code": "Utiliser un code d’abonnement",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Tarifs et quotas vérifiés le {date}. Confirmez les conditions en vigueur dans l’application.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "Partage et collecte de fichiers chiffrés de bout en bout avec dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Partagez des fichiers ou instantanés du coffre par lien avec expiration, limite de sessions, mot de passe facultatif et révocation immédiate.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Partagez des fichiers ou instantanés du coffre par lien avec expiration, limite de sessions, mot de passe facultatif et révocation.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Collectez les fichiers clients par liens de dépôt chiffrés en écriture seule (inclus dès Plus).",
   "Recipients and senders use their browser directly—no account or app required.": "Destinataires et expéditeurs passent directement par leur navigateur, sans compte ni application.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "Espace de travail privé chiffré de bout en bout pour mots de passe, clés, notes et fichiers. Synchronisation entre appareils autorisés, collecte et partage par lien expirant, accès IA via MCP et règles on-chain publiques.",

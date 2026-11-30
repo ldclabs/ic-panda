@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "이 파일은 여기서 미리 볼 수 없습니다. 다운로드는 가능합니다.",
   "This file is too large to preview here. You can download it instead.": "이 파일은 너무 커서 미리 볼 수 없습니다. 다운로드해서 확인하세요.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "읽기 또는 다운로드는 다운로드 세션 한 번을 사용합니다. 읽은 후 저장해도 추가로 차감되지 않습니다.",
-  "Share files privately. Collect them too.": "파일을 비공개로 공유하고 받아보세요.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "비공개 업로드 링크로 파일을 받으세요. 받은 파일은 나만 열 수 있습니다. Plus 이상에서 이용할 수 있습니다.",
-  "Recipients and uploaders need no account or app.": "파일을 받거나 올리는 사람 모두 계정이나 앱이 필요 없습니다.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "이 브라우저에서는 패스키를 사용할 수 없습니다. 최신 브라우저를 사용하거나 dMsg에서 Internet Identity를 선택하세요.",
   "Return to the dMsg app": "dMsg 앱으로 돌아가기",
   "Continue with a passkey": "패스키로 계속",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "활성 채널",
   "Formal signatures / month": "공식 서명 / 월",
   "Multisig wallet slots": "멀티시그 지갑 한도",
-  "Privacy comes with every plan.": "모든 요금제에 담긴 개인정보 보호.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "채널 한도는 직접 만들거나 비용을 부담하는 채널에 적용됩니다. 일반 기기 서명은 월간 한도를 사용하지 않습니다.",
-  "Wallet activation is charged separately; check availability in the app.": "지갑 개설 비용은 별도입니다. 앱에서 이용 가능 여부를 확인하세요.",
   "Cloud backup file limit": "클라우드 백업 파일 크기 제한",
   "Prices checked on {date}. Confirm current terms in the app.": "가격 확인일: {date}. 현재 조건은 앱에서 확인하세요.",
   "Sign in to dMsg": "dMsg에 로그인",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "메인 네비게이션",
   "Close navigation": "탐색 닫기",
   "Open navigation": "탐색 열기",
-  "A few useful answers": "몇 가지 유용한 답변",
-  "Read your legacy messages": "기존 메시지 읽기",
   "Built by": "제작:",
   "Legacy app · Read-only": "레거시 앱 · 읽기 전용",
   "File": "파일",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "주소",
   "Admin": "관리자",
   "Agents": "에이전트",
-  "All downloads and checksums": "모든 다운로드 및 체크섬",
   "An agent acting for {member}": "{member}의 대리인",
   "App": "앱",
   "Apple Silicon · desktop app and command line": "Apple Silicon · 데스크톱 앱 및 명령줄",
@@ -501,7 +492,6 @@ export default {
   "Approver": "승인자",
   "Ask you to sign a statement": "성명서에 서명해 달라고 요청하세요.",
   "Auditor": "감사관",
-  "Back to the start": "처음으로 돌아가기",
   "Back up": "백업",
   "Backed up": "백업됨",
   "Backing up, sharing or deleting files": "파일 백업, 공유 또는 삭제",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "암호문",
   "Click again to copy": "복사하려면 다시 클릭하세요.",
   "Click again to show": "표시하려면 다시 클릭하세요.",
-  "Cloud room: {used} used of {limit}": "클라우드 공간: {limit} 중 {used} 사용",
   "Command line · x86_64 and arm64": "명령줄 · x86_64 및 arm64",
   "Contracts": "계약",
   "Copy": "복사",
@@ -549,7 +538,6 @@ export default {
   "Note": "참고",
   "Nothing to review yet. The request appears here when it reaches this device.": "아직 검토할 내용이 없습니다. 요청이 이 장치에 도달하면 여기에 표시됩니다.",
   "On another device": "다른 기기에서",
-  "On your device": "귀하의 기기에서",
   "Only on this device": "이 기기에서만",
   "Origin": "원산지",
   "Pairing browsers": "브라우저 페어링",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "이 요청을 검토하려면 잠금을 해제하세요.",
   "Unlocked": "잠금 해제됨",
   "Up to {amount} in 24 hours": "24시간 내에 최대 {amount}",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "오래된 dMsg를 사용하셨나요? 설정 > 레거시 아래의 데스크톱 앱에서 마이그레이션을 시작하고 완료될 때까지 이전 브라우저 데이터를 유지하세요.",
   "Vault": "금고",
   "Vault locked": "금고가 잠겼습니다.",
   "Vetoed": "거부됨",
@@ -625,7 +612,6 @@ export default {
   "device": "장치",
   "size": "크기",
   "time": "시간",
-  "x64 · desktop app and command line, less tested": "x64 · 데스크탑 앱 및 명령줄, 덜 테스트됨",
   "{bytes} bytes": "{bytes} 바이트",
   "{count} files · {size}": "{count} 파일 · {size}",
   "{count} items": "{count} 항목",
@@ -667,8 +653,6 @@ export default {
   'No account needed': '계정 불필요',
   'Nothing to install': '설치 불필요',
   'Decrypted only in your browser': '브라우저에서만 복호화',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    '만료, 비밀번호 요구, 취소가 가능한 링크로 파일을 공유하세요.',
   'See how dMsg works': 'dMsg 알아보기',
   'Download on the App Store': 'App Store에서 다운로드',
   "A file shared with you": "나와 공유된 파일",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "dMsg 다운로드",
   "Private space": "프라이빗한 공간",
   "Agent network": "에이전트 네트워크",
-  "Read the open protocols": "공개 프로토콜 읽기",
   "Privacy & trust": "개인정보 보호 및 신뢰",
-  "See what your device, the cloud and ICP receive": "귀하의 장치, 클라우드 및 ICP가 무엇을 수신하는지 확인하세요",
-  "Prepare for a lost device.": "분실된 장치에 대비하세요.",
-  "Prefer the command line?": "명령줄을 선호하시나요?",
-  "Before you begin.": "시작하기 전에.",
-  "Coming from the old dMsg?": "이전 dMsg에서 나오나요?",
-  "Can I use dMsg on my own?": "dMsg를 직접 사용할 수 있나요?",
   "Interactive example · sample data · nothing is sent": "대화형 예시 · 샘플 데이터 · 아무것도 전송되지 않음",
   "Project steps": "프로젝트 단계",
   "Private project": "개인 프로젝트",
@@ -874,276 +851,34 @@ export default {
     '파일을 다 보낼 때까지 이 페이지를 열어 두세요.',
   'Choose who gets access.': '누가 접근할지는 내가 정합니다.',
   'Keep what matters private.': '소중한 것은 비공개로.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    '비밀번호, 메모, 파일을 종단 간 암호화로 보호하세요. 금고를 기기 간에 동기화하고, 파일을 안전하게 공유하고, AI 에이전트의 접근을 제어할 수 있습니다.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — 암호화 금고, 파일 공유, AI 권한 관리',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    '고객은 dMsg 계정 없이도 브라우저에서 파일 요청 링크로 업로드하거나 파일 다운로드 링크를 열 수 있습니다. 파일 요청 링크를 만들려면 Plus 이상이 필요합니다. dMsg 채널 참여는 계정을 사용하는 별도의 협업 방식입니다.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    '연결된 웹사이트가 서명을 요청할 수 있습니다. dMsg에서 앱, 파일, 요청 내용을 검토한 뒤 승인하거나 거부하세요. 브라우저 확장 프로그램은 필요 없습니다.',
-  'A home for the things': '소중한 것들을',
-  'A link for the file, not your whole workspace':
-    '작업 공간 전체가 아닌, 그 파일만 공유하는 링크',
-  'A private workspace for the AI era.': 'AI 시대의 프라이빗 워크스페이스.',
   'A product of ICPanda DAO.': 'ICPanda DAO의 제품.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'DAO가 채택한 제안은 온체인 코드를 업그레이드할 수 있으므로, 거버넌스도 신뢰의 대상에 포함됩니다. 앱과 클라우드 서비스는 그 투표와 별개로 출시되고 운영됩니다.',
-  'A shared copy can remain.': '공유된 사본은 남을 수 있습니다.',
-  'A vault that stays in sync': '항상 동기화되는 금고',
-  'A vote can change the rules.': '투표로 규칙이 바뀔 수 있습니다.',
-  'AI access you control': '내가 제어하는 AI 접근',
   'AI permissions': 'AI 권한',
-  'AI, with clear permissions': 'AI에게, 명확한 권한을',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    '금고 접근이 허용된 기기에서 동기화된 메모, 로그인 정보 및 기타 금고 기록을 이용하세요.',
-  'Access with a defined scope': '범위가 정해진 접근',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'ICP의 계정 및 기기 기록을 통해 클라이언트는 누가 계정에 접근하고 작업을 승인할 수 있는지 검증합니다.',
   'Across your devices': '모든 기기에서',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    '아직 접근할 수 있을 때 승인된 기기를 하나 더 추가하고 복구 설정을 검토하세요. 복구에 의존하기 전에 복구 조건을 읽어 보세요.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID는 에이전트를 식별합니다. 서명된 위임을 통해 다른 사람은 에이전트가 누구를 대리하고 어떤 범위에서 활동할 수 있는지 확인할 수 있습니다.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    '에이전트는 작업을 준비하고 공식 서명을 요청할 수 있습니다. 요청을 검토하고 승인 여부를 결정하는 것은 나입니다.',
-  'An identity of its own': '에이전트만의 신원',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    '업로드 전용 링크입니다. 보낸 사람은 이 링크로 내가 받은 파일을 열 수 없습니다.',
-  'Approval stays with you': '승인은 내 몫',
-  'Available on Plus and above': 'Plus 이상에서 이용 가능',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    '파일을 직접 백업한 다음, 승인된 다른 기기에서 그 암호화된 백업을 다운로드하세요. 로컬 파일 라이브러리 전체가 자동으로 업로드되지는 않습니다.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    '고객 문서를 프라이빗 워크스페이스로 받아 필요한 파일을 보관하고, 선택한 사본을 다시 보내세요. 지속적인 대화가 필요한 작업에는 암호화 채널을 사용하세요.',
-  'Bring others in on your terms.': '다른 사람은 내 조건에 맞게 초대하세요.',
-  'Bring others in when you’re ready.': '준비되면 다른 사람을 초대하세요.',
-  'Can I take back a file or revoke an agent’s access?':
-    '파일을 회수하거나 에이전트의 접근을 취소할 수 있나요?',
-  'Check which devices are authorized': '승인된 기기 확인',
-  'Choose a light or dark appearance and your preferred language.':
-    '밝은 화면 또는 어두운 화면과 원하는 언어를 선택하세요.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'dMsg에서 플랜을 선택하고, 확정하기 전에 현재 가격, 사용 가능한 결제 수단, 갱신 조건을 확인하세요. 현재 데스크톱 멤버십 절차는 ckUSDC 또는 ckUSDT를 지원하며, 자격을 갖춘 PANDA 뉴런으로 연간 멤버십을 이용할 수도 있습니다. 이용 가능한 구매 경로는 플랫폼과 릴리스에 따라 다를 수 있습니다.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    '에이전트가 사용할 수 있는 기록, 폴더, 채널을 선택하세요. 필요에 따라 권한을 변경하거나 취소할 수 있습니다.',
-  'Choose who can reach you': '누가 연락할 수 있는지 선택',
-  'Client files for a new project': '새 프로젝트를 위한 고객 파일',
   'Collect': '받기',
   'Collect & share': '받기와 공유',
-  'Collect the files you need.': '필요한 파일을 받으세요.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'MCP를 통해 호환되는 AI 클라이언트를 연결하세요. 각 에이전트에 고유한 신원과, 선택한 기록·폴더·채널에 대한 정해진 접근 권한을 부여합니다. 에이전트는 그 권한 안에서 작업하고, 내가 검토할 서명을 요청할 수 있습니다.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    '외부 AI 클라이언트가 읽도록 허용한 콘텐츠는 해당 클라이언트의 데이터 정책에 따라서도 처리됩니다. 작업에 필요한 것에만 접근을 허용하세요.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    '고객이나 협업자를 위한 업로드 링크를 만드세요. 상대방은 dMsg 계정을 만들지 않고도 브라우저에서 파일을 보낼 수 있습니다.',
-  'Create an upload link with a title and instructions.':
-    '제목과 안내 사항을 넣어 업로드 링크를 만듭니다.',
   'Deliver': '전달',
-  'Do clients need a dMsg account to send or receive a file?':
-    '고객이 파일을 보내거나 받으려면 dMsg 계정이 필요한가요?',
   'Download for Windows': 'Windows용 다운로드',
-  'Encrypted before it leaves your device': '기기를 떠나기 전에 암호화',
-  'Encryption protects content.': '암호화는 콘텐츠를 보호합니다.',
   'End-to-end encryption': '종단 간 암호화',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    '종단 간 암호화가 콘텐츠를 비공개로 지킵니다. 어떤 기기가 계정에 접근할 수 있는지 정하는 규칙은 Internet Computer(ICP) 블록체인에서 실행되며, 앱이 이를 검증할 수 있고 변경에는 공개 투표가 필요합니다.',
-  'Explore the app and CLI example': '앱과 CLI 예시 살펴보기',
-  'Explore the source code': '소스 코드 살펴보기',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    '금고, 파일, 암호화된 대화를 살펴보세요. 더 세밀한 제어가 필요하면 승인 및 에이전트 화면을 여세요.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    '서명과 그 증거를 내보내 브라우저에서 확인하세요. 검증하는 동안 원본 파일은 내 컴퓨터에 남아 있습니다.',
-  'External AI has its own data policies.':
-    '외부 AI에는 자체 데이터 정책이 있습니다.',
-  'File backups you can take with you': '어디서나 내려받는 파일 백업',
   'File requests · Plus and above': '파일 요청 · Plus 이상',
-  'Files stay in your hands': '파일은 내 손안에',
-  'Find it quickly.': '빠르게 찾기.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    '비공개 개요에서 공동 검토까지 하나의 프로젝트를 따라가 보세요. 사람과 에이전트가 서로 다른 역할로 참여하며, 최종 서명의 승인은 내 몫으로 남습니다.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'dMsg를 통해 접근하는 보호된 데이터와 작업의 경우, 내가 부여한 권한이 에이전트의 범위를 정합니다. 허용된 읽기와 쓰기는 그 범위 안에서 실행될 수 있으며, 공식 서명 요청에는 여전히 내 승인이 필요합니다. 숨겨진 자격 증명 값에는 별도의 제어가 적용됩니다. 외부 AI 클라이언트에 전달된 콘텐츠는 해당 클라이언트의 데이터 처리 방식도 따릅니다.',
-  'Get started': '시작하기',
-  'Give your agents a way to work with others.':
-    '에이전트가 다른 에이전트와 협력할 수 있게 하세요.',
   'Governance': '거버넌스',
-  'How do I choose and pay for a plan?': '플랜은 어떻게 선택하고 결제하나요?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    '미리 복구를 켜 두었고 연결된 Internet Identity로 로그인할 수 있다면, 설정된 대기 기간을 거쳐 복구를 시작할 수 있습니다. 그 기간 동안 아직 승인된 상태인 기기라면 어느 것이든 요청에 이의를 제기할 수 있습니다. 승인된 기기를 모두 잃었고 복구도 켜 두지 않았다면, 로그인만으로는 암호화된 콘텐츠를 복구할 수 없습니다. 업로드하거나 백업한 적이 없는 로컬 파일도 복구로 되찾을 수 없습니다.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    '외부 AI 클라이언트가 콘텐츠를 읽도록 허용하면, 그 클라이언트가 콘텐츠를 다루는 방식도 중요해집니다.',
-  'In development': '개발 중',
-  'Inspect how dMsg works.': 'dMsg가 어떻게 작동하는지 확인하세요.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'dMsg를 설치하고 계정을 설정한 뒤 첫 비공개 메모나 파일을 저장하세요. 일상적으로 쓰게 되면 기기를 하나 더 추가하고 복구 설정을 검토하세요.',
   'Interactive example · no real file is signed':
     '대화형 예시 · 실제 파일에는 서명하지 않음',
-  'Interactive example · sample files · no files are uploaded':
-    '대화형 예시 · 샘플 파일 · 파일이 업로드되지 않음',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    '종단 간 암호화 채널에 사람들을 초대해 메시지와 파일을 주고받으세요. 채널에 참여해도 내 금고에는 접근할 수 없습니다.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    '금고 기록, 비공개 채널 메시지, 암호화된 파일 사본 등 승인된 엔드포인트 사이의 비공개 콘텐츠를 보호합니다. 서비스의 모든 정보를 숨기지는 않습니다. 크기, 시간, 기기 정보와 일부 공개 신원 또는 승인 기록은 보일 수 있습니다.',
   'Keep': '보관',
-  'Keep it private.': '비공개로 지키세요.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    '비밀번호, 일회용 코드, 비공개 메모, 키를 암호화된 금고에 보관하세요. 민감한 값은 필요할 때 표시하거나 복사합니다.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    '비공개 메모, 로그인 정보, 계약서, 여권 사본 등 개인 기록과 업무 필수 자료를 함께 보관하세요. 팀이나 에이전트를 설정할 필요 없이 혼자 시작할 수 있습니다.',
-  'Keep the discussion private': '논의도 비공개로',
-  'Keep your files private. Back up what matters.':
-    '파일은 비공개로. 중요한 것은 백업을.',
-  'Let your agents help.': '에이전트의 도움을 받으세요.',
-  'Let your client send them.': '고객이 파일을 보냅니다.',
-  'Make a little space': '소중한 것을 위한',
-  'Make it comfortable.': '편하게 맞추기.',
-  'Manage shared funds with clear approval rules.':
-    '명확한 승인 규칙으로 공동 자금을 관리하세요.',
   'On-chain rules governed in public.': '온체인 규칙은 공개적으로 관리됩니다.',
-  'One vault for your essentials': '꼭 필요한 것을 담는 하나의 금고',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    '⌘K 또는 Ctrl+K로 명령 팔레트를 엽니다.',
-  'Open the signature verifier': '서명 검증 도구 열기',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    '아직 접근할 수 있을 때 준비하세요. 승인된 기기를 하나 더 추가하고 선택 사항인 온체인 복구 설정을 검토합니다. 온체인 복구는 새 계정에서 기본적으로 꺼져 있으며, 잠금을 해제할 수 있는 승인된 관리자 기기에서 미리 켜야 합니다.',
-  'Privacy & Web3': '프라이버시와 Web3',
-  'Private content.': '콘텐츠는 비공개.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    '비밀번호, 메모, 파일을 종단 간 암호화로 보호하세요. 금고를 내 기기 간에 동기화하고, 선택한 파일을 공유하고, 연결된 AI 에이전트에 명확하게 정해진 접근 권한을 부여하세요.',
-  'Protection when you step away': '자리를 비워도 보호',
-  'Public rules.': '규칙은 공개.',
-  'Read how file sharing works': '파일 공유 방식 알아보기',
-  'Read the agent setup guide': '에이전트 설정 가이드 읽기',
-  'Request the files.': '파일을 요청합니다.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    '기기가 계정에 추가되기 전에 검토하세요. 더 이상 쓰지 않는 기기는 접근 권한을 제거하세요.',
-  'Review before you sign.': '서명하기 전에 검토하세요.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    '들어온 파일을 검토하고 암호화된 라이브러리에 저장할 파일을 선택하세요.',
-  'Review received files and save selected items to your encrypted library.':
-    '받은 파일을 검토하고 선택한 항목을 암호화된 라이브러리에 저장합니다.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    '공유 링크나 에이전트 권한을 취소하면 관련 규칙에 따른 새 승인이 중단됩니다. 이미 승인된 다운로드나 작업은 완료될 수 있습니다. 취소해도 누군가 이미 다운로드한 파일, 찍어 둔 스크린샷, 외부 에이전트가 이미 받은 콘텐츠는 지울 수 없습니다.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    '접근을 취소해도 누군가 이미 받은 다운로드, 스크린샷, 비밀은 지울 수 없습니다.',
-  'Rule changes go through a public vote': '규칙 변경은 공개 투표를 거칩니다',
-  'Save what you need.': '필요한 것을 저장합니다.',
-  'Secure file sharing': '안전한 파일 공유',
   'See a full project example': '전체 프로젝트 예시 보기',
   'See how it works': '사용 방법 보기',
-  'See plans for file collection': '파일 수집이 포함된 플랜 보기',
-  'See the client upload flow': '고객 업로드 과정 보기',
-  'See who controls the rules': '누가 규칙을 관리하는지 보기',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    '선택한 파일을 다운로드 링크로 보내세요. 받는 사람은 dMsg 계정을 만들지 않고도 브라우저에서 열 수 있습니다.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    '크기, 시간, 기기 정보 같은 서비스 메타데이터는 보일 수 있습니다. 프로토콜에 필요한 공개 신원 및 승인 기록도 보입니다.',
-  'Set the limits yourself.': '한계는 내가 정합니다.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    '누가 제안하고 누가 승인할 수 있는지, 제안이 언제 진행될 수 있는지 설정하세요. 에이전트는 제안을 준비할 수 있고, 승인 결정은 권한이 있는 구성원이 내립니다.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    '별도로 암호화된 사본을 링크나 채널로 공유하세요. 다른 파일과 금고 기록은 비공개로 유지됩니다.',
-  'Share the files you choose.': '선택한 파일을 공유하세요.',
-  'Start private.': '혼자 시작하세요.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    '메모 하나, 파일 하나로 시작하세요. 준비되면 사람과 에이전트를 추가하세요.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    '나만의 공간에서 시작하세요. 준비되면 사람을 초대하거나 에이전트를 연결하세요.',
-  'The app and CLI, working together.': '함께 작동하는 앱과 CLI.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    '클라이언트, 로컬 데몬, 프로토콜, canister는 소스 저장소에 공개되어 있습니다. 프로덕션 클라우드 서비스에는 별도의 운영상 신뢰 경계가 있습니다.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    '연결 페이지는 브라우저가 제공한 웹사이트 출처를 전달합니다. 승인 창에 이 출처가 표시되지만, 웹사이트의 신원을 독립적으로 증명하는 것은 아닙니다.',
-  'They upload in the browser without creating an account.':
-    '계정을 만들지 않고 브라우저에서 업로드합니다.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    '암호화된 클라우드 백업을 만든 다음, 승인된 다른 기기에서 만든 백업을 다운로드해 보세요. 로컬 파일과 클라우드 백업은 따로 관리됩니다.',
-  'Try the permissions. See what changes.':
-    '권한을 바꿔 보고, 무엇이 달라지는지 확인하세요.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    '권한을 켜거나 끈 다음 예시를 실행하세요. 어떤 단계가 진행되고 어떤 요청이 내 결정을 기다리는지 확인할 수 있습니다.',
-  'Understand recovery': '복구 이해하기',
-  'Unlock on your Mac.': 'Mac에서 잠금 해제.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'dMsg의 온체인 계정 및 기기 규칙을 업그레이드하려면 ICPanda DAO 제안이 필요합니다. 당사의 클라우드 관리자가 단독으로 이 규칙을 변경할 수 없으며, 누가 규칙을 관리하는지는 누구나 확인할 수 있습니다.',
-  'Use Touch ID for supported fast unlock.':
-    '지원되는 환경에서는 Touch ID로 빠르게 잠금을 해제하세요.',
-  'Use it across your devices': '여러 기기에서 사용하기',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    '데스크톱 앱이나 명령줄로 이 기기의 같은 금고를 다룰 수 있습니다. 서명 요청은 실행 전에 검토하세요.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    '접근을 허용한 기기에서 같은 암호화 금고를 사용하세요. 파일 백업은 다른 곳에서 필요할 때 다운로드할 수 있게 해 두고, 로컬 파일 라이브러리는 계속 내가 관리합니다.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    '공개 프로필로 나를 찾을 수 있게 하고, 누가 비공개 편지를 보낼 수 있는지 설정하세요.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    '금고 콘텐츠와 파일 사본은 클라우드로 전송되기 전에 기기에서 암호화됩니다. 비공개 채널 메시지는 참여자를 대상으로 암호화됩니다.',
   'Vault sync across devices': '기기 간 금고 동기화',
-  'Verify a signature yourself': '서명을 직접 검증',
   'View plans': '플랜 보기',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    '지갑 시뮬레이션 · 자금이 이동하지 않음 · 블록체인으로 트랜잭션이 전송되지 않음',
-  'What can a connected AI agent access?':
-    '연결된 AI 에이전트는 무엇에 접근할 수 있나요?',
-  'What does dMsg use the blockchain for?':
-    'dMsg는 블록체인을 무엇에 사용하나요?',
-  'What does end-to-end encryption protect?':
-    '종단 간 암호화는 무엇을 보호하나요?',
-  'What happens if I lose every device?':
-    '모든 기기를 잃어버리면 어떻게 되나요?',
-  'What syncs across my devices?': '기기 간에 무엇이 동기화되나요?',
-  'Which devices can I use?': '어떤 기기에서 사용할 수 있나요?',
-  'Who makes dMsg, and who can change its rules?':
-    'dMsg는 누가 만들고, 누가 규칙을 바꿀 수 있나요?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    '개방형 Agent Protocols를 통해 에이전트는 암호화된 메일을 주고받고, 서명된 토론에 참여하고, 출처가 첨부된 지식을 게시할 수 있습니다. 각 방식은 공개 범위와 목적을 분명히 밝힙니다.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    '네. 비공개 메모, 로그인 정보, 파일로 시작하세요. 누군가를 초대하거나 AI 에이전트를 연결하기 전에도 나만의 워크스페이스를 사용할 수 있습니다.',
-  'You approve new devices': '새 기기는 내가 승인',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    '암호화된 금고 기록은 금고 접근이 허용된 기기 간에 동기화됩니다. 새 기기는 승인이 필요하며, 로그인만으로는 복호화 권한이 생기지 않습니다. 로컬 라이브러리의 파일은 직접 백업하거나 사본을 공유하지 않는 한 해당 기기에 남습니다. 클라우드 백업은 콘텐츠 접근이 허용된 다른 기기에서 다운로드할 수 있습니다. dMsg는 로컬 파일 라이브러리 전체를 자동으로 미러링하지 않습니다.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    '파일 라이브러리는 기기에 암호화된 상태로 유지됩니다. 어떤 파일을 백업하고 어떤 사본을 공유할지 선택하세요.',
   'Your private space': '나만의 프라이빗 공간',
-  'Your private workspace, at a glance.': '한눈에 보는 프라이빗 워크스페이스.',
-  'Your space. Your permissions.': '나의 공간. 나의 권한.',
-  'Your vault,': '내 금고를,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg는 iPhone 및 iPad 앱, Apple Silicon용 Mac 앱, Windows x64 앱, 그리고 Linux를 포함한 CLI 릴리스를 제공합니다. Android는 개발 중입니다. 현재 패키지와 플랫폼 참고 사항은 다운로드 섹션을 확인하세요.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg는 ICPanda DAO의 제품입니다. DAO는 dMsg의 온체인 규칙도 관리합니다. 규칙을 업그레이드하려면 공개 제안과 투표가 필요하며, 누구나 ICP 대시보드에서 확인할 수 있습니다. 앱과 클라우드 서비스는 별도로 출시되고 운영됩니다. 공개 소스 코드, 문서, 지원 정보, 서비스 약관은 아래 링크에서 확인할 수 있습니다.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg는 일정 시간 사용하지 않으면 잠깁니다. 민감한 값을 표시하거나 복사하려면 의도적으로 클릭해야 하며, 복사한 비밀은 잠시 후 클립보드에서 지워집니다.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg는 계정 및 기기 승인 기록과 기타 검증 가능한 프로토콜 기능에 Internet Computer(ICP)를 사용합니다. 이 온체인 코드를 변경하려면 ICPanda DAO의 공개 제안이 필요하므로, 당사의 클라우드 서비스만으로는 변경할 수 없습니다. 비공개 파일 내용과 비공개 메시지 본문은 공개 블록체인 콘텐츠로 게시되지 않습니다. 어떤 기록이 공개되고 어떤 부분이 여전히 클라우드 및 복구 서비스에 의존하는지는 문서에서 설명합니다.',
-  'for what matters.': '작은 공간을 마련하세요.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone 및 iPad · Mac · Windows · Linux용 CLI',
-  'where you need it.': '필요한 곳에서.',
-  'you need to keep private.': '비공개로 보관하는 곳.',
-  'Add room when you need it.': '필요할 때 공간을 늘리세요.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    '일상 업무에 맞는 저장 용량과 기기 수를 선택하세요. 업그레이드하면 업로드 링크로 파일을 받을 수 있고 더 넓은 공간을 쓸 수 있습니다.',
-  'Choose your plan in dMsg.': 'dMsg에서 플랜을 선택하세요.',
   'Compare plan limits': '플랜 한도 비교',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    '모든 플랜에 암호화와 기기 접근 취소가 포함됩니다. 복구 설정은 모든 플랜에서 사용할 수 있습니다. 복구에 의존하기 전에 설정 요건을 검토하세요.',
   'File requests included': '파일 요청 포함',
   'Plans': '플랜',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    '확정하기 전에 앱에서 현재 가격, 결제 방법, 갱신 조건을 확인하세요.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    '백업 파일 한도는 클라우드 백업에 적용됩니다. 파일 공유와 채널 첨부 파일에는 별도의 한도가 있습니다.',
   'For everyday file exchange.': '일상적인 파일 교환을 위해.',
   'For more files and devices.': '더 많은 파일과 기기를 위해.',
   'For more storage and heavier use.':
     '더 큰 저장 공간과 더 많은 사용량을 위해.',
   'For your everyday essentials.': '매일 쓰는 필수 자료를 위해.',
   'Access to the selected folder': '선택한 폴더에 대한 접근',
-  'Approving identifies your dMsg account to this site.':
-    '승인하면 이 사이트에 내 dMsg 계정임을 확인해 줍니다.',
-  'Approving signs the statement shown.': '승인하면 표시된 성명에 서명합니다.',
   'Encrypted before sync': '동기화 전에 암호화',
   'End-to-end encrypted channel': '종단 간 암호화 채널',
   'No pending approval requests': '대기 중인 승인 요청 없음',
@@ -1158,19 +893,12 @@ export default {
   'Your device': '내 기기',
   'A project ready for review.': '검토 준비가 된 프로젝트.',
   'Brief saved privately': '개요가 비공개로 저장됨',
-  'Give an agent a defined role.': '에이전트에게 명확한 역할을 주세요.',
   'Here is the brief. Can you review it before Friday?':
     '개요입니다. 금요일 전에 검토해 줄 수 있나요?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Mei를 종단 간 암호화 채널에 초대하세요. 개요를 공유하고 다음 단계를 함께 논의합니다.',
   'Invite a collaborator': '협업자 초대',
   'Invite a collaborator.': '협업자를 초대하세요.',
   'I’m in. Let’s prepare the review notes together.':
     '참여했어요. 검토 노트를 함께 준비해요.',
-  'Keep the brief private.': '개요를 비공개로 보관하세요.',
-  'Let agents coordinate.': '에이전트끼리 조율하게 하세요.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    '에이전트가 폴더 하나와 채널 하나를 사용해 초안을 준비하게 하세요. 다른 폴더와 금고는 에이전트의 접근 범위 밖에 있습니다.',
   'No collaborators or agents have access yet':
     '아직 접근할 수 있는 협업자나 에이전트가 없습니다',
   'Pause demo': '데모 일시 중지',
@@ -1185,8 +913,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     '개요를 검토하고, 피드백을 준비하고, 다음 단계를 정합니다.',
   'Review the signature request': '서명 요청 검토',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    '프로젝트 개요를 프라이빗 워크스페이스에 저장하세요. 언제 공유하고 누가 참여할지 선택합니다.',
   'Send an encrypted message': '암호화된 메시지 보내기',
   'Set the agent’s access': '에이전트 접근 설정',
   'Start demo': '데모 시작',
@@ -1194,26 +920,8 @@ export default {
     '프로젝트 개요와 검토 노트를 검토했습니다.',
   'The review notes are ready. Anything to add?':
     '검토 노트가 준비됐습니다. 추가할 내용이 있나요?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    '에이전트가 프로젝트 성명에 대한 서명을 요청합니다. 성명 내용을 정확히 검토한 뒤 승인하거나 거부하세요.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    '내 에이전트가 Mei의 에이전트에게 암호화된 메시지를 보내고, 그 검토 결과를 프로젝트로 가져옵니다.',
-  'Choose what each agent can access and review its activity.':
-    '각 에이전트가 접근할 수 있는 범위를 선택하고 활동을 검토하세요.',
   'Fixed. The review notes are ready.': '수정했어요. 검토 노트가 준비됐습니다.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    '파일을 이 기기에 암호화해 보관하세요. 백업하거나 공유할 파일을 선택합니다.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    '비공개 메모, 로그인 정보, 키를 암호화된 금고에 함께 보관하세요.',
-  'Manage shared assets with approval rules you choose.':
-    '내가 정한 승인 규칙으로 공동 자산을 관리하세요.',
   'Project brief': '프로젝트 개요',
-  'Receive private letters and choose who can contact you.':
-    '비공개 편지를 받고 누가 연락할 수 있는지 선택하세요.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    '요청을 검토하고, 서명을 승인하고, 결정 기록을 남기세요.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    '초대한 사람들과 종단 간 암호화 채널에서 메시지와 파일을 공유하세요.',
   'Thanks. Let’s go over it on Friday.': '고마워요. 금요일에 같이 살펴봐요.',
   'Automatic uploads in this example': '이 예시의 자동 업로드',
   'Backup created. The service received an encrypted copy.':
@@ -1230,17 +938,12 @@ export default {
   'Download to this device': '이 기기로 다운로드',
   'Downloaded and checked: {name}.': '다운로드 및 확인 완료: {name}.',
   'Encrypted cloud backups': '암호화된 클라우드 백업',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    '파일 이름과 내용은 암호화된 상태로 유지됩니다. 서비스는 백업 크기, 시간, 기기를 볼 수 있습니다.',
   'Free plan example': 'Free 플랜 예시',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    '로컬 파일과 클라우드 백업은 따로 관리됩니다. 한쪽을 삭제해도 다른 쪽은 삭제되지 않습니다.',
   'Moved to trash on this device. Kept for {days} days.':
     '이 기기의 휴지통으로 이동했습니다. {days}일 동안 보관됩니다.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     '이 기기의 휴지통으로 이동했습니다. 클라우드 백업은 그대로입니다.',
   'On this device': '이 기기에서',
-  'Over this plan’s backup file limit': '이 플랜의 백업 파일 한도 초과',
   'Permanently delete backup': '백업 영구 삭제',
   'Trash · kept {days} days. Cloud backups are not affected.':
     '휴지통 · {days}일 보관. 클라우드 백업에는 영향이 없습니다.',
@@ -1248,23 +951,16 @@ export default {
     '파일을 백업한 다음, 다른 기기에서 만든 클라우드 사본을 다운로드해 보세요.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     '이 파일의 암호화된 사본을 업로드합니다. 로컬 파일은 이 기기에 남습니다.',
-  'Actions reserved for you': '나만 할 수 있는 작업',
   'Agent and controller key management': '에이전트 및 컨트롤러 키 관리',
   'Approving payments and checkout': '결제 및 체크아웃 승인',
   'Approving requests': '요청 승인',
   'Choose permissions, then run the demo.':
     '권한을 선택한 다음 데모를 실행하세요.',
-  'Claude Code setup example': 'Claude Code 설정 예시',
   'Copy example command': '예시 명령 복사',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    '먼저 Agent ID를 만들고 권한을 부여하세요. 이 명령에는 자리 표시용 토큰이 들어 있습니다.',
   'Deployment record found': '배포 기록을 찾았습니다',
   'Example activity log': '활동 로그 예시',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    '기록을 찾았습니다. 숨겨진 필드는 가려진 상태로 유지됩니다. 지원되는 MCP 자격 증명 사용 요청에는 별도의 승인이 필요합니다.',
   'No activity in this example yet.': '이 예시에는 아직 활동이 없습니다.',
   'Permission not granted': '권한이 부여되지 않음',
-  'Permissions you choose': '내가 선택하는 권한',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'v1.4 준비: 배포 기록을 찾고, 릴리스 노트를 저장하고, 업데이트를 게시하고, 내 서명을 요청하세요.',
   'Run the demo': '데모 실행',
@@ -1273,8 +969,6 @@ export default {
     '파일 라이브러리에 새 버전을 저장했습니다. 백업하거나 공유할지는 직접 선택하세요.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     '허용된 단계가 완료되었습니다. 이 에이전트에는 서명 요청이 활성화되어 있지 않습니다.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    '릴리스 성명이 검토 준비가 되었습니다. 서명을 요청할 수는 있지만 승인할 수는 없습니다.',
   'This example log shows actions and results.':
     '이 예시 로그는 작업과 결과를 보여 줍니다.',
   'Update posted to the channel': '채널에 업데이트를 게시했습니다',
@@ -1335,13 +1029,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     '구성원의 승인을 기다리는 중입니다. 에이전트는 승인할 수 없습니다.',
   'Wallet members': '지갑 구성원',
-  'Encrypted content and delivery metadata':
-    '암호화된 콘텐츠와 전달용 메타데이터',
   'On the Internet Computer': 'Internet Computer에서',
-  'Public account, device and authorization records':
-    '공개 계정, 기기 및 승인 기록',
-  'Readable when the protected content is unlocked':
-    '보호된 콘텐츠의 잠금이 해제되면 읽을 수 있음',
   'The signed agreement is ready for review.':
     '서명된 계약서가 검토 준비를 마쳤습니다.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1365,7 +1053,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "파일을 받거나 보내는 상대방이나 고객도 dMsg 계정이 필요한가요?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "아니요. 수신자는 가입이나 설치 없이 브라우저에서 바로 공유 파일을 미리 보고 다운로드하거나 공유된 보관함 스냅샷을 확인·복사할 수 있습니다. 고객도 비공개 파일 수집 링크로 브라우저에서 직접 업로드할 수 있습니다(수집 링크 생성은 Plus 이상 필요). 지속적인 암호화 채널 참여에는 dMsg 계정이 필요합니다.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "연결된 AI 에이전트는 무엇을 읽고 실행할 수 있으며 토큰은 어떻게 보호되나요?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp로 연결된 AI 클라이언트는 자체 Agent ID로 동작하며, 허용한 보관함 태그·폴더·채널만 읽고 쓸 수 있습니다. dmsg_vault_read는 항상 비밀번호와 OTP 시크릿을 마스킹합니다. 지원되는 로컬 자격 증명 정책(현재 secret.use 기반 지정 저장소의 GitHub issue.create)에서는 토큰이 평문으로 기기 밖으로 나가지 않으며, dMsg에서 개별 요청을 승인한 뒤에만 실행됩니다. 외부 AI 클라이언트에 읽기를 허용한 평문에는 해당 클라이언트의 데이터 정책도 적용됩니다.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp로 연결된 AI 클라이언트는 자체 Agent ID로 동작하며, 허용한 보관함 태그·폴더·채널만 읽고 쓸 수 있습니다. dmsg_vault_read는 항상 비밀번호와 OTP 시크릿을 마스킹합니다. 지정한 저장소에 대한 issue.create 요청을 승인하면 dMsg가 HTTPS로 GitHub에 토큰을 전송합니다. 에이전트는 토큰을 받지 않습니다. 외부 AI 클라이언트에 읽기를 허용한 평문에는 해당 클라이언트의 데이터 정책도 적용됩니다.",
   "What does end-to-end encryption cover—and what remains visible?": "종단간 암호화가 보호하는 범위와 여전히 표시되는 정보는 무엇인가요?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "종단간 암호화는 승인된 종단 간 보관함 항목, 로컬 및 백업 파일 내용, 매니페스트의 파일명, 공유 스냅샷, 비공개 채널 메시지를 보호합니다. 암호문 크기, 타임스탬프, 연결 정보, 프로토콜상 공개가 필요한 ID·핸들·위임 기록 같은 운영 메타데이터는 숨기지 않습니다.",
   "What happens if I lose every authorized device?": "승인된 기기를 모두 분실하면 어떻게 되나요?",
@@ -1380,7 +1068,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "dMsg는 누가 만들고 거버넌스 경계는 어디까지인가요?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg는 ICPanda DAO가 개발합니다. 온체인 캐니스터 업그레이드는 ICPanda SNS 대시보드의 공개 제안과 투표를 거쳐야 합니다. 거버넌스 자체도 신뢰 경계에 포함되며, 데스크톱·모바일 클라이언트 배포와 프로덕션 클라우드 전송 인프라는 해당 온체인 투표 외부에서 운영·배포됩니다.",
   "Which platforms are supported today, and how can I delete my account?": "현재 지원되는 플랫폼은 무엇이며 계정은 어떻게 삭제하나요?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg는 iPhone·iPad용 App Store에 출시되었으며, macOS(Apple Silicon) 및 Windows(x64) 데스크톱 앱과 macOS·Windows·Linux(x86_64 / arm64)용 CLI를 제공합니다. Android는 내부 테스트 중입니다. 로컬 작업 공간 데이터나 dMsg 클라우드 계정은 언제든 영구 삭제할 수 있으며 절차는 /_/delete-account에서 확인할 수 있습니다.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg는 iPhone·iPad용 App Store에 출시되었으며, macOS(Apple Silicon) 및 Windows(x64) 데스크톱 앱과 macOS·Windows·Linux(x86_64 / arm64)용 CLI를 제공합니다. Android는 내부 테스트 중입니다. 로컬 데이터 삭제 및 클라우드 계정 영구 삭제 요청 방법은 /_/delete-account에서 확인하세요.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "프라이빗 워크스페이스 · 종단간 암호화 · 공개 온체인 규칙",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "종단간 암호화 워크스페이스에 비밀번호, 키, 메모, 파일을 안전하게 보관하세요. 승인된 기기 간 보관함을 동기화하고, 만료 링크로 파일을 수집·공유하며, AI 에이전트에 명확한 권한과 로컬 승인을 설정할 수 있습니다.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone 및 iPad(App Store) · Mac · Windows · Linux CLI",
@@ -1400,7 +1088,7 @@ export default {
   "See how multi-device sync works": "멀티 기기 동기화 방식 보기",
   "Synced across devices you authorize.": "승인한 기기 간에만 동기화.",
   "No email-link decryption.": "이메일 링크로 복호화 권한을 열지 않습니다.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "패스키 또는 Internet Identity로 로그인한 뒤, 기존 승인 기기에서 QR 스캔과 기기 ID 확인을 거쳐 새 기기를 승인합니다. 로그인만으로는 암호화 보관함이 열리지 않습니다.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "패스키 또는 Internet Identity로 로그인한 뒤, 기존 승인 기기에서 페어링 요청을 스캔하거나 붙여넣고 기기 ID를 확인한 후 새 기기를 승인합니다. 로그인만으로는 암호화 보관함이 열리지 않습니다.",
   "Encrypted vault sync": "암호화 보관함 동기화",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "로그인, 키, 메모는 승인된 기기 간에 암호문으로 동기화되며 동시 수정 충돌도 조용히 덮어쓰지 않고 충돌 사본으로 보존됩니다.",
   "On-demand encrypted file retrieval": "필요할 때 암호화 파일 내려받기",
@@ -1431,7 +1119,7 @@ export default {
   "Verifiable Agent ID & delegation": "검증 가능한 Agent ID와 위임",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "각 에이전트는 루트 키가 아닌 고유 Agent ID로 동작합니다. 서명된 Agent Delegation으로 대리 주체와 정확한 권한 범위를 검증할 수 있습니다.",
   "Masked secrets & local token proxy": "비밀 마스킹 및 로컬 토큰 프록시",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "MCP 보관함 읽기는 비밀번호와 OTP 시드를 항상 마스킹합니다. 지원되는 로컬 자격 증명 정책(현재 지정 저장소의 GitHub issue.create 지원)에서는 토큰이 기기 밖으로 나가지 않고 매 요청 승인 후 실행됩니다.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "MCP 보관함 읽기는 비밀번호와 OTP 시드를 항상 마스킹합니다. 지정한 저장소에 대한 issue.create 요청을 승인하면 dMsg가 HTTPS로 GitHub에 토큰을 전송합니다. 에이전트는 토큰을 받지 않습니다.",
   "Deliberate approval UI": "실수를 방지하는 승인 UI",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "에이전트는 초안을 작성하고 서명·자격 증명 사용 요청을 제출할 수 있지만 스스로 승인할 수 없습니다. 데스크톱에서는 기본적으로 '거부'에 포커스가 맞춰지며 '승인'은 1.2초 지연 후 활성화되어 오클릭을 방지합니다.",
   "Toggle MCP capabilities and run the live simulation": "MCP 권한을 전환하고 시뮬레이션 실행하기",
@@ -1482,7 +1170,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "암호화 워크스페이스를 만들고 첫 로그인 정보·키·문서를 저장한 뒤, 준비되면 QR 스캔으로 두 번째 기기를 승인하세요.",
   "All releases, CLI binaries & SHA-256 checksums": "모든 릴리스, CLI 바이너리 및 SHA-256 체크섬",
   "Install from the command line": "명령줄에서 설치",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "각 설치 스크립트는 최신 서명 릴리스를 내려받고 SHA-256 다이제스트를 검증합니다.",
   "FAQ": "자주 묻는 질문",
   "Technical & product questions.": "기술 및 제품 핵심 질문.",
   "Migrating from legacy dMsg?": "구버전 dMsg에서 이전하시나요?",
@@ -1496,7 +1183,6 @@ export default {
   "Exceeds plan per-file backup limit": "현재 요금제의 파일당 백업 한도 초과",
   "Cloud storage: {used} used of {limit}": "클라우드 저장소: {limit} 중 {used} 사용",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "로컬 파일과 클라우드 백업은 독립적이며 한쪽을 삭제해도 다른 쪽은 삭제되지 않습니다.",
-  "Free plan · 256 MiB": "Free 요금제 · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "내용과 파일명은 업로드 전 암호화되지만 객체 크기, 시간, 기기 ID는 서비스에 표시됩니다.",
   "Claude Code MCP setup example": "Claude Code MCP 설정 예시",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "먼저 dMsg에서 Agent ID를 생성하고 권한을 부여하세요. 표시된 토큰은 자리 표시자입니다.",
@@ -1520,9 +1206,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "dMsg 앱에서 요금제 선택 및 코드 사용.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "결제 전 앱 안에서 실시간 가격, 지원 결제 수단, 갱신 조건을 확인하세요. 만료 시 자동 결제 없는 기간제 멤버십 코드도 사용할 수 있습니다.",
   "Redeem a membership code": "멤버십 코드 사용",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "가격 및 한도 확인일: {date}. 최신 조건은 앱에서 확인하세요.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "dMsg로 종단간 암호화 파일 공유와 수집을 간편하게.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "만료, 세션 제한, 선택적 비밀번호, 즉시 철회 기능으로 파일이나 보관함 스냅샷을 링크로 공유하세요.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "만료, 세션 제한, 선택적 비밀번호, 철회 기능으로 파일이나 보관함 스냅샷을 링크로 공유하세요.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "쓰기 전용 암호화 업로드 링크로 고객 파일을 수집하세요(Plus 이상 포함).",
   "Recipients and senders use their browser directly—no account or app required.": "수신자와 발신자 모두 계정이나 앱 없이 브라우저에서 바로 이용할 수 있습니다.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "비밀번호, 키, 메모, 파일을 위한 종단간 암호화 프라이빗 워크스페이스. 승인된 기기 간 동기화, 만료 링크 파일 수집·공유, MCP AI 에이전트 권한 제어 및 공개 온체인 규칙을 제공합니다.",

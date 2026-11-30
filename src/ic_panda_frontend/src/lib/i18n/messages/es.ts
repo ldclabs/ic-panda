@@ -117,33 +117,17 @@ export default {
   'Markets': 'Mercados',
   'Verifiable capital formation': 'Formación de capital verificable',
   'Personal Control': 'Control personal',
-  'Chrome extension': 'Extensión de Chrome',
-  'Private workspace · Identity signing':
-    'Espacio privado · Firma de identidad',
   'Governance · Coordination · Treasury':
     'Gobernanza · Coordinación · Tesorería',
-  'dMsg · Private Workspace · Identity Signing':
-    'dMsg · Espacio privado · Firma de identidad',
-  'Chrome Extension': 'Extensión de Chrome',
-  'Work privately.': 'Trabaja con total privacidad.',
-  'Sign with intent.': 'Firma con plena certeza y control.',
-  'Your private workspace in Chrome. Keep credentials and files in an encrypted vault, collaborate in private channels, and approve identity and signing requests across the applications you use.':
-    'Tu espacio privado en Chrome. Guarda credenciales y archivos cifrados, colabora en canales privados y aprueba solicitudes de identidad y firma entre aplicaciones.',
   'Useful before you invite anyone. Connected when you choose to share.':
     'Útil y completo antes de invitar a nadie. Conectado en el momento que elijas compartir.',
   'Encrypted on your device': 'Cifrado en tu dispositivo',
-  'Your extension handles encryption and decryption. Cloudflare stores ciphertext and runs delivery, while ICP anchors identity, key control, and payment settlement. Ordinary messages stay off the blockchain.':
-    'La extensión cifra y descifra. Cloudflare almacena y entrega texto cifrado; ICP sustenta identidad, control de claves y liquidación. Los mensajes normales quedan fuera de cadena.',
   'Keep working with your local data, search on your device, and take encrypted exports with you. Account recovery and content recovery remain distinct, with recovery material in your hands.':
     'Trabaja con datos locales, busca en tu dispositivo y lleva tus exportaciones cifradas. Recuperar la cuenta y el contenido son procesos separados, con los materiales en tus manos.',
   'Connect with permission': 'Conectar con permiso',
-  'Sign a TokenList file statement or manage a personal alink controller key. Each connection has a defined scope, and formal signatures return to the extension for your confirmation.':
-    'Firma una declaración de archivo TokenList o gestiona una clave de controlador personal alink. Cada conexión tiene alcance definido; las firmas formales vuelven a la extensión para tu confirmación.',
   'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
     'Conectar una aplicación no le da tu bóveda ni tus claves privadas. Los permisos quedan ligados a la identidad, contenido y acción que apruebes.',
   'Connected on your terms.': 'Conectado bajo tus propias reglas.',
-  'How dMsg Works': 'Cómo funciona dMsg',
-  'Open dMsg': 'Abrir dMsg',
   'Our History': 'Nuestra historia',
   'Engineering that': 'Ingeniería que',
   'carries forward.': 'perdura.',
@@ -156,8 +140,6 @@ export default {
     'dMsg comenzó como una mensajería descentralizada cifrada de extremo a extremo, construida íntegramente en Internet Computer.',
   'dMsg explored sovereign identity, encrypted communication, decentralized storage, and cryptographic key management — ideas that helped shape later ICPanda DAO infrastructure.':
     'dMsg exploró identidad soberana, comunicación cifrada, almacenamiento descentralizado y gestión de claves, ideas que influyeron en la infraestructura posterior de ICPanda DAO.',
-  'That experience now powers the dMsg Chrome extension: a private vault, encrypted collaboration, and identity signing across applications. Earlier code remains available as part of our engineering history.':
-    'Esa experiencia impulsa la extensión dMsg: bóveda privada, colaboración cifrada y firma de identidad entre aplicaciones. El código anterior sigue disponible como parte de nuestra historia.',
   'Explore the Earlier Source': 'Explorar el código anterior',
   'Build the commons.': 'Construyamos lo común.',
   'Protocols become infrastructure when others can build on them.':
@@ -218,8 +200,6 @@ export default {
   'Open infrastructure for': 'Infraestructura abierta para',
   'intelligence, markets,': 'inteligencia, mercados,',
   'and personal control.': 'y el control personal.',
-  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg puts an encrypted private workspace and identity signing tools in your browser.':
-    'Anda impulsa la cognición persistente de máquinas. TokenList crea formación de capital verificable. dMsg lleva un espacio privado cifrado y firmas de identidad al navegador.',
   'Sovereign AI · Open Protocols': 'IA soberana · Protocolos abiertos',
   'Give intelligence a past.': 'Dotar a la inteligencia de memoria del pasado.',
   'AI agents should not start from zero every time. Anda develops open protocols, infrastructure, and benchmarks for agents that preserve cognitive state, learn from experience, and let the past meaningfully change future decisions.':
@@ -286,18 +266,6 @@ export default {
     'Usa subastas de compensación continua para descubrir precios y distribuir tokens con transparencia.',
   'Move from issuance to long-term community coordination and on-chain governance.':
     'Pasa de la emisión a la coordinación comunitaria duradera y la gobernanza en cadena.',
-  'Your private vault': 'Tu bóveda privada',
-  'Keep notes, credentials, key material, and files encrypted on your device. Local search, encrypted exports, and recovery put your workspace within reach.':
-    'Guarda notas, credenciales, claves y archivos cifrados en tu dispositivo. Búsqueda local, exportaciones cifradas y recuperación ponen el espacio a tu alcance.',
-  'Encrypted collaboration': 'Colaboración cifrada',
-  'Exchange messages and files in private channels. Choose who joins, what they can share, and which parts of your history they can read.':
-    'Intercambia mensajes y archivos en canales privados. Elige quién entra, qué comparte y qué historial puede leer.',
-  'Contact on your terms': 'Contacto a tu manera',
-  'Set a price in supported tokens for unsolicited messages, or accept only contacts and invitations. Payment buys a place in your inbox, never a promised reply.':
-    'Fija un precio en tokens compatibles para mensajes no solicitados, o acepta solo contactos e invitaciones. Pagar compra un lugar en la bandeja, nunca una respuesta prometida.',
-  'Sign with clear intent': 'Firma con intención clara',
-  'Carry your identity across apps. Review the source, exact content, and purpose of a file, statement, or authorization before approving its signature.':
-    'Lleva tu identidad entre aplicaciones. Revisa origen, contenido exacto y propósito de un archivo, declaración o autorización antes de firmar.',
   'Proposals': 'Propuestas',
   'See what the DAO is deciding.': 'Consulta qué decide la DAO.',
   'View Proposals': 'Ver propuestas',
@@ -368,9 +336,9 @@ export default {
   "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
   "Encrypted on your device.": "Cifrado en tu dispositivo.",
   "Governed in public.": "Gobernado en público.",
-  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across QR-verified devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "Un espacio de trabajo cifrado de extremo a extremo para contraseñas, claves, notas y archivos. Sincroniza entre dispositivos verificados por QR, recopila y comparte archivos mediante enlaces web sin registro del destinatario y controla acciones de agentes de IA y firmas COSE mediante aprobación humana local.",
+  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across authorized devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "Un espacio de trabajo cifrado de extremo a extremo para contraseñas, claves, notas y archivos. Sincroniza entre dispositivos autorizados, recopila y comparte archivos mediante enlaces web sin registro del destinatario y controla acciones de agentes de IA y firmas COSE mediante aprobación humana local.",
   "End-to-end encrypted vault": "Bóveda cifrada de extremo a extremo",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across QR-verified devices with portable .dmsgvault exports.": "Guarda contraseñas, códigos TOTP, tokens API, claves SSH, notas y archivos locales cifrados en tu dispositivo. Sincroniza tu bóveda entre dispositivos verificados por QR con exportaciones portátiles .dmsgvault.",
+  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across authorized devices and export a portable .dmsgvault backup.": "Guarda contraseñas, códigos TOTP, tokens API, claves SSH, notas y archivos locales cifrados en tu dispositivo. Sincroniza tu bóveda entre dispositivos autorizados y exporta una copia de seguridad portátil en formato .dmsgvault.",
   "Controlled file sharing & collection": "Compartición y recopilación controlada de archivos",
   "Share selected files or vault snapshots by expiring, revocable link, or collect client files via write-only upload links—directly in the browser with no recipient sign-up.": "Comparte archivos seleccionados o instantáneas de bóveda mediante enlaces con caducidad y revocación, o recopila archivos de clientes con enlaces solo de subida directamente en el navegador sin registro.",
   "Scoped AI permissions via MCP": "Permisos de IA acotados vía MCP",

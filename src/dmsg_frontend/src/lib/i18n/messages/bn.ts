@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "এই ফাইলের প্রিভিউ এখানে দেখা যাবে না। আপনি এটি ডাউনলোড করতে পারেন।",
   "This file is too large to preview here. You can download it instead.": "প্রিভিউয়ের জন্য ফাইলটি খুব বড়। আপনি এটি ডাউনলোড করতে পারেন।",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "পড়া বা ডাউনলোডে একটি ডাউনলোড সেশন লাগে। পড়ার পরে সংরক্ষণ করলে বাড়তি সেশন লাগে না।",
-  "Share files privately. Collect them too.": "গোপনে ফাইল শেয়ার করুন ও সংগ্রহ করুন।",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "ব্যক্তিগত আপলোড লিংকে ফাইল সংগ্রহ করুন। প্রাপ্ত ফাইল শুধু আপনিই খুলতে পারবেন। Plus ও তার উপরের প্ল্যানে উপলব্ধ।",
-  "Recipients and uploaders need no account or app.": "প্রাপক ও আপলোডকারীর অ্যাকাউন্ট বা অ্যাপ লাগে না।",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "এই ব্রাউজারে পাসকি ব্যবহার করা যাচ্ছে না। হালনাগাদ ব্রাউজার ব্যবহার করুন অথবা dMsg-এ Internet Identity বেছে নিন।",
   "Return to the dMsg app": "dMsg অ্যাপে ফিরে যান",
   "Continue with a passkey": "পাসকি দিয়ে চালিয়ে যান",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "সক্রিয় চ্যানেল",
   "Formal signatures / month": "আনুষ্ঠানিক স্বাক্ষর / মাস",
   "Multisig wallet slots": "মাল্টিসিগ ওয়ালেটের সীমা",
-  "Privacy comes with every plan.": "সব প্ল্যানেই গোপনীয়তা।",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "চ্যানেলের সীমা আপনার তৈরি বা অর্থায়ন করা চ্যানেলের জন্য প্রযোজ্য। সাধারণ ডিভাইস স্বাক্ষর মাসিক কোটা ব্যবহার করে না।",
-  "Wallet activation is charged separately; check availability in the app.": "ওয়ালেট চালুর ফি আলাদা; অ্যাপে উপলব্ধতা দেখুন।",
   "Cloud backup file limit": "ক্লাউড ব্যাকআপে প্রতি ফাইলের সীমা",
   "Prices checked on {date}. Confirm current terms in the app.": "মূল্য {date} তারিখে যাচাই করা হয়েছে। বর্তমান শর্ত অ্যাপে নিশ্চিত করুন।",
   "Sign in to dMsg": "dMsg এ সাইন ইন করুন",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "প্রধান নেভিগেশন",
   "Close navigation": "নেভিগেশন বন্ধ করুন",
   "Open navigation": "নেভিগেশন খুলুন",
-  "A few useful answers": "কিছু দরকারী উত্তর",
-  "Read your legacy messages": "আপনার পুরনো বার্তা পড়ুন",
   "Built by": "তৈরি করেছে",
   "Legacy app · Read-only": "লিগ্যাসি অ্যাপ · শুধুমাত্র পঠনযোগ্য",
   "File": "ফাইল",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "ঠিকানা",
   "Admin": "অ্যাডমিন",
   "Agents": "এজেন্ট",
-  "All downloads and checksums": "সমস্ত ডাউনলোড এবং চেকসাম",
   "An agent acting for {member}": "{member}-এর জন্য কাজ করা একজন এজেন্ট",
   "App": "অ্যাপ",
   "Apple Silicon · desktop app and command line": "Apple Silicon · ডেস্কটপ অ্যাপ এবং কমান্ড লাইন",
@@ -501,7 +492,6 @@ export default {
   "Approver": "অনুমোদনকারী",
   "Ask you to sign a statement": "আপনাকে একটি বিবৃতিতে স্বাক্ষর করতে বলুন",
   "Auditor": "নিরীক্ষক",
-  "Back to the start": "শুরুতে ফিরে যান",
   "Back up": "ব্যাক আপ",
   "Backed up": "ব্যাক আপ",
   "Backing up, sharing or deleting files": "ফাইল ব্যাক আপ করা, শেয়ার করা বা মুছে ফেলা",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "সাইফারটেক্সট",
   "Click again to copy": "অনুলিপি করতে আবার ক্লিক করুন",
   "Click again to show": "দেখাতে আবার ক্লিক করুন",
-  "Cloud room: {used} used of {limit}": "ক্লাউড স্টোরেজ: {limit}-এর মধ্যে {used} ব্যবহৃত",
   "Command line · x86_64 and arm64": "কমান্ড লাইন · x86_64 এবং arm64",
   "Contracts": "চুক্তি",
   "Copy": "কপি করুন",
@@ -549,7 +538,6 @@ export default {
   "Note": "দ্রষ্টব্য",
   "Nothing to review yet. The request appears here when it reaches this device.": "এখনও পর্যালোচনা করার কিছু নেই. অনুরোধটি এই ডিভাইসে পৌঁছালে এখানে উপস্থিত হয়৷",
   "On another device": "অন্য ডিভাইসে",
-  "On your device": "আপনার ডিভাইসে",
   "Only on this device": "শুধুমাত্র এই ডিভাইসে",
   "Origin": "উৎপত্তি",
   "Pairing browsers": "পেয়ারিং ব্রাউজার",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "এই অনুরোধ পর্যালোচনা করতে আনলক করুন.",
   "Unlocked": "আনলক করা",
   "Up to {amount} in 24 hours": "24 ঘন্টার মধ্যে {amount} পর্যন্ত",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "পুরানো dMsg ব্যবহার করেছেন? সেটিংস › লিগ্যাসির অধীনে ডেস্কটপ অ্যাপে একটি মাইগ্রেশন শুরু করুন এবং এটি সম্পন্ন না হওয়া পর্যন্ত আপনার পুরানো ব্রাউজার ডেটা রাখুন৷",
   "Vault": "ভল্ট",
   "Vault locked": "ভল্ট তালাবদ্ধ",
   "Vetoed": "ভেটো করা হয়েছে",
@@ -625,7 +612,6 @@ export default {
   "device": "ডিভাইস",
   "size": "আকার",
   "time": "সময়",
-  "x64 · desktop app and command line, less tested": "x64 · ডেস্কটপ অ্যাপ এবং কমান্ড লাইন, কম পরীক্ষিত",
   "{bytes} bytes": "{bytes} বাইট",
   "{count} files · {size}": "{count} ফাইলগুলি · {size}",
   "{count} items": "{count} আইটেম",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'অ্যাকাউন্ট লাগবে না',
   'Nothing to install': 'কিছু ইনস্টল করতে হবে না',
   'Decrypted only in your browser': 'শুধু আপনার ব্রাউজারে ডিক্রিপ্ট হয়',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'এমন লিঙ্কে ফাইল শেয়ার করুন যার মেয়াদ শেষ হতে পারে, যা পাসওয়ার্ড চাইতে পারে বা বাতিল করা যায়।',
   'See how dMsg works': 'dMsg কীভাবে কাজ করে দেখুন',
   'Download on the App Store': 'App Store থেকে ডাউনলোড করুন',
   "A file shared with you": "আপনার সাথে শেয়ার করা একটি ফাইল",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "dMsg ডাউনলোড করুন",
   "Private space": "ব্যক্তিগত পরিসর",
   "Agent network": "এজেন্ট নেটওয়ার্ক",
-  "Read the open protocols": "খোলা প্রোটোকল পড়ুন",
   "Privacy & trust": "গোপনীয়তা এবং বিশ্বাস",
-  "See what your device, the cloud and ICP receive": "দেখুন আপনার ডিভাইস, ক্লাউড এবং ICP কি পায়",
-  "Prepare for a lost device.": "একটি হারিয়ে যাওয়া ডিভাইসের জন্য প্রস্তুত করুন।",
-  "Prefer the command line?": "কমান্ড লাইন পছন্দ করেন?",
-  "Before you begin.": "আপনি শুরু করার আগে.",
-  "Coming from the old dMsg?": "পুরানো dMsg থেকে আসছে?",
-  "Can I use dMsg on my own?": "আমি কি নিজে থেকে dMsg ব্যবহার করতে পারি?",
   "Interactive example · sample data · nothing is sent": "ইন্টারেক্টিভ উদাহরণ · নমুনা ডেটা · কিছুই পাঠানো হয় না",
   "Project steps": "প্রকল্প পদক্ষেপ",
   "Private project": "ব্যক্তিগত প্রকল্প",
@@ -875,281 +852,33 @@ export default {
     'ফাইল পাঠানো শেষ না হওয়া পর্যন্ত এই পাতাটি খোলা রাখুন।',
   'Choose who gets access.': 'কে অ্যাক্সেস পাবে, তা আপনিই ঠিক করুন।',
   'Keep what matters private.': 'যা গুরুত্বপূর্ণ, তা ব্যক্তিগত রাখুন।',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'এন্ড-টু-এন্ড এনক্রিপশনে পাসওয়ার্ড, নোট ও ফাইল সুরক্ষিত রাখুন। আপনার ভল্ট সব ডিভাইসে সিঙ্ক করুন, নিরাপদে ফাইল শেয়ার করুন এবং AI এজেন্টের অ্যাক্সেস নিয়ন্ত্রণ করুন।',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — এনক্রিপ্টেড ভল্ট, ফাইল শেয়ারিং ও AI অনুমতি',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'একজন ক্লায়েন্ট dMsg অ্যাকাউন্ট ছাড়াই ফাইল অনুরোধ লিঙ্কের মাধ্যমে আপলোড করতে পারেন বা নিজের ব্রাউজারে ফাইল ডাউনলোড লিঙ্ক খুলতে পারেন। ফাইল অনুরোধ লিঙ্ক তৈরি করতে Plus বা তার উপরের প্ল্যান লাগে। dMsg চ্যানেলে যোগ দেওয়া সহযোগিতার একটি আলাদা, অ্যাকাউন্টভিত্তিক পদ্ধতি।',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'সংযুক্ত কোনো ওয়েবসাইট স্বাক্ষরের অনুরোধ করতে পারে। dMsg-এ অ্যাপ্লিকেশন, ফাইল ও অনুরোধটি পর্যালোচনা করুন, তারপর অনুমোদন দিন বা প্রত্যাখ্যান করুন। কোনো ব্রাউজার এক্সটেনশনের দরকার নেই।',
-  'A home for the things': 'যা কিছু আপনাকে ব্যক্তিগত রাখতে হয়,',
-  'A link for the file, not your whole workspace':
-    'শুধু ফাইলের লিঙ্ক, আপনার পুরো ওয়ার্কস্পেসের নয়',
-  'A private workspace for the AI era.':
-    'AI যুগের জন্য একটি ব্যক্তিগত ওয়ার্কস্পেস।',
   'A product of ICPanda DAO.': 'ICPanda DAO-এর একটি পণ্য।',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'DAO যে প্রস্তাব গ্রহণ করে, তা অন-চেইন কোড আপগ্রেড করতে পারে, তাই গভর্নেন্সও আপনার আস্থার অংশ। অ্যাপ ও ক্লাউড পরিষেবা সেই ভোটের বাইরে প্রকাশ ও পরিচালনা করা হয়।',
-  'A shared copy can remain.': 'একটি শেয়ার করা কপি থেকে যেতে পারে।',
-  'A vault that stays in sync': 'সবসময় সিঙ্কে থাকা একটি ভল্ট',
-  'A vote can change the rules.': 'একটি ভোট নিয়ম বদলাতে পারে।',
-  'AI access you control': 'AI অ্যাক্সেস, আপনার নিয়ন্ত্রণে',
   'AI permissions': 'AI অনুমতি',
-  'AI, with clear permissions': 'AI, স্পষ্ট অনুমতিসহ',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'আপনার ভল্টে অ্যাক্সেসের জন্য অনুমোদিত ডিভাইস থেকে সিঙ্ক করা নোট, লগইন ও অন্যান্য ভল্ট রেকর্ড দেখুন।',
-  'Access with a defined scope': 'নির্দিষ্ট পরিসরের অ্যাক্সেস',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'ICP-তে থাকা অ্যাকাউন্ট ও ডিভাইস রেকর্ড ক্লায়েন্টকে যাচাই করতে সাহায্য করে যে কে একটি অ্যাকাউন্টে অ্যাক্সেস করতে ও কাজ অনুমোদন করতে পারে।',
   'Across your devices': 'আপনার সব ডিভাইসে',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'যতক্ষণ আপনার অ্যাক্সেস আছে, আরেকটি অনুমোদিত ডিভাইস যোগ করুন এবং আপনার পুনরুদ্ধার সেটিংস পর্যালোচনা করুন। পুনরুদ্ধারের উপর নির্ভর করার আগে এর শর্তগুলো পড়ুন।',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID এজেন্টকে শনাক্ত করে। স্বাক্ষরিত প্রতিনিধিত্ব দিয়ে অন্যরা যাচাই করতে পারে এটি কার প্রতিনিধিত্ব করতে পারে এবং কোন পরিসরে।',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'একটি এজেন্ট কাজ প্রস্তুত করে আনুষ্ঠানিক স্বাক্ষরের অনুরোধ করতে পারে। আপনি অনুরোধটি পর্যালোচনা করে ঠিক করেন তা অনুমোদন দেবেন কি না।',
-  'An identity of its own': 'এর নিজস্ব পরিচয়',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'শুধু আপলোডের জন্য একটি লিঙ্ক। প্রেরকেরা এটি দিয়ে আপনার পাওয়া ফাইল খুলতে পারেন না।',
-  'Approval stays with you': 'অনুমোদন আপনার হাতেই থাকে',
-  'Available on Plus and above': 'Plus ও তার উপরের প্ল্যানে উপলব্ধ',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'স্পষ্টভাবে একটি ফাইলের ব্যাকআপ নিন, তারপর সেই এনক্রিপ্টেড ব্যাকআপ অন্য একটি অনুমোদিত ডিভাইসে ডাউনলোড করুন। আপনার পুরো স্থানীয় ফাইল লাইব্রেরি স্বয়ংক্রিয়ভাবে আপলোড হয় না।',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'ক্লায়েন্টের নথি আপনার ব্যক্তিগত ওয়ার্কস্পেসে আনুন, দরকারি ফাইল রাখুন এবং বাছাই করা কপি ফেরত পাঠান। কাজে চলমান আলোচনার দরকার হলে এনক্রিপ্টেড চ্যানেল ব্যবহার করুন।',
-  'Bring others in on your terms.': 'নিজের শর্তে অন্যদের যুক্ত করুন।',
-  'Bring others in when you’re ready.': 'আপনি প্রস্তুত হলে অন্যদের যুক্ত করুন।',
-  'Can I take back a file or revoke an agent’s access?':
-    'আমি কি কোনো ফাইল ফিরিয়ে নিতে বা কোনো এজেন্টের অ্যাক্সেস বাতিল করতে পারি?',
-  'Check which devices are authorized': 'কোন ডিভাইসগুলো অনুমোদিত তা দেখুন',
-  'Choose a light or dark appearance and your preferred language.':
-    'লাইট বা ডার্ক চেহারা এবং আপনার পছন্দের ভাষা বেছে নিন।',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'dMsg-এ একটি প্ল্যান বেছে নিন এবং নিশ্চিত করার আগে বর্তমান মূল্য, উপলব্ধ পেমেন্ট পদ্ধতি ও নবায়নের শর্ত পর্যালোচনা করুন। বর্তমান ডেস্কটপ সদস্যতা প্রক্রিয়া ckUSDC বা ckUSDT সমর্থন করে, এবং যোগ্য PANDA নিউরনের মাধ্যমেও বার্ষিক সদস্যতা নেওয়া যায়। কেনার উপলব্ধ উপায় প্ল্যাটফর্ম ও রিলিজ অনুযায়ী ভিন্ন হতে পারে।',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'একটি এজেন্ট কোন রেকর্ড, ফোল্ডার ও চ্যানেল ব্যবহার করতে পারবে তা বেছে নিন। প্রয়োজন বদলালে এর অনুমতি পরিবর্তন বা বাতিল করুন।',
-  'Choose who can reach you': 'কে আপনার সাথে যোগাযোগ করতে পারবে তা বেছে নিন',
-  'Client files for a new project': 'নতুন প্রকল্পের জন্য ক্লায়েন্টের ফাইল',
   'Collect': 'সংগ্রহ',
   'Collect & share': 'সংগ্রহ ও শেয়ার',
-  'Collect the files you need.': 'দরকারি ফাইল সংগ্রহ করুন।',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'MCP-এর মাধ্যমে একটি সামঞ্জস্যপূর্ণ AI ক্লায়েন্ট সংযুক্ত করুন। প্রতিটি এজেন্টকে তার নিজস্ব পরিচয় এবং বাছাই করা রেকর্ড, ফোল্ডার ও চ্যানেলে নির্দিষ্ট অ্যাক্সেস দিন। এটি সেই অনুমতির মধ্যে কাজ করতে পারে এবং আপনার পর্যালোচনার জন্য স্বাক্ষরের অনুরোধ করতে পারে।',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'যে সামগ্রী আপনি কোনো বাহ্যিক AI ক্লায়েন্টকে পড়তে দেন, তা সেই ক্লায়েন্টের ডেটা নীতি অনুযায়ীও পরিচালিত হয়। কাজের জন্য যতটুকু দরকার, শুধু ততটুকুই অ্যাক্সেস দিন।',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'কোনো ক্লায়েন্ট বা সহযোগীর জন্য একটি আপলোড লিঙ্ক তৈরি করুন। তাঁরা dMsg অ্যাকাউন্ট না খুলেই নিজের ব্রাউজার থেকে ফাইল পাঠাতে পারেন।',
-  'Create an upload link with a title and instructions.':
-    'শিরোনাম ও নির্দেশনাসহ একটি আপলোড লিঙ্ক তৈরি করুন।',
   'Deliver': 'হস্তান্তর',
-  'Do clients need a dMsg account to send or receive a file?':
-    'ফাইল পাঠাতে বা পেতে ক্লায়েন্টদের কি dMsg অ্যাকাউন্ট লাগে?',
   'Download for Windows': 'Windows-এর জন্য ডাউনলোড করুন',
-  'Encrypted before it leaves your device':
-    'আপনার ডিভাইস ছাড়ার আগেই এনক্রিপ্ট করা',
-  'Encryption protects content.': 'এনক্রিপশন সামগ্রী সুরক্ষিত রাখে।',
   'End-to-end encryption': 'এন্ড-টু-এন্ড এনক্রিপশন',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'এন্ড-টু-এন্ড এনক্রিপশন আপনার সামগ্রী ব্যক্তিগত রাখে। কোন ডিভাইস আপনার অ্যাকাউন্টে অ্যাক্সেস পাবে তা নির্ধারণকারী নিয়মগুলো Internet Computer (ICP) ব্লকচেইনে চলে, যেখানে আপনার অ্যাপগুলো সেগুলো যাচাই করতে পারে এবং যেকোনো পরিবর্তনের জন্য সর্বজনীন ভোট প্রয়োজন।',
-  'Explore the app and CLI example': 'অ্যাপ ও CLI-এর উদাহরণ দেখুন',
-  'Explore the source code': 'সোর্স কোড দেখুন',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'আপনার ভল্ট, ফাইল ও এনক্রিপ্টেড কথোপকথন ঘুরে দেখুন। আরও নিয়ন্ত্রণ দরকার হলে অনুমোদন ও এজেন্ট ভিউ খুলুন।',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'প্রমাণসহ একটি স্বাক্ষর এক্সপোর্ট করুন এবং ব্রাউজারে তা যাচাই করুন। যাচাইয়ের সময় মূল ফাইলটি আপনার কম্পিউটারেই থাকে।',
-  'External AI has its own data policies.':
-    'বাহ্যিক AI-এর নিজস্ব ডেটা নীতি আছে।',
-  'File backups you can take with you':
-    'ফাইল ব্যাকআপ, যা আপনি সঙ্গে নিয়ে যেতে পারেন',
   'File requests · Plus and above': 'ফাইল অনুরোধ · Plus ও তার উপরে',
-  'Files stay in your hands': 'ফাইল থাকে আপনার হাতেই',
-  'Find it quickly.': 'দ্রুত খুঁজে নিন।',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'একটি প্রকল্পকে ব্যক্তিগত ব্রিফ থেকে শেয়ার করা পর্যালোচনা পর্যন্ত অনুসরণ করুন। মানুষ ও এজেন্ট ভিন্ন ভিন্ন ভূমিকায় যোগ দেয়, আর চূড়ান্ত স্বাক্ষর অনুমোদনের ভার আপনারই থাকে।',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'dMsg-এর মাধ্যমে অ্যাক্সেস করা সুরক্ষিত ডেটা ও কাজের ক্ষেত্রে, আপনার দেওয়া অনুমতিই এজেন্টের পরিসর নির্ধারণ করে। অনুমোদিত পড়া ও লেখা সেই পরিসরের মধ্যে চলতে পারে; আপনার আনুষ্ঠানিক স্বাক্ষরের অনুরোধে তবুও আপনার অনুমোদন লাগে। লুকানো ক্রেডেনশিয়াল মানের জন্য আলাদা নিয়ন্ত্রণ আছে। কোনো বাহ্যিক AI ক্লায়েন্টকে দেওয়া সামগ্রী সেই ক্লায়েন্টের ডেটা ব্যবস্থাপনাও মেনে চলে।',
-  'Get started': 'শুরু করুন',
-  'Give your agents a way to work with others.':
-    'আপনার এজেন্টদের অন্যদের সাথে কাজ করার উপায় দিন।',
   'Governance': 'গভর্নেন্স',
-  'How do I choose and pay for a plan?':
-    'আমি কীভাবে একটি প্ল্যান বেছে নেব ও তার মূল্য পরিশোধ করব?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'আপনি যদি আগে থেকে পুনরুদ্ধার চালু করে থাকেন এবং এখনও কোনো লিঙ্ক করা Internet Identity দিয়ে সাইন ইন করতে পারেন, তাহলে নির্ধারিত অপেক্ষার সময়কাল সাপেক্ষে পুনরুদ্ধার শুরু করতে পারেন। সেই সময়ের মধ্যে এখনও অনুমোদিত যেকোনো ডিভাইস অনুরোধটিতে আপত্তি জানাতে পারে। যদি সব অনুমোদিত ডিভাইস হারিয়ে যায় এবং পুনরুদ্ধার চালু না থাকে, তাহলে শুধু লগইন দিয়ে এনক্রিপ্টেড সামগ্রী পুনরুদ্ধার করা যায় না। যে স্থানীয় ফাইল কখনও আপলোড বা ব্যাকআপ করা হয়নি, পুনরুদ্ধার সেগুলোও ফিরিয়ে আনতে পারে না।',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'আপনি কোনো বাহ্যিক AI ক্লায়েন্টকে সামগ্রী পড়তে দিলে, সেটি সেই সামগ্রী কীভাবে পরিচালনা করে তাও গুরুত্বপূর্ণ।',
-  'In development': 'উন্নয়নাধীন',
-  'Inspect how dMsg works.': 'dMsg কীভাবে কাজ করে তা দেখুন।',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'dMsg ইনস্টল করুন, আপনার অ্যাকাউন্ট সেট আপ করুন এবং আপনার প্রথম ব্যক্তিগত নোট বা ফাইল সংরক্ষণ করুন। এটি আপনার দৈনন্দিন কাজের অংশ হয়ে উঠলে আরেকটি ডিভাইস যোগ করুন এবং পুনরুদ্ধার সেটিংস পর্যালোচনা করুন।',
   'Interactive example · no real file is signed':
     'ইন্টারেক্টিভ উদাহরণ · কোনো আসল ফাইলে স্বাক্ষর হয় না',
-  'Interactive example · sample files · no files are uploaded':
-    'ইন্টারেক্টিভ উদাহরণ · নমুনা ফাইল · কোনো ফাইল আপলোড হয় না',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'বার্তা ও ফাইল আদান-প্রদানের জন্য মানুষকে একটি এন্ড-টু-এন্ড এনক্রিপ্টেড চ্যানেলে আমন্ত্রণ জানান। চ্যানেলে যোগ দিলে তাঁরা আপনার ভল্টে অ্যাক্সেস পান না।',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'এটি অনুমোদিত প্রান্তগুলোর মধ্যে ব্যক্তিগত সামগ্রী সুরক্ষিত রাখে, যেমন ভল্ট রেকর্ড, ব্যক্তিগত চ্যানেলের বার্তা ও এনক্রিপ্টেড ফাইল কপি। এটি পরিষেবার প্রতিটি তথ্য লুকায় না। আকার, সময়, ডিভাইসের তথ্য এবং কিছু সর্বজনীন পরিচয় বা অনুমোদন রেকর্ড দৃশ্যমান থাকতে পারে।',
   'Keep': 'সংরক্ষণ',
-  'Keep it private.': 'এটি ব্যক্তিগত রাখুন।',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'পাসওয়ার্ড, ওয়ান-টাইম কোড, ব্যক্তিগত নোট ও কী আপনার এনক্রিপ্টেড ভল্টে রাখুন। দরকার হলে কোনো সংবেদনশীল মান দেখুন বা কপি করুন।',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'ব্যক্তিগত রেকর্ড আর কাজের জরুরি জিনিস একসাথে রাখুন: একটি ব্যক্তিগত নোট, একটি লগইন, একটি চুক্তি বা আপনার পাসপোর্টের কপি। কোনো দল বা এজেন্ট সেট আপ না করেই নিজে নিজে শুরু করুন।',
-  'Keep the discussion private': 'আলোচনা ব্যক্তিগত রাখুন',
-  'Keep your files private. Back up what matters.':
-    'আপনার ফাইল ব্যক্তিগত রাখুন। যা গুরুত্বপূর্ণ তার ব্যাকআপ নিন।',
-  'Let your agents help.': 'আপনার এজেন্টদের সাহায্য নিন।',
-  'Let your client send them.': 'আপনার ক্লায়েন্টকে পাঠাতে দিন।',
-  'Make a little space': 'যা গুরুত্বপূর্ণ,',
-  'Make it comfortable.': 'নিজের মতো করে সাজিয়ে নিন।',
-  'Manage shared funds with clear approval rules.':
-    'স্পষ্ট অনুমোদনের নিয়মে যৌথ তহবিল পরিচালনা করুন।',
   'On-chain rules governed in public.': 'প্রকাশ্যে পরিচালিত অন-চেইন নিয়ম।',
-  'One vault for your essentials': 'জরুরি জিনিসের জন্য একটিই ভল্ট',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    '⌘K বা Ctrl+K দিয়ে কমান্ড প্যালেট খুলুন।',
-  'Open the signature verifier': 'স্বাক্ষর যাচাইকারী খুলুন',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'অ্যাক্সেস থাকতে থাকতেই প্রস্তুতি নিন: আরেকটি অনুমোদিত ডিভাইস যোগ করুন এবং ঐচ্ছিক অন-চেইন পুনরুদ্ধার সেটিংস পর্যালোচনা করুন। নতুন অ্যাকাউন্টে অন-চেইন পুনরুদ্ধার ডিফল্টভাবে বন্ধ থাকে এবং এটি আগে থেকেই এমন একটি অনুমোদিত অ্যাডমিনিস্ট্রেটর ডিভাইস থেকে চালু করতে হয় যা এখনও আনলক করতে পারে।',
-  'Privacy & Web3': 'গোপনীয়তা ও Web3',
-  'Private content.': 'ব্যক্তিগত সামগ্রী।',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'এন্ড-টু-এন্ড এনক্রিপশনে পাসওয়ার্ড, নোট ও ফাইল সুরক্ষিত রাখুন। আপনার ভল্ট আপনার সব ডিভাইসে সিঙ্ক করুন, বাছাই করা ফাইল শেয়ার করুন এবং সংযুক্ত AI এজেন্টদের স্পষ্টভাবে নির্ধারিত অ্যাক্সেস দিন।',
-  'Protection when you step away': 'আপনি দূরে থাকলেও সুরক্ষা',
-  'Public rules.': 'সর্বজনীন নিয়ম।',
-  'Read how file sharing works': 'ফাইল শেয়ারিং কীভাবে কাজ করে তা পড়ুন',
-  'Read the agent setup guide': 'এজেন্ট সেটআপ গাইড পড়ুন',
-  'Request the files.': 'ফাইল চেয়ে নিন।',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'কোনো ডিভাইস আপনার অ্যাকাউন্টে যুক্ত হওয়ার আগে সেটি পর্যালোচনা করুন। আর ব্যবহার না করলে এর অ্যাক্সেস সরিয়ে দিন।',
-  'Review before you sign.': 'স্বাক্ষরের আগে পর্যালোচনা করুন।',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'আসা ফাইলগুলো পর্যালোচনা করুন এবং কোনগুলো আপনার এনক্রিপ্টেড লাইব্রেরিতে সংরক্ষণ করবেন তা বেছে নিন।',
-  'Review received files and save selected items to your encrypted library.':
-    'পাওয়া ফাইলগুলো পর্যালোচনা করুন এবং বাছাই করা আইটেম আপনার এনক্রিপ্টেড লাইব্রেরিতে সংরক্ষণ করুন।',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'শেয়ার লিঙ্ক বা এজেন্টের অনুমতি বাতিল করলে প্রাসঙ্গিক নিয়ম অনুযায়ী নতুন অনুমোদন বন্ধ হয়। আগেই অনুমোদিত ডাউনলোড বা কাজ তবুও সম্পন্ন হতে পারে। বাতিল করলে কেউ ডাউনলোড করে ফেলা ফাইল, তাঁর নেওয়া স্ক্রিনশট বা কোনো বাহ্যিক এজেন্টের আগেই পাওয়া সামগ্রী মুছে ফেলা যায় না।',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'অ্যাক্সেস বাতিল করলে কেউ আগেই পেয়ে যাওয়া ডাউনলোড, স্ক্রিনশট বা গোপন তথ্য মুছে ফেলা যায় না।',
-  'Rule changes go through a public vote':
-    'নিয়মের পরিবর্তন সর্বজনীন ভোটের মধ্য দিয়ে যায়',
-  'Save what you need.': 'যা দরকার, তা সংরক্ষণ করুন।',
-  'Secure file sharing': 'নিরাপদ ফাইল শেয়ারিং',
   'See a full project example': 'একটি পূর্ণ প্রকল্পের উদাহরণ দেখুন',
   'See how it works': 'এটি কীভাবে কাজ করে দেখুন',
-  'See plans for file collection': 'ফাইল সংগ্রহের প্ল্যান দেখুন',
-  'See the client upload flow': 'ক্লায়েন্টের আপলোড প্রক্রিয়া দেখুন',
-  'See who controls the rules': 'নিয়ম কে নিয়ন্ত্রণ করে দেখুন',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'বাছাই করা ফাইলটি একটি ডাউনলোড লিঙ্কসহ পাঠান। প্রাপকেরা dMsg অ্যাকাউন্ট না খুলেই নিজের ব্রাউজারে এটি খুলতে পারেন।',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'পরিষেবার মেটাডেটা, যেমন আকার, সময় ও ডিভাইসের তথ্য, দৃশ্যমান থাকতে পারে। যেখানে প্রোটোকলের প্রয়োজন, সেখানে সর্বজনীন পরিচয় ও অনুমোদন রেকর্ডও দৃশ্যমান থাকে।',
-  'Set the limits yourself.': 'সীমা আপনি নিজেই ঠিক করুন।',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'কে প্রস্তাব দিতে পারবে, কে অনুমোদন দিতে পারবে এবং কখন একটি প্রস্তাব এগোতে পারবে তা ঠিক করুন। একটি এজেন্ট প্রস্তাব প্রস্তুত করতে পারে; অনুমোদনের সিদ্ধান্ত নেন অনুমোদিত সদস্যরা।',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'আলাদাভাবে এনক্রিপ্ট করা একটি কপি লিঙ্কের মাধ্যমে বা চ্যানেলে শেয়ার করুন। আপনার অন্যান্য ফাইল ও ভল্ট রেকর্ড ব্যক্তিগত থাকে।',
-  'Share the files you choose.': 'বাছাই করা ফাইল শেয়ার করুন।',
-  'Start private.': 'ব্যক্তিগতভাবে শুরু করুন।',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'একটি নোট বা ফাইল দিয়ে শুরু করুন। প্রস্তুত হলে মানুষ ও এজেন্ট যোগ করুন।',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'আপনার নিজের জায়গা দিয়ে শুরু করুন। প্রস্তুত হলে মানুষকে আমন্ত্রণ জানান বা একটি এজেন্ট সংযুক্ত করুন।',
-  'The app and CLI, working together.': 'অ্যাপ ও CLI, একসাথে কাজ করে।',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'ক্লায়েন্ট, স্থানীয় ডেমন, প্রোটোকল ও canister সোর্স রিপোজিটরিতে প্রকাশিত। প্রোডাকশন ক্লাউড পরিষেবার পরিচালনাগত আস্থার সীমানা আলাদা।',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'সংযোগ পেজটি আপনার ব্রাউজারের দেওয়া ওয়েবসাইটের উৎস (origin) জানায়। অনুমোদন উইন্ডো এই উৎসই দেখায়; এটি ওয়েবসাইটের পরিচয়ের স্বাধীন প্রমাণ নয়।',
-  'They upload in the browser without creating an account.':
-    'তাঁরা অ্যাকাউন্ট না খুলেই ব্রাউজারে আপলোড করেন।',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'একটি এনক্রিপ্টেড ক্লাউড ব্যাকআপ তৈরি করে দেখুন, তারপর অন্য একটি অনুমোদিত ডিভাইসে তৈরি ব্যাকআপ ডাউনলোড করুন। স্থানীয় ফাইল ও ক্লাউড ব্যাকআপ আলাদাভাবে পরিচালিত হয়।',
-  'Try the permissions. See what changes.':
-    'অনুমতিগুলো চালিয়ে দেখুন। কী বদলায় দেখুন।',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'একটি অনুমতি চালু বা বন্ধ করুন, তারপর উদাহরণটি চালান। দেখুন কোন ধাপ এগোতে পারে আর কোন অনুরোধ আপনার সিদ্ধান্তের অপেক্ষায় থাকে।',
-  'Understand recovery': 'পুনরুদ্ধার বুঝে নিন',
-  'Unlock on your Mac.': 'আপনার Mac-এ আনলক করুন।',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'dMsg-এর অন-চেইন অ্যাকাউন্ট ও ডিভাইস নিয়ম আপগ্রেড করতে ICPanda DAO-এর প্রস্তাব প্রয়োজন। আমাদের ক্লাউড অ্যাডমিনিস্ট্রেটররা নিজেরা এই নিয়ম বদলাতে পারেন না, এবং যে কেউ দেখতে পারেন এগুলো কে নিয়ন্ত্রণ করে।',
-  'Use Touch ID for supported fast unlock.':
-    'সমর্থিত ক্ষেত্রে দ্রুত আনলকের জন্য Touch ID ব্যবহার করুন।',
-  'Use it across your devices': 'আপনার সব ডিভাইসে ব্যবহার করুন',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'এই ডিভাইসে একই ভল্ট নিয়ে কাজ করতে ডেস্কটপ অ্যাপ বা কমান্ড লাইন ব্যবহার করুন। স্বাক্ষরের অনুরোধ চালু হওয়ার আগে সেগুলো পর্যালোচনা করুন।',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'যে ডিভাইসগুলোকে আপনি অ্যাক্সেসের অনুমোদন দেন, সেগুলোতে একই এনক্রিপ্টেড ভল্ট ব্যবহার করুন। অন্য কোথাও দরকার হলে ডাউনলোডের জন্য ফাইল ব্যাকআপ প্রস্তুত রাখুন, আর আপনার স্থানীয় ফাইল লাইব্রেরি থাকে আপনার নিয়ন্ত্রণে।',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'অন্যরা যাতে আপনাকে খুঁজে পায়, সেজন্য আপনার সর্বজনীন প্রোফাইল ব্যবহার করুন, এবং কে আপনাকে ব্যক্তিগত চিঠি পাঠাতে পারবে তা ঠিক করুন।',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'ভল্টের সামগ্রী ও ফাইলের কপি ক্লাউডে পাঠানোর আগে আপনার ডিভাইসেই এনক্রিপ্ট করা হয়। ব্যক্তিগত চ্যানেলের বার্তা তার অংশগ্রহণকারীদের জন্য এনক্রিপ্ট করা হয়।',
   'Vault sync across devices': 'সব ডিভাইসে ভল্ট সিঙ্ক',
-  'Verify a signature yourself': 'নিজেই একটি স্বাক্ষর যাচাই করুন',
   'View plans': 'প্ল্যান দেখুন',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'ওয়ালেট সিমুলেশন · কোনো অর্থ স্থানান্তর হয় না · কোনো লেনদেন ব্লকচেইনে পাঠানো হয় না',
-  'What can a connected AI agent access?':
-    'একটি সংযুক্ত AI এজেন্ট কীসে অ্যাক্সেস পেতে পারে?',
-  'What does dMsg use the blockchain for?':
-    'dMsg ব্লকচেইন কী কাজে ব্যবহার করে?',
-  'What does end-to-end encryption protect?':
-    'এন্ড-টু-এন্ড এনক্রিপশন কী সুরক্ষিত রাখে?',
-  'What happens if I lose every device?': 'আমি সব ডিভাইস হারিয়ে ফেললে কী হবে?',
-  'What syncs across my devices?': 'আমার ডিভাইসগুলোর মধ্যে কী সিঙ্ক হয়?',
-  'Which devices can I use?': 'আমি কোন ডিভাইসগুলো ব্যবহার করতে পারি?',
-  'Who makes dMsg, and who can change its rules?':
-    'dMsg কে তৈরি করে, আর এর নিয়ম কে বদলাতে পারে?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'উন্মুক্ত Agent Protocols-এর মাধ্যমে এজেন্টরা এনক্রিপ্টেড মেল আদান-প্রদান করতে, স্বাক্ষরিত আলোচনায় যোগ দিতে এবং উৎসসহ জ্ঞান প্রকাশ করতে পারে। প্রতিটি মোড এর দৃশ্যমানতা ও উদ্দেশ্য স্পষ্ট করে।',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'হ্যাঁ। ব্যক্তিগত নোট, লগইন ও ফাইল দিয়ে শুরু করুন। কাউকে আমন্ত্রণ জানানো বা AI এজেন্ট সংযুক্ত করার আগেই আপনি নিজের ওয়ার্কস্পেস ব্যবহার করতে পারেন।',
-  'You approve new devices': 'নতুন ডিভাইস আপনি অনুমোদন করেন',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'আপনার এনক্রিপ্টেড ভল্ট রেকর্ড সেই ডিভাইসগুলোতে সিঙ্ক হয় যেগুলো আপনার ভল্টে অ্যাক্সেসের জন্য অনুমোদিত। নতুন ডিভাইসের অনুমোদন লাগে; শুধু সাইন ইন করলে ডিক্রিপশনের অ্যাক্সেস মেলে না। স্থানীয় লাইব্রেরির ফাইল সেই ডিভাইসেই থাকে, যতক্ষণ না আপনি স্পষ্টভাবে সেগুলোর ব্যাকআপ নেন বা কপি শেয়ার করেন। আপনার সামগ্রীতে অ্যাক্সেসের জন্য অনুমোদিত অন্য ডিভাইসে আপনি একটি ক্লাউড ব্যাকআপ ডাউনলোড করতে পারেন। dMsg আপনার পুরো স্থানীয় ফাইল লাইব্রেরি স্বয়ংক্রিয়ভাবে প্রতিলিপি করে না।',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'আপনার ফাইল লাইব্রেরি আপনার ডিভাইসে এনক্রিপ্টেড থাকে। কোন ফাইলের ব্যাকআপ নেবেন আর কোন কপি শেয়ার করবেন তা বেছে নিন।',
   'Your private space': 'আপনার ব্যক্তিগত জায়গা',
-  'Your private workspace, at a glance.':
-    'আপনার ব্যক্তিগত ওয়ার্কস্পেস, এক নজরে।',
-  'Your space. Your permissions.': 'আপনার জায়গা। আপনার অনুমতি।',
-  'Your vault,': 'আপনার ভল্ট,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg-এর রয়েছে iPhone ও iPad অ্যাপ, Apple Silicon-এর জন্য Mac অ্যাপ, Windows x64 অ্যাপ এবং Linux-সহ CLI রিলিজ। Android উন্নয়নাধীন। বর্তমান প্যাকেজ ও প্ল্যাটফর্মের নোটের জন্য ডাউনলোড বিভাগ দেখুন।',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg হলো ICPanda DAO-এর একটি পণ্য। DAO dMsg-এর অন-চেইন নিয়মও পরিচালনা করে: সেগুলো আপগ্রেড করতে সর্বজনীন প্রস্তাব ও ভোট প্রয়োজন, যা যে কেউ ICP ড্যাশবোর্ডে অনুসরণ করতে পারেন। অ্যাপ ও ক্লাউড পরিষেবা আলাদাভাবে প্রকাশ ও পরিচালনা করা হয়। সর্বজনীন সোর্স কোড, ডকুমেন্টেশন, সহায়তার তথ্য ও পরিষেবার শর্তাবলি নিচের লিঙ্কগুলোতে পাবেন।',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'কিছুক্ষণ নিষ্ক্রিয় থাকলে dMsg লক হয়ে যায়। সংবেদনশীল মান দেখতে বা কপি করতে ইচ্ছাকৃতভাবে ক্লিক করতে হয়, এবং কপি করা গোপন তথ্য অল্প সময় পরে ক্লিপবোর্ড থেকে মুছে যায়।',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg অ্যাকাউন্ট ও ডিভাইস অনুমোদনের রেকর্ড এবং অন্যান্য যাচাইযোগ্য প্রোটোকল কাজের জন্য Internet Computer (ICP) ব্যবহার করে। সেই অন-চেইন কোডে পরিবর্তনের জন্য সর্বজনীন ICPanda DAO প্রস্তাব প্রয়োজন, তাই শুধু আমাদের ক্লাউড পরিষেবা থেকে তা করা যায় না। ব্যক্তিগত ফাইলের বিষয়বস্তু ও ব্যক্তিগত বার্তার মূল অংশ সর্বজনীন ব্লকচেইন সামগ্রী হিসেবে প্রকাশিত হয় না। কোন রেকর্ড সর্বজনীন এবং কোন অংশ এখনও ক্লাউড ও পুনরুদ্ধার পরিষেবার উপর নির্ভর করে, ডকুমেন্টেশনে তা ব্যাখ্যা করা আছে।',
-  'for what matters.': 'তার জন্য একটু জায়গা করুন।',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone ও iPad · Mac · Windows · Linux-এর জন্য CLI',
-  'where you need it.': 'যেখানে আপনার দরকার।',
-  'you need to keep private.': 'সেগুলোর জন্য একটি ঘর।',
-  'Add room when you need it.': 'দরকার হলে আরও জায়গা যোগ করুন।',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'আপনার দৈনন্দিন কাজের উপযোগী স্টোরেজ ও ডিভাইস ক্ষমতা বেছে নিন। আপলোড লিঙ্কে ফাইল সংগ্রহ করতে এবং আরও জায়গা পেতে আপগ্রেড করুন।',
-  'Choose your plan in dMsg.': 'dMsg-এ আপনার প্ল্যান বেছে নিন।',
   'Compare plan limits': 'প্ল্যানের সীমা তুলনা করুন',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'প্রতিটি প্ল্যানে এনক্রিপশন ও ডিভাইস প্রত্যাহার অন্তর্ভুক্ত। পুনরুদ্ধার সেটিংস সব প্ল্যানে উপলব্ধ; পুনরুদ্ধারের উপর নির্ভর করার আগে সেটআপের শর্তগুলো পর্যালোচনা করুন।',
   'File requests included': 'ফাইল অনুরোধ অন্তর্ভুক্ত',
   'Plans': 'প্ল্যান',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'নিশ্চিত করার আগে অ্যাপে বর্তমান মূল্য, পেমেন্টের বিকল্প ও নবায়নের শর্ত পর্যালোচনা করুন।',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'ব্যাকআপ ফাইলের সীমা ক্লাউড ব্যাকআপে প্রযোজ্য। ফাইল শেয়ারিং ও চ্যানেলের সংযুক্তির নিজস্ব সীমা আছে।',
   'For everyday file exchange.': 'প্রতিদিনের ফাইল আদান-প্রদানের জন্য।',
   'For more files and devices.': 'আরও ফাইল ও ডিভাইসের জন্য।',
   'For more storage and heavier use.': 'আরও স্টোরেজ ও ভারী ব্যবহারের জন্য।',
   'For your everyday essentials.': 'আপনার দৈনন্দিন জরুরি জিনিসের জন্য।',
   'Access to the selected folder': 'বাছাই করা ফোল্ডারে অ্যাক্সেস',
-  'Approving identifies your dMsg account to this site.':
-    'অনুমোদন দিলে এই সাইটের কাছে আপনার dMsg অ্যাকাউন্ট শনাক্ত হয়।',
-  'Approving signs the statement shown.':
-    'অনুমোদন দিলে দেখানো বিবৃতিতে স্বাক্ষর হয়।',
   'Encrypted before sync': 'সিঙ্কের আগে এনক্রিপ্ট করা',
   'End-to-end encrypted channel': 'এন্ড-টু-এন্ড এনক্রিপ্টেড চ্যানেল',
   'No pending approval requests': 'কোনো অনুমোদনের অনুরোধ অপেক্ষমাণ নেই',
@@ -1163,19 +892,12 @@ export default {
   'Your device': 'আপনার ডিভাইস',
   'A project ready for review.': 'পর্যালোচনার জন্য প্রস্তুত একটি প্রকল্প।',
   'Brief saved privately': 'ব্রিফ ব্যক্তিগতভাবে সংরক্ষিত',
-  'Give an agent a defined role.': 'একটি এজেন্টকে নির্দিষ্ট ভূমিকা দিন।',
   'Here is the brief. Can you review it before Friday?':
     'এই যে ব্রিফ। শুক্রবারের আগে একটু দেখে দিতে পারবে?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Mei-কে একটি এন্ড-টু-এন্ড এনক্রিপ্টেড চ্যানেলে আমন্ত্রণ জানান। ব্রিফ শেয়ার করুন এবং একসাথে পরবর্তী ধাপ নিয়ে আলোচনা করুন।',
   'Invite a collaborator': 'একজন সহযোগীকে আমন্ত্রণ জানান',
   'Invite a collaborator.': 'একজন সহযোগীকে আমন্ত্রণ জানান।',
   'I’m in. Let’s prepare the review notes together.':
     'আমি আছি। চলো একসাথে পর্যালোচনার নোট তৈরি করি।',
-  'Keep the brief private.': 'ব্রিফ ব্যক্তিগত রাখুন।',
-  'Let agents coordinate.': 'এজেন্টদের সমন্বয় করতে দিন।',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'আপনার এজেন্টকে একটি ফোল্ডার ও একটি চ্যানেল দিয়ে খসড়া প্রস্তুত করতে দিন। আপনার অন্যান্য ফোল্ডার ও ভল্ট এর অ্যাক্সেসের বাইরে থাকে।',
   'No collaborators or agents have access yet':
     'এখনও কোনো সহযোগী বা এজেন্টের অ্যাক্সেস নেই',
   'Pause demo': 'ডেমো থামান',
@@ -1190,8 +912,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'ব্রিফ পর্যালোচনা করুন। মতামত প্রস্তুত করুন। পরবর্তী ধাপে একমত হন।',
   'Review the signature request': 'স্বাক্ষরের অনুরোধ পর্যালোচনা করুন',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'আপনার প্রকল্পের ব্রিফ আপনার ব্যক্তিগত ওয়ার্কস্পেসে সংরক্ষণ করুন। কখন শেয়ার করবেন এবং কে অংশ নিতে পারবে তা বেছে নিন।',
   'Send an encrypted message': 'একটি এনক্রিপ্টেড বার্তা পাঠান',
   'Set the agent’s access': 'এজেন্টের অ্যাক্সেস ঠিক করুন',
   'Start demo': 'ডেমো শুরু করুন',
@@ -1199,27 +919,9 @@ export default {
     'প্রকল্পের ব্রিফ ও পর্যালোচনার নোট পর্যালোচনা করা হয়েছে।',
   'The review notes are ready. Anything to add?':
     'পর্যালোচনার নোট তৈরি। কিছু যোগ করার আছে?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'আপনার এজেন্ট প্রকল্পের বিবৃতিতে স্বাক্ষরের অনুরোধ করছে। হুবহু বিবৃতিটি পর্যালোচনা করুন, তারপর অনুমোদন দিন বা প্রত্যাখ্যান করুন।',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'আপনার এজেন্ট Mei-এর এজেন্টকে একটি এনক্রিপ্টেড বার্তা পাঠায়, তারপর তার পর্যালোচনা প্রকল্পে ফিরিয়ে আনে।',
-  'Choose what each agent can access and review its activity.':
-    'প্রতিটি এজেন্ট কীসে অ্যাক্সেস পাবে তা বেছে নিন এবং তার কার্যকলাপ পর্যালোচনা করুন।',
   'Fixed. The review notes are ready.':
     'ঠিক করে দিয়েছি। পর্যালোচনার নোট তৈরি।',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'ফাইল এই ডিভাইসে এনক্রিপ্টেড রাখুন। কোনগুলোর ব্যাকআপ নেবেন বা শেয়ার করবেন তা বেছে নিন।',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'ব্যক্তিগত নোট, লগইন ও কী আপনার এনক্রিপ্টেড ভল্টে একসাথে রাখুন।',
-  'Manage shared assets with approval rules you choose.':
-    'আপনার বেছে নেওয়া অনুমোদনের নিয়মে যৌথ সম্পদ পরিচালনা করুন।',
   'Project brief': 'প্রকল্পের ব্রিফ',
-  'Receive private letters and choose who can contact you.':
-    'ব্যক্তিগত চিঠি পান এবং কে আপনার সাথে যোগাযোগ করতে পারবে তা বেছে নিন।',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'অনুরোধ পর্যালোচনা করুন, স্বাক্ষর অনুমোদন দিন এবং আপনার সিদ্ধান্তের রেকর্ড রাখুন।',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'আপনার আমন্ত্রিত মানুষদের সাথে এন্ড-টু-এন্ড এনক্রিপ্টেড চ্যানেলে বার্তা ও ফাইল শেয়ার করুন।',
   'Thanks. Let’s go over it on Friday.': 'ধন্যবাদ। শুক্রবার একসাথে দেখে নেব।',
   'Automatic uploads in this example': 'এই উদাহরণে স্বয়ংক্রিয় আপলোড',
   'Backup created. The service received an encrypted copy.':
@@ -1236,18 +938,12 @@ export default {
   'Download to this device': 'এই ডিভাইসে ডাউনলোড করুন',
   'Downloaded and checked: {name}.': 'ডাউনলোড ও যাচাই হয়েছে: {name}।',
   'Encrypted cloud backups': 'এনক্রিপ্টেড ক্লাউড ব্যাকআপ',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'ফাইলের নাম ও বিষয়বস্তু এনক্রিপ্টেড থাকে। পরিষেবাটি ব্যাকআপের আকার, সময় ও ডিভাইস দেখতে পারে।',
   'Free plan example': 'Free প্ল্যানের উদাহরণ',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'স্থানীয় ফাইল ও ক্লাউড ব্যাকআপ আলাদাভাবে পরিচালিত হয়। একটি মুছলে অন্যটি মুছে যায় না।',
   'Moved to trash on this device. Kept for {days} days.':
     'এই ডিভাইসে ট্র্যাশে সরানো হয়েছে। {days} দিন রাখা হবে।',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'এই ডিভাইসে ট্র্যাশে সরানো হয়েছে। ক্লাউড ব্যাকআপ অপরিবর্তিত।',
   'On this device': 'এই ডিভাইসে',
-  'Over this plan’s backup file limit':
-    'এই প্ল্যানের ব্যাকআপ ফাইলের সীমার বেশি',
   'Permanently delete backup': 'ব্যাকআপ স্থায়ীভাবে মুছুন',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'ট্র্যাশ · {days} দিন রাখা হয়। ক্লাউড ব্যাকআপে কোনো প্রভাব পড়ে না।',
@@ -1255,23 +951,16 @@ export default {
     'একটি ফাইলের ব্যাকআপ নিয়ে দেখুন, তারপর আপনার অন্য ডিভাইসে তৈরি ক্লাউড কপি ডাউনলোড করুন।',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'এই ফাইলের একটি এনক্রিপ্টেড কপি আপলোড করুন। আপনার স্থানীয় ফাইল এই ডিভাইসেই থাকে।',
-  'Actions reserved for you': 'শুধু আপনার জন্য সংরক্ষিত কাজ',
   'Agent and controller key management': 'এজেন্ট ও কন্ট্রোলার কী ব্যবস্থাপনা',
   'Approving payments and checkout': 'পেমেন্ট ও চেকআউট অনুমোদন',
   'Approving requests': 'অনুরোধ অনুমোদন',
   'Choose permissions, then run the demo.':
     'অনুমতি বেছে নিন, তারপর ডেমো চালান।',
-  'Claude Code setup example': 'Claude Code সেটআপের উদাহরণ',
   'Copy example command': 'উদাহরণ কমান্ড কপি করুন',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'প্রথমে একটি Agent ID তৈরি করুন এবং অনুমতি দিন। এই কমান্ডে একটি প্লেসহোল্ডার টোকেন আছে।',
   'Deployment record found': 'ডিপ্লয়মেন্ট রেকর্ড পাওয়া গেছে',
   'Example activity log': 'উদাহরণ কার্যকলাপ লগ',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'রেকর্ড পাওয়া গেছে। লুকানো ফিল্ডগুলো লুকানোই থাকে। সমর্থিত MCP ক্রেডেনশিয়াল ব্যবহারের অনুরোধে আলাদা অনুমোদন লাগে।',
   'No activity in this example yet.': 'এই উদাহরণে এখনও কোনো কার্যকলাপ নেই।',
   'Permission not granted': 'অনুমতি দেওয়া হয়নি',
-  'Permissions you choose': 'আপনার বেছে নেওয়া অনুমতি',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'v1.4 প্রস্তুত করো: ডিপ্লয়মেন্ট রেকর্ড খুঁজে বের করো, রিলিজ নোট সংরক্ষণ করো, একটি আপডেট পোস্ট করো এবং আমার স্বাক্ষরের অনুরোধ করো।',
   'Run the demo': 'ডেমো চালান',
@@ -1280,8 +969,6 @@ export default {
     'আপনার ফাইল লাইব্রেরিতে একটি নতুন সংস্করণ সংরক্ষিত হয়েছে। এর ব্যাকআপ নেবেন বা শেয়ার করবেন কি না, তা আপনি ঠিক করবেন।',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'অনুমোদিত ধাপগুলো সম্পন্ন। এই এজেন্টের জন্য স্বাক্ষরের অনুরোধ চালু নেই।',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'রিলিজ বিবৃতি আপনার পর্যালোচনার জন্য প্রস্তুত। আমি আপনার স্বাক্ষরের অনুরোধ করতে পারি, কিন্তু তা অনুমোদন দিতে পারি না।',
   'This example log shows actions and results.':
     'এই উদাহরণ লগে কাজ ও তার ফলাফল দেখানো হয়।',
   'Update posted to the channel': 'চ্যানেলে আপডেট পোস্ট করা হয়েছে',
@@ -1343,13 +1030,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'সদস্যদের অনুমোদনের অপেক্ষায়। এজেন্ট অনুমোদন দিতে পারে না।',
   'Wallet members': 'ওয়ালেটের সদস্য',
-  'Encrypted content and delivery metadata':
-    'এনক্রিপ্টেড সামগ্রী ও ডেলিভারি মেটাডেটা',
   'On the Internet Computer': 'Internet Computer-এ',
-  'Public account, device and authorization records':
-    'সর্বজনীন অ্যাকাউন্ট, ডিভাইস ও অনুমোদন রেকর্ড',
-  'Readable when the protected content is unlocked':
-    'সুরক্ষিত সামগ্রী আনলক হলে পাঠযোগ্য',
   'The signed agreement is ready for review.':
     'স্বাক্ষরিত চুক্তি পর্যালোচনার জন্য প্রস্তুত।',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1373,7 +1054,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "প্রাপক বা ক্লায়েন্টদের ফাইল গ্রহণ বা পাঠানোর জন্য কি dMsg অ্যাকাউন্ট লাগবে?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "না। প্রাপকরা নিবন্ধন বা dMsg ইনস্টল না করেই সরাসরি ব্রাউজারে শেয়ার করা ফাইল প্রিভিউ বা ডাউনলোড করতে পারেন—এবং শেয়ার করা ভল্ট-আইটেম স্ন্যাপশট দেখতে বা কপি করতে পারেন। ক্লায়েন্টরা প্রাইভেট ফাইল-রিকোয়েস্ট লিংকের মাধ্যমে ব্রাউজারে ফাইল আপলোডও করতে পারেন (ফাইল-রিকোয়েস্ট লিংক তৈরি করতে Plus বা উচ্চতর প্ল্যান প্রয়োজন)। চলমান এনক্রিপ্টেড চ্যানেলে যোগ দিতে dMsg অ্যাকাউন্ট প্রয়োজন।",
   "What can a connected AI agent read or execute, and how are tokens protected?": "সংযুক্ত AI এজেন্ট কী পড়তে বা চালাতে পারে, এবং টোকেন কীভাবে সুরক্ষিত থাকে?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp-এর মাধ্যমে সংযুক্ত AI ক্লায়েন্ট তার নিজস্ব Agent ID-এর অধীনে কাজ করে এবং শুধুমাত্র আপনার অনুমোদিত ভল্ট ট্যাগ, ফাইল ফোল্ডার ও চ্যানেলেই পড়তে বা লিখতে পারে। dmsg_vault_read সর্বদা পাসওয়ার্ড ও OTP গোপন তথ্য মাস্ক করে রাখে। সমর্থিত স্থানীয় ক্রেডেনশিয়াল নীতির ক্ষেত্রে (বর্তমানে secret.use-এর মাধ্যমে নির্দিষ্ট রিপোজিটরিতে GitHub issue.create), টোকেন কখনো প্লেইনটেক্সট হিসেবে আপনার ডিভাইস ছেড়ে যায় না এবং dMsg-এ নির্দিষ্ট অনুরোধ অনুমোদনের পরেই চলে। কোনো বহিরাগত AI ক্লায়েন্টকে যে প্লেইনটেক্সট পড়ার অনুমতি দেন তা সেই ক্লায়েন্টের ডেটা নীতিরও অধীন।",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp-এর মাধ্যমে সংযুক্ত AI ক্লায়েন্ট তার নিজস্ব Agent ID-এর অধীনে কাজ করে এবং শুধুমাত্র আপনার অনুমোদিত ভল্ট ট্যাগ, ফাইল ফোল্ডার ও চ্যানেলেই পড়তে বা লিখতে পারে। dmsg_vault_read সর্বদা পাসওয়ার্ড ও OTP গোপন তথ্য মাস্ক করে রাখে। নির্ধারিত রিপোজিটরির জন্য আপনি issue.create অনুমোদন করলে dMsg HTTPS-এর মাধ্যমে GitHub-এ টোকেন পাঠায়। এজেন্ট টোকেনটি পায় না। কোনো বহিরাগত AI ক্লায়েন্টকে যে প্লেইনটেক্সট পড়ার অনুমতি দেন তা সেই ক্লায়েন্টের ডেটা নীতিরও অধীন।",
   "What does end-to-end encryption cover—and what remains visible?": "এন্ড-টু-এন্ড এনক্রিপশন কী কী সুরক্ষিত করে—এবং কী দৃশ্যমান থাকে?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "এন্ড-টু-এন্ড এনক্রিপশন অনুমোদিত প্রান্তগুলোর মধ্যে ভল্ট এন্ট্রি, স্থানীয় ও ব্যাকআপ ফাইলের বিষয়বস্তু, ম্যানিফেস্টে ফাইলের নাম, শেয়ার করা স্ন্যাপশট এবং ব্যক্তিগত চ্যানেল বার্তা সুরক্ষিত করে। এটি সাইফারটেক্সটের আকার, টাইমস্ট্যাম্প, সংযোগ মেটাডেটা বা প্রোটোকলের জন্য প্রয়োজনীয় পাবলিক পরিচয়, হ্যান্ডেল ও ডেলিগেশন রেকর্ডের মতো অপারেশনাল মেটাডেটা লুকায় না।",
   "What happens if I lose every authorized device?": "আমি যদি আমার সব অনুমোদিত ডিভাইস হারিয়ে ফেলি তাহলে কী হবে?",
@@ -1388,7 +1069,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "dMsg কারা তৈরি করে এবং গভর্নেন্সের সীমা কী?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg তৈরি করেছে ICPanda DAO। dMsg-এর অন-চেইন ক্যানিস্টার আপগ্রেড করতে ICPanda SNS ড্যাশবোর্ডে পাবলিক প্রস্তাবনা ও ভোট প্রয়োজন। গভর্নেন্স নিজেই একটি বিশ্বস্ত পক্ষ, আর ডেস্কটপ/মোবাইল ক্লায়েন্ট রিলিজ এবং প্রোডাকশন ক্লাউড ডেলিভারি অবকাঠামো সেই অন-চেইন ভোটের বাইরে পরিচালিত ও প্রকাশিত হয়।",
   "Which platforms are supported today, and how can I delete my account?": "বর্তমানে কোন প্ল্যাটফর্মগুলো সমর্থিত এবং আমি কীভাবে আমার অ্যাকাউন্ট মুছব?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "iPhone ও iPad-এর জন্য App Store-এ dMsg উপলব্ধ, পাশাপাশি macOS (Apple Silicon) ও Windows (x64)-এর ডেস্কটপ অ্যাপ এবং macOS, Windows ও Linux (x86_64 / arm64)-এর CLI বাইনারি রয়েছে। Android অভ্যন্তরীণ পরীক্ষায় রয়েছে। আপনি যেকোনো সময় স্থানীয় ওয়ার্কস্পেস ডেটা বা আপনার dMsg ক্লাউড সার্ভিস অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলতে পারেন—ধাপে ধাপে নির্দেশনার জন্য /_/delete-account দেখুন।",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "iPhone ও iPad-এর জন্য App Store-এ dMsg উপলব্ধ, পাশাপাশি macOS (Apple Silicon) ও Windows (x64)-এর ডেস্কটপ অ্যাপ এবং macOS, Windows ও Linux (x86_64 / arm64)-এর CLI বাইনারি রয়েছে। Android অভ্যন্তরীণ পরীক্ষায় রয়েছে। স্থানীয় ডেটা মুছতে ও ক্লাউড অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলার অনুরোধ জানাতে /_/delete-account দেখুন।",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "ব্যক্তিগত ওয়ার্কস্পেস · এন্ড-টু-এন্ড এনক্রিপ্টেড · পাবলিক অন-চেইন নিয়ম",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "এন্ড-টু-এন্ড এনক্রিপ্টেড ওয়ার্কস্পেসে পাসওয়ার্ড, কী, নোট ও ফাইল সংরক্ষণ করুন। অনুমোদিত ডিভাইসগুলোতে ভল্ট সিঙ্ক করুন, মেয়াদোত্তীর্ণ লিংকে ফাইল সংগ্রহ ও শেয়ার করুন এবং AI এজেন্টদের জন্য স্পষ্ট অনুমতি ও স্থানীয় অনুমোদন নির্ধারণ করুন।",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone ও iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1408,7 +1089,7 @@ export default {
   "See how multi-device sync works": "মাল্টি-ডিভাইস সিঙ্ক কীভাবে কাজ করে দেখুন",
   "Synced across devices you authorize.": "আপনার অনুমোদিত ডিভাইসগুলোতে সিঙ্ক।",
   "No email-link decryption.": "ইমেইল লিংকে কোনো ডিক্রিপশন নেই।",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "পাসকী বা Internet Identity দিয়ে সাইন ইন করুন, এরপর QR স্ক্যান ও ডিভাইস-ID যাচাইয়ের মাধ্যমে বিদ্যমান অনুমোদিত ডিভাইস থেকে প্রতিটি নতুন ডিভাইস অনুমোদন করুন। শুধু সাইন ইন করলে আপনার এনক্রিপ্টেড ভল্ট কখনো আনলক হয় না।",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "পাসকী বা Internet Identity দিয়ে সাইন ইন করুন, এরপর QR স্ক্যান করে বা পেয়ারিং অনুরোধ পেস্ট করে ডিভাইস ID যাচাই করে বিদ্যমান অনুমোদিত ডিভাইস থেকে প্রতিটি নতুন ডিভাইস অনুমোদন করুন। শুধু সাইন ইন করলে আপনার এনক্রিপ্টেড ভল্ট কখনো আনলক হয় না।",
   "Encrypted vault sync": "এনক্রিপ্টেড ভল্ট সিঙ্ক",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "ভল্ট আনলক করার অনুমোদনপ্রাপ্ত ডিভাইসগুলোর মধ্যে লগইন, কী ও নোট সাইফারটেক্সট হিসেবে সিঙ্ক থাকে এবং দ্বন্দ্বের কপি নীরবে মুছে না ফেলে সংরক্ষিত রাখা হয়।",
   "On-demand encrypted file retrieval": "চাহিদা অনুযায়ী এনক্রিপ্টেড ফাইল ডাউনলোড",
@@ -1439,7 +1120,7 @@ export default {
   "Verifiable Agent ID & delegation": "যাচাইযোগ্য Agent ID ও ডেলিগেশন",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "প্রতিটি এজেন্ট আপনার রুট কী-র বদলে নিজস্ব Agent ID-এর অধীনে কাজ করে। স্বাক্ষরিত এজেন্ট ডেলিগেশন সেবাগুলোকে যাচাই করতে দেয় এজেন্ট কার প্রতিনিধিত্ব করছে এবং তার সুনির্দিষ্ট পরিসর কী।",
   "Masked secrets & local token proxy": "মাস্ক করা গোপন তথ্য ও স্থানীয় টোকেন প্রক্সি",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "MCP ভল্ট রিড সর্বদা পাসওয়ার্ড ও OTP সিড মাস্ক করে। সমর্থিত স্থানীয় ক্রেডেনশিয়াল নীতির জন্য (বর্তমানে নির্দিষ্ট রিপোজিটরিতে GitHub issue.create সমর্থিত), আপনার টোকেন ডিভাইসেই থাকে এবং প্রতি অনুরোধের অনুমোদনের পরই চলে।",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "MCP ভল্ট রিড সর্বদা পাসওয়ার্ড ও OTP সিড মাস্ক করে। নির্ধারিত রিপোজিটরির জন্য আপনি issue.create অনুমোদন করলে dMsg HTTPS-এর মাধ্যমে GitHub-এ টোকেন পাঠায়। এজেন্ট টোকেনটি পায় না।",
   "Deliberate approval UI": "সচেতন অনুমোদন ইন্টারফেস",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "এজেন্ট খসড়া তৈরি করতে এবং স্বাক্ষর বা ক্রেডেনশিয়াল ব্যবহারের অনুরোধ পাঠাতে পারে, কখনো নিজে অনুমোদন করতে পারে না। ডেস্কটপে 'প্রত্যাখ্যান' ডিফল্ট ফোকাসে থাকে এবং ভুলবশত নিশ্চিতকরণ ঠেকাতে 'অনুমোদন' ১.২ সেকেন্ড পর সক্রিয় হয়।",
   "Toggle MCP capabilities and run the live simulation": "MCP ক্ষমতা পরিবর্তন করুন এবং লাইভ সিমুলেশন চালান",
@@ -1490,7 +1171,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "আপনার এনক্রিপ্টেড ওয়ার্কস্পেস তৈরি করুন, প্রথম লগইন, কী বা নথি সংরক্ষণ করুন এবং প্রস্তুত হলে QR স্ক্যানের মাধ্যমে দ্বিতীয় ডিভাইস অনুমোদন করুন।",
   "All releases, CLI binaries & SHA-256 checksums": "সব রিলিজ, CLI বাইনারি ও SHA-256 চেকসাম",
   "Install from the command line": "কমান্ড লাইন থেকে ইনস্টল করুন",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "প্রতিটি ইনস্টলার সর্বশেষ স্বাক্ষরিত রিলিজ আনে এবং এর SHA-256 ডাইজেস্ট যাচাই করে।",
   "FAQ": "সাধারণ প্রশ্নোত্তর",
   "Technical & product questions.": "প্রযুক্তিগত ও পণ্য সম্পর্কিত প্রশ্ন।",
   "Migrating from legacy dMsg?": "পুরোনো dMsg থেকে মাইগ্রেট করছেন?",
@@ -1504,7 +1184,6 @@ export default {
   "Exceeds plan per-file backup limit": "প্ল্যানের প্রতি-ফাইল ব্যাকআপ সীমা অতিক্রম করেছে",
   "Cloud storage: {used} used of {limit}": "ক্লাউড স্টোরেজ: {limit}-এর মধ্যে {used} ব্যবহৃত",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "স্থানীয় ফাইল ও ক্লাউড ব্যাকআপ স্বাধীন—একটি মুছলে অন্যটি কখনো মুছে যায় না।",
-  "Free plan · 256 MiB": "ফ্রি প্ল্যান · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "বিষয়বস্তু ও ফাইলের নাম আপলোডের আগেই এনক্রিপ্ট হয়; অবজেক্টের আকার, টাইমস্ট্যাম্প ও ডিভাইস ID সেবার কাছে দৃশ্যমান থাকে।",
   "Claude Code MCP setup example": "Claude Code MCP সেটআপ উদাহরণ",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "প্রথমে dMsg-এ Agent ID তৈরি করুন ও ক্ষমতা দিন। দেখানো টোকেনটি কেবল একটি নমুনা।",
@@ -1528,9 +1207,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "dMsg-এ প্ল্যান পরিচালনা করুন বা কোড রিডিম করুন।",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "চেকআউটের আগে অ্যাপের ভেতরে বর্তমান মূল্য, সমর্থিত পেমেন্ট পদ্ধতি ও নবায়ন শর্তাবলি নিশ্চিত করুন, অথবা মেয়াদ শেষে স্বয়ংক্রিয় চার্জ ছাড়াই নির্দিষ্ট মেয়াদের সদস্যপদ কোড রিডিম করুন।",
   "Redeem a membership code": "সদস্যপদ কোড রিডিম করুন",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "মূল্য ও কোটা {date}-এ যাচাই করা হয়েছে। অ্যাপে বর্তমান শর্তাবলি নিশ্চিত করুন।",
   "End-to-end encrypted sharing & file collection—with dMsg.": "dMsg-এর সাথে এন্ড-টু-এন্ড এনক্রিপ্টেড শেয়ারিং ও ফাইল সংগ্রহ।",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "মেয়াদ, সেশন সীমা, ঐচ্ছিক পাসওয়ার্ড ও তাৎক্ষণিক প্রত্যাহার সুবিধাসহ লিংকের মাধ্যমে ফাইল বা ভল্ট স্ন্যাপশট শেয়ার করুন।",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "মেয়াদ, সেশন সীমা, ঐচ্ছিক পাসওয়ার্ড ও প্রত্যাহার সুবিধাসহ লিংকের মাধ্যমে ফাইল বা ভল্ট স্ন্যাপশট শেয়ার করুন।",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "শুধুমাত্র লেখার এনক্রিপ্টেড আপলোড লিংকের মাধ্যমে ক্লায়েন্ট ফাইল সংগ্রহ করুন (Plus ও উচ্চতরে অন্তর্ভুক্ত)।",
   "Recipients and senders use their browser directly—no account or app required.": "প্রাপক ও প্রেরক সরাসরি ব্রাউজার ব্যবহার করেন—কোনো অ্যাকাউন্ট বা অ্যাপ লাগে না।",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "পাসওয়ার্ড, কী, নোট ও ফাইলের জন্য এন্ড-টু-এন্ড এনক্রিপ্টেড ব্যক্তিগত ওয়ার্কস্পেস। অনুমোদিত ডিভাইসে সিঙ্ক করুন, মেয়াদোত্তীর্ণ লিংকে ফাইল সংগ্রহ ও শেয়ার করুন এবং পাবলিক অন-চেইন নিয়মে MCP দিয়ে AI এজেন্টের প্রবেশাধিকার নিয়ন্ত্রণ করুন।",

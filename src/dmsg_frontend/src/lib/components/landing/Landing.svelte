@@ -222,7 +222,7 @@
       q: $t('What can a connected AI agent read or execute, and how are tokens protected?'),
       a: [
         $t(
-          'An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.'
+          'An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.'
         )
       ]
     },
@@ -282,7 +282,7 @@
       q: $t('Which platforms are supported today, and how can I delete my account?'),
       a: [
         $t(
-          'dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.'
+          'dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.'
         )
       ]
     }
@@ -600,7 +600,7 @@
           >
           <p class="sec-lead"
             >{$t(
-              'Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.'
+              'Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.'
             )}</p
           >
         </header>
@@ -797,7 +797,7 @@
               >{$t('Masked secrets & local token proxy')}</h3
             ><p
               >{$t(
-                'MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.'
+                'MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.'
               )}</p
             ></article
           >
@@ -1147,7 +1147,7 @@
               >{/each}
             <p class="install-note"
               ><Glyph name="check" size={14} />{$t(
-                'Each installer fetches the latest signed release and verifies its SHA-256 digest.'
+                'Each command installs the latest release and checks its SHA-256.'
               )}</p
             >
             <p

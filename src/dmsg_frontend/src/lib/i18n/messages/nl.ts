@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "Dit bestand kan hier niet worden bekeken. Je kunt het nog steeds downloaden.",
   "This file is too large to preview here. You can download it instead.": "Dit bestand is te groot voor een voorbeeld. Je kunt het downloaden.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "Lezen of downloaden gebruikt één downloadsessie. Opslaan na het lezen verbruikt geen extra sessie.",
-  "Share files privately. Collect them too.": "Deel en verzamel bestanden privé.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Verzamel bestanden via een privé-uploadlink. Alleen jij kunt ze openen. Beschikbaar vanaf Plus.",
-  "Recipients and uploaders need no account or app.": "Ontvangers en uploaders hebben geen account of app nodig.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Passkeys zijn niet beschikbaar in deze browser. Gebruik een bijgewerkte browser of kies Internet Identity in dMsg.",
   "Return to the dMsg app": "Terug naar de dMsg-app",
   "Continue with a passkey": "Doorgaan met een toegangssleutel",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "Actieve kanalen",
   "Formal signatures / month": "Formele handtekeningen / maand",
   "Multisig wallet slots": "Multisig-walletlimiet",
-  "Privacy comes with every plan.": "Privacy in elk abonnement.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "De limieten gelden voor kanalen die je maakt of financiert. Gewone apparaathandtekeningen gebruiken de maandlimiet niet.",
-  "Wallet activation is charged separately; check availability in the app.": "Walletactivering wordt apart berekend; bekijk de beschikbaarheid in de app.",
   "Cloud backup file limit": "Bestandsgroottelimiet voor cloudback-ups",
   "Prices checked on {date}. Confirm current terms in the app.": "Prijzen gecontroleerd op {date}. Bevestig de huidige voorwaarden in de app.",
   "Sign in to dMsg": "Meld je aan bij dMsg",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "Hoofdnavigatie",
   "Close navigation": "Navigatie sluiten",
   "Open navigation": "Navigatie openen",
-  "A few useful answers": "Een paar bruikbare antwoorden",
-  "Read your legacy messages": "Lees je oude berichten",
   "Built by": "Gebouwd door",
   "Legacy app · Read-only": "Verouderde app · Alleen-lezen",
   "File": "Bestand",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "Adressen",
   "Admin": "Beheerder",
   "Agents": "Agents",
-  "All downloads and checksums": "Alle downloads en controlesommen",
   "An agent acting for {member}": "Een agent die optreedt voor {member}",
   "App": "App",
   "Apple Silicon · desktop app and command line": "Apple Silicon · desktop-app en opdrachtregel",
@@ -501,7 +492,6 @@ export default {
   "Approver": "Goedkeurder",
   "Ask you to sign a statement": "Vraag je een verklaring te ondertekenen",
   "Auditor": "Accountant",
-  "Back to the start": "Terug naar het begin",
   "Back up": "Back-up maken",
   "Backed up": "Er is een back-up gemaakt",
   "Backing up, sharing or deleting files": "Back-ups maken, delen of verwijderen van bestanden",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "Cijfertekst",
   "Click again to copy": "Klik nogmaals om te kopiëren",
   "Click again to show": "Klik nogmaals om weer te geven",
-  "Cloud room: {used} used of {limit}": "Cloudopslag: {used} van {limit} gebruikt",
   "Command line · x86_64 and arm64": "Commandoregel · x86_64 en arm64",
   "Contracts": "Contracten",
   "Copy": "Kopiëren",
@@ -549,7 +538,6 @@ export default {
   "Note": "Let op",
   "Nothing to review yet. The request appears here when it reaches this device.": "Nog niets te beoordelen. Het verzoek verschijnt hier wanneer het dit apparaat bereikt.",
   "On another device": "Op een ander apparaat",
-  "On your device": "Op je apparaat",
   "Only on this device": "Alleen op dit apparaat",
   "Origin": "Oorsprong",
   "Pairing browsers": "Browsers koppelen",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "Ontgrendel om dit verzoek te beoordelen.",
   "Unlocked": "Ontgrendeld",
   "Up to {amount} in 24 hours": "Tot {amount} in 24 uur",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "Gebruikte je de oude dMsg? Start een migratie in de desktop-app onder Instellingen › Verouderd en bewaar je oude browsergegevens totdat deze is voltooid.",
   "Vault": "Kluis",
   "Vault locked": "Kluis vergrendeld",
   "Vetoed": "Veto uitgesproken",
@@ -625,7 +612,6 @@ export default {
   "device": "Apparaat",
   "size": "Grootte",
   "time": "tijd",
-  "x64 · desktop app and command line, less tested": "x64 · desktop-app en opdrachtregel, minder getest",
   "{bytes} bytes": "{bytes}-bytes",
   "{count} files · {size}": "Bestanden: {count} · {size}",
   "{count} items": "Items: {count}",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'Geen account nodig',
   'Nothing to install': 'Niets te installeren',
   'Decrypted only in your browser': 'Alleen in je browser ontsleuteld',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Deel een bestand via een link die kan verlopen, om een wachtwoord kan vragen of kan worden ingetrokken.',
   'See how dMsg works': 'Zo werkt dMsg',
   'Download on the App Store': 'Downloaden in de App Store',
   "A file shared with you": "Een bestand dat met je is gedeeld",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "dMsg downloaden",
   "Private space": "Privéruimte",
   "Agent network": "Agentnetwerk",
-  "Read the open protocols": "Lees de open protocollen",
   "Privacy & trust": "Privacy & vertrouwen",
-  "See what your device, the cloud and ICP receive": "Bekijk wat je apparaat, de cloud en ICP ontvangen",
-  "Prepare for a lost device.": "Bereid je voor op een kwijtgeraakt apparaat.",
-  "Prefer the command line?": "Liever de opdrachtregel?",
-  "Before you begin.": "Voordat je begint.",
-  "Coming from the old dMsg?": "Kom je uit de oude dMsg?",
-  "Can I use dMsg on my own?": "Kan ik dMsg alleen gebruiken?",
   "Interactive example · sample data · nothing is sent": "Interactief voorbeeld · voorbeeldgegevens · er wordt niets verzonden",
   "Project steps": "Projectstappen",
   "Private project": "Privéproject",
@@ -875,279 +852,28 @@ export default {
     'Houd deze pagina open tot je bestanden zijn verstuurd.',
   'Choose who gets access.': 'Jij bepaalt wie toegang krijgt.',
   'Keep what matters private.': 'Houd wat belangrijk is privé.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'Bescherm wachtwoorden, notities en bestanden met end-to-endversleuteling. Synchroniseer je kluis tussen apparaten, deel bestanden veilig en bepaal welke toegang AI-agents krijgen.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — Versleutelde kluis, bestanden delen en AI-machtigingen',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'Een klant kan zonder dMsg-account uploaden via een link voor een bestandsverzoek of een downloadlink voor een bestand in de browser openen. Voor het maken van links voor bestandsverzoeken is Plus of hoger nodig. Deelnemen aan een dMsg-kanaal is een aparte vorm van samenwerking die een account vereist.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'Een verbonden website kan om een handtekening vragen. Controleer de applicatie, het bestand en het verzoek in dMsg en keur het daarna goed of wijs het af. Er is geen browserextensie nodig.',
-  'A home for the things': 'Een thuis voor alles',
-  'A link for the file, not your whole workspace':
-    'Een link naar het bestand, niet naar je hele werkruimte',
-  'A private workspace for the AI era.':
-    'Een privéwerkruimte voor het AI-tijdperk.',
   'A product of ICPanda DAO.': 'Een product van ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'Een voorstel dat de DAO aanneemt, kan de on-chain code upgraden, dus governance hoort bij wat je vertrouwt. De apps en de clouddienst worden buiten die stemming uitgebracht en beheerd.',
-  'A shared copy can remain.': 'Een gedeelde kopie kan blijven bestaan.',
-  'A vault that stays in sync': 'Een kluis die gesynchroniseerd blijft',
-  'A vote can change the rules.': 'Een stemming kan de regels wijzigen.',
-  'AI access you control': 'AI-toegang die jij beheert',
   'AI permissions': 'AI-machtigingen',
-  'AI, with clear permissions': 'AI, met duidelijke machtigingen',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'Open gesynchroniseerde notities, inloggegevens en andere kluisitems op apparaten die toegang tot je kluis hebben gekregen.',
-  'Access with a defined scope': 'Toegang met een afgebakend bereik',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'Account- en apparaatgegevens op ICP helpen clients te controleren wie toegang tot een account mag hebben en acties mag autoriseren.',
   'Across your devices': 'Op al je apparaten',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Voeg nog een geautoriseerd apparaat toe en controleer je herstelinstellingen terwijl je nog toegang hebt. Lees de herstelvoorwaarden voordat je erop vertrouwt.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Een Agent ID identificeert de agent. Met ondertekende delegaties kunnen anderen nagaan wie de agent mag vertegenwoordigen en binnen welk bereik.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Een agent kan werk voorbereiden en om een formele handtekening vragen. Jij bekijkt het verzoek en beslist of je het goedkeurt.',
-  'An identity of its own': 'Een eigen identiteit',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'Een link alleen om te uploaden. Afzenders kunnen er geen bestanden mee openen die jij hebt ontvangen.',
-  'Approval stays with you': 'Goedkeuren blijft aan jou',
-  'Available on Plus and above': 'Beschikbaar vanaf Plus',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Maak expliciet een back-up van een bestand en download die versleutelde back-up daarna op een ander geautoriseerd apparaat. Je volledige lokale bestandsbibliotheek wordt niet automatisch geüpload.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Haal documenten van klanten naar je privéwerkruimte, bewaar de bestanden die je nodig hebt en stuur geselecteerde kopieën terug. Gebruik versleutelde kanalen als het werk een doorlopend gesprek vraagt.',
-  'Bring others in on your terms.': 'Haal anderen erbij op jouw voorwaarden.',
-  'Bring others in when you’re ready.':
-    'Haal anderen erbij wanneer je er klaar voor bent.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Kan ik een bestand terugnemen of de toegang van een agent intrekken?',
-  'Check which devices are authorized':
-    'Controleer welke apparaten geautoriseerd zijn',
-  'Choose a light or dark appearance and your preferred language.':
-    'Kies een lichte of donkere weergave en je voorkeurstaal.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'Kies een abonnement in dMsg en controleer de actuele prijs, de beschikbare betaalmethoden en de verlengingsvoorwaarden voordat je bevestigt. Het huidige lidmaatschapsproces in de desktopapp ondersteunt ckUSDC of ckUSDT; een jaarlidmaatschap is ook mogelijk via een geschikt PANDA-neuron. Welke aankoopmogelijkheden beschikbaar zijn, kan per platform en release verschillen.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Kies de items, mappen en kanalen die een agent mag gebruiken. Wijzig of trek de machtigingen in wanneer je behoeften veranderen.',
-  'Choose who can reach you': 'Kies wie je kan bereiken',
-  'Client files for a new project': 'Klantbestanden voor een nieuw project',
   'Collect': 'Verzamelen',
   'Collect & share': 'Verzamelen en delen',
-  'Collect the files you need.': 'Verzamel de bestanden die je nodig hebt.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Verbind een compatibele AI-client via MCP. Geef elke agent een eigen identiteit en afgebakende toegang tot geselecteerde items, mappen en kanalen. De agent kan binnen die machtigingen werken en een handtekening aanvragen die jij beoordeelt.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Inhoud die je een externe AI-client laat lezen, valt ook onder het gegevensbeleid van die client. Geef alleen toegang tot wat de taak nodig heeft.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Maak een uploadlink voor een klant of samenwerkingspartner. Die kan bestanden vanuit de browser sturen zonder een dMsg-account aan te maken.',
-  'Create an upload link with a title and instructions.':
-    'Maak een uploadlink met een titel en instructies.',
   'Deliver': 'Afleveren',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Hebben klanten een dMsg-account nodig om een bestand te sturen of te ontvangen?',
   'Download for Windows': 'Downloaden voor Windows',
-  'Encrypted before it leaves your device':
-    'Versleuteld voordat het je apparaat verlaat',
-  'Encryption protects content.': 'Versleuteling beschermt de inhoud.',
   'End-to-end encryption': 'End-to-endversleuteling',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'End-to-endversleuteling houdt je inhoud privé. De regels die bepalen welke apparaten toegang tot je account hebben, draaien op de Internet Computer (ICP)-blockchain, waar je apps ze kunnen verifiëren en elke wijziging een openbare stemming vereist.',
-  'Explore the app and CLI example':
-    'Bekijk het voorbeeld van de app en de CLI',
-  'Explore the source code': 'Bekijk de broncode',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Verken je kluis, bestanden en versleutelde gesprekken. Open de weergaven voor goedkeuringen en agents wanneer je meer controle nodig hebt.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'Exporteer een handtekening met het bijbehorende bewijs en controleer die in de browser. Het oorspronkelijke bestand blijft tijdens de verificatie op je computer.',
-  'External AI has its own data policies.':
-    'Externe AI heeft een eigen gegevensbeleid.',
-  'File backups you can take with you':
-    'Back-ups van bestanden die je overal kunt gebruiken',
   'File requests · Plus and above': 'Bestandsverzoeken · Plus en hoger',
-  'Files stay in your hands': 'Bestanden blijven in jouw handen',
-  'Find it quickly.': 'Vind het snel.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'Volg één project van een privébriefing tot een gedeelde beoordeling. Mensen en agents doen mee met verschillende rollen, terwijl jij de laatste handtekening goedkeurt.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'Voor beschermde gegevens en bewerkingen die via dMsg worden benaderd, bepalen de machtigingen die je verleent het bereik van de agent. Geautoriseerde lees- en schrijfacties kunnen binnen dat bereik worden uitgevoerd; verzoeken om je formele handtekening hebben nog steeds je goedkeuring nodig. Voor verborgen inloggegevens gelden aparte instellingen. Inhoud die aan een externe AI-client wordt doorgegeven, valt ook onder de gegevensverwerking van die client.',
-  'Get started': 'Aan de slag',
-  'Give your agents a way to work with others.':
-    'Geef je agents een manier om met anderen samen te werken.',
   'Governance': 'Governance',
-  'How do I choose and pay for a plan?':
-    'Hoe kies en betaal ik een abonnement?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'Als je herstel vooraf hebt ingeschakeld en nog kunt inloggen met een gekoppelde Internet Identity, kun je herstel starten, met inachtneming van de ingestelde wachtperiode. Elk apparaat dat nog geautoriseerd is, kan het verzoek tijdens die periode betwisten. Als alle geautoriseerde apparaten verloren zijn en herstel niet was ingeschakeld, kan de login alleen versleutelde inhoud niet herstellen. Herstel kan ook geen lokale bestanden terughalen die nooit zijn geüpload of waarvan nooit een back-up is gemaakt.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'Als je een externe AI-client inhoud laat lezen, telt ook hoe die client met die inhoud omgaat.',
-  'In development': 'In ontwikkeling',
-  'Inspect how dMsg works.': 'Bekijk hoe dMsg werkt.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'Installeer dMsg, stel je account in en sla je eerste privénotitie of -bestand op. Voeg nog een apparaat toe en controleer je herstelinstellingen terwijl dMsg onderdeel wordt van je dag.',
   'Interactive example · no real file is signed':
     'Interactief voorbeeld · er wordt geen echt bestand ondertekend',
-  'Interactive example · sample files · no files are uploaded':
-    'Interactief voorbeeld · voorbeeldbestanden · er worden geen bestanden geüpload',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Nodig mensen uit in een end-to-end versleuteld kanaal om berichten en bestanden uit te wisselen. Deelnemen aan een kanaal geeft hun geen toegang tot je kluis.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'Het beschermt privé-inhoud zoals kluisitems, berichten in privékanalen en versleutelde kopieën van bestanden tussen de geautoriseerde eindpunten. Het verbergt niet elk detail van de dienst. Groottes, tijdstippen, apparaatgegevens en sommige openbare identiteits- of autorisatiegegevens kunnen zichtbaar blijven.',
   'Keep': 'Bewaren',
-  'Keep it private.': 'Houd het privé.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Bewaar wachtwoorden, eenmalige codes, privénotities en sleutels in je versleutelde kluis. Toon of kopieer een gevoelige waarde wanneer je die nodig hebt.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Bewaar persoonlijke gegevens en belangrijke werkzaken bij elkaar: een privénotitie, inloggegevens, een contract of een kopie van je paspoort. Begin zelf, zonder team of agent in te stellen.',
-  'Keep the discussion private': 'Houd het gesprek privé',
-  'Keep your files private. Back up what matters.':
-    'Houd je bestanden privé. Maak een back-up van wat belangrijk is.',
-  'Let your agents help.': 'Laat je agents helpen.',
-  'Let your client send them.': 'Laat je klant ze sturen.',
-  'Make a little space': 'Maak een plekje',
-  'Make it comfortable.': 'Maak het jezelf makkelijk.',
-  'Manage shared funds with clear approval rules.':
-    'Beheer gedeelde middelen met duidelijke goedkeuringsregels.',
   'On-chain rules governed in public.': 'On-chain regels, openbaar bestuurd.',
-  'One vault for your essentials': 'Eén kluis voor je belangrijkste zaken',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Open het opdrachtenpalet met ⌘K of Ctrl+K.',
-  'Open the signature verifier': 'Open de handtekeningverificatie',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Bereid je voor terwijl je nog toegang hebt: voeg nog een geautoriseerd apparaat toe en controleer de optionele on-chain herstelinstellingen. On-chain herstel staat voor nieuwe accounts standaard uit en moet vooraf worden ingeschakeld vanaf een geautoriseerd beheerdersapparaat dat nog kan ontgrendelen.',
-  'Privacy & Web3': 'Privacy en Web3',
-  'Private content.': 'Privé-inhoud.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Bescherm wachtwoorden, notities en bestanden met end-to-endversleuteling. Synchroniseer je kluis tussen je apparaten, deel geselecteerde bestanden en geef verbonden AI-agents duidelijk afgebakende toegang.',
-  'Protection when you step away': 'Bescherming als je even weg bent',
-  'Public rules.': 'Openbare regels.',
-  'Read how file sharing works': 'Lees hoe bestanden delen werkt',
-  'Read the agent setup guide':
-    'Lees de handleiding voor het instellen van agents',
-  'Request the files.': 'Vraag de bestanden op.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Controleer een apparaat voordat het aan je account wordt toegevoegd. Trek de toegang in wanneer je het niet meer gebruikt.',
-  'Review before you sign.': 'Controleer voordat je ondertekent.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Bekijk binnenkomende bestanden en kies welke je in je versleutelde bibliotheek opslaat.',
-  'Review received files and save selected items to your encrypted library.':
-    'Bekijk ontvangen bestanden en sla geselecteerde items op in je versleutelde bibliotheek.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Als je een deellink of een machtiging van een agent intrekt, worden er volgens de geldende regels geen nieuwe autorisaties meer verleend. Downloads of acties die al zijn geautoriseerd, kunnen nog worden voltooid. Intrekken kan geen bestand wissen dat iemand heeft gedownload, een schermafbeelding die iemand heeft gemaakt of inhoud die een externe agent al heeft ontvangen.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Toegang intrekken kan geen download, schermafbeelding of geheim wissen dat iemand al heeft ontvangen.',
-  'Rule changes go through a public vote':
-    'Regelwijzigingen gaan via een openbare stemming',
-  'Save what you need.': 'Bewaar wat je nodig hebt.',
-  'Secure file sharing': 'Veilig bestanden delen',
   'See a full project example': 'Bekijk een volledig projectvoorbeeld',
   'See how it works': 'Bekijk hoe het werkt',
-  'See plans for file collection':
-    'Bekijk abonnementen voor het verzamelen van bestanden',
-  'See the client upload flow': 'Bekijk hoe klanten uploaden',
-  'See who controls the rules': 'Bekijk wie de regels beheert',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Stuur het geselecteerde bestand met een downloadlink. Ontvangers kunnen het in hun browser openen zonder een dMsg-account aan te maken.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Metadata van de dienst, zoals groottes, tijdstippen en apparaatgegevens, kunnen zichtbaar blijven. Openbare identiteits- en autorisatiegegevens zijn ook zichtbaar waar het protocol dat vereist.',
-  'Set the limits yourself.': 'Stel zelf de grenzen in.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Bepaal wie mag voorstellen, wie mag goedkeuren en wanneer een voorstel door kan gaan. Een agent kan een voorstel voorbereiden; geautoriseerde leden nemen de beslissingen over goedkeuring.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Deel een apart versleutelde kopie via een link of in een kanaal. Je andere bestanden en kluisitems blijven privé.',
-  'Share the files you choose.': 'Deel de bestanden die jij kiest.',
-  'Start private.': 'Begin privé.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Begin met één notitie of bestand. Voeg mensen en agents toe wanneer je er klaar voor bent.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Begin met je eigen ruimte. Nodig mensen uit of verbind een agent wanneer je er klaar voor bent.',
-  'The app and CLI, working together.': 'De app en de CLI, samen aan het werk.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'De client, de lokale daemon, de protocollen en de canisters zijn gepubliceerd in de broncoderepository. De clouddienst in productie heeft een aparte operationele vertrouwensgrens.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'De verbindingspagina toont de herkomst van de website zoals je browser die doorgeeft. Het goedkeuringsvenster laat deze bron zien; het is geen onafhankelijk bewijs van de identiteit van de website.',
-  'They upload in the browser without creating an account.':
-    'Ze uploaden in de browser zonder een account aan te maken.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Probeer een versleutelde cloudback-up te maken en download daarna een back-up die op een ander geautoriseerd apparaat is gemaakt. Lokale bestanden en cloudback-ups worden apart beheerd.',
-  'Try the permissions. See what changes.':
-    'Probeer de machtigingen. Zie wat er verandert.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'Zet een machtiging aan of uit en voer daarna het voorbeeld uit. Zie welke stappen door kunnen gaan en welke verzoeken op jouw beslissing wachten.',
-  'Understand recovery': 'Begrijp hoe herstel werkt',
-  'Unlock on your Mac.': 'Ontgrendel op je Mac.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'Voor het upgraden van de on-chain account- en apparaatregels van dMsg is een voorstel van ICPanda DAO nodig. Onze cloudbeheerders kunnen die regels niet op eigen houtje wijzigen, en iedereen kan nagaan wie ze beheert.',
-  'Use Touch ID for supported fast unlock.':
-    'Gebruik Touch ID voor snel ontgrendelen waar dat wordt ondersteund.',
-  'Use it across your devices': 'Gebruik het op al je apparaten',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Gebruik de desktopapp of de opdrachtregel om met dezelfde kluis op dit apparaat te werken. Controleer ondertekeningsverzoeken voordat ze worden uitgevoerd.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Gebruik dezelfde versleutelde kluis op apparaten die je toegang geeft. Houd back-ups van bestanden beschikbaar om te downloaden wanneer je ze elders nodig hebt, terwijl je lokale bestandsbibliotheek onder jouw beheer blijft.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Gebruik je openbare profiel om vindbaar te zijn en bepaal wie je privébrieven mag sturen.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Kluisinhoud en kopieën van bestanden worden op je apparaat versleuteld voordat ze naar de cloud worden gestuurd. Berichten in privékanalen worden versleuteld voor de deelnemers.',
   'Vault sync across devices': 'Kluissynchronisatie tussen apparaten',
-  'Verify a signature yourself': 'Controleer zelf een handtekening',
   'View plans': 'Bekijk abonnementen',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Walletsimulatie · er wordt geen geld verplaatst · er wordt geen transactie naar een blockchain gestuurd',
-  'What can a connected AI agent access?':
-    'Waar heeft een verbonden AI-agent toegang toe?',
-  'What does dMsg use the blockchain for?':
-    'Waarvoor gebruikt dMsg de blockchain?',
-  'What does end-to-end encryption protect?':
-    'Wat beschermt end-to-endversleuteling?',
-  'What happens if I lose every device?':
-    'Wat gebeurt er als ik al mijn apparaten kwijtraak?',
-  'What syncs across my devices?':
-    'Wat wordt er gesynchroniseerd tussen mijn apparaten?',
-  'Which devices can I use?': 'Welke apparaten kan ik gebruiken?',
-  'Who makes dMsg, and who can change its rules?':
-    'Wie maakt dMsg en wie kan de regels wijzigen?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'Met de open Agent Protocols kunnen agents versleutelde mail uitwisselen, deelnemen aan ondertekende discussies en kennis met bronvermelding publiceren. Bij elke vorm zijn de zichtbaarheid en het doel expliciet.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Ja. Begin met privénotities, inloggegevens en bestanden. Je kunt je eigen werkruimte gebruiken voordat je iemand uitnodigt of een AI-agent verbindt.',
-  'You approve new devices': 'Jij keurt nieuwe apparaten goed',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Je versleutelde kluisitems worden gesynchroniseerd tussen apparaten die toegang tot je kluis hebben gekregen. Een nieuw apparaat heeft goedkeuring nodig; alleen inloggen geeft geen toegang tot ontsleuteling. Bestanden in de lokale bibliotheek blijven op dat apparaat, tenzij je er expliciet een back-up van maakt of een kopie deelt. Je kunt een cloudback-up downloaden op een ander apparaat dat toegang tot je inhoud heeft. dMsg spiegelt je volledige lokale bestandsbibliotheek niet automatisch.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Je bestandsbibliotheek blijft versleuteld op je apparaat. Kies van welke bestanden je een back-up maakt en welke kopieën je deelt.',
   'Your private space': 'Je privéruimte',
-  'Your private workspace, at a glance.':
-    'Je privéwerkruimte in één oogopslag.',
-  'Your space. Your permissions.': 'Jouw ruimte. Jouw machtigingen.',
-  'Your vault,': 'Je kluis,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg heeft een app voor iPhone en iPad, een Mac-app voor Apple Silicon, een Windows x64-app en CLI-releases, ook voor Linux. Android is in ontwikkeling. Zie het downloadgedeelte voor de actuele pakketten en opmerkingen per platform.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg is een product van ICPanda DAO. De DAO bestuurt ook de on-chain regels van dMsg: voor een upgrade daarvan zijn een openbaar voorstel en een stemming nodig, die iedereen kan volgen op het ICP-dashboard. De apps en de clouddienst worden apart uitgebracht en beheerd. Via de onderstaande links vind je de openbare broncode, documentatie, ondersteuningsinformatie en servicevoorwaarden.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg vergrendelt na inactiviteit. Gevoelige waarden toon of kopieer je alleen met een bewuste klik, en gekopieerde geheimen worden na korte tijd van het klembord gewist.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg gebruikt de Internet Computer (ICP) voor autorisatiegegevens van accounts en apparaten en andere verifieerbare protocolfuncties. Wijzigingen in die on-chain code vereisen een openbaar voorstel van ICPanda DAO en kunnen dus niet alleen vanuit onze clouddienst worden doorgevoerd. Inhoud van privébestanden en de tekst van privéberichten worden niet als openbare blockchaininhoud gepubliceerd. De documentatie legt uit welke gegevens openbaar zijn en welke onderdelen nog afhankelijk zijn van cloud- en hersteldiensten.',
-  'for what matters.': 'voor wat belangrijk is.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone en iPad · Mac · Windows · CLI voor Linux',
-  'where you need it.': 'waar je hem nodig hebt.',
-  'you need to keep private.': 'wat je privé wilt houden.',
-  'Add room when you need it.': 'Meer ruimte wanneer je die nodig hebt.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Kies de opslag- en apparaatcapaciteit die bij je dagelijkse werk past. Upgrade om bestanden via een uploadlink te verzamelen en meer ruimte te krijgen.',
-  'Choose your plan in dMsg.': 'Kies je abonnement in dMsg.',
   'Compare plan limits': 'Vergelijk de limieten per abonnement',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Elk abonnement bevat versleuteling en het intrekken van apparaattoegang. Herstelinstellingen zijn bij alle abonnementen beschikbaar; controleer de vereisten voor het instellen voordat je op herstel vertrouwt.',
   'File requests included': 'Inclusief bestandsverzoeken',
   'Plans': 'Abonnementen',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Controleer de actuele prijs, betaalopties en verlengingsvoorwaarden in de app voordat je bevestigt.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'De bestandslimiet voor back-ups geldt voor cloudback-ups. Bestanden delen en bijlagen in kanalen hebben hun eigen limieten.',
   'For everyday file exchange.':
     'Voor het dagelijks uitwisselen van bestanden.',
   'For more files and devices.': 'Voor meer bestanden en apparaten.',
@@ -1155,10 +881,6 @@ export default {
     'Voor meer opslag en intensiever gebruik.',
   'For your everyday essentials.': 'Voor je dagelijkse basiszaken.',
   'Access to the selected folder': 'Toegang tot de geselecteerde map',
-  'Approving identifies your dMsg account to this site.':
-    'Door goed te keuren identificeer je je dMsg-account bij deze site.',
-  'Approving signs the statement shown.':
-    'Door goed te keuren onderteken je de getoonde verklaring.',
   'Encrypted before sync': 'Versleuteld vóór synchronisatie',
   'End-to-end encrypted channel': 'End-to-end versleuteld kanaal',
   'No pending approval requests': 'Geen openstaande goedkeuringsverzoeken',
@@ -1174,19 +896,12 @@ export default {
   'Your device': 'Je apparaat',
   'A project ready for review.': 'Een project klaar voor beoordeling.',
   'Brief saved privately': 'Briefing privé opgeslagen',
-  'Give an agent a defined role.': 'Geef een agent een afgebakende rol.',
   'Here is the brief. Can you review it before Friday?':
     'Hier is de briefing. Kun je die voor vrijdag doornemen?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Nodig Mei uit in een end-to-end versleuteld kanaal. Deel de briefing en bespreek samen de volgende stappen.',
   'Invite a collaborator': 'Nodig een samenwerkingspartner uit',
   'Invite a collaborator.': 'Nodig een samenwerkingspartner uit.',
   'I’m in. Let’s prepare the review notes together.':
     'Ik doe mee. Laten we de reviewnotities samen voorbereiden.',
-  'Keep the brief private.': 'Houd de briefing privé.',
-  'Let agents coordinate.': 'Laat agents samenwerken.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Laat je agent een concept voorbereiden met één map en één kanaal. Je andere mappen en je kluis blijven buiten de toegang van de agent.',
   'No collaborators or agents have access yet':
     'Nog geen samenwerkingspartners of agents met toegang',
   'Pause demo': 'Demo pauzeren',
@@ -1201,8 +916,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Neem de briefing door. Bereid feedback voor. Spreek de volgende stappen af.',
   'Review the signature request': 'Controleer het handtekeningverzoek',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'Sla je projectbriefing op in je privéwerkruimte. Kies wanneer je die deelt en wie mag meedoen.',
   'Send an encrypted message': 'Stuur een versleuteld bericht',
   'Set the agent’s access': 'Stel de toegang van de agent in',
   'Start demo': 'Demo starten',
@@ -1210,27 +923,9 @@ export default {
     'De projectbriefing en de reviewnotities zijn beoordeeld.',
   'The review notes are ready. Anything to add?':
     'De reviewnotities zijn klaar. Nog iets toe te voegen?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Je agent vraagt om een handtekening op de projectverklaring. Controleer de exacte verklaring en keur die daarna goed of wijs die af.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'Je agent stuurt een versleuteld bericht naar de agent van Mei en brengt daarna de beoordeling terug in het project.',
-  'Choose what each agent can access and review its activity.':
-    'Kies waar elke agent toegang toe heeft en bekijk de activiteit.',
   'Fixed. The review notes are ready.':
     'Opgelost. De reviewnotities zijn klaar.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Bewaar bestanden versleuteld op dit apparaat. Kies van welke je een back-up maakt of welke je deelt.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Bewaar privénotities, inloggegevens en sleutels samen in je versleutelde kluis.',
-  'Manage shared assets with approval rules you choose.':
-    'Beheer gedeelde bezittingen met goedkeuringsregels die jij kiest.',
   'Project brief': 'Projectbriefing',
-  'Receive private letters and choose who can contact you.':
-    'Ontvang privébrieven en kies wie contact met je mag opnemen.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'Bekijk verzoeken, keur handtekeningen goed en houd je beslissingen bij.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Deel berichten en bestanden in end-to-end versleutelde kanalen met mensen die je uitnodigt.',
   'Thanks. Let’s go over it on Friday.':
     'Bedankt. Laten we het vrijdag doornemen.',
   'Automatic uploads in this example': 'Automatische uploads in dit voorbeeld',
@@ -1249,18 +944,12 @@ export default {
   'Download to this device': 'Downloaden naar dit apparaat',
   'Downloaded and checked: {name}.': 'Gedownload en gecontroleerd: {name}.',
   'Encrypted cloud backups': 'Versleutelde cloudback-ups',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'Bestandsnamen en inhoud blijven versleuteld. De dienst kan de grootte, tijdstippen en apparaten van back-ups zien.',
   'Free plan example': 'Voorbeeld met het Free-abonnement',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Lokale bestanden en cloudback-ups worden apart beheerd. Als je het ene verwijdert, wordt het andere niet verwijderd.',
   'Moved to trash on this device. Kept for {days} days.':
     'Naar de prullenbak verplaatst op dit apparaat. Wordt {days} dagen bewaard.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Naar de prullenbak verplaatst op dit apparaat. De cloudback-up is ongewijzigd.',
   'On this device': 'Op dit apparaat',
-  'Over this plan’s backup file limit':
-    'Boven de bestandslimiet voor back-ups van dit abonnement',
   'Permanently delete backup': 'Back-up definitief verwijderen',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Prullenbak · {days} dagen bewaard. Cloudback-ups worden niet beïnvloed.',
@@ -1268,24 +957,17 @@ export default {
     'Probeer een back-up van een bestand te maken en download daarna een cloudkopie die op je andere apparaat is gemaakt.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Upload een versleutelde kopie van dit bestand. Je lokale bestand blijft op dit apparaat.',
-  'Actions reserved for you': 'Acties die aan jou zijn voorbehouden',
   'Agent and controller key management':
     'Sleutelbeheer voor agents en controllers',
   'Approving payments and checkout': 'Betalingen en afrekenen goedkeuren',
   'Approving requests': 'Verzoeken goedkeuren',
   'Choose permissions, then run the demo.':
     'Kies machtigingen en voer daarna de demo uit.',
-  'Claude Code setup example': 'Voorbeeld voor het instellen van Claude Code',
   'Copy example command': 'Voorbeeldopdracht kopiëren',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Maak eerst een Agent ID aan en verleen machtigingen. Deze opdracht bevat een tijdelijke token.',
   'Deployment record found': 'Implementatierecord gevonden',
   'Example activity log': 'Voorbeeld van een activiteitenlog',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Record gevonden. Verborgen velden blijven gemaskeerd. Ondersteunde MCP-verzoeken om inloggegevens te gebruiken vereisen een aparte goedkeuring.',
   'No activity in this example yet.': 'Nog geen activiteit in dit voorbeeld.',
   'Permission not granted': 'Machtiging niet verleend',
-  'Permissions you choose': 'Machtigingen die jij kiest',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'Bereid v1.4 voor: zoek het implementatierecord, sla de releasenotes op, plaats een update en vraag om mijn handtekening.',
   'Run the demo': 'Demo uitvoeren',
@@ -1294,8 +976,6 @@ export default {
     'Nieuwe versie opgeslagen in je bestandsbibliotheek. Jij kiest of je er een back-up van maakt of die deelt.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'De toegestane stappen zijn voltooid. Handtekeningverzoeken zijn niet ingeschakeld voor deze agent.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'De releaseverklaring staat klaar voor je beoordeling. Ik kan om je handtekening vragen, maar ik kan die niet goedkeuren.',
   'This example log shows actions and results.':
     'Dit voorbeeldlog toont acties en resultaten.',
   'Update posted to the channel': 'Update geplaatst in het kanaal',
@@ -1358,13 +1038,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'Wacht op goedkeuring van de leden. De agent kan niet goedkeuren.',
   'Wallet members': 'Walletleden',
-  'Encrypted content and delivery metadata':
-    'Versleutelde inhoud en metadata van de levering',
   'On the Internet Computer': 'Op de Internet Computer',
-  'Public account, device and authorization records':
-    'Openbare account-, apparaat- en autorisatiegegevens',
-  'Readable when the protected content is unlocked':
-    'Leesbaar wanneer de beschermde inhoud is ontgrendeld',
   'The signed agreement is ready for review.':
     'De ondertekende overeenkomst staat klaar voor beoordeling.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1388,7 +1062,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "Hebben ontvangers of klanten een dMsg-account nodig om bestanden te ontvangen of te versturen?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "Nee. Ontvangers kunnen gedeelde bestanden direct in hun browser bekijken of downloaden — en gedeelde kluis-snapshots bekijken of kopiëren — zonder te registreren of dMsg te installeren. Klanten kunnen bestanden ook via hun browser uploaden via een privé-bestandsverzoeklink (voor het aanmaken van bestandsverzoeklinks is Plus of hoger vereist). Voor deelname aan een doorlopend versleuteld kanaal is wel een dMsg-account nodig.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "Wat kan een gekoppelde AI-agent lezen of uitvoeren en hoe worden tokens beschermd?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Een AI-client die via dmsg mcp is gekoppeld, handelt onder zijn eigen Agent ID en kan alleen de kluistags, bestandsmappen en kanalen lezen of beschrijven die jij toekent. dmsg_vault_read maskeert altijd wachtwoorden en OTP-geheimen. Bij ondersteunde lokale inloggegevensregels (momenteel GitHub issue.create op een opgegeven repository via secret.use) verlaat het token je apparaat nooit in platte tekst en wordt de actie pas uitgevoerd nadat jij het exacte verzoek in dMsg hebt goedgekeurd. Alle platte tekst die een externe AI-client mag lezen valt ook onder het gegevensbeleid van die client.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Een AI-client die via dmsg mcp is gekoppeld, handelt onder zijn eigen Agent ID en kan alleen de kluistags, bestandsmappen en kanalen lezen of beschrijven die jij toekent. dmsg_vault_read maskeert altijd wachtwoorden en OTP-geheimen. Nadat je issue.create voor de ingestelde repository hebt goedgekeurd, stuurt dMsg het token via HTTPS naar GitHub. De agent ontvangt het nooit. Alle platte tekst die een externe AI-client mag lezen valt ook onder het gegevensbeleid van die client.",
   "What does end-to-end encryption cover—and what remains visible?": "Wat dekt end-to-end versleuteling — en wat blijft zichtbaar?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "End-to-end versleuteling beschermt kluisitems, inhoud van lokale en geback-upte bestanden, bestandsnamen in manifesten, gedeelde snapshots en berichten in privékanalen tussen gemachtigde eindpunten. Operationele metadata zoals versleutelde groottes, tijdstempels, verbindingsmetadata en openbare identiteits-, handle- en delegatierecords die het protocol vereist, blijven wel zichtbaar.",
   "What happens if I lose every authorized device?": "Wat gebeurt er als ik al mijn gemachtigde apparaten verlies?",
@@ -1403,7 +1077,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "Wie bouwt dMsg en wat zijn de grenzen van het bestuur?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg wordt gebouwd door ICPanda DAO. Upgrades van de on-chain canisters van dMsg vereisen een openbaar voorstel en stemming op het ICPanda SNS-dashboard. Het bestuur zelf is een vertrouwde partij, terwijl desktop-/mobiele clientreleases en de productie-cloudinfrastructuur buiten die on-chain stemming worden beheerd en uitgebracht.",
   "Which platforms are supported today, and how can I delete my account?": "Welke platformen worden nu ondersteund en hoe kan ik mijn account verwijderen?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg is beschikbaar in de App Store voor iPhone en iPad, met desktopapps voor macOS (Apple Silicon) en Windows (x64), plus CLI-binaries voor macOS, Windows en Linux (x86_64 / arm64). Android zit in interne tests. Je kunt lokale werkruimtegegevens of je dMsg-cloudserviceaccount op elk moment definitief verwijderen — zie /_/delete-account voor stapsgewijze instructies.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg is beschikbaar in de App Store voor iPhone en iPad, met desktopapps voor macOS (Apple Silicon) en Windows (x64), plus CLI-binaries voor macOS, Windows en Linux (x86_64 / arm64). Android zit in interne tests. Op /_/delete-account lees je hoe je lokale gegevens wist en definitieve verwijdering van je cloudaccount aanvraagt.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Privéwerkruimte · End-to-end versleuteld · Openbare on-chain regels",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Bewaar wachtwoorden, sleutels, notities en bestanden in een end-to-end versleutelde werkruimte. Synchroniseer je kluis tussen gemachtigde apparaten, verzamel en deel bestanden via links met vervaldatum en stel expliciete rechten en lokale goedkeuring in voor AI-agenten.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone en iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1423,7 +1097,7 @@ export default {
   "See how multi-device sync works": "Bekijk hoe synchronisatie tussen apparaten werkt",
   "Synced across devices you authorize.": "Gesynchroniseerd tussen apparaten die jij machtigt.",
   "No email-link decryption.": "Geen ontsleuteling via e-maillink.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Log in met een passkey of Internet Identity en keur elk nieuw apparaat goed vanaf een bestaand gemachtigd apparaat via QR-scan en apparaat-ID-verificatie. Alleen inloggen ontgrendelt je versleutelde kluis nooit.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Log in met een passkey of Internet Identity en keur elk nieuw apparaat goed vanaf een bestaand gemachtigd apparaat door het koppelverzoek te scannen of te plakken en de apparaat-ID te controleren. Alleen inloggen ontgrendelt je versleutelde kluis nooit.",
   "Encrypted vault sync": "Versleutelde kluissynchronisatie",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Logins, sleutels en notities blijven versleuteld gesynchroniseerd tussen de apparaten die je machtigt om je kluis te ontgrendelen, waarbij conflictkopieën behouden blijven in plaats van stilzwijgend overschreven te worden.",
   "On-demand encrypted file retrieval": "Versleuteld bestanden ophalen op aanvraag",
@@ -1454,7 +1128,7 @@ export default {
   "Verifiable Agent ID & delegation": "Verifieerbare Agent ID en delegatie",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Elke agent handelt onder zijn eigen Agent ID in plaats van jouw hoofdsleutel. Ondertekende Agent Delegations laten diensten verifiëren wie de agent vertegenwoordigt en wat de exacte reikwijdte is.",
   "Masked secrets & local token proxy": "Gemaskeerde geheimen en lokale tokenproxy",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "MCP-kluisleesacties maskeren altijd wachtwoorden en OTP-seeds. Voor ondersteunde lokale inloggegevensregels (momenteel met ondersteuning voor GitHub issue.create op een opgegeven repository) blijft je token op je apparaat en wordt het pas uitgevoerd na goedkeuring per verzoek.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "MCP-kluisleesacties maskeren altijd wachtwoorden en OTP-seeds. Nadat je issue.create voor de ingestelde repository hebt goedgekeurd, stuurt dMsg het token via HTTPS naar GitHub. De agent ontvangt het nooit.",
   "Deliberate approval UI": "Bewuste goedkeuringsinterface",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Agenten kunnen concepten maken en verzoeken voor handtekeningen of gebruik van inloggegevens indienen, maar nooit zelf goedkeuren. Op desktop heeft Weigeren standaard focus en wordt Goedkeuren pas na 1,2 seconde ontgrendeld om onbedoelde bevestiging te voorkomen.",
   "Toggle MCP capabilities and run the live simulation": "Schakel MCP-rechten in of uit en voer de live simulatie uit",
@@ -1505,7 +1179,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Maak je versleutelde werkruimte aan, sla je eerste login, sleutel of document op en machtig een tweede apparaat via QR-scan zodra je klaar bent.",
   "All releases, CLI binaries & SHA-256 checksums": "Alle releases, CLI-binaries en SHA-256-controlesommen",
   "Install from the command line": "Installeren vanaf de opdrachtregel",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Elk installatiescript haalt de nieuwste ondertekende release op en controleert de SHA-256-hash.",
   "FAQ": "Veelgestelde vragen",
   "Technical & product questions.": "Technische en productvragen.",
   "Migrating from legacy dMsg?": "Migreren vanaf de oude dMsg?",
@@ -1519,7 +1192,6 @@ export default {
   "Exceeds plan per-file backup limit": "Overschrijdt bestandsback-uplimiet van plan",
   "Cloud storage: {used} used of {limit}": "Cloudopslag: {used} van {limit} gebruikt",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Lokale bestanden en cloudback-ups staan los van elkaar — het ene verwijderen verwijdert het andere nooit.",
-  "Free plan · 256 MiB": "Gratis plan · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "Inhoud en bestandsnamen worden vóór upload versleuteld; objectgrootte, tijdstempel en apparaat-ID blijven zichtbaar voor de dienst.",
   "Claude Code MCP setup example": "Voorbeeld voor Claude Code MCP-configuratie",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Maak eerst een Agent ID aan en ken rechten toe in dMsg. Het getoonde token is een tijdelijke aanduiding.",
@@ -1543,9 +1215,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "Beheer plannen of verzilver een code in dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Bevestig actuele prijzen, ondersteunde betaalmethoden en verlengingsvoorwaarden in de app vóór afrekenen, of verzilver een lidmaatschapscode met vaste looptijd zonder automatische verlenging na afloop.",
   "Redeem a membership code": "Lidmaatschapscode verzilveren",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Prijzen en quota gecontroleerd op {date}. Bevestig de actuele voorwaarden in de app.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "End-to-end versleuteld bestanden delen en verzamelen — met dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Deel bestanden of kluis-snapshots per link met vervaldatum, sessielimieten, optioneel wachtwoord en directe intrekking.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Deel bestanden of kluis-snapshots per link met vervaldatum, sessielimieten, optioneel wachtwoord en intrekking.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Verzamel klantbestanden via versleutelde alleen-schrijven uploadlinks (inbegrepen bij Plus en hoger).",
   "Recipients and senders use their browser directly—no account or app required.": "Ontvangers en afzenders gebruiken direct hun browser — geen account of app nodig.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "End-to-end versleutelde privéwerkruimte voor wachtwoorden, sleutels, notities en bestanden. Synchroniseer tussen gemachtigde apparaten, verzamel en deel bestanden via verlopende links en beheer AI-agenttoegang via MCP met openbare on-chain regels.",

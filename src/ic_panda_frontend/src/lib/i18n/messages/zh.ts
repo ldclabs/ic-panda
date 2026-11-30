@@ -112,31 +112,16 @@ export default {
   'Markets': '市场',
   'Verifiable capital formation': '可验证的资本形成机制',
   'Personal Control': '自主掌控',
-  'Chrome extension': 'Chrome 浏览器扩展',
-  'Private workspace · Identity signing': '私人工作空间 · 身份与签名',
   'Governance · Coordination · Treasury': '治理 · 协作 · 金库',
-  'dMsg · Private Workspace · Identity Signing':
-    'dMsg · 私人工作空间 · 身份与签名',
-  'Chrome Extension': 'Chrome 扩展',
-  'Work privately.': '私密自洽。',
-  'Sign with intent.': '明白签署。',
-  'Your private workspace in Chrome. Keep credentials and files in an encrypted vault, collaborate in private channels, and approve identity and signing requests across the applications you use.':
-    '基于 Chrome 的私人专属工作空间：在本地加密保险库中安心管理凭据与文件，在私密频道中高效协作，并在跨应用交互时对身份及签名请求进行自主授权与确认。',
   'Useful before you invite anyone. Connected when you choose to share.':
     '无需邀请他人即可自如使用；当决定分享时，随时安全互联。',
   'Encrypted on your device': '本地设备端原生加密',
-  'Your extension handles encryption and decryption. Cloudflare stores ciphertext and runs delivery, while ICP anchors identity, key control, and payment settlement. Ordinary messages stay off the blockchain.':
-    '扩展在本地设备完成数据的加密与解密；Cloudflare 仅存储密文并负责高效投递；ICP 锚定去中心化身份、密钥控制权与支付结算。日常交流消息完全不上链。',
   'Keep working with your local data, search on your device, and take encrypted exports with you. Account recovery and content recovery remain distinct, with recovery material in your hands.':
     '始终基于本地数据工作，在设备本地进行秒级搜索，随时导出属于你的加密数据备份。账户恢复与内容恢复界限分明，恢复凭据完全由你亲手掌管。',
   'Connect with permission': '按需授权连接',
-  'Sign a TokenList file statement or manage a personal alink controller key. Each connection has a defined scope, and formal signatures return to the extension for your confirmation.':
-    '为 TokenList 文件声明进行防伪签名，或管理个人的 alink 控制器密钥。每次外部连接均有严格限定的权限范围，正式签名必须返回扩展由你亲自确认。',
   'Connecting an app does not give it your vault or private keys. Permissions stay tied to the identity, content, and action you approve.':
     '连接应用绝不会暴露你的保险库或私钥。权限始终严格限定在你亲自批准的身份、内容与具体操作之内。',
   'Connected on your terms.': '互联由你做主。',
-  'How dMsg Works': '了解 dMsg 工作原理',
-  'Open dMsg': '进入 dMsg',
   'Our History': '工程历程',
   'Engineering that': '历久弥坚的',
   'carries forward.': '工程沉淀。',
@@ -149,8 +134,6 @@ export default {
     'dMsg 最初是一款完全原生构建于 Internet Computer 之上的去中心化端到端加密通信应用。',
   'dMsg explored sovereign identity, encrypted communication, decentralized storage, and cryptographic key management — ideas that helped shape later ICPanda DAO infrastructure.':
     'dMsg 深入探索了自主身份、密文通信、去中心化存储与现代密码学密钥管理，这些前沿理念奠定了随后 ICPanda DAO 基础设施的核心底座。',
-  'That experience now powers the dMsg Chrome extension: a private vault, encrypted collaboration, and identity signing across applications. Earlier code remains available as part of our engineering history.':
-    '这些扎实的工程经验正在驱动全新的 dMsg Chrome 扩展：打造私人保险库、私密协作网络以及跨应用身份签名。早期开源代码依然完整保留，作为我们工程演进历程的见证。',
   'Explore the Earlier Source': '浏览早期源代码',
   'Build the commons.': '共建公共基础设施。',
   'Protocols become infrastructure when others can build on them.':
@@ -211,8 +194,6 @@ export default {
   'Open infrastructure for': '构建开放基础设施，赋能',
   'intelligence, markets,': '心智智能、去中心化市场，',
   'and personal control.': '以及个人的绝对掌控。',
-  'Anda advances persistent machine cognition. TokenList builds verifiable capital formation. dMsg puts an encrypted private workspace and identity signing tools in your browser.':
-    'Anda 致力于推进持续进化的机器认知；TokenList 构建透明可信的链上资本形成机制；dMsg 则将端到端加密的私人工作空间与身份签名利器带入现代浏览器中。',
   'Sovereign AI · Open Protocols': '主权 AI · 开放协议',
   'Give intelligence a past.': '赋予智能以过往记忆。',
   'AI agents should not start from zero every time. Anda develops open protocols, infrastructure, and benchmarks for agents that preserve cognitive state, learn from experience, and let the past meaningfully change future decisions.':
@@ -278,18 +259,6 @@ export default {
     '依托连续清算拍卖机制 (CCA)，实现完全透明的价格发现机制与公平代币分发。',
   'Move from issuance to long-term community coordination and on-chain governance.':
     '平稳跨越代币初始发行，步入长效的社区协同共建与坚固的链上自治体系。',
-  'Your private vault': '你的本地私人保险库',
-  'Keep notes, credentials, key material, and files encrypted on your device. Local search, encrypted exports, and recovery put your workspace within reach.':
-    '在本地设备上以端到端加密方式妥善保管笔记、凭据、密钥材料与私人文件。本地极速搜索、加密归档导出与可靠恢复方案，让你随时掌握专属空间。',
-  'Encrypted collaboration': '端到端加密协作',
-  'Exchange messages and files in private channels. Choose who joins, what they can share, and which parts of your history they can read.':
-    '在私密频道中安全收发消息与文件。自主决定成员准入、共享范围以及历史记录的可访问深度。',
-  'Contact on your terms': '完全由你掌控的联络规则',
-  'Set a price in supported tokens for unsolicited messages, or accept only contacts and invitations. Payment buys a place in your inbox, never a promised reply.':
-    '为陌生来信设置代币门槛费用，或仅允许既有联系人及受邀者发信。付费仅代表投递至收件箱的许可，绝非回复承诺。',
-  'Sign with clear intent': '清晰明了，自主签署',
-  'Carry your identity across apps. Review the source, exact content, and purpose of a file, statement, or authorization before approving its signature.':
-    '随身携带你的主权身份跨越不同应用。在批准任何文件、声明或授权签名之前，清晰核对来源、具体内容与确切意图。',
   'Proposals': '治理提案',
   'See what the DAO is deciding.': '查看 DAO 正在进行的重要决策。',
   'View Proposals': '查看全部提案',
@@ -358,9 +327,9 @@ export default {
   "iOS · macOS · Windows · CLI": "iOS · macOS · Windows · CLI",
   "Encrypted on your device.": "内容端到端加密，",
   "Governed in public.": "规则链上公开可查。",
-  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across QR-verified devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "面向个人、团队与 AI 代理的端到端加密私密工作台：在扫码核验的授权设备间同步密码与密钥，通过浏览器免注册链接收集与分享加密文件，并将 AI 凭据调用与 COSE 正式签名置于本机人工审批之下。",
+  "An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across authorized devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.": "面向个人、团队与 AI 代理的端到端加密私密工作台：在已授权设备间同步密码与密钥，通过浏览器免注册链接收集与分享加密文件，并将 AI 凭据调用与 COSE 正式签名置于本机人工审批之下。",
   "End-to-end encrypted vault": "端到端加密保险库",
-  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across QR-verified devices with portable .dmsgvault exports.": "在设备端加密保管密码、动态验证码、API 令牌、SSH 密钥、笔记与本地文件。经扫码核验的授权设备自动同步保险库，并支持独立口令加密的 .dmsgvault 便携备份。",
+  "Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across authorized devices and export a portable .dmsgvault backup.": "在设备端加密保管密码、动态验证码、API 令牌、SSH 密钥、笔记与本地文件。保险库会在已授权设备间同步。你也可以导出独立口令加密的 .dmsgvault 便携备份。",
   "Controlled file sharing & collection": "受控文件收集与分享",
   "Share selected files or vault snapshots by expiring, revocable link, or collect client files via write-only upload links—directly in the browser with no recipient sign-up.": "通过可设有效期、领取次数与随时撤销的链接分享指定文件或保险库条目快照，或发出单向加密上传链接收集客户资料——对方浏览器直接使用，免注册、免安装。",
   "Scoped AI permissions via MCP": "MCP 细粒度 AI 权限",

@@ -41,7 +41,6 @@ export const LINKS = {
   tokenlist: 'https://tokenlist.ing',
 
   dmsg: 'https://dmsg.net',
-  dmsgGithub: 'https://github.com/ldclabs/ic-panda',
   dmsgLegacyGithub: 'https://github.com/ldclabs/ic-panda/tree/main/src/ic_message',
   dmsgOverview: 'https://dmsg.net/_/about.html',
   dmsgOverviewZh: 'https://dmsg.net/_/about.zh.html',
@@ -162,7 +161,7 @@ export const DMSG_CAPABILITIES = [
   {
     index: '01',
     name: 'End-to-end encrypted vault',
-    body: 'Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across QR-verified devices with portable .dmsgvault exports.'
+    body: 'Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across authorized devices and export a portable .dmsgvault backup.'
   },
   {
     index: '02',

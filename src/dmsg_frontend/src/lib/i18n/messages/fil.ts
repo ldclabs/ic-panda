@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "Hindi ma-preview ang file na ito rito. Maaari mo pa rin itong i-download.",
   "This file is too large to preview here. You can download it instead.": "Masyadong malaki ang file para i-preview rito. Maaari mo itong i-download.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "Gumagamit ng isang download session ang pagbabasa o pag-download. Walang dagdag na session kapag nag-save pagkatapos magbasa.",
-  "Share files privately. Collect them too.": "Magbahagi at mangolekta ng mga file nang pribado.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Mangolekta ng mga file gamit ang pribadong upload link. Ikaw lang ang makakabukas ng matatanggap. Available sa Plus at mas mataas.",
-  "Recipients and uploaders need no account or app.": "Hindi kailangan ng account o app ang tatanggap at mag-a-upload.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Hindi magagamit ang mga passkey sa browser na ito. Gumamit ng na-update na browser o piliin ang Internet Identity sa dMsg.",
   "Return to the dMsg app": "Bumalik sa dMsg app",
   "Continue with a passkey": "Magpatuloy gamit ang passkey",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "Aktibong channel",
   "Formal signatures / month": "Pormal na lagda / buwan",
   "Multisig wallet slots": "Quota ng multisig wallet",
-  "Privacy comes with every plan.": "Privacy sa bawat plan.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "Ang limitasyon ay para sa mga channel na ginawa o sinuportahan mo. Hindi gumagamit ng buwanang quota ang karaniwang lagda ng device.",
-  "Wallet activation is charged separately; check availability in the app.": "May hiwalay na bayad sa pag-activate ng wallet; tingnan sa app kung available ito.",
   "Cloud backup file limit": "Limitasyon bawat file sa cloud backup",
   "Prices checked on {date}. Confirm current terms in the app.": "Sinuri ang presyo noong {date}. Kumpirmahin ang kasalukuyang mga tuntunin sa app.",
   "Sign in to dMsg": "Mag-sign in sa dMsg",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "Pangunahing nabigasyon",
   "Close navigation": "Isara ang nabigasyon",
   "Open navigation": "Buksan ang nabigasyon",
-  "A few useful answers": "Ilang kapaki-pakinabang na sagot",
-  "Read your legacy messages": "Basahin ang iyong mga legacy na mensahe",
   "Built by": "binuo ng",
   "Legacy app · Read-only": "Lumang app · Para sa pagbasa lamang",
   "File": "File",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "Mga address",
   "Admin": "Admin",
   "Agents": "Mga agent",
-  "All downloads and checksums": "Lahat ng pag-download at checksum",
   "An agent acting for {member}": "Isang agent na kumikilos para sa {member}",
   "App": "App",
   "Apple Silicon · desktop app and command line": "Apple Silicon · desktop app at command line",
@@ -501,7 +492,6 @@ export default {
   "Approver": "Approver",
   "Ask you to sign a statement": "Hilingin sa iyo na lumagda sa isang pahayag",
   "Auditor": "Auditor",
-  "Back to the start": "Bumalik sa simula",
   "Back up": "I-back up",
   "Backed up": "Naka-back up",
   "Backing up, sharing or deleting files": "Pag-back up, pagbabahagi o pagtanggal ng mga file",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "Ciphertext",
   "Click again to copy": "I-click muli upang kopyahin",
   "Click again to show": "Mag-click muli upang ipakita",
-  "Cloud room: {used} used of {limit}": "Espasyo sa cloud: {used} ang nagamit sa {limit}",
   "Command line · x86_64 and arm64": "Command line · x86_64 at arm64",
   "Contracts": "Mga kontrata",
   "Copy": "Kopyahin",
@@ -549,7 +538,6 @@ export default {
   "Note": "Tandaan",
   "Nothing to review yet. The request appears here when it reaches this device.": "Wala pang ire-review. Lalabas dito ang kahilingan kapag naabot nito ang device na ito.",
   "On another device": "Sa ibang device",
-  "On your device": "Sa iyong device",
   "Only on this device": "Sa device na ito lamang",
   "Origin": "Pinagmulan",
   "Pairing browsers": "Pagpares ng mga browser",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "I-unlock para suriin ang kahilingang ito.",
   "Unlocked": "Naka-unlock",
   "Up to {amount} in 24 hours": "Hanggang {amount} sa loob ng 24 na oras",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "Ginamit ang lumang dMsg? Magsimula ng paglipat sa desktop app sa ilalim ng Mga Setting › Legacy, at panatilihin ang iyong lumang data ng browser hanggang sa matapos ito.",
   "Vault": "Vault",
   "Vault locked": "Naka-lock ang Vault",
   "Vetoed": "Na-veto",
@@ -625,7 +612,6 @@ export default {
   "device": "Device",
   "size": "Laki",
   "time": "oras",
-  "x64 · desktop app and command line, less tested": "x64 · desktop app at command line, hindi gaanong nasubok",
   "{bytes} bytes": "{bytes} byte",
   "{count} files · {size}": "{count} file · {size}",
   "{count} items": "{count} na mga item",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'Walang kailangang account',
   'Nothing to install': 'Walang kailangang i-install',
   'Decrypted only in your browser': 'Nade-decrypt lang sa browser mo',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Magbahagi ng file gamit ang link na puwedeng mag-expire, humingi ng password, o bawiin.',
   'See how dMsg works': 'Tingnan kung paano gumagana ang dMsg',
   'Download on the App Store': 'I-download sa App Store',
   "A file shared with you": "Isang file na ibinahagi sa iyo",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "I-download ang dMsg",
   "Private space": "Pribadong espasyo",
   "Agent network": "Network ng mga agent",
-  "Read the open protocols": "Basahin ang mga bukas na protocol",
   "Privacy & trust": "Privacy at tiwala",
-  "See what your device, the cloud and ICP receive": "Tingnan kung ano ang natatanggap ng iyong device, cloud at ICP",
-  "Prepare for a lost device.": "Maghanda para sa isang nawawalang device.",
-  "Prefer the command line?": "Mas gusto ang command line?",
-  "Before you begin.": "Bago ka magsimula.",
-  "Coming from the old dMsg?": "Galing sa lumang dMsg?",
-  "Can I use dMsg on my own?": "Maaari ko bang gamitin ang dMsg nang mag-isa?",
   "Interactive example · sample data · nothing is sent": "Interactive na halimbawa · sample ng data · walang ipinadala",
   "Project steps": "Mga hakbang sa proyekto",
   "Private project": "Pribadong proyekto",
@@ -874,281 +851,29 @@ export default {
     'Panatilihing bukas ang page na ito hanggang maipadala ang files mo.',
   'Choose who gets access.': 'Ikaw ang pipili kung sino ang may access.',
   'Keep what matters private.': 'Panatilihing pribado ang mahalaga.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    "Protektahan ang mga password, tala at file gamit ang end-to-end encryption. I-sync ang iyong vault sa iba't ibang device, magbahagi ng mga file nang ligtas at kontrolin ang access ng mga AI agent.",
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — Naka-encrypt na Vault, Pagbabahagi ng File at Mga Pahintulot ng AI',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'Ang isang kliyente ay maaaring mag-upload sa pamamagitan ng link ng file request o magbukas ng link sa pag-download ng file sa kanilang browser nang walang dMsg account. Kailangan ng Plus o mas mataas para gumawa ng mga link ng file request. Ang pagsali sa isang dMsg channel ay hiwalay na daloy ng pakikipagtulungan na nakabatay sa account.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'Ang isang nakakonektang website ay maaaring humiling ng lagda. Suriin ang application, file at kahilingan sa dMsg, pagkatapos ay aprubahan o tanggihan ito. Hindi kailangan ng browser extension.',
-  'A home for the things': 'Isang tahanan para sa mga bagay',
-  'A link for the file, not your whole workspace':
-    'Isang link para sa file, hindi para sa buong workspace mo',
-  'A private workspace for the AI era.':
-    'Isang pribadong workspace para sa panahon ng AI.',
   'A product of ICPanda DAO.': 'Isang produkto ng ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'Ang isang panukalang tinanggap ng DAO ay maaaring mag-upgrade ng on-chain na code, kaya bahagi ng iyong pinagkakatiwalaan ang governance. Ang mga app at ang cloud service ay inilalabas at pinapatakbo nang hiwalay sa botohang iyon.',
-  'A shared copy can remain.':
-    'Maaaring manatili ang isang nakabahaging kopya.',
-  'A vault that stays in sync': 'Isang vault na laging naka-sync',
-  'A vote can change the rules.':
-    'Maaaring baguhin ng isang botohan ang mga patakaran.',
-  'AI access you control': 'AI access na ikaw ang may kontrol',
   'AI permissions': 'Mga pahintulot ng AI',
-  'AI, with clear permissions': 'AI, na may malinaw na mga pahintulot',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'I-access ang mga naka-sync na tala, login at iba pang record ng vault mula sa mga device na awtorisadong mag-access sa iyong vault.',
-  'Access with a defined scope': 'Access na may tiyak na saklaw',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'Ang mga record ng account at device sa ICP ay tumutulong sa mga client na i-verify kung sino ang pinapayagang mag-access sa isang account at magpahintulot ng mga aksyon.',
   'Across your devices': 'Sa lahat ng iyong device',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Magdagdag ng isa pang awtorisadong device, at suriin ang iyong mga setting sa pagbawi habang may access ka pa. Basahin ang mga kondisyon sa pagbawi bago umasa sa mga ito.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Kinikilala ng Agent ID ang agent. Ang mga nilagdaang delegasyon ay nagbibigay-daan sa iba na suriin kung sino ang maaari nitong katawanin at sa loob ng anong saklaw.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Ang isang agent ay maaaring maghanda ng gawain at humingi ng pormal na lagda. Ikaw ang susuri sa kahilingan at magpapasya kung aaprubahan ito.',
-  'An identity of its own': 'Sariling pagkakakilanlan',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'Isang link na pang-upload lamang. Hindi ito magagamit ng mga nagpapadala para buksan ang mga file na natanggap mo.',
-  'Approval stays with you': 'Nasa iyo ang pag-apruba',
-  'Available on Plus and above': 'Available sa Plus at pataas',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Tahasang i-back up ang isang file, pagkatapos ay i-download ang naka-encrypt na backup na iyon sa ibang awtorisadong device. Hindi awtomatikong ina-upload ang buong lokal na file library mo.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Dalhin ang mga dokumento ng kliyente sa iyong pribadong workspace, itago ang mga file na kailangan mo, at ibalik ang mga piling kopya. Gumamit ng mga naka-encrypt na channel kapag kailangan ng tuloy-tuloy na pag-uusap sa trabaho.',
-  'Bring others in on your terms.':
-    'Isama ang iba sa sarili mong mga kondisyon.',
-  'Bring others in when you’re ready.': 'Isama ang iba kapag handa ka na.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Maaari ko bang bawiin ang isang file o ang access ng isang agent?',
-  'Check which devices are authorized':
-    'Tingnan kung aling mga device ang awtorisado',
-  'Choose a light or dark appearance and your preferred language.':
-    'Pumili ng maliwanag o madilim na hitsura at ang gusto mong wika.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'Pumili ng plan sa dMsg at suriin ang kasalukuyang presyo, mga available na paraan ng pagbabayad at mga tuntunin sa pag-renew bago kumpirmahin. Sinusuportahan ng kasalukuyang daloy ng membership sa desktop ang ckUSDC o ckUSDT, at available din ang taunang membership sa pamamagitan ng kwalipikadong PANDA neuron. Maaaring mag-iba ang mga available na paraan ng pagbili ayon sa platform at release.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Piliin ang mga record, folder at channel na magagamit ng isang agent. Baguhin o bawiin ang mga pahintulot nito habang nagbabago ang iyong mga pangangailangan.',
-  'Choose who can reach you': 'Piliin kung sino ang makakakontak sa iyo',
-  'Client files for a new project':
-    'Mga file ng kliyente para sa bagong proyekto',
   'Collect': 'Mangolekta',
   'Collect & share': 'Mangolekta at magbahagi',
-  'Collect the files you need.': 'Kolektahin ang mga file na kailangan mo.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Ikonekta ang isang compatible na AI client sa pamamagitan ng MCP. Bigyan ang bawat agent ng sariling pagkakakilanlan at tiyak na access sa mga piling record, folder at channel. Maaari itong gumana sa loob ng mga pahintulot na iyon at humiling ng lagda para suriin mo.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Ang content na pinapayagan mong basahin ng isang external na AI client ay pinangangasiwaan din ayon sa mga patakaran sa data ng client na iyon. Magbigay lamang ng access sa kailangan ng gawain.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Gumawa ng upload link para sa isang kliyente o katuwang. Maaari silang magpadala ng mga file mula sa kanilang browser nang hindi gumagawa ng dMsg account.',
-  'Create an upload link with a title and instructions.':
-    'Gumawa ng upload link na may pamagat at mga tagubilin.',
   'Deliver': 'Maghatid',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Kailangan ba ng mga kliyente ng dMsg account para magpadala o tumanggap ng file?',
   'Download for Windows': 'I-download para sa Windows',
-  'Encrypted before it leaves your device':
-    'Naka-encrypt bago umalis sa iyong device',
-  'Encryption protects content.': 'Pinoprotektahan ng encryption ang content.',
   'End-to-end encryption': 'End-to-end encryption',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'Pinapanatiling pribado ng end-to-end encryption ang iyong content. Ang mga patakarang nagpapasya kung aling mga device ang makaka-access sa iyong account ay tumatakbo sa blockchain ng Internet Computer (ICP), kung saan mabe-verify ito ng iyong mga app at anumang pagbabago ay nangangailangan ng pampublikong botohan.',
-  'Explore the app and CLI example': 'Galugarin ang halimbawa ng app at CLI',
-  'Explore the source code': 'Galugarin ang source code',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Galugarin ang iyong vault, mga file at mga naka-encrypt na pag-uusap. Buksan ang mga view ng pag-apruba at agent kapag kailangan mo ng higit pang kontrol.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'I-export ang isang lagda kasama ang ebidensya nito at suriin ito sa browser. Mananatili sa iyong computer ang orihinal na file habang bine-verify.',
-  'External AI has its own data policies.':
-    'May sariling patakaran sa data ang external na AI.',
-  'File backups you can take with you': 'Mga backup ng file na madadala mo',
   'File requests · Plus and above': 'Mga file request · Plus at pataas',
-  'Files stay in your hands': 'Nasa iyong mga kamay ang mga file',
-  'Find it quickly.': 'Hanapin agad.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    "Sundan ang isang proyekto mula sa pribadong brief hanggang sa nakabahaging pagsusuri. Sumasali ang mga tao at agent na may iba't ibang tungkulin, habang ikaw pa rin ang mag-aapruba sa huling lagda.",
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'Para sa protektadong data at mga operasyong ina-access sa pamamagitan ng dMsg, ang mga pahintulot na ibinibigay mo ang nagtatakda ng saklaw ng agent. Maaaring tumakbo sa loob ng saklaw na iyon ang mga awtorisadong pagbasa at pagsulat; kailangan pa rin ng iyong pag-apruba ang mga kahilingan para sa iyong pormal na lagda. May hiwalay na kontrol ang mga nakatagong halaga ng credential. Ang content na ipinapasa sa isang external na AI client ay sumusunod din sa pangangasiwa ng data ng client na iyon.',
-  'Get started': 'Magsimula',
-  'Give your agents a way to work with others.':
-    'Bigyan ang iyong mga agent ng paraan para makipagtulungan sa iba.',
   'Governance': 'Governance',
-  'How do I choose and pay for a plan?':
-    'Paano ako pipili at magbabayad ng plan?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'Kung pinagana mo ang pagbawi nang maaga at nakakapag-sign in ka pa gamit ang isang naka-link na Internet Identity, maaari mong simulan ang pagbawi, alinsunod sa naka-configure na panahon ng paghihintay. Ang anumang device na awtorisado pa ay maaaring tumutol sa kahilingan sa panahong iyon. Kung nawala ang bawat awtorisadong device at hindi pinagana ang pagbawi, hindi mababawi ng login lamang ang naka-encrypt na content. Hindi rin maibabalik ng pagbawi ang mga lokal na file na hindi kailanman na-upload o na-back up.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'Kung hahayaan mong magbasa ng content ang isang external na AI client, mahalaga rin kung paano nito pinangangasiwaan ang content na iyon.',
-  'In development': 'Ginagawa pa',
-  'Inspect how dMsg works.': 'Suriin kung paano gumagana ang dMsg.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'I-install ang dMsg, i-set up ang iyong account at i-save ang una mong pribadong tala o file. Magdagdag ng isa pang device at suriin ang iyong mga setting sa pagbawi habang ginagawa mo itong bahagi ng iyong araw.',
   'Interactive example · no real file is signed':
     'Interactive na halimbawa · walang totoong file na nilalagdaan',
-  'Interactive example · sample files · no files are uploaded':
-    'Interactive na halimbawa · mga sample na file · walang file na ina-upload',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Mag-imbita ng mga tao sa isang end-to-end encrypted na channel para makipagpalitan ng mga mensahe at file. Hindi sila nabibigyan ng access sa iyong vault dahil sa pagsali sa channel.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'Pinoprotektahan nito ang pribadong content gaya ng mga record ng vault, mga mensahe sa pribadong channel at mga naka-encrypt na kopya ng file sa pagitan ng mga awtorisadong endpoint. Hindi nito itinatago ang bawat detalye ng serbisyo. Maaaring manatiling nakikita ang laki, oras, impormasyon ng device at ilang pampublikong record ng pagkakakilanlan o awtorisasyon.',
   'Keep': 'Itago',
-  'Keep it private.': 'Panatilihin itong pribado.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Itago ang mga password, one-time code, pribadong tala at key sa iyong naka-encrypt na vault. Ipakita o kopyahin ang isang sensitibong halaga kapag kailangan mo.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Pagsamahin ang mga personal na record at mga mahalaga sa trabaho: isang pribadong tala, isang login, isang kontrata o kopya ng iyong pasaporte. Magsimula nang mag-isa, walang team o agent na kailangang i-set up.',
-  'Keep the discussion private': 'Panatilihing pribado ang usapan',
-  'Keep your files private. Back up what matters.':
-    'Panatilihing pribado ang iyong mga file. I-back up ang mahalaga.',
-  'Let your agents help.': 'Hayaang tumulong ang iyong mga agent.',
-  'Let your client send them.': 'Hayaang ipadala ito ng iyong kliyente.',
-  'Make a little space': 'Maglaan ng kaunting espasyo',
-  'Make it comfortable.': 'Gawin itong komportable.',
-  'Manage shared funds with clear approval rules.':
-    'Pamahalaan ang mga nakabahaging pondo gamit ang malinaw na mga patakaran sa pag-apruba.',
   'On-chain rules governed in public.':
     'Mga on-chain na patakaran, pinamamahalaan nang hayagan.',
-  'One vault for your essentials': 'Isang vault para sa iyong mga mahalaga',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Buksan ang command palette gamit ang ⌘K o Ctrl+K.',
-  'Open the signature verifier': 'Buksan ang signature verifier',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Maghanda habang may access ka pa: magdagdag ng isa pang awtorisadong device at suriin ang opsyonal na on-chain na setting sa pagbawi. Naka-off bilang default ang on-chain na pagbawi para sa mga bagong account at kailangang paganahin nang maaga mula sa isang awtorisadong administrator device na nakakapag-unlock pa.',
-  'Privacy & Web3': 'Privacy at Web3',
-  'Private content.': 'Pribadong content.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Protektahan ang mga password, tala at file gamit ang end-to-end encryption. I-sync ang iyong vault sa iyong mga device, magbahagi ng mga piling file, at bigyan ang mga nakakonektang AI agent ng malinaw na tinukoy na access.',
-  'Protection when you step away': 'Proteksyon kapag umalis ka sandali',
-  'Public rules.': 'Pampublikong mga patakaran.',
-  'Read how file sharing works':
-    'Basahin kung paano gumagana ang pagbabahagi ng file',
-  'Read the agent setup guide': 'Basahin ang gabay sa pag-set up ng agent',
-  'Request the files.': 'Hingin ang mga file.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Suriin ang isang device bago ito sumali sa iyong account. Alisin ang access nito kapag hindi mo na ito ginagamit.',
-  'Review before you sign.': 'Suriin bago ka lumagda.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Suriin ang mga papasok na file at piliin kung alin ang ise-save sa iyong naka-encrypt na library.',
-  'Review received files and save selected items to your encrypted library.':
-    'Suriin ang mga natanggap na file at i-save ang mga piling item sa iyong naka-encrypt na library.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Ang pagbawi ng share link o pahintulot ng agent ay humihinto sa mga bagong awtorisasyon sa ilalim ng mga kaugnay na patakaran. Maaari pa ring matapos ang mga pag-download o aksyong naawtorisa na. Hindi mabubura ng pagbawi ang file na na-download na ng isang tao, ang screenshot na kinuha nila o ang content na natanggap na ng isang external na agent.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Hindi mabubura ng pagbawi ng access ang download, screenshot o lihim na natanggap na ng isang tao.',
-  'Rule changes go through a public vote':
-    'Dumadaan sa pampublikong botohan ang mga pagbabago sa patakaran',
-  'Save what you need.': 'I-save ang kailangan mo.',
-  'Secure file sharing': 'Ligtas na pagbabahagi ng file',
   'See a full project example': 'Tingnan ang buong halimbawa ng proyekto',
   'See how it works': 'Tingnan kung paano ito gumagana',
-  'See plans for file collection':
-    'Tingnan ang mga plan para sa pangongolekta ng file',
-  'See the client upload flow': 'Tingnan ang daloy ng pag-upload ng kliyente',
-  'See who controls the rules':
-    'Tingnan kung sino ang kumokontrol sa mga patakaran',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Ipadala ang napiling file gamit ang download link. Mabubuksan ito ng mga tatanggap sa kanilang browser nang hindi gumagawa ng dMsg account.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Maaaring manatiling nakikita ang metadata ng serbisyo gaya ng laki, oras at impormasyon ng device. Nakikita rin ang mga pampublikong record ng pagkakakilanlan at awtorisasyon kung saan kinakailangan ng protocol.',
-  'Set the limits yourself.': 'Ikaw mismo ang magtakda ng mga limitasyon.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Itakda kung sino ang maaaring magmungkahi, sino ang maaaring mag-apruba at kailan maaaring magpatuloy ang isang panukala. Ang isang agent ay maaaring maghanda ng panukala; ang mga awtorisadong miyembro ang gumagawa ng mga desisyon sa pag-apruba.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Magbahagi ng hiwalay na naka-encrypt na kopya sa pamamagitan ng link o sa isang channel. Mananatiling pribado ang iyong iba pang mga file at record ng vault.',
-  'Share the files you choose.': 'Ibahagi ang mga file na pipiliin mo.',
-  'Start private.': 'Magsimula nang pribado.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Magsimula sa isang tala o file. Magdagdag ng mga tao at agent kapag handa ka na.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Magsimula sa sarili mong espasyo. Mag-imbita ng mga tao o magkonekta ng agent kapag handa ka na.',
-  'The app and CLI, working together.': 'Ang app at CLI, magkasamang gumagana.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'Ang client, lokal na daemon, mga protocol at mga canister ay inilathala sa source repository. May hiwalay na operational na hangganan ng tiwala ang production cloud service.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'Iniuulat ng pahina ng koneksyon ang origin ng website na ibinigay ng iyong browser. Ipinapakita ng approval window ang pinagmulang ito; hindi ito independiyenteng patunay ng pagkakakilanlan ng website.',
-  'They upload in the browser without creating an account.':
-    'Nag-a-upload sila sa browser nang hindi gumagawa ng account.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Subukang gumawa ng naka-encrypt na cloud backup, pagkatapos ay i-download ang backup na ginawa sa ibang awtorisadong device. Magkahiwalay na pinamamahalaan ang mga lokal na file at cloud backup.',
-  'Try the permissions. See what changes.':
-    'Subukan ang mga pahintulot. Tingnan kung ano ang nagbabago.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'I-on o i-off ang isang pahintulot, pagkatapos ay patakbuhin ang halimbawa. Tingnan kung aling mga hakbang ang maaaring magpatuloy at kung aling mga kahilingan ang naghihintay sa iyong desisyon.',
-  'Understand recovery': 'Unawain ang pagbawi',
-  'Unlock on your Mac.': 'I-unlock sa iyong Mac.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'Ang pag-upgrade ng mga on-chain na patakaran ng account at device ng dMsg ay nangangailangan ng panukala ng ICPanda DAO. Hindi mababago ng aming mga cloud administrator ang mga patakarang iyon nang mag-isa, at kahit sino ay maaaring suriin kung sino ang kumokontrol sa mga ito.',
-  'Use Touch ID for supported fast unlock.':
-    'Gamitin ang Touch ID para sa sinusuportahang mabilis na pag-unlock.',
-  'Use it across your devices': 'Gamitin ito sa lahat ng iyong device',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Gamitin ang desktop app o ang command line para magtrabaho sa parehong vault sa device na ito. Suriin ang mga kahilingan sa paglagda bago tumakbo ang mga ito.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Gamitin ang parehong naka-encrypt na vault sa mga device na pinahihintulutan mong mag-access dito. Panatilihing available para i-download ang mga backup ng file kapag kailangan mo ang mga ito sa ibang lugar, habang nananatili sa iyong kontrol ang lokal na file library mo.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Gamitin ang iyong pampublikong profile para mahanap ka, at itakda kung sino ang maaaring magpadala sa iyo ng mga pribadong liham.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Ang content ng vault at mga kopya ng file ay naka-encrypt sa iyong device bago ipadala sa cloud. Ang mga mensahe sa pribadong channel ay naka-encrypt para sa mga kalahok nito.',
   'Vault sync across devices': "Pag-sync ng vault sa iba't ibang device",
-  'Verify a signature yourself': 'I-verify mismo ang isang lagda',
   'View plans': 'Tingnan ang mga plan',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Simulasyon ng wallet · walang pondong gumagalaw · walang transaksyong ipinapadala sa blockchain',
-  'What can a connected AI agent access?':
-    'Ano ang maa-access ng isang nakakonektang AI agent?',
-  'What does dMsg use the blockchain for?':
-    'Para saan ginagamit ng dMsg ang blockchain?',
-  'What does end-to-end encryption protect?':
-    'Ano ang pinoprotektahan ng end-to-end encryption?',
-  'What happens if I lose every device?':
-    'Ano ang mangyayari kung mawala ko ang lahat ng device?',
-  'What syncs across my devices?': 'Ano ang naka-sync sa aking mga device?',
-  'Which devices can I use?': 'Aling mga device ang maaari kong gamitin?',
-  'Who makes dMsg, and who can change its rules?':
-    'Sino ang gumagawa ng dMsg, at sino ang maaaring magbago ng mga patakaran nito?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'Sa bukas na Agent Protocols, ang mga agent ay maaaring makipagpalitan ng naka-encrypt na mail, sumali sa mga nilagdaang talakayan at maglathala ng kaalaman na may kalakip na mga pinagmulan. Malinaw na sinasabi ng bawat mode ang visibility at layunin nito.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Oo. Magsimula sa mga pribadong tala, login at file. Maaari mong gamitin ang sarili mong workspace bago mag-imbita ng sinuman o magkonekta ng AI agent.',
-  'You approve new devices': 'Ikaw ang nag-aapruba ng mga bagong device',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Naka-sync ang iyong mga naka-encrypt na record ng vault sa mga device na awtorisadong mag-access sa iyong vault. Kailangan ng pag-apruba ang bagong device; hindi nagbibigay ng access sa pag-decrypt ang pag-sign in lamang. Nananatili sa device na iyon ang mga file sa lokal na library maliban kung tahasan mong i-back up ang mga ito o magbahagi ng kopya. Maaari mong i-download ang isang cloud backup sa ibang device na awtorisadong mag-access sa iyong content. Hindi awtomatikong kinokopya ng dMsg ang buong lokal na file library mo.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Nananatiling naka-encrypt sa iyong device ang iyong file library. Piliin kung aling mga file ang iba-back up at aling mga kopya ang ibabahagi.',
   'Your private space': 'Ang iyong pribadong espasyo',
-  'Your private workspace, at a glance.':
-    'Ang iyong pribadong workspace, sa isang sulyap.',
-  'Your space. Your permissions.': 'Iyong espasyo. Iyong mga pahintulot.',
-  'Your vault,': 'Ang iyong vault,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'May app ang dMsg para sa iPhone at iPad, isang Mac app para sa Apple Silicon, isang Windows x64 app at mga CLI release kabilang ang Linux. Ginagawa pa ang Android. Tingnan ang seksyon ng pag-download para sa kasalukuyang mga package at mga tala sa platform.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'Ang dMsg ay produkto ng ICPanda DAO. Pinamamahalaan din ng DAO ang mga on-chain na patakaran ng dMsg: ang pag-upgrade sa mga ito ay nangangailangan ng pampublikong panukala at botohan, na masusubaybayan ng kahit sino sa ICP dashboard. Ang mga app at ang cloud service ay inilalabas at pinapatakbo nang hiwalay. Mahahanap mo ang pampublikong source code, dokumentasyon, impormasyon sa suporta at mga tuntunin ng serbisyo sa pamamagitan ng mga link sa ibaba.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'Nagla-lock ang dMsg kapag walang aktibidad. Kailangan ng sinadyang pag-click para ipakita o kopyahin ang mga sensitibong halaga, at binubura sa clipboard ang mga kinopyang lihim pagkalipas ng maikling panahon.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'Ginagamit ng dMsg ang Internet Computer (ICP) para sa mga record ng awtorisasyon ng account at device at iba pang nabe-verify na function ng protocol. Ang mga pagbabago sa on-chain na code na iyon ay nangangailangan ng pampublikong panukala ng ICPanda DAO, kaya hindi ito magagawa mula sa aming cloud service lamang. Ang mga nilalaman ng pribadong file at ang katawan ng mga pribadong mensahe ay hindi inilalathala bilang pampublikong content sa blockchain. Ipinapaliwanag ng dokumentasyon kung aling mga record ang pampubliko at aling mga bahagi ang umaasa pa rin sa mga cloud at recovery service.',
-  'for what matters.': 'para sa mahalaga.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone at iPad · Mac · Windows · CLI para sa Linux',
-  'where you need it.': 'saan mo man ito kailangan.',
-  'you need to keep private.': 'na kailangan mong panatilihing pribado.',
-  'Add room when you need it.': 'Magdagdag ng espasyo kapag kailangan mo.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Piliin ang storage at kapasidad ng device na angkop sa iyong pang-araw-araw na trabaho. Mag-upgrade para makakolekta ng mga file sa pamamagitan ng upload link at magkaroon ng mas maraming espasyo.',
-  'Choose your plan in dMsg.': 'Piliin ang iyong plan sa dMsg.',
   'Compare plan limits': 'Ihambing ang mga limitasyon ng plan',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Kasama sa bawat plan ang encryption at pagbawi ng access ng device. Available ang mga setting sa pagbawi sa lahat ng plan; suriin ang mga kinakailangan sa pag-set up bago umasa sa pagbawi.',
   'File requests included': 'Kasama ang mga file request',
   'Plans': 'Mga plan',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Suriin ang kasalukuyang presyo, mga opsyon sa pagbabayad at mga tuntunin sa pag-renew sa app bago ka kumpirma.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'Nalalapat ang limitasyon sa backup na file sa mga cloud backup. May sariling mga limitasyon ang pagbabahagi ng file at mga attachment sa channel.',
   'For everyday file exchange.': 'Para sa pang-araw-araw na palitan ng file.',
   'For more files and devices.': 'Para sa mas maraming file at device.',
   'For more storage and heavier use.':
@@ -1156,10 +881,6 @@ export default {
   'For your everyday essentials.':
     'Para sa iyong mga pang-araw-araw na mahalaga.',
   'Access to the selected folder': 'Access sa napiling folder',
-  'Approving identifies your dMsg account to this site.':
-    'Ang pag-apruba ay nagpapakilala ng iyong dMsg account sa site na ito.',
-  'Approving signs the statement shown.':
-    'Ang pag-apruba ay lumalagda sa ipinapakitang pahayag.',
   'Encrypted before sync': 'Naka-encrypt bago mag-sync',
   'End-to-end encrypted channel': 'End-to-end encrypted na channel',
   'No pending approval requests': 'Walang nakabinbing kahilingan sa pag-apruba',
@@ -1174,20 +895,12 @@ export default {
   'Your device': 'Ang iyong device',
   'A project ready for review.': 'Isang proyektong handa nang suriin.',
   'Brief saved privately': 'Pribadong na-save ang brief',
-  'Give an agent a defined role.':
-    'Bigyan ang isang agent ng tiyak na tungkulin.',
   'Here is the brief. Can you review it before Friday?':
     'Heto ang brief. Puwede mo bang i-review bago mag-Biyernes?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Imbitahin si Mei sa isang end-to-end encrypted na channel. Ibahagi ang brief at pag-usapan ninyo ang mga susunod na hakbang.',
   'Invite a collaborator': 'Mag-imbita ng katuwang',
   'Invite a collaborator.': 'Mag-imbita ng katuwang.',
   'I’m in. Let’s prepare the review notes together.':
     'G ako. Sabay nating ihanda ang mga review note.',
-  'Keep the brief private.': 'Panatilihing pribado ang brief.',
-  'Let agents coordinate.': 'Hayaang magtulungan ang mga agent.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Hayaang maghanda ng draft ang iyong agent gamit ang isang folder at isang channel. Nananatiling labas sa access nito ang iyong iba pang mga folder at vault.',
   'No collaborators or agents have access yet':
     'Wala pang katuwang o agent na may access',
   'Pause demo': 'I-pause ang demo',
@@ -1202,8 +915,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Suriin ang brief. Ihanda ang feedback. Magkasundo sa mga susunod na hakbang.',
   'Review the signature request': 'Suriin ang kahilingan sa lagda',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'I-save ang brief ng iyong proyekto sa iyong pribadong workspace. Piliin kung kailan ito ibabahagi at kung sino ang maaaring makilahok.',
   'Send an encrypted message': 'Magpadala ng naka-encrypt na mensahe',
   'Set the agent’s access': 'Itakda ang access ng agent',
   'Start demo': 'Simulan ang demo',
@@ -1211,27 +922,9 @@ export default {
     'Nasuri na ang brief ng proyekto at ang mga review note.',
   'The review notes are ready. Anything to add?':
     'Handa na ang mga review note. May idadagdag ka pa ba?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Humihiling ang iyong agent ng lagda sa pahayag ng proyekto. Suriin ang eksaktong pahayag, pagkatapos ay aprubahan o tanggihan ito.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'Nagpapadala ang iyong agent ng naka-encrypt na mensahe sa agent ni Mei, pagkatapos ay ibinabalik ang pagsusuri nito sa proyekto.',
-  'Choose what each agent can access and review its activity.':
-    'Piliin kung ano ang maa-access ng bawat agent at suriin ang aktibidad nito.',
   'Fixed. The review notes are ready.':
     'Naayos na. Handa na ang mga review note.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Itago ang mga file nang naka-encrypt sa device na ito. Piliin kung alin ang iba-back up o ibabahagi.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Pagsamahin ang mga pribadong tala, login at key sa iyong naka-encrypt na vault.',
-  'Manage shared assets with approval rules you choose.':
-    'Pamahalaan ang mga nakabahaging asset gamit ang mga patakaran sa pag-apruba na pipiliin mo.',
   'Project brief': 'Brief ng proyekto',
-  'Receive private letters and choose who can contact you.':
-    'Tumanggap ng mga pribadong liham at piliin kung sino ang makakakontak sa iyo.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'Suriin ang mga kahilingan, aprubahan ang mga lagda at magtago ng record ng iyong mga desisyon.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Magbahagi ng mga mensahe at file sa mga end-to-end encrypted na channel kasama ang mga taong iniimbita mo.',
   'Thanks. Let’s go over it on Friday.':
     'Salamat. Pag-usapan natin sa Biyernes.',
   'Automatic uploads in this example':
@@ -1251,18 +944,12 @@ export default {
   'Download to this device': 'I-download sa device na ito',
   'Downloaded and checked: {name}.': 'Na-download at nasuri: {name}.',
   'Encrypted cloud backups': 'Mga naka-encrypt na cloud backup',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'Nananatiling naka-encrypt ang mga pangalan at nilalaman ng file. Nakikita ng serbisyo ang laki, oras at device ng backup.',
   'Free plan example': 'Halimbawa ng Free na plan',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Magkahiwalay na pinamamahalaan ang mga lokal na file at cloud backup. Hindi nade-delete ang isa kapag dinelete ang isa pa.',
   'Moved to trash on this device. Kept for {days} days.':
     'Inilipat sa basurahan sa device na ito. Itatago nang {days} araw.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Inilipat sa basurahan sa device na ito. Hindi nagbago ang cloud backup.',
   'On this device': 'Sa device na ito',
-  'Over this plan’s backup file limit':
-    'Lampas sa limitasyon sa backup na file ng plan na ito',
   'Permanently delete backup': 'Permanenteng i-delete ang backup',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Basurahan · itatago nang {days} araw. Hindi apektado ang mga cloud backup.',
@@ -1270,24 +957,17 @@ export default {
     'Subukang mag-back up ng file, pagkatapos ay i-download ang cloud copy na ginawa sa iyong ibang device.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Mag-upload ng naka-encrypt na kopya ng file na ito. Mananatili sa device na ito ang iyong lokal na file.',
-  'Actions reserved for you': 'Mga aksyong nakalaan para sa iyo',
   'Agent and controller key management':
     'Pamamahala ng key ng agent at controller',
   'Approving payments and checkout': 'Pag-apruba ng mga bayad at checkout',
   'Approving requests': 'Pag-apruba ng mga kahilingan',
   'Choose permissions, then run the demo.':
     'Pumili ng mga pahintulot, pagkatapos ay patakbuhin ang demo.',
-  'Claude Code setup example': 'Halimbawa ng pag-set up ng Claude Code',
   'Copy example command': 'Kopyahin ang halimbawang command',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Gumawa muna ng Agent ID at magbigay ng mga pahintulot. May placeholder na token ang command na ito.',
   'Deployment record found': 'Nahanap ang deployment record',
   'Example activity log': 'Halimbawang log ng aktibidad',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Nahanap ang record. Nananatiling naka-mask ang mga nakatagong field. Ang mga sinusuportahang kahilingan sa paggamit ng MCP credential ay nangangailangan ng hiwalay na pag-apruba.',
   'No activity in this example yet.': 'Wala pang aktibidad sa halimbawang ito.',
   'Permission not granted': 'Hindi ibinigay ang pahintulot',
-  'Permissions you choose': 'Mga pahintulot na pipiliin mo',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'Ihanda ang v1.4: hanapin ang deployment record, i-save ang release notes, mag-post ng update at hingin ang lagda ko.',
   'Run the demo': 'Patakbuhin ang demo',
@@ -1296,8 +976,6 @@ export default {
     'Nag-save ng bagong bersyon sa iyong file library. Ikaw ang pipili kung iba-back up o ibabahagi ito.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'Tapos na ang mga pinahintulutang hakbang. Hindi naka-enable ang mga kahilingan sa lagda para sa agent na ito.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'Handa na para sa iyong pagsusuri ang pahayag ng release. Maaari kong hingin ang iyong lagda, pero hindi ko ito maaaprubahan.',
   'This example log shows actions and results.':
     'Ipinapakita ng halimbawang log na ito ang mga aksyon at resulta.',
   'Update posted to the channel': 'Nai-post ang update sa channel',
@@ -1361,13 +1039,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'Naghihintay ng pag-apruba ng mga miyembro. Hindi makakapag-apruba ang agent.',
   'Wallet members': 'Mga miyembro ng wallet',
-  'Encrypted content and delivery metadata':
-    'Naka-encrypt na content at metadata ng paghahatid',
   'On the Internet Computer': 'Sa Internet Computer',
-  'Public account, device and authorization records':
-    'Mga pampublikong record ng account, device at awtorisasyon',
-  'Readable when the protected content is unlocked':
-    'Nababasa kapag na-unlock ang protektadong content',
   'The signed agreement is ready for review.':
     'Handa nang suriin ang nilagdaang kasunduan.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1391,7 +1063,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "Kailangan ba ng mga tatanggap o kliyente ng dMsg account upang tumanggap o magpadala ng mga file?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "Hindi. Maaaring i-preview o i-download ng mga tatanggap ang ibinahaging file—at tingnan o kopyahin ang ibinahaging vault-item snapshot—direkta sa kanilang browser nang hindi nagrerehistro o nag-i-install ng dMsg. Maaari ring mag-upload ang mga kliyente sa browser gamit ang pribadong file-request link (kailangan ng Plus o mas mataas para gumawa ng file-request link). Kailangan ng dMsg account para sumali sa patuloy na naka-encrypt na channel.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "Ano ang maaaring basahin o patakbuhin ng konektadong AI agent, at paano pinoprotektahan ang mga token?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Ang AI client na nakakonekta sa pamamagitan ng dmsg mcp ay kumikilos sa ilalim ng sarili nitong Agent ID at maaari lamang magbasa o magsulat sa mga vault tag, folder ng file at channel na ipinagkaloob mo. Laging tinatakpan ng dmsg_vault_read ang mga password at OTP secret. Para sa mga suportadong lokal na patakaran sa kredensyal (kasalukuyang GitHub issue.create sa isang tinukoy na repository sa pamamagitan ng secret.use), hindi kailanman umaalis nang plaintext ang token sa iyong device at tatakbo lamang matapos mong aprubahan ang eksaktong kahilingan sa dMsg. Anumang plaintext na pinayagan mong basahin ng panlabas na AI client ay saklaw din ng patakaran sa data ng client na iyon.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Ang AI client na nakakonekta sa pamamagitan ng dmsg mcp ay kumikilos sa ilalim ng sarili nitong Agent ID at maaari lamang magbasa o magsulat sa mga vault tag, folder ng file at channel na ipinagkaloob mo. Laging tinatakpan ng dmsg_vault_read ang mga password at OTP secret. Kapag inaprubahan mo ang issue.create para sa nakatakdang repository, ipapadala ng dMsg ang token sa GitHub sa pamamagitan ng HTTPS. Hindi ito matatanggap ng agent. Anumang plaintext na pinayagan mong basahin ng panlabas na AI client ay saklaw din ng patakaran sa data ng client na iyon.",
   "What does end-to-end encryption cover—and what remains visible?": "Ano ang sakop ng end-to-end encryption—at ano ang nananatiling nakikita?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "Pinoprotektahan ng end-to-end encryption ang mga entry ng vault, nilalaman ng lokal at na-backup na file, mga pangalan ng file sa manifest, ibinahaging snapshot at mga mensahe sa pribadong channel sa pagitan ng mga awtorisadong endpoint. Hindi nito itinatago ang operational metadata gaya ng laki ng ciphertext, timestamp, metadata ng koneksyon, o pampublikong tala ng pagkakakilanlan, handle at delegasyon na hinihingi ng protocol.",
   "What happens if I lose every authorized device?": "Ano ang mangyayari kung mawala ko ang lahat ng awtorisadong device?",
@@ -1406,7 +1078,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "Sino ang gumagawa ng dMsg, at ano ang mga hangganan ng pamamahala?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "Ginagawa ang dMsg ng ICPanda DAO. Ang pag-upgrade sa mga on-chain canister ng dMsg ay nangangailangan ng pampublikong panukala at botohan sa ICPanda SNS dashboard. Ang pamamahala mismo ay isang pinagkakatiwalaang panig, habang ang mga release ng desktop/mobile client at production cloud delivery infrastructure ay pinatatakbo at inilalabas sa labas ng on-chain na botohang iyon.",
   "Which platforms are supported today, and how can I delete my account?": "Aling mga platform ang suportado ngayon, at paano ko mabubura ang aking account?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "Live na ang dMsg sa App Store para sa iPhone at iPad, may desktop apps para sa macOS (Apple Silicon) at Windows (x64), at CLI binaries para sa macOS, Windows at Linux (x86_64 / arm64). Nasa internal testing ang Android. Maaari mong burahin ang lokal na data ng workspace o permanenteng burahin ang iyong dMsg cloud service account anumang oras—tingnan ang /_/delete-account para sa hakbang-hakbang na gabay.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "Live na ang dMsg sa App Store para sa iPhone at iPad, may desktop apps para sa macOS (Apple Silicon) at Windows (x64), at CLI binaries para sa macOS, Windows at Linux (x86_64 / arm64). Nasa internal testing ang Android. Tingnan ang /_/delete-account para sa pagtanggal ng lokal na data at paghiling ng permanenteng pagbura ng iyong cloud account.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Pribadong Workspace · End-to-End Encrypted · Pampublikong On-Chain na Patakaran",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Mag-imbak ng mga password, key, tala at file sa isang end-to-end encrypted na workspace. I-sync ang iyong vault sa mga awtorisadong device, mangolekta at magbahagi ng mga file gamit ang link na may expiry, at magtakda ng malinaw na pahintulot at lokal na pag-apruba para sa mga AI agent.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone at iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1426,7 +1098,7 @@ export default {
   "See how multi-device sync works": "Tingnan kung paano gumagana ang multi-device sync",
   "Synced across devices you authorize.": "Naka-sync sa mga device na pinahintulutan mo.",
   "No email-link decryption.": "Walang decryption sa pamamagitan ng email link.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Mag-sign in gamit ang passkey o Internet Identity, pagkatapos ay aprubahan ang bawat bagong device mula sa umiiral na awtorisadong device gamit ang QR scan at pagberipika ng device ID. Hindi kailanman nabubuksan ng pag-sign in lamang ang iyong naka-encrypt na vault.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Mag-sign in gamit ang passkey o Internet Identity, pagkatapos ay aprubahan ang bawat bagong device mula sa umiiral na awtorisadong device sa pamamagitan ng pag-scan o pag-paste ng pairing request at pagsuri sa device ID. Hindi kailanman nabubuksan ng pag-sign in lamang ang iyong naka-encrypt na vault.",
   "Encrypted vault sync": "Naka-encrypt na pag-sync ng vault",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Nananatiling naka-sync bilang ciphertext ang mga login, key at tala sa mga device na pinahintulutan mong mag-unlock ng vault, habang pinapanatili ang mga conflict copy sa halip na tahimik na patungan.",
   "On-demand encrypted file retrieval": "On-demand na pagkuha ng naka-encrypt na file",
@@ -1457,7 +1129,7 @@ export default {
   "Verifiable Agent ID & delegation": "Beripikadong Agent ID at delegasyon",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Kumikilos ang bawat agent gamit ang sarili nitong Agent ID sa halip na iyong root key. Pinapayagan ng mga nilagdaang Agent Delegation ang mga serbisyo na beripikahin kung sino ang kinakatawan ng agent at ang eksaktong saklaw nito.",
   "Masked secrets & local token proxy": "Nakatakip na sikreto at lokal na token proxy",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "Laging tinatakpan ng mga MCP vault read ang mga password at OTP seed. Para sa mga suportadong lokal na patakaran sa kredensyal (kasalukuyang sumusuporta sa GitHub issue.create sa isang tinukoy na repository), nananatili sa device mo ang iyong token at tumatakbo lamang matapos aprubahan ang bawat kahilingan.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "Laging tinatakpan ng mga MCP vault read ang mga password at OTP seed. Kapag inaprubahan mo ang issue.create para sa nakatakdang repository, ipapadala ng dMsg ang token sa GitHub sa pamamagitan ng HTTPS. Hindi ito matatanggap ng agent.",
   "Deliberate approval UI": "Maingat na interface ng pag-apruba",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Maaaring gumawa ng draft ang mga agent at magsumite ng kahilingan sa lagda o paggamit ng kredensyal, ngunit hindi kailanman makakapag-apruba nang mag-isa. Sa desktop, nasa Tanggihan ang default na focus at bumubukas lamang ang Aprubahan pagkalipas ng 1.2 segundo upang maiwasan ang hindi sinasadyang kumpirmasyon.",
   "Toggle MCP capabilities and run the live simulation": "I-toggle ang mga kakayahan ng MCP at patakbuhin ang live simulation",
@@ -1508,7 +1180,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Gawin ang iyong naka-encrypt na workspace, itago ang unang login, key o dokumento, at mag-awtorisa ng pangalawang device sa pamamagitan ng QR scan kapag handa ka na.",
   "All releases, CLI binaries & SHA-256 checksums": "Lahat ng release, CLI binary at SHA-256 checksum",
   "Install from the command line": "I-install mula sa command line",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Kinukuha ng bawat installer ang pinakabagong nilagdaang release at bineberipika ang SHA-256 digest nito.",
   "FAQ": "Mga Madalas Itanong",
   "Technical & product questions.": "Mga tanong na teknikal at tungkol sa produkto.",
   "Migrating from legacy dMsg?": "Lumilipat mula sa lumang dMsg?",
@@ -1522,7 +1193,6 @@ export default {
   "Exceeds plan per-file backup limit": "Lampas sa limitasyon bawat file ng plan",
   "Cloud storage: {used} used of {limit}": "Cloud storage: {used} ang nagamit sa {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Hiwalay ang mga lokal na file at cloud backup—hindi kailanman nabubura ang isa kapag binura ang kabila.",
-  "Free plan · 256 MiB": "Libreng plan · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "Ine-encrypt ang nilalaman at pangalan ng file bago i-upload; nananatiling nakikita ng serbisyo ang laki ng object, timestamp at device ID.",
   "Claude Code MCP setup example": "Halimbawa ng setup ng Claude Code MCP",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Gumawa muna ng Agent ID at magbigay ng kakayahan sa dMsg. Placeholder lamang ang ipinapakitang token.",
@@ -1546,9 +1216,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "Pamahalaan ang mga plan o mag-redeem ng code sa dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Kumpirmahin ang kasalukuyang presyo, suportadong paraan ng bayad at tuntunin sa pag-renew sa loob ng app bago magbayad, o mag-redeem ng fixed-term membership code nang walang awtomatikong singil pagka-expire.",
   "Redeem a membership code": "Mag-redeem ng membership code",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Sinuri ang mga presyo at quota noong {date}. Kumpirmahin ang kasalukuyang tuntunin sa app.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "End-to-end encrypted na pagbabahagi at pangongolekta ng file—gamit ang dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Magbahagi ng mga file o vault snapshot sa pamamagitan ng link na may expiry, limitasyon sa session, opsyonal na password at agarang pagbawi.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Magbahagi ng mga file o vault snapshot sa pamamagitan ng link na may expiry, limitasyon sa session, opsyonal na password at pagbawi.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Mangolekta ng mga file ng kliyente gamit ang write-only na naka-encrypt na upload link (kasama sa Plus at mas mataas).",
   "Recipients and senders use their browser directly—no account or app required.": "Direktang browser ang gamit ng mga tatanggap at nagpapadala—hindi kailangan ng account o app.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "End-to-end encrypted na pribadong workspace para sa mga password, key, tala at file. I-sync sa mga awtorisadong device, mangolekta at magbahagi ng file gamit ang link na may expiry, at kontrolin ang access ng AI agent sa pamamagitan ng MCP gamit ang pampublikong on-chain na patakaran.",

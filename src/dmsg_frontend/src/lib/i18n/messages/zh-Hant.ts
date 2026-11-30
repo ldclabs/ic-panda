@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "此檔案無法在這裡預覽，你仍可下載。",
   "This file is too large to preview here. You can download it instead.": "此檔案較大，無法在這裡預覽，你可以下載查看。",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "閱讀或下載會使用一次下載工作階段，閱讀後儲存不會額外計次。",
-  "Share files privately. Collect them too.": "私密分享檔案，也能向他人收取檔案",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "透過私密上傳連結收取檔案，收到的內容只有你能解密。Plus 及以上可用。",
-  "Recipients and uploaders need no account or app.": "接收與上傳檔案都無需帳號或安裝應用程式。",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "此瀏覽器無法使用通行密鑰。請使用最新版瀏覽器，或在 dMsg 中選擇 Internet Identity 登入。",
   "Return to the dMsg app": "返回 dMsg 應用程式",
   "Continue with a passkey": "使用通行密鑰登入",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "活躍頻道",
   "Formal signatures / month": "正式簽章 / 月",
   "Multisig wallet slots": "多簽錢包名額",
-  "Privacy comes with every plan.": "每個方案，都保留隱私與控制。",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "頻道額度用於你建立或贊助的頻道；一般裝置簽章不消耗每月正式簽章額度。",
-  "Wallet activation is charged separately; check availability in the app.": "多簽錢包另收開通費，開放情況請在應用程式查看。",
   "Cloud backup file limit": "雲端備份單檔上限",
   "Prices checked on {date}. Confirm current terms in the app.": "價格核對日期：{date}。目前條款請在應用程式確認。",
   "Sign in to dMsg": "登入 dMsg",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "主導覽",
   "Close navigation": "關閉導覽",
   "Open navigation": "開啟導覽",
-  "A few useful answers": "常見問題",
-  "Read your legacy messages": "查看舊版訊息",
   "Built by": "由以下團隊開發：",
   "Legacy app · Read-only": "舊版應用程式 · 唯讀",
   "File": "檔案",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "地址",
   "Admin": "管理員",
   "Agents": "智慧代理",
-  "All downloads and checksums": "全部下載與總和檢查碼",
   "An agent acting for {member}": "代表 {member} 行事的智慧代理",
   "App": "應用程式",
   "Apple Silicon · desktop app and command line": "Apple 晶片 · 桌面應用程式與命令列",
@@ -501,7 +492,6 @@ export default {
   "Approver": "批准人",
   "Ask you to sign a statement": "請求你簽署聲明",
   "Auditor": "稽核方",
-  "Back to the start": "回到開頭",
   "Back up": "備份",
   "Backed up": "已備份",
   "Backing up, sharing or deleting files": "備份、分享或刪除檔案",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "密文",
   "Click again to copy": "再次點擊以複製",
   "Click again to show": "再次點擊以顯示",
-  "Cloud room: {used} used of {limit}": "雲端空間：已用 {used}，共 {limit}",
   "Command line · x86_64 and arm64": "命令列 · x86_64 與 arm64",
   "Contracts": "合約",
   "Copy": "複製",
@@ -549,7 +538,6 @@ export default {
   "Note": "筆記",
   "Nothing to review yet. The request appears here when it reaches this device.": "暫無待審內容。請求到達這台裝置後會顯示在這裡。",
   "On another device": "在另一台裝置上",
-  "On your device": "在你的裝置上",
   "Only on this device": "僅在本機",
   "Origin": "來源",
   "Pairing browsers": "配對瀏覽器",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "解鎖後才能審閱此請求。",
   "Unlocked": "已解鎖",
   "Up to {amount} in 24 hours": "24 小時內最多 {amount}",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "用過舊版 dMsg？在桌面應用程式的「設定 › 舊版遷移」中開始遷移，完成之前請保留舊瀏覽器的資料。",
   "Vault": "保險庫",
   "Vault locked": "保險庫已鎖定",
   "Vetoed": "已否決",
@@ -625,7 +612,6 @@ export default {
   "device": "裝置",
   "size": "大小",
   "time": "時間",
-  "x64 · desktop app and command line, less tested": "x64 · 桌面應用程式與命令列，測試較少",
   "{bytes} bytes": "{bytes} 位元組",
   "{count} files · {size}": "{count} 個檔案 · {size}",
   "{count} items": "{count} 個項目",
@@ -667,8 +653,6 @@ export default {
   'No account needed': '無需帳戶',
   'Nothing to install': '無需安裝',
   'Decrypted only in your browser': '只在你的瀏覽器中解密',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    '透過連結分享檔案，可以設定有效期限、要求密碼，也可以隨時撤銷。',
   'See how dMsg works': "了解 dMsg 端密",
   'Download on the App Store': '在 App Store 下載',
   "A file shared with you": "有人分享給你一個檔案",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "下載 dMsg 端密",
   "Private space": "私密空間",
   "Agent network": "智慧代理網路",
-  "Read the open protocols": "閱讀開放協定",
   "Privacy & trust": "隱私與信任",
-  "See what your device, the cloud and ICP receive": "看看裝置、雲端與 ICP 各自收到什麼",
-  "Prepare for a lost device.": "為裝置遺失做好準備。",
-  "Prefer the command line?": "習慣使用命令列？",
-  "Before you begin.": "開始之前。",
-  "Coming from the old dMsg?": "從舊版 dMsg 遷入？",
-  "Can I use dMsg on my own?": "一個人也能使用 dMsg 嗎？",
   "Interactive example · sample data · nothing is sent": "互動範例 · 範例資料 · 不會傳送任何內容",
   "Project steps": "專案步驟",
   "Private project": "私密專案",
@@ -874,267 +851,32 @@ export default {
     '檔案傳送完成前請不要關閉這個頁面。',
   'Choose who gets access.': '誰能存取，由你決定。',
   'Keep what matters private.': "重要資料，端到端加密。",
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    '用端對端加密保護密碼、筆記與檔案。在已授權裝置間同步保險庫，安全分享檔案，並為 AI 助手設定明確的存取權限。',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg｜加密保險庫、安全檔案分享與 AI 權限',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    '客戶透過檔案收集連結上傳，或透過檔案下載連結接收檔案時，可以直接使用瀏覽器，無需註冊 dMsg。建立檔案收集連結需要 Plus 或以上方案。加入 dMsg 頻道屬於另一種需要帳戶的協作方式。',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    '已接入的網站可以請求簽名。你在 dMsg 中查看應用程式、檔案和請求內容，再決定批准或拒絕。無需安裝瀏覽器擴充功能。',
-  'A home for the things': '給重要資料，',
-  'A link for the file, not your whole workspace':
-    '分享一個檔案，保留其餘私密空間',
-  'A private workspace for the AI era.': 'AI 時代的私密工作台。',
   'A product of ICPanda DAO.': 'ICPanda DAO 旗下產品。',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'DAO 通過的提案可以升級鏈上程式碼，治理因此也是你所信任的一部分。應用程式和雲端服務的發布與營運不在這項投票之內。',
-  'A shared copy can remain.': '已分享的副本可能繼續存在。',
-  'A vault that stays in sync': '保險庫保持同步',
-  'A vote can change the rules.': '投票可以修改規則。',
-  'AI access you control': 'AI 存取權限由你控制',
   'AI permissions': 'AI 權限',
-  'AI, with clear permissions': 'AI 可以協助，權限清楚可控',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    '在獲准存取保險庫的裝置上使用同步後的筆記、登入資訊和其他記錄。',
-  'Access with a defined scope': '存取範圍明確可調',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'ICP 上的帳戶與裝置記錄，幫助用戶端核驗哪些裝置有權存取帳戶及批准操作。',
   'Across your devices': "跨裝置協同",
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    '新增另一台已授權裝置，並在仍可存取帳戶時檢查恢復設定。依賴恢復功能前，先瞭解它的適用條件。',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID 用於標識 Agent。簽名委託讓其他參與者可以核驗：它代表誰，以及獲准執行什麼範圍內的操作。',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Agent 可以準備資料、請求正式簽名。你審閱具體請求，再決定是否批准。',
-  'An identity of its own': '每個 Agent 都有自己的身分',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    '連結僅用於上傳。傳送方不能透過該連結開啟你已收到的檔案。',
-  'Approval stays with you': '審批仍由你決定',
-  'Available on Plus and above': 'Plus 及以上方案可用',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    '主動備份檔案後，可以在另一台已授權裝置上下載。整個本機檔案庫不會自動上傳。',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    '把客戶資料收進私密工作台，儲存需要的檔案，再把選定副本安全交付出去。需要持續溝通時，可以使用加密頻道。',
-  'Bring others in on your terms.': '再決定與誰一起使用。',
-  'Bring others in when you’re ready.': '準備好後再邀請他人。',
-  'Can I take back a file or revoke an agent’s access?':
-    '可以收回檔案或撤銷 Agent 權限嗎？',
-  'Check which devices are authorized': '核驗裝置是否獲准存取',
-  'Choose a light or dark appearance and your preferred language.':
-    '選擇淺色、深色外觀和常用語言。',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    '在 dMsg 中選擇方案，確認前查看目前價格、可用付款方式與續期條款。目前桌面會員流程支援 ckUSDC 或 ckUSDT，也可以透過符合條件的 PANDA 神經元取得年度會員。不同平台和版本的購買路徑可能不同。',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    '選擇 Agent 可以使用的記錄、資料夾和頻道。需求變化時，可以修改或撤銷權限。',
-  'Choose who can reach you': '誰能聯繫你，由你設定',
-  'Client files for a new project': '收集新專案所需的客戶資料',
   'Collect': '收集',
   'Collect & share': '收集與分享',
-  'Collect the files you need.': '收齊需要的資料，',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    '透過 MCP 接入相容的 AI 用戶端。為每個 Agent 設定獨立身分，並授權它使用指定記錄、資料夾和頻道。它可以在權限範圍內工作，也可以提交簽名請求，交由你審閱。',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    '你授權外部 AI 用戶端讀取的內容，也會受到該用戶端資料處理政策的影響。按任務需要授予存取權限。',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    '為客戶或協作者建立上傳連結。對方在瀏覽器中就能提交檔案，無需註冊 dMsg 帳戶。',
-  'Create an upload link with a title and instructions.':
-    '建立上傳連結，寫明標題與提交說明。',
   'Deliver': '交付',
-  'Do clients need a dMsg account to send or receive a file?':
-    '客戶收發檔案也需要註冊 dMsg 嗎？',
   'Download for Windows': '下載 Windows 版',
-  'Encrypted before it leaves your device': '離開裝置前，已經加密',
-  'Encryption protects content.': '加密保護內容。',
   'End-to-end encryption': '端對端加密',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    '端對端加密讓內容保持私密。決定哪些裝置可以存取你帳戶的規則，運作在 Internet Computer（ICP）區塊鏈上：你的應用程式可以核驗它們，任何修改都需要經過公開投票。',
-  'Explore the app and CLI example': '體驗 App 與 CLI 範例',
-  'Explore the source code': '查看原始碼',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    '瀏覽保險庫、檔案與加密會話。需要進一步控制時，再查看審批與 AI 助手。',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    '導出簽名及其證據，在瀏覽器中驗證。驗證過程中，原始檔案留在你的電腦上。',
-  'External AI has its own data policies.': '外部 AI 有自己的資料處理政策。',
-  'File backups you can take with you': '備份檔案，換台裝置也能取用',
   'File requests · Plus and above': '檔案收集 · Plus 及以上方案',
-  'Files stay in your hands': '檔案由你掌握',
-  'Find it quickly.': '快速找到功能。',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    '從一份私密專案說明，走到共同審閱。人和 Agent 按各自角色參與，最終簽名仍由你決定。',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    '透過 dMsg 存取受保護資料與操作時，你授予的權限決定 Agent 的使用範圍。已授權的讀取、寫入可以在該範圍內執行；需要你正式簽名的請求仍須由你批准。隱藏的憑證值有單獨的控制機制。傳給外部 AI 用戶端的內容，也會受到該用戶端資料處理方式的影響。',
-  'Get started': '開始使用',
-  'Give your agents a way to work with others.':
-    '讓 Agent 能與其他 Agent 協作。',
   'Governance': "鏈上治理",
-  'How do I choose and pay for a plan?': '如何選擇和付款方案？',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    '若已提前啟用恢復，且仍可使用已綁定的 Internet Identity 登入，就可以發起恢復，並須經過所設的等待期。等待期內，任何仍獲授權的裝置都可以對該請求提出爭議。若所有授權裝置都丟失、又未預先啟用恢復，僅憑登入身分無法恢復加密內容。恢復也不能找回從未上傳或備份的本機檔案。',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    '當你允許外部 AI 用戶端讀取內容時，它如何處理這些內容同樣重要。',
-  'In development': '開發中',
-  'Inspect how dMsg works.': '瞭解 dMsg 如何工作。',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    '安裝 dMsg，設定帳戶，儲存第一條私人筆記或第一份檔案。開始日常使用時，再新增另一台裝置並檢查恢復設定。',
   'Interactive example · no real file is signed': '互動範例 · 不會簽署真實檔案',
-  'Interactive example · sample files · no files are uploaded':
-    '互動範例 · 使用範例檔案 · 不會上傳檔案',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    '邀請對方加入端對端加密頻道，交流訊息和檔案。加入頻道不會獲得你的保險庫存取權。',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    '它保護授權端點之間的私密內容，例如保險庫記錄、私密頻道訊息和加密檔案副本。它不會隱藏全部服務資訊；大小、時間、裝置資訊，以及部分公開身分或授權記錄仍可能可見。',
   'Keep': '保管',
-  'Keep it private.': '先保管好自己的資料，',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    '在加密保險庫中儲存密碼、一次性驗證碼、私人筆記和金鑰。需要使用敏感內容時，再主動查看或複製。',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    '私人筆記、登入資訊、合約、證件副本，都可以從這裡開始整理。一個人就能使用，無需先組建團隊或設定 AI 助手。',
-  'Keep the discussion private': '討論也保持私密',
-  'Keep your files private. Back up what matters.':
-    '檔案私密保管，重要的再備份。',
-  'Let your agents help.': '讓 AI 幫你做事，',
-  'Let your client send them.': '客戶直接提交。',
-  'Make a little space': '給重要資料，',
-  'Make it comfortable.': '按自己的習慣使用。',
-  'Manage shared funds with clear approval rules.':
-    '按明確的審批規則，管理共同資金。',
   'On-chain rules governed in public.': '鏈上規則由 DAO 公開治理。',
-  'One vault for your essentials': '重要資訊，集中保管',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    '用 ⌘K 或 Ctrl+K 開啟命令面板。',
-  'Open the signature verifier': '開啟簽名驗證器',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    '請在仍可存取帳戶時提前準備：新增另一台已授權裝置，並檢查可選的鏈上恢復設定。新帳戶預設關閉鏈上恢復，必須事先在仍可解鎖的已授權管理員裝置上啟用。',
-  'Privacy & Web3': '隱私與 Web3',
-  'Private content.': '內容保持私密，',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    '用端對端加密保護密碼、筆記與檔案。在多台裝置間同步保險庫，安全分享選定檔案，並為接入的 AI 助手設定明確的存取權限。',
-  'Protection when you step away': '離開裝置，自動鎖定',
-  'Public rules.': '規則公開可查。',
-  'Read how file sharing works': '瞭解檔案分享方式',
-  'Read the agent setup guide': '閱讀 Agent 接入指南',
-  'Request the files.': '發起收集。',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    '新裝置加入帳戶前，由你審閱。裝置不再使用時，可以撤銷其存取權限。',
-  'Review before you sign.': '簽名前，親自審閱。',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    '查看收到的檔案，選擇需要儲存的內容，存入自己的加密檔案庫。',
-  'Review received files and save selected items to your encrypted library.':
-    '查看收到的檔案，將選定內容存入加密檔案庫。',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    '撤銷分享連結或 Agent 權限，會按對應規則停止新的存取或操作授權。已經獲得授權的下載或操作仍可能完成。撤銷無法刪除對方已經下載的檔案、儲存的螢幕截圖，或外部 Agent 已經收到的內容。',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    '撤銷存取無法刪除對方已經取得的下載檔案、螢幕截圖或秘密資訊。',
-  'Rule changes go through a public vote': '修改規則，需要公開投票',
-  'Save what you need.': '儲存需要的資料。',
-  'Secure file sharing': '安全檔案分享',
   'See a full project example': '查看完整專案範例',
   'See how it works': "查看工作原理",
-  'See plans for file collection': '查看檔案收集方案',
-  'See the client upload flow': '查看客戶上傳流程',
-  'See who controls the rules': '查看規則由誰控制',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    '用下載連結傳送選定檔案。接收者在瀏覽器中即可開啟，無需註冊 dMsg 帳戶。',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    '大小、時間、裝置等服務中繼資料仍可能可見。協定要求公開的身分與授權記錄也會保持可見。',
-  'Set the limits yourself.': '由你划定存取範圍。',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    '設定誰能提案、誰能批准，以及提案何時可以執行。Agent 可以準備提案，審批決定由獲授權的成員作出。',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    '透過連結或頻道分享單獨加密的檔案副本。其他檔案和保險庫記錄繼續保持私密。',
-  'Share the files you choose.': '交付選定的檔案。',
-  'Start private.': '先私下整理，',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    '從一條筆記或一份檔案開始。需要時，再邀請他人或接入 AI 助手。',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    '先從自己的私密空間開始。需要時，再邀請他人或接入 AI 助手。',
-  'The app and CLI, working together.': 'App 與命令列，協同使用。',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    '用戶端、本機 daemon、協定和 canister 程式碼已在原始碼儲存庫公開。生產雲端服務仍有獨立的營運信任邊界。',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    '連接頁面會報告瀏覽器提供的網站來源，審批窗口也會標明該來源的獲取方式；這並不是對網站身分的獨立證明。',
-  'They upload in the browser without creating an account.':
-    '對方在瀏覽器上傳，無需註冊帳戶。',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    '試著建立一份加密雲端備份，再下載由另一台已授權裝置建立的備份。本機檔案與雲端備份分別管理。',
-  'Try the permissions. See what changes.': '切換權限，看看哪些操作會改變。',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    '開啟或關閉一項權限，再執行範例。觀察哪些步驟可以執行，哪些請求需要等待你的決定。',
-  'Understand recovery': '瞭解恢復條件',
-  'Unlock on your Mac.': '在 Mac 上快速解鎖。',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    '升級 dMsg 在鏈上的帳戶與裝置規則，需要 ICPanda DAO 通過提案。我們的雲端管理員無法單獨修改這些規則，任何人都可以查看它們由誰控制。',
-  'Use Touch ID for supported fast unlock.': '在支援的設定中使用 Touch ID。',
-  'Use it across your devices': '看看如何多端使用',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    '桌面 App 和命令列可以使用同一台裝置上的保險庫。執行簽名請求前，由你審閱。',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    '在獲准存取保險庫的裝置上使用同一個加密保險庫。需要換裝置取用檔案時，可以下載已建立的加密備份；本機檔案庫仍由你管理。',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    '透過公開資料讓別人找到你，並設定誰可以傳送私密來信。',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    '保險庫內容和檔案副本在裝置上完成加密，再傳送到雲端。私密頻道中的訊息面向頻道參與者加密。',
   'Vault sync across devices': '保險庫多端同步',
-  'Verify a signature yourself': '簽名可以自己驗證',
   'View plans': '查看方案',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    '錢包模擬 · 不會移動資金 · 不會向區塊鏈傳送交易',
-  'What can a connected AI agent access?': '接入的 AI Agent 可以存取什麼？',
-  'What does dMsg use the blockchain for?': 'dMsg 使用區塊鏈做什麼？',
-  'What does end-to-end encryption protect?': '端對端加密保護哪些內容？',
-  'What happens if I lose every device?': '如果所有裝置都丟失了怎麼辦？',
-  'What syncs across my devices?': '哪些內容會在多台裝置間同步？',
-  'Which devices can I use?': '支援哪些裝置？',
-  'Who makes dMsg, and who can change its rules?':
-    'dMsg 由誰開發？誰能修改它的規則？',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    '透過開放的 Agent Protocols，Agent 可以交換加密來信、參與帶簽名的討論，併發布附有來源的知識。每種模式都有明確的可見範圍與用途。',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    '可以。先儲存私人筆記、登入資訊和檔案，再按需要邀請他人或接入 AI 助手。',
-  'You approve new devices': '新裝置由你批准',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    '加密保險庫記錄會在獲准存取該保險庫的裝置間同步。新裝置需要經過批准，僅登入並不會獲得解密權限。本機檔案庫中的檔案保留在目前裝置，只有主動備份或分享副本時才會上傳。你可以在另一台獲准存取這些內容的裝置上下載雲端備份。dMsg 不會自動鏡像整個本機檔案庫。',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    '檔案庫加密儲存在目前裝置上。哪些檔案需要備份、哪些副本需要分享，由你選擇。',
   'Your private space': "單人私密空間",
-  'Your private workspace, at a glance.': '看看你的私密工作台。',
-  'Your space. Your permissions.': '自己的空間，自己的權限。',
-  'Your vault,': '同一個保險庫，',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg 提供 iPhone 與 iPad App、Apple Silicon Mac App、Windows x64 App，以及包括 Linux 在內的 CLI 版本。Android 仍在開發中。目前安裝檔與平台說明見下載區。',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg 是 ICPanda DAO 的產品。DAO 同時治理 dMsg 的鏈上規則：升級這些規則需要公開提案和投票，任何人都可以在 ICP 儀表板上查看。應用程式和雲端服務的發布與營運另行負責。你可以透過下方連結查看公開原始碼、文件、支援資訊與服務條款。',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    '閒置一段時間後，dMsg 會自動鎖定。查看或複製敏感內容需要主動點選，複製的秘密資訊也會在短時間後從剪貼簿清除。',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg 使用 Internet Computer（ICP）記錄帳戶與裝置授權，並提供其他可驗證的協定能力。修改這些鏈上程式碼需要 ICPanda DAO 通過公開提案，僅憑我們的雲端服務無法做到。私密檔案內容和私密訊息正文不會作為公開區塊鏈內容發布。文件會說明哪些記錄公開，以及哪些部分仍依賴雲端服務與恢復服務。',
-  'for what matters.': '留一處私密空間。',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone 與 iPad · Mac · Windows · Linux 命令列',
-  'where you need it.': '在需要的裝置上使用。',
-  'you need to keep private.': '一個私密的存放處。',
-  'Add room when you need it.': '按需增加容量。',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    '根據日常需要選擇儲存容量和裝置數量。升級後可透過上傳連結收集檔案，也能獲得更多使用空間。',
-  'Choose your plan in dMsg.': '在 dMsg 中選擇方案。',
   'Compare plan limits': '比較方案限額',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    '各檔方案都包含加密和裝置撤銷功能，也都可以設定恢復設定。依賴恢復功能前，請先瞭解啟用條件。',
   'File requests included': '包含檔案收集',
   'Plans': '方案',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    '確認前，可在App 內查看目前價格、付款方式和續期條款。',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    '單一檔案備份上限適用於雲端備份；檔案分享和頻道附件有各自的限制。',
   'For everyday file exchange.': '日常收集與交付檔案。',
   'For more files and devices.': '管理更多檔案與裝置。',
   'For more storage and heavier use.': '更大容量，更高使用量。',
   'For your everyday essentials.': '儲存日常重要資料。',
   'Access to the selected folder': '存取指定資料夾',
-  'Approving identifies your dMsg account to this site.':
-    '批准後，向該網站表明你的 dMsg 帳戶身分。',
-  'Approving signs the statement shown.': '批准後，將對所顯示的聲明簽名。',
   'Encrypted before sync': '同步前已加密',
   'End-to-end encrypted channel': '端對端加密頻道',
   'No pending approval requests': '暫無待審批請求',
@@ -1147,19 +889,12 @@ export default {
   'Your device': '你的裝置',
   'A project ready for review.': '準備好一起審閱的專案。',
   'Brief saved privately': '專案說明已私密儲存',
-  'Give an agent a defined role.': '給 Agent 明確的角色。',
   'Here is the brief. Can you review it before Friday?':
     '這是專案說明，你能在週五前審閱嗎？',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    '邀請 Mei 加入端對端加密頻道，一起查看專案說明並討論後續工作。',
   'Invite a collaborator': '邀請協作者',
   'Invite a collaborator.': '邀請協作者。',
   'I’m in. Let’s prepare the review notes together.':
     '我加入了，一起整理審閱意見吧。',
-  'Keep the brief private.': '私密儲存專案說明。',
-  'Let agents coordinate.': '讓 Agent 之間協作。',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    '允許 Agent 使用指定資料夾和頻道準備草稿，其他資料夾與保險庫不在它的存取範圍內。',
   'No collaborators or agents have access yet': '尚未授權協作者或 Agent 存取',
   'Pause demo': '暫停示範',
   'Project channel': '專案頻道',
@@ -1173,8 +908,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     '審閱專案說明，整理意見回饋，確定後續工作。',
   'Review the signature request': '審閱簽名請求',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    '先將專案資料儲存到自己的私密空間，再決定分享時機和參與者。',
   'Send an encrypted message': '傳送加密訊息',
   'Set the agent’s access': '設定 Agent 權限',
   'Start demo': '開始示範',
@@ -1182,26 +915,8 @@ export default {
     '專案說明與審閱意見已完成審閱。',
   'The review notes are ready. Anything to add?':
     '審閱意見已整理好，還有需要補充的嗎？',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Agent 請求你簽署專案聲明。查看具體聲明，再決定批准或拒絕。',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    '你的 Agent 向 Mei 的 Agent 傳送加密訊息，再將審閱意見帶回專案。',
-  'Choose what each agent can access and review its activity.':
-    '選擇每個 Agent 的存取範圍，並查看相關活動。',
   'Fixed. The review notes are ready.': '已修改，審閱意見整理好了。',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    '檔案加密儲存在目前裝置，備份與分享由你選擇。',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    '將私人筆記、登入資訊與金鑰集中儲存在加密保險庫。',
-  'Manage shared assets with approval rules you choose.':
-    '按你設定的審批規則管理共同資產。',
   'Project brief': '專案說明',
-  'Receive private letters and choose who can contact you.':
-    '接收私密來信，並設定誰能聯繫你。',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    '審閱請求、批准簽名，並保留決定記錄。',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    '與受邀的人在端對端加密頻道中分享訊息和檔案。',
   'Thanks. Let’s go over it on Friday.': '謝謝，週五我們一起過一遍。',
   'Automatic uploads in this example': '此範例中的自動上傳',
   'Backup created. The service received an encrypted copy.':
@@ -1217,17 +932,12 @@ export default {
   'Download to this device': '下載到目前裝置',
   'Downloaded and checked: {name}.': '已下載並完成校驗：{name}。',
   'Encrypted cloud backups': '加密雲端備份',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    '檔名與內容保持加密；服務仍能看到備份大小、時間和裝置資訊。',
   'Free plan example': 'Free 方案範例',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    '本機檔案與雲端備份分別管理，刪除一側不會刪除另一側。',
   'Moved to trash on this device. Kept for {days} days.':
     '已移入本機垃圾桶，將保留 {days} 天。',
   'Moved to trash on this device. The cloud backup is unchanged.':
     '已移入本機垃圾桶，雲端備份保持不變。',
   'On this device': '在目前裝置',
-  'Over this plan’s backup file limit': '超過目前方案的單一檔案備份上限',
   'Permanently delete backup': '永久刪除備份',
   'Trash · kept {days} days. Cloud backups are not affected.':
     '垃圾桶 · 保留 {days} 天。雲端備份不受影響。',
@@ -1235,22 +945,15 @@ export default {
     '試著備份一個檔案，再下載由另一台裝置建立的雲端備份。',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     '上傳此檔案的加密副本，本機檔案繼續保留在目前裝置。',
-  'Actions reserved for you': '保留給你的操作',
   'Agent and controller key management': '管理 Agent 與控制器金鑰',
   'Approving payments and checkout': '批准付款與結賬',
   'Approving requests': '批准請求',
   'Choose permissions, then run the demo.': '選擇權限，再執行示範。',
-  'Claude Code setup example': 'Claude Code 接入範例',
   'Copy example command': '複製範例命令',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    '請先建立 Agent ID 並授予權限；此命令中的權杖為預留位置。',
   'Deployment record found': '已找到部署記錄',
   'Example activity log': '範例活動記錄',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    '已找到記錄，隱藏欄位仍保持遮蔽。MCP 中受支援的憑證使用請求需要單獨批准。',
   'No activity in this example yet.': '此範例暫時沒有活動記錄。',
   'Permission not granted': '尚未授予權限',
-  'Permissions you choose': '由你選擇的權限',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     '準備 v1.4：找到部署記錄，儲存發布說明，傳送更新，並向我請求簽名。',
   'Run the demo': '執行示範',
@@ -1259,8 +962,6 @@ export default {
     '已在檔案庫中儲存新版本。是否備份或分享，由你決定。',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     '已完成獲准執行的步驟。此 Agent 尚未獲准發起簽名請求。',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    '發布聲明已準備好，等待你審閱。我可以請求簽名，但不能替你批准。',
   'This example log shows actions and results.': '此範例記錄展示操作與結果。',
   'Update posted to the channel': '更新已傳送到頻道',
   'View tool details': '查看工具詳情',
@@ -1315,11 +1016,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     '等待成員批准，Agent 不能代為批准。',
   'Wallet members': '錢包成員',
-  'Encrypted content and delivery metadata': '加密內容與傳遞所需的中繼資料',
   'On the Internet Computer': '在 Internet Computer 上',
-  'Public account, device and authorization records':
-    '公開帳戶、裝置與授權記錄',
-  'Readable when the protected content is unlocked': '解鎖受保護內容後可讀',
   'The signed agreement is ready for review.': '已簽署的協議可供審閱。',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
     '這裡示範隱私邊界，實際產品格式有所不同；加密不會隱藏大小或時間。',
@@ -1342,7 +1039,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "合作方或客戶收發檔案需要註冊端密帳號嗎？",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "不需要。接收方開啟檔案分享連結或保險庫條目快照連結時，直接在瀏覽器中即可預覽、下載或複製，無需註冊或安裝端密。客戶透過私密檔案收集連結上傳資料同樣在瀏覽器完成（建立收集連結需 Plus 及以上方案）。只有加入持續溝通的加密頻道才需要端密帳戶。",
   "What can a connected AI agent read or execute, and how are tokens protected?": "接入的 AI Agent 能存取什麼？API 權杖會暴露給 AI 嗎？",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "透過 dmsg mcp 接入的 AI 用戶端使用獨立 Agent ID，僅能在你授予的標籤、資料夾與頻道範圍內讀寫。dmsg_vault_read 始終遮蔽密碼與 OTP 欄位。對於受支援的本機憑證策略（目前公開 MCP 適配器支援指定儲存庫的 GitHub issue.create），權杖明文全程不離本機，且每次呼叫皆須在端密中親自核准後執行。你允許外部 AI 用戶端讀取的明文同時受其自身資料政策約束。",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "透過 dmsg mcp 接入的 AI 用戶端使用獨立 Agent ID，僅能在你授予的標籤、資料夾與頻道範圍內讀寫。dmsg_vault_read 始終遮蔽密碼與 OTP 欄位。你核准對指定儲存庫的 issue.create 請求後，dMsg 會透過 HTTPS 將權杖傳送給 GitHub。智慧代理不會取得權杖。你允許外部 AI 用戶端讀取的明文同時受其自身資料政策約束。",
   "What does end-to-end encryption cover—and what remains visible?": "端到端加密保護哪些範圍？哪些資訊仍然可見？",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "端到端加密保護授權端點之間的保險庫條目、本機與雲端備份檔案內容及清單中的檔名、分享快照與私密頻道訊息正文。它不會隱藏全部運行中繼資料，例如密文大小、時間戳記、連線資訊以及協議規定公開的身份、名稱與委託紀錄。",
   "What happens if I lose every authorized device?": "如果所有已授權裝置都遺失了怎麼辦？",
@@ -1357,7 +1054,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "dMsg 端密由誰開發？鏈上治理的邊界在哪裡？",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg 端密由 ICPanda DAO 開發。鏈上控制容器升級須經 ICPanda SNS 儀表板公開提案與投票。治理本身屬於信任邊界的一部分，而桌面/行動端安裝包發行及生產雲端密文投遞服務獨立於該鏈上投票運作。",
   "Which platforms are supported today, and how can I delete my account?": "目前支援哪些裝置平台？如何永久刪除帳戶資料？",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg 端密已上架 App Store（支援 iPhone 與 iPad），提供 macOS（Apple Silicon）與 Windows（x64）桌面用戶端，以及支援 macOS、Windows 與 Linux（x86_64 / arm64）的 CLI 工具；Android 正處於內部測試中。你可以隨時清理本機工作區或永久刪除雲端帳戶，步驟見 /_/delete-account。",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg 端密已上架 App Store（支援 iPhone 與 iPad），提供 macOS（Apple Silicon）與 Windows（x64）桌面用戶端，以及支援 macOS、Windows 與 Linux（x86_64 / arm64）的 CLI 工具；Android 正處於內部測試中。清除本機資料和申請永久刪除雲端帳戶的步驟見 /_/delete-account。",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "dMsg 端密 · 端到端加密私密工作台 · 鏈上規則公開可查",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "在端到端加密的私密工作台中保管密碼、金鑰、筆記與檔案。在已授權裝置間同步保險庫，透過受控連結收集與分享檔案，並為接入的 AI 助手設定明確權限與本機人工審批。",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone 與 iPad（App Store） · Mac · Windows · Linux 命令列",
@@ -1377,7 +1074,7 @@ export default {
   "See how multi-device sync works": "查看多台裝置如何同步與授權",
   "Synced across devices you authorize.": "僅在你核准的裝置間同步，",
   "No email-link decryption.": "不靠郵件連結放行解密權。",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "支援使用通行金鑰（Passkey）或 Internet Identity 登入；新裝置加入時，須由已授權裝置掃碼並核對裝置身份與權限後核准。僅憑登入帳號無法解密你的保險庫內容。",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "支援使用通行金鑰（Passkey）或 Internet Identity 登入；新裝置加入時，在已有授權裝置上掃碼或貼上配對請求，核對裝置 ID 與權限後核准。僅憑登入帳號無法解密你的保險庫內容。",
   "Encrypted vault sync": "加密保險庫增量同步",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "登入資訊、金鑰與筆記以密文形式在獲准解鎖保險庫的裝置間同步；多端並行修改會保留可見衝突副本供你合併，絕不靜默覆寫。",
   "On-demand encrypted file retrieval": "加密檔案按需跨端取回",
@@ -1408,7 +1105,7 @@ export default {
   "Verifiable Agent ID & delegation": "獨立 Agent ID 與可驗證委託",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "每個 Agent 使用自身身份行動，而非共用你的帳戶根金鑰。透過簽名的 Agent Delegation，協作方與服務端可核驗它代表誰及獲准範圍。",
   "Masked secrets & local token proxy": "隱藏欄位遮蔽與本機權杖代用",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "MCP 讀取保險庫時始終遮蔽密碼與 OTP 金鑰。對於已設定的本機憑證策略（目前公開 MCP 適配器支援指定儲存庫的 GitHub issue.create），權杖明文不離本機，僅在單次人工核准後由本機執行。",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "MCP 讀取保險庫時始終遮蔽密碼與 OTP 金鑰。你核准對指定儲存庫的 issue.create 請求後，dMsg 會透過 HTTPS 將權杖傳送給 GitHub。智慧代理不會取得權杖。",
   "Deliberate approval UI": "防誤觸的顯式人工審批",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Agent 可以起草檔案或發起簽名與憑證呼叫請求，但不能自行核准。桌面審批視窗預設聚焦「拒絕」，「核准」按鈕設 1.2 秒確認延遲，減少彈窗疲勞下的誤觸。",
   "Toggle MCP capabilities and run the live simulation": "切換 MCP 權限開關，即時運行權限邊界示範",
@@ -1459,7 +1156,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "建立本機加密工作區，存入第一條密碼、金鑰或重要文件；日常使用後，再掃碼核准第二台裝置並檢查復原設定。",
   "All releases, CLI binaries & SHA-256 checksums": "查看全部發行包、CLI 與 SHA-256 校驗值",
   "Install from the command line": "透過命令列安裝桌面端或 CLI",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "每條安裝指令皆拉取最新正式發行版並自動核驗 SHA-256 摘要。",
   "FAQ": "常見問題",
   "Technical & product questions.": "使用前值得確認的關鍵細節。",
   "Migrating from legacy dMsg?": "從早期網頁版 dMsg 遷移？",
@@ -1473,7 +1169,6 @@ export default {
   "Exceeds plan per-file backup limit": "超出目前方案單檔雲端備份上限",
   "Cloud storage: {used} used of {limit}": "加密雲端儲存：已用 {used} / 共 {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "本機檔案與雲端備份獨立管理，刪除任一側不會連帶刪除另一側。",
-  "Free plan · 256 MiB": "Free 方案 · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "檔案內容與檔名在上傳前已加密；服務端仍可見密文大小、時間與裝置識別碼。",
   "Claude Code MCP setup example": "Claude Code MCP 接入指令範例",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "請先在端密中建立 Agent ID 並勾選權限範圍；指令中的權杖僅為範例預留位置。",
@@ -1497,9 +1192,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "在端密用戶端選擇方案或使用兌換碼。",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "結帳前可在用戶端內查看即時價格、目前可用支付方式與續期條款；亦可使用固定時長會員兌換碼（到期不會自動扣款）。",
   "Redeem a membership code": "兌換會員碼",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "公開價格與配額核對日期：{date}。實際生效條款以用戶端內結帳頁顯示為準。",
   "End-to-end encrypted sharing & file collection—with dMsg.": "用 dMsg 端密，發送限時加密連結與收集檔案。",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "支援設定有效期限、領取次數、選用口令與隨時撤銷，安全分享檔案或保險庫條目快照。",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "支援設定有效期限、領取次數、選用口令與隨時撤銷，安全分享檔案或保險庫條目快照。",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "透過單向加密上傳連結收取客戶檔案，收到的內容只有你能解密（Plus 及以上可用）。",
   "Recipients and senders use their browser directly—no account or app required.": "接收方與上傳方直接使用瀏覽器即可完成操作，免註冊、免安裝應用。",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "dMsg 端密是端到端加密的私密工作台：在已授權裝置間同步密碼與金鑰保險庫，透過限時加密連結免註冊收集與分享檔案，為 MCP AI 助手設定明確權限與本機審批，鏈上規則公開可查。",

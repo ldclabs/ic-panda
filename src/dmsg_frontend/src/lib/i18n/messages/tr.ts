@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "Bu dosya burada önizlenemiyor. Yine de indirebilirsiniz.",
   "This file is too large to preview here. You can download it instead.": "Bu dosya önizleme için çok büyük. Dosyayı indirebilirsiniz.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "Okumak veya indirmek bir indirme oturumu kullanır. Okuduktan sonra kaydetmek ek oturum kullanmaz.",
-  "Share files privately. Collect them too.": "Dosyaları gizli paylaşın ve toplayın.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Özel bir yükleme bağlantısıyla dosya toplayın. Gelen dosyaları yalnızca siz açabilirsiniz. Plus ve üzeri planlarda kullanılabilir.",
-  "Recipients and uploaders need no account or app.": "Dosyaları alan veya yükleyen kişilerin hesaba ya da uygulamaya ihtiyacı yoktur.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Bu tarayıcıda geçiş anahtarları kullanılamıyor. Güncel bir tarayıcı kullanın veya dMsg içinde Internet Identity seçin.",
   "Return to the dMsg app": "dMsg uygulamasına dön",
   "Continue with a passkey": "Geçiş anahtarıyla devam et",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "Etkin kanallar",
   "Formal signatures / month": "Resmî imzalar / ay",
   "Multisig wallet slots": "Çok imzalı cüzdanı kotası",
-  "Privacy comes with every plan.": "Her planda gizlilik.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "Sınırlar, oluşturduğunuz veya finanse ettiğiniz kanallar için geçerlidir. Normal cihaz imzaları aylık kotayı tüketmez.",
-  "Wallet activation is charged separately; check availability in the app.": "Cüzdan etkinleştirme ayrıca ücretlendirilir; kullanılabilirliği uygulamadan kontrol edin.",
   "Cloud backup file limit": "Bulut yedeklemede dosya boyutu sınırı",
   "Prices checked on {date}. Confirm current terms in the app.": "Fiyatlar {date} tarihinde kontrol edildi. Güncel koşulları uygulamada doğrulayın.",
   "Sign in to dMsg": "dMsg'da oturum açın",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "Ana gezinme",
   "Close navigation": "Gezinmeyi kapat",
   "Open navigation": "Gezinmeyi aç",
-  "A few useful answers": "Birkaç faydalı cevap",
-  "Read your legacy messages": "Eski mesajlarınızı okuyun",
   "Built by": "Geliştiren:",
   "Legacy app · Read-only": "Eski uygulama · Salt okunur",
   "File": "Dosya",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "Adresler",
   "Admin": "Yönetici",
   "Agents": "Temsilciler",
-  "All downloads and checksums": "Tüm indirmeler ve sağlama toplamları",
   "An agent acting for {member}": "{member} adına hareket eden bir temsilci",
   "App": "Uygulama",
   "Apple Silicon · desktop app and command line": "Apple Silicon · masaüstü uygulaması ve komut satırı",
@@ -501,7 +492,6 @@ export default {
   "Approver": "Onaylayan",
   "Ask you to sign a statement": "Sizden bir bildiri imzalamanızı isteyin",
   "Auditor": "Denetçi",
-  "Back to the start": "Başlangıca geri dön",
   "Back up": "Yedekle",
   "Backed up": "Yedeklendi",
   "Backing up, sharing or deleting files": "Dosyaları yedekleme, paylaşma veya silme",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "Şifreli metin",
   "Click again to copy": "Kopyalamak için tekrar tıklayın",
   "Click again to show": "Göstermek için tekrar tıklayın",
-  "Cloud room: {used} used of {limit}": "Bulut alanı: {limit} içinden {used} kullanıldı",
   "Command line · x86_64 and arm64": "Komut satırı · x86_64 ve arm64",
   "Contracts": "Sözleşmeler",
   "Copy": "Kopyala",
@@ -549,7 +538,6 @@ export default {
   "Note": "Not",
   "Nothing to review yet. The request appears here when it reaches this device.": "Henüz incelenecek bir şey yok. İstek bu cihaza ulaştığında burada görünür.",
   "On another device": "Başka bir cihazda",
-  "On your device": "Cihazınızda",
   "Only on this device": "Yalnızca bu cihazda",
   "Origin": "Menşei",
   "Pairing browsers": "Tarayıcıları eşleştirme",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "Bu isteği incelemek için kilidi açın.",
   "Unlocked": "Kilitli değil",
   "Up to {amount} in 24 hours": "24 saat içinde {amount}'ya kadar",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "Eski dMsg'yu mu kullandınız? Masaüstü uygulamasında Ayarlar › Eski bölümünden bir taşıma işlemi başlatın ve işlem tamamlanana kadar eski tarayıcı verilerinizi saklayın.",
   "Vault": "Kasa",
   "Vault locked": "Kasa kilitli",
   "Vetoed": "veto edildi",
@@ -625,7 +612,6 @@ export default {
   "device": "cihaz",
   "size": "boyut",
   "time": "zaman",
-  "x64 · desktop app and command line, less tested": "x64 · masaüstü uygulaması ve komut satırı, daha az test edildi",
   "{bytes} bytes": "{bytes} bayt",
   "{count} files · {size}": "{count} dosyaları · {size}",
   "{count} items": "{count} öğeleri",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'Hesap gerekmez',
   'Nothing to install': 'Kurulum gerekmez',
   'Decrypted only in your browser': 'Yalnızca tarayıcınızda çözülür',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Bir dosyayı süresi dolabilen, parola isteyebilen veya iptal edilebilen bir bağlantıyla paylaşın.',
   'See how dMsg works': 'dMsg nasıl çalışır',
   'Download on the App Store': 'App Store’dan indirin',
   "A file shared with you": "Sizinle paylaşılan bir dosya",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "dMsg'yu indirin",
   "Private space": "Özel alan",
   "Agent network": "Ajan ağı",
-  "Read the open protocols": "Açık protokolleri okuyun",
   "Privacy & trust": "Gizlilik ve güven",
-  "See what your device, the cloud and ICP receive": "Cihazınızın, bulutun ve ICP'nun neler aldığını görün",
-  "Prepare for a lost device.": "Kayıp bir cihaza hazırlanın.",
-  "Prefer the command line?": "Komut satırını mı tercih ediyorsunuz?",
-  "Before you begin.": "Başlamadan önce.",
-  "Coming from the old dMsg?": "Eski dMsg'dan mı geliyorsunuz?",
-  "Can I use dMsg on my own?": "dMsg'yu kendi başıma kullanabilir miyim?",
   "Interactive example · sample data · nothing is sent": "Etkileşimli örnek · örnek veriler · hiçbir şey gönderilmiyor",
   "Project steps": "Proje adımları",
   "Private project": "Özel proje",
@@ -874,284 +851,35 @@ export default {
     'Dosyalarınız gönderilene kadar bu sayfayı açık tutun.',
   'Choose who gets access.': 'Kimin erişeceğini siz seçin.',
   'Keep what matters private.': 'Önemli olanı gizli tutun.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'Parolaları, notları ve dosyaları uçtan uca şifrelemeyle koruyun. Kasanızı cihazlar arasında senkronize edin, dosyaları güvenle paylaşın ve AI ajanlarının erişimini denetleyin.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — Şifreli Kasa, Dosya Paylaşımı ve AI İzinleri',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'Müşteriniz, dMsg hesabı olmadan bir dosya isteği bağlantısıyla yükleme yapabilir veya bir dosya indirme bağlantısını tarayıcısında açabilir. Dosya isteği bağlantıları oluşturmak Plus veya üstünü gerektirir. Bir dMsg kanalına katılmak, hesap gerektiren ayrı bir iş birliği akışıdır.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'Bağlı bir web sitesi imza isteyebilir. Uygulamayı, dosyayı ve isteği dMsg içinde inceleyin, ardından onaylayın veya reddedin. Tarayıcı uzantısı gerekmez.',
-  'A home for the things': 'Gizli tutmanız gereken',
-  'A link for the file, not your whole workspace':
-    'Tüm çalışma alanınız için değil, yalnızca dosya için bir bağlantı',
-  'A private workspace for the AI era.': 'AI çağı için özel bir çalışma alanı.',
   'A product of ICPanda DAO.': 'Bir ICPanda DAO ürünü.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    "DAO'nun kabul ettiği bir teklif zincir üstü kodu yükseltebilir; bu yüzden yönetişim de güvendiğiniz şeyin bir parçasıdır. Uygulamalar ve bulut hizmeti bu oylamanın dışında yayınlanır ve işletilir.",
-  'A shared copy can remain.': 'Paylaşılan bir kopya kalabilir.',
-  'A vault that stays in sync': 'Senkronize kalan bir kasa',
-  'A vote can change the rules.': 'Bir oylama kuralları değiştirebilir.',
-  'AI access you control': 'Denetimi sizde olan AI erişimi',
   'AI permissions': 'AI izinleri',
-  'AI, with clear permissions': 'Net izinlerle AI',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'Kasanıza erişim yetkisi olan cihazlardan senkronize notlara, giriş bilgilerine ve diğer kasa kayıtlarına erişin.',
-  'Access with a defined scope': 'Tanımlı kapsamla erişim',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'ICP üzerindeki hesap ve cihaz kayıtları, istemcilerin bir hesaba kimin erişebileceğini doğrulamasına ve işlemleri yetkilendirmesine yardımcı olur.',
   'Across your devices': 'Tüm cihazlarınızda',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Erişiminiz hâlâ varken yetkili bir cihaz daha ekleyin ve kurtarma ayarlarınızı gözden geçirin. Kurtarma koşullarına güvenmeden önce onları okuyun.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID ajanı tanımlar. İmzalı yetki devirleri, başkalarının ajanın kimi ve hangi kapsamda temsil edebileceğini kontrol etmesini sağlar.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Bir ajan işi hazırlayıp resmî imza isteyebilir. İsteği siz inceler ve onaylayıp onaylamayacağınıza siz karar verirsiniz.',
-  'An identity of its own': 'Kendine ait bir kimlik',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'Yalnızca yükleme yapılabilen bir bağlantı. Gönderenler bu bağlantıyla aldığınız dosyaları açamaz.',
-  'Approval stays with you': 'Onay sizde kalır',
-  'Available on Plus and above': 'Plus ve üstünde kullanılabilir',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Bir dosyayı açıkça yedekleyin, ardından bu şifreli yedeği yetkili başka bir cihaza indirin. Yerel dosya kitaplığınızın tamamı otomatik olarak yüklenmez.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Müşteri belgelerini özel çalışma alanınıza alın, ihtiyacınız olan dosyaları saklayın ve seçtiğiniz kopyaları geri gönderin. İş süregelen bir konuşma gerektirdiğinde şifreli kanalları kullanın.',
-  'Bring others in on your terms.':
-    'Başkalarını kendi koşullarınızla dahil edin.',
-  'Bring others in when you’re ready.':
-    'Hazır olduğunuzda başkalarını dahil edin.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Bir dosyayı geri alabilir veya bir ajanın erişimini iptal edebilir miyim?',
-  'Check which devices are authorized':
-    'Hangi cihazların yetkili olduğunu kontrol edin',
-  'Choose a light or dark appearance and your preferred language.':
-    'Açık veya koyu görünümü ve tercih ettiğiniz dili seçin.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    "dMsg içinde bir plan seçin ve onaylamadan önce güncel fiyatı, kullanılabilir ödeme yöntemlerini ve yenileme koşullarını inceleyin. Mevcut masaüstü üyelik akışı ckUSDC veya ckUSDT'yi destekler; yıllık üyelik uygun bir PANDA nöronu aracılığıyla da alınabilir. Kullanılabilir satın alma yolları platforma ve sürüme göre farklılık gösterebilir.",
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Bir ajanın kullanabileceği kayıtları, klasörleri ve kanalları seçin. İhtiyaçlarınız değiştikçe izinlerini değiştirin veya iptal edin.',
-  'Choose who can reach you': 'Size kimin ulaşabileceğini seçin',
-  'Client files for a new project': 'Yeni bir proje için müşteri dosyaları',
   'Collect': 'Toplayın',
   'Collect & share': 'Toplayın ve paylaşın',
-  'Collect the files you need.': 'İhtiyacınız olan dosyaları toplayın.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Uyumlu bir AI istemcisini MCP aracılığıyla bağlayın. Her ajana kendi kimliğini ve seçilen kayıtlara, klasörlere ve kanallara tanımlı erişim verin. Ajan bu izinler dahilinde çalışabilir ve incelemeniz için imza isteyebilir.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Harici bir AI istemcisinin okumasına izin verdiğiniz içerik, o istemcinin veri politikalarına göre de işlenir. Yalnızca görevin gerektirdiği şeylere erişim verin.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Bir müşteri veya iş arkadaşı için yükleme bağlantısı oluşturun. dMsg hesabı oluşturmadan tarayıcılarından dosya gönderebilirler.',
-  'Create an upload link with a title and instructions.':
-    'Başlık ve talimatlarla bir yükleme bağlantısı oluşturun.',
   'Deliver': 'Teslim edin',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Müşterilerin dosya göndermek veya almak için dMsg hesabına ihtiyacı var mı?',
   'Download for Windows': 'Windows için indir',
-  'Encrypted before it leaves your device':
-    'Cihazınızdan çıkmadan önce şifrelenir',
-  'Encryption protects content.': 'Şifreleme içeriği korur.',
   'End-to-end encryption': 'Uçtan uca şifreleme',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'Uçtan uca şifreleme içeriğinizi gizli tutar. Hangi cihazların hesabınıza erişebileceğini belirleyen kurallar Internet Computer (ICP) blokzincirinde çalışır; uygulamalarınız bunları doğrulayabilir ve her değişiklik herkese açık bir oylama gerektirir.',
-  'Explore the app and CLI example': 'Uygulama ve CLI örneğini keşfedin',
-  'Explore the source code': 'Kaynak kodunu inceleyin',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Kasanızı, dosyalarınızı ve şifreli konuşmalarınızı keşfedin. Daha fazla denetim gerektiğinde onay ve ajan görünümlerini açın.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'Bir imzayı kanıtlarıyla birlikte dışa aktarın ve tarayıcıda kontrol edin. Doğrulama sırasında orijinal dosya bilgisayarınızda kalır.',
-  'External AI has its own data policies.':
-    "Harici AI'ın kendi veri politikaları vardır.",
-  'File backups you can take with you':
-    'Yanınızda götürebileceğiniz dosya yedekleri',
   'File requests · Plus and above': 'Dosya istekleri · Plus ve üstü',
-  'Files stay in your hands': 'Dosyalar sizin elinizde kalır',
-  'Find it quickly.': 'Hızla bulun.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'Bir projeyi gizli bir proje özetinden ortak bir incelemeye kadar izleyin. Kişiler ve ajanlar farklı rollerle katılır; son imzayı onaylamak ise size kalır.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'dMsg üzerinden erişilen korumalı veriler ve işlemler için verdiğiniz izinler ajanın kapsamını belirler. Yetkili okuma ve yazma işlemleri bu kapsam içinde çalışabilir; resmî imzanızı isteyen talepler yine de onayınızı gerektirir. Gizlenmiş kimlik bilgisi değerlerinin ayrı denetimleri vardır. Harici bir AI istemcisine aktarılan içerik de o istemcinin veri işleme kurallarına tabidir.',
-  'Get started': 'Başlayın',
-  'Give your agents a way to work with others.':
-    'Ajanlarınıza başkalarıyla çalışmanın bir yolunu verin.',
   'Governance': 'Yönetişim',
-  'How do I choose and pay for a plan?': 'Bir planı nasıl seçer ve öderim?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'Kurtarmayı önceden etkinleştirdiyseniz ve bağlı bir Internet Identity ile hâlâ oturum açabiliyorsanız, yapılandırılmış bekleme süresine tabi olarak kurtarmayı başlatabilirsiniz. Hâlâ yetkili olan herhangi bir cihaz bu süre içinde isteğe itiraz edebilir. Yetkili cihazların tümü kaybolduysa ve kurtarma etkinleştirilmediyse, yalnızca oturum açmak şifreli içeriği kurtaramaz. Kurtarma, hiç yüklenmemiş veya yedeklenmemiş yerel dosyaları da geri getiremez.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'Harici bir AI istemcisinin içeriği okumasına izin verirseniz, onun bu içeriği nasıl işlediği de önemlidir.',
-  'In development': 'Geliştiriliyor',
-  'Inspect how dMsg works.': "dMsg'nun nasıl çalıştığını inceleyin.",
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    "dMsg'yu yükleyin, hesabınızı kurun ve ilk özel notunuzu veya dosyanızı kaydedin. Onu gününüzün bir parçası hâline getirirken başka bir cihaz ekleyin ve kurtarma ayarlarınızı gözden geçirin.",
   'Interactive example · no real file is signed':
     'Etkileşimli örnek · gerçek bir dosya imzalanmaz',
-  'Interactive example · sample files · no files are uploaded':
-    'Etkileşimli örnek · örnek dosyalar · hiçbir dosya yüklenmez',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Mesaj ve dosya alışverişi için kişileri uçtan uca şifreli bir kanala davet edin. Bir kanala katılmak onlara kasanıza erişim vermez.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'Kasa kayıtları, özel kanal mesajları ve şifreli dosya kopyaları gibi özel içerikleri yetkili uç noktalar arasında korur. Hizmetin her ayrıntısını gizlemez. Boyutlar, zamanlama, cihaz bilgileri ve bazı herkese açık kimlik veya yetkilendirme kayıtları görünür kalabilir.',
   'Keep': 'Saklayın',
-  'Keep it private.': 'Gizli tutun.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Parolaları, tek kullanımlık kodları, özel notları ve anahtarları şifreli kasanızda saklayın. Hassas bir değeri gerektiğinde gösterin veya kopyalayın.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Kişisel kayıtları ve iş için gerekenleri bir arada tutun: özel bir not, bir giriş bilgisi, bir sözleşme veya pasaportunuzun bir kopyası. Kurulacak bir ekip veya ajan olmadan, tek başınıza başlayın.',
-  'Keep the discussion private': 'Tartışmayı gizli tutun',
-  'Keep your files private. Back up what matters.':
-    'Dosyalarınızı gizli tutun. Önemli olanı yedekleyin.',
-  'Let your agents help.': 'Ajanlarınız yardım etsin.',
-  'Let your client send them.': 'Müşteriniz göndersin.',
-  'Make a little space': 'Önemli olanlara',
-  'Make it comfortable.': 'Rahatınıza göre ayarlayın.',
-  'Manage shared funds with clear approval rules.':
-    'Ortak fonları net onay kurallarıyla yönetin.',
   'On-chain rules governed in public.':
     'Herkese açık şekilde yönetilen zincir üstü kurallar.',
-  'One vault for your essentials': 'Temel ihtiyaçlarınız için tek kasa',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Komut paletini ⌘K veya Ctrl+K ile açın.',
-  'Open the signature verifier': 'İmza doğrulayıcıyı açın',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Erişiminiz hâlâ varken hazırlanın: yetkili bir cihaz daha ekleyin ve isteğe bağlı zincir üstü kurtarma ayarlarını gözden geçirin. Zincir üstü kurtarma yeni hesaplarda varsayılan olarak kapalıdır ve kilidi hâlâ açabilen yetkili bir yönetici cihazından önceden etkinleştirilmelidir.',
-  'Privacy & Web3': 'Gizlilik ve Web3',
-  'Private content.': 'Özel içerik.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Parolaları, notları ve dosyaları uçtan uca şifrelemeyle koruyun. Kasanızı cihazlarınız arasında senkronize edin, seçtiğiniz dosyaları paylaşın ve bağlı AI ajanlarına net biçimde tanımlanmış erişim verin.',
-  'Protection when you step away': 'Uzaklaştığınızda koruma',
-  'Public rules.': 'Herkese açık kurallar.',
-  'Read how file sharing works': 'Dosya paylaşımının nasıl çalıştığını okuyun',
-  'Read the agent setup guide': 'Ajan kurulum kılavuzunu okuyun',
-  'Request the files.': 'Dosyaları isteyin.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Bir cihazı hesabınıza katılmadan önce inceleyin. Artık kullanmadığınızda erişimini kaldırın.',
-  'Review before you sign.': 'İmzalamadan önce inceleyin.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Gelen dosyaları inceleyin ve hangilerini şifreli kitaplığınıza kaydedeceğinizi seçin.',
-  'Review received files and save selected items to your encrypted library.':
-    'Alınan dosyaları inceleyin ve seçtiklerinizi şifreli kitaplığınıza kaydedin.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Bir paylaşım bağlantısını veya ajan iznini iptal etmek, ilgili kurallar kapsamında yeni yetkilendirmeleri durdurur. Önceden yetkilendirilmiş indirmeler veya işlemler yine de tamamlanabilir. İptal, birinin indirdiği bir dosyayı, aldığı bir ekran görüntüsünü veya harici bir ajanın önceden aldığı içeriği silemez.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Erişimi iptal etmek, birinin önceden aldığı bir indirmeyi, ekran görüntüsünü veya sırrı silemez.',
-  'Rule changes go through a public vote':
-    'Kural değişiklikleri herkese açık oylamadan geçer',
-  'Save what you need.': 'İhtiyacınız olanı kaydedin.',
-  'Secure file sharing': 'Güvenli dosya paylaşımı',
   'See a full project example': 'Tam bir proje örneğine bakın',
   'See how it works': 'Nasıl çalıştığını görün',
-  'See plans for file collection': 'Dosya toplama planlarına bakın',
-  'See the client upload flow': 'Müşteri yükleme akışına bakın',
-  'See who controls the rules': 'Kuralları kimin denetlediğine bakın',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Seçilen dosyayı bir indirme bağlantısıyla gönderin. Alıcılar dMsg hesabı oluşturmadan dosyayı tarayıcılarında açabilir.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Boyutlar, zamanlama ve cihaz bilgileri gibi hizmet meta verileri görünür kalabilir. Protokolün gerektirdiği yerlerde herkese açık kimlik ve yetkilendirme kayıtları da görünür.',
-  'Set the limits yourself.': 'Sınırları siz belirleyin.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Kimin teklif verebileceğini, kimin onaylayabileceğini ve bir teklifin ne zaman ilerleyebileceğini belirleyin. Bir ajan teklif hazırlayabilir; onay kararlarını yetkili üyeler verir.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Ayrı olarak şifrelenmiş bir kopyayı bağlantıyla veya bir kanalda paylaşın. Diğer dosyalarınız ve kasa kayıtlarınız gizli kalır.',
-  'Share the files you choose.': 'Seçtiğiniz dosyaları paylaşın.',
-  'Start private.': 'Kendinize özel başlayın.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Tek bir not veya dosyayla başlayın. Hazır olduğunuzda kişileri ve ajanları ekleyin.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Kendi alanınızla başlayın. Hazır olduğunuzda kişileri davet edin veya bir ajan bağlayın.',
-  'The app and CLI, working together.': 'Uygulama ve CLI, birlikte çalışır.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    "İstemci, yerel daemon, protokoller ve canister'lar kaynak deposunda yayınlanır. Üretimdeki bulut hizmetinin ayrı bir operasyonel güven sınırı vardır.",
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'Bağlantı sayfası, tarayıcınızın sağladığı web sitesi kaynağını bildirir. Onay penceresi bu kaynağı gösterir; bu, web sitesinin kimliğinin bağımsız bir kanıtı değildir.',
-  'They upload in the browser without creating an account.':
-    'Hesap oluşturmadan tarayıcıda yükleme yaparlar.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Şifreli bir bulut yedeği oluşturmayı deneyin, ardından yetkili başka bir cihazda oluşturulmuş bir yedeği indirin. Yerel dosyalar ve bulut yedekleri ayrı yönetilir.',
-  'Try the permissions. See what changes.':
-    'İzinleri deneyin. Neyin değiştiğini görün.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'Bir izni açın veya kapatın, ardından örneği çalıştırın. Hangi adımların ilerleyebildiğini ve hangi isteklerin kararınızı beklediğini görün.',
-  'Understand recovery': 'Kurtarmayı anlayın',
-  'Unlock on your Mac.': "Mac'inizde kilidi açın.",
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    "dMsg'nun zincir üstü hesap ve cihaz kurallarını yükseltmek bir ICPanda DAO teklifi gerektirir. Bulut yöneticilerimiz bu kuralları kendi başlarına değiştiremez ve bunları kimin denetlediğini herkes inceleyebilir.",
-  'Use Touch ID for supported fast unlock.':
-    'Desteklenen hızlı kilit açma için Touch ID kullanın.',
-  'Use it across your devices': 'Tüm cihazlarınızda kullanın',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Bu cihazdaki aynı kasayla çalışmak için masaüstü uygulamasını veya komut satırını kullanın. İmzalama isteklerini çalışmadan önce inceleyin.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Erişim yetkisi verdiğiniz cihazlarda aynı şifreli kasayı kullanın. Yerel dosya kitaplığınız denetiminizde kalırken, başka bir yerde ihtiyaç duyduğunuzda indirebilmek için dosya yedeklerini hazır tutun.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Bulunabilir olmak için herkese açık profilinizi kullanın ve size kimin özel mektup gönderebileceğini belirleyin.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Kasa içeriği ve dosya kopyaları buluta gönderilmeden önce cihazınızda şifrelenir. Özel kanal mesajları katılımcıları için şifrelenir.',
   'Vault sync across devices': 'Cihazlar arasında kasa senkronizasyonu',
-  'Verify a signature yourself': 'Bir imzayı kendiniz doğrulayın',
   'View plans': 'Planları görüntüle',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Cüzdan simülasyonu · para hareket etmez · blokzincire işlem gönderilmez',
-  'What can a connected AI agent access?':
-    'Bağlı bir AI ajanı nelere erişebilir?',
-  'What does dMsg use the blockchain for?':
-    'dMsg blokzinciri ne için kullanır?',
-  'What does end-to-end encryption protect?': 'Uçtan uca şifreleme neyi korur?',
-  'What happens if I lose every device?':
-    'Tüm cihazlarımı kaybedersem ne olur?',
-  'What syncs across my devices?':
-    'Cihazlarım arasında neler senkronize edilir?',
-  'Which devices can I use?': 'Hangi cihazları kullanabilirim?',
-  'Who makes dMsg, and who can change its rules?':
-    "dMsg'yu kim yapıyor ve kurallarını kim değiştirebilir?",
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'Açık Agent Protocols ile ajanlar şifreli posta alışverişi yapabilir, imzalı tartışmalara katılabilir ve kaynakları eklenmiş bilgi yayınlayabilir. Her mod, görünürlüğünü ve amacını açıkça belirtir.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Evet. Özel notlar, giriş bilgileri ve dosyalarla başlayın. Kimseyi davet etmeden veya bir AI ajanı bağlamadan önce kendi çalışma alanınızı kullanabilirsiniz.',
-  'You approve new devices': 'Yeni cihazları siz onaylarsınız',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Şifreli kasa kayıtlarınız, kasanıza erişim yetkisi olan cihazlar arasında senkronize edilir. Yeni bir cihazın onaylanması gerekir; yalnızca oturum açmak şifre çözme erişimi vermez. Yerel kitaplıktaki dosyalar, açıkça yedeklemediğiniz veya bir kopyasını paylaşmadığınız sürece o cihazda kalır. Bir bulut yedeğini, içeriğinize erişim yetkisi olan başka bir cihaza indirebilirsiniz. dMsg yerel dosya kitaplığınızın tamamını otomatik olarak yansıtmaz.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Dosya kitaplığınız cihazınızda şifreli kalır. Hangi dosyaları yedekleyeceğinizi ve hangi kopyaları paylaşacağınızı seçin.',
   'Your private space': 'Özel alanınız',
-  'Your private workspace, at a glance.': 'Özel çalışma alanınıza bir bakış.',
-  'Your space. Your permissions.': 'Sizin alanınız. Sizin izinleriniz.',
-  'Your vault,': 'Kasanız,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    "dMsg'nun iPhone ve iPad uygulaması, Apple Silicon için Mac uygulaması, Windows x64 uygulaması ve Linux dahil CLI sürümleri vardır. Android geliştirme aşamasındadır. Güncel paketler ve platform notları için indirme bölümüne bakın.",
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    "dMsg bir ICPanda DAO ürünüdür. DAO, dMsg'nun zincir üstü kurallarını da yönetir: bunları yükseltmek, herkesin ICP panosunda takip edebileceği herkese açık bir teklif ve oylama gerektirir. Uygulamalar ve bulut hizmeti ayrı olarak yayınlanır ve işletilir. Herkese açık kaynak koduna, belgelere, destek bilgilerine ve hizmet koşullarına aşağıdaki bağlantılardan ulaşabilirsiniz.",
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg bir süre işlem yapılmadığında kilitlenir. Hassas değerleri göstermek veya kopyalamak bilinçli bir tıklama gerektirir ve kopyalanan sırlar kısa bir süre sonra panodan temizlenir.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg, hesap ve cihaz yetkilendirme kayıtları ile diğer doğrulanabilir protokol işlevleri için Internet Computer (ICP) kullanır. Bu zincir üstü koddaki değişiklikler herkese açık bir ICPanda DAO teklifi gerektirir; bu nedenle yalnızca bulut hizmetimizden yapılamaz. Özel dosya içerikleri ve özel mesaj gövdeleri herkese açık blokzincir içeriği olarak yayınlanmaz. Belgeler hangi kayıtların herkese açık olduğunu ve hangi bölümlerin hâlâ bulut ve kurtarma hizmetlerine bağlı olduğunu açıklar.',
-  'for what matters.': 'biraz yer açın.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone ve iPad · Mac · Windows · Linux için CLI',
-  'where you need it.': 'ihtiyacınız olan her yerde.',
-  'you need to keep private.': 'her şey için bir yuva.',
-  'Add room when you need it.': 'İhtiyaç duyduğunuzda yer açın.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Günlük işinize uyan depolama ve cihaz kapasitesini seçin. Yükleme bağlantısıyla dosya toplamak ve daha fazlasına yer açmak için yükseltin.',
-  'Choose your plan in dMsg.': 'Planınızı dMsg içinde seçin.',
   'Compare plan limits': 'Plan sınırlarını karşılaştırın',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Her plan şifreleme ve cihaz erişimini iptal etmeyi içerir. Kurtarma ayarları tüm planlarda kullanılabilir; kurtarmaya güvenmeden önce kurulum gereksinimlerini inceleyin.',
   'File requests included': 'Dosya istekleri dahil',
   'Plans': 'Planlar',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Onaylamadan önce uygulamada güncel fiyatı, ödeme seçeneklerini ve yenileme koşullarını inceleyin.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'Yedekleme dosya sınırı bulut yedekleri için geçerlidir. Dosya paylaşımı ve kanal eklerinin kendi sınırları vardır.',
   'For everyday file exchange.': 'Günlük dosya alışverişi için.',
   'For more files and devices.': 'Daha fazla dosya ve cihaz için.',
   'For more storage and heavier use.':
     'Daha fazla depolama ve yoğun kullanım için.',
   'For your everyday essentials.': 'Günlük temel ihtiyaçlarınız için.',
   'Access to the selected folder': 'Seçilen klasöre erişim',
-  'Approving identifies your dMsg account to this site.':
-    'Onaylamak, dMsg hesabınızı bu siteye tanıtır.',
-  'Approving signs the statement shown.':
-    'Onaylamak, gösterilen beyanı imzalar.',
   'Encrypted before sync': 'Senkronizasyondan önce şifrelenir',
   'End-to-end encrypted channel': 'Uçtan uca şifreli kanal',
   'No pending approval requests': 'Bekleyen onay isteği yok',
@@ -1165,19 +893,12 @@ export default {
   'Your device': 'Cihazınız',
   'A project ready for review.': 'İncelemeye hazır bir proje.',
   'Brief saved privately': 'Proje özeti gizli olarak kaydedildi',
-  'Give an agent a defined role.': 'Bir ajana tanımlı bir rol verin.',
   'Here is the brief. Can you review it before Friday?':
     'İşte proje özeti. Cumadan önce bir göz atabilir misin?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    "Mei'yi uçtan uca şifreli bir kanala davet edin. Proje özetini paylaşın ve sonraki adımları birlikte konuşun.",
   'Invite a collaborator': 'Bir iş arkadaşını davet edin',
   'Invite a collaborator.': 'Bir iş arkadaşını davet edin.',
   'I’m in. Let’s prepare the review notes together.':
     'Ben varım. İnceleme notlarını birlikte hazırlayalım.',
-  'Keep the brief private.': 'Proje özetini gizli tutun.',
-  'Let agents coordinate.': 'Ajanlar koordine olsun.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Ajanınızın tek bir klasör ve tek bir kanal kullanarak taslak hazırlamasına izin verin. Diğer klasörleriniz ve kasanız erişiminin dışında kalır.',
   'No collaborators or agents have access yet':
     'Henüz hiçbir iş arkadaşının veya ajanın erişimi yok',
   'Pause demo': 'Demoyu duraklat',
@@ -1192,8 +913,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Proje özetini inceleyin. Geri bildirim hazırlayın. Sonraki adımlarda anlaşın.',
   'Review the signature request': 'İmza isteğini inceleyin',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'Proje özetinizi özel çalışma alanınıza kaydedin. Ne zaman paylaşacağınızı ve kimin katılabileceğini seçin.',
   'Send an encrypted message': 'Şifreli bir mesaj gönderin',
   'Set the agent’s access': 'Ajanın erişimini belirleyin',
   'Start demo': 'Demoyu başlat',
@@ -1201,26 +920,8 @@ export default {
     'Proje özeti ve inceleme notları gözden geçirildi.',
   'The review notes are ready. Anything to add?':
     'İnceleme notları hazır. Eklemek istediğin bir şey var mı?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Ajanınız proje beyanı için imza istiyor. Beyanın tam metnini inceleyin, ardından onaylayın veya reddedin.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    "Ajanınız Mei'nin ajanına şifreli bir mesaj gönderir, ardından incelemesini projeye geri getirir.",
-  'Choose what each agent can access and review its activity.':
-    'Her ajanın nelere erişebileceğini seçin ve etkinliğini inceleyin.',
   'Fixed. The review notes are ready.': 'Düzelttim. İnceleme notları hazır.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Dosyaları bu cihazda şifreli tutun. Hangilerini yedekleyeceğinizi veya paylaşacağınızı seçin.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Özel notları, giriş bilgilerini ve anahtarları şifreli kasanızda bir arada tutun.',
-  'Manage shared assets with approval rules you choose.':
-    'Ortak varlıkları seçtiğiniz onay kurallarıyla yönetin.',
   'Project brief': 'Proje özeti',
-  'Receive private letters and choose who can contact you.':
-    'Özel mektuplar alın ve size kimin ulaşabileceğini seçin.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'İstekleri inceleyin, imzaları onaylayın ve kararlarınızın kaydını tutun.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Davet ettiğiniz kişilerle uçtan uca şifreli kanallarda mesaj ve dosya paylaşın.',
   'Thanks. Let’s go over it on Friday.':
     'Teşekkürler. Cuma günü üzerinden geçelim.',
   'Automatic uploads in this example': 'Bu örnekte otomatik yüklemeler',
@@ -1237,18 +938,12 @@ export default {
   'Download to this device': 'Bu cihaza indir',
   'Downloaded and checked: {name}.': 'İndirildi ve kontrol edildi: {name}.',
   'Encrypted cloud backups': 'Şifreli bulut yedekleri',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'Dosya adları ve içerikleri şifreli kalır. Hizmet yedek boyutlarını, zamanlarını ve cihazları görebilir.',
   'Free plan example': 'Free planı örneği',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Yerel dosyalar ve bulut yedekleri ayrı yönetilir. Birini silmek diğerini silmez.',
   'Moved to trash on this device. Kept for {days} days.':
     'Bu cihazda çöp kutusuna taşındı. {days} gün saklanır.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Bu cihazda çöp kutusuna taşındı. Bulut yedeği değişmedi.',
   'On this device': 'Bu cihazda',
-  'Over this plan’s backup file limit':
-    'Bu planın yedekleme dosya sınırını aşıyor',
   'Permanently delete backup': 'Yedeği kalıcı olarak sil',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Çöp kutusu · {days} gün saklanır. Bulut yedekleri etkilenmez.',
@@ -1256,24 +951,17 @@ export default {
     'Bir dosyayı yedeklemeyi, ardından diğer cihazınızda oluşturulmuş bir bulut kopyasını indirmeyi deneyin.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Bu dosyanın şifreli bir kopyasını yükleyin. Yerel dosyanız bu cihazda kalır.',
-  'Actions reserved for you': 'Size ayrılmış işlemler',
   'Agent and controller key management': 'Ajan ve denetleyici anahtar yönetimi',
   'Approving payments and checkout':
     'Ödemeleri ve satın alma işlemini onaylama',
   'Approving requests': 'İstekleri onaylama',
   'Choose permissions, then run the demo.':
     'İzinleri seçin, ardından demoyu çalıştırın.',
-  'Claude Code setup example': 'Claude Code kurulum örneği',
   'Copy example command': 'Örnek komutu kopyala',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Önce bir Agent ID oluşturun ve izinleri verin. Bu komut yer tutucu bir belirteç içerir.',
   'Deployment record found': 'Dağıtım kaydı bulundu',
   'Example activity log': 'Örnek etkinlik günlüğü',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Kayıt bulundu. Gizlenmiş alanlar maskeli kalır. Desteklenen MCP kimlik bilgisi kullanım istekleri ayrı bir onay gerektirir.',
   'No activity in this example yet.': 'Bu örnekte henüz etkinlik yok.',
   'Permission not granted': 'İzin verilmedi',
-  'Permissions you choose': 'Seçtiğiniz izinler',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     "v1.4'ü hazırla: dağıtım kaydını bul, sürüm notlarını kaydet, bir güncelleme paylaş ve imzamı iste.",
   'Run the demo': 'Demoyu çalıştır',
@@ -1282,8 +970,6 @@ export default {
     'Dosya kitaplığınıza yeni bir sürüm kaydedildi. Yedekleyip yedeklemeyeceğinizi veya paylaşıp paylaşmayacağınızı siz seçersiniz.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'İzin verilen adımlar tamamlandı. Bu ajan için imza istekleri etkin değil.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'Sürüm beyanı incelemeniz için hazır. İmzanızı isteyebilirim ama onaylayamam.',
   'This example log shows actions and results.':
     'Bu örnek günlük işlemleri ve sonuçları gösterir.',
   'Update posted to the channel': 'Güncelleme kanala gönderildi',
@@ -1344,13 +1030,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'Üye onayları bekleniyor. Ajan onaylayamaz.',
   'Wallet members': 'Cüzdan üyeleri',
-  'Encrypted content and delivery metadata':
-    'Şifreli içerik ve teslimat meta verileri',
   'On the Internet Computer': 'Internet Computer üzerinde',
-  'Public account, device and authorization records':
-    'Herkese açık hesap, cihaz ve yetkilendirme kayıtları',
-  'Readable when the protected content is unlocked':
-    'Korunan içeriğin kilidi açıldığında okunabilir',
   'The signed agreement is ready for review.':
     'İmzalı sözleşme incelemeye hazır.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1374,7 +1054,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "Alıcıların veya müşterilerin dosya almak ya da göndermek için dMsg hesabına ihtiyacı var mı?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "Hayır. Alıcılar paylaşılan dosyaları — ve paylaşılan kasa öğesi anlık görüntülerini — kayıt olmadan veya dMsg yüklemeden doğrudan tarayıcılarında önizleyebilir, indirebilir veya kopyalayabilir. Müşteriler de özel bir dosya isteme bağlantısı üzerinden tarayıcılarıyla dosya yükleyebilir (dosya isteme bağlantısı oluşturmak Plus veya üstü plan gerektirir). Sürekli bir şifreli kanala katılmak için dMsg hesabı gerekir.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "Bağlı bir yapay zekâ ajanı neleri okuyabilir veya çalıştırabilir ve belirteçler nasıl korunur?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp üzerinden bağlanan bir yapay zekâ istemcisi kendi Agent ID’si altında çalışır ve yalnızca izin verdiğiniz kasa etiketlerini, dosya klasörlerini ve kanalları okuyabilir ya da yazabilir. dmsg_vault_read parolaları ve OTP gizli anahtarlarını her zaman maskeler. Desteklenen yerel kimlik bilgisi ilkelerinde (şu anda secret.use üzerinden belirtilen bir depoda GitHub issue.create) belirteç cihazınızdan asla düz metin olarak çıkmaz ve yalnızca dMsg’de ilgili isteği onayladıktan sonra çalışır. Harici bir yapay zekâ istemcisinin okumasına izin verdiğiniz her düz metin o istemcinin veri politikalarına da tabidir.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp üzerinden bağlanan bir yapay zekâ istemcisi kendi Agent ID’si altında çalışır ve yalnızca izin verdiğiniz kasa etiketlerini, dosya klasörlerini ve kanalları okuyabilir ya da yazabilir. dmsg_vault_read parolaları ve OTP gizli anahtarlarını her zaman maskeler. Yapılandırılan depo için issue.create isteğini onayladığınızda dMsg belirteci HTTPS üzerinden GitHub’a gönderir. Aracı belirteci almaz. Harici bir yapay zekâ istemcisinin okumasına izin verdiğiniz her düz metin o istemcinin veri politikalarına da tabidir.",
   "What does end-to-end encryption cover—and what remains visible?": "Uçtan uca şifreleme neleri kapsar ve neler görünür kalır?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "Uçtan uca şifreleme; yetkili uç noktalar arasındaki kasa kayıtlarını, yerel ve yedeklenmiş dosya içeriklerini, bildirimlerdeki dosya adlarını, paylaşılan anlık görüntüleri ve özel kanal mesajlarını korur. Şifreli veri boyutları, zaman damgaları, bağlantı üst verileri veya protokolün gerektirdiği herkese açık kimlik, kullanıcı adı ve yetki devri kayıtları gibi operasyonel üst verileri gizlemez.",
   "What happens if I lose every authorized device?": "Tüm yetkili cihazlarımı kaybedersem ne olur?",
@@ -1389,7 +1069,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "dMsg’yi kim geliştiriyor ve yönetişim sınırları nelerdir?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg, ICPanda DAO tarafından geliştirilmektedir. dMsg’nin zincir üstü kanisterlerinin yükseltilmesi için ICPanda SNS panosunda herkese açık bir teklif ve oylama gerekir. Yönetişimin kendisi güvenilen bir taraftır; masaüstü/mobil istemci sürümleri ve üretim bulut dağıtım altyapısı ise bu zincir üstü oylamanın dışında işletilir ve yayımlanır.",
   "Which platforms are supported today, and how can I delete my account?": "Bugün hangi platformlar destekleniyor ve hesabımı nasıl silebilirim?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg; iPhone ve iPad için App Store’da, macOS (Apple Silicon) ve Windows (x64) için masaüstü uygulamalarıyla ve macOS, Windows ve Linux (x86_64 / arm64) için CLI ikili dosyalarıyla kullanımdadır. Android dahili test aşamasındadır. Yerel çalışma alanı verilerinizi veya dMsg bulut hizmeti hesabınızı dilediğiniz zaman kalıcı olarak silebilirsiniz — adım adım talimatlar için /_/delete-account sayfasına bakın.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg; iPhone ve iPad için App Store’da, macOS (Apple Silicon) ve Windows (x64) için masaüstü uygulamalarıyla ve macOS, Windows ve Linux (x86_64 / arm64) için CLI ikili dosyalarıyla kullanımdadır. Android dahili test aşamasındadır. Yerel verileri silmek ve bulut hesabınızın kalıcı olarak silinmesini istemek için /_/delete-account sayfasına bakın.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Özel Çalışma Alanı · Uçtan Uca Şifreli · Herkese Açık Zincir Üstü Kurallar",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Parolaları, anahtarları, notları ve dosyaları uçtan uca şifreli bir çalışma alanında saklayın. Kasanızı yetkili cihazlar arasında senkronize edin, süreli bağlantılarla dosya toplayıp paylaşın ve yapay zekâ ajanları için açık izinler ile yerel onay tanımlayın.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone ve iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1409,7 +1089,7 @@ export default {
   "See how multi-device sync works": "Çoklu cihaz senkronizasyonunun nasıl çalıştığını görün",
   "Synced across devices you authorize.": "Yetkilendirdiğiniz cihazlar arasında senkronize.",
   "No email-link decryption.": "E-posta bağlantısıyla şifre çözme yok.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Bir geçiş anahtarı veya Internet Identity ile oturum açın, ardından her yeni cihazı mevcut yetkili bir cihazdan QR tarama ve cihaz kimliği doğrulamasıyla onaylayın. Yalnızca oturum açmak şifreli kasanızın kilidini asla açmaz.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Bir geçiş anahtarı veya Internet Identity ile oturum açın, ardından her yeni cihazı mevcut yetkili bir cihazdan eşleştirme isteğini tarayarak veya yapıştırarak ve cihaz kimliğini doğrulayarak onaylayın. Yalnızca oturum açmak şifreli kasanızın kilidini asla açmaz.",
   "Encrypted vault sync": "Şifreli kasa senkronizasyonu",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Oturum bilgileri, anahtarlar ve notlar kasanızı açmaya yetkili cihazlar arasında şifreli veri olarak senkronize kalır; çakışan kopyalar sessizce üzerine yazılmak yerine korunur.",
   "On-demand encrypted file retrieval": "İsteğe bağlı şifreli dosya indirme",
@@ -1440,7 +1120,7 @@ export default {
   "Verifiable Agent ID & delegation": "Doğrulanabilir Agent ID ve yetki devri",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Her ajan kök anahtarınız yerine kendi Agent ID’si altında hareket eder. İmzalı Ajan Yetki Devirleri, hizmetlerin ajanın kimi temsil ettiğini ve tam kapsamını doğrulamasını sağlar.",
   "Masked secrets & local token proxy": "Maskelenmiş gizli veriler ve yerel belirteç vekili",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "MCP kasa okumaları parolaları ve OTP çekirdeklerini her zaman maskeler. Desteklenen yerel kimlik bilgisi ilkeleri için (şu anda belirtilen bir depoda GitHub issue.create desteklenir) belirteciniz cihazınızda kalır ve yalnızca her istek onaylandıktan sonra çalışır.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "MCP kasa okumaları parolaları ve OTP çekirdeklerini her zaman maskeler. Yapılandırılan depo için issue.create isteğini onayladığınızda dMsg belirteci HTTPS üzerinden GitHub’a gönderir. Aracı belirteci almaz.",
   "Deliberate approval UI": "Bilinçli onay arayüzü",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Ajanlar taslak oluşturabilir ve imza ya da kimlik bilgisi kullanım isteği gönderebilir, ancak kendi kendini onaylayamaz. Masaüstünde varsayılan odak Reddet üzerindedir ve yanlışlıkla onayı önlemek için Onayla düğmesi 1,2 saniye sonra açılır.",
   "Toggle MCP capabilities and run the live simulation": "MCP yetkilerini değiştirin ve canlı simülasyonu çalıştırın",
@@ -1491,7 +1171,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Şifreli çalışma alanınızı oluşturun, ilk oturum bilginizi, anahtarınızı veya belgenizi saklayın ve hazır olduğunuzda QR tarayarak ikinci bir cihazı yetkilendirin.",
   "All releases, CLI binaries & SHA-256 checksums": "Tüm sürümler, CLI ikili dosyaları ve SHA-256 sağlama toplamları",
   "Install from the command line": "Komut satırından yükleyin",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Her yükleyici en son imzalı sürümü indirir ve SHA-256 özetini doğrular.",
   "FAQ": "SSS",
   "Technical & product questions.": "Teknik ve ürün soruları.",
   "Migrating from legacy dMsg?": "Eski dMsg sürümünden mi geçiyorsunuz?",
@@ -1505,7 +1184,6 @@ export default {
   "Exceeds plan per-file backup limit": "Planın dosya başına yedekleme limitini aşıyor",
   "Cloud storage: {used} used of {limit}": "Bulut depolama: {limit} içinde {used} kullanıldı",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Yerel dosyalar ve bulut yedekleri bağımsızdır — birini silmek diğerini asla silmez.",
-  "Free plan · 256 MiB": "Ücretsiz plan · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "İçerikler ve dosya adları yüklenmeden önce şifrelenir; nesne boyutu, zaman damgası ve cihaz kimliği hizmet tarafından görülebilir kalır.",
   "Claude Code MCP setup example": "Claude Code MCP kurulum örneği",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Önce dMsg’de bir Agent ID oluşturun ve yetkiler verin. Gösterilen belirteç yer tutucudur.",
@@ -1529,9 +1207,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "Planları yönetin veya dMsg’de kod kullanın.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Ödeme öncesinde güncel fiyatları, desteklenen ödeme yöntemlerini ve yenileme koşullarını uygulamada onaylayın veya süre sonunda otomatik tahsilat olmadan belirli süreli bir üyelik kodu kullanın.",
   "Redeem a membership code": "Üyelik kodu kullan",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Fiyatlar ve kotalar {date} tarihinde kontrol edildi. Güncel koşulları uygulamada doğrulayın.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "dMsg ile uçtan uca şifreli paylaşım ve dosya toplama.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Dosyaları veya kasa anlık görüntülerini süre sonu, oturum limiti, isteğe bağlı parola ve anında iptal özellikli bağlantıyla paylaşın.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Dosyaları veya kasa anlık görüntülerini süre sonu, oturum limiti, isteğe bağlı parola ve iptal özellikli bağlantıyla paylaşın.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Yalnızca yazmaya açık şifreli yükleme bağlantılarıyla müşteri dosyaları toplayın (Plus ve üstünde dahildir).",
   "Recipients and senders use their browser directly—no account or app required.": "Alıcılar ve göndericiler doğrudan tarayıcılarını kullanır — hesap veya uygulama gerekmez.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "Parolalar, anahtarlar, notlar ve dosyalar için uçtan uca şifreli özel çalışma alanı. Yetkili cihazlar arasında senkronize edin, süreli bağlantılarla dosya toplayıp paylaşın ve herkese açık zincir üstü kurallarla MCP üzerinden yapay zekâ ajanı erişimini kontrol edin.",

@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "Không thể xem trước tệp này tại đây. Bạn vẫn có thể tải xuống.",
   "This file is too large to preview here. You can download it instead.": "Tệp này quá lớn để xem trước. Bạn có thể tải xuống.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "Đọc hoặc tải xuống sử dụng một phiên tải xuống. Lưu sau khi đọc không tính thêm phiên.",
-  "Share files privately. Collect them too.": "Chia sẻ và thu nhận tệp riêng tư.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Thu nhận tệp qua liên kết tải lên riêng tư. Chỉ bạn có thể mở tệp nhận được. Có trên gói Plus trở lên.",
-  "Recipients and uploaders need no account or app.": "Người nhận và người tải lên không cần tài khoản hay ứng dụng.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Không thể dùng khóa truy cập trong trình duyệt này. Hãy dùng trình duyệt mới nhất hoặc chọn Internet Identity trong dMsg.",
   "Return to the dMsg app": "Quay lại ứng dụng dMsg",
   "Continue with a passkey": "Tiếp tục bằng khóa truy cập",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "Kênh hoạt động",
   "Formal signatures / month": "Chữ ký chính thức / tháng",
   "Multisig wallet slots": "Số ví đa chữ ký cho phép",
-  "Privacy comes with every plan.": "Quyền riêng tư trong mọi gói.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "Giới hạn áp dụng cho các kênh bạn tạo hoặc tài trợ. Chữ ký thiết bị thông thường không dùng hạn mức hằng tháng.",
-  "Wallet activation is charged separately; check availability in the app.": "Phí kích hoạt ví được tính riêng; kiểm tra khả năng sử dụng trong ứng dụng.",
   "Cloud backup file limit": "Giới hạn mỗi tệp sao lưu đám mây",
   "Prices checked on {date}. Confirm current terms in the app.": "Giá được kiểm tra ngày {date}. Xác nhận điều khoản hiện tại trong ứng dụng.",
   "Sign in to dMsg": "Đăng nhập vào dMsg",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "Điều hướng chính",
   "Close navigation": "Đóng điều hướng",
   "Open navigation": "Mở điều hướng",
-  "A few useful answers": "Một vài câu trả lời hữu ích",
-  "Read your legacy messages": "Đọc tin nhắn kế thừa của bạn",
   "Built by": "Phát triển bởi",
   "Legacy app · Read-only": "Ứng dụng cũ · Chỉ đọc",
   "File": "Tệp",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "Địa chỉ",
   "Admin": "Quản trị viên",
   "Agents": "Tác tử",
-  "All downloads and checksums": "Tất cả các lượt tải xuống và tổng kiểm tra",
   "An agent acting for {member}": "Tác tử đại diện cho {member}",
   "App": "ứng dụng",
   "Apple Silicon · desktop app and command line": "Apple Silicon · ứng dụng máy tính để bàn và dòng lệnh",
@@ -501,7 +492,6 @@ export default {
   "Approver": "Người phê duyệt",
   "Ask you to sign a statement": "Yêu cầu bạn ký vào bản tuyên bố",
   "Auditor": "Kiểm toán viên",
-  "Back to the start": "Quay lại từ đầu",
   "Back up": "Sao lưu",
   "Backed up": "Đã sao lưu",
   "Backing up, sharing or deleting files": "Sao lưu, chia sẻ hoặc xóa tập tin",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "bản mã",
   "Click again to copy": "Bấm lại để sao chép",
   "Click again to show": "Nhấn lần nữa để hiển thị",
-  "Cloud room: {used} used of {limit}": "Dung lượng đám mây: đã dùng {used} / {limit}",
   "Command line · x86_64 and arm64": "Dòng lệnh · x86_64 và arm64",
   "Contracts": "Hợp đồng",
   "Copy": "Sao chép",
@@ -549,7 +538,6 @@ export default {
   "Note": "Lưu ý",
   "Nothing to review yet. The request appears here when it reaches this device.": "Chưa có gì để xem xét. Yêu cầu xuất hiện ở đây khi nó đến thiết bị này.",
   "On another device": "Trên thiết bị khác",
-  "On your device": "Trên thiết bị của bạn",
   "Only on this device": "Chỉ trên thiết bị này",
   "Origin": "Xuất xứ",
   "Pairing browsers": "Ghép nối trình duyệt",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "Mở khóa để xem xét yêu cầu này.",
   "Unlocked": "Đã mở khóa",
   "Up to {amount} in 24 hours": "Lên đến {amount} trong 24 giờ",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "Đã sử dụng dMsg cũ? Bắt đầu di chuyển trong ứng dụng dành cho máy tính để bàn trong Cài đặt > Kế thừa và giữ lại dữ liệu trình duyệt cũ của bạn cho đến khi hoàn tất.",
   "Vault": "Kho bảo mật",
   "Vault locked": "Kho tiền đã bị khóa",
   "Vetoed": "phủ quyết",
@@ -625,7 +612,6 @@ export default {
   "device": "Thiết bị",
   "size": "Kích thước",
   "time": "thời gian",
-  "x64 · desktop app and command line, less tested": "x64 · ứng dụng máy tính để bàn và dòng lệnh, ít được thử nghiệm hơn",
   "{bytes} bytes": "{bytes} byte",
   "{count} files · {size}": "Tệp {count} · {size}",
   "{count} items": "Vật phẩm {count}",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'Không cần tài khoản',
   'Nothing to install': 'Không cần cài đặt',
   'Decrypted only in your browser': 'Chỉ giải mã trong trình duyệt của bạn',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Chia sẻ tệp qua liên kết có thể hết hạn, yêu cầu mật khẩu hoặc bị thu hồi.',
   'See how dMsg works': 'Xem cách dMsg hoạt động',
   'Download on the App Store': 'Tải xuống trên App Store',
   "A file shared with you": "Một tệp được chia sẻ với bạn",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "Tải dMsg",
   "Private space": "Không gian riêng",
   "Agent network": "Mạng tác tử",
-  "Read the open protocols": "Đọc các giao thức mở",
   "Privacy & trust": "Quyền riêng tư và tin cậy",
-  "See what your device, the cloud and ICP receive": "Xem những gì thiết bị của bạn, đám mây và ICP nhận được",
-  "Prepare for a lost device.": "Chuẩn bị cho một thiết bị bị mất.",
-  "Prefer the command line?": "Thích dòng lệnh hơn?",
-  "Before you begin.": "Trước khi bạn bắt đầu.",
-  "Coming from the old dMsg?": "Đến từ dMsg cũ?",
-  "Can I use dMsg on my own?": "Tôi có thể tự mình sử dụng dMsg không?",
   "Interactive example · sample data · nothing is sent": "Ví dụ tương tác · dữ liệu mẫu · không có gì được gửi",
   "Project steps": "Các bước dự án",
   "Private project": "Dự án tư nhân",
@@ -874,285 +851,35 @@ export default {
     'Hãy giữ trang này mở cho đến khi tệp được gửi xong.',
   'Choose who gets access.': 'Bạn chọn ai được truy cập.',
   'Keep what matters private.': 'Giữ riêng tư những gì quan trọng.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'Bảo vệ mật khẩu, ghi chú và tệp bằng mã hóa đầu cuối. Đồng bộ kho bảo mật giữa các thiết bị, chia sẻ tệp an toàn và kiểm soát quyền truy cập của tác tử AI.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — Kho bảo mật mã hóa, chia sẻ tệp và quyền cho AI',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'Khách hàng có thể tải lên qua liên kết yêu cầu tệp hoặc mở liên kết tải xuống tệp trong trình duyệt mà không cần tài khoản dMsg. Việc tạo liên kết yêu cầu tệp cần gói Plus trở lên. Tham gia một kênh dMsg là một quy trình cộng tác riêng, dựa trên tài khoản.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'Một trang web đã kết nối có thể yêu cầu chữ ký. Hãy xem xét ứng dụng, tệp và yêu cầu trong dMsg, rồi phê duyệt hoặc từ chối. Không cần tiện ích mở rộng trình duyệt.',
-  'A home for the things': 'Nơi cất giữ những thứ',
-  'A link for the file, not your whole workspace':
-    'Một liên kết cho tệp, không phải cho cả không gian làm việc của bạn',
-  'A private workspace for the AI era.':
-    'Không gian làm việc riêng tư cho kỷ nguyên AI.',
   'A product of ICPanda DAO.': 'Một sản phẩm của ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'Một đề xuất được DAO thông qua có thể nâng cấp mã trên chuỗi, vì vậy quản trị cũng là một phần của những gì bạn tin tưởng. Các ứng dụng và dịch vụ đám mây được phát hành và vận hành bên ngoài cuộc bỏ phiếu đó.',
-  'A shared copy can remain.': 'Một bản sao đã chia sẻ có thể vẫn còn.',
-  'A vault that stays in sync': 'Kho bảo mật luôn được đồng bộ',
-  'A vote can change the rules.': 'Một cuộc bỏ phiếu có thể thay đổi quy tắc.',
-  'AI access you control': 'Quyền truy cập AI do bạn kiểm soát',
   'AI permissions': 'Quyền cho AI',
-  'AI, with clear permissions': 'AI, với quyền hạn rõ ràng',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'Truy cập ghi chú, thông tin đăng nhập và các bản ghi khác đã đồng bộ trong kho bảo mật từ những thiết bị được ủy quyền truy cập kho bảo mật của bạn.',
-  'Access with a defined scope': 'Truy cập trong phạm vi xác định',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'Bản ghi tài khoản và thiết bị trên ICP giúp ứng dụng khách xác minh ai được phép truy cập tài khoản và ủy quyền các thao tác.',
   'Across your devices': 'Trên các thiết bị của bạn',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Thêm một thiết bị được ủy quyền khác và xem lại cài đặt khôi phục khi bạn vẫn còn quyền truy cập. Hãy đọc các điều kiện khôi phục trước khi dựa vào chúng.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID định danh tác tử. Các ủy quyền đã ký cho phép người khác kiểm tra tác tử có thể đại diện cho ai và trong phạm vi nào.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Tác tử có thể chuẩn bị công việc và yêu cầu chữ ký chính thức. Bạn xem xét yêu cầu và quyết định có phê duyệt hay không.',
-  'An identity of its own': 'Danh tính riêng',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'Liên kết chỉ để tải lên. Người gửi không thể dùng nó để mở các tệp bạn đã nhận.',
-  'Approval stays with you': 'Quyền phê duyệt thuộc về bạn',
-  'Available on Plus and above': 'Có trên gói Plus trở lên',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Chủ động sao lưu một tệp, rồi tải bản sao lưu đã mã hóa đó xuống trên một thiết bị được ủy quyền khác. Toàn bộ thư viện tệp cục bộ của bạn không tự động được tải lên.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Đưa tài liệu của khách hàng vào không gian làm việc riêng tư, giữ lại các tệp bạn cần và gửi lại các bản sao đã chọn. Dùng kênh mã hóa khi công việc cần trao đổi liên tục.',
-  'Bring others in on your terms.':
-    'Mời người khác tham gia theo cách của bạn.',
-  'Bring others in when you’re ready.':
-    'Mời người khác tham gia khi bạn sẵn sàng.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Tôi có thể lấy lại tệp hoặc thu hồi quyền truy cập của tác tử không?',
-  'Check which devices are authorized': 'Kiểm tra thiết bị nào được ủy quyền',
-  'Choose a light or dark appearance and your preferred language.':
-    'Chọn giao diện sáng hoặc tối và ngôn ngữ bạn muốn.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'Chọn gói trong dMsg và xem giá hiện tại, các phương thức thanh toán khả dụng và điều khoản gia hạn trước khi xác nhận. Quy trình mua gói thành viên trên ứng dụng máy tính hiện hỗ trợ ckUSDC hoặc ckUSDT; gói thành viên hằng năm cũng có thể nhận qua một neuron PANDA đủ điều kiện. Các cách mua khả dụng có thể khác nhau tùy nền tảng và phiên bản.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Chọn các bản ghi, thư mục và kênh mà tác tử được dùng. Thay đổi hoặc thu hồi quyền của nó khi nhu cầu của bạn thay đổi.',
-  'Choose who can reach you': 'Chọn ai có thể liên hệ với bạn',
-  'Client files for a new project': 'Tệp của khách hàng cho dự án mới',
   'Collect': 'Thu thập',
   'Collect & share': 'Thu thập và chia sẻ',
-  'Collect the files you need.': 'Thu thập các tệp bạn cần.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Kết nối một ứng dụng khách AI tương thích qua MCP. Cấp cho mỗi tác tử danh tính riêng và quyền truy cập xác định vào các bản ghi, thư mục và kênh đã chọn. Tác tử có thể làm việc trong phạm vi các quyền đó và yêu cầu chữ ký để bạn xem xét.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Nội dung bạn cho phép ứng dụng khách AI bên ngoài đọc cũng được xử lý theo chính sách dữ liệu của ứng dụng khách đó. Chỉ cấp quyền truy cập vào những gì nhiệm vụ cần.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Tạo liên kết tải lên cho khách hàng hoặc cộng tác viên. Họ có thể gửi tệp từ trình duyệt mà không cần tạo tài khoản dMsg.',
-  'Create an upload link with a title and instructions.':
-    'Tạo liên kết tải lên kèm tiêu đề và hướng dẫn.',
   'Deliver': 'Bàn giao',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Khách hàng có cần tài khoản dMsg để gửi hoặc nhận tệp không?',
   'Download for Windows': 'Tải cho Windows',
-  'Encrypted before it leaves your device':
-    'Được mã hóa trước khi rời khỏi thiết bị của bạn',
-  'Encryption protects content.': 'Mã hóa bảo vệ nội dung.',
   'End-to-end encryption': 'Mã hóa đầu cuối',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'Mã hóa đầu cuối giữ nội dung của bạn riêng tư. Các quy tắc quyết định thiết bị nào có thể truy cập tài khoản của bạn chạy trên blockchain Internet Computer (ICP), nơi ứng dụng của bạn có thể xác minh chúng và mọi thay đổi đều cần một cuộc bỏ phiếu công khai.',
-  'Explore the app and CLI example': 'Khám phá ví dụ ứng dụng và CLI',
-  'Explore the source code': 'Khám phá mã nguồn',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Khám phá kho bảo mật, tệp và các cuộc trò chuyện mã hóa. Mở phần phê duyệt và tác tử khi bạn cần kiểm soát nhiều hơn.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'Xuất chữ ký kèm bằng chứng và kiểm tra trong trình duyệt. Tệp gốc vẫn ở trên máy tính của bạn trong quá trình xác minh.',
-  'External AI has its own data policies.':
-    'AI bên ngoài có chính sách dữ liệu riêng.',
-  'File backups you can take with you': 'Bản sao lưu tệp bạn có thể mang theo',
   'File requests · Plus and above': 'Yêu cầu tệp · Plus trở lên',
-  'Files stay in your hands': 'Tệp vẫn nằm trong tay bạn',
-  'Find it quickly.': 'Tìm thấy nhanh chóng.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'Theo dõi một dự án từ bản tóm tắt riêng tư đến buổi xem xét chung. Mọi người và tác tử tham gia với vai trò khác nhau, còn chữ ký cuối cùng vẫn do bạn phê duyệt.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'Đối với dữ liệu và thao tác được bảo vệ truy cập qua dMsg, các quyền bạn cấp xác định phạm vi của tác tử. Các thao tác đọc và ghi được ủy quyền có thể chạy trong phạm vi đó; các yêu cầu chữ ký chính thức của bạn vẫn cần bạn phê duyệt. Giá trị thông tin xác thực được che giấu có cơ chế kiểm soát riêng. Nội dung chuyển cho ứng dụng khách AI bên ngoài cũng tuân theo cách xử lý dữ liệu của ứng dụng khách đó.',
-  'Get started': 'Bắt đầu',
-  'Give your agents a way to work with others.':
-    'Giúp tác tử của bạn làm việc cùng người khác.',
   'Governance': 'Quản trị',
-  'How do I choose and pay for a plan?':
-    'Làm thế nào để chọn và thanh toán gói?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'Nếu bạn đã bật khôi phục từ trước và vẫn có thể đăng nhập bằng một Internet Identity đã liên kết, bạn có thể bắt đầu khôi phục, tùy theo thời gian chờ đã cấu hình. Bất kỳ thiết bị nào vẫn được ủy quyền đều có thể phản đối yêu cầu trong thời gian đó. Nếu mất mọi thiết bị được ủy quyền và chưa bật khôi phục, chỉ đăng nhập thôi không thể khôi phục nội dung đã mã hóa. Khôi phục cũng không thể lấy lại các tệp cục bộ chưa từng được tải lên hoặc sao lưu.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'Nếu bạn cho phép ứng dụng khách AI bên ngoài đọc nội dung, cách nó xử lý nội dung đó cũng quan trọng.',
-  'In development': 'Đang phát triển',
-  'Inspect how dMsg works.': 'Tìm hiểu cách dMsg hoạt động.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'Cài đặt dMsg, thiết lập tài khoản và lưu ghi chú hoặc tệp riêng tư đầu tiên. Khi dMsg trở thành một phần trong ngày của bạn, hãy thêm một thiết bị khác và xem lại cài đặt khôi phục.',
   'Interactive example · no real file is signed':
     'Ví dụ tương tác · không có tệp thật nào được ký',
-  'Interactive example · sample files · no files are uploaded':
-    'Ví dụ tương tác · tệp mẫu · không có tệp nào được tải lên',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Mời mọi người vào kênh mã hóa đầu cuối để trao đổi tin nhắn và tệp. Tham gia kênh không cho họ quyền truy cập kho bảo mật của bạn.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'Mã hóa bảo vệ nội dung riêng tư như bản ghi trong kho bảo mật, tin nhắn kênh riêng tư và bản sao tệp đã mã hóa giữa các điểm cuối được ủy quyền. Nó không che giấu mọi chi tiết của dịch vụ. Kích thước, thời gian, thông tin thiết bị và một số bản ghi danh tính hoặc ủy quyền công khai có thể vẫn hiển thị.',
   'Keep': 'Lưu giữ',
-  'Keep it private.': 'Giữ riêng tư.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Giữ mật khẩu, mã dùng một lần, ghi chú riêng tư và khóa trong kho bảo mật đã mã hóa. Hiện hoặc sao chép giá trị nhạy cảm khi bạn cần.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Giữ bản ghi cá nhân và những thứ thiết yếu cho công việc ở cùng một nơi: một ghi chú riêng tư, một thông tin đăng nhập, một hợp đồng hay bản sao hộ chiếu. Tự bắt đầu, không cần thiết lập nhóm hay tác tử.',
-  'Keep the discussion private': 'Giữ cuộc thảo luận riêng tư',
-  'Keep your files private. Back up what matters.':
-    'Giữ tệp của bạn riêng tư. Sao lưu những gì quan trọng.',
-  'Let your agents help.': 'Để tác tử giúp bạn.',
-  'Let your client send them.': 'Để khách hàng gửi chúng.',
-  'Make a little space': 'Dành một chút không gian',
-  'Make it comfortable.': 'Tùy chỉnh cho thoải mái.',
-  'Manage shared funds with clear approval rules.':
-    'Quản lý quỹ chung với quy tắc phê duyệt rõ ràng.',
   'On-chain rules governed in public.':
     'Quy tắc trên chuỗi được quản trị công khai.',
-  'One vault for your essentials': 'Một kho bảo mật cho những thứ thiết yếu',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Mở bảng lệnh bằng ⌘K hoặc Ctrl+K.',
-  'Open the signature verifier': 'Mở công cụ xác minh chữ ký',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Chuẩn bị khi bạn vẫn còn quyền truy cập: thêm một thiết bị được ủy quyền khác và xem lại cài đặt khôi phục trên chuỗi (tùy chọn). Khôi phục trên chuỗi mặc định tắt với tài khoản mới và phải được bật từ trước trên một thiết bị quản trị được ủy quyền vẫn có thể mở khóa.',
-  'Privacy & Web3': 'Quyền riêng tư và Web3',
-  'Private content.': 'Nội dung riêng tư.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Bảo vệ mật khẩu, ghi chú và tệp bằng mã hóa đầu cuối. Đồng bộ kho bảo mật giữa các thiết bị, chia sẻ các tệp đã chọn và cấp cho tác tử AI đã kết nối quyền truy cập được xác định rõ ràng.',
-  'Protection when you step away': 'Bảo vệ khi bạn rời đi',
-  'Public rules.': 'Quy tắc công khai.',
-  'Read how file sharing works': 'Đọc cách chia sẻ tệp hoạt động',
-  'Read the agent setup guide': 'Đọc hướng dẫn thiết lập tác tử',
-  'Request the files.': 'Yêu cầu tệp.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Xem xét thiết bị trước khi nó tham gia tài khoản của bạn. Gỡ quyền truy cập khi bạn không còn dùng nó.',
-  'Review before you sign.': 'Xem xét trước khi ký.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Xem các tệp gửi đến và chọn tệp nào lưu vào thư viện đã mã hóa.',
-  'Review received files and save selected items to your encrypted library.':
-    'Xem các tệp đã nhận và lưu các mục đã chọn vào thư viện đã mã hóa.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Thu hồi liên kết chia sẻ hoặc quyền của tác tử sẽ dừng các ủy quyền mới theo quy tắc liên quan. Các lượt tải xuống hoặc thao tác đã được ủy quyền vẫn có thể hoàn tất. Thu hồi không thể xóa tệp ai đó đã tải xuống, ảnh chụp màn hình họ đã chụp hoặc nội dung mà tác tử bên ngoài đã nhận.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Thu hồi quyền truy cập không thể xóa bản tải xuống, ảnh chụp màn hình hoặc bí mật mà ai đó đã nhận.',
-  'Rule changes go through a public vote':
-    'Thay đổi quy tắc phải qua bỏ phiếu công khai',
-  'Save what you need.': 'Lưu những gì bạn cần.',
-  'Secure file sharing': 'Chia sẻ tệp an toàn',
   'See a full project example': 'Xem ví dụ dự án đầy đủ',
   'See how it works': 'Xem cách hoạt động',
-  'See plans for file collection': 'Xem các gói thu thập tệp',
-  'See the client upload flow': 'Xem quy trình tải lên của khách hàng',
-  'See who controls the rules': 'Xem ai kiểm soát các quy tắc',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Gửi tệp đã chọn bằng liên kết tải xuống. Người nhận có thể mở tệp trong trình duyệt mà không cần tạo tài khoản dMsg.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Siêu dữ liệu dịch vụ như kích thước, thời gian và thông tin thiết bị có thể vẫn hiển thị. Bản ghi danh tính và ủy quyền công khai cũng hiển thị ở những nơi giao thức yêu cầu.',
-  'Set the limits yourself.': 'Tự đặt giới hạn.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Đặt ai được đề xuất, ai được phê duyệt và khi nào một đề xuất được tiến hành. Tác tử có thể chuẩn bị đề xuất; các thành viên được ủy quyền đưa ra quyết định phê duyệt.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Chia sẻ một bản sao được mã hóa riêng qua liên kết hoặc trong kênh. Các tệp khác và bản ghi trong kho bảo mật của bạn vẫn riêng tư.',
-  'Share the files you choose.': 'Chia sẻ các tệp bạn chọn.',
-  'Start private.': 'Bắt đầu riêng tư.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Bắt đầu với một ghi chú hoặc tệp. Thêm người và tác tử khi bạn sẵn sàng.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Bắt đầu với không gian của riêng bạn. Mời mọi người hoặc kết nối tác tử khi bạn sẵn sàng.',
-  'The app and CLI, working together.': 'Ứng dụng và CLI, cùng phối hợp.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'Ứng dụng khách, daemon cục bộ, các giao thức và canister được công bố trong kho mã nguồn. Dịch vụ đám mây chính thức có ranh giới tin cậy vận hành riêng.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'Trang kết nối báo cáo nguồn gốc trang web do trình duyệt của bạn cung cấp. Cửa sổ phê duyệt hiển thị nguồn này; đây không phải là bằng chứng độc lập về danh tính của trang web.',
-  'They upload in the browser without creating an account.':
-    'Họ tải lên trong trình duyệt mà không cần tạo tài khoản.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Thử tạo một bản sao lưu đám mây đã mã hóa, rồi tải xuống bản sao lưu được tạo trên một thiết bị được ủy quyền khác. Tệp cục bộ và bản sao lưu đám mây được quản lý riêng.',
-  'Try the permissions. See what changes.':
-    'Thử các quyền. Xem điều gì thay đổi.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'Bật hoặc tắt một quyền, rồi chạy ví dụ. Xem bước nào có thể tiếp tục và yêu cầu nào chờ bạn quyết định.',
-  'Understand recovery': 'Tìm hiểu về khôi phục',
-  'Unlock on your Mac.': 'Mở khóa trên Mac.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'Nâng cấp quy tắc tài khoản và thiết bị trên chuỗi của dMsg cần một đề xuất của ICPanda DAO. Quản trị viên đám mây của chúng tôi không thể tự thay đổi các quy tắc đó, và bất kỳ ai cũng có thể kiểm tra ai kiểm soát chúng.',
-  'Use Touch ID for supported fast unlock.':
-    'Dùng Touch ID để mở khóa nhanh ở nơi được hỗ trợ.',
-  'Use it across your devices': 'Dùng trên các thiết bị của bạn',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Dùng ứng dụng máy tính hoặc dòng lệnh để làm việc với cùng một kho bảo mật trên thiết bị này. Xem xét yêu cầu ký trước khi chúng chạy.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Dùng cùng một kho bảo mật đã mã hóa trên các thiết bị bạn ủy quyền truy cập. Giữ sẵn bản sao lưu tệp để tải xuống khi bạn cần ở nơi khác, trong khi thư viện tệp cục bộ vẫn do bạn kiểm soát.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Dùng hồ sơ công khai để người khác tìm thấy bạn và đặt ai được gửi thư riêng cho bạn.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Nội dung kho bảo mật và bản sao tệp được mã hóa trên thiết bị của bạn trước khi gửi lên đám mây. Tin nhắn kênh riêng tư được mã hóa cho những người tham gia.',
   'Vault sync across devices': 'Đồng bộ kho bảo mật giữa các thiết bị',
-  'Verify a signature yourself': 'Tự xác minh chữ ký',
   'View plans': 'Xem các gói',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Mô phỏng ví · không có tiền di chuyển · không có giao dịch nào được gửi lên blockchain',
-  'What can a connected AI agent access?':
-    'Tác tử AI đã kết nối có thể truy cập những gì?',
-  'What does dMsg use the blockchain for?': 'dMsg dùng blockchain để làm gì?',
-  'What does end-to-end encryption protect?':
-    'Mã hóa đầu cuối bảo vệ những gì?',
-  'What happens if I lose every device?':
-    'Điều gì xảy ra nếu tôi mất mọi thiết bị?',
-  'What syncs across my devices?':
-    'Những gì được đồng bộ giữa các thiết bị của tôi?',
-  'Which devices can I use?': 'Tôi có thể dùng những thiết bị nào?',
-  'Who makes dMsg, and who can change its rules?':
-    'Ai tạo ra dMsg và ai có thể thay đổi quy tắc của nó?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'Với Agent Protocols mở, tác tử có thể trao đổi thư mã hóa, tham gia thảo luận có chữ ký và công bố tri thức kèm nguồn. Mỗi chế độ đều nêu rõ phạm vi hiển thị và mục đích của nó.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Có. Hãy bắt đầu với ghi chú riêng tư, thông tin đăng nhập và tệp. Bạn có thể dùng không gian làm việc của mình trước khi mời bất kỳ ai hoặc kết nối tác tử AI.',
-  'You approve new devices': 'Bạn phê duyệt thiết bị mới',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Các bản ghi kho bảo mật đã mã hóa được đồng bộ giữa những thiết bị được ủy quyền truy cập kho bảo mật của bạn. Thiết bị mới cần được phê duyệt; chỉ đăng nhập thôi không cấp quyền giải mã. Tệp trong thư viện cục bộ vẫn ở trên thiết bị đó trừ khi bạn chủ động sao lưu hoặc chia sẻ một bản sao. Bạn có thể tải bản sao lưu đám mây xuống trên một thiết bị khác được ủy quyền truy cập nội dung của bạn. dMsg không tự động sao chép toàn bộ thư viện tệp cục bộ của bạn.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Thư viện tệp của bạn luôn được mã hóa trên thiết bị. Chọn tệp nào để sao lưu và bản sao nào để chia sẻ.',
   'Your private space': 'Không gian riêng của bạn',
-  'Your private workspace, at a glance.':
-    'Tổng quan không gian làm việc riêng tư của bạn.',
-  'Your space. Your permissions.': 'Không gian của bạn. Quyền của bạn.',
-  'Your vault,': 'Kho bảo mật của bạn,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg có ứng dụng cho iPhone và iPad, ứng dụng Mac cho Apple Silicon, ứng dụng Windows x64 và các bản phát hành CLI, bao gồm Linux. Android đang được phát triển. Xem mục tải xuống để biết các gói hiện có và ghi chú về nền tảng.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg là sản phẩm của ICPanda DAO. DAO cũng quản trị các quy tắc trên chuỗi của dMsg: nâng cấp chúng cần một đề xuất và cuộc bỏ phiếu công khai mà ai cũng có thể theo dõi trên bảng điều khiển ICP. Các ứng dụng và dịch vụ đám mây được phát hành và vận hành riêng. Bạn có thể tìm mã nguồn công khai, tài liệu, thông tin hỗ trợ và điều khoản dịch vụ qua các liên kết bên dưới.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg tự khóa sau một thời gian không hoạt động. Giá trị nhạy cảm cần một cú nhấp có chủ ý để hiện hoặc sao chép, và bí mật đã sao chép sẽ được xóa khỏi bộ nhớ tạm sau một thời gian ngắn.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg dùng Internet Computer (ICP) cho bản ghi ủy quyền tài khoản và thiết bị cùng các chức năng giao thức có thể kiểm chứng khác. Thay đổi đối với mã trên chuỗi đó cần một đề xuất công khai của ICPanda DAO, nên không thể thực hiện chỉ từ dịch vụ đám mây của chúng tôi. Nội dung tệp riêng tư và nội dung tin nhắn riêng tư không được công bố dưới dạng nội dung blockchain công khai. Tài liệu giải thích bản ghi nào là công khai và phần nào vẫn phụ thuộc vào dịch vụ đám mây và khôi phục.',
-  'for what matters.': 'cho những gì quan trọng.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone và iPad · Mac · Windows · CLI cho Linux',
-  'where you need it.': 'ở bất cứ đâu bạn cần.',
-  'you need to keep private.': 'bạn cần giữ riêng tư.',
-  'Add room when you need it.': 'Thêm dung lượng khi bạn cần.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Chọn dung lượng lưu trữ và số thiết bị phù hợp với công việc hằng ngày. Nâng cấp để thu thập tệp bằng liên kết tải lên và có thêm dung lượng.',
-  'Choose your plan in dMsg.': 'Chọn gói của bạn trong dMsg.',
   'Compare plan limits': 'So sánh giới hạn các gói',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Mọi gói đều có mã hóa và thu hồi quyền thiết bị. Cài đặt khôi phục có ở mọi gói; hãy xem yêu cầu thiết lập trước khi dựa vào khôi phục.',
   'File requests included': 'Có yêu cầu tệp',
   'Plans': 'Gói',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Xem giá hiện tại, tùy chọn thanh toán và điều khoản gia hạn trong ứng dụng trước khi xác nhận.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'Giới hạn tệp sao lưu áp dụng cho bản sao lưu đám mây. Chia sẻ tệp và tệp đính kèm trong kênh có giới hạn riêng.',
   'For everyday file exchange.': 'Cho việc trao đổi tệp hằng ngày.',
   'For more files and devices.': 'Cho nhiều tệp và thiết bị hơn.',
   'For more storage and heavier use.':
     'Cho nhiều dung lượng hơn và mức dùng cao hơn.',
   'For your everyday essentials.': 'Cho những thứ thiết yếu hằng ngày.',
   'Access to the selected folder': 'Quyền truy cập thư mục đã chọn',
-  'Approving identifies your dMsg account to this site.':
-    'Phê duyệt sẽ cho trang này biết tài khoản dMsg của bạn.',
-  'Approving signs the statement shown.':
-    'Phê duyệt sẽ ký nội dung tuyên bố được hiển thị.',
   'Encrypted before sync': 'Mã hóa trước khi đồng bộ',
   'End-to-end encrypted channel': 'Kênh mã hóa đầu cuối',
   'No pending approval requests': 'Không có yêu cầu phê duyệt nào đang chờ',
@@ -1166,19 +893,12 @@ export default {
   'Your device': 'Thiết bị của bạn',
   'A project ready for review.': 'Một dự án sẵn sàng để xem xét.',
   'Brief saved privately': 'Đã lưu riêng tư bản tóm tắt',
-  'Give an agent a defined role.': 'Giao cho tác tử một vai trò xác định.',
   'Here is the brief. Can you review it before Friday?':
     'Bản tóm tắt đây. Bạn xem giúp trước thứ Sáu nhé?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Mời Mei vào kênh mã hóa đầu cuối. Chia sẻ bản tóm tắt và cùng thảo luận các bước tiếp theo.',
   'Invite a collaborator': 'Mời cộng tác viên',
   'Invite a collaborator.': 'Mời cộng tác viên.',
   'I’m in. Let’s prepare the review notes together.':
     'Mình tham gia. Cùng chuẩn bị ghi chú xem xét nhé.',
-  'Keep the brief private.': 'Giữ riêng tư bản tóm tắt.',
-  'Let agents coordinate.': 'Để các tác tử phối hợp.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Để tác tử chuẩn bị bản nháp chỉ với một thư mục và một kênh. Các thư mục khác và kho bảo mật của bạn nằm ngoài quyền truy cập của nó.',
   'No collaborators or agents have access yet':
     'Chưa có cộng tác viên hay tác tử nào có quyền truy cập',
   'Pause demo': 'Tạm dừng demo',
@@ -1193,8 +913,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Xem bản tóm tắt. Chuẩn bị góp ý. Thống nhất các bước tiếp theo.',
   'Review the signature request': 'Xem xét yêu cầu chữ ký',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'Lưu bản tóm tắt dự án trong không gian làm việc riêng tư. Chọn khi nào chia sẻ và ai được tham gia.',
   'Send an encrypted message': 'Gửi tin nhắn mã hóa',
   'Set the agent’s access': 'Đặt quyền truy cập cho tác tử',
   'Start demo': 'Bắt đầu demo',
@@ -1202,27 +920,9 @@ export default {
     'Bản tóm tắt dự án và ghi chú xem xét đã được xem xét.',
   'The review notes are ready. Anything to add?':
     'Ghi chú xem xét xong rồi. Bạn muốn thêm gì không?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Tác tử của bạn yêu cầu chữ ký cho tuyên bố dự án. Xem chính xác nội dung tuyên bố, rồi phê duyệt hoặc từ chối.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'Tác tử của bạn gửi tin nhắn mã hóa đến tác tử của Mei, rồi đưa kết quả xem xét về lại dự án.',
-  'Choose what each agent can access and review its activity.':
-    'Chọn những gì mỗi tác tử được truy cập và xem lại hoạt động của nó.',
   'Fixed. The review notes are ready.':
     'Sửa xong rồi. Ghi chú xem xét đã sẵn sàng.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Giữ tệp được mã hóa trên thiết bị này. Chọn tệp nào để sao lưu hoặc chia sẻ.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Giữ ghi chú riêng tư, thông tin đăng nhập và khóa cùng nhau trong kho bảo mật đã mã hóa.',
-  'Manage shared assets with approval rules you choose.':
-    'Quản lý tài sản chung với quy tắc phê duyệt do bạn chọn.',
   'Project brief': 'Bản tóm tắt dự án',
-  'Receive private letters and choose who can contact you.':
-    'Nhận thư riêng và chọn ai có thể liên hệ với bạn.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'Xem xét yêu cầu, phê duyệt chữ ký và lưu lại hồ sơ các quyết định của bạn.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Chia sẻ tin nhắn và tệp trong các kênh mã hóa đầu cuối với những người bạn mời.',
   'Thanks. Let’s go over it on Friday.': 'Cảm ơn. Thứ Sáu mình cùng xem nhé.',
   'Automatic uploads in this example': 'Tải lên tự động trong ví dụ này',
   'Backup created. The service received an encrypted copy.':
@@ -1240,17 +940,12 @@ export default {
   'Download to this device': 'Tải xuống thiết bị này',
   'Downloaded and checked: {name}.': 'Đã tải xuống và kiểm tra: {name}.',
   'Encrypted cloud backups': 'Bản sao lưu đám mây đã mã hóa',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'Tên và nội dung tệp vẫn được mã hóa. Dịch vụ có thể thấy kích thước, thời gian và thiết bị của bản sao lưu.',
   'Free plan example': 'Ví dụ gói Free',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Tệp cục bộ và bản sao lưu đám mây được quản lý riêng. Xóa một bên không xóa bên kia.',
   'Moved to trash on this device. Kept for {days} days.':
     'Đã chuyển vào thùng rác trên thiết bị này. Được giữ {days} ngày.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Đã chuyển vào thùng rác trên thiết bị này. Bản sao lưu đám mây không thay đổi.',
   'On this device': 'Trên thiết bị này',
-  'Over this plan’s backup file limit': 'Vượt giới hạn tệp sao lưu của gói này',
   'Permanently delete backup': 'Xóa vĩnh viễn bản sao lưu',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Thùng rác · giữ {days} ngày. Bản sao lưu đám mây không bị ảnh hưởng.',
@@ -1258,23 +953,16 @@ export default {
     'Thử sao lưu một tệp, rồi tải xuống bản sao đám mây được tạo trên thiết bị khác của bạn.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Tải lên một bản sao đã mã hóa của tệp này. Tệp cục bộ vẫn ở trên thiết bị này.',
-  'Actions reserved for you': 'Thao tác dành riêng cho bạn',
   'Agent and controller key management':
     'Quản lý khóa của tác tử và bộ điều khiển',
   'Approving payments and checkout': 'Phê duyệt thanh toán và mua hàng',
   'Approving requests': 'Phê duyệt yêu cầu',
   'Choose permissions, then run the demo.': 'Chọn quyền, rồi chạy demo.',
-  'Claude Code setup example': 'Ví dụ thiết lập Claude Code',
   'Copy example command': 'Sao chép lệnh ví dụ',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Hãy tạo Agent ID và cấp quyền trước. Lệnh này chứa một token giữ chỗ.',
   'Deployment record found': 'Đã tìm thấy bản ghi triển khai',
   'Example activity log': 'Nhật ký hoạt động mẫu',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Đã tìm thấy bản ghi. Các trường được che giấu vẫn bị ẩn. Yêu cầu sử dụng thông tin xác thực MCP được hỗ trợ cần phê duyệt riêng.',
   'No activity in this example yet.': 'Chưa có hoạt động nào trong ví dụ này.',
   'Permission not granted': 'Chưa được cấp quyền',
-  'Permissions you choose': 'Quyền do bạn chọn',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'Chuẩn bị v1.4: tìm bản ghi triển khai, lưu ghi chú phát hành, đăng cập nhật và yêu cầu chữ ký của tôi.',
   'Run the demo': 'Chạy demo',
@@ -1283,8 +971,6 @@ export default {
     'Đã lưu phiên bản mới trong thư viện tệp. Bạn chọn có sao lưu hoặc chia sẻ hay không.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'Các bước được phép đã hoàn tất. Yêu cầu chữ ký chưa được bật cho tác tử này.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'Tuyên bố phát hành đã sẵn sàng để bạn xem xét. Tôi có thể yêu cầu chữ ký của bạn, nhưng không thể phê duyệt.',
   'This example log shows actions and results.':
     'Nhật ký mẫu này hiển thị các thao tác và kết quả.',
   'Update posted to the channel': 'Đã đăng cập nhật lên kênh',
@@ -1345,13 +1031,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'Đang chờ thành viên phê duyệt. Tác tử không thể phê duyệt.',
   'Wallet members': 'Thành viên ví',
-  'Encrypted content and delivery metadata':
-    'Nội dung đã mã hóa và siêu dữ liệu gửi',
   'On the Internet Computer': 'Trên Internet Computer',
-  'Public account, device and authorization records':
-    'Bản ghi công khai về tài khoản, thiết bị và ủy quyền',
-  'Readable when the protected content is unlocked':
-    'Đọc được khi nội dung được bảo vệ được mở khóa',
   'The signed agreement is ready for review.':
     'Thỏa thuận đã ký sẵn sàng để xem xét.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1375,7 +1055,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "Người nhận hoặc khách hàng có cần tài khoản dMsg để nhận hoặc gửi tệp không?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "Không. Người nhận có thể xem trước hoặc tải xuống tệp được chia sẻ—cũng như xem hoặc sao chép ảnh chụp mục két được chia sẻ—ngay trên trình duyệt mà không cần đăng ký hay cài dMsg. Khách hàng cũng có thể tải tệp lên trên trình duyệt qua liên kết yêu cầu tệp riêng tư (tạo liên kết yêu cầu tệp cần gói Plus trở lên). Tham gia kênh mã hóa lâu dài cần có tài khoản dMsg.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "Tác nhân AI đã kết nối có thể đọc hoặc thực thi những gì, và token được bảo vệ ra sao?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Trình khách AI kết nối qua dmsg mcp hoạt động dưới Agent ID riêng và chỉ đọc hoặc ghi trong các thẻ két, thư mục tệp và kênh bạn cấp phép. dmsg_vault_read luôn che mật khẩu và khóa bí mật OTP. Với các chính sách thông tin xác thực cục bộ được hỗ trợ (hiện hỗ trợ GitHub issue.create trên kho lưu trữ chỉ định qua secret.use), token không bao giờ rời thiết bị ở dạng văn bản rõ và chỉ chạy sau khi bạn phê duyệt đúng yêu cầu trong dMsg. Mọi văn bản rõ bạn cho phép trình khách AI bên ngoài đọc cũng chịu sự chi phối của chính sách dữ liệu từ trình khách đó.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Trình khách AI kết nối qua dmsg mcp hoạt động dưới Agent ID riêng và chỉ đọc hoặc ghi trong các thẻ két, thư mục tệp và kênh bạn cấp phép. dmsg_vault_read luôn che mật khẩu và khóa bí mật OTP. Sau khi bạn phê duyệt yêu cầu issue.create cho kho lưu trữ đã định, dMsg gửi token đến GitHub qua HTTPS. Agent không nhận được token. Mọi văn bản rõ bạn cho phép trình khách AI bên ngoài đọc cũng chịu sự chi phối của chính sách dữ liệu từ trình khách đó.",
   "What does end-to-end encryption cover—and what remains visible?": "Mã hóa đầu cuối bảo vệ những gì—và những gì vẫn hiển thị?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "Mã hóa đầu cuối bảo vệ mục két, nội dung tệp cục bộ và tệp sao lưu, tên tệp trong bảng kê, ảnh chụp chia sẻ và tin nhắn kênh riêng tư giữa các thiết bị đầu cuối được ủy quyền. Nó không che siêu dữ liệu vận hành như kích thước bản mã, dấu thời gian, thông tin kết nối hay bản ghi danh tính công khai, định danh và ủy quyền theo yêu cầu giao thức.",
   "What happens if I lose every authorized device?": "Điều gì xảy ra nếu tôi mất toàn bộ thiết bị đã ủy quyền?",
@@ -1390,7 +1070,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "Ai xây dựng dMsg và ranh giới quản trị ở đâu?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg được phát triển bởi ICPanda DAO. Mọi nâng cấp canister trên chuỗi của dMsg đều cần đề xuất và bỏ phiếu công khai trên bảng điều khiển ICPanda SNS. Bản thân cơ chế quản trị là một bên được tin cậy, trong khi bản phát hành ứng dụng máy tính/di động và hạ tầng truyền tải đám mây sản xuất được vận hành và phát hành ngoài cuộc bỏ phiếu trên chuỗi đó.",
   "Which platforms are supported today, and how can I delete my account?": "Hiện hỗ trợ những nền tảng nào và tôi có thể xóa tài khoản ra sao?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg đã có mặt trên App Store cho iPhone và iPad, cùng ứng dụng máy tính cho macOS (Apple Silicon) và Windows (x64), cộng thêm tệp thực thi CLI cho macOS, Windows và Linux (x86_64 / arm64). Android đang thử nghiệm nội bộ. Bạn có thể xóa dữ liệu không gian làm việc cục bộ hoặc xóa vĩnh viễn tài khoản dịch vụ đám mây dMsg bất kỳ lúc nào—xem hướng dẫn từng bước tại /_/delete-account.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg đã có mặt trên App Store cho iPhone và iPad, cùng ứng dụng máy tính cho macOS (Apple Silicon) và Windows (x64), cộng thêm tệp thực thi CLI cho macOS, Windows và Linux (x86_64 / arm64). Android đang thử nghiệm nội bộ. Xem /_/delete-account để biết cách xóa dữ liệu cục bộ và yêu cầu xóa vĩnh viễn tài khoản đám mây.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Không gian làm việc riêng tư · Mã hóa đầu cuối · Quy tắc công khai trên chuỗi",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Lưu trữ mật khẩu, khóa, ghi chú và tệp trong không gian làm việc mã hóa đầu cuối. Đồng bộ két trên các thiết bị được ủy quyền, thu thập và chia sẻ tệp qua liên kết có hạn dùng, đồng thời đặt quyền hạn rõ ràng và phê duyệt cục bộ cho tác nhân AI.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone & iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1410,7 +1090,7 @@ export default {
   "See how multi-device sync works": "Xem cách đồng bộ đa thiết bị hoạt động",
   "Synced across devices you authorize.": "Đồng bộ trên các thiết bị bạn ủy quyền.",
   "No email-link decryption.": "Không giải mã qua liên kết email.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Đăng nhập bằng passkey hoặc Internet Identity, sau đó phê duyệt từng thiết bị mới từ thiết bị đã ủy quyền bằng cách quét QR và đối chiếu mã thiết bị. Chỉ đăng nhập không bao giờ mở khóa két mã hóa của bạn.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Đăng nhập bằng passkey hoặc Internet Identity, sau đó phê duyệt từng thiết bị mới từ thiết bị đã ủy quyền bằng cách quét hoặc dán yêu cầu ghép đôi rồi đối chiếu mã thiết bị. Chỉ đăng nhập không bao giờ mở khóa két mã hóa của bạn.",
   "Encrypted vault sync": "Đồng bộ két mã hóa",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Thông tin đăng nhập, khóa và ghi chú được đồng bộ dưới dạng bản mã giữa các thiết bị bạn cấp quyền mở két, luôn giữ lại bản sao xung đột thay vì âm thầm ghi đè.",
   "On-demand encrypted file retrieval": "Tải tệp mã hóa theo nhu cầu",
@@ -1441,7 +1121,7 @@ export default {
   "Verifiable Agent ID & delegation": "Agent ID có thể kiểm chứng & ủy quyền",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Mỗi tác nhân hoạt động dưới Agent ID riêng chứ không dùng khóa gốc của bạn. Ủy quyền tác nhân có chữ ký giúp các dịch vụ xác minh tác nhân đại diện cho ai và phạm vi chính xác là gì.",
   "Masked secrets & local token proxy": "Bí mật được che & proxy token cục bộ",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "Thao tác đọc két qua MCP luôn che mật khẩu và khóa gốc OTP. Với các chính sách thông tin xác thực cục bộ được hỗ trợ (hiện hỗ trợ GitHub issue.create trên kho lưu trữ chỉ định), token ở nguyên trên thiết bị và chỉ chạy sau khi phê duyệt từng yêu cầu.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "Thao tác đọc két qua MCP luôn che mật khẩu và khóa gốc OTP. Sau khi bạn phê duyệt yêu cầu issue.create cho kho lưu trữ đã định, dMsg gửi token đến GitHub qua HTTPS. Agent không nhận được token.",
   "Deliberate approval UI": "Giao diện phê duyệt có chủ đích",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Tác nhân có thể soạn thảo nội dung và gửi yêu cầu ký hoặc dùng thông tin xác thực, không bao giờ tự phê duyệt. Trên máy tính, nút Từ chối giữ tiêu điểm mặc định và nút Phê duyệt chỉ mở khóa sau 1,2 giây để tránh bấm nhầm.",
   "Toggle MCP capabilities and run the live simulation": "Bật/tắt quyền MCP và chạy mô phỏng trực tiếp",
@@ -1492,7 +1172,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Tạo không gian làm việc mã hóa, lưu thông tin đăng nhập, khóa hoặc tài liệu đầu tiên và ủy quyền thiết bị thứ hai bằng quét mã QR khi sẵn sàng.",
   "All releases, CLI binaries & SHA-256 checksums": "Tất cả bản phát hành, tệp CLI & mã kiểm tra SHA-256",
   "Install from the command line": "Cài đặt từ dòng lệnh",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Mỗi trình cài đặt tải bản phát hành đã ký mới nhất và xác minh mã băm SHA-256.",
   "FAQ": "Câu hỏi thường gặp",
   "Technical & product questions.": "Câu hỏi về kỹ thuật & sản phẩm.",
   "Migrating from legacy dMsg?": "Chuyển đổi từ dMsg phiên bản cũ?",
@@ -1506,7 +1185,6 @@ export default {
   "Exceeds plan per-file backup limit": "Vượt giới hạn sao lưu mỗi tệp của gói",
   "Cloud storage: {used} used of {limit}": "Lưu trữ đám mây: đã dùng {used} / {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Tệp cục bộ và bản sao lưu đám mây độc lập với nhau—xóa một bên không bao giờ xóa bên kia.",
-  "Free plan · 256 MiB": "Gói Miễn phí · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "Nội dung và tên tệp được mã hóa trước khi tải lên; kích thước đối tượng, dấu thời gian và mã thiết bị vẫn hiển thị với dịch vụ.",
   "Claude Code MCP setup example": "Ví dụ thiết lập Claude Code MCP",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Tạo Agent ID và cấp quyền trong dMsg trước. Token hiển thị chỉ là giá trị mẫu.",
@@ -1530,9 +1208,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "Quản lý gói hoặc đổi mã trong dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Xác nhận giá hiện hành, phương thức thanh toán được hỗ trợ và điều khoản gia hạn trong ứng dụng trước khi thanh toán, hoặc đổi mã thành viên có thời hạn cố định mà không tự động trừ phí khi hết hạn.",
   "Redeem a membership code": "Đổi mã thành viên",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Giá và hạn mức được kiểm tra ngày {date}. Xác nhận điều khoản hiện hành trong ứng dụng.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "Chia sẻ & thu thập tệp mã hóa đầu cuối—với dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Chia sẻ tệp hoặc ảnh chụp mục két qua liên kết có thời hạn, giới hạn phiên tải, mật khẩu tùy chọn và thu hồi tức thì.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Chia sẻ tệp hoặc ảnh chụp mục két qua liên kết có thời hạn, giới hạn phiên tải, mật khẩu tùy chọn và thu hồi.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Thu thập tệp khách hàng qua liên kết tải lên mã hóa chỉ ghi (có từ gói Plus trở lên).",
   "Recipients and senders use their browser directly—no account or app required.": "Người nhận và người gửi dùng trực tiếp trình duyệt—không cần tài khoản hay ứng dụng.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "Không gian làm việc riêng tư mã hóa đầu cuối cho mật khẩu, khóa, ghi chú và tệp. Đồng bộ trên thiết bị được ủy quyền, thu thập và chia sẻ tệp bằng liên kết có hạn dùng, và kiểm soát quyền truy cập tác nhân AI qua MCP theo quy tắc công khai trên chuỗi.",

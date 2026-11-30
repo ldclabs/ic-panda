@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "لا يمكن معاينة هذا الملف هنا. لا يزال بإمكانك تنزيله.",
   "This file is too large to preview here. You can download it instead.": "هذا الملف كبير جدًا للمعاينة هنا. يمكنك تنزيله بدلًا من ذلك.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "تستخدم القراءة أو التنزيل جلسة تنزيل واحدة. لا يُحتسب الحفظ بعد القراءة جلسة إضافية.",
-  "Share files privately. Collect them too.": "شارك الملفات بخصوصية واجمعها أيضًا.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "اجمع الملفات عبر رابط رفع خاص. أنت وحدك تستطيع فتح ما يصلك. متاح مع Plus وما فوق.",
-  "Recipients and uploaders need no account or app.": "لا يحتاج المستلمون أو رافعو الملفات إلى حساب أو تطبيق.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "مفاتيح المرور غير متاحة في هذا المتصفح. استخدم متصفحًا محدّثًا أو اختر Internet Identity في dMsg.",
   "Return to the dMsg app": "العودة إلى تطبيق dMsg",
   "Continue with a passkey": "المتابعة بمفتاح مرور",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "القنوات النشطة",
   "Formal signatures / month": "التوقيعات الرسمية / شهر",
   "Multisig wallet slots": "حصة المحافظ متعددة التوقيعات",
-  "Privacy comes with every plan.": "الخصوصية في كل خطة.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "تسري الحدود على القنوات التي تنشئها أو ترعاها. لا تستهلك توقيعات الأجهزة العادية الحصة الشهرية.",
-  "Wallet activation is charged separately; check availability in the app.": "تُفرض رسوم منفصلة لتفعيل المحافظ؛ تحقّق من التوفر في التطبيق.",
   "Cloud backup file limit": "الحد الأقصى لحجم ملف النسخ السحابي",
   "Prices checked on {date}. Confirm current terms in the app.": "تم التحقق من الأسعار في {date}. أكّد الشروط الحالية في التطبيق.",
   "Sign in to dMsg": "تسجيل الدخول إلى dMsg",
@@ -177,8 +171,6 @@ export default {
   'Main navigation': 'التنقّل الرئيسي',
   'Close navigation': 'إغلاق التنقّل',
   'Open navigation': 'فتح التنقّل',
-  'A few useful answers': 'إجابات مفيدة',
-  'Read your legacy messages': 'عرض رسائلك ومحادثاتك السابقة',
   'Built by': 'من تطوير',
   'Legacy app · Read-only': 'التطبيق القديم · للقراءة فقط',
   'File': 'ملف',
@@ -566,7 +558,6 @@ export default {
   'Addresses': 'العناوين',
   'Admin': 'مشرف',
   'Agents': 'الوكلاء',
-  'All downloads and checksums': 'كل التنزيلات وقيم التحقق',
   'An agent acting for {member}': 'وكيل يعمل نيابة عن {member}',
   'App': 'التطبيق',
   'Apple Silicon · desktop app and command line':
@@ -578,7 +569,6 @@ export default {
   'Approver': 'موافِق',
   'Ask you to sign a statement': 'أن يطلب منك توقيع بيان',
   'Auditor': 'المدقق',
-  'Back to the start': 'العودة إلى البداية',
   'Back up': 'نسخ احتياطي',
   'Backed up': 'منسوخ احتياطيًا',
   'Backing up, sharing or deleting files':
@@ -592,8 +582,6 @@ export default {
   'Ciphertext': 'النص المشفّر',
   'Click again to copy': 'انقر مرة أخرى للنسخ',
   'Click again to show': 'انقر مرة أخرى للعرض',
-  'Cloud room: {used} used of {limit}':
-    'مساحة السحابة: مستخدم {used} من {limit}',
   'Command line · x86_64 and arm64': 'سطر الأوامر · x86_64 و arm64',
   'Contracts': 'العقود',
   'Copy': 'نسخ',
@@ -633,7 +621,6 @@ export default {
   'Nothing to review yet. The request appears here when it reaches this device.':
     'لا شيء للمراجعة بعد. يظهر الطلب هنا عندما يصل إلى هذا الجهاز.',
   'On another device': 'على جهاز آخر',
-  'On your device': 'على جهازك',
   'Only on this device': 'على هذا الجهاز فقط',
   'Origin': 'المصدر',
   'Pairing browsers': 'إقران المتصفحات',
@@ -696,8 +683,6 @@ export default {
   'Unlock to review this request.': 'افتح القفل لمراجعة هذا الطلب.',
   'Unlocked': 'غير مقفل',
   'Up to {amount} in 24 hours': 'حتى {amount} خلال 24 ساعة',
-  'Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.':
-    'استخدمت dMsg القديم؟ ابدأ الترحيل في تطبيق سطح المكتب من «الإعدادات › الإصدار القديم»، واحتفظ ببيانات متصفحك القديم حتى يكتمل.',
   'Vault': 'الخزنة',
   'Vault locked': 'الخزنة مقفلة',
   'Vetoed': 'منقوض',
@@ -720,8 +705,6 @@ export default {
   'device': 'الجهاز',
   'size': 'الحجم',
   'time': 'الوقت',
-  'x64 · desktop app and command line, less tested':
-    'x64 · تطبيق سطح المكتب وسطر الأوامر، باختبار أقل',
   '{bytes} bytes': '{bytes} بايت',
   '{count} files · {size}': 'الملفات: {count} · {size}',
   '{count} items': '{count} عناصر',
@@ -780,8 +763,6 @@ export default {
   'No account needed': 'لا حاجة إلى حساب',
   'Nothing to install': 'لا حاجة إلى تثبيت',
   'Decrypted only in your browser': 'فك التشفير في متصفحك فقط',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'شارك ملفًا عبر رابط يمكن أن تنتهي صلاحيته أو يتطلب كلمة مرور أو يُلغى.',
   'See how dMsg works': 'تعرّف على dMsg',
   'Download on the App Store': 'التنزيل من App Store',
   'A file shared with you': 'ملف تمت مشاركته معك',
@@ -866,15 +847,7 @@ export default {
   'Download dMsg': 'تنزيل dMsg',
   'Private space': 'مساحة خاصة',
   'Agent network': 'شبكة الوكلاء',
-  'Read the open protocols': 'اقرأ البروتوكولات المفتوحة',
   'Privacy & trust': 'الخصوصية والثقة',
-  'See what your device, the cloud and ICP receive':
-    'شاهد ما يتلقاه جهازك والسحابة وICP',
-  'Prepare for a lost device.': 'استعد لفقدان جهاز.',
-  'Prefer the command line?': 'تفضّل سطر الأوامر؟',
-  'Before you begin.': 'قبل أن تبدأ.',
-  'Coming from the old dMsg?': 'تنتقل من dMsg القديم؟',
-  'Can I use dMsg on my own?': 'هل يمكنني استخدام dMsg بمفردي؟',
   'Interactive example · sample data · nothing is sent':
     'مثال تفاعلي · بيانات تجريبية · لا يُرسل شيء',
   'Project steps': 'خطوات المشروع',
@@ -1017,273 +990,33 @@ export default {
     'أبقِ هذه الصفحة مفتوحة حتى تُرسل ملفاتك.',
   'Choose who gets access.': 'واختر من يحصل على الوصول.',
   'Keep what matters private.': 'حافظ على خصوصية ما يهمك.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'احمِ كلمات المرور والملاحظات والملفات بالتشفير من طرف إلى طرف. زامن خزنتك عبر الأجهزة، وشارك الملفات بأمان، وتحكّم في وصول وكلاء الذكاء الاصطناعي.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — خزنة مشفّرة ومشاركة ملفات وأذونات للذكاء الاصطناعي',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'يمكن للعميل الرفع عبر رابط طلب ملفات أو فتح رابط تنزيل ملف في متصفحه دون حساب dMsg. يتطلب إنشاء روابط طلب الملفات خطة Plus أو أعلى. أما الانضمام إلى قناة dMsg فهو مسار تعاون منفصل يعتمد على الحساب.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'يمكن لموقع متصل أن يطلب توقيعًا. راجع التطبيق والملف والطلب في dMsg، ثم وافق عليه أو ارفضه. لا حاجة إلى إضافة للمتصفح.',
-  'A home for the things': 'مكان للأشياء',
-  'A link for the file, not your whole workspace':
-    'رابط للملف، لا لمساحة عملك كلها',
-  'A private workspace for the AI era.':
-    'مساحة عمل خاصة لعصر الذكاء الاصطناعي.',
   'A product of ICPanda DAO.': 'أحد منتجات ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'يمكن لمقترح يعتمده DAO أن يرقّي الشيفرة على السلسلة، لذا فالحوكمة جزء مما تثق به. أما التطبيقات والخدمة السحابية فتُصدر وتُشغّل خارج هذا التصويت.',
-  'A shared copy can remain.': 'قد تبقى نسخة مشتركة.',
-  'A vault that stays in sync': 'خزنة تبقى متزامنة',
-  'A vote can change the rules.': 'يمكن لتصويت أن يغيّر القواعد.',
-  'AI access you control': 'وصول للذكاء الاصطناعي تتحكم فيه',
   'AI permissions': 'أذونات الذكاء الاصطناعي',
-  'AI, with clear permissions': 'ذكاء اصطناعي بأذونات واضحة',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'اطّلع على الملاحظات وبيانات الدخول وسجلات الخزنة الأخرى المتزامنة من الأجهزة المصرّح لها بالوصول إلى خزنتك.',
-  'Access with a defined scope': 'وصول بنطاق محدد',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'تساعد سجلات الحساب والأجهزة على ICP العملاء على التحقق ممن يُسمح له بالوصول إلى الحساب وعلى تفويض الإجراءات.',
   'Across your devices': 'عبر أجهزتك',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'أضف جهازًا مصرّحًا آخر، وراجع إعدادات الاسترداد ما دام لديك وصول. اقرأ شروط الاسترداد قبل الاعتماد عليها.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'يعرّف Agent ID بالوكيل. وتتيح التفويضات الموقّعة للآخرين التحقق ممن يجوز له تمثيله وضمن أي نطاق.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'يمكن للوكيل إعداد العمل وطلب توقيع رسمي. تراجع أنت الطلب وتقرر ما إذا كنت ستوافق عليه.',
-  'An identity of its own': 'هوية خاصة به',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'رابط للرفع فقط. لا يستطيع المرسلون استخدامه لفتح الملفات التي استلمتها.',
-  'Approval stays with you': 'تبقى الموافقة بيدك',
-  'Available on Plus and above': 'متاح في Plus وما فوق',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'انسخ ملفًا احتياطيًا بشكل صريح، ثم نزّل تلك النسخة الاحتياطية المشفّرة على جهاز مصرّح آخر. لا تُرفع مكتبة ملفاتك المحلية بأكملها تلقائيًا.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'أدخل مستندات العملاء إلى مساحة عملك الخاصة، واحتفظ بالملفات التي تحتاجها، وأرسل إليهم نسخًا مختارة. استخدم القنوات المشفّرة عندما يحتاج العمل إلى محادثة مستمرة.',
-  'Bring others in on your terms.': 'وادعُ الآخرين وفق شروطك.',
-  'Bring others in when you’re ready.': 'وادعُ الآخرين عندما تكون مستعدًا.',
-  'Can I take back a file or revoke an agent’s access?':
-    'هل يمكنني استرجاع ملف أو إلغاء وصول وكيل؟',
-  'Check which devices are authorized': 'تحقق من الأجهزة المصرّح لها',
-  'Choose a light or dark appearance and your preferred language.':
-    'اختر مظهرًا فاتحًا أو داكنًا ولغتك المفضلة.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'اختر خطة في dMsg وراجع السعر الحالي وطرق الدفع المتاحة وشروط التجديد قبل التأكيد. يدعم مسار العضوية الحالي في تطبيق سطح المكتب ckUSDC أو ckUSDT، كما تتوفر العضوية السنوية أيضًا عبر عصبون PANDA مؤهل. قد تختلف طرق الشراء المتاحة حسب المنصة والإصدار.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'اختر السجلات والمجلدات والقنوات التي يمكن للوكيل استخدامها. غيّر أذوناته أو ألغِها كلما تغيرت احتياجاتك.',
-  'Choose who can reach you': 'اختر من يمكنه التواصل معك',
-  'Client files for a new project': 'ملفات عميل لمشروع جديد',
   'Collect': 'الجمع',
   'Collect & share': 'الجمع والمشاركة',
-  'Collect the files you need.': 'اجمع الملفات التي تحتاجها.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'اربط عميل ذكاء اصطناعي متوافقًا عبر MCP. امنح كل وكيل هويته الخاصة ووصولًا محددًا إلى سجلات ومجلدات وقنوات مختارة. يمكنه العمل ضمن تلك الأذونات وطلب توقيع لتراجعه.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'المحتوى الذي تسمح لعميل ذكاء اصطناعي خارجي بقراءته يخضع أيضًا لسياسات البيانات لدى ذلك العميل. لا تمنح الوصول إلا لما تحتاجه المهمة.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'أنشئ رابط رفع لعميل أو متعاون. يمكنه إرسال الملفات من متصفحه دون إنشاء حساب dMsg.',
-  'Create an upload link with a title and instructions.':
-    'أنشئ رابط رفع بعنوان وتعليمات.',
   'Deliver': 'التسليم',
-  'Do clients need a dMsg account to send or receive a file?':
-    'هل يحتاج العملاء إلى حساب dMsg لإرسال ملف أو استلامه؟',
   'Download for Windows': 'تنزيل لـ Windows',
-  'Encrypted before it leaves your device': 'مشفّر قبل أن يغادر جهازك',
-  'Encryption protects content.': 'التشفير يحمي المحتوى.',
   'End-to-end encryption': 'التشفير من طرف إلى طرف',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'يحافظ التشفير من طرف إلى طرف على خصوصية محتواك. أما القواعد التي تحدد الأجهزة التي يمكنها الوصول إلى حسابك فتعمل على سلسلة كتل Internet Computer (ICP)، حيث يمكن لتطبيقاتك التحقق منها، ويتطلب أي تغيير فيها تصويتًا عامًا.',
-  'Explore the app and CLI example': 'استكشف مثال التطبيق وواجهة CLI',
-  'Explore the source code': 'استكشف الشيفرة المصدرية',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'استكشف خزنتك وملفاتك ومحادثاتك المشفّرة. افتح عرضَي الموافقات والوكلاء عندما تحتاج إلى مزيد من التحكم.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'صدّر توقيعًا مع أدلته وتحقق منه في المتصفح. يبقى الملف الأصلي على حاسوبك أثناء التحقق.',
-  'External AI has its own data policies.':
-    'للذكاء الاصطناعي الخارجي سياسات بيانات خاصة به.',
-  'File backups you can take with you': 'نسخ احتياطية للملفات تأخذها معك',
   'File requests · Plus and above': 'طلبات الملفات · Plus وما فوق',
-  'Files stay in your hands': 'الملفات تبقى بين يديك',
-  'Find it quickly.': 'اعثر عليه بسرعة.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'تابع مشروعًا واحدًا من موجز خاص إلى مراجعة مشتركة. ينضم الأشخاص والوكلاء بأدوار مختلفة، بينما تبقى الموافقة على التوقيع النهائي بيدك.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'بالنسبة للبيانات والعمليات المحمية التي يُوصل إليها عبر dMsg، تحدد الأذونات التي تمنحها نطاق الوكيل. يمكن تنفيذ عمليات القراءة والكتابة المصرّح بها ضمن هذا النطاق؛ أما طلبات توقيعك الرسمي فتظل بحاجة إلى موافقتك. ولقيم بيانات الاعتماد المخفية ضوابط منفصلة. ويخضع المحتوى المُمرّر إلى عميل ذكاء اصطناعي خارجي أيضًا لطريقة ذلك العميل في معالجة البيانات.',
-  'Get started': 'ابدأ الآن',
-  'Give your agents a way to work with others.':
-    'امنح وكلاءك طريقة للعمل مع الآخرين.',
   'Governance': 'الحوكمة',
-  'How do I choose and pay for a plan?': 'كيف أختار خطة وأدفع ثمنها؟',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'إذا فعّلت الاسترداد مسبقًا وما زال بإمكانك تسجيل الدخول باستخدام Internet Identity مرتبطة، يمكنك بدء الاسترداد، مع مراعاة فترة الانتظار المضبوطة. ويمكن لأي جهاز لا يزال مصرّحًا له أن يعترض على الطلب خلال تلك الفترة. إذا فُقدت جميع الأجهزة المصرّح لها ولم يكن الاسترداد مفعّلًا، فلا يكفي تسجيل الدخول وحده لاسترداد المحتوى المشفّر. كما لا يمكن للاسترداد استعادة الملفات المحلية التي لم تُرفع أو تُنسخ احتياطيًا قط.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'إذا سمحت لعميل ذكاء اصطناعي خارجي بقراءة المحتوى، فطريقة تعامله مع ذلك المحتوى مهمة أيضًا.',
-  'In development': 'قيد التطوير',
-  'Inspect how dMsg works.': 'افحص كيف يعمل dMsg.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'ثبّت dMsg، وأعدّ حسابك، واحفظ أول ملاحظة أو ملف خاص. أضف جهازًا آخر وراجع إعدادات الاسترداد بينما يصبح جزءًا من يومك.',
   'Interactive example · no real file is signed':
     'مثال تفاعلي · لا يُوقّع أي ملف حقيقي',
-  'Interactive example · sample files · no files are uploaded':
-    'مثال تفاعلي · ملفات تجريبية · لا يُرفع أي ملف',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'ادعُ أشخاصًا إلى قناة مشفّرة من طرف إلى طرف لتبادل الرسائل والملفات. الانضمام إلى قناة لا يمنحهم وصولًا إلى خزنتك.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'يحمي المحتوى الخاص مثل سجلات الخزنة ورسائل القنوات الخاصة ونسخ الملفات المشفّرة بين الأطراف المصرّح لها. لكنه لا يخفي كل تفاصيل الخدمة؛ فقد تبقى الأحجام والتوقيت ومعلومات الأجهزة وبعض سجلات الهوية أو التفويض العامة مرئية.',
   'Keep': 'الحفظ',
-  'Keep it private.': 'حافظ على خصوصيته.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'احتفظ بكلمات المرور والرموز لمرة واحدة والملاحظات الخاصة والمفاتيح في خزنتك المشفّرة. اكشف قيمة حساسة أو انسخها عند الحاجة.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'اجمع سجلاتك الشخصية وأساسيات عملك معًا: ملاحظة خاصة، أو بيانات دخول، أو عقد، أو نسخة من جواز سفرك. ابدأ بمفردك، دون فريق أو وكيل يلزم إعداده.',
-  'Keep the discussion private': 'أبقِ النقاش خاصًا',
-  'Keep your files private. Back up what matters.':
-    'حافظ على خصوصية ملفاتك. انسخ احتياطيًا ما يهمك.',
-  'Let your agents help.': 'دع وكلاءك يساعدونك.',
-  'Let your client send them.': 'دع عميلك يرسلها.',
-  'Make a little space': 'أفسح مساحة صغيرة',
-  'Make it comfortable.': 'اجعله مريحًا.',
-  'Manage shared funds with clear approval rules.':
-    'أدِر الأموال المشتركة بقواعد موافقة واضحة.',
   'On-chain rules governed in public.': 'قواعد على السلسلة تُحكم علنًا.',
-  'One vault for your essentials': 'خزنة واحدة لأساسياتك',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'افتح لوحة الأوامر باستخدام ⌘K أو Ctrl+K.',
-  'Open the signature verifier': 'افتح أداة التحقق من التوقيع',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'استعد ما دام لديك وصول: أضف جهازًا مصرّحًا آخر وراجع إعدادات الاسترداد الاختيارية على السلسلة. الاسترداد على السلسلة معطّل افتراضيًا للحسابات الجديدة، ويجب تفعيله مسبقًا من جهاز مسؤول مصرّح له لا يزال قادرًا على فتح القفل.',
-  'Privacy & Web3': 'الخصوصية وWeb3',
-  'Private content.': 'محتوى خاص.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'احمِ كلمات المرور والملاحظات والملفات بالتشفير من طرف إلى طرف. زامن خزنتك عبر أجهزتك، وشارك ملفات مختارة، وامنح وكلاء الذكاء الاصطناعي المتصلين وصولًا محددًا بوضوح.',
-  'Protection when you step away': 'حماية عندما تبتعد',
-  'Public rules.': 'قواعد عامة.',
-  'Read how file sharing works': 'اقرأ كيف تعمل مشاركة الملفات',
-  'Read the agent setup guide': 'اقرأ دليل إعداد الوكيل',
-  'Request the files.': 'اطلب الملفات.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'راجع الجهاز قبل انضمامه إلى حسابك. أزل وصوله عندما لا تعود تستخدمه.',
-  'Review before you sign.': 'راجع قبل أن توقّع.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'راجع الملفات الواردة واختر ما تحفظه منها في مكتبتك المشفّرة.',
-  'Review received files and save selected items to your encrypted library.':
-    'راجع الملفات المستلمة واحفظ العناصر المختارة في مكتبتك المشفّرة.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'يؤدي إلغاء رابط مشاركة أو إذن وكيل إلى إيقاف التفويضات الجديدة وفق القواعد ذات الصلة. وقد تكتمل التنزيلات أو الإجراءات المصرّح بها مسبقًا. ولا يمكن للإلغاء محو ملف نزّله أحدهم، أو لقطة شاشة التقطها، أو محتوى تلقاه وكيل خارجي بالفعل.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'لا يمكن لإلغاء الوصول محو تنزيل أو لقطة شاشة أو سر تلقاه أحدهم بالفعل.',
-  'Rule changes go through a public vote': 'تغييرات القواعد تمر عبر تصويت عام',
-  'Save what you need.': 'احفظ ما تحتاجه.',
-  'Secure file sharing': 'مشاركة ملفات آمنة',
   'See a full project example': 'شاهد مثالًا كاملًا لمشروع',
   'See how it works': 'شاهد كيف يعمل',
-  'See plans for file collection': 'اطّلع على خطط جمع الملفات',
-  'See the client upload flow': 'شاهد مسار رفع العميل',
-  'See who controls the rules': 'اعرف من يتحكم في القواعد',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'أرسل الملف المختار برابط تنزيل. يمكن للمستلمين فتحه في متصفحهم دون إنشاء حساب dMsg.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'قد تبقى بيانات وصفية للخدمة مثل الأحجام والتوقيت ومعلومات الأجهزة مرئية. كما تظهر سجلات الهوية والتفويض العامة حيث يتطلبها البروتوكول.',
-  'Set the limits yourself.': 'وضع الحدود بيدك.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'حدد من يمكنه الاقتراح، ومن يمكنه الموافقة، ومتى يمكن للمقترح المضي قدمًا. يمكن للوكيل إعداد مقترح؛ أما قرارات الموافقة فيتخذها الأعضاء المصرّح لهم.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'شارك نسخة مشفّرة بشكل مستقل عبر رابط أو في قناة. تبقى ملفاتك الأخرى وسجلات خزنتك خاصة.',
-  'Share the files you choose.': 'وشارك الملفات التي تختارها.',
-  'Start private.': 'ابدأ بخصوصية.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'ابدأ بملاحظة واحدة أو ملف واحد. أضف أشخاصًا ووكلاء عندما تكون مستعدًا.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'ابدأ بمساحتك الخاصة. ادعُ أشخاصًا أو اربط وكيلًا عندما تكون مستعدًا.',
-  'The app and CLI, working together.': 'التطبيق وواجهة CLI يعملان معًا.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'العميل والخدمة الخلفية المحلية والبروتوكولات وحاويات canister منشورة في مستودع الشيفرة المصدرية. وللخدمة السحابية الإنتاجية حدود ثقة تشغيلية منفصلة.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'تعرض صفحة الاتصال أصل الموقع الذي يقدمه متصفحك. تُظهر نافذة الموافقة هذا المصدر، لكنه ليس دليلًا مستقلًا على هوية الموقع.',
-  'They upload in the browser without creating an account.':
-    'يرفعون الملفات في المتصفح دون إنشاء حساب.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'جرّب إنشاء نسخة احتياطية سحابية مشفّرة، ثم نزّل نسخة احتياطية أُنشئت على جهاز مصرّح آخر. تُدار الملفات المحلية والنسخ الاحتياطية السحابية بشكل منفصل.',
-  'Try the permissions. See what changes.': 'جرّب الأذونات. شاهد ما يتغير.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'فعّل إذنًا أو عطّله، ثم شغّل المثال. شاهد الخطوات التي يمكنها المتابعة والطلبات التي تنتظر قرارك.',
-  'Understand recovery': 'افهم الاسترداد',
-  'Unlock on your Mac.': 'افتح القفل على جهاز Mac.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'تتطلب ترقية قواعد الحساب والأجهزة الخاصة بـ dMsg على السلسلة مقترحًا من ICPanda DAO. لا يستطيع مسؤولو السحابة لدينا تغيير تلك القواعد بمفردهم، ويمكن لأي شخص فحص من يتحكم فيها.',
-  'Use Touch ID for supported fast unlock.':
-    'استخدم Touch ID للفتح السريع المدعوم.',
-  'Use it across your devices': 'استخدمه عبر أجهزتك',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'استخدم تطبيق سطح المكتب أو سطر الأوامر للعمل على الخزنة نفسها على هذا الجهاز. راجع طلبات التوقيع قبل تنفيذها.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'استخدم الخزنة المشفّرة نفسها على الأجهزة التي تصرّح لها بالوصول إليها. أبقِ النسخ الاحتياطية للملفات متاحة للتنزيل عندما تحتاجها في مكان آخر، بينما تبقى مكتبة ملفاتك المحلية تحت سيطرتك.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'استخدم ملفك الشخصي العام ليتمكن الآخرون من العثور عليك، وحدد من يمكنه إرسال رسائل خاصة إليك.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'يُشفّر محتوى الخزنة ونسخ الملفات على جهازك قبل إرسالها إلى السحابة. وتُشفّر رسائل القنوات الخاصة لمشاركيها.',
   'Vault sync across devices': 'مزامنة الخزنة عبر الأجهزة',
-  'Verify a signature yourself': 'تحقق من توقيع بنفسك',
   'View plans': 'عرض الخطط',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'محاكاة محفظة · لا تنتقل أي أموال · لا تُرسل أي معاملة إلى سلسلة كتل',
-  'What can a connected AI agent access?':
-    'ما الذي يمكن لوكيل ذكاء اصطناعي متصل الوصول إليه؟',
-  'What does dMsg use the blockchain for?': 'فيمَ يستخدم dMsg سلسلة الكتل؟',
-  'What does end-to-end encryption protect?':
-    'ما الذي يحميه التشفير من طرف إلى طرف؟',
-  'What happens if I lose every device?': 'ماذا يحدث إذا فقدت جميع أجهزتي؟',
-  'What syncs across my devices?': 'ما الذي يُزامَن عبر أجهزتي؟',
-  'Which devices can I use?': 'ما الأجهزة التي يمكنني استخدامها؟',
-  'Who makes dMsg, and who can change its rules?':
-    'من يصنع dMsg، ومن يمكنه تغيير قواعده؟',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'مع Agent Protocols المفتوحة، يمكن للوكلاء تبادل بريد مشفّر، والانضمام إلى نقاشات موقّعة، ونشر المعرفة مع إرفاق مصادرها. ويوضّح كل وضع مدى ظهوره والغرض منه صراحةً.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'نعم. ابدأ بالملاحظات الخاصة وبيانات الدخول والملفات. يمكنك استخدام مساحة عملك قبل دعوة أي شخص أو ربط وكيل ذكاء اصطناعي.',
-  'You approve new devices': 'أنت توافق على الأجهزة الجديدة',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'تُزامَن سجلات خزنتك المشفّرة عبر الأجهزة المصرّح لها بالوصول إلى خزنتك. يحتاج الجهاز الجديد إلى موافقة؛ فتسجيل الدخول وحده لا يمنح صلاحية فك التشفير. تبقى الملفات في المكتبة المحلية على ذلك الجهاز ما لم تنسخها احتياطيًا أو تشارك نسخة منها صراحةً. يمكنك تنزيل نسخة احتياطية سحابية على جهاز آخر مصرّح له بالوصول إلى محتواك. لا يعكس dMsg مكتبة ملفاتك المحلية بأكملها تلقائيًا.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'تبقى مكتبة ملفاتك مشفّرة على جهازك. اختر الملفات التي تنسخها احتياطيًا والنسخ التي تشاركها.',
   'Your private space': 'مساحتك الخاصة',
-  'Your private workspace, at a glance.': 'مساحة عملك الخاصة، في لمحة.',
-  'Your space. Your permissions.': 'مساحتك. أذوناتك.',
-  'Your vault,': 'خزنتك،',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'يتوفر dMsg بتطبيق لـ iPhone وiPad، وتطبيق Mac لـ Apple Silicon، وتطبيق Windows x64، وإصدارات CLI تشمل Linux. تطبيق Android قيد التطوير. راجع قسم التنزيل للاطلاع على الحزم الحالية وملاحظات المنصات.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg أحد منتجات ICPanda DAO. ويحكم DAO أيضًا قواعد dMsg على السلسلة: تتطلب ترقيتها مقترحًا عامًا وتصويتًا يمكن لأي شخص متابعته على لوحة معلومات ICP. أما التطبيقات والخدمة السحابية فتُصدر وتُشغّل بشكل منفصل. يمكنك العثور على الشيفرة المصدرية العامة والوثائق ومعلومات الدعم وشروط الخدمة عبر الروابط أدناه.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'يُقفل dMsg بعد فترة من عدم النشاط. تحتاج القيم الحساسة إلى نقرة مقصودة لكشفها أو نسخها، وتُمسح الأسرار المنسوخة من الحافظة بعد وقت قصير.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'يستخدم dMsg شبكة Internet Computer (ICP) لسجلات تفويض الحسابات والأجهزة ولوظائف بروتوكول أخرى قابلة للتحقق. تتطلب التغييرات على تلك الشيفرة على السلسلة مقترحًا عامًا من ICPanda DAO، لذا لا يمكن إجراؤها من خدمتنا السحابية وحدها. لا تُنشر محتويات الملفات الخاصة ولا نصوص الرسائل الخاصة كمحتوى عام على سلسلة الكتل. وتوضح الوثائق السجلات العامة والأجزاء التي لا تزال تعتمد على الخدمات السحابية وخدمات الاسترداد.',
-  'for what matters.': 'لما يهمك.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone وiPad · Mac · Windows · CLI لـ Linux',
-  'where you need it.': 'حيث تحتاجها.',
-  'you need to keep private.': 'التي تحتاج إلى إبقائها خاصة.',
-  'Add room when you need it.': 'أضف مساحة عندما تحتاجها.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'اختر سعة التخزين وعدد الأجهزة بما يناسب عملك اليومي. رقِّ خطتك لجمع الملفات عبر رابط رفع ولإفساح المجال للمزيد.',
-  'Choose your plan in dMsg.': 'اختر خطتك في dMsg.',
   'Compare plan limits': 'قارن حدود الخطط',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'تتضمن كل خطة التشفير وإلغاء صلاحية الأجهزة. إعدادات الاسترداد متاحة في جميع الخطط؛ راجع متطلبات الإعداد قبل الاعتماد على الاسترداد.',
   'File requests included': 'طلبات الملفات مضمّنة',
   'Plans': 'الخطط',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'راجع السعر الحالي وخيارات الدفع وشروط التجديد في التطبيق قبل التأكيد.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'ينطبق حد ملفات النسخ الاحتياطي على النسخ الاحتياطية السحابية. ولمشاركة الملفات ومرفقات القنوات حدودها الخاصة.',
   'For everyday file exchange.': 'لتبادل الملفات اليومي.',
   'For more files and devices.': 'لمزيد من الملفات والأجهزة.',
   'For more storage and heavier use.': 'لمساحة تخزين أكبر واستخدام أكثف.',
   'For your everyday essentials.': 'لأساسياتك اليومية.',
   'Access to the selected folder': 'الوصول إلى المجلد المحدد',
-  'Approving identifies your dMsg account to this site.':
-    'الموافقة تعرّف هذا الموقع بحساب dMsg الخاص بك.',
-  'Approving signs the statement shown.': 'الموافقة توقّع البيان المعروض.',
   'Encrypted before sync': 'مشفّر قبل المزامنة',
   'End-to-end encrypted channel': 'قناة مشفّرة من طرف إلى طرف',
   'No pending approval requests': 'لا توجد طلبات موافقة معلقة',
@@ -1297,19 +1030,12 @@ export default {
   'Your device': 'جهازك',
   'A project ready for review.': 'مشروع جاهز للمراجعة.',
   'Brief saved privately': 'حُفظ الموجز بخصوصية',
-  'Give an agent a defined role.': 'أسند دورًا محددًا لوكيل.',
   'Here is the brief. Can you review it before Friday?':
     'هذا هو الموجز. هل يمكنك مراجعته قبل الجمعة؟',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'ادعُ Mei إلى قناة مشفّرة من طرف إلى طرف. شارك الموجز وناقشا الخطوات التالية معًا.',
   'Invite a collaborator': 'ادعُ متعاونًا',
   'Invite a collaborator.': 'ادعُ متعاونًا.',
   'I’m in. Let’s prepare the review notes together.':
     'أنا معك. لنُعدّ ملاحظات المراجعة معًا.',
-  'Keep the brief private.': 'أبقِ الموجز خاصًا.',
-  'Let agents coordinate.': 'دع الوكلاء ينسّقون.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'دع وكيلك يُعدّ مسودة باستخدام مجلد واحد وقناة واحدة. تبقى مجلداتك الأخرى وخزنتك خارج نطاق وصوله.',
   'No collaborators or agents have access yet':
     'لم يُمنح أي متعاون أو وكيل وصولًا بعد',
   'Pause demo': 'إيقاف العرض مؤقتًا',
@@ -1324,8 +1050,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'راجعوا الموجز. أعدّوا الملاحظات. اتفقوا على الخطوات التالية.',
   'Review the signature request': 'راجع طلب التوقيع',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'احفظ موجز مشروعك في مساحة عملك الخاصة. اختر متى تشاركه ومن يمكنه المشاركة.',
   'Send an encrypted message': 'أرسل رسالة مشفّرة',
   'Set the agent’s access': 'حدد وصول الوكيل',
   'Start demo': 'ابدأ العرض',
@@ -1333,26 +1057,8 @@ export default {
     'تمت مراجعة موجز المشروع وملاحظات المراجعة.',
   'The review notes are ready. Anything to add?':
     'ملاحظات المراجعة جاهزة. هل لديك ما تضيفه؟',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'يطلب وكيلك توقيعًا على بيان المشروع. راجع نص البيان بدقة، ثم وافق عليه أو ارفضه.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'يرسل وكيلك رسالة مشفّرة إلى وكيل Mei، ثم يعيد نتيجة مراجعته إلى المشروع.',
-  'Choose what each agent can access and review its activity.':
-    'اختر ما يمكن لكل وكيل الوصول إليه وراجع نشاطه.',
   'Fixed. The review notes are ready.': 'تم الإصلاح. ملاحظات المراجعة جاهزة.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'احتفظ بالملفات مشفّرة على هذا الجهاز. اختر ما تنسخه احتياطيًا أو تشاركه.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'احتفظ بالملاحظات الخاصة وبيانات الدخول والمفاتيح معًا في خزنتك المشفّرة.',
-  'Manage shared assets with approval rules you choose.':
-    'أدِر الأصول المشتركة بقواعد موافقة تختارها.',
   'Project brief': 'موجز المشروع',
-  'Receive private letters and choose who can contact you.':
-    'استلم الرسائل الخاصة واختر من يمكنه التواصل معك.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'راجع الطلبات، ووافق على التواقيع، واحتفظ بسجل لقراراتك.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'شارك الرسائل والملفات في قنوات مشفّرة من طرف إلى طرف مع أشخاص تدعوهم.',
   'Thanks. Let’s go over it on Friday.': 'شكرًا. لنراجعه يوم الجمعة.',
   'Automatic uploads in this example': 'الرفع التلقائي في هذا المثال',
   'Backup created. The service received an encrypted copy.':
@@ -1369,18 +1075,12 @@ export default {
   'Download to this device': 'تنزيل إلى هذا الجهاز',
   'Downloaded and checked: {name}.': 'نُزّل وتم التحقق منه: {name}.',
   'Encrypted cloud backups': 'نسخ احتياطية سحابية مشفّرة',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'تبقى أسماء الملفات ومحتوياتها مشفّرة. يمكن للخدمة رؤية أحجام النسخ الاحتياطية وأوقاتها والأجهزة.',
   'Free plan example': 'مثال على خطة Free',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'تُدار الملفات المحلية والنسخ الاحتياطية السحابية بشكل منفصل. حذف أحدهما لا يحذف الآخر.',
   'Moved to trash on this device. Kept for {days} days.':
     'نُقل إلى المهملات على هذا الجهاز. يُحتفظ به لمدة {days} يوم.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'نُقل إلى المهملات على هذا الجهاز. النسخة الاحتياطية السحابية لم تتغير.',
   'On this device': 'على هذا الجهاز',
-  'Over this plan’s backup file limit':
-    'يتجاوز حد ملف النسخ الاحتياطي في هذه الخطة',
   'Permanently delete backup': 'حذف النسخة الاحتياطية نهائيًا',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'المهملات · يُحتفظ بها لمدة {days} يوم. لا تتأثر النسخ الاحتياطية السحابية.',
@@ -1388,22 +1088,15 @@ export default {
     'جرّب نسخ ملف احتياطيًا، ثم تنزيل نسخة سحابية أُنشئت على جهازك الآخر.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'ارفع نسخة مشفّرة من هذا الملف. يبقى ملفك المحلي على هذا الجهاز.',
-  'Actions reserved for you': 'إجراءات محجوزة لك',
   'Agent and controller key management': 'إدارة مفاتيح الوكلاء والمتحكّمين',
   'Approving payments and checkout': 'الموافقة على المدفوعات وإتمام الشراء',
   'Approving requests': 'الموافقة على الطلبات',
   'Choose permissions, then run the demo.': 'اختر الأذونات، ثم شغّل العرض.',
-  'Claude Code setup example': 'مثال إعداد Claude Code',
   'Copy example command': 'انسخ أمر المثال',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'أنشئ Agent ID وامنح الأذونات أولًا. يحتوي هذا الأمر على رمز مميز بديل.',
   'Deployment record found': 'عُثر على سجل النشر',
   'Example activity log': 'مثال على سجل النشاط',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'عُثر على السجل. تبقى الحقول المخفية مقنّعة. تتطلب طلبات استخدام بيانات الاعتماد المدعومة عبر MCP موافقة منفصلة.',
   'No activity in this example yet.': 'لا يوجد نشاط في هذا المثال بعد.',
   'Permission not granted': 'الإذن غير ممنوح',
-  'Permissions you choose': 'الأذونات التي تختارها',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'جهّز v1.4: ابحث عن سجل النشر، واحفظ ملاحظات الإصدار، وانشر تحديثًا، واطلب توقيعي.',
   'Run the demo': 'شغّل العرض',
@@ -1412,8 +1105,6 @@ export default {
     'حُفظت نسخة جديدة في مكتبة ملفاتك. أنت تختار ما إذا كنت ستنسخها احتياطيًا أو تشاركها.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'اكتملت الخطوات المسموح بها. طلبات التوقيع غير مفعّلة لهذا الوكيل.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'بيان الإصدار جاهز لمراجعتك. يمكنني طلب توقيعك، لكن لا يمكنني الموافقة عليه.',
   'This example log shows actions and results.':
     'يعرض سجل المثال هذا الإجراءات والنتائج.',
   'Update posted to the channel': 'نُشر التحديث في القناة',
@@ -1470,13 +1161,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'بانتظار موافقات الأعضاء. لا يمكن للوكيل الموافقة.',
   'Wallet members': 'أعضاء المحفظة',
-  'Encrypted content and delivery metadata':
-    'المحتوى المشفّر وبيانات التسليم الوصفية',
   'On the Internet Computer': 'على Internet Computer',
-  'Public account, device and authorization records':
-    'سجلات الحساب والأجهزة والتفويض العامة',
-  'Readable when the protected content is unlocked':
-    'مقروء عند فتح قفل المحتوى المحمي',
   'The signed agreement is ready for review.':
     'الاتفاقية الموقّعة جاهزة للمراجعة.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1500,7 +1185,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "هل يحتاج المستلمون أو العملاء إلى حساب dMsg لاستلام الملفات أو إرسالها؟",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "لا. يمكن للمستلمين معاينة الملفات المشتركة أو تنزيلها — وعرض أو نسخ لقطات عناصر الخزنة المشتركة — مباشرة في متصفحهم دون تسجيل أو تثبيت dMsg. كما يمكن للعملاء رفع الملفات في المتصفح عبر رابط خاص لطلب الملفات (يتطلب إنشاء روابط طلب الملفات خطة Plus أو أعلى). أما الانضمام إلى قناة مشفرة مستمرة فيتطلب حساب dMsg.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "ما الذي يمكن لوكيل الذكاء الاصطناعي المتصل قراءته أو تنفيذه، وكيف تُحمى الرموز؟",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "يعمل عميل الذكاء الاصطناعي المتصل عبر dmsg mcp تحت Agent ID الخاص به ولا يمكنه القراءة أو الكتابة إلا في وسوم الخزنة ومجلدات الملفات والقنوات التي تمنحها له. يخفي dmsg_vault_read دائماً كلمات المرور وأسرار OTP. وفي سياسات الاعتماد المحلية المدعومة (حالياً GitHub issue.create على مستودع محدد عبر secret.use)، لا يغادر الرمز جهازك كنص عادي أبداً ولا يُنفّذ إلا بعد موافقتك على الطلب المحدد في dMsg. وأي نص عادي تسمح لعميل ذكاء اصطناعي خارجي بقراءته يخضع أيضاً لسياسات البيانات الخاصة بذلك العميل.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "يعمل عميل الذكاء الاصطناعي المتصل عبر dmsg mcp تحت Agent ID الخاص به ولا يمكنه القراءة أو الكتابة إلا في وسوم الخزنة ومجلدات الملفات والقنوات التي تمنحها له. يخفي dmsg_vault_read دائماً كلمات المرور وأسرار OTP. بعد موافقتك على طلب issue.create للمستودع المحدد، يرسل dMsg الرمز إلى GitHub عبر HTTPS. لا يتلقى الوكيل الرمز. وأي نص عادي تسمح لعميل ذكاء اصطناعي خارجي بقراءته يخضع أيضاً لسياسات البيانات الخاصة بذلك العميل.",
   "What does end-to-end encryption cover—and what remains visible?": "ما الذي يغطيه التشفير من طرف إلى طرف، وما الذي يبقى مرئياً؟",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "يحمي التشفير من طرف إلى طرف إدخالات الخزنة ومحتويات الملفات المحلية والمنسوخة احتياطياً وأسماء الملفات في البيانات التعريفية واللقطات المشتركة ورسائل القنوات الخاصة بين الأطراف المخوّلة. ولا يخفي البيانات الوصفية التشغيلية مثل أحجام النصوص المشفرة والطوابع الزمنية وبيانات الاتصال، أو سجلات الهوية العامة والمعرّف والتفويض المطلوبة بموجب البروتوكول.",
   "What happens if I lose every authorized device?": "ماذا يحدث إذا فقدت جميع أجهزتي المخوّلة؟",
@@ -1515,7 +1200,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "من يبني dMsg، وما هي حدود الحوكمة؟",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "تطوّر ICPanda DAO تطبيق dMsg. وتتطلب ترقيات حاويات dMsg على السلسلة مقترحاً عاماً وتصويتاً على لوحة ICPanda SNS. وتُعد الحوكمة نفسها طرفاً موثوقاً، بينما تُدار وتُصدر إصدارات عملاء سطح المكتب والهاتف وبنية التسليم السحابية الإنتاجية خارج ذلك التصويت على السلسلة.",
   "Which platforms are supported today, and how can I delete my account?": "ما المنصات المدعومة اليوم، وكيف يمكنني حذف حسابي؟",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "يتوفر dMsg على App Store لأجهزة iPhone وiPad، مع تطبيقات سطح مكتب لـ macOS (Apple Silicon) وWindows (x64)، إضافة إلى حزم CLI لـ macOS وWindows وLinux (x86_64 / arm64). أما Android ففي مرحلة الاختبار الداخلي. يمكنك حذف بيانات مساحة العمل المحلية أو حذف حساب خدمة dMsg السحابية نهائياً في أي وقت — راجع /_/delete-account للاطلاع على الخطوات.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "يتوفر dMsg على App Store لأجهزة iPhone وiPad، مع تطبيقات سطح مكتب لـ macOS (Apple Silicon) وWindows (x64)، إضافة إلى حزم CLI لـ macOS وWindows وLinux (x86_64 / arm64). أما Android ففي مرحلة الاختبار الداخلي. راجع /_/delete-account لمعرفة كيفية مسح البيانات المحلية وطلب حذف حسابك السحابي نهائياً.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "مساحة عمل خاصة · تشفير من طرف إلى طرف · قواعد عامة على السلسلة",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "احفظ كلمات المرور والمفاتيح والملاحظات والملفات في مساحة عمل مشفرة من طرف إلى طرف. زامن خزنتك عبر أجهزتك المخوّلة، واجمع الملفات وشاركها عبر روابط محددة الصلاحية، وحدّد أذونات صريحة وموافقة محلية لوكلاء الذكاء الاصطناعي.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone وiPad (App Store) · Mac · Windows · Linux CLI",
@@ -1535,7 +1220,7 @@ export default {
   "See how multi-device sync works": "اطّلع على آلية المزامنة بين الأجهزة",
   "Synced across devices you authorize.": "مزامنة عبر الأجهزة التي تخوّلها.",
   "No email-link decryption.": "دون فك تشفير عبر روابط البريد الإلكتروني.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "سجّل الدخول بمفتاح مرور أو Internet Identity، ثم وافق على كل جهاز جديد من جهاز مخوّل حالي عبر مسح رمز QR والتحقق من معرّف الجهاز. تسجيل الدخول وحده لا يفتح خزنتك المشفرة أبداً.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "سجّل الدخول بمفتاح مرور أو Internet Identity، ثم وافق على كل جهاز جديد من جهاز مخوّل حالي بمسح رمز QR أو لصق طلب الاقتران، ثم التحقق من معرّف الجهاز. تسجيل الدخول وحده لا يفتح خزنتك المشفرة أبداً.",
   "Encrypted vault sync": "مزامنة مشفرة للخزنة",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "تبقى بيانات الدخول والمفاتيح والملاحظات متزامنة كنص مشفر عبر الأجهزة التي تخوّلها لفتح خزنتك، مع حفظ نسخ التعارض بدلاً من استبدالها بصمت.",
   "On-demand encrypted file retrieval": "استرجاع مشفر للملفات عند الطلب",
@@ -1566,7 +1251,7 @@ export default {
   "Verifiable Agent ID & delegation": "Agent ID قابل للتحقق وتفويض موقّع",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "يعمل كل وكيل تحت Agent ID الخاص به بدلاً من مفتاحك الجذري. وتتيح تفويضات الوكيل الموقّعة للخدمات التحقق من الجهة التي يمثلها الوكيل ونطاقه الدقيق.",
   "Masked secrets & local token proxy": "أسرار مقنّعة ووكيل رموز محلي",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "تُقنّع قراءات الخزنة عبر MCP دائماً كلمات المرور وبذور OTP. وبالنسبة لسياسات الاعتماد المحلية المدعومة (تدعم حالياً GitHub issue.create على مستودع محدد)، يبقى رمزك على جهازك ولا يُنفّذ إلا بعد الموافقة على كل طلب.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "تُقنّع قراءات الخزنة عبر MCP دائماً كلمات المرور وبذور OTP. بعد موافقتك على طلب issue.create للمستودع المحدد، يرسل dMsg الرمز إلى GitHub عبر HTTPS. لا يتلقى الوكيل الرمز.",
   "Deliberate approval UI": "واجهة موافقة متأنية",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "يمكن للوكلاء إعداد المسودات وتقديم طلبات التوقيع أو استخدام الاعتماد، ولا يمكنهم الموافقة ذاتياً أبداً. وعلى سطح المكتب، يكون التركيز الافتراضي على «رفض» ولا يتاح زر «موافقة» إلا بعد تأخير 1.2 ثانية لمنع التأكيد العرضي.",
   "Toggle MCP capabilities and run the live simulation": "بدّل صلاحيات MCP وجرّب المحاكاة المباشرة",
@@ -1617,7 +1302,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "أنشئ مساحة عملك المشفرة، واحفظ أول تسجيل دخول أو مفتاح أو مستند، وخوّل جهازاً ثانياً عبر مسح رمز QR عندما تكون مستعداً.",
   "All releases, CLI binaries & SHA-256 checksums": "جميع الإصدارات وحزم CLI وقيم تحقق SHA-256",
   "Install from the command line": "التثبيت عبر سطر الأوامر",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "يجلب كل مثبّت أحدث إصدار موقّع ويتحقق من بصمة SHA-256 الخاصة به.",
   "FAQ": "الأسئلة الشائعة",
   "Technical & product questions.": "أسئلة تقنية ومنتجية.",
   "Migrating from legacy dMsg?": "هل تنتقل من الإصدار القديم من dMsg؟",
@@ -1631,7 +1315,6 @@ export default {
   "Exceeds plan per-file backup limit": "يتجاوز حد الملف الواحد للنسخ الاحتياطي في الخطة",
   "Cloud storage: {used} used of {limit}": "التخزين السحابي: {used} مستخدم من أصل {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "الملفات المحلية والنسخ السحابية مستقلة — حذف أحدهما لا يحذف الآخر أبداً.",
-  "Free plan · 256 MiB": "الخطة المجانية · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "تُشفّر المحتويات وأسماء الملفات قبل الرفع؛ ويبقى حجم الكائن والطابع الزمني ومعرّف الجهاز مرئية للخدمة.",
   "Claude Code MCP setup example": "مثال إعداد MCP لـ Claude Code",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "أنشئ Agent ID وامنح الصلاحيات في dMsg أولاً. الرمز المعروض مجرد مثال توضيحي.",
@@ -1655,9 +1338,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "أدِر الخطط أو استرد رمزاً داخل dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "تحقّق من الأسعار الحالية وطرق الدفع المدعومة وشروط التجديد داخل التطبيق قبل الدفع، أو استرد رمز عضوية محدد المدة دون رسوم تلقائية عند الانتهاء.",
   "Redeem a membership code": "استرداد رمز عضوية",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "تم التحقق من الأسعار والحصص بتاريخ {date}. تأكد من الشروط الحالية داخل التطبيق.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "مشاركة وجمع الملفات بتشفير من طرف إلى طرف عبر dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "شارك الملفات أو لقطات الخزنة عبر رابط محدد الصلاحية مع حد للجلسات وكلمة مرور اختيارية وإلغاء فوري.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "شارك الملفات أو لقطات الخزنة عبر رابط محدد الصلاحية مع حد للجلسات وكلمة مرور اختيارية وإلغاء.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "اجمع ملفات العملاء عبر روابط رفع مشفرة للكتابة فقط (مشمولة في Plus وما فوق).",
   "Recipients and senders use their browser directly—no account or app required.": "يستخدم المستلمون والمرسلون متصفحهم مباشرة — دون الحاجة لحساب أو تطبيق.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "مساحة عمل خاصة مشفرة من طرف إلى طرف لكلمات المرور والمفاتيح والملاحظات والملفات. زامن عبر أجهزتك المخوّلة، واجمع الملفات وشاركها بروابط مؤقتة، وتحكم في وصول وكلاء الذكاء الاصطناعي عبر MCP بقواعد عامة على السلسلة.",

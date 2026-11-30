@@ -163,17 +163,15 @@
           kind: 'say',
           key: 'Found the record. Concealed fields and OTP stay masked. Supported local credential-use policies (such as GitHub issue.create) require per-request approval.'
         })
+      if (call.tool === 'dmsg_attest_request')
+        steps.push({
+          kind: 'say',
+          key: allowed
+            ? 'Prepared the release statement and submitted an approval request. Only you can approve the signature.'
+            : 'The permitted steps are complete. Signature requests are not enabled for this agent.'
+        })
       await follow()
     }
-    await pause(420)
-    if (destroyed) return
-    steps.push({
-      kind: 'say',
-      key: grants['attest.request']
-        ? 'Prepared the release statement and submitted an approval request. Only you can approve the signature.'
-        : 'The permitted steps are complete. Signature requests are not enabled for this agent.'
-    })
-    await follow()
     running = false
   }
 

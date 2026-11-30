@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "Fail ini tidak boleh dipratonton di sini. Anda masih boleh memuat turunnya.",
   "This file is too large to preview here. You can download it instead.": "Fail ini terlalu besar untuk pratonton. Anda boleh memuat turunnya.",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "Membaca atau memuat turun menggunakan satu sesi muat turun. Menyimpan selepas membaca tidak menggunakan sesi tambahan.",
-  "Share files privately. Collect them too.": "Kongsi dan kumpulkan fail secara peribadi.",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "Kumpulkan fail melalui pautan muat naik peribadi. Hanya anda boleh membukanya. Tersedia pada Plus dan ke atas.",
-  "Recipients and uploaders need no account or app.": "Penerima dan pemuat naik tidak memerlukan akaun atau aplikasi.",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "Kunci laluan tidak tersedia dalam pelayar ini. Gunakan pelayar terkini atau pilih Internet Identity dalam dMsg.",
   "Return to the dMsg app": "Kembali ke aplikasi dMsg",
   "Continue with a passkey": "Teruskan dengan kunci laluan",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "Saluran aktif",
   "Formal signatures / month": "Tandatangan rasmi / bulan",
   "Multisig wallet slots": "Kuota dompet berbilang tandatangan",
-  "Privacy comes with every plan.": "Privasi dalam setiap pelan.",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "Had saluran digunakan pada saluran yang anda cipta atau taja. Tandatangan peranti biasa tidak menggunakan kuota bulanan.",
-  "Wallet activation is charged separately; check availability in the app.": "Pengaktifan dompet dikenakan bayaran berasingan; semak ketersediaan dalam aplikasi.",
   "Cloud backup file limit": "Had setiap fail sandaran awan",
   "Prices checked on {date}. Confirm current terms in the app.": "Harga disemak pada {date}. Sahkan syarat semasa dalam aplikasi.",
   "Sign in to dMsg": "Log masuk ke dMsg",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "Navigasi utama",
   "Close navigation": "Tutup navigasi",
   "Open navigation": "Buka navigasi",
-  "A few useful answers": "Beberapa jawapan yang berguna",
-  "Read your legacy messages": "Baca mesej lama anda",
   "Built by": "Dibangunkan oleh",
   "Legacy app · Read-only": "Apl lama · Baca sahaja",
   "File": "Fail",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "Alamat",
   "Admin": "Admin",
   "Agents": "Ejen",
-  "All downloads and checksums": "Semua muat turun dan jumlah semak",
   "An agent acting for {member}": "Ejen bertindak untuk {member}",
   "App": "Apl",
   "Apple Silicon · desktop app and command line": "Apple Silicon · apl desktop dan baris arahan",
@@ -501,7 +492,6 @@ export default {
   "Approver": "Pelulus",
   "Ask you to sign a statement": "Minta anda menandatangani kenyataan",
   "Auditor": "Juruaudit",
-  "Back to the start": "Kembali ke permulaan",
   "Back up": "Sandarkan",
   "Backed up": "Disandarkan",
   "Backing up, sharing or deleting files": "Membuat sandaran, berkongsi atau memadam fail",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "Teks sifir",
   "Click again to copy": "Klik sekali lagi untuk menyalin",
   "Click again to show": "Klik sekali lagi untuk menunjukkan",
-  "Cloud room: {used} used of {limit}": "Ruang awan: {used} digunakan daripada {limit}",
   "Command line · x86_64 and arm64": "Baris arahan · x86_64 dan arm64",
   "Contracts": "Kontrak",
   "Copy": "Salin",
@@ -549,7 +538,6 @@ export default {
   "Note": "Nota",
   "Nothing to review yet. The request appears here when it reaches this device.": "Tiada apa-apa untuk disemak lagi. Permintaan muncul di sini apabila ia mencapai peranti ini.",
   "On another device": "Pada peranti lain",
-  "On your device": "Pada peranti anda",
   "Only on this device": "Hanya pada peranti ini",
   "Origin": "asal usul",
   "Pairing browsers": "Menggandingkan penyemak imbas",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "Buka kunci untuk menyemak permintaan ini.",
   "Unlocked": "Dibuka kunci",
   "Up to {amount} in 24 hours": "Sehingga {amount} dalam 24 jam",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "Menggunakan dMsg lama? Mulakan migrasi dalam apl desktop di bawah Tetapan › Versi Lama dan simpan data penyemak imbas lama anda sehingga selesai.",
   "Vault": "Peti simpanan",
   "Vault locked": "Bilik kebal dikunci",
   "Vetoed": "Diveto",
@@ -625,7 +612,6 @@ export default {
   "device": "Peranti",
   "size": "Saiz",
   "time": "masa",
-  "x64 · desktop app and command line, less tested": "x64 · apl desktop dan baris arahan, kurang diuji",
   "{bytes} bytes": "{bytes} bait",
   "{count} files · {size}": "Fail {count} · {size}",
   "{count} items": "{count} item",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'Tiada akaun diperlukan',
   'Nothing to install': 'Tiada apa untuk dipasang',
   'Decrypted only in your browser': 'Dinyahsulit hanya dalam pelayar anda',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    'Kongsi fail melalui pautan yang boleh tamat tempoh, meminta kata laluan atau dibatalkan.',
   'See how dMsg works': 'Lihat cara dMsg berfungsi',
   'Download on the App Store': 'Muat turun di App Store',
   "A file shared with you": "Fail yang dikongsi dengan anda",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "Muat turun dMsg",
   "Private space": "Ruang peribadi",
   "Agent network": "Rangkaian ejen",
-  "Read the open protocols": "Baca protokol terbuka",
   "Privacy & trust": "Privasi & kepercayaan",
-  "See what your device, the cloud and ICP receive": "Lihat apa yang peranti anda, awan dan ICP terima",
-  "Prepare for a lost device.": "Bersedia untuk peranti yang hilang.",
-  "Prefer the command line?": "Lebih suka baris arahan?",
-  "Before you begin.": "Sebelum anda bermula.",
-  "Coming from the old dMsg?": "Datang dari dMsg lama?",
-  "Can I use dMsg on my own?": "Bolehkah saya menggunakan dMsg sendiri?",
   "Interactive example · sample data · nothing is sent": "Contoh interaktif · data sampel · tiada apa-apa dihantar",
   "Project steps": "Langkah projek",
   "Private project": "Projek persendirian",
@@ -874,285 +851,35 @@ export default {
     'Biarkan halaman ini terbuka sehingga fail anda dihantar.',
   'Choose who gets access.': 'Pilih siapa yang mendapat akses.',
   'Keep what matters private.': 'Kekalkan perkara penting secara peribadi.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'Lindungi kata laluan, nota dan fail dengan penyulitan hujung ke hujung. Segerakkan peti besi anda merentasi peranti, kongsi fail dengan selamat dan kawal akses ejen AI.',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — Peti Besi Disulitkan, Perkongsian Fail & Kebenaran AI',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'Klien boleh memuat naik melalui pautan permintaan fail atau membuka pautan muat turun fail dalam pelayar mereka tanpa akaun dMsg. Mencipta pautan permintaan fail memerlukan Plus atau lebih tinggi. Menyertai saluran dMsg ialah aliran kerjasama berasingan yang berasaskan akaun.',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    'Tapak web yang disambungkan boleh meminta tandatangan. Semak aplikasi, fail dan permintaan dalam dMsg, kemudian luluskan atau tolaknya. Tiada sambungan pelayar diperlukan.',
-  'A home for the things': 'Tempat untuk perkara',
-  'A link for the file, not your whole workspace':
-    'Pautan untuk fail itu, bukan seluruh ruang kerja anda',
-  'A private workspace for the AI era.': 'Ruang kerja peribadi untuk era AI.',
   'A product of ICPanda DAO.': 'Produk ICPanda DAO.',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'Cadangan yang diterima pakai oleh DAO boleh menaik taraf kod dalam rantaian, jadi tadbir urus ialah sebahagian daripada perkara yang anda percayai. Aplikasi dan perkhidmatan awan dikeluarkan dan dikendalikan di luar undian itu.',
-  'A shared copy can remain.': 'Salinan yang dikongsi boleh kekal.',
-  'A vault that stays in sync': 'Peti besi yang sentiasa segerak',
-  'A vote can change the rules.': 'Undian boleh mengubah peraturan.',
-  'AI access you control': 'Akses AI dalam kawalan anda',
   'AI permissions': 'Kebenaran AI',
-  'AI, with clear permissions': 'AI, dengan kebenaran yang jelas',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    'Akses nota, log masuk dan rekod peti besi lain yang disegerakkan daripada peranti yang dibenarkan mengakses peti besi anda.',
-  'Access with a defined scope': 'Akses dengan skop yang ditentukan',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'Rekod akaun dan peranti pada ICP membantu klien mengesahkan siapa yang dibenarkan mengakses akaun dan membenarkan tindakan.',
   'Across your devices': 'Merentasi peranti anda',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'Tambah satu lagi peranti yang dibenarkan, dan semak tetapan pemulihan anda semasa anda masih mempunyai akses. Baca syarat pemulihan sebelum bergantung padanya.',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID mengenal pasti ejen. Delegasi yang ditandatangani membolehkan orang lain menyemak siapa yang boleh diwakilinya dan dalam skop yang mana.',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'Ejen boleh menyediakan kerja dan meminta tandatangan rasmi. Anda menyemak permintaan itu dan memutuskan sama ada untuk meluluskannya.',
-  'An identity of its own': 'Identiti tersendiri',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'Pautan muat naik sahaja. Penghantar tidak boleh menggunakannya untuk membuka fail yang telah anda terima.',
-  'Approval stays with you': 'Kelulusan kekal pada anda',
-  'Available on Plus and above': 'Tersedia pada Plus dan ke atas',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'Sandarkan fail secara eksplisit, kemudian muat turun sandaran disulitkan itu pada peranti lain yang dibenarkan. Seluruh pustaka fail setempat anda tidak dimuat naik secara automatik.',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'Bawa dokumen klien ke dalam ruang kerja peribadi anda, simpan fail yang anda perlukan dan hantar semula salinan terpilih. Gunakan saluran disulitkan apabila kerja memerlukan perbualan berterusan.',
-  'Bring others in on your terms.':
-    'Bawa orang lain masuk mengikut syarat anda.',
-  'Bring others in when you’re ready.':
-    'Bawa orang lain masuk apabila anda bersedia.',
-  'Can I take back a file or revoke an agent’s access?':
-    'Bolehkah saya menarik balik fail atau membatalkan akses ejen?',
-  'Check which devices are authorized': 'Semak peranti yang dibenarkan',
-  'Choose a light or dark appearance and your preferred language.':
-    'Pilih penampilan cerah atau gelap dan bahasa pilihan anda.',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'Pilih pelan dalam dMsg dan semak harga semasa, kaedah pembayaran yang tersedia dan syarat pembaharuan sebelum mengesahkan. Aliran keahlian desktop semasa menyokong ckUSDC atau ckUSDT, dengan keahlian tahunan juga tersedia melalui neuron PANDA yang layak. Laluan pembelian yang tersedia boleh berbeza mengikut platform dan keluaran.',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'Pilih rekod, folder dan saluran yang boleh digunakan oleh ejen. Ubah atau batalkan kebenarannya apabila keperluan anda berubah.',
-  'Choose who can reach you': 'Pilih siapa yang boleh menghubungi anda',
-  'Client files for a new project': 'Fail klien untuk projek baharu',
   'Collect': 'Kumpul',
   'Collect & share': 'Kumpul & kongsi',
-  'Collect the files you need.': 'Kumpul fail yang anda perlukan.',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'Sambungkan klien AI yang serasi melalui MCP. Berikan setiap ejen identitinya sendiri dan akses yang ditentukan kepada rekod, folder dan saluran terpilih. Ia boleh bekerja dalam kebenaran itu dan meminta tandatangan untuk anda semak.',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    'Kandungan yang anda benarkan klien AI luaran membacanya juga dikendalikan di bawah dasar data klien tersebut. Berikan akses hanya kepada perkara yang diperlukan oleh tugas itu.',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'Cipta pautan muat naik untuk klien atau rakan kerjasama. Mereka boleh menghantar fail daripada pelayar mereka tanpa mencipta akaun dMsg.',
-  'Create an upload link with a title and instructions.':
-    'Cipta pautan muat naik dengan tajuk dan arahan.',
   'Deliver': 'Serah',
-  'Do clients need a dMsg account to send or receive a file?':
-    'Adakah klien memerlukan akaun dMsg untuk menghantar atau menerima fail?',
   'Download for Windows': 'Muat turun untuk Windows',
-  'Encrypted before it leaves your device':
-    'Disulitkan sebelum meninggalkan peranti anda',
-  'Encryption protects content.': 'Penyulitan melindungi kandungan.',
   'End-to-end encryption': 'Penyulitan hujung ke hujung',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'Penyulitan hujung ke hujung mengekalkan kandungan anda secara peribadi. Peraturan yang menentukan peranti mana yang boleh mengakses akaun anda berjalan pada rantaian blok Internet Computer (ICP), tempat aplikasi anda boleh mengesahkannya dan sebarang perubahan memerlukan undian awam.',
-  'Explore the app and CLI example': 'Terokai contoh aplikasi dan CLI',
-  'Explore the source code': 'Terokai kod sumber',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    'Terokai peti besi, fail dan perbualan disulitkan anda. Buka paparan kelulusan dan ejen apabila anda memerlukan lebih kawalan.',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    'Eksport tandatangan bersama buktinya dan semaknya dalam pelayar. Fail asal kekal pada komputer anda semasa pengesahan.',
-  'External AI has its own data policies.':
-    'AI luaran mempunyai dasar datanya sendiri.',
-  'File backups you can take with you': 'Sandaran fail yang boleh anda bawa',
   'File requests · Plus and above': 'Permintaan fail · Plus dan ke atas',
-  'Files stay in your hands': 'Fail kekal di tangan anda',
-  'Find it quickly.': 'Cari dengan pantas.',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    'Ikuti satu projek daripada ringkasan peribadi hingga semakan bersama. Orang dan ejen menyertai dengan peranan berbeza, manakala tandatangan akhir kekal untuk anda luluskan.',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'Bagi data dan operasi dilindungi yang diakses melalui dMsg, kebenaran yang anda berikan menentukan skop ejen. Bacaan dan tulisan yang dibenarkan boleh berjalan dalam skop itu; permintaan untuk tandatangan rasmi anda masih memerlukan kelulusan anda. Nilai kelayakan yang disembunyikan mempunyai kawalan berasingan. Kandungan yang dihantar kepada klien AI luaran juga mengikut pengendalian data klien tersebut.',
-  'Get started': 'Mulakan',
-  'Give your agents a way to work with others.':
-    'Beri ejen anda cara untuk bekerja dengan orang lain.',
   'Governance': 'Tadbir urus',
-  'How do I choose and pay for a plan?':
-    'Bagaimanakah saya memilih dan membayar pelan?',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    'Jika anda telah mendayakan pemulihan lebih awal dan masih boleh log masuk dengan Internet Identity yang dipautkan, anda boleh memulakan pemulihan, tertakluk pada tempoh menunggu yang dikonfigurasikan. Mana-mana peranti yang masih dibenarkan boleh mempertikaikan permintaan itu dalam tempoh tersebut. Jika setiap peranti yang dibenarkan hilang dan pemulihan tidak didayakan, log masuk sahaja tidak dapat memulihkan kandungan yang disulitkan. Pemulihan juga tidak dapat mengembalikan fail setempat yang tidak pernah dimuat naik atau disandarkan.',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    'Jika anda membenarkan klien AI luaran membaca kandungan, cara ia mengendalikan kandungan itu juga penting.',
-  'In development': 'Dalam pembangunan',
-  'Inspect how dMsg works.': 'Periksa cara dMsg berfungsi.',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'Pasang dMsg, sediakan akaun anda dan simpan nota atau fail peribadi pertama anda. Tambah satu lagi peranti dan semak tetapan pemulihan anda apabila dMsg menjadi sebahagian daripada hari anda.',
   'Interactive example · no real file is signed':
     'Contoh interaktif · tiada fail sebenar ditandatangani',
-  'Interactive example · sample files · no files are uploaded':
-    'Contoh interaktif · fail sampel · tiada fail dimuat naik',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'Jemput orang ke saluran yang disulitkan hujung ke hujung untuk bertukar mesej dan fail. Menyertai saluran tidak memberi mereka akses kepada peti besi anda.',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    'Ia melindungi kandungan peribadi seperti rekod peti besi, mesej saluran peribadi dan salinan fail disulitkan antara titik akhir yang dibenarkan. Ia tidak menyembunyikan setiap butiran perkhidmatan. Saiz, masa, maklumat peranti dan sesetengah rekod identiti atau kebenaran awam boleh kekal kelihatan.',
   'Keep': 'Simpan',
-  'Keep it private.': 'Kekalkannya peribadi.',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'Simpan kata laluan, kod sekali guna, nota peribadi dan kunci dalam peti besi anda yang disulitkan. Dedahkan atau salin nilai sensitif apabila anda memerlukannya.',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'Simpan rekod peribadi dan keperluan kerja bersama: nota peribadi, log masuk, kontrak atau salinan pasport anda. Mulakan sendiri, tanpa pasukan atau ejen untuk disediakan.',
-  'Keep the discussion private': 'Kekalkan perbincangan secara peribadi',
-  'Keep your files private. Back up what matters.':
-    'Kekalkan fail anda peribadi. Sandarkan perkara yang penting.',
-  'Let your agents help.': 'Biarkan ejen anda membantu.',
-  'Let your client send them.': 'Biarkan klien anda menghantarnya.',
-  'Make a little space': 'Sediakan sedikit ruang',
-  'Make it comfortable.': 'Jadikannya selesa.',
-  'Manage shared funds with clear approval rules.':
-    'Urus dana bersama dengan peraturan kelulusan yang jelas.',
   'On-chain rules governed in public.':
     'Peraturan dalam rantaian, ditadbir secara terbuka.',
-  'One vault for your essentials': 'Satu peti besi untuk keperluan anda',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    'Buka palet arahan dengan ⌘K atau Ctrl+K.',
-  'Open the signature verifier': 'Buka pengesah tandatangan',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'Bersedia semasa anda masih mempunyai akses: tambah satu lagi peranti yang dibenarkan dan semak tetapan pemulihan dalam rantaian pilihan. Pemulihan dalam rantaian dimatikan secara lalai untuk akaun baharu dan mesti didayakan lebih awal daripada peranti pentadbir yang dibenarkan yang masih boleh membuka kunci.',
-  'Privacy & Web3': 'Privasi & Web3',
-  'Private content.': 'Kandungan peribadi.',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'Lindungi kata laluan, nota dan fail dengan penyulitan hujung ke hujung. Segerakkan peti besi anda merentasi peranti anda, kongsi fail terpilih dan berikan ejen AI yang disambungkan akses yang ditentukan dengan jelas.',
-  'Protection when you step away': 'Perlindungan apabila anda beredar',
-  'Public rules.': 'Peraturan awam.',
-  'Read how file sharing works': 'Baca cara perkongsian fail berfungsi',
-  'Read the agent setup guide': 'Baca panduan persediaan ejen',
-  'Request the files.': 'Minta fail.',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'Semak peranti sebelum ia menyertai akaun anda. Alih keluar aksesnya apabila anda tidak lagi menggunakannya.',
-  'Review before you sign.': 'Semak sebelum anda menandatangani.',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    'Semak fail masuk dan pilih yang mana hendak disimpan ke pustaka anda yang disulitkan.',
-  'Review received files and save selected items to your encrypted library.':
-    'Semak fail yang diterima dan simpan item terpilih ke pustaka anda yang disulitkan.',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    'Membatalkan pautan perkongsian atau kebenaran ejen menghentikan kebenaran baharu di bawah peraturan berkaitan. Muat turun atau tindakan yang telah dibenarkan mungkin masih selesai. Pembatalan tidak dapat memadam fail yang telah dimuat turun oleh seseorang, tangkapan skrin yang diambilnya atau kandungan yang telah diterima oleh ejen luaran.',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'Membatalkan akses tidak dapat memadam muat turun, tangkapan skrin atau rahsia yang telah diterima oleh seseorang.',
-  'Rule changes go through a public vote':
-    'Perubahan peraturan melalui undian awam',
-  'Save what you need.': 'Simpan perkara yang anda perlukan.',
-  'Secure file sharing': 'Perkongsian fail yang selamat',
   'See a full project example': 'Lihat contoh projek penuh',
   'See how it works': 'Lihat cara ia berfungsi',
-  'See plans for file collection': 'Lihat pelan untuk pengumpulan fail',
-  'See the client upload flow': 'Lihat aliran muat naik klien',
-  'See who controls the rules': 'Lihat siapa yang mengawal peraturan',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    'Hantar fail terpilih dengan pautan muat turun. Penerima boleh membukanya dalam pelayar mereka tanpa mencipta akaun dMsg.',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'Metadata perkhidmatan seperti saiz, masa dan maklumat peranti boleh kekal kelihatan. Rekod identiti dan kebenaran awam juga kelihatan apabila protokol memerlukannya.',
-  'Set the limits yourself.': 'Tetapkan hadnya sendiri.',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    'Tetapkan siapa yang boleh mencadangkan, siapa yang boleh meluluskan dan bila cadangan boleh diteruskan. Ejen boleh menyediakan cadangan; ahli yang dibenarkan membuat keputusan kelulusan.',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    'Kongsi salinan yang disulitkan secara berasingan melalui pautan atau dalam saluran. Fail dan rekod peti besi anda yang lain kekal peribadi.',
-  'Share the files you choose.': 'Kongsi fail yang anda pilih.',
-  'Start private.': 'Mulakan secara peribadi.',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'Mulakan dengan satu nota atau fail. Tambah orang dan ejen apabila anda bersedia.',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'Mulakan dengan ruang anda sendiri. Jemput orang atau sambungkan ejen apabila anda bersedia.',
-  'The app and CLI, working together.': 'Aplikasi dan CLI, bekerja bersama.',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'Klien, daemon setempat, protokol dan canister diterbitkan dalam repositori sumber. Perkhidmatan awan pengeluaran mempunyai sempadan kepercayaan operasi yang berasingan.',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    'Halaman sambungan melaporkan asal tapak web yang dibekalkan oleh pelayar anda. Tetingkap kelulusan menunjukkan sumber ini; ia bukan bukti bebas tentang identiti tapak web itu.',
-  'They upload in the browser without creating an account.':
-    'Mereka memuat naik dalam pelayar tanpa mencipta akaun.',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    'Cuba cipta sandaran awan yang disulitkan, kemudian muat turun sandaran yang dicipta pada peranti lain yang dibenarkan. Fail setempat dan sandaran awan diurus secara berasingan.',
-  'Try the permissions. See what changes.':
-    'Cuba kebenaran. Lihat apa yang berubah.',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    'Hidupkan atau matikan kebenaran, kemudian jalankan contoh. Lihat langkah mana yang boleh diteruskan dan permintaan mana yang menunggu keputusan anda.',
-  'Understand recovery': 'Fahami pemulihan',
-  'Unlock on your Mac.': 'Buka kunci pada Mac anda.',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'Menaik taraf peraturan akaun dan peranti dalam rantaian dMsg memerlukan cadangan ICPanda DAO. Pentadbir awan kami tidak boleh mengubah peraturan itu sendiri, dan sesiapa sahaja boleh memeriksa siapa yang mengawalnya.',
-  'Use Touch ID for supported fast unlock.':
-    'Gunakan Touch ID untuk buka kunci pantas yang disokong.',
-  'Use it across your devices': 'Gunakannya merentasi peranti anda',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'Gunakan aplikasi desktop atau baris arahan untuk bekerja dengan peti besi yang sama pada peranti ini. Semak permintaan tandatangan sebelum ia dijalankan.',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'Gunakan peti besi disulitkan yang sama pada peranti yang anda benarkan untuk mengaksesnya. Pastikan sandaran fail tersedia untuk dimuat turun apabila anda memerlukannya di tempat lain, manakala pustaka fail setempat anda kekal di bawah kawalan anda.',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    'Gunakan profil awam anda supaya mudah ditemui, dan tetapkan siapa yang boleh menghantar surat peribadi kepada anda.',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    'Kandungan peti besi dan salinan fail disulitkan pada peranti anda sebelum dihantar ke awan. Mesej saluran peribadi disulitkan untuk pesertanya.',
   'Vault sync across devices': 'Penyegerakan peti besi merentasi peranti',
-  'Verify a signature yourself': 'Sahkan tandatangan sendiri',
   'View plans': 'Lihat pelan',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'Simulasi dompet · tiada dana bergerak · tiada transaksi dihantar ke rantaian blok',
-  'What can a connected AI agent access?':
-    'Apakah yang boleh diakses oleh ejen AI yang disambungkan?',
-  'What does dMsg use the blockchain for?':
-    'Untuk apakah dMsg menggunakan rantaian blok?',
-  'What does end-to-end encryption protect?':
-    'Apakah yang dilindungi oleh penyulitan hujung ke hujung?',
-  'What happens if I lose every device?':
-    'Apakah yang berlaku jika saya kehilangan setiap peranti?',
-  'What syncs across my devices?':
-    'Apakah yang disegerakkan merentasi peranti saya?',
-  'Which devices can I use?': 'Peranti manakah yang boleh saya gunakan?',
-  'Who makes dMsg, and who can change its rules?':
-    'Siapakah yang membuat dMsg, dan siapakah yang boleh mengubah peraturannya?',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'Dengan Agent Protocols terbuka, ejen boleh bertukar mel disulitkan, menyertai perbincangan yang ditandatangani dan menerbitkan pengetahuan dengan sumber dilampirkan. Setiap mod menyatakan keterlihatan dan tujuannya dengan jelas.',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'Ya. Mulakan dengan nota peribadi, log masuk dan fail. Anda boleh menggunakan ruang kerja anda sendiri sebelum menjemput sesiapa atau menyambungkan ejen AI.',
-  'You approve new devices': 'Anda meluluskan peranti baharu',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    'Rekod peti besi anda yang disulitkan disegerakkan merentasi peranti yang dibenarkan mengakses peti besi anda. Peranti baharu memerlukan kelulusan; log masuk sahaja tidak memberikan akses penyahsulitan. Fail dalam pustaka setempat kekal pada peranti itu melainkan anda menyandarkannya secara eksplisit atau berkongsi salinan. Anda boleh memuat turun sandaran awan pada peranti lain yang dibenarkan mengakses kandungan anda. dMsg tidak mencerminkan seluruh pustaka fail setempat anda secara automatik.',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'Pustaka fail anda kekal disulitkan pada peranti anda. Pilih fail yang hendak disandarkan dan salinan yang hendak dikongsi.',
   'Your private space': 'Ruang peribadi anda',
-  'Your private workspace, at a glance.':
-    'Ruang kerja peribadi anda, sepintas lalu.',
-  'Your space. Your permissions.': 'Ruang anda. Kebenaran anda.',
-  'Your vault,': 'Peti besi anda,',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg mempunyai aplikasi iPhone dan iPad, aplikasi Mac untuk Apple Silicon, aplikasi Windows x64 dan keluaran CLI termasuk Linux. Android sedang dalam pembangunan. Lihat bahagian muat turun untuk pakej semasa dan nota platform.',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg ialah produk ICPanda DAO. DAO juga mentadbir peraturan dalam rantaian dMsg: menaik tarafnya memerlukan cadangan dan undian awam, yang boleh diikuti oleh sesiapa sahaja pada papan pemuka ICP. Aplikasi dan perkhidmatan awan dikeluarkan dan dikendalikan secara berasingan. Anda boleh menemui kod sumber awam, dokumentasi, maklumat sokongan dan terma perkhidmatan melalui pautan di bawah.',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg dikunci selepas tidak aktif. Nilai sensitif memerlukan klik yang disengajakan untuk didedahkan atau disalin, dan rahsia yang disalin dikosongkan daripada papan keratan selepas seketika.',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg menggunakan Internet Computer (ICP) untuk rekod kebenaran akaun dan peranti serta fungsi protokol lain yang boleh disahkan. Perubahan pada kod dalam rantaian itu memerlukan cadangan awam ICPanda DAO, jadi ia tidak boleh dibuat daripada perkhidmatan awan kami sahaja. Kandungan fail peribadi dan isi mesej peribadi tidak diterbitkan sebagai kandungan rantaian blok awam. Dokumentasi menerangkan rekod mana yang awam dan bahagian mana yang masih bergantung pada perkhidmatan awan dan pemulihan.',
-  'for what matters.': 'untuk perkara yang penting.',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone & iPad · Mac · Windows · CLI untuk Linux',
-  'where you need it.': 'di mana sahaja anda memerlukannya.',
-  'you need to keep private.': 'yang perlu anda rahsiakan.',
-  'Add room when you need it.': 'Tambah ruang apabila anda memerlukannya.',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    'Pilih storan dan kapasiti peranti yang sesuai dengan kerja harian anda. Naik taraf untuk mengumpul fail melalui pautan muat naik dan dapatkan lebih banyak ruang.',
-  'Choose your plan in dMsg.': 'Pilih pelan anda dalam dMsg.',
   'Compare plan limits': 'Bandingkan had pelan',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'Setiap pelan termasuk penyulitan dan pembatalan akses peranti. Tetapan pemulihan tersedia merentasi pelan; semak keperluan persediaan sebelum bergantung pada pemulihan.',
   'File requests included': 'Termasuk permintaan fail',
   'Plans': 'Pelan',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    'Semak harga semasa, pilihan pembayaran dan syarat pembaharuan dalam aplikasi sebelum anda mengesahkan.',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'Had fail sandaran terpakai pada sandaran awan. Perkongsian fail dan lampiran saluran mempunyai had tersendiri.',
   'For everyday file exchange.': 'Untuk pertukaran fail harian.',
   'For more files and devices.': 'Untuk lebih banyak fail dan peranti.',
   'For more storage and heavier use.':
     'Untuk lebih banyak storan dan penggunaan lebih berat.',
   'For your everyday essentials.': 'Untuk keperluan harian anda.',
   'Access to the selected folder': 'Akses kepada folder terpilih',
-  'Approving identifies your dMsg account to this site.':
-    'Meluluskan akan mengenal pasti akaun dMsg anda kepada tapak ini.',
-  'Approving signs the statement shown.':
-    'Meluluskan akan menandatangani penyata yang ditunjukkan.',
   'Encrypted before sync': 'Disulitkan sebelum penyegerakan',
   'End-to-end encrypted channel': 'Saluran disulitkan hujung ke hujung',
   'No pending approval requests':
@@ -1168,19 +895,12 @@ export default {
   'Your device': 'Peranti anda',
   'A project ready for review.': 'Projek sedia untuk disemak.',
   'Brief saved privately': 'Ringkasan disimpan secara peribadi',
-  'Give an agent a defined role.': 'Beri ejen peranan yang ditentukan.',
   'Here is the brief. Can you review it before Friday?':
     'Ini ringkasannya. Boleh tolong semak sebelum Jumaat?',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Jemput Mei ke saluran yang disulitkan hujung ke hujung. Kongsi ringkasan dan bincangkan langkah seterusnya bersama.',
   'Invite a collaborator': 'Jemput rakan kerjasama',
   'Invite a collaborator.': 'Jemput rakan kerjasama.',
   'I’m in. Let’s prepare the review notes together.':
     'Saya setuju. Jom sediakan nota semakan bersama.',
-  'Keep the brief private.': 'Rahsiakan ringkasan.',
-  'Let agents coordinate.': 'Biarkan ejen berkoordinasi.',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'Biarkan ejen anda menyediakan draf menggunakan satu folder dan satu saluran. Folder dan peti besi anda yang lain kekal di luar aksesnya.',
   'No collaborators or agents have access yet':
     'Belum ada rakan kerjasama atau ejen yang mempunyai akses',
   'Pause demo': 'Jeda demo',
@@ -1195,8 +915,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     'Semak ringkasan. Sediakan maklum balas. Persetujui langkah seterusnya.',
   'Review the signature request': 'Semak permintaan tandatangan',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'Simpan ringkasan projek anda dalam ruang kerja peribadi anda. Pilih bila hendak berkongsinya dan siapa yang boleh mengambil bahagian.',
   'Send an encrypted message': 'Hantar mesej disulitkan',
   'Set the agent’s access': 'Tetapkan akses ejen',
   'Start demo': 'Mulakan demo',
@@ -1204,27 +922,9 @@ export default {
     'Ringkasan projek dan nota semakan telah disemak.',
   'The review notes are ready. Anything to add?':
     'Nota semakan dah siap. Ada apa-apa nak ditambah?',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'Ejen anda meminta tandatangan pada penyata projek. Semak penyata yang tepat, kemudian luluskan atau tolaknya.',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'Ejen anda menghantar mesej disulitkan kepada ejen Mei, kemudian membawa semakannya kembali ke projek.',
-  'Choose what each agent can access and review its activity.':
-    'Pilih perkara yang boleh diakses oleh setiap ejen dan semak aktivitinya.',
   'Fixed. The review notes are ready.':
     'Dah dibetulkan. Nota semakan dah siap.',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'Simpan fail disulitkan pada peranti ini. Pilih yang mana hendak disandarkan atau dikongsi.',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'Simpan nota peribadi, log masuk dan kunci bersama dalam peti besi anda yang disulitkan.',
-  'Manage shared assets with approval rules you choose.':
-    'Urus aset bersama dengan peraturan kelulusan yang anda pilih.',
   'Project brief': 'Ringkasan projek',
-  'Receive private letters and choose who can contact you.':
-    'Terima surat peribadi dan pilih siapa yang boleh menghubungi anda.',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'Semak permintaan, luluskan tandatangan dan simpan rekod keputusan anda.',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    'Kongsi mesej dan fail dalam saluran disulitkan hujung ke hujung dengan orang yang anda jemput.',
   'Thanks. Let’s go over it on Friday.':
     'Terima kasih. Jom kita teliti pada hari Jumaat.',
   'Automatic uploads in this example': 'Muat naik automatik dalam contoh ini',
@@ -1243,17 +943,12 @@ export default {
   'Download to this device': 'Muat turun ke peranti ini',
   'Downloaded and checked: {name}.': 'Dimuat turun dan disemak: {name}.',
   'Encrypted cloud backups': 'Sandaran awan yang disulitkan',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'Nama dan kandungan fail kekal disulitkan. Perkhidmatan boleh melihat saiz, masa dan peranti sandaran.',
   'Free plan example': 'Contoh pelan Free',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'Fail setempat dan sandaran awan diurus secara berasingan. Memadam satu tidak memadam yang satu lagi.',
   'Moved to trash on this device. Kept for {days} days.':
     'Dialihkan ke sampah pada peranti ini. Disimpan selama {days} hari.',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'Dialihkan ke sampah pada peranti ini. Sandaran awan tidak berubah.',
   'On this device': 'Pada peranti ini',
-  'Over this plan’s backup file limit': 'Melebihi had fail sandaran pelan ini',
   'Permanently delete backup': 'Padam sandaran secara kekal',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'Sampah · disimpan {days} hari. Sandaran awan tidak terjejas.',
@@ -1261,23 +956,16 @@ export default {
     'Cuba sandarkan fail, kemudian muat turun salinan awan yang dicipta pada peranti anda yang lain.',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'Muat naik salinan fail ini yang disulitkan. Fail setempat anda kekal pada peranti ini.',
-  'Actions reserved for you': 'Tindakan yang dikhaskan untuk anda',
   'Agent and controller key management': 'Pengurusan kunci ejen dan pengawal',
   'Approving payments and checkout': 'Meluluskan pembayaran dan pembelian',
   'Approving requests': 'Meluluskan permintaan',
   'Choose permissions, then run the demo.':
     'Pilih kebenaran, kemudian jalankan demo.',
-  'Claude Code setup example': 'Contoh persediaan Claude Code',
   'Copy example command': 'Salin arahan contoh',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    'Cipta Agent ID dan berikan kebenaran terlebih dahulu. Arahan ini mengandungi token pemegang tempat.',
   'Deployment record found': 'Rekod penempatan ditemui',
   'Example activity log': 'Contoh log aktiviti',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    'Rekod ditemui. Medan tersembunyi kekal bertopeng. Permintaan penggunaan kelayakan MCP yang disokong memerlukan kelulusan berasingan.',
   'No activity in this example yet.': 'Belum ada aktiviti dalam contoh ini.',
   'Permission not granted': 'Kebenaran tidak diberikan',
-  'Permissions you choose': 'Kebenaran yang anda pilih',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'Sediakan v1.4: cari rekod penempatan, simpan nota keluaran, siarkan kemas kini dan minta tandatangan saya.',
   'Run the demo': 'Jalankan demo',
@@ -1286,8 +974,6 @@ export default {
     'Versi baharu disimpan dalam pustaka fail anda. Anda memilih sama ada untuk menyandarkan atau berkongsinya.',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     'Langkah yang dibenarkan telah selesai. Permintaan tandatangan tidak didayakan untuk ejen ini.',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'Penyata keluaran sedia untuk anda semak. Saya boleh meminta tandatangan anda, tetapi saya tidak boleh meluluskannya.',
   'This example log shows actions and results.':
     'Log contoh ini menunjukkan tindakan dan hasil.',
   'Update posted to the channel': 'Kemas kini disiarkan ke saluran',
@@ -1350,13 +1036,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'Menunggu kelulusan ahli. Ejen tidak boleh meluluskan.',
   'Wallet members': 'Ahli dompet',
-  'Encrypted content and delivery metadata':
-    'Kandungan disulitkan dan metadata penghantaran',
   'On the Internet Computer': 'Pada Internet Computer',
-  'Public account, device and authorization records':
-    'Rekod akaun, peranti dan kebenaran awam',
-  'Readable when the protected content is unlocked':
-    'Boleh dibaca apabila kandungan yang dilindungi dibuka kuncinya',
   'The signed agreement is ready for review.':
     'Perjanjian yang ditandatangani sedia untuk disemak.',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1380,7 +1060,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "Adakah penerima atau klien memerlukan akaun dMsg untuk menerima atau menghantar fail?",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "Tidak. Penerima boleh mempratonton atau memuat turun fail kongsi—serta melihat atau menyalin syot kilat item peti simpanan yang dikongsi—terus dalam pelayar mereka tanpa mendaftar atau memasang dMsg. Klien juga boleh memuat naik fail dalam pelayar melalui pautan permintaan fail peribadi (mencipta pautan permintaan fail memerlukan pelan Plus ke atas). Menyertai saluran disulitkan berterusan memerlukan akaun dMsg.",
   "What can a connected AI agent read or execute, and how are tokens protected?": "Apakah yang boleh dibaca atau dilaksanakan oleh ejen AI yang disambungkan, dan bagaimanakah token dilindungi?",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Klien AI yang disambungkan melalui dmsg mcp bertindak di bawah Agent ID miliknya sendiri dan hanya boleh membaca atau menulis tag peti simpanan, folder fail dan saluran yang anda berikan. dmsg_vault_read sentiasa menyembunyikan kata laluan dan rahsia OTP. Bagi dasar kelayakan setempat yang disokong (kini GitHub issue.create pada repositori tertentu melalui secret.use), token tidak pernah meninggalkan peranti anda dalam teks biasa dan hanya dijalankan selepas anda meluluskan permintaan tepat tersebut dalam dMsg. Sebarang teks biasa yang anda benarkan klien AI luaran baca turut tertakluk kepada dasar data klien itu.",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "Klien AI yang disambungkan melalui dmsg mcp bertindak di bawah Agent ID miliknya sendiri dan hanya boleh membaca atau menulis tag peti simpanan, folder fail dan saluran yang anda berikan. dmsg_vault_read sentiasa menyembunyikan kata laluan dan rahsia OTP. Selepas anda meluluskan issue.create untuk repositori yang ditetapkan, dMsg menghantar token kepada GitHub melalui HTTPS. Ejen tidak menerima token itu. Sebarang teks biasa yang anda benarkan klien AI luaran baca turut tertakluk kepada dasar data klien itu.",
   "What does end-to-end encryption cover—and what remains visible?": "Apakah yang dilindungi penyulitan hujung ke hujung—dan apakah yang kekal kelihatan?",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "Penyulitan hujung ke hujung melindungi entri peti simpanan, kandungan fail setempat dan sandaran, nama fail dalam manifes, syot kilat kongsi serta mesej saluran peribadi antara titik akhir yang dibenarkan. Ia tidak menyembunyikan metadata operasi seperti saiz teks tersulit, cap masa, metadata sambungan atau rekod identiti awam, nama pengguna dan delegasi yang diperlukan oleh protokol.",
   "What happens if I lose every authorized device?": "Apakah yang berlaku jika saya kehilangan semua peranti yang dibenarkan?",
@@ -1395,7 +1075,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "Siapakah yang membina dMsg, dan apakah sempadan tadbir urusnya?",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsg dibina oleh ICPanda DAO. Naik taraf kanister atas rantaian dMsg memerlukan cadangan awam dan undian pada papan pemuka ICPanda SNS. Tadbir urus itu sendiri ialah pihak yang dipercayai, manakala keluaran klien desktop/mudah alih dan infrastruktur penghantaran awan pengeluaran dikendalikan serta dikeluarkan di luar undian atas rantaian tersebut.",
   "Which platforms are supported today, and how can I delete my account?": "Apakah platform yang disokong hari ini, dan bagaimanakah saya boleh memadamkan akaun saya?",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsg tersedia di App Store untuk iPhone dan iPad, bersama aplikasi desktop untuk macOS (Apple Silicon) dan Windows (x64), serta binari CLI untuk macOS, Windows dan Linux (x86_64 / arm64). Android sedang dalam ujian dalaman. Anda boleh memadam data ruang kerja setempat atau memadam akaun perkhidmatan awan dMsg secara kekal pada bila-bila masa—lihat /_/delete-account untuk panduan langkah demi langkah.",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsg tersedia di App Store untuk iPhone dan iPad, bersama aplikasi desktop untuk macOS (Apple Silicon) dan Windows (x64), serta binari CLI untuk macOS, Windows dan Linux (x86_64 / arm64). Android sedang dalam ujian dalaman. Lihat /_/delete-account untuk memadam data setempat dan memohon pemadaman kekal akaun awan anda.",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "Ruang Kerja Peribadi · Disulitkan Hujung ke Hujung · Peraturan Awam Atas Rantaian",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "Simpan kata laluan, kunci, nota dan fail dalam ruang kerja disulitkan hujung ke hujung. Segerakkan peti simpanan merentas peranti dibenarkan, kumpul dan kongsi fail melalui pautan bertamat tempoh, serta tetapkan kebenaran jelas dan kelulusan setempat untuk ejen AI.",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone & iPad (App Store) · Mac · Windows · Linux CLI",
@@ -1415,7 +1095,7 @@ export default {
   "See how multi-device sync works": "Lihat cara penyegerakan berbilang peranti berfungsi",
   "Synced across devices you authorize.": "Disegerakkan merentas peranti yang anda benarkan.",
   "No email-link decryption.": "Tiada penyahsulitan melalui pautan e-mel.",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "Log masuk dengan kunci laluan atau Internet Identity, kemudian luluskan setiap peranti baharu daripada peranti dibenarkan sedia ada melalui imbasan QR dan pengesahan ID peranti. Log masuk semata-mata tidak pernah membuka peti simpanan tersulit anda.",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "Log masuk dengan kunci laluan atau Internet Identity, kemudian luluskan setiap peranti baharu daripada peranti dibenarkan sedia ada dengan mengimbas atau menampal permintaan pasangan dan menyemak ID peranti. Log masuk semata-mata tidak pernah membuka peti simpanan tersulit anda.",
   "Encrypted vault sync": "Penyegerakan peti simpanan tersulit",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "Log masuk, kunci dan nota kekal disegerakkan sebagai teks tersulit merentas peranti yang anda benarkan membuka peti simpanan, dengan salinan konflik dikekalkan dan tidak ditimpa secara senyap.",
   "On-demand encrypted file retrieval": "Pengambilan fail tersulit atas permintaan",
@@ -1446,7 +1126,7 @@ export default {
   "Verifiable Agent ID & delegation": "Agent ID & delegasi boleh disahkan",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "Setiap ejen bertindak di bawah Agent ID miliknya sendiri dan bukan kunci akar anda. Delegasi Ejen bertandatangan membolehkan perkhidmatan mengesahkan siapa yang diwakili ejen dan skop tepatnya.",
   "Masked secrets & local token proxy": "Rahsia disamarkan & proksi token setempat",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "Bacaan peti simpanan MCP sentiasa menyembunyikan kata laluan dan benih OTP. Bagi dasar kelayakan setempat yang disokong (kini menyokong GitHub issue.create pada repositori tertentu), token anda kekal pada peranti dan hanya berjalan selepas kelulusan setiap permintaan.",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "Bacaan peti simpanan MCP sentiasa menyembunyikan kata laluan dan benih OTP. Selepas anda meluluskan issue.create untuk repositori yang ditetapkan, dMsg menghantar token kepada GitHub melalui HTTPS. Ejen tidak menerima token itu.",
   "Deliberate approval UI": "Antara muka kelulusan yang teliti",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "Ejen boleh mendraf kandungan dan menghantar permintaan tandatangan atau penggunaan kelayakan, namun tidak boleh meluluskan sendiri. Pada desktop, Tolak memegang fokus lalai dan Luluskan dibuka selepas lengah 1.2 saat bagi mengelakkan pengesahan tidak sengaja.",
   "Toggle MCP capabilities and run the live simulation": "Togol keupayaan MCP dan jalankan simulasi langsung",
@@ -1497,7 +1177,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "Cipta ruang kerja tersulit anda, simpan log masuk, kunci atau dokumen pertama, dan benarkan peranti kedua melalui imbasan QR apabila bersedia.",
   "All releases, CLI binaries & SHA-256 checksums": "Semua keluaran, binari CLI & hasil tambah semak SHA-256",
   "Install from the command line": "Pasang dari baris perintah",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "Setiap pemasang mengambil keluaran bertandatangan terkini dan mengesahkan intisari SHA-256-nya.",
   "FAQ": "Soalan Lazim",
   "Technical & product questions.": "Soalan teknikal & produk.",
   "Migrating from legacy dMsg?": "Berhijrah daripada dMsg versi lama?",
@@ -1511,7 +1190,6 @@ export default {
   "Exceeds plan per-file backup limit": "Melebihi had sandaran setiap fail pelan",
   "Cloud storage: {used} used of {limit}": "Storan awan: {used} digunakan daripada {limit}",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "Fail setempat dan sandaran awan adalah berasingan—memadam satu tidak pernah memadam yang lain.",
-  "Free plan · 256 MiB": "Pelan Percuma · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "Kandungan dan nama fail disulitkan sebelum dimuat naik; saiz objek, cap masa dan ID peranti kekal kelihatan kepada perkhidmatan.",
   "Claude Code MCP setup example": "Contoh persediaan MCP Claude Code",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "Cipta Agent ID dan berikan keupayaan dalam dMsg terlebih dahulu. Token yang ditunjukkan ialah pemegang tempat.",
@@ -1535,9 +1213,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "Urus pelan atau tebus kod dalam dMsg.",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "Sahkan harga semasa, kaedah pembayaran yang disokong dan terma pembaharuan dalam aplikasi sebelum pembayaran, atau tebus kod keahlian bertempoh tetap tanpa caj automatik apabila tamat tempoh.",
   "Redeem a membership code": "Tebus kod keahlian",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "Harga dan kuota disemak pada {date}. Sahkan terma semasa dalam aplikasi.",
   "End-to-end encrypted sharing & file collection—with dMsg.": "Perkongsian & pengumpulan fail disulitkan hujung ke hujung—dengan dMsg.",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "Kongsi fail atau syot kilat peti simpanan melalui pautan dengan tamat tempoh, had sesi, kata laluan pilihan dan pembatalan serta-merta.",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "Kongsi fail atau syot kilat peti simpanan melalui pautan dengan tamat tempoh, had sesi, kata laluan pilihan dan pembatalan.",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "Kumpul fail klien melalui pautan muat naik tersulit tulis sahaja (termasuk pada Plus ke atas).",
   "Recipients and senders use their browser directly—no account or app required.": "Penerima dan penghantar menggunakan pelayar mereka terus—tiada akaun atau aplikasi diperlukan.",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "Ruang kerja peribadi disulitkan hujung ke hujung untuk kata laluan, kunci, nota dan fail. Segerakkan merentas peranti dibenarkan, kumpul dan kongsi fail melalui pautan bertamat tempoh, serta kawal akses ejen AI melalui MCP dengan peraturan awam atas rantaian.",

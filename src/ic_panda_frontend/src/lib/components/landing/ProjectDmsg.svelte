@@ -30,7 +30,7 @@
       </h3>
       <p class="text-ink-70 mt-6 max-w-2xl leading-relaxed text-pretty">
         {$t(
-          'An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across QR-verified devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.'
+          'An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across authorized devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.'
         )}
       </p>
       <p class="text-ink-70 mt-4 max-w-2xl text-sm leading-relaxed">

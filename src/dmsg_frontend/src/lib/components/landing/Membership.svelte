@@ -202,7 +202,7 @@
     <div class="plan-notes">
       <p
         >{$t(
-          'Prices and quotas checked on {date}. Confirm current live terms in the app.',
+          'Prices checked on {date}. Confirm current terms in the app.',
           {
             date: checkedAt
           }

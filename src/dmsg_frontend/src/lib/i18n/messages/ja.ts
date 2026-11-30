@@ -58,9 +58,6 @@ export default {
   "This file cannot be previewed here. You can still download it.": "このファイルはここではプレビューできません。ダウンロードは可能です。",
   "This file is too large to preview here. You can download it instead.": "ファイルが大きすぎるためプレビューできません。ダウンロードして確認できます。",
   "Reading or downloading uses one download session. Saving after reading does not use another.": "閲覧またはダウンロードで1回のダウンロードセッションを使用します。閲覧後の保存は追加でカウントされません。",
-  "Share files privately. Collect them too.": "ファイルを安全に共有し、受け取る。",
-  "Collect files with a private upload link. Only you can open what arrives. Available on Plus and above.": "専用のアップロードリンクでファイルを受け取れます。届いたファイルを開けるのはあなただけです。Plus 以上で利用できます。",
-  "Recipients and uploaders need no account or app.": "受信者もアップロードする人も、アカウントやアプリは不要です。",
   "Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.": "このブラウザーではパスキーを利用できません。最新のブラウザーを使用するか、dMsg で Internet Identity を選択してください。",
   "Return to the dMsg app": "dMsg アプリに戻る",
   "Continue with a passkey": "パスキーで続ける",
@@ -80,9 +77,6 @@ export default {
   "Active channels": "有効なチャンネル",
   "Formal signatures / month": "正式な署名 / 月",
   "Multisig wallet slots": "マルチシグウォレット枠",
-  "Privacy comes with every plan.": "すべてのプランでプライバシーを保護。",
-  "Channel limits apply to channels you create or sponsor. Ordinary device signatures do not use the monthly allowance.": "チャンネルの上限は、自分が作成または費用を負担するものが対象です。通常のデバイス署名は月間枠を消費しません。",
-  "Wallet activation is charged separately; check availability in the app.": "ウォレットの開設には別途料金がかかります。利用可否はアプリでご確認ください。",
   "Cloud backup file limit": "クラウドバックアップのファイル上限",
   "Prices checked on {date}. Confirm current terms in the app.": "価格の確認日：{date}。現在の条件はアプリでご確認ください。",
   "Sign in to dMsg": "dMsg にサインインする",
@@ -164,8 +158,6 @@ export default {
   "Main navigation": "メインナビゲーション",
   "Close navigation": "ナビゲーションを閉じる",
   "Open navigation": "ナビゲーションを開く",
-  "A few useful answers": "いくつかの役立つ回答",
-  "Read your legacy messages": "従来のメッセージを読む",
   "Built by": "開発元:",
   "Legacy app · Read-only": "従来のアプリ · 読み取り専用",
   "File": "ファイル",
@@ -490,7 +482,6 @@ export default {
   "Addresses": "住所",
   "Admin": "管理者",
   "Agents": "エージェント",
-  "All downloads and checksums": "すべてのダウンロードとチェックサム",
   "An agent acting for {member}": "{member}を代理するエージェント",
   "App": "アプリ",
   "Apple Silicon · desktop app and command line": "Apple Silicon · デスクトップアプリとコマンドライン",
@@ -501,7 +492,6 @@ export default {
   "Approver": "承認者",
   "Ask you to sign a statement": "声明書に署名するよう求める",
   "Auditor": "監査役",
-  "Back to the start": "最初に戻る",
   "Back up": "バックアップ",
   "Backed up": "バックアップ済み",
   "Backing up, sharing or deleting files": "ファイルのバックアップ、共有、削除",
@@ -514,7 +504,6 @@ export default {
   "Ciphertext": "暗号文",
   "Click again to copy": "もう一度クリックしてコピーします",
   "Click again to show": "もう一度クリックすると表示されます",
-  "Cloud room: {used} used of {limit}": "クラウド容量: {limit} 中 {used} 使用中",
   "Command line · x86_64 and arm64": "コマンドライン · x86_64 および arm64",
   "Contracts": "契約",
   "Copy": "コピー",
@@ -549,7 +538,6 @@ export default {
   "Note": "注記",
   "Nothing to review yet. The request appears here when it reaches this device.": "まだレビューするものはありません。リクエストがこのデバイスに到達すると、ここに表示されます。",
   "On another device": "別のデバイスで",
-  "On your device": "お使いのデバイス上で",
   "Only on this device": "このデバイスのみ",
   "Origin": "起源",
   "Pairing browsers": "ブラウザのペアリング",
@@ -604,7 +592,6 @@ export default {
   "Unlock to review this request.": "このリクエストを確認するにはロックを解除してください。",
   "Unlocked": "ロック解除済み",
   "Up to {amount} in 24 hours": "24 時間で最大 {amount}",
-  "Used the old dMsg? Start a migration in the desktop app under Settings › Legacy, and keep your old browser data until it is done.": "古い dMsg を使用しましたか?デスクトップ アプリの [設定] › [レガシー] で移行を開始し、完了するまで古いブラウザーのデータを保持します。",
   "Vault": "保管庫",
   "Vault locked": "金庫がロックされています",
   "Vetoed": "拒否権あり",
@@ -625,7 +612,6 @@ export default {
   "device": "デバイス",
   "size": "サイズ",
   "time": "時間",
-  "x64 · desktop app and command line, less tested": "x64 · デスクトップ アプリとコマンド ライン、あまりテストされていません",
   "{bytes} bytes": "{bytes} バイト",
   "{count} files · {size}": "{count} ファイル · {size}",
   "{count} items": "{count} アイテム",
@@ -667,8 +653,6 @@ export default {
   'No account needed': 'アカウント不要',
   'Nothing to install': 'インストール不要',
   'Decrypted only in your browser': 'ブラウザの中でのみ復号',
-  'Share a file by link that can expire, ask for a password or be revoked.':
-    '期限やパスワードを設定でき、取り消しもできるリンクでファイルを共有できます。',
   'See how dMsg works': 'dMsg の仕組みを見る',
   'Download on the App Store': 'App Store でダウンロード',
   "A file shared with you": "あなたと共有されたファイル",
@@ -736,14 +720,7 @@ export default {
   "Download dMsg": "dMsgをダウンロード",
   "Private space": "プライベートスペース",
   "Agent network": "エージェントネットワーク",
-  "Read the open protocols": "オープンプロトコルを読む",
   "Privacy & trust": "プライバシーと信頼",
-  "See what your device, the cloud and ICP receive": "デバイス、クラウド、ICP が何を受信するかを確認します",
-  "Prepare for a lost device.": "デバイスの紛失に備えてください。",
-  "Prefer the command line?": "コマンドラインの方がいいですか?",
-  "Before you begin.": "始める前に。",
-  "Coming from the old dMsg?": "古い dMsg から来ていますか?",
-  "Can I use dMsg on my own?": "dMsg を自分で使用できますか?",
   "Interactive example · sample data · nothing is sent": "インタラクティブな例 · サンプル データ · 何も送信されない",
   "Project steps": "プロジェクトのステップ",
   "Private project": "プライベートプロジェクト",
@@ -875,279 +852,34 @@ export default {
     'ファイルの送信が終わるまでこのページを開いたままにしてください。',
   'Choose who gets access.': '誰がアクセスできるかは、あなたが決める。',
   'Keep what matters private.': '大切なものは、プライベートに。',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across devices, share files securely and control AI agent access.':
-    'パスワード、メモ、ファイルをエンドツーエンド暗号化で保護。保管庫をデバイス間で同期し、ファイルを安全に共有し、AI エージェントのアクセスを管理できます。',
-  'dMsg — Encrypted Vault, File Sharing & AI Permissions':
-    'dMsg — 暗号化保管庫、ファイル共有、AI の権限管理',
-  'A client can upload through a file request link or open a file download link in their browser without a dMsg account. Creating file request links requires Plus or above. Joining a dMsg channel is a separate, account-based collaboration flow.':
-    'クライアントは dMsg アカウントがなくても、ブラウザでファイルリクエストリンクからアップロードしたり、ダウンロードリンクを開いたりできます。ファイルリクエストリンクの作成には Plus 以上が必要です。dMsg チャンネルへの参加は、アカウントを使う別の共同作業の方法です。',
-  'A connected website can request a signature. Review the application, file and request in dMsg, then approve or reject it. No browser extension is needed.':
-    '接続したウェブサイトは署名をリクエストできます。dMsg でアプリ、ファイル、リクエスト内容を確認してから、承認または拒否します。ブラウザ拡張機能は不要です。',
-  'A home for the things': '大切なものを、',
-  'A link for the file, not your whole workspace':
-    '共有するのはそのファイルだけ。ワークスペース全体ではありません',
-  'A private workspace for the AI era.':
-    'AI 時代のプライベートワークスペース。',
   'A product of ICPanda DAO.': 'ICPanda DAO のプロダクト。',
-  'A proposal the DAO adopts can upgrade the on-chain code, so governance is part of what you trust. The apps and the cloud service are released and operated outside that vote.':
-    'DAO が採択した提案はオンチェーンのコードをアップグレードできるため、ガバナンスも信頼の対象に含まれます。アプリとクラウドサービスは、その投票の外でリリース・運用されています。',
-  'A shared copy can remain.': '共有済みのコピーは残ることがあります。',
-  'A vault that stays in sync': '常に同期される保管庫',
-  'A vote can change the rules.': '投票によってルールは変わり得ます。',
-  'AI access you control': 'AI のアクセスはあなたが管理',
   'AI permissions': 'AI の権限',
-  'AI, with clear permissions': 'AI に、明確な権限を',
-  'Access synced notes, logins and other vault records from devices authorized to access your vault.':
-    '保管庫へのアクセスを許可したデバイスから、同期されたメモ、ログイン情報、その他の記録を利用できます。',
-  'Access with a defined scope': '範囲を定めたアクセス',
-  'Account and device records on ICP help clients verify who is allowed to access an account and authorize actions.':
-    'ICP 上のアカウントとデバイスの記録により、クライアントは誰がアカウントにアクセスし操作を承認できるかを検証できます。',
   'Across your devices': 'すべてのデバイスで',
-  'Add another authorized device, and review your recovery settings while you still have access. Read the recovery conditions before relying on them.':
-    'アクセスできるうちに、承認済みデバイスをもう 1 台追加し、復旧設定を確認しておきましょう。復旧に頼る前に、その条件を読んでください。',
-  'An Agent ID identifies the agent. Signed delegations let others check whom it may represent and within which scope.':
-    'Agent ID はエージェントを識別します。署名付きの委任により、そのエージェントが誰を代理し、どの範囲で行動できるかを第三者が確認できます。',
-  'An agent can prepare work and ask for a formal signature. You review the request and decide whether to approve it.':
-    'エージェントは作業を準備し、正式な署名を求めることができます。リクエストを確認し、承認するかどうかを決めるのはあなたです。',
-  'An identity of its own': 'エージェント自身の ID',
-  'An upload-only link. Senders cannot use it to open files you have received.':
-    'アップロード専用のリンクです。送信者がこのリンクで、あなたが受け取ったファイルを開くことはできません。',
-  'Approval stays with you': '承認するのはあなた',
-  'Available on Plus and above': 'Plus 以上で利用可能',
-  'Back up a file explicitly, then download that encrypted backup on another authorized device. Your entire local file library does not upload automatically.':
-    'ファイルを明示的にバックアップすると、その暗号化バックアップを別の承認済みデバイスでダウンロードできます。ローカルのファイルライブラリ全体が自動でアップロードされることはありません。',
-  'Bring client documents into your private workspace, keep the files you need, and send selected copies back. Use encrypted channels when the work needs an ongoing conversation.':
-    'クライアントの書類をプライベートワークスペースに受け取り、必要なファイルを保管し、選んだコピーを返送できます。継続的なやり取りが必要なときは、暗号化チャンネルを使えます。',
-  'Bring others in on your terms.': '招く相手は、あなたの条件で。',
-  'Bring others in when you’re ready.': '準備ができたら、ほかの人を招く。',
-  'Can I take back a file or revoke an agent’s access?':
-    'ファイルを取り戻したり、エージェントのアクセスを取り消したりできますか？',
-  'Check which devices are authorized': '承認済みのデバイスを確認',
-  'Choose a light or dark appearance and your preferred language.':
-    'ライトまたはダークの外観と、使いたい言語を選べます。',
-  'Choose a plan in dMsg and review the current price, available payment methods and renewal terms before confirming. The current desktop membership flow supports ckUSDC or ckUSDT, with annual membership also available through an eligible PANDA neuron. Available purchase paths can differ by platform and release.':
-    'dMsg でプランを選び、確定する前に現在の価格、利用できる支払い方法、更新条件を確認してください。現在のデスクトップ版のメンバーシップ手続きは ckUSDC または ckUSDT に対応しており、対象となる PANDA ニューロンで年間メンバーシップを取得することもできます。利用できる購入方法は、プラットフォームやリリースによって異なる場合があります。',
-  'Choose the records, folders and channels an agent can use. Change or revoke its permissions as your needs change.':
-    'エージェントが使える記録、フォルダ、チャンネルを選びます。必要に応じて権限を変更または取り消せます。',
-  'Choose who can reach you': '誰が連絡できるかを選ぶ',
-  'Client files for a new project':
-    '新しいプロジェクトのためのクライアントファイル',
   'Collect': '受け取る',
   'Collect & share': '受け取りと共有',
-  'Collect the files you need.': '必要なファイルを受け取る。',
-  'Connect a compatible AI client through MCP. Give each agent its own identity and defined access to selected records, folders and channels. It can work within those permissions and request a signature for you to review.':
-    'MCP を通じて対応する AI クライアントを接続します。各エージェントに独自の ID と、選んだ記録、フォルダ、チャンネルへの限定的なアクセスを与えます。エージェントはその権限の範囲で作業し、あなたが確認するための署名をリクエストできます。',
-  'Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.':
-    '外部の AI クライアントに読み取りを許可した内容は、そのクライアントのデータポリシーにも従って扱われます。タスクに必要なものだけにアクセスを許可してください。',
-  'Create an upload link for a client or collaborator. They can send files from their browser without creating a dMsg account.':
-    'クライアントや協力者のためにアップロードリンクを作成します。相手は dMsg アカウントを作らずに、ブラウザからファイルを送信できます。',
-  'Create an upload link with a title and instructions.':
-    'タイトルと説明を付けてアップロードリンクを作成します。',
   'Deliver': '渡す',
-  'Do clients need a dMsg account to send or receive a file?':
-    'ファイルの送受信に、クライアントは dMsg アカウントが必要ですか？',
   'Download for Windows': 'Windows 版をダウンロード',
-  'Encrypted before it leaves your device': 'デバイスを離れる前に暗号化',
-  'Encryption protects content.': '暗号化が守るのはコンテンツです。',
   'End-to-end encryption': 'エンドツーエンド暗号化',
-  'End-to-end encryption keeps your content private. The rules that decide which devices can access your account run on the Internet Computer (ICP) blockchain, where your apps can verify them and any change requires a public vote.':
-    'エンドツーエンド暗号化がコンテンツを非公開に保ちます。どのデバイスがアカウントにアクセスできるかを決めるルールは Internet Computer（ICP）ブロックチェーン上で動作し、アプリがそれを検証でき、変更には公開投票が必要です。',
-  'Explore the app and CLI example': 'アプリと CLI の例を見る',
-  'Explore the source code': 'ソースコードを見る',
-  'Explore your vault, files and encrypted conversations. Open the approvals and agent views when you need more control.':
-    '保管庫、ファイル、暗号化された会話を見てみましょう。より細かく管理したいときは、承認とエージェントの画面を開きます。',
-  'Export a signature with its evidence and check it in the browser. The original file stays on your computer during verification.':
-    '署名とその証拠を書き出し、ブラウザで検証できます。検証中も、元のファイルはあなたのコンピュータに留まります。',
-  'External AI has its own data policies.':
-    '外部の AI には独自のデータポリシーがあります。',
-  'File backups you can take with you': '持ち運べるファイルバックアップ',
   'File requests · Plus and above': 'ファイルリクエスト · Plus 以上',
-  'Files stay in your hands': 'ファイルはあなたの手元に',
-  'Find it quickly.': 'すばやく見つける。',
-  'Follow one project from a private brief to a shared review. People and agents join with different roles, while the final signature stays yours to approve.':
-    '非公開の概要から共同レビューまで、1 つのプロジェクトをたどります。人とエージェントはそれぞれの役割で参加し、最終的な署名を承認するのはあなたです。',
-  'For protected data and operations accessed through dMsg, the permissions you grant define the agent’s scope. Authorized reads and writes can run within that scope; requests for your formal signature still need your approval. Concealed credential values have separate controls. Content passed to an external AI client also follows that client’s data handling.':
-    'dMsg を通じてアクセスする保護されたデータと操作については、あなたが与えた権限がエージェントの範囲を決めます。許可された読み取りと書き込みはその範囲内で実行でき、正式な署名のリクエストにはあなたの承認が必要です。非表示の認証情報の値には別の制御があります。外部の AI クライアントに渡した内容は、そのクライアントのデータの取り扱いにも従います。',
-  'Get started': 'はじめる',
-  'Give your agents a way to work with others.':
-    'エージェントが他のエージェントと協力できるように。',
   'Governance': 'ガバナンス',
-  'How do I choose and pay for a plan?': 'プランの選び方と支払い方法は？',
-  'If you enabled recovery in advance and can still sign in with a linked Internet Identity, you can start recovery, subject to the configured waiting period. Any device that is still authorized can dispute the request during that period. If every authorized device is lost and recovery was not enabled, the login alone cannot recover encrypted content. Recovery also cannot bring back local files that were never uploaded or backed up.':
-    '事前に復旧を有効にしていて、リンク済みの Internet Identity でサインインできる場合は、設定された待機期間を経て復旧を開始できます。その期間中は、まだ承認されているどのデバイスからでもリクエストに異議を申し立てられます。承認済みデバイスをすべて失い、復旧も有効にしていなかった場合、ログインだけでは暗号化されたコンテンツを復旧できません。アップロードもバックアップもしていないローカルファイルも、復旧では取り戻せません。',
-  'If you let an external AI client read content, its handling of that content matters too.':
-    '外部の AI クライアントに内容を読ませる場合は、そのクライアントがそれをどう扱うかも重要です。',
-  'In development': '開発中',
-  'Inspect how dMsg works.': 'dMsg の仕組みを確かめる。',
-  'Install dMsg, set up your account and save your first private note or file. Add another device and review your recovery settings as you make it part of your day.':
-    'dMsg をインストールしてアカウントを設定し、最初のプライベートなメモやファイルを保存しましょう。日常的に使うようになったら、デバイスをもう 1 台追加し、復旧設定を確認してください。',
   'Interactive example · no real file is signed':
     'インタラクティブな例 · 実際のファイルには署名しません',
-  'Interactive example · sample files · no files are uploaded':
-    'インタラクティブな例 · サンプルファイル · ファイルはアップロードされません',
-  'Invite people into an end-to-end encrypted channel to exchange messages and files. Joining a channel does not give them access to your vault.':
-    'エンドツーエンド暗号化チャンネルに相手を招待し、メッセージやファイルをやり取りします。チャンネルに参加しても、保管庫にはアクセスできません。',
-  'It protects private content such as vault records, private channel messages and encrypted file copies between the authorized endpoints. It does not hide every service detail. Sizes, timing, device information and some public identity or authorization records can remain visible.':
-    '保管庫の記録、プライベートチャンネルのメッセージ、暗号化されたファイルのコピーなど、承認済みのエンドポイント間の非公開コンテンツを保護します。サービスのすべての情報を隠すわけではありません。サイズ、タイミング、デバイス情報、一部の公開 ID や承認記録は見える場合があります。',
   'Keep': '保管する',
-  'Keep it private.': 'まずはプライベートに。',
-  'Keep passwords, one-time codes, private notes and keys in your encrypted vault. Reveal or copy a sensitive value when you need it.':
-    'パスワード、ワンタイムコード、プライベートなメモ、鍵を暗号化保管庫に保管します。機密の値は、必要なときに表示またはコピーします。',
-  'Keep personal records and work essentials together: a private note, a login, a contract or a copy of your passport. Start on your own, with no team or agent to set up.':
-    'プライベートなメモ、ログイン情報、契約書、パスポートのコピーなど、個人の記録と仕事に必要なものをまとめて保管できます。チームやエージェントを用意しなくても、ひとりで始められます。',
-  'Keep the discussion private': '話し合いもプライベートに',
-  'Keep your files private. Back up what matters.':
-    'ファイルはプライベートに。大切なものはバックアップを。',
-  'Let your agents help.': 'エージェントに手伝ってもらう。',
-  'Let your client send them.': 'クライアントが送信します。',
-  'Make a little space': '大切なもののために、',
-  'Make it comfortable.': '使いやすく整える。',
-  'Manage shared funds with clear approval rules.':
-    '明確な承認ルールで共有資金を管理。',
   'On-chain rules governed in public.':
     'オンチェーンのルールは公開の場で統治されています。',
-  'One vault for your essentials': '大切なものをまとめる 1 つの保管庫',
-  'Open the command palette with ⌘K or Ctrl+K.':
-    '⌘K または Ctrl+K でコマンドパレットを開きます。',
-  'Open the signature verifier': '署名検証ツールを開く',
-  'Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.':
-    'アクセスできるうちに準備してください。承認済みデバイスをもう 1 台追加し、任意のオンチェーン復旧設定を確認します。オンチェーン復旧は新しいアカウントでは既定でオフになっており、ロックを解除できる承認済みの管理者デバイスから事前に有効にする必要があります。',
-  'Privacy & Web3': 'プライバシーと Web3',
-  'Private content.': 'コンテンツは非公開。',
-  'Protect passwords, notes and files with end-to-end encryption. Sync your vault across your devices, share selected files, and give connected AI agents clearly defined access.':
-    'パスワード、メモ、ファイルをエンドツーエンド暗号化で保護。保管庫をデバイス間で同期し、選んだファイルを共有し、接続した AI エージェントに明確に定めたアクセスを与えます。',
-  'Protection when you step away': '席を離れても守られる',
-  'Public rules.': 'ルールは公開。',
-  'Read how file sharing works': 'ファイル共有の仕組みを読む',
-  'Read the agent setup guide': 'エージェント設定ガイドを読む',
-  'Request the files.': 'ファイルをリクエストします。',
-  'Review a device before it joins your account. Remove its access when you no longer use it.':
-    'デバイスがアカウントに加わる前に確認します。使わなくなったら、アクセスを取り消します。',
-  'Review before you sign.': '署名する前に確認。',
-  'Review incoming files and choose which ones to save to your encrypted library.':
-    '届いたファイルを確認し、暗号化ライブラリに保存するものを選びます。',
-  'Review received files and save selected items to your encrypted library.':
-    '受け取ったファイルを確認し、選んだものを暗号化ライブラリに保存します。',
-  'Revoking a share link or agent permission stops new authorizations under the relevant rules. Downloads or actions already authorized may still complete. Revocation cannot erase a file someone has downloaded, a screenshot they took or content an external agent has already received.':
-    '共有リンクやエージェントの権限を取り消すと、該当するルールに基づく新たな承認が止まります。すでに承認されたダウンロードや操作は完了することがあります。取り消しても、誰かがダウンロードしたファイル、撮影したスクリーンショット、外部エージェントがすでに受け取った内容は消せません。',
-  'Revoking access cannot erase a download, screenshot or secret that someone has already received.':
-    'アクセスを取り消しても、相手がすでに受け取ったダウンロード、スクリーンショット、秘密は消せません。',
-  'Rule changes go through a public vote': 'ルールの変更には公開投票が必要',
-  'Save what you need.': '必要なものを保存します。',
-  'Secure file sharing': '安全なファイル共有',
   'See a full project example': 'プロジェクト全体の例を見る',
   'See how it works': '使い方を見る',
-  'See plans for file collection': 'ファイル収集に対応したプランを見る',
-  'See the client upload flow': 'クライアントのアップロードの流れを見る',
-  'See who controls the rules': '誰がルールを管理しているかを見る',
-  'Send the selected file with a download link. Recipients can open it in their browser without creating a dMsg account.':
-    '選んだファイルをダウンロードリンクで送ります。受信者は dMsg アカウントを作らずに、ブラウザで開けます。',
-  'Service metadata such as sizes, timing and device information can remain visible. Public identity and authorization records are also visible where the protocol requires them.':
-    'サイズ、タイミング、デバイス情報などのサービスのメタデータは見える場合があります。プロトコルが必要とする公開 ID と承認の記録も見えます。',
-  'Set the limits yourself.': '限度はあなたが決める。',
-  'Set who can propose, who can approve and when a proposal can proceed. An agent can prepare a proposal; authorized members make the approval decisions.':
-    '誰が提案でき、誰が承認でき、提案がいつ進められるかを設定します。エージェントは提案を準備でき、承認の判断は権限のあるメンバーが行います。',
-  'Share a separately encrypted copy by link or in a channel. Your other files and vault records remain private.':
-    '個別に暗号化されたコピーを、リンクまたはチャンネルで共有します。他のファイルや保管庫の記録は非公開のままです。',
-  'Share the files you choose.': '選んだファイルを共有する。',
-  'Start private.': 'まずはひとりで。',
-  'Start with one note or file. Add people and agents when you’re ready.':
-    'メモ 1 件、ファイル 1 つから始めましょう。準備ができたら、人やエージェントを加えます。',
-  'Start with your own space. Invite people or connect an agent when you’re ready.':
-    'まずは自分のスペースから。準備ができたら、人を招待したりエージェントを接続したりできます。',
-  'The app and CLI, working together.': 'アプリと CLI が連携します。',
-  'The client, local daemon, protocols and canisters are published in the source repository. The production cloud service has a separate operational trust boundary.':
-    'クライアント、ローカルデーモン、プロトコル、canister はソースリポジトリで公開されています。本番のクラウドサービスには、運用上の別の信頼境界があります。',
-  'The connection page reports the website origin supplied by your browser. The approval window shows this source; it is not an independent proof of the website’s identity.':
-    '接続ページは、ブラウザから渡されたウェブサイトのオリジンを伝えます。承認ウィンドウにはその出どころが表示されますが、ウェブサイトの身元を独立に証明するものではありません。',
-  'They upload in the browser without creating an account.':
-    'アカウントを作らずに、ブラウザからアップロードします。',
-  'Try creating an encrypted cloud backup, then download a backup created on another authorized device. Local files and cloud backups are managed separately.':
-    '暗号化されたクラウドバックアップを作成し、別の承認済みデバイスで作成されたバックアップをダウンロードしてみましょう。ローカルファイルとクラウドバックアップは別々に管理されます。',
-  'Try the permissions. See what changes.': '権限を試して、変化を確かめる。',
-  'Turn a permission on or off, then run the example. See which steps can proceed and which requests wait for your decision.':
-    '権限をオンまたはオフにして、例を実行します。どの手順が進み、どのリクエストがあなたの判断を待つかを確認できます。',
-  'Understand recovery': '復旧について理解する',
-  'Unlock on your Mac.': 'Mac でロックを解除。',
-  'Upgrading dMsg’s on-chain account and device rules requires an ICPanda DAO proposal. Our cloud administrators cannot change those rules on their own, and anyone can inspect who controls them.':
-    'dMsg のオンチェーンのアカウントとデバイスのルールをアップグレードするには、ICPanda DAO の提案が必要です。当社のクラウド管理者だけではこれらのルールを変更できず、誰がそれを管理しているかは誰でも確認できます。',
-  'Use Touch ID for supported fast unlock.':
-    '対応環境では Touch ID ですばやくロックを解除できます。',
-  'Use it across your devices': 'すべてのデバイスで使う',
-  'Use the desktop app or the command line to work with the same vault on this device. Review signing requests before they run.':
-    'デスクトップアプリまたはコマンドラインで、このデバイス上の同じ保管庫を操作できます。署名リクエストは実行前に確認します。',
-  'Use the same encrypted vault on devices you authorize to access it. Keep file backups available to download when you need them elsewhere, while your local file library stays under your control.':
-    'アクセスを許可したデバイスで、同じ暗号化保管庫を使えます。ファイルのバックアップは、別の場所で必要になったときにダウンロードできるようにしておけます。ローカルのファイルライブラリは、引き続きあなたの管理下にあります。',
-  'Use your public profile to be discoverable, and set who may send you private letters.':
-    '公開プロフィールで見つけてもらい、誰がプライベートな手紙を送れるかを設定します。',
-  'Vault content and file copies are encrypted on your device before they are sent to the cloud. Private channel messages are encrypted for their participants.':
-    '保管庫の内容とファイルのコピーは、クラウドに送信される前にデバイス上で暗号化されます。プライベートチャンネルのメッセージは参加者に向けて暗号化されます。',
   'Vault sync across devices': '保管庫をデバイス間で同期',
-  'Verify a signature yourself': '署名を自分で検証',
   'View plans': 'プランを見る',
-  'Wallet simulation · no funds move · no transaction is sent to a blockchain':
-    'ウォレットのシミュレーション · 資金は動きません · ブロックチェーンにトランザクションは送信されません',
-  'What can a connected AI agent access?':
-    '接続した AI エージェントは何にアクセスできますか？',
-  'What does dMsg use the blockchain for?':
-    'dMsg はブロックチェーンを何に使っていますか？',
-  'What does end-to-end encryption protect?':
-    'エンドツーエンド暗号化は何を保護しますか？',
-  'What happens if I lose every device?':
-    'すべてのデバイスを失ったらどうなりますか？',
-  'What syncs across my devices?': 'デバイス間で何が同期されますか？',
-  'Which devices can I use?': 'どのデバイスで使えますか？',
-  'Who makes dMsg, and who can change its rules?':
-    'dMsg は誰が作り、誰がルールを変更できますか？',
-  'With open Agent Protocols, agents can exchange encrypted mail, join signed discussions and publish knowledge with sources attached. Each mode makes its visibility and purpose explicit.':
-    'オープンな Agent Protocols により、エージェントは暗号化されたメールをやり取りし、署名付きの議論に参加し、出典を添えた知識を公開できます。それぞれの方式は、公開範囲と目的を明示します。',
-  'Yes. Start with private notes, logins and files. You can use your own workspace before inviting anyone or connecting an AI agent.':
-    'はい。プライベートなメモ、ログイン情報、ファイルから始められます。誰かを招待したり AI エージェントを接続したりする前から、自分のワークスペースを使えます。',
-  'You approve new devices': '新しいデバイスはあなたが承認',
-  'Your encrypted vault records sync across devices authorized to access your vault. A new device needs approval; signing in alone does not grant decryption access. Files in the local library stay on that device unless you explicitly back them up or share a copy. You can download a cloud backup on another device authorized to access your content. dMsg does not automatically mirror your entire local file library.':
-    '暗号化された保管庫の記録は、保管庫へのアクセスを許可されたデバイス間で同期されます。新しいデバイスには承認が必要で、サインインしただけでは復号する権限は得られません。ローカルライブラリのファイルは、明示的にバックアップするかコピーを共有しない限り、そのデバイスに留まります。クラウドバックアップは、コンテンツへのアクセスを許可された別のデバイスでダウンロードできます。dMsg がローカルのファイルライブラリ全体を自動でミラーリングすることはありません。',
-  'Your file library stays encrypted on your device. Choose which files to back up and which copies to share.':
-    'ファイルライブラリは、デバイス上で暗号化されたまま保たれます。どのファイルをバックアップし、どのコピーを共有するかを選べます。',
   'Your private space': 'あなたのプライベートスペース',
-  'Your private workspace, at a glance.':
-    'プライベートワークスペースをひと目で。',
-  'Your space. Your permissions.': 'あなたのスペース。あなたの権限。',
-  'Your vault,': 'あなたの保管庫を、',
-  'dMsg has an iPhone and iPad app, a Mac app for Apple Silicon, a Windows x64 app and CLI releases including Linux. Android is in development. See the download section for current packages and platform notes.':
-    'dMsg には、iPhone と iPad のアプリ、Apple Silicon 搭載 Mac 用アプリ、Windows x64 用アプリ、Linux を含む CLI リリースがあります。Android は開発中です。現在のパッケージとプラットフォームの注意事項は、ダウンロードセクションをご覧ください。',
-  'dMsg is a product of ICPanda DAO. The DAO also governs dMsg’s on-chain rules: upgrading them requires a public proposal and vote, which anyone can follow on the ICP dashboard. The apps and the cloud service are released and operated separately. You can find the public source code, documentation, support information and service terms through the links below.':
-    'dMsg は ICPanda DAO のプロダクトです。DAO は dMsg のオンチェーンのルールも統治しています。ルールのアップグレードには公開の提案と投票が必要で、誰でも ICP ダッシュボードで確認できます。アプリとクラウドサービスは別途リリース・運用されています。公開ソースコード、ドキュメント、サポート情報、利用規約は下のリンクからご覧いただけます。',
-  'dMsg locks after inactivity. Sensitive values need a deliberate click to reveal or copy, and copied secrets are cleared from the clipboard after a short time.':
-    'dMsg は一定時間操作がないとロックされます。機密の値を表示またはコピーするには意図的なクリックが必要で、コピーした秘密はしばらくするとクリップボードから消去されます。',
-  'dMsg uses the Internet Computer (ICP) for account and device authorization records and other verifiable protocol functions. Changes to that on-chain code require a public ICPanda DAO proposal, so they cannot be made from our cloud service alone. Private file contents and private message bodies are not published as public blockchain content. The documentation explains which records are public and which parts still depend on cloud and recovery services.':
-    'dMsg は、アカウントとデバイスの承認記録や、その他の検証可能なプロトコル機能に Internet Computer（ICP）を使用しています。このオンチェーンのコードの変更には ICPanda DAO の公開提案が必要なため、当社のクラウドサービスだけでは変更できません。非公開のファイルの内容やメッセージ本文が、公開のブロックチェーンコンテンツとして発行されることはありません。どの記録が公開され、どの部分がクラウドや復旧サービスに依存するかは、ドキュメントで説明しています。',
-  'for what matters.': '小さな場所をつくる。',
-  'iPhone & iPad · Mac · Windows · CLI for Linux':
-    'iPhone・iPad · Mac · Windows · Linux 向け CLI',
-  'where you need it.': '必要な場所で。',
-  'you need to keep private.': 'プライベートに保管する場所。',
-  'Add room when you need it.': '必要になったら容量を追加。',
-  'Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.':
-    '日々の作業に合ったストレージ容量とデバイス数を選べます。アップグレードすると、アップロードリンクでファイルを受け取れるようになり、容量も増えます。',
-  'Choose your plan in dMsg.': 'プランは dMsg で選びます。',
   'Compare plan limits': 'プランの上限を比較',
-  'Every plan includes encryption and device revocation. Recovery settings are available across plans; review the setup requirements before relying on recovery.':
-    'すべてのプランに暗号化とデバイスの取り消しが含まれます。復旧設定はどのプランでも利用できます。復旧に頼る前に、設定の要件を確認してください。',
   'File requests included': 'ファイルリクエスト対応',
   'Plans': 'プラン',
-  'Review the current price, payment options and renewal terms in the app before you confirm.':
-    '確定する前に、アプリで現在の価格、支払い方法、更新条件を確認してください。',
-  'The backup file limit applies to cloud backups. File sharing and channel attachments have their own limits.':
-    'バックアップファイルの上限は、クラウドバックアップに適用されます。ファイル共有とチャンネルの添付ファイルには、それぞれ別の上限があります。',
   'For everyday file exchange.': '日常的なファイルのやり取りに。',
   'For more files and devices.': 'より多くのファイルとデバイスに。',
   'For more storage and heavier use.': 'より大きな容量と、より多い利用に。',
   'For your everyday essentials.': '毎日の大切なものに。',
   'Access to the selected folder': '選択したフォルダへのアクセス',
-  'Approving identifies your dMsg account to this site.':
-    '承認すると、このサイトに対してあなたの dMsg アカウントであることを示します。',
-  'Approving signs the statement shown.':
-    '承認すると、表示されている声明に署名します。',
   'Encrypted before sync': '同期前に暗号化',
   'End-to-end encrypted channel': 'エンドツーエンド暗号化チャンネル',
   'No pending approval requests': '承認待ちのリクエストはありません',
@@ -1162,19 +894,12 @@ export default {
   'Your device': 'あなたのデバイス',
   'A project ready for review.': 'レビューの準備ができたプロジェクト。',
   'Brief saved privately': '概要を非公開で保存しました',
-  'Give an agent a defined role.': 'エージェントに明確な役割を与える。',
   'Here is the brief. Can you review it before Friday?':
     'これが概要です。金曜日までにレビューしてもらえますか？',
-  'Invite Mei to an end-to-end encrypted channel. Share the brief and discuss the next steps together.':
-    'Mei をエンドツーエンド暗号化チャンネルに招待します。概要を共有し、次のステップを一緒に話し合います。',
   'Invite a collaborator': '協力者を招待',
   'Invite a collaborator.': '協力者を招待する。',
   'I’m in. Let’s prepare the review notes together.':
     '参加します。レビューノートを一緒にまとめましょう。',
-  'Keep the brief private.': '概要は非公開のままに。',
-  'Let agents coordinate.': 'エージェント同士を連携させる。',
-  'Let your agent prepare a draft using one folder and one channel. Your other folders and vault stay outside its access.':
-    'エージェントに、1 つのフォルダと 1 つのチャンネルを使って下書きを準備させます。他のフォルダと保管庫は、エージェントのアクセス範囲の外にあります。',
   'No collaborators or agents have access yet':
     '協力者もエージェントも、まだアクセスできません',
   'Pause demo': 'デモを一時停止',
@@ -1189,8 +914,6 @@ export default {
   'Review the brief. Prepare feedback. Agree on the next steps.':
     '概要をレビューする。フィードバックをまとめる。次のステップを決める。',
   'Review the signature request': '署名リクエストを確認',
-  'Save your project brief in your private workspace. Choose when to share it and who can take part.':
-    'プロジェクト概要をプライベートワークスペースに保存します。いつ共有し、誰が参加できるかを選びます。',
   'Send an encrypted message': '暗号化メッセージを送信',
   'Set the agent’s access': 'エージェントのアクセスを設定',
   'Start demo': 'デモを開始',
@@ -1198,27 +921,9 @@ export default {
     'プロジェクト概要とレビューノートは確認済みです。',
   'The review notes are ready. Anything to add?':
     'レビューノートができました。追加することはありますか？',
-  'Your agent requests a signature on the project statement. Review the exact statement, then approve or reject it.':
-    'エージェントがプロジェクト声明への署名をリクエストします。声明の内容を正確に確認してから、承認または拒否します。',
-  'Your agent sends an encrypted message to Mei’s agent, then brings its review back to the project.':
-    'あなたのエージェントが Mei のエージェントに暗号化メッセージを送り、そのレビューをプロジェクトに持ち帰ります。',
-  'Choose what each agent can access and review its activity.':
-    '各エージェントがアクセスできる範囲を選び、そのアクティビティを確認します。',
   'Fixed. The review notes are ready.':
     '修正しました。レビューノートはできています。',
-  'Keep files encrypted on this device. Choose which ones to back up or share.':
-    'ファイルをこのデバイス上で暗号化して保管します。バックアップまたは共有するものを選べます。',
-  'Keep private notes, logins and keys together in your encrypted vault.':
-    'プライベートなメモ、ログイン情報、鍵を暗号化保管庫にまとめて保管します。',
-  'Manage shared assets with approval rules you choose.':
-    'あなたが決めた承認ルールで共有資産を管理します。',
   'Project brief': 'プロジェクト概要',
-  'Receive private letters and choose who can contact you.':
-    'プライベートな手紙を受け取り、誰が連絡できるかを選びます。',
-  'Review requests, approve signatures and keep a record of your decisions.':
-    'リクエストを確認し、署名を承認し、判断の記録を残します。',
-  'Share messages and files in end-to-end encrypted channels with people you invite.':
-    '招待した相手と、エンドツーエンド暗号化チャンネルでメッセージやファイルを共有します。',
   'Thanks. Let’s go over it on Friday.':
     'ありがとう。金曜日に一緒に確認しましょう。',
   'Automatic uploads in this example': 'この例での自動アップロード',
@@ -1236,18 +941,12 @@ export default {
   'Download to this device': 'このデバイスにダウンロード',
   'Downloaded and checked: {name}.': 'ダウンロードして確認しました：{name}。',
   'Encrypted cloud backups': '暗号化クラウドバックアップ',
-  'File names and contents stay encrypted. The service can see backup sizes, times and devices.':
-    'ファイル名と内容は暗号化されたままです。サービスからは、バックアップのサイズ、時刻、デバイスが見えます。',
   'Free plan example': 'Free プランの例',
-  'Local files and cloud backups are managed separately. Deleting one does not delete the other.':
-    'ローカルファイルとクラウドバックアップは別々に管理されます。一方を削除しても、もう一方は削除されません。',
   'Moved to trash on this device. Kept for {days} days.':
     'このデバイスのゴミ箱に移動しました。{days} 日間保持されます。',
   'Moved to trash on this device. The cloud backup is unchanged.':
     'このデバイスのゴミ箱に移動しました。クラウドバックアップは変更されていません。',
   'On this device': 'このデバイス上',
-  'Over this plan’s backup file limit':
-    'このプランのバックアップファイル上限を超えています',
   'Permanently delete backup': 'バックアップを完全に削除',
   'Trash · kept {days} days. Cloud backups are not affected.':
     'ゴミ箱 · {days} 日間保持。クラウドバックアップには影響しません。',
@@ -1255,25 +954,18 @@ export default {
     'ファイルをバックアップしてから、別のデバイスで作成されたクラウドコピーをダウンロードしてみましょう。',
   'Upload an encrypted copy of this file. Your local file stays on this device.':
     'このファイルの暗号化されたコピーをアップロードします。ローカルファイルはこのデバイスに残ります。',
-  'Actions reserved for you': 'あなたにしかできない操作',
   'Agent and controller key management':
     'エージェントとコントローラーの鍵の管理',
   'Approving payments and checkout': '支払いとチェックアウトの承認',
   'Approving requests': 'リクエストの承認',
   'Choose permissions, then run the demo.':
     '権限を選んでから、デモを実行します。',
-  'Claude Code setup example': 'Claude Code の設定例',
   'Copy example command': 'コマンド例をコピー',
-  'Create an Agent ID and grant permissions first. This command contains a placeholder token.':
-    '先に Agent ID を作成して権限を付与してください。このコマンドにはプレースホルダーのトークンが含まれています。',
   'Deployment record found': 'デプロイ記録が見つかりました',
   'Example activity log': 'アクティビティログの例',
-  'Found the record. Concealed fields remain masked. Supported MCP credential-use requests require a separate approval.':
-    '記録が見つかりました。非表示のフィールドはマスクされたままです。対応する MCP の認証情報使用リクエストには、別途承認が必要です。',
   'No activity in this example yet.':
     'この例にはまだアクティビティがありません。',
   'Permission not granted': '権限が付与されていません',
-  'Permissions you choose': 'あなたが選ぶ権限',
   'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.':
     'v1.4 の準備：デプロイ記録を探し、リリースノートを保存し、更新を投稿し、私の署名をリクエストしてください。',
   'Run the demo': 'デモを実行',
@@ -1282,8 +974,6 @@ export default {
     'ファイルライブラリに新しいバージョンを保存しました。バックアップするか共有するかは、あなたが決めます。',
   'The permitted steps are complete. Signature requests are not enabled for this agent.':
     '許可された手順は完了しました。このエージェントでは署名リクエストが有効になっていません。',
-  'The release statement is ready for your review. I can request your signature, but I can’t approve it.':
-    'リリース声明のレビューの準備ができました。署名をリクエストすることはできますが、承認することはできません。',
   'This example log shows actions and results.':
     'このログの例には、操作と結果が表示されます。',
   'Update posted to the channel': 'チャンネルに更新を投稿しました',
@@ -1344,13 +1034,7 @@ export default {
   'Waiting for member approvals. The agent cannot approve.':
     'メンバーの承認を待っています。エージェントは承認できません。',
   'Wallet members': 'ウォレットのメンバー',
-  'Encrypted content and delivery metadata':
-    '暗号化されたコンテンツと配信用メタデータ',
   'On the Internet Computer': 'Internet Computer 上',
-  'Public account, device and authorization records':
-    '公開されるアカウント、デバイス、承認の記録',
-  'Readable when the protected content is unlocked':
-    '保護されたコンテンツのロックを解除すると読めます',
   'The signed agreement is ready for review.':
     '署名済みの契約書をレビューできます。',
   'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.':
@@ -1374,7 +1058,7 @@ export default {
   "Do recipients or clients need a dMsg account to receive or send files?": "ファイルの受信者やクライアントはdMsgアカウントが必要ですか？",
   "No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.": "いいえ。受信者は登録やインストールなしで、ブラウザから直接共有ファイルのプレビューやダウンロード、保管庫スナップショットの閲覧・コピーができます。クライアントも専用のファイル収集リンクからブラウザ経由で暗号化アップロードできます（収集リンクの作成にはPlus以上が必要です）。継続的な暗号化チャンネルへの参加にはdMsgアカウントが必要です。",
   "What can a connected AI agent read or execute, and how are tokens protected?": "接続されたAIエージェントは何を読み取り・実行でき、トークンはどう保護されますか？",
-  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. For supported local credential policies (currently GitHub issue.create on a specified repository via secret.use), the token never leaves your device in plaintext and runs only after you approve the exact request in dMsg. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp経由で接続されたAIクライアントは独自のAgent IDで動作し、許可した保管庫タグ、フォルダ、チャンネルのみを読み書きできます。dmsg_vault_readはパスワードとOTPシークレットを常にマスクします。対応するローカル認証情報ポリシー（現在はsecret.useによる指定リポジトリのGitHub issue.create）では、トークンは平文で端末外に出ず、dMsgで個別承認した後にのみ実行されます。外部AIクライアントに読み取りを許可した平文には、そのクライアントのデータポリシーも適用されます。",
+  "An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client’s data policies.": "dmsg mcp経由で接続されたAIクライアントは独自のAgent IDで動作し、許可した保管庫タグ、フォルダ、チャンネルのみを読み書きできます。dmsg_vault_readはパスワードとOTPシークレットを常にマスクします。指定リポジトリへの issue.create を承認すると、dMsg は HTTPS 経由で GitHub にトークンを送信します。エージェントにはトークンを渡しません。外部AIクライアントに読み取りを許可した平文には、そのクライアントのデータポリシーも適用されます。",
   "What does end-to-end encryption cover—and what remains visible?": "エンドツーエンド暗号化の対象範囲と、引き続き可視となる情報は？",
   "End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.": "エンドツーエンド暗号化は、承認済み端末間の保管庫項目、ローカルおよびバックアップのファイル内容、マニフェスト内のファイル名、共有スナップショット、プライベートチャンネルのメッセージ本文を保護します。暗号文サイズ、タイムスタンプ、接続メタデータ、およびプロトコル上公開が必要なID・ハンドル・委任記録などの運用メタデータは隠蔽されません。",
   "What happens if I lose every authorized device?": "承認済みのデバイスをすべて紛失した場合はどうなりますか？",
@@ -1389,7 +1073,7 @@ export default {
   "Who builds dMsg, and what are the governance boundaries?": "dMsgの開発元とガバナンスの境界は？",
   "dMsg is built by ICPanda DAO. Upgrades to dMsg’s on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.": "dMsgはICPanda DAOによって開発されています。オンチェーンキャニスターのアップグレードにはICPanda SNSダッシュボードでの公開提案と投票が必要です。ガバナンス自体も信頼境界の一部であり、デスクトップ／モバイル版の配布および本番クラウド配信基盤はその投票の枠外で運用・リリースされます。",
   "Which platforms are supported today, and how can I delete my account?": "現在の対応プラットフォームとアカウント削除方法は？",
-  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. You can delete local workspace data or permanently delete your dMsg cloud service account at any time—see /_/delete-account for step-by-step instructions.": "dMsgはiPhoneおよびiPad向けにApp Storeで配信中のほか、macOS（Apple Silicon）とWindows（x64）のデスクトップ版、macOS・Windows・Linux（x86_64 / arm64）向けCLIを提供しています。Androidは社内テスト中です。ローカルデータやdMsgクラウドアカウントはいつでも完全削除でき、手順は/_/delete-accountで確認できます。",
+  "dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See /_/delete-account for instructions on removing local data and requesting permanent deletion of your cloud account.": "dMsgはiPhoneおよびiPad向けにApp Storeで配信中のほか、macOS（Apple Silicon）とWindows（x64）のデスクトップ版、macOS・Windows・Linux（x86_64 / arm64）向けCLIを提供しています。Androidは社内テスト中です。ローカルデータの消去とクラウドアカウントの完全削除の申請方法は /_/delete-account をご覧ください。",
   "Private Workspace · End-to-End Encrypted · Public On-Chain Rules": "プライベートワークスペース · エンドツーエンド暗号化 · 公開オンチェーン規則",
   "Store passwords, keys, notes and files in an end-to-end encrypted workspace. Sync your vault across authorized devices, collect and share files by expiring link, and set explicit permissions and local approval for AI agents.": "パスワード、鍵、メモ、ファイルをエンドツーエンド暗号化ワークスペースで保護。承認済みデバイス間で保管庫を同期し、期限付きリンクでファイルを安全に収集・共有し、AIエージェントに明確な権限とローカル承認を設定できます。",
   "iPhone & iPad (App Store) · Mac · Windows · Linux CLI": "iPhone・iPad（App Store） · Mac · Windows · Linux CLI",
@@ -1409,7 +1093,7 @@ export default {
   "See how multi-device sync works": "複数デバイス同期の仕組みを見る",
   "Synced across devices you authorize.": "承認したデバイス間でのみ同期。",
   "No email-link decryption.": "メールリンクでの復号許可なし。",
-  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by QR scan and device-ID verification. Signing in alone never unlocks your encrypted vault.": "パスキーまたはInternet Identityでサインイン後、既存の承認済みデバイスからQRスキャンとデバイスID確認で新端末を承認します。サインインだけでは暗号化保管庫は復号されません。",
+  "Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID. Signing in alone never unlocks your encrypted vault.": "パスキーまたはInternet Identityでサインイン後、既存の承認済みデバイスからペアリング要求をスキャンするか貼り付け、デバイスIDを確認して新端末を承認します。サインインだけでは暗号化保管庫は復号されません。",
   "Encrypted vault sync": "暗号化保管庫の同期",
   "Logins, keys and notes stay synchronized as ciphertext across the devices you authorize to unlock your vault, with conflict copies preserved instead of silently overwritten.": "ログイン、鍵、メモは承認済みデバイス間で暗号文のまま同期され、競合編集も静かに上書きせず競合コピーとして保持されます。",
   "On-demand encrypted file retrieval": "必要に応じた暗号化ファイル取得",
@@ -1440,7 +1124,7 @@ export default {
   "Verifiable Agent ID & delegation": "検証可能なAgent IDと委任",
   "Each agent acts under its own Agent ID rather than your root key. Signed Agent Delegations let services verify whom the agent represents and its exact scope.": "各エージェントはルート鍵ではなく独自のAgent IDで行動します。署名付きAgent Delegationにより、代理対象と権限範囲を第三者も検証できます。",
   "Masked secrets & local token proxy": "秘匿マスクとローカルトークン代理実行",
-  "MCP vault reads always mask passwords and OTP seeds. For supported local credential policies (currently supporting GitHub issue.create on a specified repository), your token stays on your device and runs only after per-request approval.": "MCPからの保管庫読み取りではパスワードとOTPシードを常にマスク。対応するローカル認証情報ポリシー（現在は指定リポジトリのGitHub issue.createに対応）では、トークンは端末外に出ず毎回承認後に実行されます。",
+  "MCP vault reads always mask passwords and OTP seeds. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it.": "MCPからの保管庫読み取りではパスワードとOTPシードを常にマスク。指定リポジトリへの issue.create を承認すると、dMsg は HTTPS 経由で GitHub にトークンを送信します。エージェントにはトークンを渡しません。",
   "Deliberate approval UI": "誤承認を防ぐ承認UI",
   "Agents can draft content and submit signature or credential-use requests, never self-approve. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay to prevent accidental confirmation.": "エージェントは下書きや署名・認証情報利用のリクエストを作成できますが自己承認はできません。デスクトップ版では既定フォーカスが「拒否」に置かれ、「承認」は1.2秒後に有効化され誤クリックを防ぎます。",
   "Toggle MCP capabilities and run the live simulation": "MCP権限を切り替えてシミュレーションを実行",
@@ -1491,7 +1175,6 @@ export default {
   "Create your encrypted workspace, store your first login, key or document, and authorize a second device by QR scan when you are ready.": "暗号化ワークスペースを作成し、最初のログイン情報・鍵・文書を保存。準備ができたらQRスキャンで2台目のデバイスを承認できます。",
   "All releases, CLI binaries & SHA-256 checksums": "全リリース・CLIバイナリ・SHA-256チェックサム",
   "Install from the command line": "コマンドラインからインストール",
-  "Each installer fetches the latest signed release and verifies its SHA-256 digest.": "各インストーラーは最新の署名済みリリースを取得し、SHA-256ダイジェストを検証します。",
   "FAQ": "よくある質問",
   "Technical & product questions.": "技術仕様とご利用前の疑問。",
   "Migrating from legacy dMsg?": "旧版dMsgから移行しますか？",
@@ -1505,7 +1188,6 @@ export default {
   "Exceeds plan per-file backup limit": "現在プランの単一ファイルバックアップ上限を超過",
   "Cloud storage: {used} used of {limit}": "クラウド容量：{limit} 中 {used} 使用中",
   "Local files and cloud backups are independent—deleting one never deletes the other.": "ローカルファイルとクラウドバックアップは独立しており、一方を削除しても他方は消えません。",
-  "Free plan · 256 MiB": "Freeプラン · 256 MiB",
   "Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.": "内容とファイル名はアップロード前に暗号化されますが、サイズ・時刻・デバイスIDはサービス側から見えます。",
   "Claude Code MCP setup example": "Claude Code MCP 設定例",
   "Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.": "先にdMsgでAgent IDを作成し権限を付与してください。表示中のトークンはプレースホルダーです。",
@@ -1529,9 +1211,8 @@ export default {
   "Manage plans or redeem a code in dMsg.": "プラン選択やコード引き換えはdMsgアプリ内で。",
   "Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.": "決済前にアプリ内で最新価格・対応決済手段・更新条件をご確認ください。満了時自動課金なしの期間限定コードも引き換え可能です。",
   "Redeem a membership code": "メンバーシップコードを引き換える",
-  "Prices and quotas checked on {date}. Confirm current live terms in the app.": "価格・上限の確認日：{date}。最新条件はアプリ内でご確認ください。",
   "End-to-end encrypted sharing & file collection—with dMsg.": "エンドツーエンド暗号化のファイル共有と収集をdMsgで。",
-  "Share files or vault snapshots by link with expiration, session limits, optional password and instant revocation.": "有効期限・取得回数制限・任意パスワード・即時取り消し対応リンクでファイルや保管庫スナップショットを共有。",
+  "Share files or vault snapshots by link with expiration, session limits, optional password and revocation.": "有効期限・取得回数制限・任意パスワード・取り消し対応リンクでファイルや保管庫スナップショットを共有。",
   "Collect client files via write-only encrypted upload links (included on Plus and above).": "書き込み専用の暗号化アップロードリンクでクライアント資料を回収（Plus以上に付属）。",
   "Recipients and senders use their browser directly—no account or app required.": "受信者も送信者もブラウザからそのまま操作でき、アカウントやアプリは不要です。",
   "End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.": "パスワード、鍵、メモ、ファイルのためのエンドツーエンド暗号化プライベートワークスペース。承認済みデバイス間の同期、期限付きリンクでのファイル収集・共有、MCP経由のAI権限管理と公開オンチェーン統治を提供します。",
