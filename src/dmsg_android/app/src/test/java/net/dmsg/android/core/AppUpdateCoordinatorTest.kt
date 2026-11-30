@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONObject
 
 class AppUpdateCoordinatorTest {
     @Test fun automaticCheckThrottlesAndRespectsDismissedOptionalVersion() = runBlocking {
@@ -15,16 +16,16 @@ class AppUpdateCoordinatorTest {
         var fetches = 0
         var persisted = 0
         val responses = ArrayDeque(listOf(
-            AppUpdateInfo("available", "1.1.0", "1.2.0", null, AppUpdateCoordinator.PLAY_STORE_URL),
-            AppUpdateInfo("available", "1.1.0", "1.2.0", null, AppUpdateCoordinator.PLAY_STORE_URL),
-            AppUpdateInfo("available", "1.1.0", "1.3.0", null, AppUpdateCoordinator.PLAY_STORE_URL),
+            AppUpdateInfo("available", "1.1.0", "1.2.0", null, AppUpdateCoordinator.PLAY_STORE_URL, 14uL),
+            AppUpdateInfo("available", "1.1.0", "1.2.0", null, AppUpdateCoordinator.PLAY_STORE_URL, 14uL),
+            AppUpdateInfo("available", "1.1.0", "1.2.0", null, AppUpdateCoordinator.PLAY_STORE_URL, 15uL),
         ))
-        val updates = AppUpdateCoordinator(
+        fun coordinator(build: ULong = 13uL) = AppUpdateCoordinator(
             scope = this,
             hasGms = true,
             automaticEnabled = true,
             currentVersion = "1.1.0",
-            currentBuild = 13uL,
+            currentBuild = build,
             persist = { persisted += 1 },
             nowMs = { now },
             ioDispatcher = Dispatchers.Unconfined,
@@ -35,40 +36,47 @@ class AppUpdateCoordinatorTest {
             },
         )
 
+        val updates = coordinator()
         updates.checkAutomaticallyIfDue()
         awaitIdle(updates)
         assertEquals(1, fetches)
         assertEquals(1, persisted)
-        assertEquals(AppUpdateKind.Available, updates.state.value.kind)
+        assertEquals("1.2.0", updates.state.value.update?.version)
         assertEquals("1.2.0", updates.state.value.prompt?.version)
 
         updates.dismissPrompt()
         assertNull(updates.state.value.prompt)
         assertEquals(2, persisted)
-        assertEquals("1.2.0", updates.snapshotPreferences().dismissedVersion)
 
-        // Still inside the 12-hour throttle window.
+        val saved = JSONObject(updates.snapshotPreferences().toString())
+        val restarted = coordinator().apply { restore(saved) }
+        assertEquals(updates.state.value.update, restarted.state.value.update)
+        assertNull(restarted.state.value.prompt)
+        assertNull(coordinator(build = 14uL).apply { restore(saved) }.state.value.update)
+
+        // The restored result also keeps the throttle in effect.
         now += AppUpdateCoordinator.AUTOMATIC_CHECK_INTERVAL_MS - 1L
-        updates.checkAutomaticallyIfDue()
-        awaitIdle(updates)
+        restarted.checkAutomaticallyIfDue()
+        awaitIdle(restarted)
         assertEquals(1, fetches)
 
         // After the throttle window, the same dismissed version does not re-prompt.
         now += 1L
-        updates.checkAutomaticallyIfDue()
-        awaitIdle(updates)
+        restarted.checkAutomaticallyIfDue()
+        awaitIdle(restarted)
         assertEquals(2, fetches)
-        assertNull(updates.state.value.prompt)
+        assertNull(restarted.state.value.prompt)
 
-        // A newer release prompts again.
+        // A hotfix with the same version name and a new code prompts again.
         now += AppUpdateCoordinator.AUTOMATIC_CHECK_INTERVAL_MS
-        updates.checkAutomaticallyIfDue()
-        awaitIdle(updates)
+        restarted.checkAutomaticallyIfDue()
+        awaitIdle(restarted)
         assertEquals(3, fetches)
-        assertEquals("1.3.0", updates.state.value.prompt?.version)
+        assertEquals(15uL, restarted.state.value.prompt?.versionCode)
     }
 
     @Test fun requiredUpdateIgnoresDismissedOptionalAndValidatesStoreUrls() = runBlocking {
+        var online = true
         val updates = AppUpdateCoordinator(
             scope = this,
             hasGms = true,
@@ -79,29 +87,37 @@ class AppUpdateCoordinatorTest {
             nowMs = { 1_700_000_000_000L },
             ioDispatcher = Dispatchers.Unconfined,
             fetch = { _, _, _ ->
-                AppUpdateInfo("required", "1.0.0", "1.2.0", "1.1.0", "https://evil.example/apk")
+                check(online)
+                AppUpdateInfo("required", "1.0.0", "1.2.0", "1.1.0", "https://evil.example/apk", 14uL)
             },
         )
-        updates.restore(lastCheckAtMs = null, dismissedVersion = "1.2.0")
+        updates.restore(JSONObject().put("dismissed_version_code", "14"))
         updates.checkAutomaticallyIfDue()
         awaitIdle(updates)
 
-        assertTrue(updates.state.value.required)
+        assertEquals(true, updates.state.value.update?.required)
         assertEquals("1.2.0", updates.state.value.prompt?.version)
         assertEquals(true, updates.state.value.prompt?.required)
-        assertEquals(AppUpdateCoordinator.PLAY_STORE_URL, updates.state.value.storeUrl)
+        assertEquals(AppUpdateCoordinator.PLAY_STORE_URL, updates.state.value.update?.storeUrl)
 
         updates.acknowledgeOpenStore()
         assertNull(updates.state.value.prompt)
 
+        online = false
+        updates.checkManually()
+        awaitIdle(updates)
+        assertTrue(updates.state.value.checkFailed)
+        assertEquals(true, updates.state.value.update?.required)
+
         assertEquals(AppUpdateCoordinator.PLAY_STORE_URL, AppUpdateCoordinator.validatedStoreUrl("https://github.com/ldclabs/ic-panda/releases", hasGms = true))
         assertEquals("https://github.com/ldclabs/ic-panda/releases/tag/1.2.0", AppUpdateCoordinator.validatedStoreUrl("https://github.com/ldclabs/ic-panda/releases/tag/1.2.0", hasGms = false))
         assertEquals(AppUpdateCoordinator.DIRECT_RELEASE_URL, AppUpdateCoordinator.validatedStoreUrl("https://evil.example/dmsg.apk", hasGms = false))
-        assertFalse(AppUpdateCoordinator.isPlayListing("https://play.google.com/store/apps/details?id=com.other.app"))
-        assertTrue(AppUpdateCoordinator.isPlayListing(AppUpdateCoordinator.PLAY_STORE_URL))
+        val duplicateId = AppUpdateCoordinator.PLAY_STORE_URL + "&id=com.other.app"
+        assertEquals(AppUpdateCoordinator.PLAY_STORE_URL, AppUpdateCoordinator.validatedStoreUrl(duplicateId, hasGms = true))
     }
 
     @Test fun silentAutomaticFailureAndExplicitManualFailure() = runBlocking {
+        var missing = false
         val updates = AppUpdateCoordinator(
             scope = this,
             hasGms = false,
@@ -113,17 +129,23 @@ class AppUpdateCoordinatorTest {
             ioDispatcher = Dispatchers.Unconfined,
             fetch = { platform, _, _ ->
                 assertEquals("android_direct", platform)
-                error("offline")
+                if (missing) AppUpdateInfo("up_to_date", "1.1.0", null, null, null, null) else error("offline")
             },
         )
         updates.checkAutomaticallyIfDue()
         awaitIdle(updates)
-        assertEquals(AppUpdateKind.Idle, updates.state.value.kind)
+        assertFalse(updates.state.value.checkFailed)
         assertNull(updates.state.value.prompt)
 
         updates.checkManually()
         awaitIdle(updates)
-        assertEquals(AppUpdateKind.Failed, updates.state.value.kind)
+        assertTrue(updates.state.value.checkFailed)
+
+        missing = true
+        updates.checkManually()
+        awaitIdle(updates)
+        assertFalse(updates.state.value.upToDate)
+        assertTrue(updates.state.value.checkFailed)
     }
 
     private suspend fun awaitIdle(updates: AppUpdateCoordinator) {

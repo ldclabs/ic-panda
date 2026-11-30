@@ -13,23 +13,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.dmsg.core.AppUpdateInfo
 import net.dmsg.core.MobileEngine
+import org.json.JSONObject
 
-enum class AppUpdateKind { Idle, Checking, UpToDate, Available, Required, Failed }
-
-data class AppUpdatePrompt(val version: String, val required: Boolean, val storeUrl: String)
+data class AppUpdate(val version: String, val versionCode: ULong, val required: Boolean, val storeUrl: String)
 
 data class AppUpdateUiState(
-    val kind: AppUpdateKind = AppUpdateKind.Idle,
+    val update: AppUpdate? = null,
+    val upToDate: Boolean = false,
     val checking: Boolean = false,
-    val latestVersion: String? = null,
-    val storeUrl: String? = null,
-    val prompt: AppUpdatePrompt? = null,
-) {
-    val hasUpdate: Boolean get() = kind == AppUpdateKind.Available || kind == AppUpdateKind.Required
-    val required: Boolean get() = kind == AppUpdateKind.Required
-}
-
-data class AppUpdatePreferences(val lastCheckAtMs: Long? = null, val dismissedVersion: String? = null)
+    val checkFailed: Boolean = false,
+    val prompt: AppUpdate? = null,
+)
 
 /** Checks the configured relay's `/public/client-versions` manifest and manages update prompts. */
 class AppUpdateCoordinator internal constructor(
@@ -67,24 +61,41 @@ class AppUpdateCoordinator internal constructor(
     val state = mutable.asStateFlow()
 
     private var lastCheckAtMs: Long = 0L
-    private var dismissedVersion: String? = null
-    private var promptedRequiredInSession = false
+    private var dismissedVersionCode: ULong? = null
+    private var handledRequiredVersionCode: ULong? = null
     private var activeJob: Job? = null
 
     private val platform: String get() = if (hasGms) "android_gms" else "android_direct"
 
-    fun restore(lastCheckAtMs: Long?, dismissedVersion: String?) {
-        this.lastCheckAtMs = lastCheckAtMs?.takeIf { it > 0L } ?: 0L
-        this.dismissedVersion = dismissedVersion?.takeIf { it.isNotBlank() }
+    fun restore(saved: JSONObject?) {
+        dismissedVersionCode = saved?.optString("dismissed_version_code")?.toULongOrNull()
+        if (saved == null || saved.optString("checked_build").toULongOrNull() != currentBuild) return
+        lastCheckAtMs = saved.optLong("checked_at_ms")
+        val version = (saved.opt("latest_version") as? String)?.takeIf { it.isNotBlank() }
+        val versionCode = saved.optString("latest_version_code").toULongOrNull()
+        val update = if (version != null && versionCode != null) {
+            AppUpdate(version, versionCode, saved.optBoolean("required"), validatedStoreUrl(saved.opt("store_url") as? String, hasGms))
+        } else null
+        mutable.value = AppUpdateUiState(update = update, upToDate = saved.optBoolean("up_to_date"))
     }
 
-    fun snapshotPreferences(): AppUpdatePreferences =
-        AppUpdatePreferences(lastCheckAtMs = lastCheckAtMs.takeIf { it > 0L }, dismissedVersion = dismissedVersion)
+    fun snapshotPreferences(): JSONObject {
+        val result = mutable.value
+        return JSONObject()
+            .put("checked_build", currentBuild.toString())
+            .put("checked_at_ms", lastCheckAtMs)
+            .put("dismissed_version_code", dismissedVersionCode?.toString())
+            .put("up_to_date", result.upToDate)
+            .put("latest_version", result.update?.version)
+            .put("latest_version_code", result.update?.versionCode?.toString())
+            .put("required", result.update?.required)
+            .put("store_url", result.update?.storeUrl)
+    }
 
     /** Clears the active prompt after the person chooses "Update" to visit the store. */
     fun acknowledgeOpenStore() {
         val current = mutable.value.prompt ?: return
-        if (current.required) promptedRequiredInSession = true
+        if (current.required) handledRequiredVersionCode = current.versionCode
         mutable.update { it.copy(prompt = null) }
     }
 
@@ -93,9 +104,9 @@ class AppUpdateCoordinator internal constructor(
         val current = mutable.value.prompt ?: return
         mutable.update { it.copy(prompt = null) }
         if (current.required) {
-            promptedRequiredInSession = true
-        } else if (dismissedVersion != current.version) {
-            dismissedVersion = current.version
+            handledRequiredVersionCode = current.versionCode
+        } else {
+            dismissedVersionCode = current.versionCode
             persist()
         }
     }
@@ -121,91 +132,58 @@ class AppUpdateCoordinator internal constructor(
     }
 
     private fun runCheck(manual: Boolean, timestamp: Long) {
-        val version = currentVersion.trim()
-        if (version.isEmpty()) {
-            if (manual) mutable.update { it.copy(kind = AppUpdateKind.Failed, checking = false) }
-            return
-        }
-        mutable.update { it.copy(checking = true, kind = if (manual) AppUpdateKind.Checking else it.kind) }
-        activeJob?.cancel()
+        mutable.update { it.copy(checking = true, checkFailed = false) }
         activeJob = scope.launch {
-            try {
-                val info = withContext(ioDispatcher) { fetch(platform, version, currentBuild) }
-                if (info == null) {
-                    mutable.update { it.copy(checking = false, kind = if (manual) AppUpdateKind.Failed else it.kind) }
-                    return@launch
-                }
-                lastCheckAtMs = timestamp
-                apply(info, manual)
-                persist()
+            val info = try {
+                withContext(ioDispatcher) { fetch(platform, currentVersion, currentBuild) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
-                mutable.update { it.copy(checking = false, kind = if (manual) AppUpdateKind.Failed else it.kind) }
+            } catch (_: Exception) {
+                null
             }
+            if (info == null) {
+                mutable.update { it.copy(checking = false, checkFailed = manual) }
+                return@launch
+            }
+            lastCheckAtMs = timestamp
+            apply(info, manual)
+            persist()
         }
     }
 
-    internal fun apply(info: AppUpdateInfo, manual: Boolean) {
-        val url = validatedStoreUrl(info.storeUrl, hasGms)
-        val version = info.latestVersion?.trim()?.takeIf { it.isNotEmpty() }
-        when {
-            info.status == "required" && version != null -> {
-                val showPrompt = !manual && !promptedRequiredInSession
-                mutable.value = AppUpdateUiState(
-                    kind = AppUpdateKind.Required,
-                    checking = false,
-                    latestVersion = version,
-                    storeUrl = url,
-                    prompt = if (showPrompt) AppUpdatePrompt(version, required = true, storeUrl = url) else mutable.value.prompt,
-                )
-            }
-            info.status == "available" && version != null -> {
-                val showPrompt = !manual && dismissedVersion != version
-                mutable.value = AppUpdateUiState(
-                    kind = AppUpdateKind.Available,
-                    checking = false,
-                    latestVersion = version,
-                    storeUrl = url,
-                    prompt = if (showPrompt) AppUpdatePrompt(version, required = false, storeUrl = url) else mutable.value.prompt,
-                )
-            }
-            else -> {
-                mutable.value = AppUpdateUiState(
-                    kind = AppUpdateKind.UpToDate,
-                    checking = false,
-                    latestVersion = version,
-                    storeUrl = null,
-                    prompt = null,
-                )
-            }
+    private fun apply(info: AppUpdateInfo, manual: Boolean) {
+        val version = info.latestVersion
+        val versionCode = info.latestVersionCode
+        val update = if (version != null && versionCode != null && info.status in setOf("required", "available")) {
+            AppUpdate(version, versionCode, info.status == "required", validatedStoreUrl(info.storeUrl, hasGms))
+        } else null
+        val upToDate = info.status == "up_to_date" && version != null
+        val prompt = update?.takeIf {
+            val handled = if (it.required) handledRequiredVersionCode else dismissedVersionCode
+            it == mutable.value.prompt || (!manual && it.versionCode != handled)
         }
+        mutable.value = AppUpdateUiState(update = update, upToDate = upToDate, checkFailed = manual && update == null && !upToDate, prompt = prompt)
     }
 
     companion object {
         const val AUTOMATIC_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L
         const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=net.dmsg.android"
-        const val PLAY_MARKET_URI = "market://details?id=net.dmsg.android"
         const val DIRECT_RELEASE_URL = "https://github.com/ldclabs/ic-panda/releases"
-
-        fun isPlayListing(url: String): Boolean {
-            val uri = runCatching { URI(url) }.getOrNull() ?: return false
-            if (uri.scheme != "https" || uri.userInfo != null) return false
-            if (uri.host != "play.google.com" || uri.path != "/store/apps/details") return false
-            val params = uri.rawQuery.orEmpty().split("&")
-            return params.any { it == "id=net.dmsg.android" }
-        }
 
         fun validatedStoreUrl(raw: String?, hasGms: Boolean): String {
             val fallback = if (hasGms) PLAY_STORE_URL else DIRECT_RELEASE_URL
             if (raw.isNullOrBlank()) return fallback
             val uri = runCatching { URI(raw) }.getOrNull() ?: return fallback
             if (uri.scheme != "https" || uri.userInfo != null) return fallback
+            if (uri.port != -1 && uri.port != 443) return fallback
             val allowed = if (hasGms) {
-                isPlayListing(raw)
+                val ids = uri.rawQuery.orEmpty().split('&').filter { it.substringBefore('=') == "id" }
+                uri.host == "play.google.com" && uri.rawPath == "/store/apps/details" &&
+                    ids.singleOrNull() == "id=net.dmsg.android"
             } else {
-                (uri.host == "github.com" && uri.path.orEmpty().startsWith("/ldclabs/ic-panda/releases")) ||
-                    uri.host == "dmsg.net"
+                val path = uri.rawPath.orEmpty()
+                uri.host == "dmsg.net" || (uri.host == "github.com" &&
+                    (path == "/ldclabs/ic-panda/releases" || path.startsWith("/ldclabs/ic-panda/releases/")))
             }
             return if (allowed) raw else fallback
         }

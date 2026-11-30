@@ -222,10 +222,7 @@ class ClientController internal constructor(private val application: Application
                 val preferences = File(opened.first.root, "preferences.json")
                 val saved = withContext(Dispatchers.IO) { if (preferences.isFile) runCatching { JSONObject(preferences.readText()) }.getOrNull() else null }
                 policy.immediateBackgroundLock = saved?.optBoolean("immediate_lock") ?: false
-                appUpdates.restore(
-                    lastCheckAtMs = saved?.optLong("last_update_check_at_ms", 0L)?.takeIf { it > 0L },
-                    dismissedVersion = (saved?.opt("dismissed_update_version") as? String)?.takeIf { it.isNotBlank() },
-                )
+                appUpdates.restore(saved?.optJSONObject("app_update"))
                 saved?.optJSONArray("nearby_discovery_accounts")?.let { ids ->
                     for (i in 0 until ids.length()) ids.optString(i).takeIf(::validAccount)?.let(nearbyDiscoveryAccounts::add)
                 }
@@ -528,7 +525,6 @@ class ClientController internal constructor(private val application: Application
         }
         notices.start(); push.start(); purchases.start()
         if (!state.value.unlocked) return
-        appUpdates.checkAutomaticallyIfDue()
         synchronization.setAutomatic(syncPreferences[state.value.session?.account] ?: true)
         synchronization.start(); fileWork.start(); systemExports.start()
         // Every completed operation adopts a new snapshot and calls this again.
@@ -856,12 +852,10 @@ class ClientController internal constructor(private val application: Application
         if (sessions.snapshot == null) return
         val root = files?.root ?: return
         scope.launch { preferencesTurn.withLock {
-            val updatePrefs = appUpdates.snapshotPreferences()
             val bytes = JSONObject().put("appearance", when (state.value.dark) { true -> "dark"; false -> "light"; null -> "system" })
                 .put("nearby_discovery_accounts", org.json.JSONArray(nearbyDiscoveryAccounts.toList()))
                 .put("dynamic_color", state.value.dynamicColor).put("immediate_lock", state.value.immediateLock).put("automatic_sync", JSONObject(syncPreferences.toMap()))
-                .put("last_update_check_at_ms", updatePrefs.lastCheckAtMs)
-                .put("dismissed_update_version", updatePrefs.dismissedVersion)
+                .put("app_update", appUpdates.snapshotPreferences())
                 .put("account_names", JSONObject(accountNamesValue.value)).put("pending_connect", incomingConnect?.url()).put("pending_workspace", pendingWorkspace?.url()).put("pending_notice", pendingNotice?.value).put("pending_reminder", noticeNavigation.save()).toString().toByteArray()
             withContext(Dispatchers.IO) { PrivateFiles.atomicWrite(File(root, "preferences.json"), bytes) }
         } }

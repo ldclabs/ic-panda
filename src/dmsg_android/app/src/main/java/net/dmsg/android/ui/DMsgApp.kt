@@ -63,6 +63,9 @@ import kotlinx.coroutines.launch
         if (total > 0) mapOf("messages" to total) else emptyMap()
     }
     LaunchedEffect(state.unlocked, state.concealed, state.epoch) { if (state.unlocked && !local && !state.concealed) while (true) { client.notifications.status(); kotlinx.coroutines.delay(30_000) } }
+    LaunchedEffect(state.unlocked, state.concealed, local) {
+        if (state.unlocked && !state.concealed && !local) client.appUpdates.checkAutomaticallyIfDue()
+    }
     val navigation by client.navigation.state.collectAsStateWithLifecycle()
     val fold = rememberWorkspaceFold()
     val route = navigation.current.page
@@ -427,7 +430,7 @@ import kotlinx.coroutines.launch
                 confirmButton = { TextButton(onClick = { discardEditor = false; client.vaultDrafts.keep() }) { Text(str(R.string.text_keep_draft_89639c8)) } },
                 dismissButton = { TextButton(onClick = { client.vaultDrafts.discard(); discardEditor = false }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
             val updatePrompt = updateState.prompt
-            if (updatePrompt != null && state.unlocked && !state.concealed && !showEditor && !discardEditor && activePreview == null) {
+            if (updatePrompt != null && state.unlocked && !state.concealed && !local && !joiningAccount && !showEditor && !discardEditor && activePreview == null) {
                 AlertDialog(
                     onDismissRequest = client.appUpdates::dismissPrompt,
                     title = { Text(str(if (updatePrompt.required) R.string.update_required else R.string.update_available)) },

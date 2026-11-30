@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 @preconcurrency import DMsgCore
 
 /// Tracks app update availability against the configured relay's `/public/client-versions`.
@@ -6,80 +7,61 @@ import Foundation
     static let automaticCheckIntervalMs: Int64 = 12 * 60 * 60 * 1000
     static let defaultStoreURL = URL(string: "https://apps.apple.com/app/id6827050680")!
 
-    enum State: Equatable {
+    enum State: Codable, Equatable {
         case idle
-        case checking
         case upToDate
-        case available(version: String, storeURL: URL)
-        case required(version: String, storeURL: URL)
-        case failed
+        case available(Update)
     }
 
-    struct Prompt: Identifiable, Equatable {
-        let id: String
+    struct Update: Codable, Equatable {
         let version: String
         let required: Bool
         let storeURL: URL
     }
 
-    private(set) var state: State = .idle
-    private(set) var checking = false
-    var prompt: Prompt?
+    struct CachedCheck: Codable, Equatable {
+        let installedVersion: String
+        let checkedAtMs: Int64
+        let result: State
+    }
 
-    private var lastCheckAtMs: Int64 = 0
-    private var dismissedVersion: String?
-    private var promptedRequiredInSession = false
+    private(set) var checking = false
+    private(set) var checkFailed = false
+    var prompt: Update?
+
+    private(set) var cachedCheck: CachedCheck?
+    private(set) var dismissedVersion: String?
+    private var handledRequiredVersion: String?
     private var activeTask: Task<Void, Never>?
 
-    var hasUpdate: Bool {
-        switch state {
-        case .available, .required: true
-        default: false
-        }
+    var state: State { cachedCheck?.result ?? .idle }
+
+    var update: Update? {
+        if case .available(let update) = state { return update }
+        return nil
     }
 
-    var availableVersion: String? {
-        switch state {
-        case .available(let version, _), .required(let version, _): version
-        default: nil
-        }
-    }
-
-    var isRequired: Bool {
-        if case .required = state { return true }
-        return false
-    }
-
-    var storeURL: URL? {
-        switch state {
-        case .available(_, let url), .required(_, let url): url
-        default: nil
-        }
-    }
-
-    func restore(lastCheckAtMs: Int64?, dismissedVersion: String?) {
-        self.lastCheckAtMs = lastCheckAtMs ?? 0
+    func restore(cachedCheck: CachedCheck?, dismissedVersion: String?, currentVersion: String = AppUpdateModel.bundleVersion) {
+        self.cachedCheck = cachedCheck?.installedVersion == currentVersion ? cachedCheck : nil
         self.dismissedVersion = dismissedVersion
-    }
-
-    func snapshotPreferences() -> (lastCheckAtMs: Int64?, dismissedVersion: String?) {
-        (lastCheckAtMs > 0 ? lastCheckAtMs : nil, dismissedVersion)
+        prompt = nil
+        checkFailed = false
     }
 
     /// Clears the active prompt after the person chooses "Update" to visit the App Store.
     func acknowledgeOpenStore() {
-        if prompt?.required == true { promptedRequiredInSession = true }
+        if let prompt, prompt.required { handledRequiredVersion = prompt.version }
         prompt = nil
     }
 
     /// Dismisses the active prompt when the person chooses "Later".
-    /// Optional updates stay quiet until a newer version ships; required updates stay quiet for this session.
+    /// Optional dismissals survive restarts. Required dismissals last for the current session.
     func dismissPrompt(persist: () -> Void) {
         guard let current = prompt else { return }
         prompt = nil
         if current.required {
-            promptedRequiredInSession = true
-        } else if dismissedVersion != current.version {
+            handledRequiredVersion = current.version
+        } else {
             dismissedVersion = current.version
             persist()
         }
@@ -93,7 +75,8 @@ import Foundation
         fetch: @escaping (String) async throws -> AppUpdateInfo
     ) {
         guard !checking else { return }
-        if lastCheckAtMs > 0, nowMs >= lastCheckAtMs, nowMs - lastCheckAtMs < Self.automaticCheckIntervalMs {
+        if let checkedAtMs = cachedCheck?.checkedAtMs, nowMs >= checkedAtMs,
+           nowMs - checkedAtMs < Self.automaticCheckIntervalMs {
             return
         }
         runCheck(manual: false, nowMs: nowMs, currentVersion: currentVersion, persist: persist, fetch: fetch)
@@ -128,61 +111,43 @@ import Foundation
         persist: @escaping () -> Void,
         fetch: @escaping (String) async throws -> AppUpdateInfo
     ) {
-        guard !currentVersion.isEmpty else {
-            if manual { state = .failed }
-            return
-        }
         checking = true
-        if manual { state = .checking }
-        activeTask?.cancel()
+        checkFailed = false
         activeTask = Task { [weak self] in
             do {
                 let info = try await fetch(currentVersion)
                 guard !Task.isCancelled, let self else { return }
                 self.checking = false
-                self.lastCheckAtMs = nowMs
-                self.apply(info: info, manual: manual)
+                self.apply(info: info, currentVersion: currentVersion, checkedAtMs: nowMs, manual: manual)
                 persist()
             } catch {
                 guard !Task.isCancelled, let self else { return }
                 self.checking = false
-                if manual { state = .failed }
+                self.checkFailed = manual
             }
         }
     }
 
-    func apply(info: AppUpdateInfo, manual: Bool) {
-        let url = Self.validatedStoreURL(info.storeUrl)
-        switch info.status {
-        case "required":
-            guard let version = info.latestVersion, !version.isEmpty else {
-                state = .upToDate
-                prompt = nil
-                return
-            }
-            state = .required(version: version, storeURL: url)
-            if !manual && !promptedRequiredInSession {
-                prompt = Prompt(id: "required:\(version)", version: version, required: true, storeURL: url)
-            }
-        case "available":
-            guard let version = info.latestVersion, !version.isEmpty else {
-                state = .upToDate
-                prompt = nil
-                return
-            }
-            state = .available(version: version, storeURL: url)
-            if !manual && dismissedVersion != version {
-                prompt = Prompt(id: "available:\(version)", version: version, required: false, storeURL: url)
-            }
-        default:
-            state = .upToDate
+    private func apply(info: AppUpdateInfo, currentVersion: String, checkedAtMs: Int64, manual: Bool) {
+        let result: State
+        if let version = info.latestVersion, info.status == "available" || info.status == "required" {
+            let update = Update(version: version, required: info.status == "required", storeURL: Self.validatedStoreURL(info.storeUrl))
+            result = .available(update)
+            let handled = update.required ? handledRequiredVersion : dismissedVersion
+            prompt = prompt == update || (!manual && update.version != handled) ? update : nil
+        } else {
+            result = info.status == "up_to_date" && info.latestVersion != nil ? .upToDate : .idle
             prompt = nil
         }
+        cachedCheck = CachedCheck(installedVersion: currentVersion, checkedAtMs: checkedAtMs, result: result)
+        checkFailed = manual && result == .idle
     }
 
     static func validatedStoreURL(_ raw: String?) -> URL {
         guard let raw, let url = URL(string: raw),
               url.scheme == "https", url.host == "apps.apple.com",
+              url.lastPathComponent == defaultStoreURL.lastPathComponent,
+              url.port == nil || url.port == 443,
               url.user == nil, url.password == nil else {
             return defaultStoreURL
         }

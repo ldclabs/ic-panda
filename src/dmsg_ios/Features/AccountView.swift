@@ -74,7 +74,7 @@ struct AccountView: View {
                 NavigationLink { AdvancedAccountView() } label: { Label("Advanced", systemImage: "slider.horizontal.3") }.accessibilityIdentifier("account.advanced")
                 NavigationLink { AboutDMsgView() } label: {
                     Label {
-                        if model.appUpdates.hasUpdate {
+                        if model.appUpdates.update != nil {
                             HStack {
                                 Text("About dMsg")
                                 Spacer()

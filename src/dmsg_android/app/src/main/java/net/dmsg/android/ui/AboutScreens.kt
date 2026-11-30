@@ -26,14 +26,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.dmsg.android.BuildConfig
-import net.dmsg.android.core.AppUpdateCoordinator
-import net.dmsg.android.core.AppUpdateKind
 import net.dmsg.android.core.ClientController
 
 internal fun openAppStore(context: Context, url: String, browser: (String) -> Unit) {
-    if (BuildConfig.HAS_FCM && AppUpdateCoordinator.isPlayListing(url)) {
+    if (BuildConfig.HAS_FCM) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, AppUpdateCoordinator.PLAY_MARKET_URI.toUri()))
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).setPackage("com.android.vending"))
             return
         } catch (_: ActivityNotFoundException) {
             /* fall back to the HTTPS Play Store listing in the browser */
@@ -52,8 +50,7 @@ internal fun appUpdateMessage(version: String, required: Boolean): String = when
 @Composable fun AboutScreen(client: ClientController, browser: (String) -> Unit, privacy: () -> Unit) {
     val context = LocalContext.current
     val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
-    val availableVersion = updateState.latestVersion?.takeIf { updateState.hasUpdate }
-    val storeUrl = updateState.storeUrl
+    val update = updateState.update
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         DetailCard {
             Text(str(R.string.app_name), style = MaterialTheme.typography.displaySmall)
@@ -64,24 +61,24 @@ internal fun appUpdateMessage(version: String, required: Boolean): String = when
             Text(str(R.string.text_a_product_of_icpanda_dao_44dd8fa), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(str(R.string.text_dao_proposals_can_upgrade_on_chain_code_app_and_cloud_service_rel_24439eb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (availableVersion != null && storeUrl != null) {
+        if (update != null) {
             Notice(
-                text = appUpdateMessage(availableVersion, updateState.required),
-                warning = updateState.required,
+                text = appUpdateMessage(update.version, update.required),
+                warning = update.required,
                 action = {
                     TextButton(onClick = {
                         client.appUpdates.acknowledgeOpenStore()
-                        openAppStore(context, storeUrl, browser)
-                    }) { Text(str(R.string.update_to_version, availableVersion)) }
+                        openAppStore(context, update.storeUrl, browser)
+                    }) { Text(str(R.string.update_to_version, update.version)) }
                 },
             )
         }
         Section {
             val statusText = when {
                 updateState.checking -> str(R.string.update_checking)
-                updateState.kind == AppUpdateKind.UpToDate -> str(R.string.update_latest)
-                updateState.kind == AppUpdateKind.Failed -> str(R.string.update_check_failed)
-                availableVersion != null -> str(R.string.update_to_version, availableVersion)
+                updateState.checkFailed -> str(R.string.update_check_failed)
+                updateState.upToDate -> str(R.string.update_latest)
+                update != null -> str(R.string.update_to_version, update.version)
                 else -> null
             }
             ListRow(

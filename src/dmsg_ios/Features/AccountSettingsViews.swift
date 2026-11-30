@@ -62,15 +62,15 @@ struct AboutDMsgView: View {
             }
             Section {
                 LabeledContent("Version", value: "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
-                if let version = model.appUpdates.availableVersion, let storeURL = model.appUpdates.storeURL {
-                    if model.appUpdates.isRequired {
-                        NoticeBar(text: String(localized: "This version of dMsg is no longer supported. Update to version \(version) on the App Store."))
+                if let update = model.appUpdates.update {
+                    if update.required {
+                        NoticeBar(text: String(localized: "This version of dMsg is no longer supported. Update to version \(update.version) on the App Store."))
                     }
                     Button {
                         model.acknowledgeAppUpdateOpen()
-                        openURL(storeURL)
+                        openURL(update.storeURL)
                     } label: {
-                        Label(String(localized: "Update to \(version)"), systemImage: "arrow.down.circle")
+                        Label(String(localized: "Update to \(update.version)"), systemImage: "arrow.down.circle")
                     }.accessibilityIdentifier("about.update-store")
                 }
                 Button {
@@ -88,15 +88,12 @@ struct AboutDMsgView: View {
                 Link("Terms of service", destination: URL(string: "https://dmsg.net/_/terms")!)
                 Link("Contact support", destination: URL(string: "https://dmsg.net/_/support")!)
             } footer: {
-                switch model.appUpdates.state {
-                case .upToDate:
-                    Text("You are using the latest version.")
-                case .available(let version, _):
-                    Text(String(localized: "dMsg \(version) is available on the App Store."))
-                case .failed:
+                if model.appUpdates.checkFailed {
                     Text("Could not check for updates.")
-                default:
-                    EmptyView()
+                } else if model.appUpdates.state == .upToDate {
+                    Text("You are using the latest version.")
+                } else if let update = model.appUpdates.update, !update.required {
+                    Text(String(localized: "dMsg \(update.version) is available on the App Store."))
                 }
             }
         }.privateScreen().navigationTitle("About dMsg")

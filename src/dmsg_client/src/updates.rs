@@ -84,6 +84,8 @@ pub struct ClientUpdateStatus {
     pub current_version: String,
     /// Latest published version string for this platform, if present in the manifest.
     pub latest_version: Option<String>,
+    /// Latest published Android build number, if present in the manifest.
+    pub latest_version_code: Option<u64>,
     /// Minimum supported version string for this platform, if configured.
     pub min_version: Option<String>,
     /// Validated official store or release URL when an update is available or required.
@@ -180,21 +182,26 @@ fn validated_store_url(candidate: Option<&str>, platform: ClientPlatform) -> Str
     if let Some(raw) = candidate
         && let Ok(url) = Url::parse(raw)
         && url.scheme() == "https"
+        && url.port().is_none()
         && url.username().is_empty()
         && url.password().is_none()
     {
         let allowed = match platform {
-            ClientPlatform::Ios => url.host_str() == Some("apps.apple.com"),
+            ClientPlatform::Ios => {
+                url.host_str() == Some("apps.apple.com")
+                    && url.path().trim_end_matches('/').ends_with("/id6827050680")
+            }
             ClientPlatform::AndroidGms => {
+                let mut ids = url.query_pairs().filter(|(k, _)| k == "id");
                 url.host_str() == Some("play.google.com")
                     && url.path() == "/store/apps/details"
-                    && url
-                        .query_pairs()
-                        .any(|(k, v)| k == "id" && v == "net.dmsg.android")
+                    && ids.next().is_some_and(|(_, id)| id == "net.dmsg.android")
+                    && ids.next().is_none()
             }
             ClientPlatform::AndroidDirect => {
                 (url.host_str() == Some("github.com")
-                    && url.path().starts_with("/ldclabs/ic-panda/releases"))
+                    && (url.path() == "/ldclabs/ic-panda/releases"
+                        || url.path().starts_with("/ldclabs/ic-panda/releases/")))
                     || url.host_str() == Some("dmsg.net")
             }
         };
@@ -220,48 +227,41 @@ pub fn evaluate_manifest(
     let manifest: Manifest =
         serde_json::from_value(payload.clone()).map_err(|_| Error::IntegrityFailed)?;
 
-    let up_to_date = |latest: Option<String>, min: Option<String>| ClientUpdateStatus {
+    let mut status = ClientUpdateStatus {
         kind: UpdateKind::UpToDate,
         current_version: current_version.trim().into(),
-        latest_version: latest,
-        min_version: min,
+        latest_version: None,
+        latest_version_code: None,
+        min_version: None,
         store_url: None,
     };
 
     match platform {
         ClientPlatform::Ios => {
             let Some(entry) = manifest.ios else {
-                return Ok(up_to_date(None, None));
+                return Ok(status);
             };
             let Some(latest) = parse_semver(&entry.latest_version).filter(|v| !v.prerelease) else {
                 return Err(Error::IntegrityFailed);
             };
-            let required = entry
-                .min_version
-                .as_deref()
-                .is_some_and(|min| is_older_semver(current, min));
-            let available = compare_semver(current, latest) == Ordering::Less;
-            if !required && !available {
-                return Ok(up_to_date(Some(entry.latest_version), entry.min_version));
-            }
-            Ok(ClientUpdateStatus {
-                kind: if required {
+            status.latest_version = Some(entry.latest_version);
+            status.min_version = entry.min_version;
+            if compare_semver(current, latest) == Ordering::Less {
+                let required = status
+                    .min_version
+                    .as_deref()
+                    .is_some_and(|min| is_older_semver(current, min));
+                status.kind = if required {
                     UpdateKind::Required
                 } else {
                     UpdateKind::Available
-                },
-                current_version: current_version.trim().into(),
-                latest_version: Some(entry.latest_version),
-                min_version: entry.min_version,
-                store_url: Some(validated_store_url(
-                    entry.store_url.as_deref(),
-                    ClientPlatform::Ios,
-                )),
-            })
+                };
+                status.store_url = Some(validated_store_url(entry.store_url.as_deref(), platform));
+            }
         }
         ClientPlatform::AndroidGms | ClientPlatform::AndroidDirect => {
             let Some(entry) = manifest.android else {
-                return Ok(up_to_date(None, None));
+                return Ok(status);
             };
             let Some(latest) = parse_semver(&entry.latest_version).filter(|v| !v.prerelease) else {
                 return Err(Error::IntegrityFailed);
@@ -269,42 +269,40 @@ pub fn evaluate_manifest(
             if entry.latest_version_code == 0 {
                 return Err(Error::IntegrityFailed);
             }
-            // A build newer than the published Play release (e.g. under store review) must never prompt.
-            if let Some(code) = current_build.filter(|&c| c > 0)
-                && code > entry.latest_version_code
-            {
-                return Ok(up_to_date(Some(entry.latest_version), entry.min_version));
+            status.latest_version = Some(entry.latest_version);
+            status.latest_version_code = Some(entry.latest_version_code);
+            status.min_version = entry.min_version;
+
+            let current_build = current_build.filter(|&code| code > 0);
+            // Android stores identify releases by versionCode, including rebuilds with the same name.
+            let available = current_build.map_or_else(
+                || compare_semver(current, latest) == Ordering::Less,
+                |code| code < entry.latest_version_code,
+            );
+            if !available {
+                return Ok(status);
             }
             let required = entry
                 .min_version_code
-                .is_some_and(|min| current_build.is_some_and(|c| c > 0 && c < min))
-                || entry
+                .is_some_and(|min| current_build.is_some_and(|code| code < min))
+                || status
                     .min_version
                     .as_deref()
                     .is_some_and(|min| is_older_semver(current, min));
-            let available = current_build.is_some_and(|c| c > 0 && c < entry.latest_version_code)
-                || compare_semver(current, latest) == Ordering::Less;
-            if !required && !available {
-                return Ok(up_to_date(Some(entry.latest_version), entry.min_version));
-            }
             let candidate = match platform {
                 ClientPlatform::AndroidGms => entry.play_url.as_deref(),
                 ClientPlatform::AndroidDirect => entry.release_url.as_deref(),
                 ClientPlatform::Ios => unreachable!(),
             };
-            Ok(ClientUpdateStatus {
-                kind: if required {
-                    UpdateKind::Required
-                } else {
-                    UpdateKind::Available
-                },
-                current_version: current_version.trim().into(),
-                latest_version: Some(entry.latest_version),
-                min_version: entry.min_version,
-                store_url: Some(validated_store_url(candidate, platform)),
-            })
+            status.kind = if required {
+                UpdateKind::Required
+            } else {
+                UpdateKind::Available
+            };
+            status.store_url = Some(validated_store_url(candidate, platform));
         }
     }
+    Ok(status)
 }
 
 /// Fetch `/public/client-versions` from the relay and evaluate update status locally.
@@ -326,6 +324,7 @@ pub async fn check_client_update(
             kind: UpdateKind::UpToDate,
             current_version: current_version.trim().into(),
             latest_version: None,
+            latest_version_code: None,
             min_version: None,
             store_url: None,
         });
@@ -415,6 +414,16 @@ mod tests {
         let hotfix =
             evaluate_manifest(&manifest, ClientPlatform::AndroidGms, "1.2.0", Some(14)).unwrap();
         assert_eq!(hotfix.kind, UpdateKind::Available);
+        assert_eq!(hotfix.latest_version_code, Some(15));
+
+        let same_code =
+            evaluate_manifest(&manifest, ClientPlatform::AndroidGms, "1.0.0", Some(15)).unwrap();
+        assert_eq!(same_code.kind, UpdateKind::UpToDate);
+        assert_eq!(same_code.store_url, None);
+
+        let version_only =
+            evaluate_manifest(&manifest, ClientPlatform::AndroidDirect, "1.1.0", None).unwrap();
+        assert_eq!(version_only.kind, UpdateKind::Available);
 
         // Below min_version_code triggers required update.
         let required =
@@ -427,13 +436,13 @@ mod tests {
         let manifest = json!({
             "ios": {
                 "latest_version": "2.0.0",
-                "store_url": "https://evil.example/app"
+                "store_url": "https://apps.apple.com/app/id123456789"
             },
             "android": {
                 "latest_version": "2.0.0",
                 "latest_version_code": 20,
-                "play_url": "https://play.google.com/store/apps/details?id=com.other.app",
-                "release_url": "https://evil.example/dmsg.apk"
+                "play_url": "https://play.google.com/store/apps/details?id=net.dmsg.android&id=com.other.app",
+                "release_url": "https://github.com/ldclabs/ic-panda/releases-preview"
             }
         });
 

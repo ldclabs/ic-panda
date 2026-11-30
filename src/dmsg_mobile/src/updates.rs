@@ -18,6 +18,8 @@ pub struct AppUpdateInfo {
     pub min_version: Option<String>,
     /// Validated official store or release URL when an update is available or required.
     pub store_url: Option<String>,
+    /// Latest published Android build number, if present in the manifest.
+    pub latest_version_code: Option<u64>,
 }
 
 #[uniffi::export]
@@ -45,6 +47,7 @@ impl MobileEngine {
             latest_version: result.latest_version,
             min_version: result.min_version,
             store_url: result.store_url,
+            latest_version_code: result.latest_version_code,
         })
     }
 }

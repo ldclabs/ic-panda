@@ -377,9 +377,9 @@ final class SessionModel {
             nearbyDiscoveryAccounts = preferences.nearbyDiscoveryAccounts ?? []
             immediateBackgroundLock = preferences.immediateBackgroundLock
             backupHintDismissed = preferences.backupHintDismissed ?? []
-            selectedTab = preferences.lastTab.flatMap(AppTab.init(rawValue:)) ?? .vault
-            appUpdates.restore(lastCheckAtMs: preferences.lastUpdateCheckAtMs,
+            appUpdates.restore(cachedCheck: preferences.cachedAppUpdate,
                                dismissedVersion: preferences.dismissedUpdateVersion)
+            selectedTab = preferences.lastTab.flatMap(AppTab.init(rawValue:)) ?? .vault
             let security = try await Task.detached {
                 try AppleSecurity(installation: files.installation, environment: deployment.name,
                                   notificationWorkspace: files.workspace)
@@ -883,14 +883,13 @@ final class SessionModel {
     }
 
     private func writePreferences(at root: URL) throws {
-        let updatePrefs = appUpdates.snapshotPreferences()
         try LocalPreferences(immediateBackgroundLock: immediateBackgroundLock, manualSyncAccounts: manualSyncAccounts,
                              syncIntroduced: syncIntroduced, notificationSetupDismissed: notificationSetupDismissed,
                              accountIdentities: accountIdentities, deviceLabels: deviceLabels,
                              lastTab: selectedTab.rawValue, backupHintDismissed: backupHintDismissed,
                              nearbyDiscoveryAccounts: nearbyDiscoveryAccounts,
-                             lastUpdateCheckAtMs: updatePrefs.lastCheckAtMs,
-                             dismissedUpdateVersion: updatePrefs.dismissedVersion).write(at: root)
+                             cachedAppUpdate: appUpdates.cachedCheck,
+                             dismissedUpdateVersion: appUpdates.dismissedVersion).write(at: root)
     }
 
     private func persistPreferencesQuietly() {
@@ -1444,6 +1443,7 @@ final class SessionModel {
         (try? SystemExports(.files))?.lockFiles()
         lifecycleGeneration &+= 1
         lifecycle = .protectedDataUnavailable
+        appUpdates.cancel()
         fileTransfers.stop()
         transfer.cancel()
         deviceTransfer.reset()

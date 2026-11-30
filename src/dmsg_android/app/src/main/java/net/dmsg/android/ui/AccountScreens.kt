@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,7 +63,15 @@ import net.dmsg.core.*
             ListRow(str(R.string.text_send_feedback_73e1781), icon = Icons.Outlined.Feedback) { go("feedback") }
             ListRow(str(R.string.text_notifications_3e7769a), icon = Icons.Outlined.NotificationsNone) { go("notifications") }
             ListRow(str(R.string.text_advanced), icon = Icons.Outlined.Tune) { go("advanced") }
-            ListRow(str(R.string.text_about_dmsg_630408f), icon = Icons.Outlined.Info, trailing = { DotBadge(updateState.hasUpdate) }) { go("about") }
+            val update = updateState.update
+            ListRow(
+                str(R.string.text_about_dmsg_630408f),
+                modifier = Modifier.semantics {
+                    if (update != null) stateDescription = str(if (update.required) R.string.update_required else R.string.update_available)
+                },
+                icon = Icons.Outlined.Info,
+                trailing = { DotBadge(update != null) },
+            ) { go("about") }
         }
         Section(Modifier.padding(top = 24.dp), iconColor = MaterialTheme.colorScheme.errorContainer) {
             ListRow(str(R.string.text_sign_out_7bfa045), icon = Icons.AutoMirrored.Outlined.Logout, destructive = true) { signingOut = true }

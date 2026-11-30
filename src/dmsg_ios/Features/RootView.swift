@@ -94,7 +94,7 @@ struct RootView: View {
         .alert(
             model.appUpdates.prompt?.required == true ? String(localized: "Update required") : String(localized: "Update available"),
             isPresented: Binding(
-                get: { model.unlocked && !model.concealed && model.appUpdates.prompt != nil },
+                get: { model.unlocked && !model.concealed && model.cloudAccount && !model.showingJoinAccount && model.appUpdates.prompt != nil },
                 set: { presented in if !presented { model.appUpdates.prompt = nil } }
             ),
             presenting: model.appUpdates.prompt
