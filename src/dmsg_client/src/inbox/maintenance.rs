@@ -12,7 +12,7 @@ pub(crate) struct Refresh {
     input: PolicyInput,
     security: (u64, u64),
     version: u64,
-    public: [u8; 32],
+    public: ([u8; 32], Option<[u8; XWING_PUBLIC_LEN]>),
 }
 
 fn stamp(security: &Security) -> (u64, u64) {

@@ -1,4 +1,10 @@
-use crate::{commerce::Month, principal::AgentPrincipal, state::*, store::Config};
+use crate::{
+    commerce::Month,
+    pqc::{AccountPqState, StoredDevicePqKey},
+    principal::AgentPrincipal,
+    state::*,
+    store::Config,
+};
 use cbor2::Cbor;
 use dmsg_runtime::{Budget, stable_types::*, storage::StableCodec};
 use dmsg_types::{agent::*, billing::*, cose::*, handle::*, user::*, *};
@@ -571,6 +577,144 @@ impl StableCodec for AuthorizedExecution {
                 },
             },
         }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Cbor)]
+pub struct OfflinePqKitRepr {
+    #[cbor(key = 1)]
+    pub kit_id: serde_bytes::ByteArray<16>,
+    #[cbor(key = 2)]
+    pub suite: String,
+    #[cbor(key = 3)]
+    pub rk_pub: serde_bytes::ByteBuf,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Cbor)]
+pub struct AccountPqStateRepr {
+    // 0 = None, 1 = VetKdClassic, 2 = OfflinePqKit
+    #[cbor(key = 1)]
+    pub recovery_kind: u8,
+    #[cbor(key = 2)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_kit: Option<OfflinePqKitRepr>,
+    #[cbor(key = 3)]
+    #[serde(default)]
+    pub pq_lock: bool,
+    #[cbor(key = 4)]
+    #[serde(default)]
+    pub pq_root_strict: bool,
+    #[cbor(key = 5)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_since_generation: Option<u64>,
+    #[cbor(key = 6)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_root_reset_generation: Option<u64>,
+    #[cbor(key = 7)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post_recovery_reset_generation: Option<u64>,
+    #[cbor(key = 8)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_recovery_committed_digest: Option<Hash>,
+}
+
+impl StableCodec for AccountPqState {
+    type Repr = AccountPqStateRepr;
+
+    fn to_repr(&self) -> Self::Repr {
+        let (recovery_kind, offline_kit) = match &self.content_recovery {
+            ContentRecoveryMode::None => (0, None),
+            ContentRecoveryMode::VetKdClassic => (1, None),
+            ContentRecoveryMode::OfflinePqKit {
+                kit_id,
+                suite,
+                rk_pub,
+            } => (
+                2,
+                Some(OfflinePqKitRepr {
+                    kit_id: *kit_id,
+                    suite: suite.clone(),
+                    rk_pub: rk_pub.clone(),
+                }),
+            ),
+        };
+        AccountPqStateRepr {
+            recovery_kind,
+            offline_kit,
+            pq_lock: self.pq_lock,
+            pq_root_strict: self.pq_root_strict,
+            pq_since_generation: self.pq_since_generation,
+            content_root_reset_generation: self.content_root_reset_generation,
+            post_recovery_reset_generation: self.post_recovery_reset_generation,
+            offline_recovery_committed_digest: self.offline_recovery_committed_digest,
+        }
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        let content_recovery = match repr.recovery_kind {
+            0 => ContentRecoveryMode::None,
+            1 => ContentRecoveryMode::VetKdClassic,
+            2 => {
+                let kit = repr.offline_kit.expect("offline pq kit payload");
+                ContentRecoveryMode::OfflinePqKit {
+                    kit_id: kit.kit_id,
+                    suite: kit.suite,
+                    rk_pub: kit.rk_pub,
+                }
+            }
+            other => panic!("unknown content recovery kind {other}"),
+        };
+        Self {
+            content_recovery,
+            pq_lock: repr.pq_lock,
+            pq_root_strict: repr.pq_root_strict,
+            pq_since_generation: repr.pq_since_generation,
+            content_root_reset_generation: repr.content_root_reset_generation,
+            post_recovery_reset_generation: repr.post_recovery_reset_generation,
+            offline_recovery_committed_digest: repr.offline_recovery_committed_digest,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Cbor)]
+pub struct DevicePqKeyEntryRepr {
+    #[cbor(key = 1)]
+    pub device_id: Hash,
+    #[cbor(key = 2)]
+    pub kem_suite: String,
+    #[cbor(key = 3)]
+    pub kem_pub: serde_bytes::ByteBuf,
+    #[cbor(key = 4)]
+    pub kem_digest: Hash,
+    #[cbor(key = 5)]
+    pub registered_at: u64,
+    #[cbor(key = 6)]
+    pub registered_by: Hash,
+}
+
+impl StableCodec for StoredDevicePqKey {
+    type Repr = DevicePqKeyEntryRepr;
+
+    fn to_repr(&self) -> Self::Repr {
+        DevicePqKeyEntryRepr {
+            device_id: self.0.device_id,
+            kem_suite: self.0.kem_suite.clone(),
+            kem_pub: self.0.kem_pub.clone(),
+            kem_digest: self.0.kem_digest,
+            registered_at: self.0.registered_at,
+            registered_by: self.0.registered_by,
+        }
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        Self(DevicePqKeyEntry {
+            device_id: repr.device_id,
+            kem_suite: repr.kem_suite,
+            kem_pub: repr.kem_pub,
+            kem_digest: repr.kem_digest,
+            registered_at: repr.registered_at,
+            registered_by: repr.registered_by,
+        })
     }
 }
 

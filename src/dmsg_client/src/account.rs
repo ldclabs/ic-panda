@@ -17,13 +17,16 @@ use crate::now_ms;
 use crate::workspace::AccountRef;
 use candid::{CandidType, Principal};
 use dmsg_protocol::{
-    approval_message, authentication::verify_certified_entry, command_purpose, verify,
+    approval_message, authentication::verify_certified_entry, command_purpose, match_pq_snapshot,
+    pq_kem_key_digest, pq_keys_root, pq_leaf_key, validate_pq_kem_public, verify,
 };
 use dmsg_types::{
     AccountId, Approval, CertifiedBatch, Ed25519Signature, Error, Hash, Result, ensure,
     user::{
-        AccountCommand, AccountInfo, AccountMutation, AdmissionTicket, ControllerRole,
-        CreateAccount, Device, HardwarePurpose, OperationReceipt, SecuritySnapshot, UserInit,
+        AccountCommand, AccountInfo, AccountMutation, AccountPqInfo, AdmissionTicket,
+        ControllerRole, CreateAccount, Device, DevicePqCommitment, DevicePqKeyEntry,
+        DevicePqKeysBundle, HardwarePurpose, MAX_DEVICES, OperationReceipt, PqSnapshot,
+        SecuritySnapshot, UserInit, XWING_PUBLIC_LEN, XWING_SUITE,
     },
 };
 use futures_util::future::{Either, join, join3, select, try_join, try_join_all};
@@ -181,6 +184,11 @@ pub struct Security {
     pub evidence: Evidence,
     /// Certificate time in Unix milliseconds.
     pub certified_at: u64,
+    /// Certified independent `pq/<account>` leaf proved under the same IC
+    /// certificate, if the account has registered PQ keys or PQ policy.
+    pub pq: Option<PqSnapshot>,
+    /// Active devices' verified PQ key commitments matching `pq.pq_keys_root`.
+    pub pq_commitments: BTreeMap<Hash, DevicePqCommitment>,
 }
 
 impl Security {
@@ -282,8 +290,19 @@ fn verify_certified_snapshot(
     root_key: &[u8],
     now: u64,
 ) -> Result<(SecuritySnapshot, Vec<u8>, u64)> {
+    let entry = batch
+        .entries
+        .iter()
+        .find(|e| e.key.as_slice() == account.as_slice())
+        .ok_or(Error::IntegrityFailed)?;
+    let single = CertifiedBatch {
+        schema: batch.schema,
+        canister: batch.canister,
+        certificate: batch.certificate.clone(),
+        entries: vec![entry.clone()],
+    };
     let (value, certified_at) =
-        verify_certified_entry(batch, account.as_slice(), home, root_key, now)?;
+        verify_certified_entry(&single, account.as_slice(), home, root_key, now)?;
     let value = value.ok_or(Error::NotFound)?;
     let snapshot: SecuritySnapshot = decode(&value, MAX_RECORD)?;
     ensure(
@@ -296,6 +315,73 @@ fn verify_certified_snapshot(
     Ok((snapshot, value, certified_at))
 }
 
+#[derive(Default)]
+struct VerifiedPqLeaf {
+    snapshot: Option<PqSnapshot>,
+    commitments: BTreeMap<Hash, DevicePqCommitment>,
+    value_b64: Option<String>,
+    witness_b64: Option<String>,
+    commitments_b64: Option<String>,
+}
+
+fn verify_certified_pq_leaf(
+    home: Principal,
+    account: &AccountId,
+    security: &SecuritySnapshot,
+    batch: &CertifiedBatch,
+    commitments: Option<BTreeMap<Hash, DevicePqCommitment>>,
+    root_key: &[u8],
+    now: u64,
+) -> Result<VerifiedPqLeaf> {
+    let key = pq_leaf_key(account);
+    let Some(pq_entry) = batch
+        .entries
+        .iter()
+        .find(|e| e.key.as_slice() == key.as_slice())
+    else {
+        ensure(commitments.is_none(), Error::IntegrityFailed)?;
+        return Ok(VerifiedPqLeaf::default());
+    };
+    let pq_batch = CertifiedBatch {
+        schema: batch.schema,
+        canister: batch.canister,
+        certificate: batch.certificate.clone(),
+        entries: vec![pq_entry.clone()],
+    };
+    let (pq_raw, _) = verify_certified_entry(&pq_batch, &key, home, root_key, now)?;
+    let witness_b64 = Some(b64(&pq_entry.witness));
+    match pq_raw {
+        Some(bytes) => {
+            let pq_snap: PqSnapshot = decode(&bytes, MAX_RECORD)?;
+            match_pq_snapshot(security, &pq_snap)?;
+            let map = commitments.ok_or(Error::PolicyStale)?;
+            ensure(
+                map.len() <= MAX_DEVICES && pq_keys_root(&map) == pq_snap.pq_keys_root,
+                Error::IntegrityFailed,
+            )?;
+            let commitments_b64 = Some(b64(&canonical(&map)));
+            Ok(VerifiedPqLeaf {
+                snapshot: Some(pq_snap),
+                commitments: map,
+                value_b64: Some(b64(&bytes)),
+                witness_b64,
+                commitments_b64,
+            })
+        }
+        None => {
+            ensure(
+                commitments.as_ref().is_none_or(BTreeMap::is_empty),
+                Error::IntegrityFailed,
+            )?;
+            Ok(VerifiedPqLeaf {
+                witness_b64,
+                ..VerifiedPqLeaf::default()
+            })
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn finish_security(
     home: Principal,
     account: &AccountId,
@@ -304,12 +390,28 @@ fn finish_security(
     value: Vec<u8>,
     certified_at: u64,
     devices: BTreeMap<Hash, Device>,
+    pq_commitments: Option<BTreeMap<Hash, DevicePqCommitment>>,
+    root_key: &[u8],
+    now: u64,
 ) -> Result<Security> {
     ensure(
         snapshot.devices_root == digest("dmsg/devices/v1", &devices),
         Error::IntegrityFailed,
     )?;
-    let entry = &batch.entries[0];
+    let entry = batch
+        .entries
+        .iter()
+        .find(|e| e.key.as_slice() == account.as_slice())
+        .ok_or(Error::IntegrityFailed)?;
+    let pq = verify_certified_pq_leaf(
+        home,
+        account,
+        &snapshot,
+        batch,
+        pq_commitments,
+        root_key,
+        now,
+    )?;
     let evidence = Evidence {
         schema: 1,
         canister: home.to_text(),
@@ -319,6 +421,9 @@ fn finish_security(
             value: b64(&value),
             witness: b64(&entry.witness),
             devices: b64(&canonical(&devices)),
+            pq_value: pq.value_b64,
+            pq_witness: pq.witness_b64,
+            pq_commitments: pq.commitments_b64,
         }],
     };
     Ok(Security {
@@ -326,6 +431,8 @@ fn finish_security(
         devices,
         evidence,
         certified_at,
+        pq: pq.snapshot,
+        pq_commitments: pq.commitments,
     })
 }
 
@@ -342,16 +449,47 @@ pub fn verify_security(
     root_key: &[u8],
     now: u64,
 ) -> Result<Security> {
-    let (snapshot, value, certified_at) =
-        verify_certified_snapshot(home, account, batch, root_key, now)?;
-    finish_security(home, account, batch, snapshot, value, certified_at, devices)
+    verify_security_with_pq(home, account, batch, devices, None, root_key, now)
 }
 
+/// Check the certified security leaf, optional `pq/<account>` leaf, device map
+/// and PQ commitments under a single IC certificate.
+///
+/// # Errors
+/// A certified absence proof for `<account>` returns `Error::NotFound`;
+/// anything inconsistent returns `Error::IntegrityFailed`.
+pub fn verify_security_with_pq(
+    home: Principal,
+    account: &AccountId,
+    batch: &CertifiedBatch,
+    devices: BTreeMap<Hash, Device>,
+    pq_commitments: Option<BTreeMap<Hash, DevicePqCommitment>>,
+    root_key: &[u8],
+    now: u64,
+) -> Result<Security> {
+    let (snapshot, value, certified_at) =
+        verify_certified_snapshot(home, account, batch, root_key, now)?;
+    finish_security(
+        home,
+        account,
+        batch,
+        snapshot,
+        value,
+        certified_at,
+        devices,
+        pq_commitments,
+        root_key,
+        now,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
 fn verify_security_bundle(
     home: Principal,
     account: &AccountId,
     batch: &CertifiedBatch,
     bundle: Result<(SecuritySnapshot, BTreeMap<Hash, Device>)>,
+    pq_commitments: Option<BTreeMap<Hash, DevicePqCommitment>>,
     root_key: &[u8],
     now: u64,
 ) -> Result<Security> {
@@ -373,7 +511,18 @@ fn verify_security_bundle(
             && snapshot.security_epoch == bundle_snapshot.security_epoch,
         Error::PolicyStale,
     )?;
-    finish_security(home, account, batch, snapshot, value, certified_at, devices)
+    finish_security(
+        home,
+        account,
+        batch,
+        snapshot,
+        value,
+        certified_at,
+        devices,
+        pq_commitments,
+        root_key,
+        now,
+    )
 }
 
 /// Check `get_account`, the certified leaf and the device map against each
@@ -397,7 +546,18 @@ pub fn verify_account(
     check_account_info(&info, &snapshot)?;
     // This public verifier receives a device map without its query version.
     ensure(info.devices == devices, Error::PolicyStale)?;
-    let security = finish_security(home, account, batch, snapshot, value, certified_at, devices)?;
+    let security = finish_security(
+        home,
+        account,
+        batch,
+        snapshot,
+        value,
+        certified_at,
+        devices,
+        None,
+        root_key,
+        now,
+    )?;
     Ok(AccountState { info, security })
 }
 
@@ -525,7 +685,17 @@ async fn fetch_security_once(ic: &Ic, home: Principal, account: &AccountId) -> R
         device_bundle(ic, home, account),
     ))
     .await;
-    verify_security_bundle(home, account, &batch?, bundle?, &ic.root_key(), now_ms())
+    let batch = batch?;
+    let pq_commitments = fetch_pq_commitments_if_present(ic, home, account, &batch).await?;
+    verify_security_bundle(
+        home,
+        account,
+        &batch,
+        bundle?,
+        pq_commitments,
+        &ic.root_key(),
+        now_ms(),
+    )
 }
 
 /// The account's certified security as its user home answers now, read
@@ -595,13 +765,114 @@ pub(crate) async fn find_account(
     Ok(found.into_iter().flatten().next())
 }
 
-/// An account's certified security leaf at `home`.
+/// An account's certified security leaf (plus companion `pq/<account>` leaf
+/// when the home supports schema 19) at `home`.
 async fn security_batch(ic: &Ic, home: Principal, account: &AccountId) -> Result<CertifiedBatch> {
-    let reply: Result<CertifiedBatch> = ic
-        .query(home, "security_snapshot_batch", (vec![*account],))
+    match ic
+        .query::<_, Result<CertifiedBatch>>(
+            home,
+            "security_snapshot_with_pq_batch",
+            (vec![*account],),
+        )
+        .await
+    {
+        Ok(reply) => query_value(reply)?.ok_or(Error::IntegrityFailed),
+        Err(Error::Unavailable(_)) => {
+            let reply: Result<CertifiedBatch> = ic
+                .query(home, "security_snapshot_batch", (vec![*account],))
+                .await?;
+            // Even an absent key has a witness in a successful batch.
+            query_value(reply)?.ok_or(Error::IntegrityFailed)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+async fn fetch_pq_commitments_if_present(
+    ic: &Ic,
+    home: Principal,
+    account: &AccountId,
+    batch: &CertifiedBatch,
+) -> Result<Option<BTreeMap<Hash, DevicePqCommitment>>> {
+    let key = pq_leaf_key(account);
+    let has_pq_value = batch
+        .entries
+        .iter()
+        .any(|e| e.key.as_slice() == key.as_slice() && e.value.is_some());
+    if !has_pq_value {
+        return Ok(None);
+    }
+    let reply: Result<DevicePqKeysBundle> = ic
+        .query(home, "get_device_pq_keys", (account, Vec::<Hash>::new()))
         .await?;
-    // Even an absent key has a witness in a successful batch.
-    query_value(reply)?.ok_or(Error::IntegrityFailed)
+    Ok(query_value(reply)?.map(|bundle| bundle.commitments))
+}
+
+/// Fetch full active device PQ keys for `account` from `home` and verify every
+/// key against `commitments` (already authenticated via `PqSnapshot.pq_keys_root`).
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` if any returned key mismatches its certified
+/// commitment or fails X-Wing syntax validation.
+pub(crate) async fn fetch_verified_device_pq_keys(
+    ic: &Ic,
+    home: Principal,
+    account: &AccountId,
+    commitments: &BTreeMap<Hash, DevicePqCommitment>,
+    device_ids: Vec<Hash>,
+) -> Result<BTreeMap<Hash, DevicePqKeyEntry>> {
+    if commitments.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let requested = device_ids.clone();
+    let reply: Result<DevicePqKeysBundle> = ic
+        .query(home, "get_device_pq_keys", (account, device_ids))
+        .await?;
+    let Some(bundle) = query_value(reply)? else {
+        return Err(Error::PolicyStale);
+    };
+    ensure(bundle.commitments == *commitments, Error::PolicyStale)?;
+    let mut verified = BTreeMap::new();
+    for entry in bundle.keys {
+        let Some(expected) = commitments.get(&entry.device_id) else {
+            continue;
+        };
+        validate_pq_kem_public(&entry.kem_suite, entry.kem_pub.as_slice())?;
+        let computed = pq_kem_key_digest(&entry.kem_suite, entry.kem_pub.as_slice());
+        ensure(
+            entry.kem_suite == expected.kem_suite
+                && entry.kem_digest == expected.kem_digest
+                && computed == expected.kem_digest,
+            Error::IntegrityFailed,
+        )?;
+        verified.insert(entry.device_id, entry);
+    }
+    if requested.is_empty() {
+        ensure(verified.len() == commitments.len(), Error::IntegrityFailed)?;
+    } else {
+        for id in &requested {
+            if commitments.contains_key(id) {
+                ensure(verified.contains_key(id), Error::IntegrityFailed)?;
+            }
+        }
+    }
+    Ok(verified)
+}
+
+/// Fetch the authenticated account PQ policy view when the home supports schema 19.
+pub(crate) async fn fetch_account_pq(
+    ic: &Ic,
+    home: Principal,
+    account: &AccountId,
+) -> Result<Option<AccountPqInfo>> {
+    match ic
+        .query::<_, Result<AccountPqInfo>>(home, "get_account_pq", (account,))
+        .await
+    {
+        Ok(reply) => query_value(reply),
+        Err(Error::Unavailable(_)) => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 /// An account's device map at `home`.
@@ -1426,7 +1697,8 @@ impl Client {
         let device = state.active(&self.workspace.meta.device_id)?;
         let anyone = match &command {
             AccountCommand::DisputeRecovery { .. } => true,
-            AccountCommand::SetApprovalKey { device_id, .. } => {
+            AccountCommand::SetApprovalKey { device_id, .. }
+            | AccountCommand::SetDevicePqKey { device_id, .. } => {
                 *device_id == self.workspace.meta.device_id
             }
             _ => false,
@@ -1613,6 +1885,52 @@ impl Client {
         )
         .await
     }
+
+    /// Ensure this unlocked workspace holds an X-Wing device key sealed under
+    /// `LDK` and return its 1,216-byte public key.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked and `Error::Unavailable` on storage failures.
+    pub fn ensure_local_pq_key(&mut self) -> Result<[u8; XWING_PUBLIC_LEN]> {
+        let keys = self.keys.as_mut().ok_or(Error::Locked)?;
+        self.workspace.ensure_pq_key(keys)
+    }
+
+    /// Ensure this device's X-Wing public key is generated locally and
+    /// registered under the account's certified `pq/<account>` leaf.
+    ///
+    /// Returns `Ok(true)` if a new `SetDevicePqKey` mutation was committed and
+    /// `Ok(false)` if the certified leaf already commits to this device's key.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked`, `Error::AuthRequired`, or mutation errors.
+    pub async fn ensure_device_pq_key(&mut self) -> Result<bool> {
+        let pq_pub = self.ensure_local_pq_key()?;
+        let account = self.account()?.clone();
+        let device_id = self.workspace.meta.device_id;
+        let state = self.refresh(account.home, &account.id).await?;
+        state.active(&device_id)?;
+        let expected_digest = pq_kem_key_digest(XWING_SUITE, &pq_pub);
+        if state
+            .security
+            .pq_commitments
+            .get(&device_id)
+            .is_some_and(|c| c.kem_suite == XWING_SUITE && c.kem_digest == expected_digest)
+        {
+            return Ok(false);
+        }
+        self.mutate_with_state(
+            &state,
+            AccountCommand::SetDevicePqKey {
+                device_id,
+                suite: XWING_SUITE.into(),
+                public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
+            },
+            None,
+        )
+        .await?;
+        Ok(true)
+    }
 }
 
 async fn fetch_unlock_secret_once(
@@ -1639,9 +1957,18 @@ async fn read_account_once(ic: &Ic, home: Principal, account: &AccountId) -> Res
     ))
     .await;
     let info = query_value(info?)?;
-    let security =
-        verify_security_bundle(home, account, &batch?, bundle?, &ic.root_key(), now_ms())
-            .map_err(|error| account_read_error(error, info.is_some()))?;
+    let batch = batch?;
+    let pq_commitments = fetch_pq_commitments_if_present(ic, home, account, &batch).await?;
+    let security = verify_security_bundle(
+        home,
+        account,
+        &batch,
+        bundle?,
+        pq_commitments,
+        &ic.root_key(),
+        now_ms(),
+    )
+    .map_err(|error| account_read_error(error, info.is_some()))?;
     let info = info.ok_or(Error::PolicyStale)?;
     check_account_info(&info, &security.snapshot)?;
     // All three reads now agree on the version, so the maps must match exactly.

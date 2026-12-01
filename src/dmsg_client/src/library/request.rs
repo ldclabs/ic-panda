@@ -16,6 +16,9 @@ use crate::crypto::{
 };
 use crate::files::{BlobStore, FileManifest, MAX_BACKUP, chunk_count};
 use crate::hold::{Hold, Unlocked};
+use crate::pqc::{
+    XWING_ENC_LEN, XWING_SUITE, XWingEnvelope, xwing_open, xwing_public, xwing_validate_public,
+};
 use crate::upload::{ManagementEnvelope, UploadPlan, hex_id, random_hex};
 use crate::{Client, now_ms};
 use dmsg_types::{DAY, Error, Hash, MINUTE, Result, ensure, ensure_valid};
@@ -25,8 +28,12 @@ use zeroize::Zeroizing;
 
 /// The upload kind of a file a request received.
 pub const REQUEST_FILE: &str = "request_file";
-/// The plaintext format of a descriptor.
+/// The plaintext format of a v1 descriptor (read-only until expiry).
 pub const REQUEST_FORMAT: &str = "dmsg-request/1";
+/// The plaintext format of a post-quantum v2 descriptor.
+pub const REQUEST_FORMAT_V2: &str = "dmsg-request/2";
+/// Wire prefix byte of a v2 X-Wing sealed file manifest (`0x02 || enc(1120) || ciphertext`).
+pub const REQUEST_FILE_WIRE_V2: u8 = 0x02;
 /// The plaintext format of a received file's manifest.
 pub const REQUEST_FILE_FORMAT: &str = "dmsg-request-file/1";
 /// Largest sealed descriptor, in bytes; the relay enforces the same.
@@ -61,7 +68,7 @@ pub mod jobs;
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct RequestDescriptor {
-    /// [`REQUEST_FORMAT`].
+    /// [`REQUEST_FORMAT`] or [`REQUEST_FORMAT_V2`].
     pub format: String,
     /// The requester's account.
     pub account: String,
@@ -69,6 +76,9 @@ pub struct RequestDescriptor {
     pub request_id: String,
     /// The link's X25519 public key, base64url.
     pub hpke_pub: String,
+    /// The link's 1,216-byte raw X-Wing public key (`dmsg-request/2`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_pub: Option<serde_bytes::ByteBuf>,
     /// What is asked for.
     pub title: String,
     /// More about it; may be empty.
@@ -113,7 +123,7 @@ pub fn descriptor_aad<'a>(
     ("dmsg/request-descriptor/1", account, request_id)
 }
 
-/// The HPKE info and AAD of a received file's manifest.
+/// The classical v1 HPKE info and AAD of a received file's manifest.
 pub fn request_file_info<'a>(
     account: &'a str,
     request_id: &'a str,
@@ -123,6 +133,33 @@ pub fn request_file_info<'a>(
 ) -> (&'static str, &'a str, &'a str, &'a str, &'a str, &'a str) {
     (
         "dmsg/request-file/1",
+        account,
+        request_id,
+        upload_id,
+        object_id,
+        version_id,
+    )
+}
+
+/// The post-quantum v2 X-Wing HPKE info and AAD of a received file's manifest.
+pub fn request_file_info_v2<'a>(
+    account: &'a str,
+    request_id: &'a str,
+    upload_id: &'a str,
+    object_id: &'a str,
+    version_id: &'a str,
+) -> (
+    &'static str,
+    &'static str,
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+) {
+    (
+        "dmsg/request-file/2",
+        XWING_SUITE,
         account,
         request_id,
         upload_id,
@@ -166,18 +203,21 @@ pub fn open_descriptor(
     let plain = open(page_key, sealed, &descriptor_aad(account, request_id))?;
     let descriptor: RequestDescriptor = decode(&plain, MAX_DESCRIPTOR)?;
     ensure(
-        descriptor.format == REQUEST_FORMAT
-            && descriptor.account == account
-            && descriptor.request_id == request_id,
+        descriptor.account == account && descriptor.request_id == request_id,
         Error::IntegrityFailed,
     )?;
+    match descriptor.format.as_str() {
+        REQUEST_FORMAT => ensure(descriptor.pq_pub.is_none(), Error::IntegrityFailed)?,
+        REQUEST_FORMAT_V2 => {
+            let pq_pub = descriptor.pq_pub.as_deref().ok_or(Error::IntegrityFailed)?;
+            xwing_validate_public(pq_pub)?;
+        }
+        _ => return Err(Error::IntegrityFailed),
+    }
     Ok(descriptor)
 }
 
-/// Open a received file's manifest with the link's HPKE seed and check it
-/// describes exactly `plan`, the upload the relay reports: only a holder of
-/// the link can seal one, and the sender may be anyone, so nothing in it is
-/// taken on trust.
+/// Open a received file's manifest with the link's classical HPKE seed.
 ///
 /// # Errors
 /// Returns `Error::IntegrityFailed` for anything that does not verify.
@@ -188,28 +228,65 @@ pub fn open_request_file(
     plan: &UploadPlan,
     sealed: &[u8],
 ) -> Result<RequestFile> {
+    open_request_file_with_pq(seed, None, account, request_id, plan, sealed)
+}
+
+/// Open a received file's manifest using either v2 X-Wing (`0x02 || enc(1120) || ct`)
+/// or legacy v1 X25519 (`enc(32) || ct`) and verify it matches `plan`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for anything that does not verify.
+pub fn open_request_file_with_pq(
+    seed: &Key,
+    pq_seed: Option<&Key>,
+    account: &str,
+    request_id: &str,
+    plan: &UploadPlan,
+    sealed: &[u8],
+) -> Result<RequestFile> {
     ensure(
         plan.kind == REQUEST_FILE
-            && sealed.len() > ENC
             && sealed.len() as u64 == plan.manifest_size
             && hex::encode(*sha256(sealed)) == plan.manifest_digest,
         Error::IntegrityFailed,
     )?;
-    let (enc, ciphertext) = sealed.split_at(ENC);
-    let plain = hpke_open(
-        seed,
-        &HpkeEnvelope {
-            enc: enc.to_vec(),
-            ciphertext: ciphertext.to_vec(),
-        },
-        &request_file_info(
-            account,
-            request_id,
-            &plan.upload_id,
-            &plan.object_id,
-            &plan.version_id,
-        ),
-    )?;
+    let plain = if let Some(pq_seed) = pq_seed
+        && sealed.first() == Some(&REQUEST_FILE_WIRE_V2)
+        && sealed.len() > 1 + XWING_ENC_LEN
+    {
+        let (enc, ciphertext) = sealed[1..].split_at(XWING_ENC_LEN);
+        xwing_open(
+            pq_seed,
+            &XWingEnvelope {
+                enc: enc.to_vec(),
+                ciphertext: ciphertext.to_vec(),
+            },
+            &request_file_info_v2(
+                account,
+                request_id,
+                &plan.upload_id,
+                &plan.object_id,
+                &plan.version_id,
+            ),
+        )?
+    } else {
+        ensure(sealed.len() > ENC, Error::IntegrityFailed)?;
+        let (enc, ciphertext) = sealed.split_at(ENC);
+        hpke_open(
+            seed,
+            &HpkeEnvelope {
+                enc: enc.to_vec(),
+                ciphertext: ciphertext.to_vec(),
+            },
+            &request_file_info(
+                account,
+                request_id,
+                &plan.upload_id,
+                &plan.object_id,
+                &plan.version_id,
+            ),
+        )?
+    };
     let opened: RequestFile = decode(&plain, MAX_BACKUP_MANIFEST)?;
     let file = &opened.file;
     ensure(
@@ -276,6 +353,8 @@ pub struct RequestTerms {
 #[serde(deny_unknown_fields)]
 struct RequestSecrets {
     hpke_seed: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pq_seed: Option<String>,
     page_key: String,
     label: String,
     title: String,
@@ -725,6 +804,7 @@ async fn open_received<H: Hold>(
     h: &H,
     base: &str,
     seed: &Key,
+    pq_seed: Option<&Key>,
     account: &str,
     request_id: &str,
     plan: &UploadPlan,
@@ -740,7 +820,7 @@ async fn open_received<H: Hold>(
         Err(Error::IntegrityFailed) => return Ok(None),
         Err(other) => return Err(other),
     };
-    Ok(open_request_file(seed, account, request_id, plan, &sealed).ok())
+    Ok(open_request_file_with_pq(seed, pq_seed, account, request_id, plan, &sealed).ok())
 }
 
 /// Tell the relay this account has the file, so its sender can no longer
@@ -768,14 +848,16 @@ pub async fn request_files<H: Hold>(h: &H, request_id: &str) -> Result<Vec<Recei
     hex_id(request_id)?;
     let bound = Unlocked::new(h).await?;
     let h = &bound;
-    let (account, base, seed) = h
+    let (account, base, seed, pq_seed) = h
         .with(|c| {
             let record = c.request_record(request_id)?.ok_or(Error::NotFound)?;
             let secrets = record.secrets.ok_or(Error::RecoveryIncomplete)?;
+            let pq_seed = secrets.pq_seed.as_deref().map(key_from_text).transpose()?;
             Ok((
                 c.account()?.id.to_string(),
                 c.requests_base()?,
                 key_from_text(&secrets.hpke_seed)?,
+                pq_seed,
             ))
         })
         .await?;
@@ -813,8 +895,16 @@ pub async fn request_files<H: Hold>(h: &H, request_id: &str) -> Result<Vec<Recei
                     let file = match entry.withdrawn_at {
                         Some(_) => None,
                         None => {
-                            open_received(h, &base, &seed, &account, request_id, &entry.plan)
-                                .await?
+                            open_received(
+                                h,
+                                &base,
+                                &seed,
+                                pq_seed.as_deref(),
+                                &account,
+                                request_id,
+                                &entry.plan,
+                            )
+                            .await?
                         }
                     };
                     ReceivedRecord {

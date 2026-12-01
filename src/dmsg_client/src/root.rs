@@ -8,37 +8,46 @@
 //! one. Readers authenticate the current bundle by the certified
 //! `bundle_digest` and earlier ones by that chain.
 
-use crate::account::AccountState;
+use crate::account::{AccountState, fetch_account_pq, fetch_verified_device_pq_keys};
 use crate::client::Client;
 use crate::codec::{b64, base64url, canonical, decode, digest, sha256, unb64};
 use crate::crypto::{
-    Key, derive, hpke_open, hpke_seal, open, random_key, seal, sign, signing_public,
+    Key, derive, hpke_open, hpke_public, hpke_seal, open, random_key, seal, sign, signing_public,
 };
 use crate::hold::{Hold, Unlocked};
 use crate::now_ms;
+use crate::pqc::{
+    CLASSIC_HPKE_SUITE, PQ_RECOVERY_KIT_ID_LEN, PqRecoveryKit, ROOT_SUITE_V4, XWING_ENC_LEN,
+    XWING_SUITE, XWingEnvelope, pq_kem_key_digest, pq_recovery_kit_digest, xwing_open,
+    xwing_public, xwing_seal, xwing_validate_public,
+};
 use crate::upload::{ChunkRef, UploadPlan, hex_id, random_hex};
 use dmsg_protocol::{
-    root_bundle_digest, root_recipients_digest, root_recipients_digest_v2, verify,
+    nonzero, root_bundle_digest, root_recipients_digest, root_recipients_digest_v2,
+    root_recipients_digest_v3, verify,
 };
 use dmsg_types::{
     AccountId, Environment, Error, Hash, Result,
     cose::KeyDescriptor,
     ensure,
-    user::{AccountCommand, Capability, ContentRootRef, RootReservation},
+    user::{AccountCommand, Capability, ContentRecoveryMode, ContentRootRef, RootReservation},
 };
 use futures_util::future::BoxFuture;
 use ic_vetkeys::{DerivedPublicKey, IbeCiphertext, IbeIdentity, IbeSeed, VetKey};
 use serde::{Deserialize, Serialize};
-use serde_bytes::{ByteArray, ByteBuf};
+use serde_bytes::{ByteArray, ByteBuf, Bytes};
 use std::collections::BTreeMap;
 use std::str::FromStr;
 use zeroize::Zeroizing;
 
-/// Suite of newly generated roots; pending legacy jobs keep their v2 suite.
+/// Suite of v3 roots; v4 roots use [`ROOT_SUITE_V4`].
 pub const ROOT_SUITE: &str = "dmsg-root-v3";
-/// `body.format` of a bundle.
+/// `body.format` of a v3 bundle.
 pub const ROOT_FORMAT: &str = "dmsg-root-bundle/3";
+/// `body.format` of a post-quantum v4 bundle.
+pub const ROOT_FORMAT_V4: &str = "dmsg-root-bundle/4";
 const LEGACY_FORMAT: &str = "dmsg-root-bundle/2";
+const ROOT_SEALED_VRK_LEN: usize = 48;
 /// Largest bundle.
 pub const MAX_BUNDLE: usize = 64_000;
 /// Most bundles a previous-root chain may hold.
@@ -151,6 +160,162 @@ pub struct BundleDigests {
     pub bundle: Hash,
 }
 
+/// A signed post-quantum RootBundle v4.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RootBundleV4 {
+    /// The signed body.
+    pub body: RootBodyV4,
+    /// Device Ed25519 signature over `digest("dmsg/root-bundle/4", body)`.
+    pub signature: ByteArray<64>,
+}
+
+/// The body of a RootBundle v4 carrying raw binary X-Wing/X25519 envelopes and
+/// optional offline `PQ Recovery Kit` envelope.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RootBodyV4 {
+    /// [`ROOT_FORMAT_V4`].
+    pub format: String,
+    /// Account, environment, generation and reservation.
+    pub context: RootContext,
+    /// `hex(SHA-256(D(VRK, ["dmsg/root-commitment/1"])))`.
+    pub commitment: String,
+    /// One device envelope per recipient, ascending by raw 32-byte `device` ID.
+    pub envelopes: Vec<DeviceEnvelopeV4>,
+    /// The COSE executor's vetKD public key, present only under `VetKdClassic`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery_key: Option<RecoveryKey>,
+    /// IBE ciphertext of the VRK, present only under `VetKdClassic`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<String>,
+    /// Offline `PQ Recovery Kit` X-Wing envelope, present only under `OfflinePqKit`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_recovery: Option<OfflineRecoveryEnvelope>,
+    /// The previous root, sealed under this one (`None` for generation 1 or post-recovery reset).
+    pub previous: Option<PreviousRoot>,
+    /// The signing device, hex.
+    pub device: String,
+    /// The signing device's Ed25519 public key, base64url.
+    pub signing_public: String,
+}
+
+/// The VRK sealed to one device inside a RootBundle v4.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DeviceEnvelopeV4 {
+    /// Raw 32-byte device ID.
+    pub device: Hash,
+    /// KEM/HPKE suite (`XWING_SUITE` or `CLASSIC_HPKE_SUITE`).
+    pub suite: String,
+    /// Digest committing to the recipient public key used to seal this envelope.
+    pub key_digest: Hash,
+    /// HPKE encapsulated key (1,120 B for X-Wing, 32 B for X25519).
+    #[serde(with = "serde_bytes")]
+    pub enc: Vec<u8>,
+    /// AES-256-GCM ciphertext of the 32-byte VRK plus 16-byte tag (48 B).
+    #[serde(with = "serde_bytes")]
+    pub ciphertext: Vec<u8>,
+}
+
+/// The VRK sealed to an offline asymmetric `PQ Recovery Kit` public key.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OfflineRecoveryEnvelope {
+    /// 16-byte recovery kit ID matching the paper card and on-chain commitment.
+    pub kit_id: ByteArray<PQ_RECOVERY_KIT_ID_LEN>,
+    /// KEM/HPKE suite (`XWING_SUITE`).
+    pub suite: String,
+    /// Commitment digest `pq_recovery_kit_digest(kit_id, suite, rk_pub)`.
+    pub key_digest: Hash,
+    /// 1,120-byte X-Wing encapsulated key.
+    #[serde(with = "serde_bytes")]
+    pub enc: Vec<u8>,
+    /// 48-byte AES-256-GCM ciphertext of the 32-byte VRK.
+    #[serde(with = "serde_bytes")]
+    pub ciphertext: Vec<u8>,
+}
+
+/// A parsed RootBundle of any supported generation format (v2, v3, or v4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AnyRootBundle {
+    /// Legacy classical RootBundle v2 or v3.
+    V2V3(RootBundle),
+    /// Post-quantum / hybrid RootBundle v4.
+    V4(RootBundleV4),
+}
+
+impl AnyRootBundle {
+    /// The bundle's format string.
+    pub fn format(&self) -> &str {
+        match self {
+            Self::V2V3(b) => &b.body.format,
+            Self::V4(b) => &b.body.format,
+        }
+    }
+
+    /// The bundle's reservation context.
+    pub fn context(&self) -> &RootContext {
+        match self {
+            Self::V2V3(b) => &b.body.context,
+            Self::V4(b) => &b.body.context,
+        }
+    }
+
+    /// The bundle's VRK commitment string.
+    pub fn commitment(&self) -> &str {
+        match self {
+            Self::V2V3(b) => &b.body.commitment,
+            Self::V4(b) => &b.body.commitment,
+        }
+    }
+
+    /// The bundle's optional previous-root link.
+    pub fn previous(&self) -> Option<&PreviousRoot> {
+        match self {
+            Self::V2V3(b) => b.body.previous.as_ref(),
+            Self::V4(b) => b.body.previous.as_ref(),
+        }
+    }
+
+    /// Optional vetKD recovery key carried in the bundle.
+    pub fn recovery_key(&self) -> Option<&RecoveryKey> {
+        match self {
+            Self::V2V3(b) => b.body.recovery_key.as_ref(),
+            Self::V4(b) => b.body.recovery_key.as_ref(),
+        }
+    }
+}
+
+/// Public encryption key for one [`RecipientV4`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecipientKeyV4 {
+    /// 1,216-byte X-Wing public key (`XWING_SUITE`).
+    XWing(Vec<u8>),
+    /// 32-byte classical X25519 public key (`CLASSIC_HPKE_SUITE`).
+    Classic(Hash),
+}
+
+/// A device receiving a RootBundle v4.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecipientV4 {
+    /// Device ID.
+    pub device: Hash,
+    /// Public key and suite to seal the VRK to.
+    pub key: RecipientKeyV4,
+}
+
+/// Offline `PQ Recovery Kit` target for sealing a RootBundle v4.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OfflineRecoveryTarget {
+    /// 16-byte kit identifier.
+    pub kit_id: [u8; PQ_RECOVERY_KIT_ID_LEN],
+    /// KEM/HPKE suite (`XWING_SUITE`).
+    pub suite: String,
+    /// 1,216-byte X-Wing public key (`rk_pub`).
+    pub public_key: Vec<u8>,
+}
+
 /// A device that receives the root.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Recipient {
@@ -172,7 +337,7 @@ pub struct PreviousLink<'a> {
     pub root: &'a Key,
 }
 
-/// The device-root HPKE context.
+/// The device-root HPKE context (v2/v3).
 fn device_context<'a>(
     context: &'a RootContext,
     device: &'a str,
@@ -183,6 +348,42 @@ fn device_context<'a>(
         &context.account,
         context.generation,
         device,
+    )
+}
+
+/// The device-root HPKE context (v4), matching `pqc-xwing-v1.json`.
+fn device_context_v4<'a>(
+    suite: &'a str,
+    environment: &'a str,
+    account: &'a AccountId,
+    generation: u64,
+    device: &'a Hash,
+) -> (&'static str, &'a str, &'a str, &'a Bytes, u64, &'a Bytes) {
+    (
+        "dmsg/device-root/2",
+        suite,
+        environment,
+        Bytes::new(account.as_slice()),
+        generation,
+        Bytes::new(device.as_slice()),
+    )
+}
+
+/// The offline recovery kit HPKE context (v4), matching `pqc-recovery-kit-v1.json`.
+fn offline_recovery_context<'a>(
+    suite: &'a str,
+    environment: &'a str,
+    account: &'a AccountId,
+    generation: u64,
+    kit_id: &'a [u8; PQ_RECOVERY_KIT_ID_LEN],
+) -> (&'static str, &'a str, &'a str, &'a Bytes, u64, &'a Bytes) {
+    (
+        "dmsg/offline-recovery/1",
+        suite,
+        environment,
+        Bytes::new(account.as_slice()),
+        generation,
+        Bytes::new(kit_id),
     )
 }
 
@@ -363,6 +564,260 @@ fn check_body(body: &RootBody) -> Result<()> {
     Ok(())
 }
 
+/// Build and sign a post-quantum / hybrid RootBundle v4. Envelopes are sorted
+/// by raw 32-byte device ID.
+///
+/// # Errors
+/// Returns `Error::InvalidInput` for an empty, oversized, or duplicated
+/// recipient set, a missing signer, or conflicting recovery modes;
+/// `Error::IntegrityFailed` for malformed public keys; and
+/// `Error::QuotaExceeded` for a bundle above [`MAX_BUNDLE`].
+#[allow(clippy::too_many_arguments)]
+pub fn wrap_root_v4(
+    context: &RootContext,
+    root: &Key,
+    recipients: &[RecipientV4],
+    recovery_key: Option<&RecoveryKey>,
+    offline_recovery: Option<&OfflineRecoveryTarget>,
+    signer: (&Hash, &Key),
+    previous: Option<PreviousLink<'_>>,
+) -> Result<Vec<u8>> {
+    ensure(
+        !(recovery_key.is_some() && offline_recovery.is_some()),
+        dmsg_types::invalid("recovery"),
+    )?;
+    let mut recipients = recipients.to_vec();
+    recipients.sort_by_key(|r| r.device);
+    recipients.dedup_by_key(|r| r.device);
+    ensure(
+        !recipients.is_empty()
+            && recipients.len() <= MAX_RECIPIENTS
+            && recipients.iter().any(|r| r.device == *signer.0),
+        dmsg_types::invalid("recipients"),
+    )?;
+    let account =
+        AccountId::from_str(&context.account).map_err(|_| dmsg_types::invalid("account"))?;
+    let mut envelopes = Vec::with_capacity(recipients.len());
+    for recipient in &recipients {
+        let envelope = match &recipient.key {
+            RecipientKeyV4::XWing(public_key) => {
+                xwing_validate_public(public_key)?;
+                let ctx = device_context_v4(
+                    XWING_SUITE,
+                    &context.environment,
+                    &account,
+                    context.generation,
+                    &recipient.device,
+                );
+                let sealed = xwing_seal(public_key, root, &ctx)?;
+                DeviceEnvelopeV4 {
+                    device: recipient.device,
+                    suite: XWING_SUITE.into(),
+                    key_digest: pq_kem_key_digest(XWING_SUITE, public_key),
+                    enc: sealed.enc,
+                    ciphertext: sealed.ciphertext,
+                }
+            }
+            RecipientKeyV4::Classic(hpke_pub) => {
+                let ctx = device_context_v4(
+                    CLASSIC_HPKE_SUITE,
+                    &context.environment,
+                    &account,
+                    context.generation,
+                    &recipient.device,
+                );
+                let sealed = hpke_seal(hpke_pub, root, &ctx)?;
+                DeviceEnvelopeV4 {
+                    device: recipient.device,
+                    suite: CLASSIC_HPKE_SUITE.into(),
+                    key_digest: sha256(hpke_pub.as_slice()),
+                    enc: sealed.enc,
+                    ciphertext: sealed.ciphertext,
+                }
+            }
+        };
+        envelopes.push(envelope);
+    }
+    let recovery = recovery_key
+        .map(|key| {
+            let public = DerivedPublicKey::deserialize(&unb64(&key.public_key)?)
+                .map_err(|_| Error::IntegrityFailed)?;
+            let seed = IbeSeed::from_bytes(&random_key()).map_err(|_| Error::IntegrityFailed)?;
+            Ok::<_, Error>(b64(&IbeCiphertext::encrypt(
+                &public,
+                &IbeIdentity::from_bytes(&recovery_identity(&account, context.generation)),
+                root,
+                &seed,
+            )
+            .serialize()))
+        })
+        .transpose()?;
+    let offline_recovery = offline_recovery
+        .map(|target| -> Result<OfflineRecoveryEnvelope> {
+            nonzero(&target.kit_id)?;
+            ensure(target.suite == XWING_SUITE, Error::UnsupportedProtocol)?;
+            xwing_validate_public(&target.public_key)?;
+            let ctx = offline_recovery_context(
+                &target.suite,
+                &context.environment,
+                &account,
+                context.generation,
+                &target.kit_id,
+            );
+            let sealed = xwing_seal(&target.public_key, root, &ctx)?;
+            Ok(OfflineRecoveryEnvelope {
+                kit_id: ByteArray::new(target.kit_id),
+                suite: target.suite.clone(),
+                key_digest: pq_recovery_kit_digest(
+                    &target.kit_id,
+                    &target.suite,
+                    &target.public_key,
+                ),
+                enc: sealed.enc,
+                ciphertext: sealed.ciphertext,
+            })
+        })
+        .transpose()?;
+    let previous = previous.map(|link| {
+        let mut entry = PreviousRoot {
+            digest: link.digest.into(),
+            upload_id: link.upload_id.into(),
+            generation: link.generation,
+            envelope: String::new(),
+        };
+        entry.envelope = seal(
+            root,
+            link.root,
+            &previous_context(&context.account, context.generation, &entry),
+        );
+        entry
+    });
+    let body = RootBodyV4 {
+        format: ROOT_FORMAT_V4.into(),
+        context: context.clone(),
+        commitment: commitment(root),
+        envelopes,
+        recovery_key: recovery_key.cloned(),
+        recovery,
+        offline_recovery,
+        previous,
+        device: hex::encode(**signer.0),
+        signing_public: b64(&signing_public(signer.1)),
+    };
+    let signature = sign(signer.1, digest("dmsg/root-bundle/4", &body).as_slice());
+    let bytes = canonical(&RootBundleV4 {
+        body,
+        signature: ByteArray::new(signature),
+    });
+    ensure(bytes.len() <= MAX_BUNDLE, Error::QuotaExceeded)?;
+    Ok(bytes)
+}
+
+fn check_body_v4(body: &RootBodyV4) -> Result<()> {
+    let context = &body.context;
+    AccountId::from_str(&context.account).map_err(|_| Error::IntegrityFailed)?;
+    crate::config::parse_environment(&context.environment).map_err(|_| Error::IntegrityFailed)?;
+    hex_id(&context.op_id)?;
+    let signer_device = hex_id(&body.device)?;
+    ensure(
+        body.format == ROOT_FORMAT_V4
+            && body.commitment.len() == 64
+            && body
+                .commitment
+                .bytes()
+                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            && context.generation > 0
+            && !body.envelopes.is_empty()
+            && body.envelopes.len() <= MAX_RECIPIENTS
+            && body.envelopes.windows(2).all(|w| w[0].device < w[1].device)
+            && body.envelopes.iter().any(|e| e.device == signer_device),
+        Error::IntegrityFailed,
+    )?;
+    for envelope in &body.envelopes {
+        match envelope.suite.as_str() {
+            XWING_SUITE => ensure(
+                envelope.enc.len() == XWING_ENC_LEN
+                    && envelope.ciphertext.len() == ROOT_SEALED_VRK_LEN,
+                Error::IntegrityFailed,
+            )?,
+            CLASSIC_HPKE_SUITE => ensure(
+                envelope.enc.len() == 32 && envelope.ciphertext.len() == ROOT_SEALED_VRK_LEN,
+                Error::IntegrityFailed,
+            )?,
+            _ => return Err(Error::IntegrityFailed),
+        }
+    }
+    match (&body.recovery_key, &body.recovery, &body.offline_recovery) {
+        (Some(key), Some(envelope), None) => ensure(
+            key.home_cose.len() <= 63
+                && (1..=64).contains(&key.key_name.len())
+                && unb64(&key.public_key)?.len() == 96
+                && envelope.len() <= 512
+                && unb64(envelope).is_ok(),
+            Error::IntegrityFailed,
+        )?,
+        (None, None, Some(offline)) => {
+            nonzero(offline.kit_id.as_slice()).map_err(|_| Error::IntegrityFailed)?;
+            ensure(
+                offline.suite == XWING_SUITE
+                    && offline.enc.len() == XWING_ENC_LEN
+                    && offline.ciphertext.len() == ROOT_SEALED_VRK_LEN,
+                Error::IntegrityFailed,
+            )?;
+        }
+        (None, None, None) => {}
+        _ => return Err(Error::IntegrityFailed),
+    }
+    if let Some(link) = &body.previous {
+        hex_id(&link.digest)?;
+        hex_id(&link.upload_id)?;
+        ensure(
+            link.generation > 0 && link.generation < context.generation,
+            Error::IntegrityFailed,
+        )?;
+    }
+    Ok(())
+}
+
+/// Decode a RootBundle v4 and check its structure and device signature.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for anything malformed or unsigned.
+pub fn parse_bundle_v4(bytes: &[u8]) -> Result<RootBundleV4> {
+    let bundle: RootBundleV4 = decode(bytes, MAX_BUNDLE)?;
+    check_body_v4(&bundle.body)?;
+    let public: [u8; 32] = unb64(&bundle.body.signing_public)?
+        .try_into()
+        .map_err(|_| Error::IntegrityFailed)?;
+    verify(
+        &Hash::new(public),
+        digest("dmsg/root-bundle/4", &bundle.body).as_slice(),
+        bundle.signature.as_slice(),
+    )?;
+    Ok(bundle)
+}
+
+/// Decode and signature-verify any supported RootBundle format (v2, v3, or v4).
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for anything malformed or unsigned.
+pub fn parse_any_bundle(bytes: &[u8]) -> Result<AnyRootBundle> {
+    if let Ok(bundle) = parse_bundle_v4(bytes) {
+        return Ok(AnyRootBundle::V4(bundle));
+    }
+    Ok(AnyRootBundle::V2V3(parse_bundle(bytes)?))
+}
+
+fn decode_any_bundle_checked_body(bytes: &[u8]) -> Result<AnyRootBundle> {
+    if let Ok(bundle) = decode::<RootBundleV4>(bytes, MAX_BUNDLE) {
+        check_body_v4(&bundle.body)?;
+        return Ok(AnyRootBundle::V4(bundle));
+    }
+    let bundle: RootBundle = decode(bytes, MAX_BUNDLE)?;
+    check_body(&bundle.body)?;
+    Ok(AnyRootBundle::V2V3(bundle))
+}
+
 /// Decode a bundle and check its structure and device signature. This does
 /// not prove the bundle is the committed one; compare [`bundle_digests`].
 ///
@@ -382,7 +837,7 @@ pub fn parse_bundle(bytes: &[u8]) -> Result<RootBundle> {
     Ok(bundle)
 }
 
-/// The digests `CommitRoot` binds for a bundle.
+/// The digests `CommitRoot` binds for a v2/v3 bundle.
 ///
 /// # Errors
 /// A malformed device ID returns `Error::IntegrityFailed`.
@@ -410,17 +865,71 @@ pub fn bundle_digests(bundle: &RootBundle) -> Result<BundleDigests> {
     })
 }
 
+/// The digests `CommitRoot` binds for a RootBundle v4, recomputed from the
+/// actual envelopes and suites inside the signed body.
+pub fn bundle_digests_v4(bundle: &RootBundleV4) -> BundleDigests {
+    let entries: Vec<(Hash, &str, Hash)> = bundle
+        .body
+        .envelopes
+        .iter()
+        .map(|e| (e.device, e.suite.as_str(), e.key_digest))
+        .collect();
+    let recipients = root_recipients_digest_v3(
+        &entries,
+        bundle.body.context.generation,
+        bundle.body.recovery.is_some(),
+        bundle.body.offline_recovery.as_ref().map(|r| r.key_digest),
+    );
+    let body = sha256(&canonical(&bundle.body));
+    BundleDigests {
+        recipients,
+        body,
+        bundle: root_bundle_digest(recipients, body),
+    }
+}
+
+/// The digests `CommitRoot` binds for any supported RootBundle version.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for a malformed v2/v3 device ID.
+pub fn bundle_digests_any(bundle: &AnyRootBundle) -> Result<BundleDigests> {
+    match bundle {
+        AnyRootBundle::V2V3(b) => bundle_digests(b),
+        AnyRootBundle::V4(b) => Ok(bundle_digests_v4(b)),
+    }
+}
+
+#[cfg(test)]
 fn root_reference(bundle: &RootBundle) -> Result<ContentRootRef> {
-    let digests = bundle_digests(bundle)?;
-    let legacy = bundle.body.format == "dmsg-root-bundle/2";
-    Ok(ContentRootRef {
-        generation: bundle.body.context.generation,
-        suite: if legacy { "dmsg-root-v2" } else { ROOT_SUITE }.into(),
-        recovery_enabled: (!legacy).then_some(bundle.body.recovery.is_some()),
-        bundle_digest: digests.bundle,
-        recipients_digest: digests.recipients,
-        body_digest: digests.body,
-    })
+    root_reference_any(&AnyRootBundle::V2V3(bundle.clone()))
+}
+
+fn root_reference_any(bundle: &AnyRootBundle) -> Result<ContentRootRef> {
+    match bundle {
+        AnyRootBundle::V2V3(b) => {
+            let digests = bundle_digests(b)?;
+            let legacy = b.body.format == "dmsg-root-bundle/2";
+            Ok(ContentRootRef {
+                generation: b.body.context.generation,
+                suite: if legacy { "dmsg-root-v2" } else { ROOT_SUITE }.into(),
+                recovery_enabled: (!legacy).then_some(b.body.recovery.is_some()),
+                bundle_digest: digests.bundle,
+                recipients_digest: digests.recipients,
+                body_digest: digests.body,
+            })
+        }
+        AnyRootBundle::V4(b) => {
+            let digests = bundle_digests_v4(b);
+            Ok(ContentRootRef {
+                generation: b.body.context.generation,
+                suite: ROOT_SUITE_V4.into(),
+                recovery_enabled: Some(b.body.recovery.is_some()),
+                bundle_digest: digests.bundle,
+                recipients_digest: digests.recipients,
+                body_digest: digests.body,
+            })
+        }
+    }
 }
 
 /// Earlier roots by generation.
@@ -517,64 +1026,193 @@ pub fn open_root(
     device: &Hash,
     hpke_seed: &Key,
 ) -> Result<(Zeroizing<Key>, History)> {
-    let current = current_bundle(bundles, expected, context)?;
-    let c = &current.body.context;
-    let device = hex::encode(**device);
-    let envelope = current
-        .body
-        .envelopes
-        .iter()
-        .find(|e| e.device == device)
-        .ok_or(Error::DeviceNotApproved)?;
-    let opened = hpke_open(
-        hpke_seed,
-        &crate::crypto::HpkeEnvelope {
-            enc: envelope.enc.clone(),
-            ciphertext: envelope.ciphertext.clone(),
-        },
-        &device_context(c, &device),
-    )?;
-    walk_chain(bundles, current, &opened)
+    open_root_with_pq(bundles, expected, context, device, hpke_seed, None)
 }
 
-/// Open the current bundle's recovery envelope with the vetKD key of its
-/// generation and walk its previous-root chain, as [`open_root`].
+/// Open any supported current bundle (v2, v3, or v4) using this device's
+/// classical X25519 seed and/or X-Wing seed, and walk its mixed-format
+/// previous-root chain (`v4 -> v3 -> v2`).
 ///
 /// # Errors
-/// A key of another identity or generation returns `Error::IntegrityFailed`.
+/// Returns `Error::DeviceNotApproved` when no matching envelope or device PQ
+/// seed exists, and `Error::IntegrityFailed` on digest, suite, or chain mismatch.
+pub fn open_root_with_pq(
+    bundles: &[Vec<u8>],
+    expected: &Hash,
+    context: (&str, &str, u64),
+    device: &Hash,
+    hpke_seed: &Key,
+    pq_seed: Option<&Key>,
+) -> Result<(Zeroizing<Key>, History)> {
+    let current = current_any_bundle(bundles, expected, context)?;
+    let opened = match &current {
+        AnyRootBundle::V2V3(b) => {
+            let c = &b.body.context;
+            let device_hex = hex::encode(**device);
+            let envelope = b
+                .body
+                .envelopes
+                .iter()
+                .find(|e| e.device == device_hex)
+                .ok_or(Error::DeviceNotApproved)?;
+            hpke_open(
+                hpke_seed,
+                &crate::crypto::HpkeEnvelope {
+                    enc: envelope.enc.clone(),
+                    ciphertext: envelope.ciphertext.clone(),
+                },
+                &device_context(c, &device_hex),
+            )?
+        }
+        AnyRootBundle::V4(b) => {
+            let c = &b.body.context;
+            let account = AccountId::from_str(&c.account).map_err(|_| Error::IntegrityFailed)?;
+            let envelope = b
+                .body
+                .envelopes
+                .iter()
+                .find(|e| e.device == *device)
+                .ok_or(Error::DeviceNotApproved)?;
+            match envelope.suite.as_str() {
+                XWING_SUITE => {
+                    let seed = pq_seed.ok_or(Error::DeviceNotApproved)?;
+                    let expected_digest = pq_kem_key_digest(XWING_SUITE, &xwing_public(seed));
+                    ensure(
+                        envelope.key_digest == expected_digest,
+                        Error::IntegrityFailed,
+                    )?;
+                    let ctx = device_context_v4(
+                        XWING_SUITE,
+                        &c.environment,
+                        &account,
+                        c.generation,
+                        device,
+                    );
+                    xwing_open(
+                        seed,
+                        &XWingEnvelope {
+                            enc: envelope.enc.clone(),
+                            ciphertext: envelope.ciphertext.clone(),
+                        },
+                        &ctx,
+                    )?
+                }
+                CLASSIC_HPKE_SUITE => {
+                    let expected_digest = sha256(&hpke_public(hpke_seed));
+                    ensure(
+                        envelope.key_digest == expected_digest,
+                        Error::IntegrityFailed,
+                    )?;
+                    let ctx = device_context_v4(
+                        CLASSIC_HPKE_SUITE,
+                        &c.environment,
+                        &account,
+                        c.generation,
+                        device,
+                    );
+                    hpke_open(
+                        hpke_seed,
+                        &crate::crypto::HpkeEnvelope {
+                            enc: envelope.enc.clone(),
+                            ciphertext: envelope.ciphertext.clone(),
+                        },
+                        &ctx,
+                    )?
+                }
+                _ => return Err(Error::IntegrityFailed),
+            }
+        }
+    };
+    walk_any_chain(bundles, current, &opened)
+}
+
+/// Open the current bundle's vetKD recovery envelope and walk its
+/// previous-root chain (supports v2, v3, and v4 with `VetKdClassic`).
+///
+/// # Errors
+/// Returns `Error::Forbidden` if vetKD recovery is absent and
+/// `Error::IntegrityFailed` for a mismatched key or broken chain.
 pub fn open_recovered(
     bundles: &[Vec<u8>],
     expected: &Hash,
     context: (&str, &str, u64),
     vetkey: &VetKey,
 ) -> Result<(Zeroizing<Key>, History)> {
-    let current = current_bundle(bundles, expected, context)?;
-    let ciphertext = IbeCiphertext::deserialize(&unb64(
-        current.body.recovery.as_ref().ok_or(Error::Forbidden)?,
-    )?)
-    .map_err(|_| Error::IntegrityFailed)?;
+    let current = current_any_bundle(bundles, expected, context)?;
+    let recovery = match &current {
+        AnyRootBundle::V2V3(b) => b.body.recovery.as_ref(),
+        AnyRootBundle::V4(b) => b.body.recovery.as_ref(),
+    }
+    .ok_or(Error::Forbidden)?;
+    let ciphertext =
+        IbeCiphertext::deserialize(&unb64(recovery)?).map_err(|_| Error::IntegrityFailed)?;
     let opened = Zeroizing::new(
         ciphertext
             .decrypt(vetkey)
             .map_err(|_| Error::IntegrityFailed)?,
     );
-    walk_chain(bundles, current, &opened)
+    walk_any_chain(bundles, current, &opened)
 }
 
-/// The current bundle, checked against the committed digest and context.
-fn current_bundle(
+/// Open a RootBundle v4 offline `PQ Recovery Kit` envelope using the paper
+/// card's `PqRecoveryKit` and walk the entire `previous` chain (including
+/// historical pre-PQ v3/v2 bundles).
+///
+/// # Errors
+/// Returns `Error::Forbidden` if the bundle carries no offline recovery
+/// envelope, and `Error::IntegrityFailed` on card mismatch, bad ciphertext, or
+/// broken history links.
+pub fn open_offline_recovered(
     bundles: &[Vec<u8>],
     expected: &Hash,
     context: (&str, &str, u64),
-) -> Result<RootBundle> {
+    kit: &PqRecoveryKit,
+) -> Result<(Zeroizing<Key>, History)> {
+    let current = current_any_bundle(bundles, expected, context)?;
+    let AnyRootBundle::V4(b) = &current else {
+        return Err(Error::Forbidden);
+    };
+    let offline = b.body.offline_recovery.as_ref().ok_or(Error::Forbidden)?;
+    ensure(
+        offline.kit_id.as_slice() == kit.kit_id.as_slice()
+            && offline.suite == XWING_SUITE
+            && offline.key_digest == kit.public_digest(),
+        Error::IntegrityFailed,
+    )?;
+    let c = &b.body.context;
+    let account = AccountId::from_str(&c.account).map_err(|_| Error::IntegrityFailed)?;
+    let ctx = offline_recovery_context(
+        &offline.suite,
+        &c.environment,
+        &account,
+        c.generation,
+        &kit.kit_id,
+    );
+    let opened = xwing_open(
+        &kit.seed,
+        &XWingEnvelope {
+            enc: offline.enc.clone(),
+            ciphertext: offline.ciphertext.clone(),
+        },
+        &ctx,
+    )?;
+    walk_any_chain(bundles, current, &opened)
+}
+
+/// The current bundle (v2, v3, or v4), checked against the committed digest and context.
+fn current_any_bundle(
+    bundles: &[Vec<u8>],
+    expected: &Hash,
+    context: (&str, &str, u64),
+) -> Result<AnyRootBundle> {
     ensure(
         !bundles.is_empty() && bundles.len() <= MAX_CHAIN,
         Error::QuotaExceeded,
     )?;
-    let current = parse_bundle(&bundles[0])?;
-    let c = &current.body.context;
+    let current = parse_any_bundle(&bundles[0])?;
+    let c = current.context();
     ensure(
-        bundle_digests(&current)?.bundle == *expected
+        bundle_digests_any(&current)?.bundle == *expected
             && (c.account.as_str(), c.environment.as_str(), c.generation) == context,
         Error::IntegrityFailed,
     )?;
@@ -582,42 +1220,43 @@ fn current_bundle(
 }
 
 /// Check the opened root against the current bundle's commitment, then
-/// follow its previous-root links through `bundles[1..]`.
-fn walk_chain(
+/// follow its previous-root links through `bundles[1..]` across mixed v4/v3/v2.
+fn walk_any_chain(
     bundles: &[Vec<u8>],
-    current: RootBundle,
+    current: AnyRootBundle,
     opened: &[u8],
 ) -> Result<(Zeroizing<Key>, History)> {
     let root: Key = opened.try_into().map_err(|_| Error::IntegrityFailed)?;
     let root = Zeroizing::new(root);
     ensure(
-        commitment(&root) == current.body.commitment,
+        commitment(&root) == current.commitment(),
         Error::IntegrityFailed,
     )?;
-    let c = current.body.context.clone();
+    let root_ctx = current.context().clone();
     let mut history = BTreeMap::new();
-    let mut cursor = current.body;
+    let mut cursor_gen = root_ctx.generation;
+    let mut cursor_prev = current.previous().cloned();
     let mut key = root.clone();
     for bytes in &bundles[1..] {
-        let link = cursor.previous.clone().ok_or(Error::IntegrityFailed)?;
+        let link = cursor_prev.clone().ok_or(Error::IntegrityFailed)?;
         // Earlier bundles are authenticated by the chain: the link names
         // their bytes and the sealed root must match their commitment.
         ensure(
             hex::encode(*sha256(bytes)) == link.digest,
             Error::IntegrityFailed,
         )?;
-        let previous: RootBundle = decode(bytes, MAX_BUNDLE)?;
-        check_body(&previous.body)?;
+        let previous = decode_any_bundle_checked_body(bytes)?;
+        let prev_ctx = previous.context();
         ensure(
-            previous.body.context.generation == link.generation
-                && previous.body.context.account == c.account
-                && previous.body.context.environment == c.environment,
+            prev_ctx.generation == link.generation
+                && prev_ctx.account == root_ctx.account
+                && prev_ctx.environment == root_ctx.environment,
             Error::IntegrityFailed,
         )?;
         let prior = open(
             &key,
             &link.envelope,
-            &previous_context(&c.account, cursor.context.generation, &link),
+            &previous_context(&root_ctx.account, cursor_gen, &link),
         )?;
         let prior: Key = prior
             .as_slice()
@@ -625,14 +1264,15 @@ fn walk_chain(
             .map_err(|_| Error::IntegrityFailed)?;
         let prior = Zeroizing::new(prior);
         ensure(
-            commitment(&prior) == previous.body.commitment,
+            commitment(&prior) == previous.commitment(),
             Error::IntegrityFailed,
         )?;
         history.insert(link.generation, prior.clone());
         key = prior;
-        cursor = previous.body;
+        cursor_gen = prev_ctx.generation;
+        cursor_prev = previous.previous().cloned();
     }
-    ensure(cursor.previous.is_none(), Error::RecoveryIncomplete)?;
+    ensure(cursor_prev.is_none(), Error::RecoveryIncomplete)?;
     Ok((root, history))
 }
 
@@ -644,6 +1284,9 @@ struct RootJob {
     candidate: Option<ByteArray<32>>,
     bytes: Option<ByteBuf>,
     plan: Option<UploadPlan>,
+    /// True when this job abandons unreachable history via `ResetContentRoot`.
+    #[serde(default)]
+    reset: bool,
 }
 
 impl RootJob {
@@ -654,7 +1297,7 @@ impl RootJob {
     fn legacy_format(&mut self, recovery_enabled: Option<bool>) -> Result<bool> {
         if recovery_enabled.is_none()
             && let Some(bytes) = &self.bytes
-            && parse_bundle(bytes)?.body.format == ROOT_FORMAT
+            && parse_any_bundle(bytes)?.format() == ROOT_FORMAT
         {
             self.bytes = None;
             self.plan = None;
@@ -738,12 +1381,12 @@ pub(crate) async fn root_bundles<H: Hold>(
     )?;
     let mut bundles =
         vec![crate::upload::download(h, &pointer.upload_id, "manifest", &pointer.digest).await?];
-    let mut link = parse_bundle(&bundles[0])?.body.previous;
+    let mut link = parse_any_bundle(&bundles[0])?.previous().cloned();
     while let Some(previous) = link {
         ensure(bundles.len() < MAX_CHAIN, Error::RecoveryIncomplete)?;
         let bytes =
             crate::upload::download(h, &previous.upload_id, "manifest", &previous.digest).await?;
-        link = decode::<RootBundle>(&bytes, MAX_BUNDLE)?.body.previous;
+        link = decode_any_bundle_checked_body(&bytes)?.previous().cloned();
         bundles.push(bytes);
     }
     Ok((bundles, pointer.upload_id))
@@ -776,12 +1419,14 @@ pub(crate) fn open_committed<H: Hold>(
         let (bundles, upload_id) = root_bundles(&h, generation).await?;
         h.signed(|c| {
             authorize(c)?;
-            let (root, history) = open_root(
+            let keys = c.keys()?;
+            let (root, history) = open_root_with_pq(
                 &bundles,
                 &digest,
                 (&h.account.to_string(), c.environment(), generation),
                 &c.workspace.meta.device_id,
-                &c.keys()?.hpke,
+                &keys.hpke,
+                keys.pq_hpke.as_deref(),
             )?;
             c.keep_root(
                 generation,
@@ -1024,7 +1669,8 @@ impl Client {
             // Never discard a later rotation that this entry point did not start.
             if let Some(job) = job.filter(|j| j.expected_generation == 0) {
                 if let Some(bytes) = &job.bytes
-                    && bundle_digests(&parse_bundle(bytes)?)?.bundle == current.bundle_digest
+                    && bundle_digests_any(&parse_any_bundle(bytes)?)?.bundle
+                        == current.bundle_digest
                 {
                     return self.activate(job, current);
                 }
@@ -1040,7 +1686,7 @@ impl Client {
             job.as_ref().is_none_or(|j| j.expected_generation == 0),
             Error::IntegrityFailed,
         )?;
-        self.advance_root(state, job).await
+        self.advance_root(state, job, false).await
     }
 
     /// Commit a new root generation wrapped to every active device holding
@@ -1054,7 +1700,20 @@ impl Client {
     pub async fn rotate_root(&mut self) -> Result<u64> {
         let state = self.reconciled_root_state().await?;
         let job = self.workspace.private(self.keys()?, ROOT_JOB)?;
-        self.advance_root(state, job).await
+        self.advance_root(state, job, false).await
+    }
+
+    /// Commit a brand-new root generation without a `previous` link via
+    /// `AccountCommand::ResetContentRoot` after delayed recovery when the old
+    /// root key (or paper card) is permanently unavailable.
+    ///
+    /// # Errors
+    /// Returns `Error::Forbidden` if the home has not authorized a post-recovery
+    /// content-root reset for this device, or `Error::VersionConflict` on races.
+    pub async fn reset_content_root_after_recovery(&mut self) -> Result<u64> {
+        let state = self.reconciled_root_state().await?;
+        let job = self.workspace.private(self.keys()?, ROOT_JOB)?;
+        self.advance_root(state, job, true).await
     }
 
     async fn reconciled_root_state(&mut self) -> Result<AccountState> {
@@ -1070,21 +1729,69 @@ impl Client {
         self.refresh(account.home, &account.id).await
     }
 
-    async fn advance_root(&mut self, mut state: AccountState, job: Option<RootJob>) -> Result<u64> {
+    async fn resolve_pq_root_policy(
+        &self,
+        state: &AccountState,
+    ) -> Result<(ContentRecoveryMode, bool)> {
+        let Some(pq_snap) = &state.security.pq else {
+            let mode = if state.info.recovery_enabled.unwrap_or(true) {
+                ContentRecoveryMode::VetKdClassic
+            } else {
+                ContentRecoveryMode::None
+            };
+            return Ok((mode, false));
+        };
+        let ic = self.session()?.ic.clone();
+        let pq_info = fetch_account_pq(&ic, state.info.home_user, &state.info.account_id)
+            .await?
+            .ok_or(Error::PolicyStale)?;
+        ensure(
+            pq_info.pq_lock == pq_snap.pq_lock
+                && pq_info.offline_recovery_digest == pq_snap.offline_recovery_digest,
+            Error::PolicyStale,
+        )?;
+        if let ContentRecoveryMode::OfflinePqKit {
+            kit_id,
+            suite,
+            rk_pub,
+        } = &pq_info.content_recovery
+        {
+            let expected = pq_snap
+                .offline_recovery_digest
+                .ok_or(Error::IntegrityFailed)?;
+            ensure(
+                pq_recovery_kit_digest(kit_id.as_ref(), suite, rk_pub.as_slice()) == expected,
+                Error::IntegrityFailed,
+            )?;
+        }
+        Ok((pq_info.content_recovery, pq_info.pq_lock))
+    }
+
+    async fn advance_root(
+        &mut self,
+        mut state: AccountState,
+        job: Option<RootJob>,
+        reset: bool,
+    ) -> Result<u64> {
         let account = self.account()?.clone();
         let current = state.info.current_root.clone();
         let mut job = match job {
-            Some(job) => job,
+            Some(job) => {
+                ensure(job.reset == reset, Error::IdempotencyConflict)?;
+                job
+            }
             None => {
-                ensure(
-                    current.as_ref().map(|c| (c.generation, c.bundle_digest))
-                        == self
-                            .root
-                            .as_ref()
-                            .and_then(|r| Some((r.generation, r.committed_digest()?))),
-                    Error::RecoveryIncomplete,
-                )?;
-                let op_id = if current.is_none() {
+                if !reset {
+                    ensure(
+                        current.as_ref().map(|c| (c.generation, c.bundle_digest))
+                            == self
+                                .root
+                                .as_ref()
+                                .and_then(|r| Some((r.generation, r.committed_digest()?))),
+                        Error::RecoveryIncomplete,
+                    )?;
+                }
+                let op_id = if !reset && current.is_none() {
                     self.confirmed_create_root_op_id(&account.id)?
                 } else {
                     None
@@ -1097,6 +1804,7 @@ impl Client {
                     candidate: None,
                     bytes: None,
                     plan: None,
+                    reset,
                 }
             }
         };
@@ -1105,7 +1813,7 @@ impl Client {
         };
         save(self, &job)?;
         if let Some(bytes) = &job.bytes {
-            let digests = bundle_digests(&parse_bundle(bytes)?)?;
+            let digests = bundle_digests_any(&parse_any_bundle(bytes)?)?;
             if let Some(current) = &current
                 && current.bundle_digest == digests.bundle
             {
@@ -1186,7 +1894,8 @@ impl Client {
                     && slot.security_epoch == state.info.security_epoch,
                 Error::VersionConflict,
             )?;
-            let recipients: Vec<Recipient> = state
+            let (content_recovery, pq_lock) = self.resolve_pq_root_policy(&state).await?;
+            let vault_devices: Vec<(Hash, Hash)> = state
                 .info
                 .devices
                 .iter()
@@ -1194,12 +1903,23 @@ impl Client {
                     d.revoked_at.is_none()
                         && d.input.capabilities.contains(&Capability::VaultUnlock)
                 })
-                .map(|(id, d)| Recipient {
-                    device: *id,
-                    hpke_pub: d.input.hpke_pub,
-                })
+                .map(|(id, d)| (*id, d.input.hpke_pub))
                 .collect();
-            let recovery = if state.info.recovery_enabled.unwrap_or(true) {
+            let all_vault_pq = !vault_devices.is_empty()
+                && vault_devices
+                    .iter()
+                    .all(|(id, _)| state.security.pq_commitments.contains_key(id));
+            let current_is_v4 = state
+                .info
+                .current_root
+                .as_ref()
+                .is_some_and(|r| r.suite == ROOT_SUITE_V4);
+            let use_v4 = state.info.recovery_enabled.is_some()
+                && (matches!(content_recovery, ContentRecoveryMode::OfflinePqKit { .. })
+                    || pq_lock
+                    || all_vault_pq
+                    || current_is_v4);
+            let recovery = if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
                 Some(
                     self.recovery_key(&account.id, context.generation, state.info.home_cose)
                         .await?,
@@ -1207,45 +1927,112 @@ impl Client {
             } else {
                 None
             };
+            let offline_target = match &content_recovery {
+                ContentRecoveryMode::OfflinePqKit {
+                    kit_id,
+                    suite,
+                    rk_pub,
+                } => Some(OfflineRecoveryTarget {
+                    kit_id: *kit_id.as_ref(),
+                    suite: suite.clone(),
+                    public_key: rk_pub.to_vec(),
+                }),
+                _ => None,
+            };
+            let verified_pq_keys = if use_v4 && !state.security.pq_commitments.is_empty() {
+                let ic = self.session()?.ic.clone();
+                let device_ids: Vec<Hash> = vault_devices
+                    .iter()
+                    .filter(|(id, _)| state.security.pq_commitments.contains_key(id))
+                    .map(|(id, _)| *id)
+                    .collect();
+                fetch_verified_device_pq_keys(
+                    &ic,
+                    account.home,
+                    &account.id,
+                    &state.security.pq_commitments,
+                    device_ids,
+                )
+                .await?
+            } else {
+                BTreeMap::new()
+            };
             let candidate = *job
                 .candidate
                 .get_or_insert_with(|| ByteArray::new(random_key()));
             save(self, &job)?;
-            let previous = self
-                .root
-                .as_ref()
-                .map(|r| -> Result<_> {
-                    let proof = r.commitment()?;
-                    Ok(PreviousLink {
-                        digest: &proof.sha256,
-                        upload_id: &proof.upload_id,
-                        generation: r.generation,
-                        root: &r.root,
-                    })
-                })
-                .transpose()?;
-            // A missing certified recovery policy is the legacy contract:
-            // recovery stays enabled and both the bytes and commitment use v2.
-            // Only an explicit policy proves support for the v3 root contract.
-            let format = if state.info.recovery_enabled.is_some() {
-                ROOT_FORMAT
+            let previous = if job.reset {
+                None
             } else {
-                LEGACY_FORMAT
+                self.root
+                    .as_ref()
+                    .map(|r| -> Result<_> {
+                        let proof = r.commitment()?;
+                        Ok(PreviousLink {
+                            digest: &proof.sha256,
+                            upload_id: &proof.upload_id,
+                            generation: r.generation,
+                            root: &r.root,
+                        })
+                    })
+                    .transpose()?
             };
-            let bytes = wrap_root_format(
-                format,
-                &context,
-                &candidate,
-                &recipients,
-                recovery.as_ref(),
-                (&self.workspace.meta.device_id, &self.keys()?.signing),
-                previous,
-            )?;
+            let bytes = if use_v4 {
+                let mut recipients = Vec::with_capacity(vault_devices.len());
+                for (device, hpke_pub) in &vault_devices {
+                    if let Some(entry) = verified_pq_keys.get(device) {
+                        recipients.push(RecipientV4 {
+                            device: *device,
+                            key: RecipientKeyV4::XWing(entry.kem_pub.to_vec()),
+                        });
+                    } else {
+                        ensure(!pq_lock, Error::Forbidden)?;
+                        recipients.push(RecipientV4 {
+                            device: *device,
+                            key: RecipientKeyV4::Classic(*hpke_pub),
+                        });
+                    }
+                }
+                wrap_root_v4(
+                    &context,
+                    &candidate,
+                    &recipients,
+                    recovery.as_ref(),
+                    offline_target.as_ref(),
+                    (&self.workspace.meta.device_id, &self.keys()?.signing),
+                    previous,
+                )?
+            } else {
+                let recipients: Vec<Recipient> = vault_devices
+                    .iter()
+                    .map(|(device, hpke_pub)| Recipient {
+                        device: *device,
+                        hpke_pub: *hpke_pub,
+                    })
+                    .collect();
+                // A missing certified recovery policy is the legacy contract:
+                // recovery stays enabled and both the bytes and commitment use v2.
+                // Only an explicit policy proves support for the v3 root contract.
+                let format = if state.info.recovery_enabled.is_some() {
+                    ROOT_FORMAT
+                } else {
+                    LEGACY_FORMAT
+                };
+                wrap_root_format(
+                    format,
+                    &context,
+                    &candidate,
+                    &recipients,
+                    recovery.as_ref(),
+                    (&self.workspace.meta.device_id, &self.keys()?.signing),
+                    previous,
+                )?
+            };
             job.bytes = Some(ByteBuf::from(bytes));
             save(self, &job)?;
         }
         let bytes = job.bytes.clone().ok_or(Error::IntegrityFailed)?.into_vec();
-        let reference = root_reference(&parse_bundle(&bytes)?)?;
+        let reference = root_reference_any(&parse_any_bundle(&bytes)?)?;
         let placeholder = canonical(&Vec::<u8>::new());
         let mut fresh = job.plan.is_none();
         let plan = job
@@ -1297,10 +2084,18 @@ impl Client {
                 }
             }
         }
-        let command = AccountCommand::CommitRoot {
-            expected_generation: job.expected_generation,
-            op_id: job.op_id,
-            root: reference.clone(),
+        let command = if job.reset {
+            AccountCommand::ResetContentRoot {
+                expected_generation: job.expected_generation,
+                op_id: job.op_id,
+                root: reference.clone(),
+            }
+        } else {
+            AccountCommand::CommitRoot {
+                expected_generation: job.expected_generation,
+                op_id: job.op_id,
+                root: reference.clone(),
+            }
         };
         match self
             .dispatch_mutation_with_state(&state, command.clone(), None)
@@ -1339,7 +2134,7 @@ impl Client {
     /// Activate only the candidate matching the freshly verified commitment.
     fn activate(&mut self, job: RootJob, current: &ContentRootRef) -> Result<u64> {
         let bytes = job.bytes.ok_or(Error::IntegrityFailed)?.into_vec();
-        let digests = bundle_digests(&parse_bundle(&bytes)?)?;
+        let digests = bundle_digests_any(&parse_any_bundle(&bytes)?)?;
         let context = job.context.ok_or(Error::IntegrityFailed)?;
         ensure(
             current.bundle_digest == digests.bundle && current.generation == context.generation,
@@ -1351,9 +2146,13 @@ impl Client {
             return Ok(current.generation);
         }
         let mut history = BTreeMap::new();
-        if let Some(previous) = self.root.take() {
+        if !job.reset
+            && let Some(previous) = self.root.take()
+        {
             history = previous.history;
             history.insert(previous.generation, previous.root);
+        } else {
+            self.root = None;
         }
         let keys = RootKeys {
             generation: current.generation,

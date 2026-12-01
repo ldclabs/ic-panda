@@ -7,14 +7,15 @@
 use super::library::{self, Outcome, PHASES};
 use super::wire::{self, Body, Channel, Header, Hello, RECEIVER, SENDER};
 use super::{
-    Category, DOMAIN, Devices, Entry, FORMAT, MAX_ENTRIES, MAX_WANT, Report, SessionId, info,
-    manifest_digest,
+    Category, DOMAIN, DOMAIN_V2, Devices, Entry, FORMAT, FORMAT_V2, MAX_ENTRIES, MAX_WANT, Report,
+    SessionId, info, info_v2, manifest_digest,
 };
 use crate::client::Client;
 use crate::codec::{digest, sha256};
 use crate::crypto::{HpkeEnvelope, hpke_open_info, hpke_seal_info, random_key, sign};
 use crate::files::BlobStore;
 use crate::hold::Hold;
+use crate::pqc::{XWING_ENC_LEN, XWingEnvelope, xwing_open_info, xwing_seal_info};
 use crate::{error_code, now_ms};
 use dmsg_protocol::verify;
 use dmsg_types::{Ed25519Signature, Error, Hash, Result, ensure};
@@ -242,6 +243,7 @@ where
     S: AsyncRead + AsyncWrite + Unpin + Send,
 {
     let active = devices.active().await?;
+    let receiver_pq = devices.pq_key(&to).await?;
     let (hello, key, entries, blobs) = h
         .with(|c| {
             if let Some(permit) = &permit {
@@ -268,24 +270,34 @@ where
             }
             let account = c.account()?.id;
             let key = Zeroizing::new(random_key());
-            let sealed = hpke_seal_info(
-                &receiver.hpke_pub,
-                key.as_slice(),
-                &info(&account, &me, &to, &id),
-            )?;
+            let (format, enc, sealed_key, sig_domain) = if let Some(pq_pub) = receiver_pq.as_deref()
+            {
+                let sealed =
+                    xwing_seal_info(pq_pub, key.as_slice(), &info_v2(&account, &me, &to, &id))?;
+                (FORMAT_V2, sealed.enc, sealed.ciphertext, DOMAIN_V2)
+            } else {
+                let sealed = hpke_seal_info(
+                    &receiver.hpke_pub,
+                    key.as_slice(),
+                    &info(&account, &me, &to, &id),
+                )?;
+                (FORMAT, sealed.enc, sealed.ciphertext, DOMAIN)
+            };
             let header = Header {
-                format: FORMAT,
+                format,
                 environment: c.workspace.meta.environment.clone(),
                 account,
                 from: me,
                 to,
                 session_id: ByteArray::new(id),
-                enc: sealed.enc.into(),
-                key: sealed.ciphertext.into(),
+                enc: enc.into(),
+                key: sealed_key.into(),
                 manifest: manifest_digest(&entries.iter().collect::<Vec<_>>()),
             };
-            let signature =
-                Ed25519Signature::new(sign(&c.keys()?.signing, digest(DOMAIN, &header).as_slice()));
+            let signature = Ed25519Signature::new(sign(
+                &c.keys()?.signing,
+                digest(sig_domain, &header).as_slice(),
+            ));
             Ok((
                 Hello { header, signature },
                 key,
@@ -431,7 +443,7 @@ where
         .with(|c| {
             let me = c.workspace.meta.device_id;
             ensure(
-                header.format == FORMAT
+                (header.format == FORMAT || header.format == FORMAT_V2)
                     && header.environment == c.workspace.meta.environment
                     && header.account == c.account()?.id
                     && header.to == me
@@ -441,20 +453,39 @@ where
             )?;
             ensure(active.contains_key(&me), Error::DeviceNotApproved)?;
             let sender = active.get(&header.from).ok_or(Error::DeviceNotApproved)?;
+            let sig_domain = if header.format == FORMAT_V2 {
+                DOMAIN_V2
+            } else {
+                DOMAIN
+            };
             verify(
                 &sender.signing_pub,
-                digest(DOMAIN, &header).as_slice(),
+                digest(sig_domain, &header).as_slice(),
                 hello.signature.as_slice(),
             )?;
-            let envelope = HpkeEnvelope {
-                enc: header.enc.to_vec(),
-                ciphertext: header.key.to_vec(),
+            let opened = if header.format == FORMAT_V2 {
+                ensure(header.enc.len() == XWING_ENC_LEN, Error::IntegrityFailed)?;
+                let envelope = XWingEnvelope {
+                    enc: header.enc.to_vec(),
+                    ciphertext: header.key.to_vec(),
+                };
+                let pq_key = c.keys()?.pq_hpke.as_deref().ok_or(Error::IntegrityFailed)?;
+                xwing_open_info(
+                    pq_key,
+                    &envelope,
+                    &info_v2(&header.account, &header.from, &me, &id),
+                )?
+            } else {
+                let envelope = HpkeEnvelope {
+                    enc: header.enc.to_vec(),
+                    ciphertext: header.key.to_vec(),
+                };
+                hpke_open_info(
+                    &c.keys()?.hpke,
+                    &envelope,
+                    &info(&header.account, &header.from, &me, &id),
+                )?
             };
-            let opened = hpke_open_info(
-                &c.keys()?.hpke,
-                &envelope,
-                &info(&header.account, &header.from, &me, &id),
-            )?;
             let key: [u8; 32] = opened
                 .as_slice()
                 .try_into()

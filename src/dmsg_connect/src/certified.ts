@@ -10,6 +10,7 @@ import { Principal } from '@icp-sdk/core/principal'
 import { decodeCanonical as decodeContract, validateApp, type AppRegistration } from 'dmsg-sdk'
 import { DmsgError } from 'dmsg-sdk/errors'
 import { verifyCertifiedLeaf } from 'dmsg-sdk/ic'
+import { XWING_SUITE, pqKemKeyDigest, xwingValidatePublic } from 'dmsg-sdk/pqc'
 import { decodeCanonical, digest, equal } from './codec.ts'
 import { ensure, fail } from './errors.ts'
 
@@ -66,6 +67,36 @@ const SecuritySnapshot = IDL.Record({
   vault_write_state: VaultWriteState,
   pending_recovery_digest: IDL.Opt(IDL.Vec(IDL.Nat8))
 })
+const DevicePqCommitment = IDL.Record({
+  kem_suite: IDL.Text,
+  kem_digest: IDL.Vec(IDL.Nat8)
+})
+const DevicePqKeyEntry = IDL.Record({
+  device_id: IDL.Vec(IDL.Nat8),
+  kem_suite: IDL.Text,
+  kem_pub: IDL.Vec(IDL.Nat8),
+  kem_digest: IDL.Vec(IDL.Nat8),
+  registered_at: IDL.Nat64,
+  registered_by: IDL.Vec(IDL.Nat8)
+})
+const PqSnapshot = IDL.Record({
+  schema: IDL.Nat16,
+  account_id: IDL.Vec(IDL.Nat8),
+  home_user: IDL.Principal,
+  security_epoch: IDL.Nat64,
+  content_root_generation: IDL.Nat64,
+  pq_keys_root: IDL.Vec(IDL.Nat8),
+  pq_lock: IDL.Bool,
+  pq_root_strict: IDL.Bool,
+  pq_since_generation: IDL.Opt(IDL.Nat64),
+  offline_recovery_digest: IDL.Opt(IDL.Vec(IDL.Nat8)),
+  content_root_reset_generation: IDL.Opt(IDL.Nat64)
+})
+const DevicePqKeysBundle = IDL.Record({
+  snapshot: IDL.Opt(PqSnapshot),
+  commitments: IDL.Vec(IDL.Tuple(IDL.Vec(IDL.Nat8), DevicePqCommitment)),
+  keys: IDL.Vec(DevicePqKeyEntry)
+})
 const userIdl: IDL.InterfaceFactory = () =>
   IDL.Service({
     security_snapshot_batch: IDL.Func(
@@ -73,9 +104,19 @@ const userIdl: IDL.InterfaceFactory = () =>
       [IDL.Variant({ Ok: CertifiedBatch, Err: Error })],
       ['query']
     ),
+    security_snapshot_with_pq_batch: IDL.Func(
+      [IDL.Vec(IDL.Vec(IDL.Nat8))],
+      [IDL.Variant({ Ok: CertifiedBatch, Err: Error })],
+      ['query']
+    ),
     get_device_bundle: IDL.Func(
       [IDL.Vec(IDL.Nat8)],
       [IDL.Variant({ Ok: IDL.Tuple(SecuritySnapshot, IDL.Vec(IDL.Tuple(IDL.Vec(IDL.Nat8), Device))), Err: Error })],
+      ['query']
+    ),
+    get_device_pq_keys: IDL.Func(
+      [IDL.Vec(IDL.Nat8), IDL.Vec(IDL.Vec(IDL.Nat8))],
+      [IDL.Variant({ Ok: DevicePqKeysBundle, Err: Error })],
       ['query']
     )
   })
@@ -140,6 +181,8 @@ export interface CertifiedDevice {
   device_id: Uint8Array
   signing_pub: Uint8Array
   hpke_pub: Uint8Array
+  /** Certified 1,216-byte X-Wing public key when registered under `pq/<account>`. */
+  pq_pub?: Uint8Array
   capabilities: string[]
   active: boolean
 }
@@ -189,12 +232,26 @@ export class Certified {
   async account(home: string, account: Uint8Array): Promise<CertifiedAccount> {
     ensure((await this.userHomes()).includes(home), 'INTEGRITY_FAILED', 'Unknown user home')
     const user = await this.actor(userIdl, home)
-    const batch = ok((await user.security_snapshot_batch([account])) as Answer<Batch>)
+    let batch: Batch
+    try {
+      batch = ok((await user.security_snapshot_with_pq_batch([account])) as Answer<Batch>)
+    } catch {
+      batch = ok((await user.security_snapshot_batch([account])) as Answer<Batch>)
+    }
     const [, devices] = ok(
       (await user.get_device_bundle(account)) as Answer<[unknown, [Uint8Array | number[], CandidDevice][]]>
     )
     const homeBytes = Principal.fromText(home).toUint8Array()
-    const { value, at } = await verifyCertifiedLeaf(view(batch), account, homeBytes, this.config.rootKey, BigInt(Date.now()))
+    const batchView = view(batch)
+    const secEntry = batchView.entries.find((e) => equal(e.key, account))
+    ensure(secEntry, 'INTEGRITY_FAILED')
+    const { value, at } = await verifyCertifiedLeaf(
+      { ...batchView, entries: [secEntry] },
+      account,
+      homeBytes,
+      this.config.rootKey,
+      BigInt(Date.now())
+    )
     const snapshot = decodeCanonical<Record<string, unknown>>(value)
     const wire = new Map(devices.map(([id, d]) => [bytes(id), wireDevice(d)] as const))
     ensure(
@@ -208,17 +265,77 @@ export class Certified {
         equal(snapshot.devices_root, digest('dmsg/devices/v1', wire)),
       'INTEGRITY_FAILED'
     )
+    const pqPubByDevice = new Map<string, Uint8Array>()
+    const pqKey = new Uint8Array([0x70, 0x71, 0x2f, ...account])
+    const pqEntry = batchView.entries.find((e) => equal(e.key, pqKey) && e.value !== null)
+    if (pqEntry) {
+      const { value: pqValue } = await verifyCertifiedLeaf(
+        { ...batchView, entries: [pqEntry] },
+        pqKey,
+        homeBytes,
+        this.config.rootKey,
+        BigInt(Date.now())
+      )
+      const pqSnap = decodeCanonical<Record<string, unknown>>(pqValue)
+      ensure(
+        pqSnap.schema === 1 &&
+          pqSnap.account_id instanceof Uint8Array &&
+          equal(pqSnap.account_id, account) &&
+          pqSnap.home_user instanceof Uint8Array &&
+          equal(pqSnap.home_user, homeBytes) &&
+          pqSnap.security_epoch === snapshot.security_epoch &&
+          pqSnap.content_root_generation === snapshot.content_root_generation &&
+          pqSnap.pq_keys_root instanceof Uint8Array,
+        'INTEGRITY_FAILED'
+      )
+      const pqBundle = ok(
+        (await user.get_device_pq_keys(account, [])) as Answer<{
+          commitments: [Uint8Array | number[], { kem_suite: string; kem_digest: Uint8Array | number[] }][]
+          keys: { device_id: Uint8Array | number[]; kem_suite: string; kem_pub: Uint8Array | number[]; kem_digest: Uint8Array | number[] }[]
+        }>
+      )
+      const commitmentMap = new Map<Uint8Array, { kem_suite: string; kem_digest: Uint8Array }>(
+        pqBundle.commitments.map(([id, c]) => [bytes(id), { kem_suite: c.kem_suite, kem_digest: bytes(c.kem_digest) }])
+      )
+      ensure(equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', commitmentMap)), 'INTEGRITY_FAILED')
+      const commitmentHex = new Map<string, { kem_suite: string; kem_digest: Uint8Array }>()
+      for (const [id, c] of commitmentMap) {
+        commitmentHex.set(Array.from(id, (b) => b.toString(16).padStart(2, '0')).join(''), c)
+      }
+      for (const entry of pqBundle.keys) {
+        const id = bytes(entry.device_id)
+        const idHex = Array.from(id, (b) => b.toString(16).padStart(2, '0')).join('')
+        const expected = commitmentHex.get(idHex)
+        if (!expected) continue
+        const kemPub = bytes(entry.kem_pub)
+        const kemDigest = bytes(entry.kem_digest)
+        if (entry.kem_suite === XWING_SUITE) {
+          xwingValidatePublic(kemPub)
+          const computed = pqKemKeyDigest(entry.kem_suite, kemPub)
+          ensure(
+            entry.kem_suite === expected.kem_suite && equal(kemDigest, expected.kem_digest) && equal(computed, expected.kem_digest),
+            'INTEGRITY_FAILED'
+          )
+          pqPubByDevice.set(idHex, kemPub)
+        }
+      }
+    }
     return {
       issuer: snapshot.issuer as string,
       home: Principal.fromText(home),
       at,
-      devices: devices.map(([, d]) => ({
-        device_id: bytes(d.input.device_id),
-        signing_pub: bytes(d.input.signing_pub),
-        hpke_pub: bytes(d.input.hpke_pub),
-        capabilities: d.input.capabilities.map((c) => Object.keys(c)[0]!),
-        active: d.revoked_at.length === 0
-      }))
+      devices: devices.map(([, d]) => {
+        const deviceId = bytes(d.input.device_id)
+        const idHex = Array.from(deviceId, (b) => b.toString(16).padStart(2, '0')).join('')
+        return {
+          device_id: deviceId,
+          signing_pub: bytes(d.input.signing_pub),
+          hpke_pub: bytes(d.input.hpke_pub),
+          pq_pub: pqPubByDevice.get(idHex),
+          capabilities: d.input.capabilities.map((c) => Object.keys(c)[0]!),
+          active: d.revoked_at.length === 0
+        }
+      })
     }
   }
 

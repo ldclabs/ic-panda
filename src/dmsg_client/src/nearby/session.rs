@@ -1,20 +1,24 @@
-//! `dmsg-nearby-share/1` Commitment-then-Reveal handshake, credit-window flow
-//! control, file streaming via `library::import` and Vault snapshot streaming
-//! via `dmsg-secret-package/1`.
+//! `dmsg-nearby-share/1` and `dmsg-nearby-share/2` Commitment-then-Reveal
+//! handshakes, credit-window flow control, file streaming via `library::import`
+//! and Vault snapshot streaming via `dmsg-secret-package/1`.
 
+use super::offer::pk_commit_v2;
 use super::wire::{
-    Body, Channel, ClientHello, ClientReveal, EphemeralKey, FileSummary, FrameTransport,
-    HandshakeSecrets, IDENTITY_DOMAIN, OfferKind, ServerHello, commitment, derive_session,
-    handshake_transcript, qr_proof, recv_plain, send_plain,
+    Body, Channel, ClientHello, ClientHelloV2, ClientReveal, ClientRevealV2, EphemeralKey,
+    EphemeralXWingKey, FileSummary, FrameTransport, HandshakeSecrets, IDENTITY_DOMAIN, OfferKind,
+    ServerHello, ServerHelloV2, ServerRevealV2, commitment, derive_session, derive_session_v2,
+    handshake_transcript, handshake_transcript_v2, pre_transcript_v2, qr_proof, qr_proof_v2,
+    r_commit_v2, recv_plain, s_commit_v2, send_plain, validate_ct_v2, validate_r_pk_v2,
 };
 use super::{
-    CONFIRM_TIMEOUT, CREDIT_REFILL, DEFAULT_CREDITS, FORMAT, HELLO_TIMEOUT, IDLE_TIMEOUT,
-    MAX_SESSION_BYTES, MAX_SESSION_FILES,
+    CONFIRM_TIMEOUT, CREDIT_REFILL, DEFAULT_CREDITS, FORMAT, FORMAT_V2, HELLO_TIMEOUT,
+    IDLE_TIMEOUT, MAX_HANDSHAKE_FRAME, MAX_SESSION_BYTES, MAX_SESSION_FILES,
 };
-use crate::codec::digest;
+use crate::codec::{decode, digest};
 use crate::crypto::{sign, signing_public};
 use crate::files::{CHUNK, FileManifest, MAX_FILE, chunk_count, read_chunk};
 use crate::hold::Hold;
+use crate::pqc::xwing_encaps;
 use crate::secrets::receiving::stage_nearby_package;
 use dmsg_types::{Error, Hash, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -203,6 +207,16 @@ pub async fn receiver_handshake<T: FrameTransport>(
     let hello: ClientHello = tokio::time::timeout(hello_wait, recv_plain(transport))
         .await
         .map_err(|_| Error::Unavailable("nearby: hello timed out".into()))??;
+    receiver_handshake_v1_after_hello(transport, hello, r_key, qrs, require_qr).await
+}
+
+async fn receiver_handshake_v1_after_hello<T: FrameTransport>(
+    transport: &mut T,
+    hello: ClientHello,
+    r_key: &EphemeralKey,
+    qrs: &[u8; 16],
+    require_qr: bool,
+) -> Result<HandshakeSecrets> {
     ensure(hello.v == FORMAT, Error::UnsupportedProtocol)?;
 
     let sid = random_16();
@@ -243,6 +257,170 @@ pub async fn receiver_handshake<T: FrameTransport>(
 
     let shared = r_key.diffie_hellman(&s_pk)?;
     Ok(derive_session(sid, &shared, transcript, bound_qrs))
+}
+
+/// Execute the receiver side of the `dmsg-nearby-share/2` 4-frame X-Wing handshake.
+///
+/// The receiver commits to `r_nonce` in `ServerHelloV2` and only sends
+/// `ServerRevealV2 { r_nonce }` AFTER the sender has committed `ct` (and, in QR
+/// mode, proven possession of `qrs` bound to `pre_transcript`). This prevents
+/// browse-mode SAS grinding and silently drops unauthorized QR peers.
+pub async fn receiver_handshake_v2<T: FrameTransport>(
+    transport: &mut T,
+    r_key: &EphemeralXWingKey,
+    qrs: &[u8; 16],
+    require_qr: bool,
+    hello_wait: std::time::Duration,
+) -> Result<HandshakeSecrets> {
+    let hello: ClientHelloV2 = tokio::time::timeout(hello_wait, recv_plain(transport))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: hello timed out".into()))??;
+    receiver_handshake_v2_after_hello(transport, hello, r_key, qrs, require_qr).await
+}
+
+async fn receiver_handshake_v2_after_hello<T: FrameTransport>(
+    transport: &mut T,
+    hello: ClientHelloV2,
+    r_key: &EphemeralXWingKey,
+    qrs: &[u8; 16],
+    require_qr: bool,
+) -> Result<HandshakeSecrets> {
+    ensure(hello.v == FORMAT_V2, Error::UnsupportedProtocol)?;
+
+    let sid = random_16();
+    let r_nonce = random_16();
+    let r_commit = r_commit_v2(&r_nonce);
+    let r_pk = r_key.public_bytes();
+    let server_hello = ServerHelloV2 {
+        v: FORMAT_V2,
+        sid: ByteArray::from(sid),
+        r_pk: ByteBuf::from(r_pk.as_slice()),
+        r_commit,
+    };
+    tokio::time::timeout(HELLO_TIMEOUT, send_plain(transport, &server_hello))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: hello send timed out".into()))??;
+
+    let reveal: ClientRevealV2 = tokio::time::timeout(HELLO_TIMEOUT, recv_plain(transport))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: reveal timed out".into()))??;
+    let s_nonce: [u8; 16] = *reveal.s_nonce;
+    validate_ct_v2(&reveal.ct)?;
+    ensure(
+        s_commit_v2(&s_nonce) == hello.s_commit,
+        Error::IntegrityFailed,
+    )?;
+
+    let pre = pre_transcript_v2(&sid, &hello.s_commit, &s_nonce, r_pk, &r_commit, &reveal.ct);
+    let expected_qr = qr_proof_v2(qrs, &pre);
+    let bound_qrs = match reveal.qr_proof {
+        Some(proof) => {
+            ensure(proof == expected_qr, Error::Forbidden)?;
+            Some(qrs)
+        }
+        None => {
+            ensure(!require_qr, Error::Forbidden)?;
+            None
+        }
+    };
+
+    let shared = r_key.decaps(&reveal.ct)?;
+    let server_reveal = ServerRevealV2 {
+        r_nonce: ByteArray::from(r_nonce),
+    };
+    tokio::time::timeout(HELLO_TIMEOUT, send_plain(transport, &server_reveal))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: server reveal send timed out".into()))??;
+
+    let transcript = handshake_transcript_v2(&pre, &r_nonce);
+    Ok(derive_session_v2(sid, &shared, transcript, bound_qrs))
+}
+
+/// Accept either a `dmsg-nearby-share/2` (X-Wing) or legacy `dmsg-nearby-share/1`
+/// (X25519) incoming handshake by inspecting the first plaintext hello frame.
+pub(super) async fn receiver_handshake_any<T: FrameTransport>(
+    transport: &mut T,
+    r_key_v1: &EphemeralKey,
+    r_key_v2: &EphemeralXWingKey,
+    qrs: &[u8; 16],
+    require_qr: bool,
+    hello_wait: std::time::Duration,
+) -> Result<HandshakeSecrets> {
+    let raw = tokio::time::timeout(hello_wait, transport.recv_frame(MAX_HANDSHAKE_FRAME))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: hello timed out".into()))??;
+    if let Ok(hello_v2) = decode::<ClientHelloV2>(&raw, MAX_HANDSHAKE_FRAME) {
+        return receiver_handshake_v2_after_hello(transport, hello_v2, r_key_v2, qrs, require_qr)
+            .await;
+    }
+    let hello_v1: ClientHello = decode(&raw, MAX_HANDSHAKE_FRAME)?;
+    receiver_handshake_v1_after_hello(transport, hello_v1, r_key_v1, qrs, require_qr).await
+}
+
+/// Execute the sender side of the `dmsg-nearby-share/2` 4-frame X-Wing handshake.
+///
+/// In QR mode, `expected_pk_commit` pins `digest("dmsg/nearby-share/pk-commit/v2", r_pk)`
+/// before encapsulating or revealing `(s_nonce, qr_proof)`.
+pub async fn sender_handshake_v2<T: FrameTransport>(
+    transport: &mut T,
+    expected_pk_commit: Option<&Hash>,
+    qrs: Option<&[u8; 16]>,
+) -> Result<HandshakeSecrets> {
+    let s_nonce = random_16();
+    let s_commit = s_commit_v2(&s_nonce);
+
+    let hello = ClientHelloV2 {
+        v: FORMAT_V2,
+        s_commit,
+    };
+    tokio::time::timeout(HELLO_TIMEOUT, send_plain(transport, &hello))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: hello send timed out".into()))??;
+
+    let server_hello: ServerHelloV2 = tokio::time::timeout(HELLO_TIMEOUT, recv_plain(transport))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: server hello timed out".into()))??;
+    ensure(server_hello.v == FORMAT_V2, Error::UnsupportedProtocol)?;
+    validate_r_pk_v2(&server_hello.r_pk)?;
+
+    let sid: [u8; 16] = *server_hello.sid;
+    if let Some(expected) = expected_pk_commit {
+        ensure(
+            pk_commit_v2(&server_hello.r_pk) == *expected,
+            Error::IntegrityFailed,
+        )?;
+    }
+
+    let (ct, shared) = xwing_encaps(&server_hello.r_pk)?;
+    let pre = pre_transcript_v2(
+        &sid,
+        &s_commit,
+        &s_nonce,
+        &server_hello.r_pk,
+        &server_hello.r_commit,
+        &ct,
+    );
+    let proof = qrs.map(|secret| qr_proof_v2(secret, &pre));
+    let reveal = ClientRevealV2 {
+        s_nonce: ByteArray::from(s_nonce),
+        ct: ByteBuf::from(ct.as_slice()),
+        qr_proof: proof,
+    };
+    tokio::time::timeout(HELLO_TIMEOUT, send_plain(transport, &reveal))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: reveal send timed out".into()))??;
+
+    let server_reveal: ServerRevealV2 = tokio::time::timeout(HELLO_TIMEOUT, recv_plain(transport))
+        .await
+        .map_err(|_| Error::Unavailable("nearby: server reveal timed out".into()))??;
+    let r_nonce: [u8; 16] = *server_reveal.r_nonce;
+    ensure(
+        r_commit_v2(&r_nonce) == server_hello.r_commit,
+        Error::IntegrityFailed,
+    )?;
+
+    let transcript = handshake_transcript_v2(&pre, &r_nonce);
+    Ok(derive_session_v2(sid, &shared, transcript, qrs))
 }
 
 /// Execute the sender side of the Commitment-then-Reveal handshake.

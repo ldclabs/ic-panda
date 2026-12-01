@@ -114,3 +114,67 @@ test('seals content keys the device opens', async () => {
   )
   assert.equal(hex(cek), v.envelope.cek_hex)
 })
+
+test('connect-v2 X-Wing request wrap and non-extractable HKDF AES-GCM + Ed25519 response round-trip', async () => {
+  const { ed25519 } = await import('@noble/curves/ed25519.js')
+  const { XWING_ENC_LEN, XWING_SUITE, xwingOpen, xwingPublic } = await import('dmsg-sdk/pqc')
+  const { aesSeal, ed25519ResponseHeader, importResultSecret, openResponseV2, xwingHpkeSeal } = await import(
+    '../src/crypto.ts'
+  )
+  const { responseAadV2, responseKeyInfoV2, responseSigAadV2, wrapInfoV2 } = await import('../src/protocol.ts')
+
+  const account = unhex(v.account_hex)
+  const pairing = unhex(v.pairing_id_hex)
+  const requestId = new Uint8Array(32).fill(0x41)
+  const device = unhex(v.keys.device_id_hex)
+
+  // Request direction: X-Wing Base mode wrapping CEK.
+  const pqSeed = new Uint8Array(32).fill(0x52)
+  const pqPub = xwingPublic(pqSeed)
+  const cek = new Uint8Array(32).fill(0x53)
+  const info = wrapInfoV2(XWING_SUITE, account, pairing, requestId, device)
+  const wrapped = await xwingHpkeSeal(pqPub, cek, info)
+  assert.equal(wrapped.enc.length, XWING_ENC_LEN)
+  assert.equal(wrapped.ciphertext.length, 48)
+  const openedCek = await xwingOpen(pqSeed, wrapped, info, info)
+  assert.equal(hex(openedCek), hex(cek))
+
+  // Response direction: non-extractable HKDF CryptoKey derives AES-256-GCM key, opens Ed25519 COSE_Sign1.
+  const resultSecret = new Uint8Array(32).fill(0x61)
+  const hkdfKey = await importResultSecret(resultSecret)
+  assert.equal(hkdfKey.extractable, false)
+  const keyInfo = responseKeyInfoV2(account, pairing, requestId, 1, device)
+  const aesAad = responseAadV2(account, pairing, requestId, 1, device)
+  const sigAad = responseSigAadV2(account, pairing, requestId, 1, device)
+
+  const signingSeed = new Uint8Array(32).fill(0x62)
+  const signingPub = ed25519.getPublicKey(signingSeed)
+  const response = {
+    protocol: 'dmsg-connect/1',
+    request_id: requestId,
+    version: 1,
+    operation_digest: new Uint8Array(32).fill(0x63),
+    value: new TextEncoder().encode(JSON.stringify({ state: 'signed' }))
+  }
+  const payload = canonical(response)
+  const protectedBytes = ed25519ResponseHeader(device)
+  const toBeSigned = canonical(['Signature1', protectedBytes, sigAad, payload])
+  const sig = ed25519.sign(toBeSigned, signingSeed)
+  const cose = new Uint8Array([0xd2, ...canonical([protectedBytes, new Map(), payload, sig])])
+
+  // Simulate device-side HKDF-SHA-256(salt=[0;32], ikm=resultSecret, info=keyInfo) -> AES-256-GCM.
+  const { hkdf } = await import('@noble/hashes/hkdf.js')
+  const { sha256 } = await import('@noble/hashes/sha2.js')
+  const respKey = hkdf(sha256, resultSecret, new Uint8Array(32), keyInfo, 32)
+  resultSecret.fill(0)
+  const nonce = new Uint8Array(12).fill(0x64)
+  const ciphertext = await aesSeal(respKey, nonce, cose, aesAad)
+
+  const openedPayload = await openResponseV2(hkdfKey, signingPub, device, nonce, ciphertext, keyInfo, aesAad, sigAad)
+  const parsed = parseResponse(openedPayload, requestId, 1)
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(parsed.value)), { state: 'signed' })
+
+  // Wrong device signing key or tampered version must reject.
+  const wrongPub = ed25519.getPublicKey(new Uint8Array(32).fill(0x69))
+  await assert.rejects(openResponseV2(hkdfKey, wrongPub, device, nonce, ciphertext, keyInfo, aesAad, sigAad))
+})

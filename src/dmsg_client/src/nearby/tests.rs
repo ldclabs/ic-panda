@@ -1366,3 +1366,139 @@ async fn same_account_identity_needs_a_registered_device_key() {
     let (seen, _) = status(receiver, frame).await;
     assert_eq!(seen, "signature_only");
 }
+
+#[tokio::test]
+async fn nearby_v2_xwing_handshake_blocks_mitm_missing_qr_and_tampered_commits() {
+    use super::wire::{
+        ClientHelloV2, ClientRevealV2, EphemeralXWingKey, ServerHelloV2, ServerRevealV2,
+        r_commit_v2, s_commit_v2,
+    };
+
+    let r_key = EphemeralXWingKey::from_seed([0xaa; 32]);
+    let pk_commit = r_key.pk_commit();
+    let qrs = [0xbb; 16];
+
+    // 0. v2 offer encodes with dmsg-nearby/2: prefix and same compact footprint.
+    let offer = NearbyOffer {
+        v: FORMAT_V2,
+        pk: ByteArray::from(*pk_commit),
+        qrs: ByteArray::from(qrs),
+        exp: 1_800_000_000_000,
+        adv: Some(advert(&[0x11; 16])),
+        addrs: vec!["192.168.1.42:43210".into()],
+        relay: None,
+    };
+    let encoded = offer.encode().unwrap();
+    assert!(encoded.starts_with(OFFER_PREFIX_V2));
+    assert_eq!(NearbyOffer::parse(&encoded, None).unwrap(), offer);
+
+    // 1. Valid QR-mode v2 4-frame X-Wing handshake succeeds and matches SAS + session key.
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let (s_res, r_res) = tokio::join!(
+        sender_handshake_v2(&mut st, Some(&pk_commit), Some(&qrs)),
+        receiver_handshake_v2(&mut rt, &r_key, &qrs, true, HELLO_TIMEOUT),
+    );
+    let (s_sec, r_sec) = (s_res.unwrap(), r_res.unwrap());
+    assert_eq!(s_sec.sid, r_sec.sid);
+    assert_eq!(s_sec.transcript, r_sec.transcript);
+    assert_eq!(s_sec.sas, r_sec.sas);
+    assert_eq!(*s_sec.key, *r_sec.key);
+    assert!(s_sec.qr_bound && r_sec.qr_bound);
+
+    // 2. Valid browse-mode v2 handshake succeeds with qr_bound == false.
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let (s_res, r_res) = tokio::join!(
+        sender_handshake_v2(&mut st, None, None),
+        receiver_handshake_v2(&mut rt, &r_key, &qrs, false, HELLO_TIMEOUT),
+    );
+    let (s_sec, r_sec) = (s_res.unwrap(), r_res.unwrap());
+    assert_eq!(s_sec.sas, r_sec.sas);
+    assert_eq!(*s_sec.key, *r_sec.key);
+    assert!(!s_sec.qr_bound && !r_sec.qr_bound);
+
+    // 3. QR-only receiver rejects browse-mode sender BEFORE sending ServerRevealV2.
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let (s_res, r_res) = tokio::join!(
+        sender_handshake_v2(&mut st, None, None),
+        receiver_handshake_v2(&mut rt, &r_key, &qrs, true, HELLO_TIMEOUT),
+    );
+    assert_eq!(r_res.unwrap_err(), Error::Forbidden);
+    assert!(s_res.is_err());
+
+    // 4. Sender rejects mismatched receiver pk_commit (MITM swapping r_pk in QR mode).
+    let wrong_commit = dmsg_types::Hash::new([0x99; 32]);
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let (s_res, _r_res) = tokio::join!(
+        sender_handshake_v2(&mut st, Some(&wrong_commit), Some(&qrs)),
+        receiver_handshake_v2(&mut rt, &r_key, &qrs, false, HELLO_TIMEOUT),
+    );
+    assert_eq!(s_res.unwrap_err(), Error::IntegrityFailed);
+
+    // 5. Receiver rejects sender that lies in ClientRevealV2 after committing different s_nonce.
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let bad_sender = async {
+        send_plain(
+            &mut st,
+            &ClientHelloV2 {
+                v: FORMAT_V2,
+                s_commit: s_commit_v2(&[0x01; 16]),
+            },
+        )
+        .await
+        .unwrap();
+        let sh: ServerHelloV2 = recv_plain(&mut st).await.unwrap();
+        let (ct, _) = crate::pqc::xwing_encaps(&sh.r_pk).unwrap();
+        send_plain(
+            &mut st,
+            &ClientRevealV2 {
+                s_nonce: ByteArray::from([0x02; 16]),
+                ct: serde_bytes::ByteBuf::from(ct.as_slice()),
+                qr_proof: None,
+            },
+        )
+        .await
+        .unwrap();
+    };
+    let (_, r_res) = tokio::join!(
+        bad_sender,
+        receiver_handshake_v2(&mut rt, &r_key, &qrs, false, HELLO_TIMEOUT),
+    );
+    assert_eq!(r_res.unwrap_err(), Error::IntegrityFailed);
+
+    // 6. Sender rejects receiver that lies in ServerRevealV2 after committing different r_nonce.
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let bad_receiver = async {
+        let _ch: ClientHelloV2 = recv_plain(&mut rt).await.unwrap();
+        send_plain(
+            &mut rt,
+            &ServerHelloV2 {
+                v: FORMAT_V2,
+                sid: ByteArray::from([0x55; 16]),
+                r_pk: serde_bytes::ByteBuf::from(r_key.public_bytes().as_slice()),
+                r_commit: r_commit_v2(&[0x03; 16]),
+            },
+        )
+        .await
+        .unwrap();
+        let _cr: ClientRevealV2 = recv_plain(&mut rt).await.unwrap();
+        send_plain(
+            &mut rt,
+            &ServerRevealV2 {
+                r_nonce: ByteArray::from([0x04; 16]),
+            },
+        )
+        .await
+        .unwrap();
+    };
+    let (s_res, _) = tokio::join!(
+        sender_handshake_v2(&mut st, Some(&pk_commit), None),
+        bad_receiver,
+    );
+    assert_eq!(s_res.unwrap_err(), Error::IntegrityFailed);
+}

@@ -18,6 +18,7 @@ use crate::codec::{canonical, decode};
 use crate::crypto::{HpkeEnvelope, hpke_open, random_key};
 use crate::hold::Hold;
 use crate::now_ms;
+use crate::pqc::{XWING_ENC_LEN, XWING_SUITE, XWingEnvelope, xwing_open};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use dmsg_types::{DAY, Error, Hash, MINUTE, Result, ensure};
 use hmac::{Hmac, KeyInit, Mac};
@@ -37,8 +38,10 @@ pub const DELETE_ACTION: &str = "dmsg/mcp-events/endpoint/delete/v1";
 pub const ACK_ACTION: &str = "dmsg/mcp-events/ack/v1";
 /// The one event type `dmsg mcp` serves.
 pub const EVENT_NAME: &str = "dmsg.relay.delivery";
-/// HPKE info and AAD domain of a relay record.
+/// HPKE info and AAD domain of a v1 classical relay record.
 const INFO: &str = "dmsg/mcp-event/1";
+/// X-Wing HPKE info and AAD domain of a v2 post-quantum relay record.
+const INFO_V2: &str = "dmsg/mcp-event/2";
 /// The endpoints of this device, sealed under the LDK.
 const ENDPOINTS: &str = "mcp-endpoints";
 /// Creations whose outcome is not known yet, sealed under the LDK.
@@ -125,6 +128,8 @@ struct Creating {
     secret: String,
     request_id: String,
     created_at: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pq_pub: Option<ByteBuf>,
 }
 
 /// Which endpoints a reader means.
@@ -158,6 +163,8 @@ pub struct FetchReport {
 struct CreateCommand<'a> {
     callback_id: &'a ByteBuf,
     secret: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pq_pub: Option<&'a ByteBuf>,
 }
 
 #[derive(Serialize)]
@@ -171,9 +178,19 @@ struct AckCommand<'a> {
     through_seq: u64,
 }
 
-/// A relay record as sealed: `{enc, ciphertext}`.
+/// A v1 classical relay record as sealed: `{enc, ciphertext}`.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Sealed {
+    enc: ByteBuf,
+    ciphertext: ByteBuf,
+}
+
+/// A v2 post-quantum X-Wing relay record as sealed: `{v: 2, enc, ciphertext}`.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SealedV2 {
+    v: u8,
     enc: ByteBuf,
     ciphertext: ByteBuf,
 }
@@ -497,11 +514,20 @@ impl Client {
             Error::QuotaExceeded,
         )?;
         let now = now_ms();
+        let pq_pub = self
+            .security
+            .as_ref()
+            .filter(|s| {
+                s.pq_commitments
+                    .contains_key(&self.workspace.meta.device_id)
+            })
+            .and_then(|_| self.workspace.meta.pq_hpke_pub.clone());
         let pending = Creating {
             callback_id: hex::encode(&random_key()[..16]),
             secret: new_secret(),
             request_id: hex::encode(crate::crypto::random_id()),
             created_at: now,
+            pq_pub,
         };
         creating.push(pending.clone());
         self.save_creating(&creating)?;
@@ -605,6 +631,7 @@ impl Client {
             &CreateCommand {
                 callback_id: &callback_bytes(id)?,
                 secret: &secret,
+                pq_pub: None,
             },
             &Hash::new(crate::crypto::random_id()),
         )
@@ -869,18 +896,37 @@ impl Client {
         if self.workspace.store.has_mcp_event(id, webhook_id)? {
             return Ok(Some(false));
         }
-        let sealed: Sealed = decode(
-            &crate::codec::unb64(record["sealed"].as_str().ok_or(Error::IntegrityFailed)?)?,
-            MAX_SEALED,
-        )?;
-        let plain = hpke_open(
-            &self.keys()?.hpke,
-            &HpkeEnvelope {
-                enc: sealed.enc.into_vec(),
-                ciphertext: sealed.ciphertext.into_vec(),
-            },
-            &(INFO, account, device, id, seq),
-        )?;
+        let raw_sealed =
+            crate::codec::unb64(record["sealed"].as_str().ok_or(Error::IntegrityFailed)?)?;
+        let plain = if let Ok(sealed) = decode::<SealedV2>(&raw_sealed, MAX_SEALED) {
+            ensure(
+                sealed.v == 2 && sealed.enc.len() == XWING_ENC_LEN,
+                Error::IntegrityFailed,
+            )?;
+            let pq_key = self
+                .keys()?
+                .pq_hpke
+                .as_deref()
+                .ok_or(Error::IntegrityFailed)?;
+            xwing_open(
+                pq_key,
+                &XWingEnvelope {
+                    enc: sealed.enc.into_vec(),
+                    ciphertext: sealed.ciphertext.into_vec(),
+                },
+                &(INFO_V2, XWING_SUITE, account, device, id, seq),
+            )?
+        } else {
+            let sealed: Sealed = decode(&raw_sealed, MAX_SEALED)?;
+            hpke_open(
+                &self.keys()?.hpke,
+                &HpkeEnvelope {
+                    enc: sealed.enc.into_vec(),
+                    ciphertext: sealed.ciphertext.into_vec(),
+                },
+                &(INFO, account, device, id, seq),
+            )?
+        };
         let delivery: Delivery = decode(&plain, MAX_SEALED)?;
         ensure(
             delivery.headers.get("webhook-id").map(String::as_str) == Some(webhook_id),
@@ -1055,6 +1101,7 @@ async fn submit_create<H: Hold>(h: &H, creating: &Creating) -> Result<Json> {
                 &CreateCommand {
                     callback_id: &callback,
                     secret: &creating.secret,
+                    pq_pub: creating.pq_pub.as_ref(),
                 },
                 &request_id,
             )

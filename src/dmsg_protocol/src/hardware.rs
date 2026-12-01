@@ -86,6 +86,8 @@ pub fn command_purpose(command: &AccountCommand) -> Option<HardwarePurpose> {
         | SetPolicy { .. }
         | SetRecoveryDelay { .. }
         | SetRecoveryPolicy { .. }
+        | SetPqRecoveryPolicy { .. }
+        | ResetContentRoot { .. }
         | BindAuth { .. }
         | RemoveAuth { .. } => Some(HardwarePurpose::AccountControl),
         AddDevice { .. }
@@ -98,6 +100,7 @@ pub fn command_purpose(command: &AccountCommand) -> Option<HardwarePurpose> {
         AuthorizeHandle { .. } => Some(HardwarePurpose::Payment),
         ReserveRoot { .. }
         | CommitRoot { .. }
+        | SetDevicePqKey { .. }
         | DisputeRecovery { .. }
         | UpdatePrincipal { .. }
         | MarkControllerCompromised { .. }

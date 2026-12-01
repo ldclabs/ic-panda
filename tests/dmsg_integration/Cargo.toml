@@ -35,6 +35,10 @@ required-features = ["pocketic-tests"]
 name = "passkey"
 required-features = ["pocketic-tests"]
 
+[[test]]
+name = "pqc"
+required-features = ["pocketic-tests"]
+
 [dev-dependencies]
 tokio.workspace = true
 ic_cose_types.workspace = true

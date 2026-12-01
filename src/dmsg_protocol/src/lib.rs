@@ -20,6 +20,8 @@ mod identity;
 pub use identity::*;
 mod hardware;
 pub use hardware::*;
+mod pqc;
+pub use pqc::*;
 mod receipt;
 pub use receipt::*;
 

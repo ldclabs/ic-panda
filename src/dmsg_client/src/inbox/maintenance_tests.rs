@@ -11,7 +11,8 @@ fn policy_fixture(c: &mut Client) -> Json {
         .unwrap()
         .devices
         .insert(device.input.device_id, device);
-    let public = c.inbox_key(1).unwrap();
+    let (public, pq_public) = c.inbox_key(1).unwrap();
+    let inbox_pq_pub = pq_public.as_ref().map(|pk| b64(pk));
     let state = c.fresh().unwrap();
     let signer = c.signer(&state).unwrap();
     let descriptor = sign_command(
@@ -20,6 +21,7 @@ fn policy_fixture(c: &mut Client) -> Json {
         &KeyDescriptor {
             inbox_key_version: 1,
             inbox_hpke_pub: hex::encode(public),
+            inbox_pq_pub: inbox_pq_pub.clone(),
             root_generation: 1,
         },
         &random_hex(),
@@ -39,6 +41,7 @@ fn policy_fixture(c: &mut Client) -> Json {
         capacity: 17,
         inbox_key_version: 1,
         inbox_hpke_pub: hex::encode(public),
+        inbox_pq_pub,
         root_generation: 1,
         key_descriptor: CoseRef {
             cose_sign1: descriptor,

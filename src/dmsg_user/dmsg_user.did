@@ -4,6 +4,16 @@ type Account = record { owner : principal; subaccount : opt blob };
 // Sensitive account mutation covered by an [`Approval`].
 // Apply through [`AccountMutation`] with the expected account version.
 type AccountCommand = variant {
+  // Register or rotate a device's post-quantum KEM public key. Any active
+  // device may register or rotate its own key.
+  SetDevicePqKey : record {
+    // Full PQ KEM public key bytes (1,216 B for X-Wing).
+    public_key : blob;
+    // Existing active device identity.
+    device_id : blob;
+    // PQ KEM suite (currently [`XWING_SUITE`]).
+    suite : text;
+  };
   // Change only an existing device's capabilities under administrator approval.
   SetDeviceCapabilities : record {
     // Complete replacement capability set, subject to normal device validation.
@@ -49,6 +59,17 @@ type AccountCommand = variant {
     // The device the key belongs to.
     device_id : blob;
   };
+  // Explicitly abandon encrypted history after completing a delayed recovery
+  // when no content recovery material (or paper card) is available, committing
+  // a fresh root generation whose `previous` link is empty.
+  ResetContentRoot : record {
+    // Idempotency identifier matching the active `ReserveRoot` slot.
+    op_id : blob;
+    // Candidate fresh root-bundle commitment to commit.
+    root : ContentRootRef;
+    // Committed root generation expected for compare-and-swap.
+    expected_generation : nat64;
+  };
   // Change only a controller's display label.
   RenameController : record {
     // New label, or None to remove it.
@@ -76,6 +97,18 @@ type AccountCommand = variant {
     op_id : blob;
     // Committed root generation expected for compare-and-swap.
     expected_generation : nat64;
+  };
+  // Configure delayed login takeover, content-recovery mode (none, classical
+  // vetKD or offline X-Wing paper card), waiting period and anti-downgrade lock.
+  SetPqRecoveryPolicy : record {
+    // Whether bound logins may request delayed account takeover.
+    takeover_enabled : bool;
+    // Waiting period in milliseconds, from one to seven days.
+    delay_ms : nat64;
+    // How encrypted content roots can be recovered after losing all devices.
+    content_recovery : ContentRecoveryMode;
+    // One-way anti-downgrade lock rejecting classical vetKD and non-PQ roots.
+    pq_lock : bool;
   };
   // Remove a login Principal binding.
   RemoveAuth : record {
@@ -208,6 +241,33 @@ type AccountMutation = record {
   approval : Approval;
   // Current record version required for compare-and-swap.
   expected_version : nat64;
+};
+// Authenticated query view of an account's post-quantum policy and key state.
+type AccountPqInfo = record {
+  // Canister-computed strict PQ root flag.
+  pq_root_strict : bool;
+  // Stable 12-byte dMsg account identity.
+  account_id : blob;
+  // Whether delayed login takeover is enabled.
+  takeover_enabled : bool;
+  // Generation where history was explicitly reset via `ResetContentRoot`, if any.
+  content_root_reset_generation : opt nat64;
+  // Earliest continuous strict-PQ root generation, if active.
+  pq_since_generation : opt nat64;
+  // Configured content-recovery mode.
+  content_recovery : ContentRecoveryMode;
+  // All active devices' registered PQ public keys.
+  device_keys : vec DevicePqKeyEntry;
+  // Commitment digest of the configured offline PQ recovery kit, if any.
+  offline_recovery_digest : opt blob;
+  // One-way anti-downgrade lock.
+  pq_lock : bool;
+  // User canister authoritative for this account.
+  home_user : principal;
+  // Configured delayed recovery waiting period in milliseconds.
+  recovery_delay_ms : nat64;
+  // Root generation eligible for post-recovery `ResetContentRoot`, if pending.
+  post_recovery_reset_generation : opt nat64;
 };
 // Named argument; the name must equal the schema field at its position.
 type ActionArg = record {
@@ -621,20 +681,38 @@ type CertifiedEntry = record {
   // CBOR-encoded IC hash-tree witness for this requested leaf.
   witness : blob;
 };
+// Content-recovery mechanism configured for an account.
+type ContentRecoveryMode = variant {
+  // No content recovery envelope; losing all devices loses encrypted history.
+  None;
+  // Offline asymmetric X-Wing `PQ Recovery Kit` paper card.
+  OfflinePqKit : record {
+    // 1,216-byte X-Wing public key (`rk_pub`); private seed never touches devices.
+    rk_pub : blob;
+    // PQ KEM suite (currently [`XWING_SUITE`]).
+    suite : text;
+    // 16-byte kit identifier printed on the paper card.
+    kit_id : blob;
+  };
+  // Classical ic-vetkeys BLS12-381 IBE recovery envelope (requires `takeover_enabled` and `!pq_lock`).
+  VetKdClassic;
+};
 // Commitment to an encrypted root bundle stored outside the user canister.
 // This contains neither the bundle nor a plaintext content key.
 // The commit checks that `recipients_digest` names exactly the active devices
 // and, when enabled, the vetKD recovery identity of this generation, and that
 // `bundle_digest = digest("dmsg/root-bundle-digest/2", (recipients_digest, body_digest))`.
 type ContentRootRef = record {
-  // RootBundle v3's recovery recipient. Absent in legacy v2 (enabled).
+  // Whether the committed root carries a classical vetKD recovery envelope.
+  // Absent in legacy v2 (enabled).
   recovery_enabled : opt bool;
   // SHA-256 of the bundle body that carries the envelopes.
   body_digest : blob;
   // Reserved content-root generation being committed.
   generation : nat64;
-  // Root bundle suite: `dmsg-root-v3`, or legacy `dmsg-root-v2` with recovery enabled.
+  // Root bundle suite: `dmsg-root-v4`, `dmsg-root-v3`, or legacy `dmsg-root-v2` with recovery enabled.
   suite : text;
+  // v4: `digest("dmsg/root-recipients/3", (sorted (device, suite, pub_digest), generation, has_vetkd, offline_digest))`;
   // v3: `digest("dmsg/root-recipients/2", (sorted active device IDs, generation, recovery_enabled))`;
   // legacy v2: `digest("dmsg/root-recipients/1", (sorted active device IDs, generation))`.
   recipients_digest : blob;
@@ -722,6 +800,37 @@ type DeviceInput = record {
   hpke_pub : blob;
   // 32-byte Ed25519 verification key; protocol validation rejects invalid/weak keys.
   signing_pub : blob;
+};
+// Compact per-device PQ key commitment hashed into `PqSnapshot.pq_keys_root`.
+type DevicePqCommitment = record {
+  // `dmsg/pq-kem-key/1` commitment digest of `(kem_suite, kem_pub)`.
+  kem_digest : blob;
+  // PQ KEM suite (currently [`XWING_SUITE`]).
+  kem_suite : text;
+};
+// Full per-device PQ public key record served from the separate `DEVICE_PQ_KEYS` table.
+type DevicePqKeyEntry = record {
+  // `dmsg/pq-kem-key/1` commitment digest matching [`DevicePqCommitment::kem_digest`].
+  kem_digest : blob;
+  // 32-byte device identifier.
+  device_id : blob;
+  // Full PQ KEM public key bytes (1,216 B for X-Wing).
+  kem_pub : blob;
+  // Registration time in Unix milliseconds.
+  registered_at : nat64;
+  // Approving device ID.
+  registered_by : blob;
+  // PQ KEM suite (currently [`XWING_SUITE`]).
+  kem_suite : text;
+};
+// Public query bundle returning an account's PQ commitments and full device PQ keys.
+type DevicePqKeysBundle = record {
+  // Current uncertified snapshot copy; verify against certified `pq/<account>` leaf.
+  snapshot : opt PqSnapshot;
+  // Requested (or all active) device PQ public keys.
+  keys : vec DevicePqKeyEntry;
+  // Complete active-device commitment map matching `PqSnapshot.pq_keys_root`.
+  commitments : vec record { blob; DevicePqCommitment };
 };
 // Encrypted vetKD output and the derivation-key descriptor.
 // The vetKey it decrypts to opens the root bundle's IBE recovery envelope.
@@ -1018,6 +1127,38 @@ type PendingRecovery = record {
   // Earliest recovery execution time in Unix milliseconds.
   execute_after : nat64;
 };
+// Certified independent post-quantum account leaf at `b"pq/" || account_id[12]`.
+// 
+// Shares the same ICP certificate tree as [`SecuritySnapshot`], keeping
+// `SecuritySnapshot` (schema 4/5) and `devices_root` unchanged for legacy
+// cross-account clients. Verify certificate, witness and exact equality of
+// `(security_epoch, content_root_generation)` against `SecuritySnapshot`.
+type PqSnapshot = record {
+  // Canister-computed: true iff the committed root is strictly PQ (`dmsg-root-v4`,
+  // all active `VaultUnlock` devices wrapped with X-Wing, and no classical vetKD).
+  pq_root_strict : bool;
+  // Must match `SecuritySnapshot.content_root_generation` under the same certificate.
+  content_root_generation : nat64;
+  // Stable 12-byte dMsg account identity.
+  account_id : blob;
+  // Latest root generation started with `ResetContentRoot` (`previous: None` allowed).
+  content_root_reset_generation : opt nat64;
+  // Earliest generation from which every committed root up to current has been
+  // strictly PQ; cleared to `None` on any classical downgrade.
+  pq_since_generation : opt nat64;
+  // Public certified-leaf version ([`PQ_SNAPSHOT_SCHEMA`]).
+  schema : nat16;
+  // `dmsg/pq-recovery-kit-pub/1` digest when `OfflinePqKit` is configured.
+  offline_recovery_digest : opt blob;
+  // One-way anti-downgrade lock configured by the account administrator.
+  pq_lock : bool;
+  // `dmsg/pq-keys/v1` digest of active devices' `BTreeMap<Hash, DevicePqCommitment>`.
+  pq_keys_root : blob;
+  // Must match `SecuritySnapshot.security_epoch` under the same certificate.
+  security_epoch : nat64;
+  // User canister authoritative for this account.
+  home_user : principal;
+};
 // Owner view of a principal, including publication state.
 type PrincipalInfo = record {
   // Current authoritative state in the user home.
@@ -1110,26 +1251,28 @@ type RecoveryRequest = record {
 };
 type Result = variant { Ok; Err : Error };
 type Result_1 = variant { Ok : blob; Err : Error };
-type Result_10 = variant { Ok : ExecutionUsage; Err : Error };
-type Result_11 = variant { Ok : opt nat64; Err : Error };
-type Result_12 = variant { Ok : OperationReceipt; Err : Error };
-type Result_13 = variant { Ok : PrincipalInfo; Err : Error };
-type Result_14 = variant { Ok : opt PendingRecovery; Err : Error };
-type Result_15 = variant { Ok : opt ContentRootRef; Err : Error };
-type Result_16 = variant { Ok : nat64; Err : Error };
-type Result_17 = variant { Ok : text; Err : text };
-type Result_18 = variant { Ok : ApplicationAuthorization; Err : Error };
+type Result_10 = variant {
+  Ok : record { SecuritySnapshot; vec record { blob; Device } };
+  Err : Error;
+};
+type Result_11 = variant { Ok : DevicePqKeysBundle; Err : Error };
+type Result_12 = variant { Ok : ExecutionUsage; Err : Error };
+type Result_13 = variant { Ok : opt nat64; Err : Error };
+type Result_14 = variant { Ok : OperationReceipt; Err : Error };
+type Result_15 = variant { Ok : PrincipalInfo; Err : Error };
+type Result_16 = variant { Ok : opt PendingRecovery; Err : Error };
+type Result_17 = variant { Ok : opt ContentRootRef; Err : Error };
+type Result_18 = variant { Ok : nat64; Err : Error };
+type Result_19 = variant { Ok : text; Err : text };
 type Result_2 = variant { Ok : AuthenticationResult; Err : Error };
+type Result_20 = variant { Ok : ApplicationAuthorization; Err : Error };
 type Result_3 = variant { Ok : SignedArtifact; Err : Error };
 type Result_4 = variant { Ok : CertifiedBatch; Err : Error };
 type Result_5 = variant { Ok : ProductAuthorization; Err : Error };
 type Result_6 = variant { Ok : blob; Err : Error };
 type Result_7 = variant { Ok : ExecutionResult; Err : Error };
 type Result_8 = variant { Ok : AccountInfo; Err : Error };
-type Result_9 = variant {
-  Ok : record { SecuritySnapshot; vec record { blob; Device } };
-  Err : Error;
-};
+type Result_9 = variant { Ok : AccountPqInfo; Err : Error };
 // Temporary compare-and-swap slot for a candidate content root.
 type RootReservation = record {
   // Idempotency identifier; reuse only with identical operation parameters.
@@ -1355,24 +1498,29 @@ service : (UserInit) -> {
   // a new approval derives again until the device commits a new root.
   derive_root : (DeriveRootRequest) -> (Result_7);
   get_account : (blob) -> (Result_8) query;
+  // Authenticated query returning full post-quantum policy, status and device keys.
+  get_account_pq : (blob) -> (Result_9) query;
   // The retained artifact of an attestation, for a client resuming after a lost reply.
   get_attestation : (blob, blob) -> (Result_3) query;
-  get_device_bundle : (blob) -> (Result_9) query;
+  get_device_bundle : (blob) -> (Result_10) query;
+  // Public query returning active device PQ commitments and full PQ public keys.
+  // Pass an empty `device_ids` vector to fetch all active devices' PQ keys.
+  get_device_pq_keys : (blob, vec blob) -> (Result_11) query;
   // The retained result of a derivation; attestations are read with `get_attestation`.
   get_execution : (blob, blob) -> (Result_7) query;
   get_execution_receipt : (blob, blob) -> (Result_4) query;
-  get_execution_usage : (blob, nat32) -> (Result_10) query;
+  get_execution_usage : (blob, nat32) -> (Result_12) query;
   // When the account's authorization of the name operation `op_id` expires,
   // if it is still live: either side of a transfer reads whether the other has
   // authorized its side. The handle canister checks the intent itself.
-  get_handle_authorization : (blob, blob) -> (Result_11) query;
-  get_operation : (blob, blob) -> (Result_12) query;
+  get_handle_authorization : (blob, blob) -> (Result_13) query;
+  get_operation : (blob, blob) -> (Result_14) query;
   // Public principal state and publication progress.
-  get_principal : (blob) -> (Result_13) query;
-  get_recovery_request : (blob) -> (Result_14) query;
-  get_root_ref : (blob) -> (Result_15) query;
+  get_principal : (blob) -> (Result_15) query;
+  get_recovery_request : (blob) -> (Result_16) query;
+  get_root_ref : (blob) -> (Result_17) query;
   inspect_app_action : (blob, AppAction) -> (Result);
-  mutate_account : (AccountMutation) -> (Result_12);
+  mutate_account : (AccountMutation) -> (Result_14);
   my_account : () -> (opt blob) query;
   // Release expired terminal results across accounts, one page of execution
   // records after the cursor; anyone may run it. Start from an empty cursor and
@@ -1382,14 +1530,18 @@ service : (UserInit) -> {
   prune_external_approvals : (blob) -> (opt blob);
   // Push the account's current principal state to the directory. Anyone may
   // retry a publication; it is idempotent and never rolls the document back.
-  publish_principal : (blob) -> (Result_16);
+  publish_principal : (blob) -> (Result_18);
   reconcile_execution : (blob, blob) -> (Result_7);
-  refresh_execution_entitlement : (blob) -> (Result_10);
+  refresh_execution_entitlement : (blob) -> (Result_12);
   // Begin a delayed takeover from a bound login: after the account's recovery
   // delay, `complete_recovery` replaces every device and binding with these.
   // Any active device cancels it with `DisputeRecovery`.
   request_recovery : (blob, RecoveryRequest, blob) -> (Result);
   security_snapshot_batch : (vec blob) -> (Result_4) query;
+  // Certified batch proving both `<account>` (`SecuritySnapshot`) and
+  // `pq/<account>` (`PqSnapshot`, or its certified absence) under a single IC
+  // certificate. Accepts at most `MAX_BATCH / 2` (32) accounts per call.
+  security_snapshot_with_pq_batch : (vec blob) -> (Result_4) query;
   // The secret a bound login fetches to unlock one device's local store. It is
   // refused for revoked devices, so revocation also locks the device's copy,
   // and for a device whose successor joined seven days ago.
@@ -1400,11 +1552,11 @@ service : (UserInit) -> {
   // Account count, capacity, today's admissions, unlock readiness, stable
   // pages, the cycle balance and monthly formal-execution totals.
   user_stats : () -> (UserStats) query;
-  validate_admin_set_account_limits : (nat64, nat32) -> (Result_17) query;
-  validate_admin_set_admission_key : (opt blob) -> (Result_17) query;
+  validate_admin_set_account_limits : (nat64, nat32) -> (Result_19) query;
+  validate_admin_set_admission_key : (opt blob) -> (Result_19) query;
   // Read-only revalidation by the fixed consumer. It creates no product order or claim.
-  verify_application_authorization : (blob, ApplicationApproval) -> (Result_18);
-  verify_payment_offer : (SignedOffer) -> (Result_16);
+  verify_application_authorization : (blob, ApplicationApproval) -> (Result_20);
+  verify_payment_offer : (SignedOffer) -> (Result_18);
   // A registered product may check whether its own account beneficiary still exists.
   verify_product_account : (text, Beneficiary) -> (Result);
 }

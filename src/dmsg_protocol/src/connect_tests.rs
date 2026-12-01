@@ -126,6 +126,7 @@ fn requests_are_bound_to_the_deployment_and_clock() {
         command: command("signDocument"),
         page_signature: serde_bytes::ByteArray::new([6; 64]),
         result_key: Hash::new([7; 32]),
+        result_secret: None,
         created_at: now,
         expires_at: now + CREATE_TTL_MS,
     };

@@ -24,11 +24,12 @@ use crate::client::Client;
 use crate::cloud::{Prepared, sig_structure, verify_signed_command};
 use crate::codec::{b64, canonical, decode, sha256, unb64};
 use crate::crypto::{
-    HpkeEnvelope, Key, aes_gcm_open, hpke_open_info, hpke_seal_auth, p256_verify, random_id,
-    random_key,
+    HpkeEnvelope, Key, aes_gcm_open, aes_gcm_seal, hpke_open_info, hpke_seal_auth, p256_verify,
+    random_id, random_key, sign,
 };
 use crate::hold::{Hold, Unlocked};
 use crate::now_ms;
+use crate::pqc::{CLASSIC_HPKE_SUITE, XWING_ENC_LEN, XWING_SUITE, XWingEnvelope, xwing_open_info};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use candid::Principal;
 use cbor2::Value;
@@ -38,7 +39,7 @@ use dmsg_protocol::{
     connect::*,
     digest,
     integration::{validate_app, validate_authentication},
-    validate_statement,
+    validate_statement, verify,
 };
 use dmsg_types::{
     AccountId, Approval, CertifiedBatch, Ed25519Signature, Error, Hash, Result, Statement,
@@ -49,10 +50,13 @@ use dmsg_types::{
     integration_billing::CheckoutRequest,
     user::{Capability, UserInit},
 };
+use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
-use serde_bytes::ByteBuf;
+use serde_bytes::{ByteArray, ByteBuf, Bytes};
 use serde_json::{Value as Json, json};
+use sha2::Sha256;
 use std::collections::BTreeMap;
+use zeroize::Zeroizing;
 
 /// Path of the pairing page on the bridge origin.
 pub const PAIR_PATH: &str = "/v1/pair";
@@ -330,6 +334,230 @@ pub fn open_request(
     .to_vec())
 }
 
+/// Open a `dmsg-connect/2` PQ/hybrid request envelope sealed to `device`.
+///
+/// # Errors
+/// Returns `Error::NotFound` if `device` is not a recipient,
+/// `Error::UnsupportedProtocol` for unknown versions/suites, and
+/// `Error::IntegrityFailed` on decryption failures.
+pub fn open_request_v2(
+    envelope: &EnvelopeV2,
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    device: &Hash,
+    hpke_seed: &Key,
+    pq_seed: Option<&Key>,
+) -> Result<Vec<u8>> {
+    ensure(envelope.v == 2, Error::UnsupportedProtocol)?;
+    let recipient = envelope
+        .recipients
+        .iter()
+        .find(|r| r.device_id == *device)
+        .ok_or(Error::NotFound)?;
+    let info = wrap_info_v2(&recipient.suite, account, pairing, request, device);
+    let cek = match recipient.suite.as_str() {
+        XWING_SUITE => {
+            ensure(recipient.enc.len() == XWING_ENC_LEN, Error::IntegrityFailed)?;
+            let seed = pq_seed.ok_or(Error::DeviceNotApproved)?;
+            xwing_open_info(
+                seed,
+                &XWingEnvelope {
+                    enc: recipient.enc.to_vec(),
+                    ciphertext: recipient.wrapped.to_vec(),
+                },
+                &info,
+            )?
+        }
+        CLASSIC_HPKE_SUITE => {
+            ensure(recipient.enc.len() == 32, Error::IntegrityFailed)?;
+            hpke_open_info(
+                hpke_seed,
+                &HpkeEnvelope {
+                    enc: recipient.enc.to_vec(),
+                    ciphertext: recipient.wrapped.to_vec(),
+                },
+                &info,
+            )?
+        }
+        _ => return Err(Error::UnsupportedProtocol),
+    };
+    let cek: Key = cek
+        .as_slice()
+        .try_into()
+        .map_err(|_| Error::IntegrityFailed)?;
+    Ok(aes_gcm_open(
+        &cek,
+        &envelope.nonce,
+        &envelope.ciphertext,
+        &request_aad_v2(account, pairing, request),
+    )?
+    .to_vec())
+}
+
+/// Open either a `dmsg-connect/2` (`EnvelopeV2`) or legacy `dmsg-connect/1` (`Envelope`).
+pub fn open_request_any(
+    raw_envelope: &[u8],
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    device: &Hash,
+    hpke_seed: &Key,
+    pq_seed: Option<&Key>,
+) -> Result<Vec<u8>> {
+    if let Ok(env_v2) = decode::<EnvelopeV2>(raw_envelope, MAX_ENVELOPE) {
+        return open_request_v2(
+            &env_v2, account, pairing, request, device, hpke_seed, pq_seed,
+        );
+    }
+    let env_v1: Envelope = decode(raw_envelope, MAX_ENVELOPE)?;
+    open_request(&env_v1, account, pairing, request, device, hpke_seed)
+}
+
+/// Protected header of a v2 device-signed response:
+/// `{1: -8 (EdDSA), 3: "application/cbor", 4: device, 16: RESPONSE_V2_TYP}`.
+pub fn ed25519_response_header(device: &Hash) -> Vec<u8> {
+    canonical(&Value::Map(vec![
+        (1.into(), (-8).into()),
+        (3.into(), "application/cbor".into()),
+        (4.into(), Value::Bytes(device.to_vec())),
+        (16.into(), RESPONSE_V2_TYP.into()),
+    ]))
+}
+
+fn response_key_v2(
+    result_secret: &Hash,
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    version: u64,
+    device: &Hash,
+) -> Zeroizing<Key> {
+    let info = response_key_info_v2(account, pairing, request, version, device);
+    let mut out = Zeroizing::new([0u8; 32]);
+    Hkdf::<Sha256>::new(Some(&[0u8; 32]), result_secret.as_slice())
+        .expand(&info, out.as_mut())
+        .expect("32 bytes is valid HKDF-SHA-256 output length");
+    out
+}
+
+/// Sign a [`ConnectResponse`] with this device's Ed25519 key (`COSE_Sign1`) and
+/// encrypt it under `AES-256-GCM` with `HKDF-SHA-256(result_secret, ...)`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` if `result_secret` is all-zero.
+pub fn seal_response_v2(
+    response: &ConnectResponse,
+    account: &AccountId,
+    pairing: &Hash,
+    device: &Hash,
+    signing_seed: &Key,
+    result_secret: &Hash,
+) -> Result<SealedV2> {
+    dmsg_protocol::nonzero(result_secret.as_slice())?;
+    let protected = ed25519_response_header(device);
+    let payload = canonical(response);
+    let sig_aad = response_sig_aad_v2(
+        account,
+        pairing,
+        &response.request_id,
+        response.version,
+        device,
+    );
+    let to_be_signed = canonical(&(
+        "Signature1",
+        Bytes::new(&protected),
+        Bytes::new(&sig_aad),
+        Bytes::new(&payload),
+    ));
+    let signature = sign(signing_seed, &to_be_signed);
+    let mut cose = vec![0xd2];
+    cose.extend(canonical(&(
+        Bytes::new(&protected),
+        Value::Map(vec![]),
+        Bytes::new(&payload),
+        Bytes::new(&signature),
+    )));
+    let mut nonce = [0u8; 12];
+    getrandom::fill(&mut nonce).expect("operating system random source");
+    let key = response_key_v2(
+        result_secret,
+        account,
+        pairing,
+        &response.request_id,
+        response.version,
+        device,
+    );
+    let aad = response_aad_v2(
+        account,
+        pairing,
+        &response.request_id,
+        response.version,
+        device,
+    );
+    let ciphertext = aes_gcm_seal(&key, &nonce, &cose, &aad);
+    Ok(SealedV2 {
+        v: 2,
+        nonce: ByteArray::new(nonce),
+        ciphertext: ciphertext.into(),
+    })
+}
+
+/// Open and verify a `dmsg-connect/2` [`SealedV2`] reply, as the bridge page does.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` on bad version, decryption failure, invalid
+/// Ed25519 signature, or mismatched response metadata.
+#[allow(clippy::too_many_arguments)]
+pub fn open_response_v2(
+    sealed: &SealedV2,
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    version: u64,
+    device: &Hash,
+    device_signing_pub: &Hash,
+    result_secret: &Hash,
+) -> Result<ConnectResponse> {
+    ensure(sealed.v == 2, Error::UnsupportedProtocol)?;
+    let key = response_key_v2(result_secret, account, pairing, request, version, device);
+    let aad = response_aad_v2(account, pairing, request, version, device);
+    let cose = aes_gcm_open(&key, &sealed.nonce, &sealed.ciphertext, &aad)?;
+    ensure(cose.first() == Some(&0xd2), Error::IntegrityFailed)?;
+    let Value::Array(items) = crate::codec::decode_value(&cose[1..], 640 * 1024)? else {
+        return Err(Error::IntegrityFailed);
+    };
+    let [
+        Value::Bytes(protected),
+        Value::Map(unprotected),
+        Value::Bytes(payload),
+        Value::Bytes(signature),
+    ] = items.as_slice()
+    else {
+        return Err(Error::IntegrityFailed);
+    };
+    ensure(
+        *protected == ed25519_response_header(device) && unprotected.is_empty(),
+        Error::IntegrityFailed,
+    )?;
+    let sig_aad = response_sig_aad_v2(account, pairing, request, version, device);
+    let to_be_signed = canonical(&(
+        "Signature1",
+        Bytes::new(protected),
+        Bytes::new(&sig_aad),
+        Bytes::new(payload),
+    ));
+    verify(device_signing_pub, &to_be_signed, signature)?;
+    let response: ConnectResponse = decode(payload, 640 * 1024)?;
+    ensure(
+        response.protocol == CONNECT_PROTOCOL
+            && response.request_id == *request
+            && response.version == version,
+        Error::IntegrityFailed,
+    )?;
+    Ok(response)
+}
+
 /// Seal a reply in HPKE auth mode from the device's HPKE seed to the bridge
 /// page's result key.
 ///
@@ -526,6 +754,9 @@ pub(crate) struct Channel {
     request_id: Hash,
     pairing_id: Hash,
     result_key: Hash,
+    /// Optional 32-byte response-key secret for `dmsg-connect/2` PQ replies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    result_secret: Option<Hash>,
     /// The relay's version of this request, as last seen or written.
     version: u64,
     /// The state the last reply carried.
@@ -1153,18 +1384,15 @@ impl Client {
     ) -> Result<Option<(ConnectRequest, Channel, Result<()>)>> {
         let account = self.account()?.clone();
         let device = self.workspace.meta.device_id;
-        let envelope: Envelope = match decode(&entry.envelope, MAX_ENVELOPE) {
-            Ok(envelope) => envelope,
-            Err(_) => return Ok(None),
-        };
-        let seed = self.keys()?.hpke.clone();
-        let cose = match open_request(
-            &envelope,
+        let keys = self.keys()?;
+        let cose = match open_request_any(
+            &entry.envelope,
             &account.id,
             &entry.pairing_id,
             &entry.request_id,
             &device,
-            &seed,
+            &keys.hpke,
+            keys.pq_hpke.as_deref(),
         ) {
             Ok(cose) => cose,
             // Not sealed to this device, or not openable: nobody to answer.
@@ -1184,6 +1412,7 @@ impl Client {
             request_id: request.request_id,
             pairing_id: request.pairing_id,
             result_key: request.result_key,
+            result_secret: request.result_secret,
             version: entry.version,
             sent: None,
             closed: false,
@@ -1349,6 +1578,7 @@ impl Client {
                 request_id: request.request_id,
                 pairing_id: request.pairing_id,
                 result_key: request.result_key,
+                result_secret: request.result_secret,
                 version: 0,
                 sent: None,
                 closed: false,

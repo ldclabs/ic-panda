@@ -32,6 +32,18 @@ pub const MAX_ADMISSION_TTL_MS: u64 = 10 * MINUTE;
 pub const MAX_HOURLY_ACCOUNT_CALLS: u32 = 120;
 /// Latest charged months whose execution totals `user_stats` reports (12).
 pub const EXECUTION_STATS_MONTHS: usize = 12;
+/// Post-quantum KEM HPKE suite for Phase 1 (`X-Wing + HKDF-SHA256 + AES-256-GCM`).
+pub const XWING_SUITE: &str = "xwing-hkdf-sha256-aes256gcm";
+/// Classical KEM HPKE suite (`X25519 + HKDF-SHA256 + AES-256-GCM`).
+pub const CLASSIC_HPKE_SUITE: &str = "x25519-hkdf-sha256-aes256gcm";
+/// Byte length of an X-Wing encapsulation (public) key.
+pub const XWING_PUBLIC_LEN: usize = 1216;
+/// Byte length of a `PQ Recovery Kit` identifier.
+pub const PQ_RECOVERY_KIT_ID_LEN: usize = 16;
+/// Public certified-leaf schema version of [`PqSnapshot`].
+pub const PQ_SNAPSHOT_SCHEMA: u16 = 1;
+/// Root bundle suite identifier for `RootBundle v4`.
+pub const ROOT_SUITE_V4: &str = "dmsg-root-v4";
 
 /// Account device role, distinct from ICP canister controller privileges.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -111,13 +123,15 @@ pub enum VaultWriteState {
 pub struct ContentRootRef {
     /// Reserved content-root generation being committed.
     pub generation: u64,
-    /// Root bundle suite: `dmsg-root-v3`, or legacy `dmsg-root-v2` with recovery enabled.
+    /// Root bundle suite: `dmsg-root-v4`, `dmsg-root-v3`, or legacy `dmsg-root-v2` with recovery enabled.
     pub suite: String,
-    /// RootBundle v3's recovery recipient. Absent in legacy v2 (enabled).
+    /// Whether the committed root carries a classical vetKD recovery envelope.
+    /// Absent in legacy v2 (enabled).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_enabled: Option<bool>,
     /// Commitment to the externally stored encrypted root bundle.
     pub bundle_digest: Hash,
+    /// v4: `digest("dmsg/root-recipients/3", (sorted (device, suite, pub_digest), generation, has_vetkd, offline_digest))`;
     /// v3: `digest("dmsg/root-recipients/2", (sorted active device IDs, generation, recovery_enabled))`;
     /// legacy v2: `digest("dmsg/root-recipients/1", (sorted active device IDs, generation))`.
     pub recipients_digest: Hash,
@@ -553,6 +567,157 @@ pub enum AccountCommand {
         /// device; use the matching protocol digest helper.
         proof: Ed25519Signature,
     },
+    /// Register or rotate a device's post-quantum KEM public key. Any active
+    /// device may register or rotate its own key.
+    SetDevicePqKey {
+        /// Existing active device identity.
+        device_id: Hash,
+        /// PQ KEM suite (currently [`XWING_SUITE`]).
+        suite: String,
+        /// Full PQ KEM public key bytes (1,216 B for X-Wing).
+        public_key: serde_bytes::ByteBuf,
+    },
+    /// Configure delayed login takeover, content-recovery mode (none, classical
+    /// vetKD or offline X-Wing paper card), waiting period and anti-downgrade lock.
+    SetPqRecoveryPolicy {
+        /// Whether bound logins may request delayed account takeover.
+        takeover_enabled: bool,
+        /// Waiting period in milliseconds, from one to seven days.
+        delay_ms: u64,
+        /// How encrypted content roots can be recovered after losing all devices.
+        content_recovery: ContentRecoveryMode,
+        /// One-way anti-downgrade lock rejecting classical vetKD and non-PQ roots.
+        pq_lock: bool,
+    },
+    /// Explicitly abandon encrypted history after completing a delayed recovery
+    /// when no content recovery material (or paper card) is available, committing
+    /// a fresh root generation whose `previous` link is empty.
+    ResetContentRoot {
+        /// Committed root generation expected for compare-and-swap.
+        expected_generation: u64,
+        /// Idempotency identifier matching the active `ReserveRoot` slot.
+        op_id: OpId,
+        /// Candidate fresh root-bundle commitment to commit.
+        root: ContentRootRef,
+    },
+}
+
+/// Content-recovery mechanism configured for an account.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub enum ContentRecoveryMode {
+    /// No content recovery envelope; losing all devices loses encrypted history.
+    None,
+    /// Classical ic-vetkeys BLS12-381 IBE recovery envelope (requires `takeover_enabled` and `!pq_lock`).
+    VetKdClassic,
+    /// Offline asymmetric X-Wing `PQ Recovery Kit` paper card.
+    OfflinePqKit {
+        /// 16-byte kit identifier printed on the paper card.
+        kit_id: serde_bytes::ByteArray<16>,
+        /// PQ KEM suite (currently [`XWING_SUITE`]).
+        suite: String,
+        /// 1,216-byte X-Wing public key (`rk_pub`); private seed never touches devices.
+        rk_pub: serde_bytes::ByteBuf,
+    },
+}
+
+/// Compact per-device PQ key commitment hashed into `PqSnapshot.pq_keys_root`.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct DevicePqCommitment {
+    /// PQ KEM suite (currently [`XWING_SUITE`]).
+    pub kem_suite: String,
+    /// `dmsg/pq-kem-key/1` commitment digest of `(kem_suite, kem_pub)`.
+    pub kem_digest: Hash,
+}
+
+/// Full per-device PQ public key record served from the separate `DEVICE_PQ_KEYS` table.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct DevicePqKeyEntry {
+    /// 32-byte device identifier.
+    pub device_id: Hash,
+    /// PQ KEM suite (currently [`XWING_SUITE`]).
+    pub kem_suite: String,
+    /// Full PQ KEM public key bytes (1,216 B for X-Wing).
+    pub kem_pub: serde_bytes::ByteBuf,
+    /// `dmsg/pq-kem-key/1` commitment digest matching [`DevicePqCommitment::kem_digest`].
+    pub kem_digest: Hash,
+    /// Registration time in Unix milliseconds.
+    pub registered_at: u64,
+    /// Approving device ID.
+    pub registered_by: Hash,
+}
+
+/// Certified independent post-quantum account leaf at `b"pq/" || account_id[12]`.
+///
+/// Shares the same ICP certificate tree as [`SecuritySnapshot`], keeping
+/// `SecuritySnapshot` (schema 4/5) and `devices_root` unchanged for legacy
+/// cross-account clients. Verify certificate, witness and exact equality of
+/// `(security_epoch, content_root_generation)` against `SecuritySnapshot`.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PqSnapshot {
+    /// Public certified-leaf version ([`PQ_SNAPSHOT_SCHEMA`]).
+    pub schema: u16,
+    /// Stable 12-byte dMsg account identity.
+    pub account_id: AccountId,
+    /// User canister authoritative for this account.
+    pub home_user: Principal,
+    /// Must match `SecuritySnapshot.security_epoch` under the same certificate.
+    pub security_epoch: u64,
+    /// Must match `SecuritySnapshot.content_root_generation` under the same certificate.
+    pub content_root_generation: u64,
+    /// `dmsg/pq-keys/v1` digest of active devices' `BTreeMap<Hash, DevicePqCommitment>`.
+    pub pq_keys_root: Hash,
+    /// One-way anti-downgrade lock configured by the account administrator.
+    pub pq_lock: bool,
+    /// Canister-computed: true iff the committed root is strictly PQ (`dmsg-root-v4`,
+    /// all active `VaultUnlock` devices wrapped with X-Wing, and no classical vetKD).
+    pub pq_root_strict: bool,
+    /// Earliest generation from which every committed root up to current has been
+    /// strictly PQ; cleared to `None` on any classical downgrade.
+    pub pq_since_generation: Option<u64>,
+    /// `dmsg/pq-recovery-kit-pub/1` digest when `OfflinePqKit` is configured.
+    pub offline_recovery_digest: Option<Hash>,
+    /// Latest root generation started with `ResetContentRoot` (`previous: None` allowed).
+    pub content_root_reset_generation: Option<u64>,
+}
+
+/// Public query bundle returning an account's PQ commitments and full device PQ keys.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct DevicePqKeysBundle {
+    /// Current uncertified snapshot copy; verify against certified `pq/<account>` leaf.
+    pub snapshot: Option<PqSnapshot>,
+    /// Complete active-device commitment map matching `PqSnapshot.pq_keys_root`.
+    pub commitments: BTreeMap<Hash, DevicePqCommitment>,
+    /// Requested (or all active) device PQ public keys.
+    pub keys: Vec<DevicePqKeyEntry>,
+}
+
+/// Authenticated query view of an account's post-quantum policy and key state.
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct AccountPqInfo {
+    /// Stable 12-byte dMsg account identity.
+    pub account_id: AccountId,
+    /// User canister authoritative for this account.
+    pub home_user: Principal,
+    /// Whether delayed login takeover is enabled.
+    pub takeover_enabled: bool,
+    /// Configured delayed recovery waiting period in milliseconds.
+    pub recovery_delay_ms: u64,
+    /// Configured content-recovery mode.
+    pub content_recovery: ContentRecoveryMode,
+    /// One-way anti-downgrade lock.
+    pub pq_lock: bool,
+    /// Canister-computed strict PQ root flag.
+    pub pq_root_strict: bool,
+    /// Earliest continuous strict-PQ root generation, if active.
+    pub pq_since_generation: Option<u64>,
+    /// Commitment digest of the configured offline PQ recovery kit, if any.
+    pub offline_recovery_digest: Option<Hash>,
+    /// Generation where history was explicitly reset via `ResetContentRoot`, if any.
+    pub content_root_reset_generation: Option<u64>,
+    /// Root generation eligible for post-recovery `ResetContentRoot`, if pending.
+    pub post_recovery_reset_generation: Option<u64>,
+    /// All active devices' registered PQ public keys.
+    pub device_keys: Vec<DevicePqKeyEntry>,
 }
 
 /// Compare-and-swap account update with device approval.

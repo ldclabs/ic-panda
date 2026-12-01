@@ -6,6 +6,7 @@ mod capacity;
 mod commerce;
 mod execution;
 mod external;
+mod pqc;
 mod principal;
 mod recovery;
 mod stable_codec;

@@ -5,7 +5,9 @@ import { ensure } from './errors.ts'
 
 export const PROTOCOL = 'dmsg-connect/1'
 export const REQUEST_TYP = 'application/vnd.dmsg.connect-request+cose;v=1'
+export const RESPONSE_V2_TYP = 'application/vnd.dmsg.connect-response+cose;v=2'
 export const POP_TYP = 'application/vnd.dmsg.connect-pop+cose;v=1'
+export const CLASSIC_HPKE_SUITE = 'x25519-hkdf-sha256-aes256gcm'
 export const CREATE_METHODS = ['authenticate', 'signDocument', 'signAction', 'checkout']
 export const METHODS = [...CREATE_METHODS, 'getOperation', 'openOperation', 'cancelOperation', 'acknowledge']
 export const CREATE_TTL_MS = 86_400_000
@@ -79,8 +81,17 @@ export async function pairingMac(
 
 export const requestAad = (account: Uint8Array, pairing: Uint8Array, request: Uint8Array) =>
   canonical(['dmsg/connect-request/v1', account, pairing, request])
+export const requestAadV2 = (account: Uint8Array, pairing: Uint8Array, request: Uint8Array) =>
+  canonical(['dmsg/connect-request/v2', account, pairing, request])
 export const wrapInfo = (account: Uint8Array, pairing: Uint8Array, request: Uint8Array, device: Uint8Array) =>
   canonical(['dmsg/connect-wrap/v1', account, pairing, request, device])
+export const wrapInfoV2 = (
+  suite: string,
+  account: Uint8Array,
+  pairing: Uint8Array,
+  request: Uint8Array,
+  device: Uint8Array
+) => canonical(['dmsg/connect-wrap/v2', suite, account, pairing, request, device])
 export const responseInfo = (
   account: Uint8Array,
   pairing: Uint8Array,
@@ -88,6 +99,27 @@ export const responseInfo = (
   version: number,
   device: Uint8Array
 ) => canonical(['dmsg/connect-response/v1', account, pairing, request, version, device])
+export const responseKeyInfoV2 = (
+  account: Uint8Array,
+  pairing: Uint8Array,
+  request: Uint8Array,
+  version: number,
+  device: Uint8Array
+) => canonical(['dmsg/connect-response-key/v2', account, pairing, request, version, device])
+export const responseAadV2 = (
+  account: Uint8Array,
+  pairing: Uint8Array,
+  request: Uint8Array,
+  version: number,
+  device: Uint8Array
+) => canonical(['dmsg/connect-response/v2', account, pairing, request, version, device])
+export const responseSigAadV2 = (
+  account: Uint8Array,
+  pairing: Uint8Array,
+  request: Uint8Array,
+  version: number,
+  device: Uint8Array
+) => canonical(['dmsg/connect-response-sig/v2', account, pairing, request, version, device])
 
 export interface Invite {
   v: number

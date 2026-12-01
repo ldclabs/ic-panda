@@ -14,12 +14,16 @@ mod tests;
 
 use std::time::Duration;
 
-/// Protocol format version.
+/// Protocol format version (v1 classical X25519).
 pub const FORMAT: u8 = 1;
+/// Protocol format version (v2 post-quantum X-Wing 4-frame handshake).
+pub const FORMAT_V2: u8 = 2;
 /// mDNS / Bonjour service type advertised when discoverability is explicitly enabled.
 pub const SERVICE: &str = "_dmsg-share._tcp";
-/// URI prefix for QR and copy-paste offers.
+/// URI prefix for v1 QR and copy-paste offers.
 pub const OFFER_PREFIX: &str = "dmsg-nearby/1:";
+/// URI prefix for v2 post-quantum QR and copy-paste offers.
+pub const OFFER_PREFIX_V2: &str = "dmsg-nearby/2:";
 /// Maximum encoded CBOR byte length of a [`offer::NearbyOffer`].
 pub const MAX_OFFER_BYTES: usize = 512;
 /// Maximum plaintext encrypted frame body (`1 MiB + 64 KiB`).
@@ -54,12 +58,16 @@ pub use hosted::{
     AnyTransport, BridgeHandle, BridgeTransport, DiscoveredPeer, NearbyHost, PendingPeerView,
     SendPayload, SendTarget, listen, local_addresses,
 };
-pub use offer::{NearbyOffer, RelayOffer, advert, pk_hint, sanitize_alias, validate_local_addr};
+pub use offer::{
+    NearbyOffer, RelayOffer, advert, pk_commit_v2, pk_hint, pk_hint_v2, sanitize_alias,
+    validate_local_addr,
+};
 pub use relay::{RelayRoom, WsFrameTransport, cancel_room, create_room, ws_url};
 pub use session::{
     PeerIdentity, Progress, ReceiveDecision, ReceiveOutcome, ReceivedFile, SendFileItem,
-    SendOutcome, StagedSendFile,
+    SendOutcome, StagedSendFile, receiver_handshake_v2, sender_handshake_v2,
 };
 pub use wire::{
-    Body, Channel, EphemeralKey, FileSummary, FrameTransport, HandshakeSecrets, OfferKind,
+    Body, Channel, EphemeralKey, EphemeralXWingKey, FileSummary, FrameTransport, HandshakeSecrets,
+    OfferKind,
 };

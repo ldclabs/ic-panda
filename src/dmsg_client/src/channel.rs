@@ -19,6 +19,7 @@
 //! derived from the epoch key and signed by the device; readers check each
 //! against the evidence the relay stored with it.
 
+use crate::account::{Security, fetch_verified_device_pq_keys};
 use crate::channel_log::{
     Action, Activation, ChannelType, Control, EnvelopeRef, Genesis, Lease, Ledger, MessagePayload,
     Reactivate, Recipient, Role, Status, advance, is_hash, may_publish, may_rotate, readable,
@@ -29,8 +30,8 @@ use crate::cloud::{CLOUD_PROTOCOL, Evidence, Prepared, sign_command};
 use crate::codec::{MAX_RECORD, b64, canonical, decode, digest, hex_sha256, unb64};
 use crate::content::empty_file;
 use crate::crypto::{
-    HpkeEnvelope, derive, hpke_open, hpke_seal, open, open_bytes, random_key, seal, seal_bytes,
-    sign,
+    HpkeEnvelope, Key, derive, hpke_open, hpke_seal, open, open_bytes, random_key, seal,
+    seal_bytes, sign,
 };
 use crate::diagnostic::{MessagePhase, MessageTiming};
 use crate::evidence::{Trust, Verified};
@@ -41,6 +42,10 @@ use crate::hold::Hold;
 use crate::library::catalog::Origin;
 use crate::library::import::Imported;
 use crate::now_ms;
+use crate::pqc::{
+    XWING_ENC_LEN, XWING_SUITE, XWingEnvelope, pq_kem_key_digest, xwing_open, xwing_public,
+    xwing_seal, xwing_validate_public,
+};
 use crate::upload::{ChunkRef, UploadPlan, hex_id, random_hex};
 use dmsg_types::{AccountId, Error, Hash, Result, ensure, ensure_valid, user::Capability};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -931,6 +936,11 @@ pub struct Sponsor {
 /// Recipients of an epoch and the versions they were read at.
 struct Current {
     recipients: Vec<Recipient>,
+    /// Certified X-Wing public keys keyed by `device:<account>:<device>`.
+    pq_keys: BTreeMap<String, Vec<u8>>,
+    /// True iff every member has certified `pq_root_strict == true` and every
+    /// active `ContentSign` recipient device has a verified X-Wing key.
+    pq_effective: bool,
     versions: BTreeMap<String, u64>,
     expires_at: u64,
 }
@@ -1233,11 +1243,13 @@ pub async fn open_epoch<H: Hold>(h: &H, channel: &str, epoch: u64) -> Result<()>
     // committed one.
     h.signed(|c| {
         c.root_now()?;
-        let envelope: HpkeEnvelope = decode(&bytes, 4096)?;
-        let key = hpke_open(
-            &c.keys()?.hpke,
-            &envelope,
+        let keys = c.keys()?;
+        let key = open_channel_envelope(
+            &bytes,
+            &keys.hpke,
+            keys.pq_hpke.as_deref(),
             &envelope_context(channel, &activation, &mine),
+            &envelope_context_v2(channel, &activation, &mine),
         )?;
         ensure(
             key.len() == 32
@@ -1340,11 +1352,13 @@ async fn open_history<H: Hold>(h: &H, channel: &str, epoch: u64) -> Result<()> {
         .await?;
         let opened: Vec<(u64, ByteBuf)> = h
             .with(|c| {
-                let envelope: HpkeEnvelope = decode(&bytes, 4096)?;
-                let plain = hpke_open(
-                    &c.keys()?.hpke,
-                    &envelope,
+                let keys = c.keys()?;
+                let plain = open_channel_envelope(
+                    &bytes,
+                    &keys.hpke,
+                    keys.pq_hpke.as_deref(),
                     &history_context(&scope, &mine, reference.from, reference.to),
+                    &history_context_v2(&scope, &mine, reference.from, reference.to),
                 )?;
                 decode(&plain, 65_536)
             })
@@ -1572,6 +1586,7 @@ pub async fn invite_named<H: Hold>(
                         ledger.epoch,
                         ledger.epoch,
                         &current.recipients,
+                        &current.pq_keys,
                         invitation,
                     )
                 })
@@ -1620,6 +1635,8 @@ pub async fn invite_named<H: Hold>(
 async fn recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current> {
     let mut current = Current {
         recipients: vec![],
+        pq_keys: BTreeMap::new(),
+        pq_effective: false,
         versions: BTreeMap::new(),
         expires_at: u64::MAX,
     };
@@ -1627,16 +1644,113 @@ async fn recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current> {
         .iter()
         .map(|a| AccountId::from_str(a).map_err(|_| Error::IntegrityFailed))
         .collect::<Result<Vec<_>>>()?;
-    for (id, security) in crate::client::peers_security(h, &ids).await? {
+    let peers = crate::client::peers_security(h, &ids).await?;
+    let securities: Vec<Security> = peers.iter().map(|(_, s)| s.clone()).collect();
+    let needs_pq_fetch = peers.iter().any(|(_, s)| !s.pq_commitments.is_empty());
+    let ic = if needs_pq_fetch {
+        Some(h.reader().await?)
+    } else {
+        None
+    };
+    for (id, security) in peers {
         let account = id.to_string();
         current.expires_at = current.expires_at.min(security.expires_at());
         current.recipients.extend(devices_of(&account, &security));
+        if let Some(ic) = &ic
+            && !security.pq_commitments.is_empty()
+        {
+            let content_devices: Vec<Hash> = security
+                .devices
+                .iter()
+                .filter(|(dev_id, d)| {
+                    d.revoked_at.is_none()
+                        && d.input.capabilities.contains(&Capability::ContentSign)
+                        && security.pq_commitments.contains_key(*dev_id)
+                })
+                .map(|(dev_id, _)| *dev_id)
+                .collect();
+            if !content_devices.is_empty() {
+                let verified = fetch_verified_device_pq_keys(
+                    ic,
+                    security.snapshot.home_user,
+                    &id,
+                    &security.pq_commitments,
+                    content_devices,
+                )
+                .await?;
+                for (dev_id, entry) in verified {
+                    if entry.kem_suite == XWING_SUITE {
+                        current
+                            .pq_keys
+                            .insert(recipient(&account, &dev_id), entry.kem_pub.into_vec());
+                    }
+                }
+            }
+        }
         current
             .versions
             .insert(account, security.snapshot.security_epoch);
     }
+    current.pq_effective = channel_pq_effective(&securities);
     current.recipients.sort();
     Ok(current)
+}
+
+/// Whether every member in `securities` has certified `pq_root_strict == true`
+/// and every active `ContentSign` device holds a certified `XWING_SUITE` key.
+///
+/// Any single member downgrading its root or enrolling a classical-only device
+/// flips this back to `false` on the next evidence refresh.
+pub fn channel_pq_effective(securities: &[Security]) -> bool {
+    !securities.is_empty()
+        && securities.iter().all(|security| {
+            let strict_root = security.pq.as_ref().is_some_and(|p| p.pq_root_strict);
+            if !strict_root {
+                return false;
+            }
+            let mut has_device = false;
+            for (device_id, device) in &security.devices {
+                if device.revoked_at.is_none()
+                    && device.input.capabilities.contains(&Capability::ContentSign)
+                {
+                    has_device = true;
+                    let pq_ok = security
+                        .pq_commitments
+                        .get(device_id)
+                        .is_some_and(|c| c.kem_suite == XWING_SUITE);
+                    if !pq_ok {
+                        return false;
+                    }
+                }
+            }
+            has_device
+        })
+}
+
+/// Evaluate live certified anti-HNDL status for all current members of `channel`.
+///
+/// # Errors
+/// Returns `Error::NotFound` if the channel is unknown locally, or network/IC
+/// errors when refreshing member certificates.
+pub async fn channel_pq_status<H: Hold>(h: &H, channel: &str) -> Result<Json> {
+    let members: Vec<String> = h
+        .with(|c| {
+            let ledger = c.local(channel)?.ledger.ok_or(Error::NotFound)?;
+            Ok(ledger.members.keys().cloned().collect())
+        })
+        .await?;
+    let current = recipients(h, &members).await?;
+    let pq_recipients = current
+        .recipients
+        .iter()
+        .filter(|r| current.pq_keys.contains_key(&r.recipient))
+        .count();
+    Ok(json!({
+        "channel": channel,
+        "effective": current.pq_effective,
+        "total_recipients": current.recipients.len(),
+        "pq_recipients": pq_recipients,
+    }))
 }
 
 /// Report this device's delivery cursor and the account's read position, and
@@ -1727,7 +1841,7 @@ pub async fn rotate<H: Hold>(h: &H, channel: &str) -> Result<ChannelView> {
         .with(|c| {
             c.check_channel_head(channel, &ledger)?;
             c.save_job(channel, "rotation", &pending)?;
-            c.rotation_prepare(channel, &ledger, &lease, &recipients)
+            c.rotation_prepare(channel, &ledger, &lease, &recipients, &current.pq_keys)
         })
         .await?;
     for upload in &uploads {
@@ -2693,7 +2807,95 @@ fn key32(bytes: &[u8]) -> Result<Zeroizing<[u8; 32]>> {
     ))
 }
 
-/// HPKE context of an epoch envelope.
+/// Post-quantum X-Wing channel epoch or history envelope (`dmsg-channel-client/3`).
+///
+/// Unambiguously distinct from classical 2-field `HpkeEnvelope { enc, ciphertext }`
+/// so upgraded and legacy devices share the same channel epoch seamlessly.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ChannelPqEnvelope {
+    /// Envelope format version (`2`).
+    pub v: u8,
+    /// KEM/HPKE suite (`XWING_SUITE`).
+    pub suite: String,
+    /// Certified recipient PQ public key digest (`dmsg/pq-kem-key/1`).
+    pub key_digest: Hash,
+    /// 1,120-byte X-Wing encapsulated key.
+    #[serde(with = "serde_bytes")]
+    pub enc: Vec<u8>,
+    /// AES-256-GCM ciphertext and 16-byte tag.
+    #[serde(with = "serde_bytes")]
+    pub ciphertext: Vec<u8>,
+}
+
+/// Seal a channel epoch or history payload to one device: uses X-Wing when a
+/// certified PQ public key is supplied, otherwise falls back to classical X25519
+/// so legacy devices keep working in mixed epochs.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` on malformed public keys.
+pub fn seal_channel_envelope<C1: Serialize, C2: Serialize>(
+    recipient_hpke: &[u8; 32],
+    recipient_pq: Option<&[u8]>,
+    plaintext: &[u8],
+    classic_ctx: &C1,
+    pq_ctx: &C2,
+) -> Result<Vec<u8>> {
+    if let Some(pq_pub) = recipient_pq {
+        xwing_validate_public(pq_pub)?;
+        let sealed = xwing_seal(pq_pub, plaintext, pq_ctx)?;
+        return Ok(canonical(&ChannelPqEnvelope {
+            v: 2,
+            suite: XWING_SUITE.into(),
+            key_digest: pq_kem_key_digest(XWING_SUITE, pq_pub),
+            enc: sealed.enc,
+            ciphertext: sealed.ciphertext,
+        }));
+    }
+    Ok(canonical(&hpke_seal(
+        recipient_hpke,
+        plaintext,
+        classic_ctx,
+    )?))
+}
+
+/// Open either a v2 [`ChannelPqEnvelope`] (X-Wing) or legacy [`HpkeEnvelope`] (X25519).
+///
+/// # Errors
+/// Returns `Error::DeviceNotApproved` if a PQ envelope arrives without a local
+/// PQ seed, and `Error::IntegrityFailed` on tampered suite, digest, or ciphertext.
+pub fn open_channel_envelope<C1: Serialize, C2: Serialize>(
+    bytes: &[u8],
+    hpke_seed: &Key,
+    pq_seed: Option<&Key>,
+    classic_ctx: &C1,
+    pq_ctx: &C2,
+) -> Result<Zeroizing<Vec<u8>>> {
+    if let Ok(pq_env) = decode::<ChannelPqEnvelope>(bytes, 4096) {
+        ensure(
+            pq_env.v == 2
+                && pq_env.suite == XWING_SUITE
+                && pq_env.enc.len() == XWING_ENC_LEN
+                && pq_env.ciphertext.len() >= 16,
+            Error::IntegrityFailed,
+        )?;
+        let seed = pq_seed.ok_or(Error::DeviceNotApproved)?;
+        let expected_digest = pq_kem_key_digest(XWING_SUITE, &xwing_public(seed));
+        ensure(pq_env.key_digest == expected_digest, Error::IntegrityFailed)?;
+        return xwing_open(
+            seed,
+            &XWingEnvelope {
+                enc: pq_env.enc,
+                ciphertext: pq_env.ciphertext,
+            },
+            pq_ctx,
+        );
+    }
+    let envelope: HpkeEnvelope = decode(bytes, 4096)?;
+    hpke_open(hpke_seed, &envelope, classic_ctx)
+}
+
+/// HPKE context of a classical v1 epoch envelope.
 pub fn envelope_context<'a>(
     channel: &'a str,
     activation: &'a Activation,
@@ -2710,6 +2912,35 @@ pub fn envelope_context<'a>(
 ) {
     (
         "dmsg/channel-epoch-envelope/1",
+        channel,
+        activation.epoch,
+        &activation.lease_id,
+        activation.fencing,
+        &activation.expected_head,
+        &activation.recipients_digest,
+        recipient,
+    )
+}
+
+/// HPKE context of a post-quantum v2 epoch envelope (`XWING_SUITE`).
+pub fn envelope_context_v2<'a>(
+    channel: &'a str,
+    activation: &'a Activation,
+    recipient: &'a str,
+) -> (
+    &'static str,
+    &'static str,
+    &'a str,
+    u64,
+    &'a str,
+    u64,
+    &'a str,
+    &'a str,
+    &'a str,
+) {
+    (
+        "dmsg/channel-epoch-envelope/2",
+        XWING_SUITE,
         channel,
         activation.epoch,
         &activation.lease_id,
@@ -2779,7 +3010,7 @@ fn message_aad<'a>(
     )
 }
 
-/// HPKE context of a history envelope.
+/// HPKE context of a classical v1 history envelope.
 pub fn history_context<'a>(
     scope: &'a HistoryScope,
     recipient: &'a str,
@@ -2788,6 +3019,30 @@ pub fn history_context<'a>(
 ) -> (&'static str, &'a HistoryScope, &'a str, u64, u64) {
     (
         "dmsg/channel-history-envelope/1",
+        scope,
+        recipient,
+        from,
+        to,
+    )
+}
+
+/// HPKE context of a post-quantum v2 history envelope (`XWING_SUITE`).
+pub fn history_context_v2<'a>(
+    scope: &'a HistoryScope,
+    recipient: &'a str,
+    from: u64,
+    to: u64,
+) -> (
+    &'static str,
+    &'static str,
+    &'a HistoryScope,
+    &'a str,
+    u64,
+    u64,
+) {
+    (
+        "dmsg/channel-history-envelope/2",
+        XWING_SUITE,
         scope,
         recipient,
         from,
@@ -3914,6 +4169,7 @@ impl Client {
         ledger: &Ledger,
         lease: &Lease,
         recipients: &[Recipient],
+        pq_keys: &BTreeMap<String, Vec<u8>>,
     ) -> Result<(Activation, Vec<Upload>)> {
         let unique: BTreeSet<&String> = recipients.iter().map(|r| &r.recipient).collect();
         ensure(
@@ -3958,11 +4214,13 @@ impl Client {
                             Error::IntegrityFailed,
                         )?;
                         let public: [u8; 32] = public.try_into().expect("32 bytes");
-                        let envelope = canonical(&hpke_seal(
+                        let envelope = seal_channel_envelope(
                             &public,
+                            pq_keys.get(&r.recipient).map(Vec::as_slice),
                             key.as_slice(),
                             &envelope_context(channel, &activation, &r.recipient),
-                        )?);
+                            &envelope_context_v2(channel, &activation, &r.recipient),
+                        )?;
                         let digest = hex_sha256(&envelope);
                         self.workspace.store.put_chunk(&digest, &envelope)?;
                         chunks.push(ChunkRef {
@@ -5437,6 +5695,7 @@ impl Client {
             from_epoch,
             to_epoch,
             &current.recipients,
+            &current.pq_keys,
             &grant_id,
         )?;
         for upload in &uploads {
@@ -5482,6 +5741,7 @@ impl Client {
         from_epoch: u64,
         to_epoch: u64,
         recipients: &[Recipient],
+        pq_keys: &BTreeMap<String, Vec<u8>>,
         grant_id: &str,
     ) -> Result<Vec<Upload>> {
         let spans = (to_epoch - from_epoch) / 32 + 1;
@@ -5519,6 +5779,7 @@ impl Client {
                 .ok()
                 .and_then(|p| p.try_into().ok())
                 .ok_or(Error::IntegrityFailed)?;
+            let pq_pub = pq_keys.get(&r.recipient).map(Vec::as_slice);
             let mut start = from_epoch;
             while start <= to_epoch {
                 let end = (start + 31).min(to_epoch);
@@ -5528,12 +5789,14 @@ impl Client {
                     keys.push((epoch, ByteBuf::from(unb64(key)?)));
                 }
                 let plain = Zeroizing::new(canonical(&keys));
-                let envelope = canonical(&hpke_seal(
+                let envelope = seal_channel_envelope(
                     &public,
+                    pq_pub,
                     &plain,
                     &history_context(&scope, &r.recipient, start, end),
-                )?);
-                ensure(envelope.len() <= 2048, Error::QuotaExceeded)?;
+                    &history_context_v2(&scope, &r.recipient, start, end),
+                )?;
+                ensure(envelope.len() <= 4096, Error::QuotaExceeded)?;
                 let index = chunks.len();
                 let digest = hex_sha256(&envelope);
                 self.workspace.store.put_chunk(&digest, &envelope)?;

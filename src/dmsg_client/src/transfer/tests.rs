@@ -991,3 +991,52 @@ fn the_vectors_verify_and_open() {
         assert_eq!(h(&canonical(&body)), frame["body_cbor_hex"]);
     }
 }
+
+#[tokio::test]
+async fn transfer_v2_xwing_moves_library_when_receiver_has_pq_key() {
+    struct FixedPq {
+        devices: Mutex<BTreeMap<Hash, DeviceInput>>,
+        pq: BTreeMap<Hash, Vec<u8>>,
+    }
+
+    impl Devices for FixedPq {
+        fn active(&self) -> impl Future<Output = Result<BTreeMap<Hash, DeviceInput>>> + Send {
+            let devices = self.devices.lock().unwrap().clone();
+            async move { Ok(devices) }
+        }
+
+        fn pq_key(&self, device: &Hash) -> impl Future<Output = Result<Option<Vec<u8>>>> + Send {
+            let key = self.pq.get(device).cloned();
+            async move { Ok(key) }
+        }
+    }
+
+    let mut p = pair();
+    let receiver_pq = p
+        .new
+        .workspace
+        .meta
+        .pq_hpke_pub
+        .clone()
+        .expect("receiver has local X-Wing key");
+    let devices = FixedPq {
+        devices: Mutex::new(p.devices.0.lock().unwrap().clone()),
+        pq: BTreeMap::from([(id(&p.new), receiver_pq.into_vec())]),
+    };
+
+    let (a, b) = duplex(256 * 1024);
+    let session = session_id();
+    let to = id(&p.new);
+    let (sent, got) = (Mutex::new(Report::default()), Mutex::new(Report::default()));
+    let (old, new) = (p.old.hold(), p.new.hold());
+    let (send_res, recv_res) = tokio::join!(
+        send(&old, &devices, a, to, session, &sent),
+        receive(&new, &devices, b, session, &Category::ALL, &got),
+    );
+    let sent_report = send_res.unwrap();
+    let got_report = recv_res.unwrap();
+    assert_eq!(sent_report.entries, got_report.entries);
+    assert!(got_report.records > 0);
+    assert!(got_report.blobs > 0);
+    assert_eq!(got_report.skipped, 0);
+}

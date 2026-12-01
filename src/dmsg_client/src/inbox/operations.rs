@@ -241,6 +241,15 @@ fn verify_recipient_policy(security: &Security, policy: &Json) -> Result<()> {
             && policy["root_generation"].as_u64() == Some(descriptor.root_generation),
         Error::IntegrityFailed,
     )?;
+    match (&descriptor.inbox_pq_pub, policy.get("inbox_pq_pub")) {
+        (Some(expected_pq), Some(Json::String(actual_pq))) => {
+            ensure(actual_pq == expected_pq, Error::IntegrityFailed)?;
+            let raw = unb64(actual_pq)?;
+            xwing_validate_public(&raw)?;
+        }
+        (None, None | Some(Json::Null)) => {}
+        _ => return Err(Error::IntegrityFailed),
+    }
     if !policy["offer"].is_null() {
         let wire: WireSignedOffer =
             serde_json::from_value(policy["offer"].clone()).map_err(|_| Error::IntegrityFailed)?;
@@ -332,16 +341,24 @@ pub async fn send<H: Hold>(
                     .ok_or(Error::IntegrityFailed)?;
             let me = c.account()?.id.to_string();
             let recipient = recipient.to_string();
-            let sealed = hpke_seal(
-                &public,
-                &canonical(&LetterBody { text: text.into() }),
-                &letter_context(&me, &recipient, &id, version),
-            )?;
+            let ciphertext = if let Some(pq_b64) = policy["inbox_pq_pub"].as_str() {
+                let pq_pub = unb64(pq_b64)?;
+                b64(&seal_letter_pq(
+                    &pq_pub, text, &me, &recipient, &id, version,
+                )?)
+            } else {
+                let sealed = hpke_seal(
+                    &public,
+                    &canonical(&LetterBody { text: text.into() }),
+                    &letter_context(&me, &recipient, &id, version),
+                )?;
+                b64(&canonical(&sealed))
+            };
             let payload = ContactPayload {
                 recipient: recipient.clone(),
                 order_id: id.clone(),
                 inbox_key_version: version,
-                ciphertext: b64(&canonical(&sealed)),
+                ciphertext,
                 invitation: invitation.map(str::to_string),
                 payer: wire_payer,
             };
@@ -599,7 +616,8 @@ fn prepare_policy(
         .and_then(|o| o["inbox_key_version"].as_u64())
         .unwrap_or(0)
         + 1;
-    let public = c.inbox_key(version)?;
+    let (public, pq_public) = c.inbox_key(version)?;
+    let inbox_pq_pub = pq_public.as_ref().map(|pk| b64(pk));
     let signer = c.signer(state)?;
     let deadline = signer.deadline(now)?;
     let descriptor = sign_command(
@@ -608,6 +626,7 @@ fn prepare_policy(
         &KeyDescriptor {
             inbox_key_version: version,
             inbox_hpke_pub: hex::encode(public),
+            inbox_pq_pub: inbox_pq_pub.clone(),
             root_generation: generation,
         },
         &random_hex(),
@@ -677,6 +696,7 @@ fn prepare_policy(
         }),
         inbox_key_version: version,
         inbox_hpke_pub: hex::encode(public),
+        inbox_pq_pub,
         root_generation: generation,
         key_descriptor: CoseRef {
             cose_sign1: descriptor,
@@ -794,6 +814,7 @@ mod tests {
         let descriptor = KeyDescriptor {
             inbox_key_version: 1,
             inbox_hpke_pub: "ab".repeat(32),
+            inbox_pq_pub: None,
             root_generation: 1,
         };
         let cose = sign_command(

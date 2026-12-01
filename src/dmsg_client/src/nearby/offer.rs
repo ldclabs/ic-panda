@@ -1,15 +1,16 @@
 //! `dmsg-nearby/1:` QR and copy-paste offers, strict address validation,
 //! mDNS advertisement labels and alias sanitization.
 
-use super::{FORMAT, MAX_OFFER_BYTES, OFFER_PREFIX};
+use super::{FORMAT, FORMAT_V2, MAX_OFFER_BYTES, OFFER_PREFIX, OFFER_PREFIX_V2};
 use crate::codec::{canonical, decode, digest};
-use dmsg_types::{Error, Result, ensure};
+use dmsg_types::{Error, Hash, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, Bytes};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 const ADVERT_DOMAIN: &str = "dmsg/nearby-share/advert/v1";
 const PK_HINT_DOMAIN: &str = "dmsg/nearby-share/pk-hint/v1";
+const PK_COMMIT_V2_DOMAIN: &str = "dmsg/nearby-share/pk-commit/v2";
 
 /// Maximum number of candidate local socket addresses in an offer.
 pub const MAX_ADDRS: usize = 4;
@@ -71,10 +72,15 @@ impl NearbyOffer {
         self.validate(expected_env)?;
         let bytes = canonical(self);
         ensure(bytes.len() <= MAX_OFFER_BYTES, Error::QuotaExceeded)?;
-        Ok(format!("{OFFER_PREFIX}{}", crate::codec::b64(&bytes)))
+        let prefix = if self.v == FORMAT_V2 {
+            OFFER_PREFIX_V2
+        } else {
+            OFFER_PREFIX
+        };
+        Ok(format!("{prefix}{}", crate::codec::b64(&bytes)))
     }
 
-    /// Decode and validate a `dmsg-nearby/1:...` text offer.
+    /// Decode and validate a `dmsg-nearby/1:...` or `dmsg-nearby/2:...` text offer.
     ///
     /// When `expected_env` is given, any embedded `relay.env` must match it,
     /// and loopback addresses in `addrs` are accepted only in `"local"`.
@@ -83,12 +89,17 @@ impl NearbyOffer {
     /// Returns `Error::InvalidInput`, `Error::UnsupportedProtocol` or `Error::Forbidden`.
     pub fn parse(text: &str, expected_env: Option<&str>) -> Result<Self> {
         let trimmed = text.trim();
-        let encoded = trimmed
-            .strip_prefix(OFFER_PREFIX)
-            .ok_or_else(|| Error::InvalidInput("nearby offer prefix".into()))?;
+        let (expected_v, encoded) = if let Some(rest) = trimmed.strip_prefix(OFFER_PREFIX_V2) {
+            (FORMAT_V2, rest)
+        } else if let Some(rest) = trimmed.strip_prefix(OFFER_PREFIX) {
+            (FORMAT, rest)
+        } else {
+            return Err(Error::InvalidInput("nearby offer prefix".into()));
+        };
         let raw = crate::codec::unb64(encoded)?;
         ensure(raw.len() <= MAX_OFFER_BYTES, Error::QuotaExceeded)?;
         let offer: Self = decode(&raw, MAX_OFFER_BYTES)?;
+        ensure(offer.v == expected_v, Error::UnsupportedProtocol)?;
         offer.validate(expected_env)?;
         Ok(offer)
     }
@@ -98,7 +109,10 @@ impl NearbyOffer {
     /// # Errors
     /// Rejects non-private/public IPs, hostnames, mismatched relay environment or oversize fields.
     pub fn validate(&self, expected_env: Option<&str>) -> Result<()> {
-        ensure(self.v == FORMAT, Error::UnsupportedProtocol)?;
+        ensure(
+            self.v == FORMAT || self.v == FORMAT_V2,
+            Error::UnsupportedProtocol,
+        )?;
         ensure(self.exp > 0, Error::InvalidInput("nearby offer exp".into()))?;
         ensure(
             self.addrs.len() <= MAX_ADDRS,
@@ -204,6 +218,17 @@ pub fn advert(sid: &[u8; 16]) -> String {
 pub fn pk_hint(r_pk: &[u8; 32]) -> String {
     let tag = digest(PK_HINT_DOMAIN, &Bytes::new(r_pk));
     crate::codec::b64(&tag[..4])
+}
+
+/// 32-byte commitment to a v2 receiver's 1,216-byte X-Wing public key, embedded
+/// inside `NearbyOffer.pk` so v2 QR codes keep the exact same footprint as v1.
+pub fn pk_commit_v2(r_pk: &[u8]) -> Hash {
+    digest(PK_COMMIT_V2_DOMAIN, &Bytes::new(r_pk))
+}
+
+/// Short base64url mDNS TXT hint (`p=...`, first 4 bytes of `pk_commit_v2`).
+pub fn pk_hint_v2(pk_commit: &Hash) -> String {
+    crate::codec::b64(&pk_commit[..4])
 }
 
 /// Sanitize a user-chosen or default nearby display alias to at most 32 UTF-8

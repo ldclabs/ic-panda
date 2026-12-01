@@ -21,9 +21,10 @@ use crate::hold::{Hold, Unlocked};
 use crate::ic::Ic;
 use crate::now_ms;
 use candid::Principal;
+use dmsg_protocol::validate_content_recovery_mode;
 use dmsg_types::{
     AccountId, DAY, Error, Hash, Result, ensure, ensure_valid,
-    user::{AccountCommand, PendingRecovery, SensitivePolicy},
+    user::{AccountCommand, ContentRecoveryMode, PendingRecovery, SensitivePolicy},
 };
 use ic_agent::Identity;
 use serde::{Deserialize, Serialize};
@@ -123,6 +124,21 @@ pub enum AccountChange {
         /// Waiting period in milliseconds, one to seven days.
         delay_ms: u64,
     },
+    /// Change post-quantum recovery policy (`takeover_enabled`, `delay_ms`,
+    /// `content_recovery`, and one-way `pq_lock`). Rotates the root if needed.
+    PqRecoveryPolicy {
+        /// Whether login-authorized delayed takeover is allowed.
+        takeover_enabled: bool,
+        /// Waiting period in milliseconds, one to seven days.
+        delay_ms: u64,
+        /// Content recovery mode (`None`, `VetKdClassic`, or `OfflinePqKit`).
+        content_recovery: ContentRecoveryMode,
+        /// One-way lock preventing future classical root / vetKD downgrades.
+        pq_lock: bool,
+        /// Previous `pq_lock` observed when creating the approval request.
+        #[serde(default)]
+        previous_pq_lock: bool,
+    },
     /// Cancel a pending recovery.
     DisputeRecovery {
         /// Its operation ID.
@@ -159,6 +175,18 @@ impl AccountChange {
                     delay_ms: *delay_ms,
                 }
             }
+            AccountChange::PqRecoveryPolicy {
+                takeover_enabled,
+                delay_ms,
+                content_recovery,
+                pq_lock,
+                ..
+            } => AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled: *takeover_enabled,
+                delay_ms: *delay_ms,
+                content_recovery: content_recovery.clone(),
+                pq_lock: *pq_lock,
+            },
             AccountChange::DisputeRecovery { op_id } => {
                 AccountCommand::DisputeRecovery { op_id: *op_id }
             }
@@ -203,6 +231,32 @@ impl AccountChange {
             AccountChange::RecoveryPolicy { enabled, delay_ms } => json!({
                 "change": "recovery_policy", "enabled": enabled, "delay_ms": delay_ms,
             }),
+            AccountChange::PqRecoveryPolicy {
+                takeover_enabled,
+                delay_ms,
+                content_recovery,
+                pq_lock,
+                previous_pq_lock,
+            } => {
+                let (mode, kit_id) = match content_recovery {
+                    ContentRecoveryMode::None => ("none", None),
+                    ContentRecoveryMode::VetKdClassic => ("vetkd_classic", None),
+                    ContentRecoveryMode::OfflinePqKit { kit_id, .. } => {
+                        ("offline_pq_kit", Some(hex::encode(kit_id.as_slice())))
+                    }
+                };
+                json!({
+                    "change": "pq_recovery_policy",
+                    "takeover_enabled": takeover_enabled,
+                    "delay_ms": delay_ms,
+                    "content_recovery": mode,
+                    "offline_kit_id": kit_id,
+                    "pq_lock": pq_lock,
+                    "previous_pq_lock": previous_pq_lock,
+                    "takeover_authority_warning": *takeover_enabled,
+                    "pq_unlock_history_exposure_warning": *previous_pq_lock && !*pq_lock,
+                })
+            }
             AccountChange::DisputeRecovery { op_id } => json!({
                 "change": "dispute_recovery",
                 "op_id": hex::encode(**op_id),
@@ -216,6 +270,15 @@ impl Client {
     fn security_view(&self, state: &AccountState) -> Result<Json> {
         let info = &state.info;
         let principal = self.session()?.principal;
+        let pq_view = state.security.pq.as_ref().map(|pq| {
+            json!({
+                "pq_lock": pq.pq_lock,
+                "pq_root_strict": pq.pq_root_strict,
+                "pq_since_generation": pq.pq_since_generation,
+                "offline_recovery_digest": pq.offline_recovery_digest.map(|h| hex::encode(*h)),
+                "content_root_reset_generation": pq.content_root_reset_generation,
+            })
+        });
         Ok(json!({
             "logins": info.auth_bindings.iter().map(|p| json!({
                 "principal": p.to_text(),
@@ -229,7 +292,9 @@ impl Client {
             "recovery_delay_ms": info.recovery_delay_ms,
             "recovery_enabled": info.recovery_enabled.unwrap_or(true),
             "recovery_updating": info.current_root.as_ref().is_some_and(|root|
-                root.recovery_enabled.unwrap_or(true) != info.recovery_enabled.unwrap_or(true)),
+                root.recovery_enabled.unwrap_or(true) != info.recovery_enabled.unwrap_or(true))
+                || info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired,
+            "pq": pq_view,
             "pending_recovery": info.pending_recovery.as_ref().map(|p| recovery_view(p, &self.workspace.meta.device_id)),
             "notification": state.security.snapshot.pending_recovery_digest.map(|hash| json!({
                 "id": crate::notifications::item_id(&info.account_id.to_string(), &crate::notifications::Target::Recovery(hex::encode(*hash))),
@@ -466,6 +531,43 @@ impl Client {
                 self.roots()?;
                 ensure_valid((DAY..=7 * DAY).contains(delay_ms), "recovery delay")?;
                 ensure(!*enabled || info.pending_recovery.is_none(), Error::Pending)?;
+                if *enabled && state.security.pq.as_ref().is_some_and(|p| p.pq_lock) {
+                    return Err(Error::Forbidden);
+                }
+            }
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled,
+                delay_ms,
+                content_recovery,
+                pq_lock,
+            } => {
+                ensure(
+                    admin
+                        && own
+                            .input
+                            .capabilities
+                            .contains(&dmsg_types::user::Capability::VaultUnlock),
+                    Error::Forbidden,
+                )?;
+                self.roots()?;
+                ensure_valid((DAY..=7 * DAY).contains(delay_ms), "recovery delay")?;
+                validate_content_recovery_mode(content_recovery)?;
+                if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
+                    ensure(*takeover_enabled && !*pq_lock, Error::Forbidden)?;
+                }
+                if *pq_lock {
+                    let all_pq = info
+                        .devices
+                        .iter()
+                        .filter(|(_, d)| {
+                            d.revoked_at.is_none()
+                                && d.input
+                                    .capabilities
+                                    .contains(&dmsg_types::user::Capability::VaultUnlock)
+                        })
+                        .all(|(id, _)| state.security.pq_commitments.contains_key(id));
+                    ensure(all_pq, Error::Forbidden)?;
+                }
             }
             AccountCommand::DisputeRecovery { op_id } => ensure(
                 info.pending_recovery
@@ -493,7 +595,8 @@ impl Client {
             // The policy has committed and writes wait for its root: leave the
             // request unknown so reconciliation retries the rotation, never
             // waiting as if nothing ran.
-            AccountCommand::SetRecoveryPolicy { .. } => {
+            AccountCommand::SetRecoveryPolicy { .. }
+            | AccountCommand::SetPqRecoveryPolicy { .. } => {
                 finished.map_err(|_| Error::ExecutionUnknown)
             }
             _ => finished,
@@ -507,18 +610,46 @@ impl Client {
     }
 
     pub(crate) async fn finish_account_change(&mut self, command: &AccountCommand) -> Result<()> {
-        if let AccountCommand::SetRecoveryPolicy { enabled, delay_ms } = command {
-            let account = self.account()?.clone();
-            let state = self.refresh(account.home, &account.id).await?;
-            ensure(
-                state.info.recovery_enabled == Some(*enabled)
-                    && state.info.recovery_delay_ms == *delay_ms,
-                Error::PolicyStale,
-            )?;
-            if state.info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired {
-                self.load_root().await?;
-                self.rotate_root().await?;
+        match command {
+            AccountCommand::SetRecoveryPolicy { enabled, delay_ms } => {
+                let account = self.account()?.clone();
+                let state = self.refresh(account.home, &account.id).await?;
+                ensure(
+                    state.info.recovery_enabled == Some(*enabled)
+                        && state.info.recovery_delay_ms == *delay_ms,
+                    Error::PolicyStale,
+                )?;
+                if state.info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired
+                {
+                    self.load_root().await?;
+                    self.rotate_root().await?;
+                }
             }
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled,
+                delay_ms,
+                pq_lock,
+                ..
+            } => {
+                let account = self.account()?.clone();
+                let state = self.refresh(account.home, &account.id).await?;
+                ensure(
+                    state.info.recovery_enabled == Some(*takeover_enabled)
+                        && state.info.recovery_delay_ms == *delay_ms
+                        && state
+                            .security
+                            .pq
+                            .as_ref()
+                            .is_some_and(|p| p.pq_lock == *pq_lock),
+                    Error::PolicyStale,
+                )?;
+                if state.info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired
+                {
+                    self.load_root().await?;
+                    self.rotate_root().await?;
+                }
+            }
+            _ => {}
         }
         self.accept_pending(command).await
     }

@@ -2,25 +2,26 @@
 //! daemon and `dmsg_mobile` UniFFI, plus `BridgeTransport` for Apple AWDL
 //! `NWConnection` byte bridges and Happy Eyeballs parallel racing.
 
-use super::offer::{NearbyOffer, RelayOffer, advert, pk_hint, sanitize_alias};
+use super::offer::{NearbyOffer, RelayOffer, advert, pk_hint_v2, sanitize_alias};
 use super::relay::{RelayRoom, WsFrameTransport, cancel_room, create_room};
 use super::session::{
     FileSelection, Progress, ReceiveDecision, ReceiveOutcome, SendFileItem, SendOutcome,
-    StagedSendFile, receive_after_handshake, receiver_handshake, send_file_selection,
+    StagedSendFile, receive_after_handshake, receiver_handshake_any, send_file_selection,
     send_files_after_handshake, send_secret_package_after_handshake, sender_handshake,
+    sender_handshake_v2,
 };
 use super::wire::{
-    Channel, EphemeralKey, FileSummary, FrameTransport, HandshakeSecrets, OfferKind, RECEIVER,
-    SENDER, StreamTransport,
+    Channel, EphemeralKey, EphemeralXWingKey, FileSummary, FrameTransport, HandshakeSecrets,
+    OfferKind, RECEIVER, SENDER, StreamTransport,
 };
 use super::{
-    HELLO_TIMEOUT, MAX_SESSION_BYTES, OFFER_TTL_MS, RELAY_JOIN_TTL_MS, RELAY_MAX_BYTES,
+    FORMAT_V2, HELLO_TIMEOUT, MAX_SESSION_BYTES, OFFER_TTL_MS, RELAY_JOIN_TTL_MS, RELAY_MAX_BYTES,
     RELAY_MAX_FILES,
 };
 use crate::hold::{Hold, Session};
 use crate::secrets::shares::{NearbyTarget, ShareInput};
 use crate::{error_code, now_ms};
-use dmsg_types::{Error, Result, ensure};
+use dmsg_types::{Error, Hash, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteArray;
 use serde_json::{Value as Json, json};
@@ -257,6 +258,7 @@ struct ReceiveState {
     relay_rid: Option<[u8; 16]>,
     relay_ready: bool,
     r_key: Arc<EphemeralKey>,
+    r_key_pq: Arc<EphemeralXWingKey>,
     qrs: [u8; 16],
     slots: Arc<Semaphore>,
     /// Browse handshakes whose sender is still checking the SAS before sharing metadata.
@@ -413,10 +415,12 @@ impl NearbyHost {
             None
         };
         let r_key = Arc::new(EphemeralKey::generate());
+        let r_key_pq = Arc::new(EphemeralXWingKey::generate());
         let qrs = random_16();
         let advert_sid = random_16();
         let adv_label = advert(&advert_sid);
-        let hint = pk_hint(&r_key.public_bytes());
+        let pk_commit = r_key_pq.pk_commit();
+        let hint = pk_hint_v2(&pk_commit);
         let alias = sanitize_alias(alias.as_deref().unwrap_or("dMsg Device"));
         let started_at = now_ms();
         let expires_at = first_relay
@@ -424,8 +428,8 @@ impl NearbyHost {
             .map_or(started_at + OFFER_TTL_MS, |(room, _)| room.join_expires_at);
 
         let offer = NearbyOffer {
-            v: super::FORMAT,
-            pk: ByteArray::from(r_key.public_bytes()),
+            v: FORMAT_V2,
+            pk: ByteArray::from(*pk_commit),
             qrs: ByteArray::from(qrs),
             exp: expires_at,
             adv: discoverable.then(|| adv_label.clone()),
@@ -452,6 +456,7 @@ impl NearbyHost {
                 relay_rid: first_relay.as_ref().map(|(room, _)| room.rid),
                 relay_ready: first_relay.is_some(),
                 r_key: r_key.clone(),
+                r_key_pq: r_key_pq.clone(),
                 qrs,
                 slots: Arc::new(Semaphore::new(MAX_PENDING_PEERS)),
                 verifying: BTreeMap::new(),
@@ -1013,13 +1018,14 @@ fn spawn_incoming_peer<H: Hold + Clone + Send + 'static>(
     max_package_bytes: u64,
     on_change: Arc<dyn Fn() + Send + Sync>,
 ) {
-    let Some((permit, r_key, qrs, require_qr)) = lock(&recv)
+    let Some((permit, r_key, r_key_pq, qrs, require_qr)) = lock(&recv)
         .as_ref()
         .filter(|s| s.id == id && s.state == "waiting" && now_ms() < s.expires_at)
         .and_then(|s| {
             Some((
                 s.slots.clone().try_acquire_owned().ok()?,
                 s.r_key.clone(),
+                s.r_key_pq.clone(),
                 s.qrs,
                 !s.discoverable,
             ))
@@ -1038,8 +1044,15 @@ fn spawn_incoming_peer<H: Hold + Clone + Send + 'static>(
             AnyTransport::Relay(_) => Duration::from_millis(RELAY_JOIN_TTL_MS),
             _ => HELLO_TIMEOUT,
         };
-        let Ok(secrets) =
-            receiver_handshake(&mut transport, &r_key, &qrs, require_qr, hello_wait).await
+        let Ok(secrets) = receiver_handshake_any(
+            &mut transport,
+            &r_key,
+            &r_key_pq,
+            &qrs,
+            require_qr,
+            hello_wait,
+        )
+        .await
         else {
             return;
         };
@@ -1191,6 +1204,20 @@ async fn connect_discovered(host: &str, port: u16, allow_loopback: bool) -> Resu
     .map_err(|_| Error::Unavailable("nearby: peer did not answer".into()))?
 }
 
+async fn sender_offer_handshake<T: FrameTransport>(
+    transport: &mut T,
+    version: u8,
+    expected_pk: &[u8; 32],
+    qrs: &[u8; 16],
+) -> Result<HandshakeSecrets> {
+    if version == FORMAT_V2 {
+        let commit = Hash::new(*expected_pk);
+        sender_handshake_v2(transport, Some(&commit), Some(qrs)).await
+    } else {
+        sender_handshake(transport, Some(expected_pk), Some(qrs)).await
+    }
+}
+
 /// Happy Eyeballs parallel racer for connecting and handshaking with a nearby receiver.
 async fn race_sender_connect(
     target: SendTarget,
@@ -1211,9 +1238,22 @@ async fn race_sender_connect(
                 match connected {
                     Ok(stream) => {
                         let mut transport = AnyTransport::Tcp(StreamTransport::new(stream));
-                        match sender_handshake(&mut transport, None, None).await {
+                        match sender_handshake_v2(&mut transport, None, None).await {
                             Ok(secrets) => return Ok((transport, secrets)),
-                            Err(error) => last_error = error,
+                            Err(error) => {
+                                last_error = error;
+                                // Fall back once to v1 for a legacy browse-mode receiver.
+                                if let Ok(retry_stream) =
+                                    connect_discovered(&host, port, allow_loopback).await
+                                {
+                                    let mut retry_transport =
+                                        AnyTransport::Tcp(StreamTransport::new(retry_stream));
+                                    match sender_handshake(&mut retry_transport, None, None).await {
+                                        Ok(secrets) => return Ok((retry_transport, secrets)),
+                                        Err(v1_err) => last_error = v1_err,
+                                    }
+                                }
+                            }
                         }
                     }
                     Err(error) => last_error = error,
@@ -1221,7 +1261,7 @@ async fn race_sender_connect(
             }
             for bridge in bridges {
                 let mut transport = AnyTransport::Bridge(bridge);
-                match sender_handshake(&mut transport, None, None).await {
+                match sender_handshake_v2(&mut transport, None, None).await {
                     Ok(secrets) => return Ok((transport, secrets)),
                     Err(error) => last_error = error,
                 }
@@ -1233,6 +1273,7 @@ async fn race_sender_connect(
             resolved,
             awdl,
         } => {
+            let version = offer.v;
             let expected_pk = *offer.pk;
             let qrs = *offer.qrs;
             let mut set: tokio::task::JoinSet<Result<(AnyTransport, HandshakeSecrets)>> =
@@ -1241,7 +1282,8 @@ async fn race_sender_connect(
             if let Some(bridge) = awdl {
                 set.spawn(async move {
                     let mut t = AnyTransport::Bridge(bridge);
-                    let secrets = sender_handshake(&mut t, Some(&expected_pk), Some(&qrs)).await?;
+                    let secrets =
+                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }
@@ -1250,7 +1292,8 @@ async fn race_sender_connect(
                 set.spawn(async move {
                     let stream = connect_discovered(&host, port, allow_loopback).await?;
                     let mut t = AnyTransport::Tcp(StreamTransport::new(stream));
-                    let secrets = sender_handshake(&mut t, Some(&expected_pk), Some(&qrs)).await?;
+                    let secrets =
+                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }
@@ -1265,7 +1308,8 @@ async fn race_sender_connect(
                             })?
                             .map_err(|e| Error::Unavailable(format!("nearby connect: {e}")))?;
                     let mut t = AnyTransport::Tcp(StreamTransport::new(stream));
-                    let secrets = sender_handshake(&mut t, Some(&expected_pk), Some(&qrs)).await?;
+                    let secrets =
+                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }
@@ -1293,7 +1337,8 @@ async fn race_sender_connect(
                         WsFrameTransport::connect(&origin, &relay_info.rid, &relay_info.tok)
                             .await?,
                     ));
-                    let secrets = sender_handshake(&mut t, Some(&expected_pk), Some(&qrs)).await?;
+                    let secrets =
+                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }

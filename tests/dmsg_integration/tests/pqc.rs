@@ -1,0 +1,824 @@
+//! PocketIC end-to-end integration tests for Phase 1 post-quantum support in
+//! `dmsg_user.wasm` and `dmsg_client`:
+//!
+//! 1. Real ICP BLS subnet certificates certifying `pq/<account>` absence & presence
+//!    via `security_snapshot_with_pq_batch` while keeping legacy `SecuritySnapshot`
+//!    (schema 5) untouched for unupgraded peers.
+//! 2. Strict PQ auto-activation (`pq_root_strict`, `pq_since_generation`), one-way
+//!    `pq_lock` anti-downgrade enforcement, and downgrade resetting `pq_since_generation`.
+//! 3. Offline `PQ Recovery Kit` (`DMSG-PQK1-...`) + delayed login takeover +
+//!    blank-device recovery across a mixed `RootBundle v4 -> v3` chain +
+//!    explicit `ResetContentRoot` for lost-card/no-recovery takeover.
+//! 4. In-place `dmsg_user` canister upgrade preserving certified `PqSnapshot` and
+//!    `DEVICE_PQ_KEYS`.
+
+use candid::{CandidType, Principal, utils::ArgumentEncoder};
+use dmsg_client::{
+    codec::sha256,
+    crypto::hpke_public,
+    pqc::{PqRecoveryKit, xwing_public},
+    root::{
+        OfflineRecoveryTarget, PreviousLink, Recipient, RecipientKeyV4, RecipientV4, RootContext,
+        bundle_digests_any, open_offline_recovered, parse_any_bundle, wrap_root, wrap_root_v4,
+    },
+};
+use dmsg_protocol::{authentication::verify_certified_entry, *};
+use dmsg_types::{user::*, *};
+use ed25519_dalek::{Signer, SigningKey};
+use pocket_ic::{PocketIc, PocketIcBuilder};
+use serde::de::DeserializeOwned;
+use serde_bytes::{ByteArray, ByteBuf};
+use std::{path::PathBuf, time::Duration};
+
+const NAMESPACE: &str = "https://dmsg.test/u/";
+const PRINCIPAL_ORIGIN: &str = "https://id.dmsg.test";
+const ENV_NAME: &str = "local";
+const ROOT_SUITE_V3: &str = "dmsg-root-v3";
+
+fn user_wasm() -> Vec<u8> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let candidates = [
+        std::env::var_os("DMSG_WASM_DIR").map(PathBuf::from),
+        Some(root.join("target/wasm32-unknown-unknown/mobile")),
+        Some(root.join("target/wasm32-unknown-unknown/release")),
+    ];
+    for dir in candidates.into_iter().flatten() {
+        let path = dir.join("dmsg_user.wasm");
+        if path.exists() {
+            return std::fs::read(&path).expect("read dmsg_user.wasm");
+        }
+    }
+    panic!(
+        "build dmsg_user.wasm first (e.g. cargo build --profile mobile --target wasm32-unknown-unknown -p dmsg_user)"
+    );
+}
+
+fn person(n: u8) -> Principal {
+    Principal::self_authenticating([n; 32])
+}
+
+fn sign_key(n: u8) -> SigningKey {
+    SigningKey::from_bytes(&[n; 32])
+}
+
+fn device_input(n: u8, hpke_seed: [u8; 32]) -> DeviceInput {
+    DeviceInput {
+        device_id: Hash::new([n; 32]),
+        signing_pub: sign_key(n).verifying_key().to_bytes().into(),
+        hpke_pub: Hash::new(hpke_public(&hpke_seed)),
+        role: ControllerRole::Administrator,
+        capabilities: vec![
+            Capability::ContentSign,
+            Capability::VaultUnlock,
+            Capability::RootManage,
+            Capability::FormalApprove,
+            Capability::PaymentOffer,
+        ],
+    }
+}
+
+fn now_ms(ic: &PocketIc) -> u64 {
+    nanos_to_millis(ic.get_time().as_nanos_since_unix_epoch())
+}
+
+fn update<A: ArgumentEncoder, R: CandidType + DeserializeOwned>(
+    ic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    method: &str,
+    args: A,
+) -> R {
+    let bytes = ic
+        .update_call(canister, caller, method, candid::encode_args(args).unwrap())
+        .unwrap_or_else(|e| panic!("{method}: {e:?}"));
+    candid::decode_one(&bytes).unwrap_or_else(|e| panic!("decode {method}: {e:?}"))
+}
+
+fn query<A: ArgumentEncoder, R: CandidType + DeserializeOwned>(
+    ic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+    method: &str,
+    args: A,
+) -> R {
+    let bytes = ic
+        .query_call(canister, caller, method, candid::encode_args(args).unwrap())
+        .unwrap_or_else(|e| panic!("{method}: {e:?}"));
+    candid::decode_one(&bytes).unwrap_or_else(|e| panic!("decode {method}: {e:?}"))
+}
+
+fn single_entry_batch(batch: &CertifiedBatch, key: &[u8]) -> CertifiedBatch {
+    let entry = batch
+        .entries
+        .iter()
+        .find(|e| e.key.as_slice() == key)
+        .expect("expected certified entry")
+        .clone();
+    CertifiedBatch {
+        schema: batch.schema,
+        canister: batch.canister,
+        certificate: batch.certificate.clone(),
+        entries: vec![entry],
+    }
+}
+
+fn verify_security_and_pq(
+    batch: &CertifiedBatch,
+    home: Principal,
+    id: &AccountId,
+    root_key: &[u8],
+    now: u64,
+) -> (SecuritySnapshot, Option<PqSnapshot>) {
+    let sec_batch = single_entry_batch(batch, id.as_slice());
+    let (sec_bytes, _) = verify_certified_entry(&sec_batch, id.as_slice(), home, root_key, now)
+        .expect("verify SecuritySnapshot certificate");
+    let sec_bytes = sec_bytes.expect("SecuritySnapshot present");
+    let sec: SecuritySnapshot = decode_canonical(&sec_bytes).unwrap();
+
+    let pq_key = pq_leaf_key(id);
+    let pq_batch = single_entry_batch(batch, &pq_key);
+    let (pq_bytes, _) = verify_certified_entry(&pq_batch, &pq_key, home, root_key, now)
+        .expect("verify pq/<account> certificate");
+    let pq = pq_bytes.map(|bytes| {
+        let leaf: PqSnapshot = decode_canonical(&bytes).unwrap();
+        match_pq_snapshot(&sec, &leaf).expect("PqSnapshot matches SecuritySnapshot");
+        leaf
+    });
+    (sec, pq)
+}
+
+fn root_ref_from_bundle(bytes: &[u8], suite: &str, recovery_enabled: bool) -> ContentRootRef {
+    let parsed = parse_any_bundle(bytes).unwrap();
+    let digests = bundle_digests_any(&parsed).unwrap();
+    let generation = match &parsed {
+        dmsg_client::root::AnyRootBundle::V2V3(b) => b.body.context.generation,
+        dmsg_client::root::AnyRootBundle::V4(b) => b.body.context.generation,
+    };
+    ContentRootRef {
+        generation,
+        suite: suite.into(),
+        recovery_enabled: Some(recovery_enabled),
+        bundle_digest: digests.bundle,
+        recipients_digest: digests.recipients,
+        body_digest: digests.body,
+    }
+}
+
+struct UserEnv {
+    ic: PocketIc,
+    user: Principal,
+    root_key: Vec<u8>,
+}
+
+impl UserEnv {
+    fn new() -> Self {
+        let ic = PocketIcBuilder::new()
+            .with_nns_subnet()
+            .with_application_subnet()
+            .build();
+        let app = ic.topology().get_app_subnets()[0];
+        let user = ic.create_canister_on_subnet(None, None, app);
+        ic.add_cycles(user, 10_000_000_000_000_000);
+        let init = UserInit {
+            commerce_canister: Principal::from_slice(&[80]),
+            membership_canister: Principal::from_slice(&[81]),
+            issuer_namespace: NAMESPACE.into(),
+            environment: Environment::Local,
+            home_cose: Principal::from_slice(&[82]),
+            handle_canister: Principal::from_slice(&[83]),
+            payment_canister: Principal::from_slice(&[84]),
+            max_accounts: 1000,
+            daily_new_accounts: 100,
+            principal_origin: PRINCIPAL_ORIGIN.into(),
+            directory_canister: Principal::from_slice(&[85]),
+            governance: Principal::from_slice(&[86]),
+            admission_key: None,
+        };
+        ic.install_canister(
+            user,
+            user_wasm(),
+            candid::encode_args((init,)).unwrap(),
+            None,
+        );
+        let root_key = ic.root_key().expect("PocketIC root key");
+        Self { ic, user, root_key }
+    }
+
+    fn create_account(&self, login: u8, dev: DeviceInput, op_tag: u8) -> AccountId {
+        let op = Hash::new([op_tag; 32]);
+        let expires = now_ms(&self.ic) + MINUTE;
+        let proof = sign_key(dev.device_id[0])
+            .sign(
+                digest(
+                    "dmsg/create-account/v1",
+                    &(self.user, person(login), &dev, op, expires),
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into();
+        let r: Result<AccountId> = update(
+            &self.ic,
+            self.user,
+            person(login),
+            "create_account",
+            (CreateAccount {
+                device: dev,
+                op_id: op,
+                expires_at: expires,
+                proof,
+                admission: None,
+                root_op_id: None,
+            },),
+        );
+        r.unwrap()
+    }
+
+    fn account(&self, login: u8, id: &AccountId) -> AccountInfo {
+        let r: Result<AccountInfo> =
+            query(&self.ic, self.user, person(login), "get_account", (id,));
+        r.unwrap()
+    }
+
+    fn mutate(
+        &self,
+        login: u8,
+        device_n: u8,
+        id: &AccountId,
+        command: AccountCommand,
+    ) -> Result<OperationReceipt> {
+        let info = self.account(login, id);
+        let dev_id = Hash::new([device_n; 32]);
+        let mut m = AccountMutation {
+            account_id: *id,
+            expected_version: info.account_version,
+            command,
+            approval: Approval {
+                device_id: dev_id,
+                security_epoch: info.security_epoch,
+                sequence: info.devices[&dev_id].next_sequence,
+                request_id: digest("pqc-test-op", &(id, info.account_version, dev_id)),
+                expires_at: now_ms(&self.ic) + MINUTE,
+                signature: Default::default(),
+                hardware: None,
+            },
+        };
+        m.approval.signature = sign_key(device_n)
+            .sign(
+                approval_message(
+                    self.user,
+                    id,
+                    "dmsg/account/v2",
+                    &(&m.expected_version, &m.command),
+                    &m.approval,
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into();
+        update(&self.ic, self.user, person(login), "mutate_account", (m,))
+    }
+
+    fn snapshot_with_pq(&self, id: &AccountId) -> CertifiedBatch {
+        let r: Result<CertifiedBatch> = query(
+            &self.ic,
+            self.user,
+            Principal::anonymous(),
+            "security_snapshot_with_pq_batch",
+            (vec![*id],),
+        );
+        r.unwrap()
+    }
+
+    fn pq_keys_bundle(&self, id: &AccountId) -> DevicePqKeysBundle {
+        let r: Result<DevicePqKeysBundle> = query(
+            &self.ic,
+            self.user,
+            Principal::anonymous(),
+            "get_device_pq_keys",
+            (id, Vec::<Hash>::new()),
+        );
+        r.unwrap()
+    }
+
+    fn reserve_root(
+        &self,
+        login: u8,
+        device_n: u8,
+        id: &AccountId,
+        op_tag: u8,
+    ) -> (u64, u64, Hash, RootContext) {
+        let info = self.account(login, id);
+        let expected_generation = info.current_root.as_ref().map_or(0, |r| r.generation);
+        let op_id = Hash::new([op_tag; 32]);
+        self.mutate(
+            login,
+            device_n,
+            id,
+            AccountCommand::ReserveRoot {
+                expected_generation,
+                op_id,
+            },
+        )
+        .unwrap();
+        let after = self.account(login, id);
+        let slot = after.root_slot.expect("active root reservation");
+        let ctx = RootContext {
+            account: id.to_string(),
+            environment: ENV_NAME.into(),
+            generation: slot.generation,
+            op_id: hex::encode(*op_id),
+            security_epoch: slot.security_epoch,
+        };
+        (expected_generation, slot.generation, op_id, ctx)
+    }
+}
+
+#[test]
+fn pocketic_pq_leaf_strict_lock_downgrade_and_upgrade_persistence() {
+    let env = UserEnv::new();
+    let dev1_hpke_seed = [0x11; 32];
+    let dev1_pq_seed = [0x21; 32];
+    let dev1_pq_pub = xwing_public(&dev1_pq_seed);
+    let dev1 = device_input(1, dev1_hpke_seed);
+    let dev1_id = dev1.device_id;
+    let id = env.create_account(1, dev1.clone(), 1);
+
+    // 1. Fresh account: legacy snapshot is schema 5, and `pq/<account>` has certified absence.
+    let batch0 = env.snapshot_with_pq(&id);
+    assert_eq!(batch0.entries.len(), 2);
+    let (snap0, pq0) =
+        verify_security_and_pq(&batch0, env.user, &id, &env.root_key, now_ms(&env.ic));
+    assert_eq!(snap0.schema, 5);
+    assert!(pq0.is_none());
+
+    // 2. Register device X-Wing key -> certified `pq/<account>` leaf appears and binds `DEVICE_PQ_KEYS`.
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev1_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(dev1_pq_pub.to_vec()),
+        },
+    )
+    .unwrap();
+    let batch1 = env.snapshot_with_pq(&id);
+    let (_snap1, pq1) =
+        verify_security_and_pq(&batch1, env.user, &id, &env.root_key, now_ms(&env.ic));
+    let pq1 = pq1.expect("certified PqSnapshot present");
+    assert!(!pq1.pq_root_strict);
+    assert_eq!(pq1.pq_since_generation, None);
+    let bundle = env.pq_keys_bundle(&id);
+    assert_eq!(pq_keys_root(&bundle.commitments), pq1.pq_keys_root);
+    assert_eq!(bundle.keys.len(), 1);
+    assert_eq!(bundle.keys[0].kem_pub.as_slice(), dev1_pq_pub.as_slice());
+
+    // 3. Commit RootBundle v4 (X-Wing, no vetKD) -> canister automatically marks `pq_root_strict == true`.
+    let (exp1, g1, op1, ctx1) = env.reserve_root(1, 1, &id, 10);
+    assert_eq!(g1, 1);
+    let vrk1 = [0x31; 32];
+    let v4_g1 = wrap_root_v4(
+        &ctx1,
+        &vrk1,
+        &[RecipientV4 {
+            device: dev1_id,
+            key: RecipientKeyV4::XWing(dev1_pq_pub.to_vec()),
+        }],
+        None,
+        None,
+        (&dev1_id, &[1u8; 32]),
+        None,
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp1,
+            op_id: op1,
+            root: root_ref_from_bundle(&v4_g1, ROOT_SUITE_V4, false),
+        },
+    )
+    .unwrap();
+
+    let batch2 = env.snapshot_with_pq(&id);
+    let (_snap2, pq2) =
+        verify_security_and_pq(&batch2, env.user, &id, &env.root_key, now_ms(&env.ic));
+    let pq2 = pq2.unwrap();
+    assert!(pq2.pq_root_strict);
+    assert_eq!(pq2.pq_since_generation, Some(1));
+
+    // 4. Enable one-way `pq_lock = true` -> classical vetKD and classical roots are rejected.
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetPqRecoveryPolicy {
+            takeover_enabled: false,
+            delay_ms: 3 * DAY,
+            content_recovery: ContentRecoveryMode::None,
+            pq_lock: true,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        env.mutate(
+            1,
+            1,
+            &id,
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled: true,
+                delay_ms: 3 * DAY,
+                content_recovery: ContentRecoveryMode::VetKdClassic,
+                pq_lock: true,
+            },
+        ),
+        Err(Error::Forbidden)
+    );
+    let (exp2, g2, op2, ctx2) = env.reserve_root(1, 1, &id, 11);
+    assert_eq!(g2, 2);
+    let vrk2 = [0x32; 32];
+    let v3_classic = wrap_root(
+        &ctx2,
+        &vrk2,
+        &[Recipient {
+            device: dev1_id,
+            hpke_pub: dev1.hpke_pub,
+        }],
+        None,
+        (&dev1_id, &[1u8; 32]),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        env.mutate(
+            1,
+            1,
+            &id,
+            AccountCommand::CommitRoot {
+                expected_generation: exp2,
+                op_id: op2,
+                root: root_ref_from_bundle(&v3_classic, ROOT_SUITE_V3, false),
+            },
+        ),
+        Err(Error::Forbidden)
+    );
+
+    // 5. Upgrade `dmsg_user.wasm` in-place -> certified PQ state & keys survive intact!
+    env.ic
+        .upgrade_canister(
+            env.user,
+            user_wasm(),
+            candid::encode_args(()).unwrap(),
+            None,
+        )
+        .expect("in-place dmsg_user upgrade");
+    let batch_up = env.snapshot_with_pq(&id);
+    let (_snap_up, pq_up) =
+        verify_security_and_pq(&batch_up, env.user, &id, &env.root_key, now_ms(&env.ic));
+    let pq_up = pq_up.unwrap();
+    assert!(pq_up.pq_lock);
+    assert!(pq_up.pq_root_strict);
+    assert_eq!(pq_up.pq_since_generation, Some(1));
+    assert_eq!(env.pq_keys_bundle(&id).keys.len(), 1);
+
+    // 6. Unlock `pq_lock = false`, reserve under the new security epoch, and commit a classical root
+    // -> `pq_since_generation` resets to `None`!
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetPqRecoveryPolicy {
+            takeover_enabled: false,
+            delay_ms: 3 * DAY,
+            content_recovery: ContentRecoveryMode::None,
+            pq_lock: false,
+        },
+    )
+    .unwrap();
+    let (exp2b, g2b, op2b, ctx2b) = env.reserve_root(1, 1, &id, 12);
+    assert_eq!(g2b, 3);
+    let v3_classic_after = wrap_root(
+        &ctx2b,
+        &vrk2,
+        &[Recipient {
+            device: dev1_id,
+            hpke_pub: dev1.hpke_pub,
+        }],
+        None,
+        (&dev1_id, &[1u8; 32]),
+        None,
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp2b,
+            op_id: op2b,
+            root: root_ref_from_bundle(&v3_classic_after, ROOT_SUITE_V3, false),
+        },
+    )
+    .unwrap();
+    let batch_down = env.snapshot_with_pq(&id);
+    let (_snap_down, pq_down) =
+        verify_security_and_pq(&batch_down, env.user, &id, &env.root_key, now_ms(&env.ic));
+    let pq_down = pq_down.unwrap();
+    assert!(!pq_down.pq_root_strict);
+    assert_eq!(pq_down.pq_since_generation, None);
+}
+
+#[test]
+fn pocketic_offline_pq_recovery_kit_mixed_chain_and_reset_content_root() {
+    let env = UserEnv::new();
+    let dev1_hpke_seed = [0x41; 32];
+    let dev1_pq_seed = [0x42; 32];
+    let dev1_pq_pub = xwing_public(&dev1_pq_seed);
+    let dev1 = device_input(1, dev1_hpke_seed);
+    let dev1_id = dev1.device_id;
+    let id = env.create_account(1, dev1.clone(), 2);
+
+    // Generation 1: classical RootBundle v3 (pre-PQ history).
+    let (exp1, g1, op1, ctx1) = env.reserve_root(1, 1, &id, 20);
+    assert_eq!(g1, 1);
+    let vrk1 = [0x51; 32];
+    let v3_g1_bytes = wrap_root(
+        &ctx1,
+        &vrk1,
+        &[Recipient {
+            device: dev1_id,
+            hpke_pub: dev1.hpke_pub,
+        }],
+        None,
+        (&dev1_id, &[1u8; 32]),
+        None,
+    )
+    .unwrap();
+    let v3_g1_sha = hex::encode(*sha256(&v3_g1_bytes));
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp1,
+            op_id: op1,
+            root: root_ref_from_bundle(&v3_g1_bytes, ROOT_SUITE_V3, false),
+        },
+    )
+    .unwrap();
+
+    // Register PQ key and enable OfflinePqKit paper card + delayed login takeover + pq_lock.
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev1_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(dev1_pq_pub.to_vec()),
+        },
+    )
+    .unwrap();
+    let kit = PqRecoveryKit::from_parts([0x77; 16], [0x88; 32]);
+    let card_text = kit.to_card_text();
+    let rk_pub = kit.public_key();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetPqRecoveryPolicy {
+            takeover_enabled: true,
+            delay_ms: DAY,
+            content_recovery: ContentRecoveryMode::OfflinePqKit {
+                kit_id: ByteArray::new(kit.kit_id),
+                suite: XWING_SUITE.into(),
+                rk_pub: ByteBuf::from(rk_pub.to_vec()),
+            },
+            pq_lock: true,
+        },
+    )
+    .unwrap();
+
+    // Generation 2: RootBundle v4 linking `previous` -> gen 1 (v3) + offline X-Wing recovery envelope.
+    let (exp2, g2, op2, ctx2) = env.reserve_root(1, 1, &id, 21);
+    assert_eq!(g2, 2);
+    let vrk2 = [0x52; 32];
+    let upload1 = "11".repeat(32);
+    let v4_g2_bytes = wrap_root_v4(
+        &ctx2,
+        &vrk2,
+        &[RecipientV4 {
+            device: dev1_id,
+            key: RecipientKeyV4::XWing(dev1_pq_pub.to_vec()),
+        }],
+        None,
+        Some(&OfflineRecoveryTarget {
+            kit_id: kit.kit_id,
+            suite: XWING_SUITE.into(),
+            public_key: rk_pub.to_vec(),
+        }),
+        (&dev1_id, &[1u8; 32]),
+        Some(PreviousLink {
+            digest: &v3_g1_sha,
+            upload_id: &upload1,
+            generation: g1,
+            root: &vrk1,
+        }),
+    )
+    .unwrap();
+    let ref2 = root_ref_from_bundle(&v4_g2_bytes, ROOT_SUITE_V4, false);
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp2,
+            op_id: op2,
+            root: ref2.clone(),
+        },
+    )
+    .unwrap();
+
+    // Total device loss: blank device 2 requests delayed takeover via bound login 1.
+    let dev2_hpke_seed = [0x61; 32];
+    let dev2_pq_seed = [0x62; 32];
+    let dev2_pq_pub = xwing_public(&dev2_pq_seed);
+    let dev2 = device_input(2, dev2_hpke_seed);
+    let dev2_id = dev2.device_id;
+    let req = RecoveryRequest {
+        op_id: Hash::new([0x91; 32]),
+        new_auth: person(1),
+        device: dev2.clone(),
+        expires_at: now_ms(&env.ic) + 3 * DAY,
+    };
+    let proof = sign_key(2)
+        .sign(recovery_device_message(env.user, &id, &req).as_slice())
+        .to_bytes();
+    let r: Result<()> = update(
+        &env.ic,
+        env.user,
+        person(1),
+        "request_recovery",
+        (id, req.clone(), ByteBuf::from(proof.to_vec())),
+    );
+    r.unwrap();
+    env.ic.advance_time(Duration::from_millis(DAY + 1_000));
+    let r: Result<()> = update(
+        &env.ic,
+        env.user,
+        person(1),
+        "complete_recovery",
+        (id, req.op_id),
+    );
+    r.unwrap();
+
+    // Blank device 2 parses the paper card, opens v4 gen 2 AND walks the full `v4 -> v3` chain back to pre-PQ gen 1 VRK!
+    let parsed_kit = PqRecoveryKit::parse_card_text(&card_text).unwrap();
+    let (opened_vrk2, history) = open_offline_recovered(
+        &[v4_g2_bytes.clone(), v3_g1_bytes.clone()],
+        &ref2.bundle_digest,
+        (&id.to_string(), ENV_NAME, g2),
+        &parsed_kit,
+    )
+    .unwrap();
+    assert_eq!(*opened_vrk2, vrk2);
+    assert_eq!(history.len(), 1);
+    assert_eq!(history.get(&1).map(|k| **k), Some(vrk1));
+
+    // Blank device 2 registers its own X-Wing key and commits new v4 generation 3.
+    env.mutate(
+        1,
+        2,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev2_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(dev2_pq_pub.to_vec()),
+        },
+    )
+    .unwrap();
+    let (exp3, g3, op3, ctx3) = env.reserve_root(1, 2, &id, 22);
+    assert_eq!(g3, 3);
+    let vrk3 = [0x53; 32];
+    let v4_g3 = wrap_root_v4(
+        &ctx3,
+        &vrk3,
+        &[RecipientV4 {
+            device: dev2_id,
+            key: RecipientKeyV4::XWing(dev2_pq_pub.to_vec()),
+        }],
+        None,
+        Some(&OfflineRecoveryTarget {
+            kit_id: kit.kit_id,
+            suite: XWING_SUITE.into(),
+            public_key: rk_pub.to_vec(),
+        }),
+        (&dev2_id, &[2u8; 32]),
+        None,
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        2,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp3,
+            op_id: op3,
+            root: root_ref_from_bundle(&v4_g3, ROOT_SUITE_V4, false),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        env.account(1, &id).vault_write_state,
+        VaultWriteState::Ready
+    );
+
+    // Second takeover simulating a LOST paper card: `ResetContentRoot` unsticks `RekeyRequired`!
+    let dev3_hpke_seed = [0x71; 32];
+    let dev3_pq_seed = [0x72; 32];
+    let dev3_pq_pub = xwing_public(&dev3_pq_seed);
+    let dev3 = device_input(3, dev3_hpke_seed);
+    let dev3_id = dev3.device_id;
+    let req2 = RecoveryRequest {
+        op_id: Hash::new([0x92; 32]),
+        new_auth: person(1),
+        device: dev3.clone(),
+        expires_at: now_ms(&env.ic) + 3 * DAY,
+    };
+    let proof2 = sign_key(3)
+        .sign(recovery_device_message(env.user, &id, &req2).as_slice())
+        .to_bytes();
+    let r: Result<()> = update(
+        &env.ic,
+        env.user,
+        person(1),
+        "request_recovery",
+        (id, req2.clone(), ByteBuf::from(proof2.to_vec())),
+    );
+    r.unwrap();
+    env.ic.advance_time(Duration::from_millis(DAY + 1_000));
+    let r: Result<()> = update(
+        &env.ic,
+        env.user,
+        person(1),
+        "complete_recovery",
+        (id, req2.op_id),
+    );
+    r.unwrap();
+
+    env.mutate(
+        1,
+        3,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev3_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(dev3_pq_pub.to_vec()),
+        },
+    )
+    .unwrap();
+    let (exp4, g4, op4, ctx4) = env.reserve_root(1, 3, &id, 23);
+    assert_eq!(g4, 4);
+    let vrk4 = [0x54; 32];
+    let v4_g4 = wrap_root_v4(
+        &ctx4,
+        &vrk4,
+        &[RecipientV4 {
+            device: dev3_id,
+            key: RecipientKeyV4::XWing(dev3_pq_pub.to_vec()),
+        }],
+        None,
+        Some(&OfflineRecoveryTarget {
+            kit_id: kit.kit_id,
+            suite: XWING_SUITE.into(),
+            public_key: rk_pub.to_vec(),
+        }),
+        (&dev3_id, &[3u8; 32]),
+        None,
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        3,
+        &id,
+        AccountCommand::ResetContentRoot {
+            expected_generation: exp4,
+            op_id: op4,
+            root: root_ref_from_bundle(&v4_g4, ROOT_SUITE_V4, false),
+        },
+    )
+    .unwrap();
+
+    let batch_reset = env.snapshot_with_pq(&id);
+    let (snap_reset, pq_reset) =
+        verify_security_and_pq(&batch_reset, env.user, &id, &env.root_key, now_ms(&env.ic));
+    let pq_reset = pq_reset.unwrap();
+    assert_eq!(snap_reset.vault_write_state, VaultWriteState::Ready);
+    assert!(pq_reset.pq_root_strict);
+    assert_eq!(pq_reset.pq_since_generation, Some(4));
+    assert_eq!(pq_reset.content_root_reset_generation, Some(4));
+}

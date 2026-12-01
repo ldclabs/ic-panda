@@ -68,11 +68,12 @@ test('SAS codes format 6 digits into two groups and preserve non-6-digit text', 
   assert.equal(formatSas(null), '')
 })
 
-test('offer validation checks the dmsg-nearby/1: prefix and base64url payload', () => {
+test('offer validation checks the dmsg-nearby/1: or dmsg-nearby/2: prefix and base64url payload', () => {
   assert.equal(isValidNearbyOffer('dmsg-nearby/1:oWZ2AQJ2ZXJzaW9uMTIzNDU2'), true)
   assert.equal(isValidNearbyOffer('  dmsg-nearby/1:abcDEF0123456789-_  '), true)
+  assert.equal(isValidNearbyOffer('dmsg-nearby/2:oWZ2AQJ2ZXJzaW9uMTIzNDU2'), true)
   assert.equal(isValidNearbyOffer('dmsg-nearby/1:short'), false)
-  assert.equal(isValidNearbyOffer('dmsg-nearby/2:oWZ2AQJ2ZXJzaW9uMTIzNDU2'), false)
+  assert.equal(isValidNearbyOffer('dmsg-nearby/3:oWZ2AQJ2ZXJzaW9uMTIzNDU2'), false)
   assert.equal(isValidNearbyOffer('https://example.com'), false)
   assert.equal(isValidNearbyOffer(''), false)
 })

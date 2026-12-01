@@ -5,13 +5,14 @@
 //! device in it, and checks the signature. This proves the key and its
 //! authority when the relay stored the command, not an external timestamp.
 
-use crate::account::{Security, verify_security};
+use crate::account::{Security, verify_security_with_pq};
 use crate::cloud::{CommandBody, Evidence, SignedCommand};
 use crate::codec::{canonical, decode, sha256, unb64};
 use candid::Principal;
+use dmsg_protocol::pq_leaf_key;
 use dmsg_types::{
     AccountId, CertifiedBatch, CertifiedEntry, Error, Hash, Result, ensure,
-    user::{Capability, Device},
+    user::{Capability, Device, DevicePqCommitment, MAX_DEVICES},
 };
 use serde::{Serialize, de::DeserializeOwned};
 use serde_bytes::ByteBuf;
@@ -107,19 +108,52 @@ impl Trust {
         {
             return Ok(security.clone());
         }
+        let mut batch_entries = vec![CertifiedEntry {
+            key: ByteBuf::from(account.as_slice().to_vec()),
+            value: Some(ByteBuf::from(unb64(&entry.value)?)),
+            witness: ByteBuf::from(unb64(&entry.witness)?),
+        }];
+        let pq_commitments = match (&entry.pq_witness, &entry.pq_value, &entry.pq_commitments) {
+            (Some(pq_witness), Some(pq_value), Some(pq_commitments)) => {
+                batch_entries.push(CertifiedEntry {
+                    key: ByteBuf::from(pq_leaf_key(account)),
+                    value: Some(ByteBuf::from(unb64(pq_value)?)),
+                    witness: ByteBuf::from(unb64(pq_witness)?),
+                });
+                let map: BTreeMap<Hash, DevicePqCommitment> =
+                    decode(&unb64(pq_commitments)?, 65_536)?;
+                ensure(map.len() <= MAX_DEVICES, Error::IntegrityFailed)?;
+                Some(map)
+            }
+            (Some(pq_witness), None, None) => {
+                batch_entries.push(CertifiedEntry {
+                    key: ByteBuf::from(pq_leaf_key(account)),
+                    value: None,
+                    witness: ByteBuf::from(unb64(pq_witness)?),
+                });
+                None
+            }
+            (None, None, None) => None,
+            // Reject half-populated or uncertified PQ fields.
+            _ => return Err(Error::IntegrityFailed),
+        };
         let batch = CertifiedBatch {
             schema: 1,
             canister: home,
             certificate: ByteBuf::from(unb64(&evidence.certificate)?),
-            entries: vec![CertifiedEntry {
-                key: ByteBuf::from(account.as_slice().to_vec()),
-                value: Some(ByteBuf::from(unb64(&entry.value)?)),
-                witness: ByteBuf::from(unb64(&entry.witness)?),
-            }],
+            entries: batch_entries,
         };
         let devices: BTreeMap<Hash, Device> = decode(&unb64(&entry.devices)?, 65_536)?;
         ensure(devices.len() <= 16, Error::IntegrityFailed)?;
-        let security = verify_security(home, account, &batch, devices, &self.root_key, at)?;
+        let security = verify_security_with_pq(
+            home,
+            account,
+            &batch,
+            devices,
+            pq_commitments,
+            &self.root_key,
+            at,
+        )?;
         ensure(
             security.snapshot.issuer == self.issuer(account),
             Error::IntegrityFailed,

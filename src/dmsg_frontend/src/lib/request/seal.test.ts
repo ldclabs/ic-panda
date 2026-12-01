@@ -235,4 +235,77 @@ describe('file requests follow the request vector', () => {
       writeFileSync(path, JSON.stringify(vectors, null, 2) + '\n')
     }
   })
+
+  it('seals and opens request-v2 X-Wing descriptors and wire manifests', async () => {
+    const { XWING_ENC_LEN, xwingOpen, xwingPublic } = await import('dmsg-sdk/pqc')
+    const {
+      REQUEST_FILE_WIRE_V2,
+      REQUEST_FORMAT_V2,
+      descriptorAad,
+      fileInfoV2,
+      sealWithNonce
+    } = await import('./seal')
+    const pageKey = new Uint8Array(32).fill(0x31)
+    const pqSeed = new Uint8Array(32).fill(0x32)
+    const pqPub = xwingPublic(pqSeed)
+    const account = '040g2081040g2081040g'
+    const requestId = 'aa'.repeat(32)
+    const descriptorPlain = encode({
+      format: REQUEST_FORMAT_V2,
+      account,
+      request_id: requestId,
+      hpke_pub: base64url(new Uint8Array(32).fill(0x33)),
+      pq_pub: pqPub,
+      title: 'PQ Docs',
+      instructions: 'Encrypted via X-Wing'
+    })
+    const sealedDesc = base64url(
+      await sealWithNonce(
+        pageKey,
+        descriptorPlain,
+        descriptorAad(account, requestId),
+        new Uint8Array(12).fill(0x34)
+      )
+    )
+    const openedDesc = await openDescriptor(
+      pageKey,
+      account,
+      requestId,
+      sealedDesc
+    )
+    expect(openedDesc.format).toBe(REQUEST_FORMAT_V2)
+    expect(openedDesc.pq_pub).toEqual(pqPub)
+
+    const [id, version, upload] = ['b1', 'b2', 'b3'].map((b) => b.repeat(32))
+    const file: RequestFile = {
+      format: REQUEST_FILE_FORMAT,
+      request_id: requestId,
+      upload_id: upload!,
+      file: {
+        id: id!,
+        version: version!,
+        name: 'pq.pdf',
+        mime: 'application/pdf',
+        size: 10,
+        sha256: 'c0'.repeat(32),
+        chunks: [{ id: `${id}:${version}:0`, digest: 'd0'.repeat(32), size: 10 }],
+        key: base64url(new Uint8Array(32).fill(0x35))
+      },
+      sender: { name: 'Bob', note: 'PQ' },
+      replaces: null,
+      sent_at: 1_760_000_000_000
+    }
+    const wire = await sealManifest(
+      unbase64url(openedDesc.hpke_pub),
+      account,
+      file,
+      openedDesc.pq_pub
+    )
+    expect(wire[0]).toBe(REQUEST_FILE_WIRE_V2)
+    const enc = wire.subarray(1, 1 + XWING_ENC_LEN)
+    const ciphertext = wire.subarray(1 + XWING_ENC_LEN)
+    const info = fileInfoV2(account, requestId, upload!, id!, version!)
+    const plain = await xwingOpen(pqSeed, { enc, ciphertext }, info, info)
+    expect(decode(plain)).toEqual(file)
+  })
 })

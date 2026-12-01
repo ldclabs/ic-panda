@@ -357,7 +357,16 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
 
     let (absent, root) = certified_security_batch(home, &account, None, now);
     assert_eq!(
-        verify_security_bundle(home, &account, &absent, Err(Error::NotFound), &root, now).err(),
+        verify_security_bundle(
+            home,
+            &account,
+            &absent,
+            Err(Error::NotFound),
+            None,
+            &root,
+            now
+        )
+        .err(),
         Some(Error::NotFound)
     );
     assert_eq!(
@@ -379,11 +388,29 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
     forged.entries[0].value = None;
     // An absent device bundle cannot vouch for an invalid absence witness.
     assert_eq!(
-        verify_security_bundle(home, &account, &forged, Err(Error::NotFound), &root, now).err(),
+        verify_security_bundle(
+            home,
+            &account,
+            &forged,
+            Err(Error::NotFound),
+            None,
+            &root,
+            now
+        )
+        .err(),
         Some(Error::IntegrityFailed)
     );
     assert_eq!(
-        verify_security_bundle(home, &account, &batch, Err(Error::NotFound), &root, now).err(),
+        verify_security_bundle(
+            home,
+            &account,
+            &batch,
+            Err(Error::NotFound),
+            None,
+            &root,
+            now
+        )
+        .err(),
         Some(Error::PolicyStale)
     );
     assert_eq!(
@@ -408,6 +435,7 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
             &account,
             &batch,
             Ok((newer_bundle, state.security.devices.clone())),
+            None,
             &root,
             now,
         )
@@ -424,6 +452,7 @@ fn verify_security_and_bundle_distinguish_certified_absence_and_version_skew() {
             &account,
             &batch,
             Ok((bad_bundle, state.security.devices.clone())),
+            None,
             &root,
             now,
         )
@@ -605,4 +634,206 @@ fn verified_account_cache_invalidation_and_single_consumption() {
     client.lock();
     assert!(client.verified_account.is_none());
     assert!(client.admission_cache.is_none());
+}
+
+fn certified_security_with_pq_batch(
+    home: Principal,
+    account: &AccountId,
+    snapshot: &SecuritySnapshot,
+    pq_snapshot: Option<&PqSnapshot>,
+    now: u64,
+) -> (CertifiedBatch, Vec<u8>) {
+    use dmsg_types::CertifiedEntry;
+    use ic_certification_v3::{Certificate, HashTree, fork, labeled, leaf, pruned};
+
+    let sec_bytes = canonical(snapshot);
+    let pq_key = pq_leaf_key(account);
+    let (pq_val, root_tree, sec_witness, pq_witness) = match pq_snapshot {
+        Some(pq) => {
+            let pq_bytes = canonical(pq);
+            let sec_leaf = labeled(account.as_slice(), leaf(sec_bytes.clone()));
+            let pq_leaf = labeled(pq_key.as_slice(), leaf(pq_bytes.clone()));
+            let (full, sec_w, pq_w) = if account.as_slice() < pq_key.as_slice() {
+                (
+                    fork(sec_leaf.clone(), pq_leaf.clone()),
+                    fork(sec_leaf.clone(), pruned(pq_leaf.digest())),
+                    fork(pruned(sec_leaf.digest()), pq_leaf),
+                )
+            } else {
+                (
+                    fork(pq_leaf.clone(), sec_leaf.clone()),
+                    fork(pruned(pq_leaf.digest()), sec_leaf.clone()),
+                    fork(pq_leaf, pruned(sec_leaf.digest())),
+                )
+            };
+            (Some(pq_bytes.into()), full, sec_w, pq_w)
+        }
+        None => {
+            let sec_leaf = labeled(account.as_slice(), leaf(sec_bytes.clone()));
+            // Single-leaf RbTree: `sec_leaf` itself is a valid witness for both
+            // presence of `account` and certified absence of `pq/<account>`.
+            (None, sec_leaf.clone(), sec_leaf.clone(), sec_leaf)
+        }
+    };
+
+    let mut nanos = now * 1_000_000;
+    let mut time = Vec::new();
+    loop {
+        let byte = (nanos & 127) as u8;
+        nanos >>= 7;
+        time.push(byte | if nanos > 0 { 128 } else { 0 });
+        if nanos == 0 {
+            break;
+        }
+    }
+    let tree: HashTree = fork(
+        labeled(
+            b"canister",
+            labeled(
+                home.as_slice(),
+                labeled(b"certified_data", leaf(root_tree.digest())),
+            ),
+        ),
+        labeled(b"time", leaf(time)),
+    );
+    let key = ic_verify_bls_signature::PrivateKey::deserialize(&[2; 32]).unwrap();
+    let signature = key.sign(&[b"\x0dic-state-root".as_slice(), &tree.digest()].concat());
+    let certificate = Certificate {
+        tree,
+        signature: signature.serialize().to_vec(),
+        delegation: None,
+    };
+    let mut root =
+        hex::decode("308182301d060d2b0601040182dc7c0503010201060c2b0601040182dc7c05030201036100")
+            .unwrap();
+    root.extend(key.public_key().serialize());
+    let batch = CertifiedBatch {
+        schema: 1,
+        canister: home,
+        certificate: [vec![0xd9, 0xd9, 0xf7], canonical(&certificate)]
+            .concat()
+            .into(),
+        entries: vec![
+            CertifiedEntry {
+                key: account.as_slice().to_vec().into(),
+                value: Some(sec_bytes.into()),
+                witness: canonical(&sec_witness).into(),
+            },
+            CertifiedEntry {
+                key: pq_key.into(),
+                value: pq_val,
+                witness: canonical(&pq_witness).into(),
+            },
+        ],
+    };
+    (batch, root)
+}
+
+#[test]
+fn verify_security_and_trust_evidence_with_certified_pq_leaf() {
+    let dir = crate::testing::TempDir::new();
+    let client = crate::testing::unlocked(&dir.0, false, None);
+    let mut state = crate::testing::account_state(&client);
+    state.security.snapshot.devices_root = digest("dmsg/devices/v1", &state.security.devices);
+    state.security.snapshot.content_root_generation = 2;
+    let home = state.info.home_user;
+    let account = state.info.account_id;
+    let now = now_ms();
+    let device_id = client.workspace.meta.device_id;
+    let pq_pub = crate::pqc::xwing_public(&[0x55; 32]);
+    let commitment = DevicePqCommitment {
+        kem_suite: XWING_SUITE.into(),
+        kem_digest: pq_kem_key_digest(XWING_SUITE, &pq_pub),
+    };
+    let commitments = BTreeMap::from([(device_id, commitment)]);
+    let pq_snap = PqSnapshot {
+        schema: dmsg_types::user::PQ_SNAPSHOT_SCHEMA,
+        account_id: account,
+        home_user: home,
+        security_epoch: state.security.snapshot.security_epoch,
+        content_root_generation: state.security.snapshot.content_root_generation,
+        pq_keys_root: pq_keys_root(&commitments),
+        pq_lock: true,
+        pq_root_strict: true,
+        pq_since_generation: Some(2),
+        offline_recovery_digest: None,
+        content_root_reset_generation: None,
+    };
+
+    // Certified presence of `pq/<account>`.
+    let (batch, root) = certified_security_with_pq_batch(
+        home,
+        &account,
+        &state.security.snapshot,
+        Some(&pq_snap),
+        now,
+    );
+    let verified = verify_security_with_pq(
+        home,
+        &account,
+        &batch,
+        state.security.devices.clone(),
+        Some(commitments.clone()),
+        &root,
+        now,
+    )
+    .unwrap();
+    assert_eq!(verified.pq.as_ref(), Some(&pq_snap));
+    assert_eq!(verified.pq_commitments, commitments);
+
+    // Round-trip through `Trust::account` with full PQ evidence fields.
+    let namespace = state
+        .security
+        .snapshot
+        .issuer
+        .strip_suffix(&account.to_string())
+        .unwrap()
+        .to_string();
+    let trust = crate::evidence::Trust::new(vec![home], namespace.clone(), root.clone());
+    let via_evidence = trust
+        .account(&verified.evidence, &account, now, now)
+        .unwrap();
+    assert_eq!(via_evidence.pq.as_ref(), Some(&pq_snap));
+    assert_eq!(via_evidence.pq_commitments, commitments);
+
+    // Tampered pq_commitments fails IntegrityFailed.
+    let mut bad_evidence = verified.evidence.clone();
+    let mut bad_map = commitments.clone();
+    bad_map.get_mut(&device_id).unwrap().kem_digest = Hash::new([0xaa; 32]);
+    bad_evidence.entries[0].pq_commitments = Some(b64(&canonical(&bad_map)));
+    assert_eq!(
+        trust.account(&bad_evidence, &account, now, now).err(),
+        Some(Error::IntegrityFailed)
+    );
+
+    // Half-populated PQ evidence fields (missing witness) fail IntegrityFailed.
+    let mut half_evidence = verified.evidence.clone();
+    half_evidence.entries[0].pq_witness = None;
+    assert_eq!(
+        trust.account(&half_evidence, &account, now, now).err(),
+        Some(Error::IntegrityFailed)
+    );
+
+    // Certified absence of `pq/<account>` succeeds with `pq == None`.
+    let (absent_batch, absent_root) =
+        certified_security_with_pq_batch(home, &account, &state.security.snapshot, None, now);
+    let verified_absent = verify_security_with_pq(
+        home,
+        &account,
+        &absent_batch,
+        state.security.devices.clone(),
+        None,
+        &absent_root,
+        now,
+    )
+    .unwrap();
+    assert!(verified_absent.pq.is_none());
+    assert!(verified_absent.pq_commitments.is_empty());
+    let trust_absent = crate::evidence::Trust::new(vec![home], namespace, absent_root);
+    let via_absent = trust_absent
+        .account(&verified_absent.evidence, &account, now, now)
+        .unwrap();
+    assert!(via_absent.pq.is_none());
+    assert!(via_absent.evidence.entries[0].pq_witness.is_some());
+    assert!(via_absent.evidence.entries[0].pq_value.is_none());
 }

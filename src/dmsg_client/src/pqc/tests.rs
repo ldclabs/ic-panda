@@ -21,8 +21,12 @@ fn write_or_compare_vector(name: &str, generated: &Json) {
     if should_write_vectors() {
         std::fs::write(&path, &formatted).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     } else {
-        let actual = std::fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("{}: {e} (run with DMSG_WRITE_CLIENT_VECTORS=1)", path.display()));
+        let actual = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+            panic!(
+                "{}: {e} (run with DMSG_WRITE_CLIENT_VECTORS=1)",
+                path.display()
+            )
+        });
         assert_eq!(actual, formatted, "{name} drifted from generator");
     }
 }
@@ -354,7 +358,12 @@ fn xwing_vectors_match_byte_for_byte() {
     for case in vectors["keypairs"].as_array().unwrap() {
         let seed = key(&case["seed_hex"]);
         let pk = xwing_public(&seed);
-        assert_eq!(pk.as_slice(), bytes(&case["public_hex"]), "{}", case["name"]);
+        assert_eq!(
+            pk.as_slice(),
+            bytes(&case["public_hex"]),
+            "{}",
+            case["name"]
+        );
         assert!(xwing_validate_public(&pk).is_ok());
         assert_eq!(
             pq_kem_key_digest(XWING_SUITE, &pk).as_slice(),

@@ -65,10 +65,26 @@ fn changes_survive_the_approval_record() {
             enabled: false,
             delay_ms: 2 * DAY,
         },
+        AccountChange::PqRecoveryPolicy {
+            takeover_enabled: true,
+            delay_ms: 3 * DAY,
+            content_recovery: ContentRecoveryMode::OfflinePqKit {
+                kit_id: serde_bytes::ByteArray::new([0x11; 16]),
+                suite: dmsg_types::user::XWING_SUITE.into(),
+                rk_pub: serde_bytes::ByteBuf::from(crate::pqc::xwing_public(&[0x22; 32]).to_vec()),
+            },
+            pq_lock: false,
+            previous_pq_lock: true,
+        },
         AccountChange::DisputeRecovery {
             op_id: Hash::new([2; 32]),
         },
     ];
+    let pq_view = changes[5].view();
+    assert_eq!(pq_view["change"], "pq_recovery_policy");
+    assert_eq!(pq_view["content_recovery"], "offline_pq_kit");
+    assert_eq!(pq_view["takeover_authority_warning"], true);
+    assert_eq!(pq_view["pq_unlock_history_exposure_warning"], true);
     for change in changes {
         let action = Action::Account {
             change: change.clone(),

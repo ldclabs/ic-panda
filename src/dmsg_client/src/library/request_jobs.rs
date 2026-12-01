@@ -183,8 +183,10 @@ impl Client {
         let account = self.account()?.id.to_string();
         let page_key = Zeroizing::new(random_key());
         let seed = Zeroizing::new(random_key());
+        let pq_seed = Zeroizing::new(random_key());
         let secrets = RequestSecrets {
             hpke_seed: b64(&seed[..]),
+            pq_seed: Some(b64(&pq_seed[..])),
             page_key: b64(&page_key[..]),
             label: intent.label.clone(),
             title: intent.title.clone(),
@@ -193,10 +195,11 @@ impl Client {
         let descriptor = seal_descriptor(
             &page_key,
             &RequestDescriptor {
-                format: REQUEST_FORMAT.into(),
+                format: REQUEST_FORMAT_V2.into(),
                 account: account.clone(),
                 request_id: id.into(),
                 hpke_pub: b64(&hpke_public(&seed)),
+                pq_pub: Some(serde_bytes::ByteBuf::from(xwing_public(&pq_seed).to_vec())),
                 title: intent.title.clone(),
                 instructions: intent.instructions.clone(),
             },

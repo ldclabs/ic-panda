@@ -74,15 +74,18 @@ pub struct ConnectRequest {
     pub command: ConnectCommand,
     /// The page's P-256 signature (IEEE P1363) of the proof message.
     pub page_signature: ByteArray<64>,
-    /// The bridge page's X25519 key that replies are sealed to.
+    /// The bridge page's X25519 key that v1 replies are sealed to.
     pub result_key: Hash,
+    /// Random 32-byte response-key secret for `dmsg-connect/2` PQ replies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result_secret: Option<Hash>,
     /// Unix milliseconds.
     pub created_at: u64,
     /// Exclusive deadline in Unix milliseconds.
     pub expires_at: u64,
 }
 
-/// One device's wrapping of the content key.
+/// One device's wrapping of the content key (v1, classical X25519).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Recipient {
@@ -94,7 +97,21 @@ pub struct Recipient {
     pub wrapped: ByteBuf,
 }
 
-/// The sealed form of a signed [`ConnectRequest`].
+/// One device's wrapping of the content key (v2, X-Wing or classical X25519).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RecipientV2 {
+    /// The device; visible to the relay.
+    pub device_id: Hash,
+    /// KEM/HPKE suite (`XWING_SUITE` or `CLASSIC_HPKE_SUITE`).
+    pub suite: String,
+    /// HPKE encapsulated key (1,120 B for X-Wing, 32 B for X25519).
+    pub enc: ByteBuf,
+    /// HPKE base-mode ciphertext of the 32-byte content key (48 B).
+    pub wrapped: ByteBuf,
+}
+
+/// The sealed form of a signed [`ConnectRequest`] (v1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Envelope {
@@ -102,6 +119,20 @@ pub struct Envelope {
     pub v: u8,
     /// One entry per approving device.
     pub recipients: Vec<Recipient>,
+    /// AES-256-GCM nonce.
+    pub nonce: ByteArray<12>,
+    /// AES-256-GCM ciphertext of the request's COSE_Sign1.
+    pub ciphertext: ByteBuf,
+}
+
+/// The sealed form of a signed [`ConnectRequest`] (v2, PQ / hybrid).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct EnvelopeV2 {
+    /// Always 2.
+    pub v: u8,
+    /// One entry per approving device (X-Wing for PQ devices, X25519 for legacy devices).
+    pub recipients: Vec<RecipientV2>,
     /// AES-256-GCM nonce.
     pub nonce: ByteArray<12>,
     /// AES-256-GCM ciphertext of the request's COSE_Sign1.
@@ -124,13 +155,26 @@ pub struct ConnectResponse {
     pub value: ByteBuf,
 }
 
-/// HPKE output: the encapsulated key and the ciphertext.
+/// HPKE output: the encapsulated key and the ciphertext (v1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Sealed {
     /// HPKE encapsulated key.
     pub enc: Hash,
     /// AES-256-GCM ciphertext and tag.
+    pub ciphertext: ByteBuf,
+}
+
+/// Post-quantum v2 response ciphertext encrypted with AES-256-GCM under
+/// `HKDF-SHA-256(result_secret, ...)` wrapping a device Ed25519 `COSE_Sign1`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct SealedV2 {
+    /// Always 2.
+    pub v: u8,
+    /// AES-256-GCM 12-byte random nonce.
+    pub nonce: ByteArray<12>,
+    /// AES-256-GCM ciphertext and 16-byte tag over the signed `COSE_Sign1`.
     pub ciphertext: ByteBuf,
 }
 

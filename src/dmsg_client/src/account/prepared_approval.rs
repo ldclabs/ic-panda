@@ -222,6 +222,7 @@ fn needs_followup(action: &Action) -> bool {
                 change: AccountChange::BindLogin { .. }
                     | AccountChange::RemoveLogin { .. }
                     | AccountChange::RecoveryPolicy { .. }
+                    | AccountChange::PqRecoveryPolicy { .. }
             }
     )
 }

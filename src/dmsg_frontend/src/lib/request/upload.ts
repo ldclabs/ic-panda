@@ -33,6 +33,7 @@ export type UploadLink = {
   account: string
   requestId: string
   hpkePub: Uint8Array
+  pqPub?: Uint8Array
   receiptKey: Uint8Array
 }
 export type UploadInput = {
@@ -174,7 +175,8 @@ async function once(
     const manifest = await sealManifest(
       link.hpkePub,
       link.account,
-      manifestPlain
+      manifestPlain,
+      link.pqPub
     )
     const plan: UploadPlan = {
       upload_id: uploadId,

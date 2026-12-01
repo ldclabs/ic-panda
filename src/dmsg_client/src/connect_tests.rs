@@ -71,6 +71,7 @@ fn fixture() -> Fixture {
         command: command.clone(),
         page_signature: ByteArray::new(p256_sign(&page, message.as_slice()).unwrap()),
         result_key: Hash::new(hpke_public(&result)),
+        result_secret: None,
         created_at: NOW,
         expires_at: NOW + 300_000,
     };
@@ -537,4 +538,135 @@ fn browser_candidates_keep_mac_expiry_and_consumption_checks_after_network_reads
         c.verified_candidates(id, &data, now),
         Err(Error::NotFound)
     ));
+}
+
+#[test]
+fn connect_v2_xwing_request_and_signed_aes_response_round_trip() {
+    let mut f = fixture();
+    let result_secret = Hash::new([0x91; 32]);
+    f.request.result_secret = Some(result_secret);
+    let device_pq_seed: Key = [0x81; 32];
+    let device_pq_pub = crate::pqc::xwing_public(&device_pq_seed);
+    let device_signing_seed: Key = [0x82; 32];
+    let device_signing_pub = Hash::new(crate::crypto::signing_public(&device_signing_seed));
+
+    let pairing_pub = p256_public(&f.pairing).unwrap();
+    let pairing = pairing_id(&pairing_pub);
+    let cose = es256_sign1(&f.pairing, &pairing, REQUEST_TYP, &canonical(&f.request)).unwrap();
+    let cek = [0x71u8; 32];
+    let nonce = [0x72u8; 12];
+    let wrapped_pq = crate::pqc::xwing_seal_info(
+        &device_pq_pub,
+        &cek,
+        &wrap_info_v2(
+            XWING_SUITE,
+            &f.account,
+            &pairing,
+            &f.request.request_id,
+            &f.device,
+        ),
+    )
+    .unwrap();
+    let env_v2 = EnvelopeV2 {
+        v: 2,
+        recipients: vec![RecipientV2 {
+            device_id: f.device,
+            suite: XWING_SUITE.into(),
+            enc: wrapped_pq.enc.into(),
+            wrapped: wrapped_pq.ciphertext.into(),
+        }],
+        nonce: ByteArray::new(nonce),
+        ciphertext: aes_gcm_seal(
+            &cek,
+            &nonce,
+            &cose,
+            &request_aad_v2(&f.account, &pairing, &f.request.request_id),
+        )
+        .into(),
+    };
+    let raw_env = canonical(&env_v2);
+    let opened_cose = open_request_any(
+        &raw_env,
+        &f.account,
+        &pairing,
+        &f.request.request_id,
+        &f.device,
+        &f.device_hpke,
+        Some(&device_pq_seed),
+    )
+    .unwrap();
+    assert_eq!(opened_cose, cose);
+    // Missing pq_seed cannot open X-Wing recipient.
+    assert_eq!(
+        open_request_any(
+            &raw_env,
+            &f.account,
+            &pairing,
+            &f.request.request_id,
+            &f.device,
+            &f.device_hpke,
+            None,
+        )
+        .err(),
+        Some(Error::DeviceNotApproved)
+    );
+
+    // Response direction: Ed25519 COSE_Sign1 encrypted under HKDF(result_secret).
+    let response = ConnectResponse {
+        protocol: CONNECT_PROTOCOL.into(),
+        request_id: f.request.request_id,
+        version: 1,
+        operation_digest: operation_digest(&f.request.origin, &f.command).unwrap(),
+        value: br#"{"state":"signed"}"#.to_vec().into(),
+    };
+    let sealed = seal_response_v2(
+        &response,
+        &f.account,
+        &pairing,
+        &f.device,
+        &device_signing_seed,
+        &result_secret,
+    )
+    .unwrap();
+    let opened = open_response_v2(
+        &sealed,
+        &f.account,
+        &pairing,
+        &f.request.request_id,
+        1,
+        &f.device,
+        &device_signing_pub,
+        &result_secret,
+    )
+    .unwrap();
+    assert_eq!(opened, response);
+    // Wrong device signing pub or wrong result_secret fails cleanly.
+    assert_eq!(
+        open_response_v2(
+            &sealed,
+            &f.account,
+            &pairing,
+            &f.request.request_id,
+            1,
+            &f.device,
+            &Hash::new([0xaa; 32]),
+            &result_secret,
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
+    assert_eq!(
+        open_response_v2(
+            &sealed,
+            &f.account,
+            &pairing,
+            &f.request.request_id,
+            1,
+            &f.device,
+            &device_signing_pub,
+            &Hash::new([0xbb; 32]),
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
 }

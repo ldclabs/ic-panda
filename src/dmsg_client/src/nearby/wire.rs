@@ -1,9 +1,15 @@
-//! Wire framing, Commitment-then-Reveal X25519 handshake, 6-digit SAS derivation,
-//! and AES-256-GCM encrypted session channel for `dmsg-nearby-share/1`.
+//! Wire framing, Commitment-then-Reveal X25519 (v1) / X-Wing (v2) handshake,
+//! 6-digit SAS derivation, and AES-256-GCM encrypted session channel for
+//! `dmsg-nearby-share/1` and `dmsg-nearby-share/2`.
 
-use super::{FORMAT, MAX_BODY, MAX_HANDSHAKE_FRAME};
+use super::offer::pk_commit_v2;
+use super::{FORMAT, FORMAT_V2, MAX_BODY, MAX_HANDSHAKE_FRAME};
 use crate::codec::{canonical, decode, digest};
 use crate::crypto::{aes_gcm_open, aes_gcm_seal};
+use crate::pqc::{
+    XWING_ENC_LEN, XWING_PUBLIC_LEN, XWING_SEED_LEN, xwing_decaps, xwing_public,
+    xwing_validate_public,
+};
 use dmsg_types::{Ed25519Signature, Error, Hash, Result, ensure};
 use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
@@ -19,6 +25,13 @@ const HANDSHAKE_DOMAIN: &str = "dmsg/nearby-share/handshake/v1";
 const QR_PROOF_DOMAIN: &str = "dmsg/nearby-share/qr-proof/v1";
 const KEY_DOMAIN: &str = "dmsg/nearby-share/key/v1";
 const SAS_DOMAIN: &str = "dmsg/nearby-share/sas/v1";
+const COMMIT_V2_DOMAIN: &str = "dmsg/nearby-share/commit/v2";
+const R_COMMIT_V2_DOMAIN: &str = "dmsg/nearby-share/r-commit/v2";
+const PRE_V2_DOMAIN: &str = "dmsg/nearby-share/pre/v2";
+const QR_PROOF_V2_DOMAIN: &str = "dmsg/nearby-share/qr-proof/v2";
+const HANDSHAKE_V2_DOMAIN: &str = "dmsg/nearby-share/handshake/v2";
+const KEY_V2_DOMAIN: &str = "dmsg/nearby-share/key/v2";
+const SAS_V2_DOMAIN: &str = "dmsg/nearby-share/sas/v2";
 const FRAME_DOMAIN: &str = "dmsg/nearby-share/frame/v1";
 /// Domain tag signed by an optional post-confirm `Identity` frame.
 pub const IDENTITY_DOMAIN: &str = "dmsg/nearby-share/id/v1";
@@ -113,6 +126,97 @@ impl EphemeralKey {
         ensure(shared.was_contributory(), Error::IntegrityFailed)?;
         Ok(Zeroizing::new(shared.to_bytes()))
     }
+}
+
+/// An ephemeral X-Wing keypair used for one v2 nearby session or receive window.
+pub struct EphemeralXWingKey {
+    seed: Zeroizing<[u8; XWING_SEED_LEN]>,
+    public: [u8; XWING_PUBLIC_LEN],
+    pk_commit: Hash,
+}
+
+impl EphemeralXWingKey {
+    /// Generate a fresh random X-Wing keypair from the OS CSPRNG.
+    pub fn generate() -> Self {
+        let mut seed = Zeroizing::new([0u8; XWING_SEED_LEN]);
+        getrandom::fill(seed.as_mut()).expect("operating system random source");
+        Self::from_seed(*seed)
+    }
+
+    /// Construct from a 32-byte raw X-Wing seed (deterministic for test vectors).
+    pub fn from_seed(seed: [u8; XWING_SEED_LEN]) -> Self {
+        let seed = Zeroizing::new(seed);
+        let public = xwing_public(&seed);
+        let pk_commit = pk_commit_v2(&public);
+        Self {
+            seed,
+            public,
+            pk_commit,
+        }
+    }
+
+    /// Raw 1,216-byte X-Wing public key.
+    pub fn public_bytes(&self) -> &[u8; XWING_PUBLIC_LEN] {
+        &self.public
+    }
+
+    /// 32-byte commitment to `self.public_bytes()` embedded in `dmsg-nearby/2:` offers.
+    pub fn pk_commit(&self) -> Hash {
+        self.pk_commit
+    }
+
+    /// Decapsulate a 1,120-byte X-Wing ciphertext into the 32-byte shared secret.
+    pub fn decaps(&self, ct: &[u8]) -> Result<Zeroizing<[u8; 32]>> {
+        xwing_decaps(&self.seed, ct)
+    }
+}
+
+/// Step 1 of `dmsg-nearby-share/2` (Sender -> Receiver, plaintext): commitment to `s_nonce`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ClientHelloV2 {
+    /// Protocol format version (`2`).
+    pub v: u8,
+    /// `SHA-256(CBOR(["dmsg/nearby-share/commit/v2", s_nonce]))`.
+    pub s_commit: Hash,
+}
+
+/// Step 2 of `dmsg-nearby-share/2` (Receiver -> Sender, plaintext): receiver's session ID,
+/// ephemeral X-Wing public key, and commitment to `r_nonce`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ServerHelloV2 {
+    /// Protocol format version (`2`).
+    pub v: u8,
+    /// Receiver-generated 16-byte session identifier.
+    pub sid: ByteArray<16>,
+    /// Receiver's 1,216-byte ephemeral X-Wing public key (`r_pk`).
+    pub r_pk: ByteBuf,
+    /// `SHA-256(CBOR(["dmsg/nearby-share/r-commit/v2", r_nonce]))`.
+    pub r_commit: Hash,
+}
+
+/// Step 3 of `dmsg-nearby-share/2` (Sender -> Receiver, plaintext): reveal `s_nonce`,
+/// X-Wing ciphertext `ct`, and optional QR possession proof.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ClientRevealV2 {
+    /// Sender's 16-byte random nonce.
+    pub s_nonce: ByteArray<16>,
+    /// 1,120-byte X-Wing encapsulated ciphertext (`ct`).
+    pub ct: ByteBuf,
+    /// Optional QR possession proof bound to `pre_transcript`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qr_proof: Option<Hash>,
+}
+
+/// Step 4 of `dmsg-nearby-share/2` (Receiver -> Sender, plaintext): reveal committed `r_nonce`
+/// only after the sender has committed `ct` (and passed QR check in QR mode).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ServerRevealV2 {
+    /// Receiver's 16-byte random nonce.
+    pub r_nonce: ByteArray<16>,
 }
 
 /// Step 1 (Sender -> Receiver, plaintext): commitment before seeing receiver's key/nonce.
@@ -218,6 +322,92 @@ pub fn derive_session(
 
     let mut sas_raw = [0u8; 4];
     let sas_info = canonical(&(SAS_DOMAIN, &transcript));
+    hk.expand(&sas_info, &mut sas_raw)
+        .expect("4 bytes is valid HKDF-SHA-256 length");
+    let sas_num = u32::from_be_bytes(sas_raw) % 1_000_000;
+    let sas = format!("{sas_num:06}");
+
+    HandshakeSecrets {
+        sid,
+        transcript,
+        key,
+        sas,
+        qr_bound,
+    }
+}
+
+/// Compute `ClientHelloV2.s_commit` over `s_nonce`.
+pub fn s_commit_v2(s_nonce: &[u8; 16]) -> Hash {
+    digest(COMMIT_V2_DOMAIN, &Bytes::new(s_nonce))
+}
+
+/// Compute `ServerHelloV2.r_commit` over `r_nonce`.
+pub fn r_commit_v2(r_nonce: &[u8; 16]) -> Hash {
+    digest(R_COMMIT_V2_DOMAIN, &Bytes::new(r_nonce))
+}
+
+/// Compute `pre_transcript` for `dmsg-nearby-share/2` before `ServerRevealV2`.
+pub fn pre_transcript_v2(
+    sid: &[u8; 16],
+    s_commit: &Hash,
+    s_nonce: &[u8; 16],
+    r_pk: &[u8],
+    r_commit: &Hash,
+    ct: &[u8],
+) -> Hash {
+    digest(
+        PRE_V2_DOMAIN,
+        &(
+            FORMAT_V2,
+            Bytes::new(sid),
+            s_commit,
+            Bytes::new(s_nonce),
+            Bytes::new(r_pk),
+            r_commit,
+            Bytes::new(ct),
+        ),
+    )
+}
+
+/// Compute the v2 QR possession proof bound to `qrs` and `pre_transcript`.
+pub fn qr_proof_v2(qrs: &[u8; 16], pre_transcript: &Hash) -> Hash {
+    digest(QR_PROOF_V2_DOMAIN, &(Bytes::new(qrs), pre_transcript))
+}
+
+/// Compute the final `dmsg-nearby-share/2` handshake transcript binding `pre_transcript` and `r_nonce`.
+pub fn handshake_transcript_v2(pre_transcript: &Hash, r_nonce: &[u8; 16]) -> Hash {
+    digest(HANDSHAKE_V2_DOMAIN, &(pre_transcript, Bytes::new(r_nonce)))
+}
+
+/// Validate a v2 receiver public key length and syntax.
+pub(super) fn validate_r_pk_v2(r_pk: &[u8]) -> Result<()> {
+    ensure(r_pk.len() == XWING_PUBLIC_LEN, Error::IntegrityFailed)?;
+    xwing_validate_public(r_pk)
+}
+
+/// Validate a v2 X-Wing ciphertext length.
+pub(super) fn validate_ct_v2(ct: &[u8]) -> Result<()> {
+    ensure(ct.len() == XWING_ENC_LEN, Error::IntegrityFailed)
+}
+
+/// Derive v2 session key `K_tx` and 6-digit SAS from the X-Wing shared secret and final transcript.
+pub fn derive_session_v2(
+    sid: [u8; 16],
+    shared: &[u8; 32],
+    transcript: Hash,
+    qrs: Option<&[u8; 16]>,
+) -> HandshakeSecrets {
+    let hk = Hkdf::<Sha256>::new(Some(&[0u8; 32]), shared);
+    let qr_bound = qrs.is_some();
+    let qrs_slice: &[u8] = qrs.map_or(&[], |b| b.as_slice());
+
+    let mut key = Zeroizing::new([0u8; 32]);
+    let key_info = canonical(&(KEY_V2_DOMAIN, &transcript, qr_bound, Bytes::new(qrs_slice)));
+    hk.expand(&key_info, key.as_mut())
+        .expect("32 bytes is valid HKDF-SHA-256 length");
+
+    let mut sas_raw = [0u8; 4];
+    let sas_info = canonical(&(SAS_V2_DOMAIN, &transcript));
     hk.expand(&sas_info, &mut sas_raw)
         .expect("4 bytes is valid HKDF-SHA-256 length");
     let sas_num = u32::from_be_bytes(sas_raw) % 1_000_000;

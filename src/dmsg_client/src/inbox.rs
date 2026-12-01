@@ -29,6 +29,10 @@ use crate::payer::{memo, transfer_call};
 use crate::payment::{
     Payment, Terms, Wire, WireAccount, WireQuote, WireSignedOffer, WireSignedReceipt, escrow_view,
 };
+use crate::pqc::{
+    XWING_ENC_LEN, XWING_PUBLIC_LEN, XWING_SUITE, XWingEnvelope, xwing_open, xwing_public,
+    xwing_seal, xwing_validate_public,
+};
 use crate::upload::random_hex;
 use candid::Principal;
 use dmsg_types::{
@@ -64,6 +68,26 @@ pub(crate) struct InboxKey {
     #[serde(rename = "rootGeneration")]
     pub(crate) root_generation: u64,
     pub(crate) seed: String,
+    /// Independent 32-byte X-Wing seed (base64url) for PQ Inbox v2 letters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) pq_seed: Option<String>,
+}
+
+/// Single-layer binary CBOR post-quantum inbox envelope (`v == 2`).
+///
+/// For a maximum 6,000 B letter, the encoded CBOR stays ~7,170 B (<= 8,192 B),
+/// preserving `dmsg_payment` escrow bounds unchanged.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct InboxPqEnvelope {
+    /// Envelope version (`2`).
+    pub v: u8,
+    /// 1,120-byte X-Wing encapsulated key.
+    #[serde(with = "serde_bytes")]
+    pub enc: Vec<u8>,
+    /// AES-256-GCM ciphertext and 16-byte tag.
+    #[serde(with = "serde_bytes")]
+    pub ciphertext: Vec<u8>,
 }
 
 /// The object ID of an inbox key version, hex.
@@ -71,7 +95,7 @@ pub fn key_object(account: &str, version: u64) -> String {
     hex::encode(*sha256(&canonical(&("dmsg/inbox-key/1", account, version))))
 }
 
-/// The HPKE context of a letter.
+/// The classical v1 HPKE context of a letter.
 pub fn letter_context<'a>(
     sender: &'a str,
     recipient: &'a str,
@@ -79,6 +103,80 @@ pub fn letter_context<'a>(
     version: u64,
 ) -> (&'static str, &'a str, &'a str, &'a str, u64) {
     ("dmsg/inbox-envelope/1", sender, recipient, order, version)
+}
+
+/// The post-quantum v2 X-Wing HPKE context of a letter.
+pub fn letter_context_v2<'a>(
+    sender: &'a str,
+    recipient: &'a str,
+    order: &'a str,
+    version: u64,
+) -> (&'static str, &'static str, &'a str, &'a str, &'a str, u64) {
+    (
+        "dmsg/inbox-envelope/2",
+        XWING_SUITE,
+        sender,
+        recipient,
+        order,
+        version,
+    )
+}
+
+/// Seal a letter body as a single-layer binary CBOR v2 X-Wing envelope.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` on malformed public keys and
+/// `Error::QuotaExceeded` if the encoded CBOR exceeds 8,192 bytes.
+pub fn seal_letter_pq(
+    recipient_pq_pub: &[u8],
+    text: &str,
+    sender: &str,
+    recipient: &str,
+    order: &str,
+    version: u64,
+) -> Result<Vec<u8>> {
+    xwing_validate_public(recipient_pq_pub)?;
+    let sealed = xwing_seal(
+        recipient_pq_pub,
+        &canonical(&LetterBody { text: text.into() }),
+        &letter_context_v2(sender, recipient, order, version),
+    )?;
+    let cbor = canonical(&InboxPqEnvelope {
+        v: 2,
+        enc: sealed.enc,
+        ciphertext: sealed.ciphertext,
+    });
+    ensure(cbor.len() <= 8192, Error::QuotaExceeded)?;
+    Ok(cbor)
+}
+
+/// Open a single-layer binary CBOR v2 X-Wing letter envelope.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` on malformed envelope or decryption failure.
+pub fn open_letter_pq(
+    pq_seed: &[u8; 32],
+    envelope_cbor: &[u8],
+    sender: &str,
+    recipient: &str,
+    order: &str,
+    version: u64,
+) -> Result<String> {
+    let envelope: InboxPqEnvelope = decode(envelope_cbor, 16_384)?;
+    ensure(
+        envelope.v == 2 && envelope.enc.len() == XWING_ENC_LEN,
+        Error::IntegrityFailed,
+    )?;
+    let plain = xwing_open(
+        pq_seed,
+        &XWingEnvelope {
+            enc: envelope.enc,
+            ciphertext: envelope.ciphertext,
+        },
+        &letter_context_v2(sender, recipient, order, version),
+    )?;
+    let body: LetterBody = decode(&plain, 16_384)?;
+    Ok(body.text)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -137,6 +235,8 @@ struct PolicyPayload {
     capacity: u64,
     inbox_key_version: u64,
     inbox_hpke_pub: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    inbox_pq_pub: Option<String>,
     root_generation: u64,
     key_descriptor: CoseRef,
     offer: Option<WireSignedOffer>,
@@ -153,6 +253,8 @@ struct CoseRef {
 struct KeyDescriptor {
     inbox_key_version: u64,
     inbox_hpke_pub: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    inbox_pq_pub: Option<String>,
     root_generation: u64,
 }
 
@@ -278,8 +380,8 @@ impl Client {
     }
 
     /// The inbox key of `version`, created on first use under the current
-    /// root; returns its public key.
-    fn inbox_key(&mut self, version: u64) -> Result<[u8; 32]> {
+    /// root; returns its classical X25519 public key and optional X-Wing public key.
+    fn inbox_key(&mut self, version: u64) -> Result<([u8; 32], Option<[u8; XWING_PUBLIC_LEN]>)> {
         let account = self.account()?.id.to_string();
         let generation = self.roots()?.generation;
         let id = key_object(&account, version);
@@ -295,6 +397,7 @@ impl Client {
                     version,
                     root_generation: generation,
                     seed: b64(&Zeroizing::new(random_key())[..]),
+                    pq_seed: Some(b64(&Zeroizing::new(random_key())[..])),
                 };
                 let payload = Zeroizing::new(canonical(&key));
                 self.write(INBOX_KEY, id, None, false, &payload, None)?;
@@ -310,10 +413,19 @@ impl Client {
         let seed: [u8; 32] = unb64(&key.seed)?
             .try_into()
             .map_err(|_| Error::IntegrityFailed)?;
-        Ok(hpke_public(&Zeroizing::new(seed)))
+        let pq_pub = match &key.pq_seed {
+            Some(encoded) => {
+                let pq_seed: [u8; 32] = unb64(encoded)?
+                    .try_into()
+                    .map_err(|_| Error::IntegrityFailed)?;
+                Some(xwing_public(&Zeroizing::new(pq_seed)))
+            }
+            None => None,
+        };
+        Ok((hpke_public(&Zeroizing::new(seed)), pq_pub))
     }
 
-    /// The inbox seeds of `version`: the synced key and any conflict copy.
+    /// The inbox classical X25519 seeds of `version`: the synced key and any conflict copy.
     fn inbox_seeds(&self, version: u64) -> Result<Vec<Zeroizing<[u8; 32]>>> {
         let account = self.account()?.id.to_string();
         let id = key_object(&account, version);
@@ -341,6 +453,37 @@ impl Client {
                 Ok(Zeroizing::new(seed))
             })
             .collect()
+    }
+
+    /// The inbox post-quantum X-Wing seeds of `version`: synced key and conflict copies.
+    fn inbox_pq_seeds(&self, version: u64) -> Result<Vec<Zeroizing<[u8; 32]>>> {
+        let account = self.account()?.id.to_string();
+        let id = key_object(&account, version);
+        let mut records = vec![
+            self.current(&id)
+                .map_err(|error| match error {
+                    Error::NotFound => Error::RecoveryIncomplete,
+                    other => other,
+                })?
+                .1,
+        ];
+        for copy in self.workspace.store.conflicts(INBOX_KEY)? {
+            if copy.item == id {
+                records.push(crate::content::record(&copy)?);
+            }
+        }
+        let mut out = Vec::new();
+        for record in &records {
+            let key: InboxKey =
+                decode(&record.open(self.environment(), self.roots()?)?, MAX_RECORD)?;
+            if let Some(encoded) = &key.pq_seed {
+                let seed: [u8; 32] = unb64(encoded)?
+                    .try_into()
+                    .map_err(|_| Error::IntegrityFailed)?;
+                out.push(Zeroizing::new(seed));
+            }
+        }
+        Ok(out)
     }
 
     /// The payment canister of this account's home and its certified terms.
@@ -855,21 +998,51 @@ impl Client {
                                     && value["ciphertext"] == payload.ciphertext.as_str(),
                                 Error::IntegrityFailed,
                             )?;
-                            let envelope: HpkeEnvelope =
-                                decode(&unb64(&payload.ciphertext)?, 16_384)?;
+                            let raw_envelope = unb64(&payload.ciphertext)?;
                             let sender = verified.account.to_string();
-                            let context =
-                                letter_context(&sender, &me, &order, payload.inbox_key_version);
-                            let mut opened = None;
-                            for seed in self.inbox_seeds(payload.inbox_key_version)? {
-                                if let Ok(plain) = hpke_open(&seed, &envelope, &context) {
-                                    opened = Some(plain);
-                                    break;
+                            if let Ok(pq_env) = decode::<InboxPqEnvelope>(&raw_envelope, 16_384) {
+                                ensure(
+                                    pq_env.v == 2 && pq_env.enc.len() == XWING_ENC_LEN,
+                                    Error::IntegrityFailed,
+                                )?;
+                                let context = letter_context_v2(
+                                    &sender,
+                                    &me,
+                                    &order,
+                                    payload.inbox_key_version,
+                                );
+                                let mut opened = None;
+                                for seed in self.inbox_pq_seeds(payload.inbox_key_version)? {
+                                    if let Ok(plain) = xwing_open(
+                                        &seed,
+                                        &XWingEnvelope {
+                                            enc: pq_env.enc.clone(),
+                                            ciphertext: pq_env.ciphertext.clone(),
+                                        },
+                                        &context,
+                                    ) {
+                                        opened = Some(plain);
+                                        break;
+                                    }
                                 }
+                                let plain = opened.ok_or(Error::IntegrityFailed)?;
+                                let body: LetterBody = decode(&plain, 16_384)?;
+                                body.text
+                            } else {
+                                let envelope: HpkeEnvelope = decode(&raw_envelope, 16_384)?;
+                                let context =
+                                    letter_context(&sender, &me, &order, payload.inbox_key_version);
+                                let mut opened = None;
+                                for seed in self.inbox_seeds(payload.inbox_key_version)? {
+                                    if let Ok(plain) = hpke_open(&seed, &envelope, &context) {
+                                        opened = Some(plain);
+                                        break;
+                                    }
+                                }
+                                let plain = opened.ok_or(Error::IntegrityFailed)?;
+                                let body: LetterBody = decode(&plain, 16_384)?;
+                                body.text
                             }
-                            let plain = opened.ok_or(Error::IntegrityFailed)?;
-                            let body: LetterBody = decode(&plain, 16_384)?;
-                            body.text
                         }
                     };
                     Letter {

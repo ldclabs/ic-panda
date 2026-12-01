@@ -288,21 +288,34 @@ async fn reply<H: Hold>(
             .with(|c| {
                 let sealed = value
                     .map(|value| {
-                        seal_response(
-                            &ConnectResponse {
-                                protocol: CONNECT_PROTOCOL.into(),
-                                request_id: channel.request_id,
-                                version,
-                                operation_digest: operation,
-                                value: serde_json::to_vec(value).expect("JSON").into(),
-                            },
-                            &c.account()?.id,
-                            &channel.pairing_id,
-                            &c.workspace.meta.device_id,
-                            &c.keys()?.hpke,
-                            &channel.result_key,
-                        )
-                        .map(|s| canonical(&s))
+                        let response = ConnectResponse {
+                            protocol: CONNECT_PROTOCOL.into(),
+                            request_id: channel.request_id,
+                            version,
+                            operation_digest: operation,
+                            value: serde_json::to_vec(value).expect("JSON").into(),
+                        };
+                        if let Some(secret) = &channel.result_secret {
+                            seal_response_v2(
+                                &response,
+                                &c.account()?.id,
+                                &channel.pairing_id,
+                                &c.workspace.meta.device_id,
+                                &c.keys()?.signing,
+                                secret,
+                            )
+                            .map(|s| canonical(&s))
+                        } else {
+                            seal_response(
+                                &response,
+                                &c.account()?.id,
+                                &channel.pairing_id,
+                                &c.workspace.meta.device_id,
+                                &c.keys()?.hpke,
+                                &channel.result_key,
+                            )
+                            .map(|s| canonical(&s))
+                        }
                     })
                     .transpose()?;
                 Ok((

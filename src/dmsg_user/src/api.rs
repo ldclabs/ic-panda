@@ -1,4 +1,4 @@
-use crate::{account, execution, principal, recovery, state::*, store::*, xid};
+use crate::{account, execution, pqc, principal, recovery, state::*, store::*, xid};
 use candid::Principal;
 use dmsg_protocol::*;
 use dmsg_runtime::admin::{self, Validation, validation};
@@ -115,6 +115,9 @@ fn post_upgrade() {
         // decoders; the new schema keeps an older module from dropping
         // those fields. Schema 18 adds an optional recovery policy; absent
         // values retain schema-4 certification and enabled legacy recovery.
+        // Schema 19 adds separate stable tables (`PQ_ACCOUNTS`, `DEVICE_PQ_KEYS`)
+        // and the independent certified leaf `pq/<account>` without altering
+        // existing `ACCOUNTS` records or `SecuritySnapshot` (schema 4/5).
         cfg.schema = STABLE_SCHEMA;
         save_config(&cfg);
     }
@@ -382,8 +385,11 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
         .operations
         .iter()
         .any(|r| r.id == input.approval.request_id);
-    let r = account::apply(
+    let before_pq = pqc::load_context(&s);
+    let mut after_pq = before_pq.clone();
+    let r = account::apply_with_pq(
         &mut s,
+        &mut after_pq,
         caller,
         &input,
         at,
@@ -396,6 +402,7 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     if let AccountCommand::RemoveAuth { principal } = input.command {
         AUTH.with_borrow_mut(|t| t.delete(principal.as_slice()));
     }
+    pqc::persist_context(&s.account_id, &before_pq, &after_pq);
     save(&s);
     Ok(r)
 }
@@ -613,7 +620,12 @@ async fn derive_root(input: DeriveRootRequest) -> Result<ExecutionResult> {
     let caller = ic_cdk::api::msg_caller();
     let at = now();
     let mut s = own(&input.account_id, caller)?;
-    ensure(s.recovery_enabled.unwrap_or(true), Error::Forbidden)?;
+    let pq = pqc::load_context(&s).effective(&s);
+    ensure(
+        s.recovery_enabled.unwrap_or(true)
+            && matches!(pq.content_recovery, ContentRecoveryMode::VetKdClassic),
+        Error::Forbidden,
+    )?;
     let fingerprint = digest("dmsg/derive-request/v1", &input);
     if let Some(e) = load_execution(&input.account_id, &input.approval.request_id) {
         admit_call(&input.account_id, at)?;
@@ -757,7 +769,8 @@ fn request_recovery(
 ) -> Result<()> {
     let caller = ic_cdk::api::msg_caller();
     let mut s = load(&account_id)?;
-    recovery::begin_recovery(&mut s, caller, &request, &device_proof, now())?;
+    let pq_ctx = pqc::load_context(&s);
+    recovery::begin_recovery_with_pq(&mut s, &pq_ctx, caller, &request, &device_proof, now())?;
     save(&s);
     Ok(())
 }
@@ -769,7 +782,11 @@ fn complete_recovery(account_id: AccountId, request_id: OpId) -> Result<()> {
         ensure(id == account_id, Error::IdempotencyConflict)?;
     }
     let mut s = load(&account_id)?;
-    let Some(removed) = recovery::complete_recovery(&mut s, caller, request_id, now())? else {
+    let before_pq = pqc::load_context(&s);
+    let mut after_pq = before_pq.clone();
+    let Some(removed) =
+        recovery::complete_recovery_with_pq(&mut s, &mut after_pq, caller, request_id, now())?
+    else {
         return Ok(());
     };
     AUTH.with_borrow_mut(|t| {
@@ -778,6 +795,7 @@ fn complete_recovery(account_id: AccountId, request_id: OpId) -> Result<()> {
         }
         t.put(caller.as_slice(), &account_id);
     });
+    pqc::persist_context(&account_id, &before_pq, &after_pq);
     save(&s);
     Ok(())
 }
@@ -853,6 +871,48 @@ fn security_snapshot_batch(accounts: Vec<AccountId>) -> Result<CertifiedBatch> {
             },
         )
     })
+}
+
+/// Certified batch proving both `<account>` (`SecuritySnapshot`) and
+/// `pq/<account>` (`PqSnapshot`, or its certified absence) under a single IC
+/// certificate. Accepts at most `MAX_BATCH / 2` (32) accounts per call.
+#[ic_cdk::query]
+fn security_snapshot_with_pq_batch(accounts: Vec<AccountId>) -> Result<CertifiedBatch> {
+    ensure(accounts.len() <= MAX_BATCH / 2, Error::QuotaExceeded)?;
+    let namespace = config().init.issuer_namespace;
+    let mut keys = Vec::with_capacity(accounts.len() * 2);
+    for id in accounts {
+        keys.push(id.to_vec());
+        keys.push(pq_leaf_key(&id));
+    }
+    CERT.with_borrow(|c| {
+        c.batch(ic_cdk::api::canister_self(), keys, |key| {
+            if let Some(raw_id) = key.strip_prefix(b"pq/") {
+                let id = AccountId::try_from(raw_id).ok()?;
+                let s = load(&id).ok()?;
+                pqc::snapshot_for_stored(&s).map(|pq| canonical(&pq))
+            } else {
+                let id = AccountId::try_from(key).ok()?;
+                load(&id).ok().map(|s| canonical(&s.snapshot(&namespace)))
+            }
+        })
+    })
+}
+
+/// Public query returning active device PQ commitments and full PQ public keys.
+/// Pass an empty `device_ids` vector to fetch all active devices' PQ keys.
+#[ic_cdk::query]
+fn get_device_pq_keys(account_id: AccountId, device_ids: Vec<Hash>) -> Result<DevicePqKeysBundle> {
+    ensure(device_ids.len() <= MAX_DEVICES, Error::QuotaExceeded)?;
+    let s = load(&account_id)?;
+    Ok(pqc::keys_bundle(&s, &device_ids))
+}
+
+/// Authenticated query returning full post-quantum policy, status and device keys.
+#[ic_cdk::query]
+fn get_account_pq(account_id: AccountId) -> Result<AccountPqInfo> {
+    let s = own(&account_id, ic_cdk::api::msg_caller())?;
+    Ok(pqc::account_info(&s))
 }
 
 #[ic_cdk::query]

@@ -1,3 +1,4 @@
+use crate::pqc::{AccountPqState, PqContext};
 use crate::state::*;
 use candid::Principal;
 use dmsg_protocol::*;
@@ -280,6 +281,9 @@ pub(crate) fn authorize_mutation(
         ensure(
             match &m.command {
                 AccountCommand::SetApprovalKey { device_id, .. } => device_id == successor,
+                AccountCommand::SetDevicePqKey { device_id, .. } => {
+                    *device_id == m.approval.device_id || device_id == successor
+                }
                 AccountCommand::RevokeDevice { device_id } => {
                     device_id == successor || *device_id == m.approval.device_id
                 }
@@ -292,10 +296,11 @@ pub(crate) fn authorize_mutation(
         )?;
     }
     let payload = (&m.expected_version, &m.command);
-    // Any active device disputes a recovery and sets its own approval key.
+    // Any active device disputes a recovery and sets its own approval or PQ key.
     let anyone = match &m.command {
         AccountCommand::DisputeRecovery { .. } => true,
-        AccountCommand::SetApprovalKey { device_id, .. } => *device_id == m.approval.device_id,
+        AccountCommand::SetApprovalKey { device_id, .. }
+        | AccountCommand::SetDevicePqKey { device_id, .. } => *device_id == m.approval.device_id,
         _ => false,
     };
     let (capability, admin) = match anyone {
@@ -373,8 +378,99 @@ fn has_administrator(s: &AccountState) -> bool {
     })
 }
 
+fn validate_root_commit(
+    s: &AccountState,
+    pq_ctx: &PqContext,
+    pq: &AccountPqState,
+    approving_device_id: &Hash,
+    root: &ContentRootRef,
+) -> Result<bool> {
+    let recipients = s.root_recipients();
+    ensure(
+        recipients.contains(approving_device_id),
+        Error::IntegrityFailed,
+    )?;
+    nonzero(root.body_digest.as_slice())?;
+    ensure(
+        root.bundle_digest == root_bundle_digest(root.recipients_digest, root.body_digest),
+        Error::IntegrityFailed,
+    )?;
+
+    let has_vetkd = matches!(pq.content_recovery, ContentRecoveryMode::VetKdClassic);
+    let offline_digest = pq.offline_recovery_digest();
+
+    match root.suite.as_str() {
+        "dmsg-root-v2" => {
+            ensure(!pq.pq_lock, Error::Forbidden)?;
+            ensure(
+                root.recovery_enabled.is_none()
+                    && has_vetkd
+                    && offline_digest.is_none()
+                    && root.recipients_digest
+                        == root_recipients_digest(&recipients, root.generation),
+                Error::IntegrityFailed,
+            )?;
+            Ok(false)
+        }
+        "dmsg-root-v3" => {
+            ensure(!pq.pq_lock, Error::Forbidden)?;
+            ensure(
+                offline_digest.is_none()
+                    && root.recovery_enabled == Some(has_vetkd)
+                    && root.recipients_digest
+                        == root_recipients_digest_v2(&recipients, root.generation, has_vetkd),
+                Error::IntegrityFailed,
+            )?;
+            Ok(false)
+        }
+        ROOT_SUITE_V4 => {
+            ensure(
+                root.recovery_enabled == Some(has_vetkd),
+                Error::IntegrityFailed,
+            )?;
+            let mut entries = Vec::with_capacity(recipients.len());
+            let mut all_pq = true;
+            for device_id in &recipients {
+                if let Some(key) = pq_ctx.device_keys.get(device_id) {
+                    entries.push((*device_id, key.kem_suite.as_str(), key.kem_digest));
+                } else {
+                    ensure(!pq.pq_lock, Error::Forbidden)?;
+                    let device = s.devices.get(device_id).ok_or(Error::IntegrityFailed)?;
+                    entries.push((
+                        *device_id,
+                        CLASSIC_HPKE_SUITE,
+                        sha256(device.input.hpke_pub.as_slice()),
+                    ));
+                    all_pq = false;
+                }
+            }
+            let expected =
+                root_recipients_digest_v3(&entries, root.generation, has_vetkd, offline_digest);
+            ensure(root.recipients_digest == expected, Error::IntegrityFailed)?;
+            let is_strict_pq = all_pq && !has_vetkd;
+            ensure(!pq.pq_lock || is_strict_pq, Error::Forbidden)?;
+            Ok(is_strict_pq)
+        }
+        _ => Err(Error::IntegrityFailed),
+    }
+}
+
+#[cfg(test)]
 pub(crate) fn apply(
     s: &mut AccountState,
+    caller: Principal,
+    m: &AccountMutation,
+    now: u64,
+    handle_canister: Principal,
+    plan: &PlanId,
+) -> Result<OperationReceipt> {
+    let mut pq_ctx = PqContext::default();
+    apply_with_pq(s, &mut pq_ctx, caller, m, now, handle_canister, plan)
+}
+
+pub(crate) fn apply_with_pq(
+    s: &mut AccountState,
+    pq_ctx: &mut PqContext,
     caller: Principal,
     m: &AccountMutation,
     now: u64,
@@ -386,8 +482,9 @@ pub(crate) fn apply(
         Authorized::Fresh(fp) => fp,
     };
     // Work on a candidate after authorization: errors cannot persist a partial
-    // device/root change, and rejected callers do not clone the account.
+    // device/root/pq change, and rejected callers do not clone the account.
     let mut next = s.clone();
+    let mut next_pq = pq_ctx.clone();
     match &m.command {
         AccountCommand::AddDevice { device, proof } => {
             device.validate()?;
@@ -450,6 +547,7 @@ pub(crate) fn apply(
             ensure(d.revoked_at.is_none(), Error::DeviceNotApproved)?;
             d.revoked_at = Some(now);
             next.approval_keys.remove(device_id);
+            next_pq.device_keys.remove(device_id);
             // Revoking either device ends its succession.
             next.successions
                 .retain(|old, new| old != device_id && new != device_id);
@@ -515,7 +613,18 @@ pub(crate) fn apply(
         }
         AccountCommand::SetRecoveryPolicy { enabled, delay_ms } => {
             ensure_valid((DAY..=7 * DAY).contains(delay_ms), "recovery delay")?;
-            if *enabled != s.recovery_enabled.unwrap_or(true) {
+            let mut pq = next_pq.effective(s);
+            if *enabled {
+                ensure(!pq.pq_lock, Error::Forbidden)?;
+            }
+            let target_recovery = if *enabled {
+                ContentRecoveryMode::VetKdClassic
+            } else {
+                ContentRecoveryMode::None
+            };
+            let policy_changed = *enabled != s.recovery_enabled.unwrap_or(true)
+                || pq.content_recovery != target_recovery;
+            if policy_changed {
                 // Finish already authorized derivations before changing their
                 // policy. No new grants can start once disabling commits.
                 ensure(
@@ -539,6 +648,10 @@ pub(crate) fn apply(
             }
             next.recovery_enabled = Some(*enabled);
             next.recovery_delay_ms = *delay_ms;
+            if next_pq.state.is_some() {
+                pq.content_recovery = target_recovery;
+                next_pq.state = Some(pq);
+            }
             invalidate_approvals(&mut next);
         }
         AccountCommand::SetPolicy { policy } => {
@@ -591,32 +704,28 @@ pub(crate) fn apply(
                 Error::VersionConflict,
             )?;
             ensure(now < slot.expires_at, Error::Expired)?;
-            // The bundle must wrap the root to exactly the devices holding
-            // VaultUnlock, the committing device among them, and to this
-            // generation's vetKD identity only when recovery is enabled.
-            let recipients = s.root_recipients();
-            ensure(
-                ((root.suite == "dmsg-root-v3"
-                    && root.recovery_enabled == Some(s.recovery_enabled.unwrap_or(true)))
-                    || (root.suite == "dmsg-root-v2"
-                        && root.recovery_enabled.is_none()
-                        && s.recovery_enabled.unwrap_or(true)))
-                    && recipients.contains(&m.approval.device_id)
-                    && root.recipients_digest
-                        == if root.suite == "dmsg-root-v2" {
-                            root_recipients_digest(&recipients, root.generation)
-                        } else {
-                            root_recipients_digest_v2(
-                                &recipients,
-                                root.generation,
-                                s.recovery_enabled.unwrap_or(true),
-                            )
-                        }
-                    && root.bundle_digest
-                        == root_bundle_digest(root.recipients_digest, root.body_digest),
-                Error::IntegrityFailed,
-            )?;
-            nonzero(root.body_digest.as_slice())?;
+            let mut pq = next_pq.effective(s);
+            let is_strict_pq = validate_root_commit(s, &next_pq, &pq, &m.approval.device_id, root)?;
+            if is_strict_pq {
+                pq.pq_root_strict = true;
+                if pq.pq_since_generation.is_none() {
+                    pq.pq_since_generation = Some(root.generation);
+                }
+            } else {
+                // Any classical root (or VetKdClassic envelope) exposes earlier
+                // roots via the `previous` chain, so reset strict tracking.
+                pq.pq_root_strict = false;
+                pq.pq_since_generation = None;
+            }
+            pq.offline_recovery_committed_digest = if root.suite == ROOT_SUITE_V4 {
+                pq.offline_recovery_digest()
+            } else {
+                None
+            };
+            pq.post_recovery_reset_generation = None;
+            if is_strict_pq || root.suite == ROOT_SUITE_V4 || next_pq.state.is_some() {
+                next_pq.state = Some(pq);
+            }
             next.current_root = Some(root.clone());
             next.root_slot = None;
             next.vault_write_state = VaultWriteState::Ready;
@@ -716,6 +825,133 @@ pub(crate) fn apply(
             next.hardware_policy = purposes.clone();
             invalidate_approvals(&mut next);
         }
+        AccountCommand::SetDevicePqKey {
+            device_id,
+            suite,
+            public_key,
+        } => {
+            let device = next.devices.get(device_id).ok_or(Error::NotFound)?;
+            ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
+            validate_pq_kem_public(suite, public_key.as_slice())?;
+            let kem_digest = pq_kem_key_digest(suite, public_key.as_slice());
+            let prev = next_pq.device_keys.insert(
+                *device_id,
+                DevicePqKeyEntry {
+                    device_id: *device_id,
+                    kem_suite: suite.clone(),
+                    kem_pub: public_key.clone(),
+                    kem_digest,
+                    registered_at: now,
+                    registered_by: m.approval.device_id,
+                },
+            );
+            if next_pq.state.is_none() {
+                next_pq.state = Some(AccountPqState::default_for(&next));
+            }
+            let unchanged = prev
+                .as_ref()
+                .is_some_and(|e| e.kem_suite == *suite && e.kem_pub == *public_key);
+            let is_root_recipient = device.input.capabilities.contains(&Capability::VaultUnlock);
+            if !unchanged
+                && is_root_recipient
+                && let Some(root) = &next.current_root
+                && (prev.is_some() || root.suite == ROOT_SUITE_V4)
+            {
+                next.vault_write_state = VaultWriteState::RekeyRequired;
+            }
+            invalidate_approvals(&mut next);
+        }
+        AccountCommand::SetPqRecoveryPolicy {
+            takeover_enabled,
+            delay_ms,
+            content_recovery,
+            pq_lock,
+        } => {
+            ensure_valid((DAY..=7 * DAY).contains(delay_ms), "recovery delay")?;
+            validate_content_recovery_mode(content_recovery)?;
+            if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
+                ensure(*takeover_enabled && !*pq_lock, Error::Forbidden)?;
+            }
+            if *pq_lock {
+                let all_pq = s
+                    .root_recipients()
+                    .iter()
+                    .all(|id| next_pq.device_keys.contains_key(id));
+                ensure(all_pq, Error::Forbidden)?;
+            }
+            let mut pq = next_pq.effective(s);
+            let takeover_changed = *takeover_enabled != s.recovery_enabled.unwrap_or(true);
+            let recovery_changed = pq.content_recovery != *content_recovery;
+            if takeover_changed || recovery_changed {
+                ensure(
+                    s.execution_expirations.values().all(Option::is_some),
+                    Error::Pending,
+                )?;
+                next.pending_recovery = None;
+                if let Some(receipt) = &mut next.completed_recovery {
+                    receipt.root_generation = None;
+                }
+                if recovery_changed && next.current_root.is_some() {
+                    next.vault_write_state = VaultWriteState::RekeyRequired;
+                }
+            } else if *delay_ms != s.recovery_delay_ms {
+                ensure(
+                    s.pending_recovery
+                        .as_ref()
+                        .is_none_or(|r| now >= r.request.expires_at),
+                    Error::Pending,
+                )?;
+            }
+            if *pq_lock && next.current_root.is_some() && !pq.pq_root_strict {
+                next.vault_write_state = VaultWriteState::RekeyRequired;
+            }
+            next.recovery_enabled = Some(*takeover_enabled);
+            next.recovery_delay_ms = *delay_ms;
+            pq.content_recovery = content_recovery.clone();
+            pq.pq_lock = *pq_lock;
+            next_pq.state = Some(pq);
+            invalidate_approvals(&mut next);
+        }
+        AccountCommand::ResetContentRoot {
+            expected_generation,
+            op_id,
+            root,
+        } => {
+            let mut pq = next_pq.effective(s);
+            ensure(
+                s.completed_recovery
+                    .as_ref()
+                    .is_some_and(|r| r.device_id == m.approval.device_id)
+                    && pq.post_recovery_reset_generation == Some(*expected_generation),
+                Error::Forbidden,
+            )?;
+            let slot = s.root_slot.as_ref().ok_or(Error::VersionConflict)?;
+            ensure(
+                slot.op_id == *op_id
+                    && slot.expected_generation == *expected_generation
+                    && slot.generation == root.generation
+                    && slot.security_epoch == s.security_epoch,
+                Error::VersionConflict,
+            )?;
+            ensure(now < slot.expires_at, Error::Expired)?;
+            let is_strict_pq = validate_root_commit(s, &next_pq, &pq, &m.approval.device_id, root)?;
+            pq.pq_root_strict = is_strict_pq;
+            pq.pq_since_generation = is_strict_pq.then_some(root.generation);
+            pq.content_root_reset_generation = Some(root.generation);
+            pq.offline_recovery_committed_digest = if root.suite == ROOT_SUITE_V4 {
+                pq.offline_recovery_digest()
+            } else {
+                None
+            };
+            pq.post_recovery_reset_generation = None;
+            next_pq.state = Some(pq);
+            next.current_root = Some(root.clone());
+            next.root_slot = None;
+            next.vault_write_state = VaultWriteState::Ready;
+            if let Some(r) = &mut next.completed_recovery {
+                r.root_generation = None;
+            }
+        }
         AccountCommand::EnablePrincipal { .. }
         | AccountCommand::UpdatePrincipal { .. }
         | AccountCommand::RegisterController { .. }
@@ -727,5 +963,6 @@ pub(crate) fn apply(
     }
     let receipt = finish(&mut next, &m.approval, fp);
     *s = next;
+    *pq_ctx = next_pq;
     Ok(receipt)
 }

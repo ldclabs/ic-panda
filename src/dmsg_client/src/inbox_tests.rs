@@ -99,6 +99,9 @@ fn incoming(recipient: &str, public: &[u8; 32]) -> (Trust, Json) {
             value: b64(&value),
             witness: b64(&canonical(&witness)),
             devices: b64(&canonical(&security.devices)),
+            pq_value: None,
+            pq_witness: None,
+            pq_commitments: None,
         }],
     };
     let trust = Trust::new(vec![sender.home], "https://dmsg.test/u/".into(), root);
@@ -159,6 +162,7 @@ fn missing_inbox_key_preserves_the_page_for_retry_after_sync() {
         version: 1,
         root_generation: 1,
         seed: b64(&seed),
+        pq_seed: None,
     };
     c.write(
         INBOX_KEY,
@@ -189,7 +193,7 @@ fn tampered_visible_letters_do_not_commit_a_page_or_skip_valid_letters() {
     let dir = crate::testing::TempDir::new();
     let mut c = crate::testing::unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
-    let public = c.inbox_key(1).unwrap();
+    let (public, _) = c.inbox_key(1).unwrap();
     let (trust, mut row) = incoming(&me, &public);
     row["cursor"] = json!(2);
     let original = row.clone();
@@ -212,7 +216,7 @@ async fn read_archive_and_restore_acknowledgements_update_the_cached_letter() {
     let dir = crate::testing::TempDir::new();
     let mut c = crate::testing::unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
-    let public = c.inbox_key(1).unwrap();
+    let (public, _) = c.inbox_key(1).unwrap();
     let (trust, row) = incoming(&me, &public);
     c.inbox_page_settle(0, &json!({"entries":[row],"next_cursor":1}), &trust)
         .unwrap();
@@ -498,4 +502,30 @@ fn inbox_unread_and_notifications_exclude_self_non_visible_and_blocked_senders()
 
     c.set_blocked_account(&blocked, false).unwrap();
     assert_eq!(c.inbox_unread().unwrap(), 2);
+}
+
+#[test]
+fn inbox_v2_max_length_letter_fits_8192_cbor_and_opens_through_page_settle() {
+    let dir = crate::testing::TempDir::new();
+    let mut c = crate::testing::unlocked(&dir.0, false, None);
+    let me = c.account().unwrap().id.to_string();
+    let (_hpke_pub, pq_pub) = c.inbox_key(1).unwrap();
+    let pq_pub = pq_pub.expect("new inbox key includes X-Wing seed");
+    let max_text = "a".repeat(MAX_LETTER);
+    let sender_id = AccountId([9; 12]).to_string();
+    let order_id = "ab".repeat(32);
+    let cbor = seal_letter_pq(&pq_pub, &max_text, &sender_id, &me, &order_id, 1).unwrap();
+    // Single-layer binary CBOR v2 envelope must stay under the 8,192 B escrow bound.
+    assert!(
+        cbor.len() <= 8192,
+        "v2 max-length letter CBOR was {} bytes (> 8192)",
+        cbor.len()
+    );
+    let seeds = c.inbox_pq_seeds(1).unwrap();
+    assert_eq!(seeds.len(), 1);
+    let opened = open_letter_pq(&seeds[0], &cbor, &sender_id, &me, &order_id, 1).unwrap();
+    assert_eq!(opened, max_text);
+    // Wrong order context or wrong key fails cleanly.
+    assert!(open_letter_pq(&[0x33; 32], &cbor, &sender_id, &me, &order_id, 1).is_err());
+    assert!(open_letter_pq(&seeds[0], &cbor, &sender_id, &me, &"cd".repeat(32), 1).is_err());
 }

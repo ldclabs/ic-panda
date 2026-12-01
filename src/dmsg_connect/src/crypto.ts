@@ -1,7 +1,10 @@
-/** WebCrypto P-256, HMAC and AES-GCM, and HPKE (X25519, HKDF-SHA256, AES-256-GCM). */
+/** WebCrypto P-256, HMAC, AES-GCM, non-extractable HKDF response keys, and HPKE (X25519 + X-Wing). */
 import { Aes256Gcm, CipherSuite, DhkemX25519HkdfSha256, HkdfSha256 } from '@hpke/core'
+import { ed25519 } from '@noble/curves/ed25519.js'
+import { xwingSeal } from 'dmsg-sdk/pqc'
 import { canonical, concat, decodeMaps, equal, hex } from './codec.ts'
 import { ensure, fail } from './errors.ts'
+import { RESPONSE_V2_TYP } from './protocol.ts'
 
 const subtle = globalThis.crypto.subtle
 const buffer = (bytes: Uint8Array) => new Uint8Array(bytes)
@@ -146,4 +149,81 @@ export async function hpkeOpenAuth(
   } catch {
     fail('INTEGRITY_FAILED')
   }
+}
+
+/** X-Wing HPKE base mode to a 1,216-byte X-Wing public key; `info` is also the AAD. */
+export async function xwingHpkeSeal(recipient: Uint8Array, plaintext: Uint8Array, info: Uint8Array) {
+  return xwingSeal(recipient, plaintext, info, info)
+}
+
+/**
+ * Import a random 32-byte `result_secret` as a non-extractable WebCrypto HKDF
+ * `CryptoKey` for IndexedDB storage (connect-v2 anti-HNDL replies).
+ */
+export function importResultSecret(secret: Uint8Array): Promise<CryptoKey> {
+  ensure(secret.length === 32, 'INVALID_INPUT')
+  return subtle.importKey('raw', buffer(secret), 'HKDF', false, ['deriveKey'])
+}
+
+/** `{1: -8 (EdDSA), 3: "application/cbor", 4: device, 16: RESPONSE_V2_TYP}`. */
+export function ed25519ResponseHeader(device: Uint8Array): Uint8Array {
+  return canonical(
+    new Map<number, unknown>([
+      [1, -8],
+      [3, 'application/cbor'],
+      [4, device],
+      [16, RESPONSE_V2_TYP]
+    ])
+  )
+}
+
+/**
+ * Open a `dmsg-connect/2` response: derive a non-extractable AES-256-GCM key
+ * from the stored HKDF `CryptoKey`, decrypt the device's Ed25519 `COSE_Sign1`,
+ * verify its signature against the certified device signing key, and return the
+ * canonical `ConnectResponse` payload bytes.
+ */
+export async function openResponseV2(
+  resultSecretKey: CryptoKey,
+  deviceSigningPub: Uint8Array,
+  deviceId: Uint8Array,
+  nonce: Uint8Array,
+  ciphertext: Uint8Array,
+  keyInfo: Uint8Array,
+  aesAad: Uint8Array,
+  sigAad: Uint8Array
+): Promise<Uint8Array> {
+  ensure(nonce.length === 12 && deviceSigningPub.length === 32, 'INTEGRITY_FAILED')
+  let cose: Uint8Array
+  try {
+    const aesKey = await subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: buffer(keyInfo) },
+      resultSecretKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    )
+    cose = new Uint8Array(
+      await subtle.decrypt({ name: 'AES-GCM', iv: buffer(nonce), additionalData: buffer(aesAad) }, aesKey, buffer(ciphertext))
+    )
+  } catch {
+    fail('INTEGRITY_FAILED')
+  }
+  ensure(cose[0] === 0xd2, 'INTEGRITY_FAILED')
+  const value = decodeMaps(cose.subarray(1))
+  ensure(Array.isArray(value) && value.length === 4, 'INTEGRITY_FAILED')
+  const [protectedBytes, unprotected, payload, signature] = value as [unknown, unknown, unknown, unknown]
+  ensure(
+    protectedBytes instanceof Uint8Array &&
+      unprotected instanceof Map &&
+      unprotected.size === 0 &&
+      payload instanceof Uint8Array &&
+      signature instanceof Uint8Array &&
+      signature.length === 64 &&
+      equal(protectedBytes, ed25519ResponseHeader(deviceId)),
+    'INTEGRITY_FAILED'
+  )
+  const toBeSigned = canonical(['Signature1', protectedBytes, sigAad, payload])
+  ensure(ed25519.verify(signature, toBeSigned, deviceSigningPub), 'INTEGRITY_FAILED')
+  return payload
 }

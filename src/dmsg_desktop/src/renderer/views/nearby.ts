@@ -155,7 +155,7 @@ export interface NearbyVaultSelection {
 
 export type PillTone = 'neutral' | 'forest' | 'gem' | 'warn' | 'danger' | 'ok'
 
-const OFFER_PATTERN = /^dmsg-nearby\/1:[A-Za-z0-9_-]{16,}$/
+const OFFER_PATTERN = /^dmsg-nearby\/[12]:[A-Za-z0-9_-]{16,}$/
 
 /** Format a 6-digit visual SAS code as two 3-digit groups (`123 456`). */
 export function formatSas(sas: string | null | undefined): string {
@@ -164,7 +164,7 @@ export function formatSas(sas: string | null | undefined): string {
   return clean
 }
 
-/** Basic client-side syntax check for pasted `dmsg-nearby/1:` offers. */
+/** Basic client-side syntax check for pasted `dmsg-nearby/1:` or `dmsg-nearby/2:` offers. */
 export function isValidNearbyOffer(text: string): boolean {
   return OFFER_PATTERN.test(text.trim())
 }

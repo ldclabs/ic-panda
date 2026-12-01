@@ -37,12 +37,16 @@ pub use hosted::{Start, Ticket, Transfers, listen, local_address};
 pub use session::{HELLO_TIMEOUT, IDLE_TIMEOUT, receive, send, send_approved, serve};
 pub use wire::{Body, Header, Hello, MAX_BODY};
 
-/// The format a header names.
+/// The format a header names (v1 classical X25519).
 pub const FORMAT: u8 = 1;
+/// The format a header names (v2 post-quantum X-Wing).
+pub const FORMAT_V2: u8 = 2;
 /// The Bonjour service type a receiving host advertises.
 pub const SERVICE: &str = "_dmsg-xfer._tcp";
-/// The domain of the header signature, the HPKE info and the frames' AAD.
+/// The domain of the v1 header signature, the HPKE info and the frames' AAD.
 pub(crate) const DOMAIN: &str = "dmsg/device-transfer/v1";
+/// The domain of the v2 header signature and X-Wing HPKE info.
+pub(crate) const DOMAIN_V2: &str = "dmsg/device-transfer/v2";
 const ADVERT: &str = "dmsg/device-transfer/advert/v1";
 const MANIFEST: &str = "dmsg/device-transfer/manifest/v1";
 /// Records and chunks one request asks for.
@@ -235,6 +239,18 @@ pub(crate) fn info(account: &AccountId, from: &Hash, to: &Hash, id: &SessionId) 
     crate::codec::canonical(&(DOMAIN, account, from, to, Bytes::new(id)))
 }
 
+/// The v2 X-Wing HPKE info that binds the suite, account, both devices and session.
+pub(crate) fn info_v2(account: &AccountId, from: &Hash, to: &Hash, id: &SessionId) -> Vec<u8> {
+    crate::codec::canonical(&(
+        DOMAIN_V2,
+        crate::pqc::XWING_SUITE,
+        account,
+        from,
+        to,
+        Bytes::new(id),
+    ))
+}
+
 /// How far a transfer got, on either side.
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 pub struct Report {
@@ -272,6 +288,11 @@ fn hex_device<S: Serializer>(peer: &Option<Hash>, s: S) -> std::result::Result<S
 pub trait Devices: Sync {
     /// The active devices, by ID.
     fn active(&self) -> impl Future<Output = Result<BTreeMap<Hash, DeviceInput>>> + Send;
+
+    /// Certified X-Wing public key for active device `device`, when registered.
+    fn pq_key(&self, _device: &Hash) -> impl Future<Output = Result<Option<Vec<u8>>>> + Send {
+        async { Ok(None) }
+    }
 }
 
 /// [`Devices`] read from the account's user home.
@@ -287,6 +308,33 @@ impl<H: Hold> Devices for Certified<'_, H> {
             .filter(|(_, d)| d.revoked_at.is_none())
             .map(|(id, d)| (id, d.input))
             .collect())
+    }
+
+    async fn pq_key(&self, device: &Hash) -> Result<Option<Vec<u8>>> {
+        let state = crate::account::refreshed(self.0).await?;
+        if !state.security.pq_commitments.contains_key(device) {
+            return Ok(None);
+        }
+        let (ic, home, account) = self
+            .0
+            .with(|c| {
+                let account = c.account()?;
+                Ok((c.session()?.ic.clone(), account.home, account.id))
+            })
+            .await?;
+        let verified = crate::account::fetch_verified_device_pq_keys(
+            &ic,
+            home,
+            &account,
+            &state.security.pq_commitments,
+            vec![*device],
+        )
+        .await?;
+        Ok(verified
+            .into_iter()
+            .next()
+            .filter(|(_, entry)| entry.kem_suite == crate::pqc::XWING_SUITE)
+            .map(|(_, entry)| entry.kem_pub.into_vec()))
     }
 }
 

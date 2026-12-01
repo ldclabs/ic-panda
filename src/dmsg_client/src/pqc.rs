@@ -10,6 +10,13 @@ use crate::{
     codec::{canonical, digest},
     crypto::{Key, random_key},
 };
+pub use dmsg_protocol::{
+    pq_kem_key_digest, pq_keys_root, pq_leaf_key, pq_recovery_kit_digest, root_recipients_digest_v3,
+};
+pub use dmsg_types::user::{
+    CLASSIC_HPKE_SUITE, PQ_RECOVERY_KIT_ID_LEN, PQ_SNAPSHOT_SCHEMA, ROOT_SUITE_V4,
+    XWING_PUBLIC_LEN, XWING_SUITE,
+};
 use dmsg_types::{Error, Hash, Result, ensure};
 use hpke::{
     Deserializable, Kem, OpModeR, OpModeS, Serializable,
@@ -23,26 +30,17 @@ use serde_bytes::Bytes;
 use std::fmt;
 use zeroize::{Zeroize, Zeroizing};
 
-/// Protocol suite identifier for Phase 1 X-Wing HPKE Base mode.
-pub const XWING_SUITE: &str = "xwing-hkdf-sha256-aes256gcm";
-
 /// IANA / HPKE KEM identifier for X-Wing (`MLKEM768-X25519`).
 pub const XWING_KEM_ID: u16 = 0x647a;
 
 /// Byte length of an X-Wing raw private seed.
 pub const XWING_SEED_LEN: usize = 32;
 
-/// Byte length of an X-Wing encapsulation (public) key.
-pub const XWING_PUBLIC_LEN: usize = 1216;
-
 /// Byte length of an X-Wing encapsulated key (`enc` / ciphertext).
 pub const XWING_ENC_LEN: usize = 1120;
 
 /// Maximum HPKE `info` length accepted without hitting RFC 9180 / crate bounds.
 pub const MAX_HPKE_INFO_LEN: usize = 65_530;
-
-/// Byte length of a `PQ Recovery Kit` identifier.
-pub const PQ_RECOVERY_KIT_ID_LEN: usize = 16;
 
 /// Format version byte embedded inside a `PQ Recovery Kit` v1 paper card.
 pub const PQ_RECOVERY_KIT_VERSION: u8 = 1;
@@ -204,8 +202,8 @@ impl PqRecoveryKit {
 
 /// Derive the 1,216-byte X-Wing public key from a raw 32-byte X-Wing seed.
 pub fn xwing_public(seed: &Key) -> [u8; XWING_PUBLIC_LEN] {
-    let secret = <XWing as Kem>::PrivateKey::from_bytes(seed)
-        .expect("32-byte X-Wing seed is always valid");
+    let secret =
+        <XWing as Kem>::PrivateKey::from_bytes(seed).expect("32-byte X-Wing seed is always valid");
     let public = XWing::sk_to_pk(&secret);
     let mut out = [0u8; XWING_PUBLIC_LEN];
     public.write_exact(&mut out);
@@ -218,26 +216,45 @@ pub fn xwing_public(seed: &Key) -> [u8; XWING_PUBLIC_LEN] {
 /// Returns `Error::IntegrityFailed` for any wrong length or malformed ML-KEM
 /// encapsulation key.
 pub fn xwing_validate_public(public_key: &[u8]) -> Result<()> {
-    ensure(public_key.len() == XWING_PUBLIC_LEN, Error::IntegrityFailed)?;
+    dmsg_protocol::validate_xwing_public_key(public_key)?;
     <XWing as Kem>::PublicKey::from_bytes(public_key).map_err(|_| Error::IntegrityFailed)?;
     Ok(())
 }
 
-/// Commitment digest for a device PQ KEM public key (`dmsg/pq-kem-key/1`).
-pub fn pq_kem_key_digest(suite: &str, public_key: &[u8]) -> Hash {
-    digest("dmsg/pq-kem-key/1", &(suite, Bytes::new(public_key)))
+/// Perform standard X-Wing KEM encapsulation (`draft-connolly-cfrg-xwing-kem`),
+/// returning `(ct: 1120 B, shared_secret: 32 B)`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` if `public_key` is malformed.
+pub fn xwing_encaps(public_key: &[u8]) -> Result<([u8; XWING_ENC_LEN], Zeroizing<Key>)> {
+    xwing_validate_public(public_key)?;
+    let recipient =
+        <XWing as Kem>::PublicKey::from_bytes(public_key).map_err(|_| Error::IntegrityFailed)?;
+    let (shared, enc) =
+        <XWing as Kem>::encap_with_rng(&recipient, None, &mut UnwrapErr(getrandom::SysRng))
+            .map_err(|_| Error::IntegrityFailed)?;
+    let mut ct = [0u8; XWING_ENC_LEN];
+    enc.write_exact(&mut ct);
+    let mut secret = Zeroizing::new([0u8; 32]);
+    secret.copy_from_slice(shared.0.as_slice());
+    Ok((ct, secret))
 }
 
-/// Commitment digest for a `PQ Recovery Kit` public key (`dmsg/pq-recovery-kit-pub/1`).
-pub fn pq_recovery_kit_digest(
-    kit_id: &[u8; PQ_RECOVERY_KIT_ID_LEN],
-    suite: &str,
-    public_key: &[u8],
-) -> Hash {
-    digest(
-        "dmsg/pq-recovery-kit-pub/1",
-        &(Bytes::new(kit_id), suite, Bytes::new(public_key)),
-    )
+/// Perform standard X-Wing KEM decapsulation using a raw 32-byte X-Wing seed.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` if `ct` is not a valid 1,120-byte X-Wing ciphertext.
+pub fn xwing_decaps(seed: &Key, ct: &[u8]) -> Result<Zeroizing<Key>> {
+    ensure(ct.len() == XWING_ENC_LEN, Error::IntegrityFailed)?;
+    let secret_key =
+        <XWing as Kem>::PrivateKey::from_bytes(seed).expect("32-byte X-Wing seed is always valid");
+    let encapped =
+        <XWing as Kem>::EncappedKey::from_bytes(ct).map_err(|_| Error::IntegrityFailed)?;
+    let shared =
+        <XWing as Kem>::decap(&secret_key, None, &encapped).map_err(|_| Error::IntegrityFailed)?;
+    let mut secret = Zeroizing::new([0u8; 32]);
+    secret.copy_from_slice(shared.0.as_slice());
+    Ok(secret)
 }
 
 /// Seal `plaintext` to a 1,216-byte X-Wing public key; `context` is encoded as
@@ -354,8 +371,8 @@ pub fn xwing_open_aad(
         envelope.enc.len() == XWING_ENC_LEN && envelope.ciphertext.len() >= 16,
         Error::IntegrityFailed,
     )?;
-    let secret = <XWing as Kem>::PrivateKey::from_bytes(seed)
-        .expect("32-byte X-Wing seed is always valid");
+    let secret =
+        <XWing as Kem>::PrivateKey::from_bytes(seed).expect("32-byte X-Wing seed is always valid");
     let enc = <XWing as Kem>::EncappedKey::from_bytes(&envelope.enc)
         .map_err(|_| Error::IntegrityFailed)?;
     hpke::single_shot_open::<AesGcm256, HkdfSha256, XWing>(

@@ -201,6 +201,7 @@
         account,
         requestId,
         hpkePub: unbase64url(opened.hpke_pub),
+        pqPub: opened.pq_pub,
         receiptKey: receiptKey(pageKey, account, requestId)
       }
       phase = 'ready'

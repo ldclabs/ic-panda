@@ -21,11 +21,26 @@ import {
   type CheckoutRequest
 } from 'dmsg-sdk'
 import { DmsgError } from 'dmsg-sdk/errors'
+import { XWING_SUITE } from 'dmsg-sdk/pqc'
 import { Certified, type AppRegistration, type CertifiedAccount, type IcConfig } from './certified.ts'
 import { canonical, decodeCanonical, decodeMaps, equal, hex, random, randomId, unb64, unbase64, unhex } from './codec.ts'
-import { aesSeal, hpkeOpenAuth, hpkeSeal, p256Pair, p256Verify, rawPublic, resultPair, sign1, spki } from './crypto.ts'
+import {
+  aesSeal,
+  hpkeOpenAuth,
+  hpkeSeal,
+  importResultSecret,
+  openResponseV2,
+  p256Pair,
+  p256Verify,
+  rawPublic,
+  resultPair,
+  sign1,
+  spki,
+  xwingHpkeSeal
+} from './crypto.ts'
 import { ConnectError, ensure, fail, type ConnectCode } from './errors.ts'
 import {
+  CLASSIC_HPKE_SUITE,
   CREATE_METHODS,
   CREATE_TTL_MS,
   KINDS,
@@ -40,8 +55,13 @@ import {
   parseResponse,
   proofMessage,
   requestAad,
+  requestAadV2,
+  responseAadV2,
   responseInfo,
+  responseKeyInfoV2,
+  responseSigAadV2,
   wrapInfo,
+  wrapInfoV2,
   type Command,
   type Environment
 } from './protocol.ts'
@@ -71,6 +91,7 @@ interface Channel {
   requestId: Uint8Array
   pairing: Pairing
   resultKey: CryptoKeyPair
+  resultSecretKey?: CryptoKey
   seen: number
   device: Uint8Array | null
   expiresAt: number
@@ -182,7 +203,15 @@ export class Bridge {
         command: r.command as unknown as Command,
         digest: r.digest,
         kind: r.kind,
-        channel: { requestId: r.requestId, pairing, resultKey: r.resultKey, seen: r.seen, device: r.device, expiresAt: r.expiresAt },
+        channel: {
+          requestId: r.requestId,
+          pairing,
+          resultKey: r.resultKey,
+          resultSecretKey: r.resultSecretKey,
+          seen: r.seen,
+          device: r.device,
+          expiresAt: r.expiresAt
+        },
         delivered: r.delivered,
         last: r.last as Value | null
       })
@@ -200,6 +229,7 @@ export class Bridge {
       pairing: hex(c.pairing.account),
       requestId: c.requestId,
       resultKey: c.resultKey,
+      resultSecretKey: c.resultSecretKey,
       seen: c.seen,
       device: c.device,
       expiresAt: c.expiresAt,
@@ -521,7 +551,14 @@ export class Bridge {
     const resultKey = await resultPair()
     const requestId = randomId()
     const now = Date.now()
-    const request = {
+    const useV2 = recipients.some((d) => d.pq_pub !== undefined)
+    let resultSecret: Uint8Array | undefined
+    let resultSecretKey: CryptoKey | undefined
+    if (useV2) {
+      resultSecret = random(32)
+      resultSecretKey = await importResultSecret(resultSecret)
+    }
+    const request: Record<string, unknown> = {
       protocol: PROTOCOL,
       environment: this.config.environment,
       account_id: pairing.account,
@@ -534,30 +571,51 @@ export class Bridge {
       command,
       page_signature: signature,
       result_key: await rawPublic(resultKey.publicKey),
+      ...(resultSecret ? { result_secret: resultSecret } : {}),
       created_at: now,
       expires_at: expiresAt
     }
     const cose = await sign1(pairing.key.privateKey, pairing.id, REQUEST_TYP, canonical(request))
+    // Zero raw result_secret immediately after signing; only the non-extractable HKDF CryptoKey persists.
+    if (resultSecret) resultSecret.fill(0)
     const cek = random(32)
     const iv = random(12)
-    const envelope = {
-      v: 1,
-      recipients: await Promise.all(
-        recipients.map(async (d) => {
-          const wrapped = await hpkeSeal(d.hpke_pub, cek, wrapInfo(pairing.account, pairing.id, requestId, d.device_id))
-          return { device_id: d.device_id, enc: wrapped.enc, wrapped: wrapped.ciphertext }
-        })
-      ),
-      nonce: iv,
-      ciphertext: await aesSeal(cek, iv, cose, requestAad(pairing.account, pairing.id, requestId))
-    }
+    const envelope = useV2
+      ? {
+          v: 2,
+          recipients: await Promise.all(
+            recipients.map(async (d) => {
+              if (d.pq_pub) {
+                const info = wrapInfoV2(XWING_SUITE, pairing.account, pairing.id, requestId, d.device_id)
+                const wrapped = await xwingHpkeSeal(d.pq_pub, cek, info)
+                return { device_id: d.device_id, suite: XWING_SUITE, enc: wrapped.enc, wrapped: wrapped.ciphertext }
+              }
+              const info = wrapInfoV2(CLASSIC_HPKE_SUITE, pairing.account, pairing.id, requestId, d.device_id)
+              const wrapped = await hpkeSeal(d.hpke_pub, cek, info)
+              return { device_id: d.device_id, suite: CLASSIC_HPKE_SUITE, enc: wrapped.enc, wrapped: wrapped.ciphertext }
+            })
+          ),
+          nonce: iv,
+          ciphertext: await aesSeal(cek, iv, cose, requestAadV2(pairing.account, pairing.id, requestId))
+        }
+      : {
+          v: 1,
+          recipients: await Promise.all(
+            recipients.map(async (d) => {
+              const wrapped = await hpkeSeal(d.hpke_pub, cek, wrapInfo(pairing.account, pairing.id, requestId, d.device_id))
+              return { device_id: d.device_id, enc: wrapped.enc, wrapped: wrapped.ciphertext }
+            })
+          ),
+          nonce: iv,
+          ciphertext: await aesSeal(cek, iv, cose, requestAad(pairing.account, pairing.id, requestId))
+        }
     await this.relay.call(this.signer(pairing), 'POST', '/v1/connect/requests', {
       request_id: requestId,
       kind,
       expires_at: expiresAt,
       envelope
     })
-    return { requestId, pairing, resultKey, seen: 0, device: null, expiresAt }
+    return { requestId, pairing, resultKey, resultSecretKey, seen: 0, device: null, expiresAt }
   }
 
   private approvers(account: CertifiedAccount) {
@@ -586,14 +644,32 @@ export class Bridge {
     const account = await this.certified.account(channel.pairing.home!, channel.pairing.account)
     const certified = account.devices.find((d) => d.active && equal(d.device_id, device))
     ensure(certified, 'INTEGRITY_FAILED', 'Reply from outside the certified devices')
-    const sealed = decodeCanonical<{ enc: Uint8Array; ciphertext: Uint8Array }>(unb64(reply.sealed, 640 * 1024))
-    const plain = await hpkeOpenAuth(
-      channel.resultKey,
-      certified.hpke_pub,
-      sealed.enc,
-      sealed.ciphertext,
-      responseInfo(channel.pairing.account, channel.pairing.id, channel.requestId, version, device)
-    )
+    const sealed = decodeCanonical<
+      { v?: number; nonce?: Uint8Array; enc?: Uint8Array; ciphertext: Uint8Array }
+    >(unb64(reply.sealed, 640 * 1024))
+    let plain: Uint8Array
+    if (sealed.v === 2) {
+      ensure(channel.resultSecretKey && sealed.nonce instanceof Uint8Array, 'INTEGRITY_FAILED')
+      plain = await openResponseV2(
+        channel.resultSecretKey,
+        certified.signing_pub,
+        device,
+        sealed.nonce,
+        sealed.ciphertext,
+        responseKeyInfoV2(channel.pairing.account, channel.pairing.id, channel.requestId, version, device),
+        responseAadV2(channel.pairing.account, channel.pairing.id, channel.requestId, version, device),
+        responseSigAadV2(channel.pairing.account, channel.pairing.id, channel.requestId, version, device)
+      )
+    } else {
+      ensure(sealed.enc instanceof Uint8Array, 'INTEGRITY_FAILED')
+      plain = await hpkeOpenAuth(
+        channel.resultKey,
+        certified.hpke_pub,
+        sealed.enc,
+        sealed.ciphertext,
+        responseInfo(channel.pairing.account, channel.pairing.id, channel.requestId, version, device)
+      )
+    }
     const response = parseResponse(plain, channel.requestId, version)
     if (digest) ensure(equal(response.operation_digest, digest), 'INTEGRITY_FAILED')
     const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(response.value)) as Value

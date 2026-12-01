@@ -1,5 +1,6 @@
+use crate::pqc::{AccountPqState, StoredDevicePqKey};
 use crate::state::*;
-use dmsg_protocol::{canonical, digest, execution_receipt_key};
+use dmsg_protocol::{canonical, digest, execution_receipt_key, pq_leaf_key};
 use dmsg_runtime::cert_map::CertMap;
 use dmsg_runtime::storage::{CompactStored, MapExt, Stored};
 use dmsg_types::{user::*, *};
@@ -13,7 +14,8 @@ use std::cell::RefCell;
 
 // Stable layout: config=0, accounts=1, permanent auth routes=2, hourly remote
 // calls=3, retired memory=4, execution records=5, monthly usage=6, external
-// approvals=7, principals=8, certified leaf hashes=9, certification nodes=10.
+// approvals=7, principals=8, certified leaf hashes=9, certification nodes=10,
+// pq account state=11, device pq keys=12.
 type Memory = VirtualMemory<DefaultMemoryImpl>;
 type HourlyCalls = (u64, u32); // UTC hour, remote calls started in it
 
@@ -44,6 +46,12 @@ thread_local! {
     // Hashes only: each certified value is rebuilt from its record for a witness.
     pub(crate) static CERT: RefCell<CertMap<Memory>> =
         RefCell::new(CertMap::new(memory(9), memory(10)));
+    pub(crate) static PQ_ACCOUNTS: RefCell<
+        StableBTreeMap<Vec<u8>, CompactStored<AccountPqState>, Memory>,
+    > = RefCell::new(StableBTreeMap::init(memory(11)));
+    pub(crate) static DEVICE_PQ_KEYS: RefCell<
+        StableBTreeMap<Vec<u8>, CompactStored<StoredDevicePqKey>, Memory>,
+    > = RefCell::new(StableBTreeMap::init(memory(12)));
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -98,7 +106,13 @@ pub(crate) fn save_account(s: &AccountState) {
 pub(crate) fn save(s: &AccountState) {
     save_account(s);
     let snapshot = canonical(&s.snapshot(&config().init.issuer_namespace));
-    CERT.with_borrow_mut(|c| c.insert(s.account_id.to_vec(), &snapshot));
+    let pq_snapshot = crate::pqc::snapshot_for_stored(s).map(|pq| canonical(&pq));
+    CERT.with_borrow_mut(|c| {
+        c.insert(s.account_id.to_vec(), &snapshot);
+        if let Some(pq_bytes) = pq_snapshot {
+            c.insert(pq_leaf_key(&s.account_id), &pq_bytes);
+        }
+    });
 }
 
 fn execution_key(account_id: &AccountId, request_id: &OpId) -> Vec<u8> {
@@ -196,4 +210,4 @@ pub(crate) fn prune_executions(after: Vec<u8>, now: u64) -> Option<Vec<u8>> {
     cursor
 }
 
-pub(crate) const STABLE_SCHEMA: u16 = 18;
+pub(crate) const STABLE_SCHEMA: u16 = 19;

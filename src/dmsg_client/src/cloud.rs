@@ -85,7 +85,7 @@ pub struct Evidence {
     pub entries: Vec<EvidenceEntry>,
 }
 
-/// One account's certified leaf.
+/// One account's certified leaf, with optional companion `pq/<account>` proof.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct EvidenceEntry {
     /// Account ID text.
@@ -96,6 +96,18 @@ pub struct EvidenceEntry {
     pub witness: String,
     /// Canonical CBOR of the complete device map, base64url.
     pub devices: String,
+    /// Certified `pq/<account>` leaf (`PqSnapshot`), base64url; absent when
+    /// the account has no PQ leaf yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_value: Option<String>,
+    /// Hash-tree witness for `pq/<account>` under the same IC certificate
+    /// (proves either presence of `pq_value` or certified absence).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_witness: Option<String>,
+    /// Canonical CBOR of `BTreeMap<Hash, DevicePqCommitment>` matching
+    /// `PqSnapshot.pq_keys_root`, base64url.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_commitments: Option<String>,
 }
 
 #[derive(Serialize)]

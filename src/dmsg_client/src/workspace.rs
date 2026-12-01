@@ -26,6 +26,7 @@
 use crate::codec::{MAX_RECORD, canonical, decode};
 use crate::config::environment_name;
 use crate::crypto::{Key, hpke_public, open, random_key, seal, signing_public};
+use crate::pqc::{XWING_PUBLIC_LEN, xwing_public};
 use crate::store::Store;
 use candid::Principal;
 use dmsg_types::{
@@ -45,6 +46,7 @@ const BOUND_LDK: &str = "ldk-bound";
 /// The format of the device-bound wrapping.
 const BOUND_FORMAT: u16 = 1;
 const DEVICE: &str = "device";
+const DEVICE_PQ: &str = "device-pq";
 /// Largest value [`Workspace::private`] decodes.
 pub(crate) const MAX_PRIVATE: usize = 2 * 1024 * 1024;
 
@@ -86,6 +88,9 @@ pub struct Meta {
     /// A weak fallback for Macs without Secure Enclave, bound to this device.
     #[serde(default)]
     pub platform: Option<Hash>,
+    /// This device's 1,216-byte X-Wing public key, once generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_hpke_pub: Option<ByteBuf>,
 }
 
 /// A key the hardware running the workspace made for it
@@ -128,6 +133,8 @@ pub struct Keys {
     pub signing: Zeroizing<Key>,
     /// Device HPKE seed.
     pub hpke: Zeroizing<Key>,
+    /// Independent 32-byte raw X-Wing seed, lazily initialized for pre-PQ workspaces.
+    pub pq_hpke: Option<Zeroizing<Key>>,
 }
 
 impl Keys {
@@ -141,6 +148,11 @@ impl Keys {
 struct DeviceSecrets {
     signing: ByteArray<32>,
     hpke: ByteArray<32>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct DevicePqSecrets {
+    pq_hpke: ByteArray<32>,
 }
 
 /// A workspace database and its metadata.
@@ -208,6 +220,8 @@ impl Workspace {
         let ldk = Zeroizing::new(random_key());
         let signing = Zeroizing::new(random_key());
         let hpke = Zeroizing::new(random_key());
+        let pq_hpke = Zeroizing::new(random_key());
+        let pq_pub = xwing_public(&pq_hpke);
         let meta = Meta {
             environment: environment_name(environment).into(),
             device_id,
@@ -223,9 +237,15 @@ impl Workspace {
             bound_declined: false,
             anchor: None,
             platform: None,
+            pq_hpke_pub: Some(ByteBuf::from(pq_pub.to_vec())),
         };
         let workspace = Self { store, meta };
-        let keys = Keys { ldk, signing, hpke };
+        let keys = Keys {
+            ldk,
+            signing,
+            hpke,
+            pq_hpke: Some(pq_hpke),
+        };
         (workspace, keys)
     }
 
@@ -242,7 +262,49 @@ impl Workspace {
             hpke: ByteArray::new(*keys.hpke),
         };
         let bytes = Zeroizing::new(canonical(&secrets));
-        self.put_sealed(keys, DEVICE, &bytes)
+        self.put_sealed(keys, DEVICE, &bytes)?;
+        if let Some(pq_seed) = &keys.pq_hpke {
+            let pq_secrets = DevicePqSecrets {
+                pq_hpke: ByteArray::new(**pq_seed),
+            };
+            let pq_bytes = Zeroizing::new(canonical(&pq_secrets));
+            self.put_sealed(keys, DEVICE_PQ, &pq_bytes)?;
+        }
+        Ok(())
+    }
+
+    /// Ensure this workspace holds an independent 32-byte X-Wing seed sealed
+    /// under `LDK`, initializing one lazily for workspaces created before PQ.
+    ///
+    /// # Errors
+    /// Returns `Error::Unavailable` on storage failures.
+    pub fn ensure_pq_key(&mut self, keys: &mut Keys) -> Result<[u8; XWING_PUBLIC_LEN]> {
+        if let Some(seed) = &keys.pq_hpke {
+            let public = xwing_public(seed);
+            if self.meta.pq_hpke_pub.as_ref().map(|b| b.as_slice()) != Some(public.as_slice()) {
+                let mut meta = self.meta.clone();
+                meta.pq_hpke_pub = Some(ByteBuf::from(public.to_vec()));
+                self.store.set_meta(META, &meta)?;
+                self.meta = meta;
+            }
+            return Ok(public);
+        }
+        let seed = Zeroizing::new(random_key());
+        let public = xwing_public(&seed);
+        let pq_secrets = DevicePqSecrets {
+            pq_hpke: ByteArray::new(*seed),
+        };
+        let pq_bytes = Zeroizing::new(canonical(&pq_secrets));
+        let wrapped = self.seal_record(keys, DEVICE_PQ, &pq_bytes);
+        let mut meta = self.meta.clone();
+        meta.pq_hpke_pub = Some(ByteBuf::from(public.to_vec()));
+        self.store.atomic(|store| {
+            store.set_sealed(DEVICE_PQ, &wrapped)?;
+            store.set_meta(META, &meta)
+        })?;
+        self.meta = meta;
+        keys.pq_hpke = Some(seed);
+        Ok(public)
     }
 
     /// `dmsg:<environment>:<account>:<device>`, the name the LUK binds.
@@ -516,6 +578,7 @@ impl Workspace {
             ldk,
             signing: Zeroizing::new([0; 32]),
             hpke: Zeroizing::new([0; 32]),
+            pq_hpke: None,
         };
         let device = self
             .open_sealed(&keys, DEVICE)?
@@ -528,6 +591,17 @@ impl Workspace {
                 && hpke_public(&keys.hpke) == *self.meta.hpke_pub,
             Error::IntegrityFailed,
         )?;
+        if let Some(pq_bytes) = self.open_sealed(&keys, DEVICE_PQ)? {
+            let pq_secrets: DevicePqSecrets = decode(&pq_bytes, MAX_RECORD)?;
+            let pq_seed = Zeroizing::new(*pq_secrets.pq_hpke);
+            if let Some(expected_pub) = &self.meta.pq_hpke_pub {
+                ensure(
+                    xwing_public(&pq_seed).as_slice() == expected_pub.as_slice(),
+                    Error::IntegrityFailed,
+                )?;
+            }
+            keys.pq_hpke = Some(pq_seed);
+        }
         Ok(keys)
     }
 

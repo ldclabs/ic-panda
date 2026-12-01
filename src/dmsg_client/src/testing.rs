@@ -487,6 +487,8 @@ pub fn security(epoch: u64, devices: BTreeMap<Hash, Device>) -> Security {
             entries: vec![],
         },
         certified_at: 1,
+        pq: None,
+        pq_commitments: BTreeMap::new(),
     }
 }
 

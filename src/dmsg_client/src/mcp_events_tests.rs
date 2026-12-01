@@ -555,3 +555,85 @@ fn rejects_a_failed_v1a_and_reminds_before_refresh() {
     assert_eq!(client.mcp_refresh_due(now + 3 * MINUTE).unwrap(), 0);
     assert_eq!(client.mcp_refresh_due(now + 4 * MINUTE).unwrap(), 1);
 }
+
+#[test]
+fn opens_v2_xwing_sealed_relay_record_and_rejects_bad_version() {
+    let dir = TempDir::new();
+    let client = unlocked(&dir.0, false, None);
+    let id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let endpoints = [endpoint(id, None, "s1", None)];
+    client.save_endpoints(&endpoints).unwrap();
+
+    let now = now_ms();
+    let body = r#"{"eventId":"evt_pq_1","name":"x"}"#;
+    let delivery = Delivery {
+        headers: BTreeMap::from([
+            ("webhook-id".into(), "evt_pq_1".into()),
+            ("webhook-timestamp".into(), (now / 1000).to_string()),
+            (
+                "webhook-signature".into(),
+                v1(SECRET, "evt_pq_1", now, body),
+            ),
+        ]),
+        body: ByteBuf::from(body.as_bytes().to_vec()),
+        received_at: now,
+    };
+    let account = client.account().unwrap().id.to_string();
+    let device = hex::encode(*client.workspace.meta.device_id);
+    let pq_pub = client
+        .workspace
+        .meta
+        .pq_hpke_pub
+        .as_deref()
+        .expect("local X-Wing key");
+    let env = crate::pqc::xwing_seal(
+        pq_pub,
+        &canonical(&delivery),
+        &(
+            INFO_V2,
+            XWING_SUITE,
+            account.as_str(),
+            device.as_str(),
+            id,
+            7u64,
+        ),
+    )
+    .unwrap();
+    let sealed_v2 = SealedV2 {
+        v: 2,
+        enc: ByteBuf::from(env.enc.clone()),
+        ciphertext: ByteBuf::from(env.ciphertext.clone()),
+    };
+    let record = json!({
+        "seq": 7,
+        "kind": "event",
+        "webhook_id": "evt_pq_1",
+        "received_at": now,
+        "sealed": crate::codec::b64(&canonical(&sealed_v2)),
+    });
+    assert_eq!(
+        client.store_relay_record(&endpoints[0], &record, &account, &device, None),
+        Ok(Some(true))
+    );
+    let page = client.mcp_events_read(&Filter::default(), 0, 10).unwrap();
+    assert_eq!(page["events"][0]["data"]["upstream"]["eventId"], "evt_pq_1");
+    assert_eq!(page["events"][0]["data"]["verified"]["v1"], true);
+
+    // Wrong version in SealedV2 must fail instead of falling back to v1.
+    let bad_v = SealedV2 {
+        v: 3,
+        enc: ByteBuf::from(env.enc),
+        ciphertext: ByteBuf::from(env.ciphertext),
+    };
+    let bad_record = json!({
+        "seq": 8,
+        "kind": "event",
+        "webhook_id": "evt_pq_2",
+        "received_at": now,
+        "sealed": crate::codec::b64(&canonical(&bad_v)),
+    });
+    assert_eq!(
+        client.store_relay_record(&endpoints[0], &bad_record, &account, &device, None),
+        Err(Error::IntegrityFailed)
+    );
+}

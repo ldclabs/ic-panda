@@ -30,14 +30,26 @@ pub const OPERATION_DOMAIN: &str = "dmsg/connect-operation/v1";
 pub const PAIRING_ID_DOMAIN: &str = "dmsg/connect-pairing-id/v1";
 /// Domain of the message a pairing MAC authenticates.
 pub const PAIR_DOMAIN: &str = "dmsg/connect-pair/v1";
-/// First element of the request ciphertext's AAD.
+/// First element of the request ciphertext's AAD (v1).
 pub const REQUEST_AAD: &str = "dmsg/connect-request/v1";
-/// First element of a recipient wrapping's HPKE info.
+/// First element of the request ciphertext's AAD (v2).
+pub const REQUEST_AAD_V2: &str = "dmsg/connect-request/v2";
+/// First element of a recipient wrapping's HPKE info (v1).
 pub const WRAP_INFO: &str = "dmsg/connect-wrap/v1";
-/// First element of a reply's HPKE info.
+/// First element of a recipient wrapping's HPKE info (v2).
+pub const WRAP_INFO_V2: &str = "dmsg/connect-wrap/v2";
+/// First element of a reply's HPKE info (v1).
 pub const RESPONSE_INFO: &str = "dmsg/connect-response/v1";
+/// First element of a v2 reply's HKDF key derivation info.
+pub const RESPONSE_KEY_INFO_V2: &str = "dmsg/connect-response-key/v2";
+/// First element of a v2 reply's AES-GCM AAD.
+pub const RESPONSE_AAD_V2: &str = "dmsg/connect-response/v2";
+/// First element of a v2 reply's COSE_Sign1 external AAD.
+pub const RESPONSE_SIG_AAD_V2: &str = "dmsg/connect-response-sig/v2";
 /// COSE `typ` of a signed [`ConnectRequest`].
 pub const REQUEST_TYP: &str = "application/vnd.dmsg.connect-request+cose;v=1";
+/// COSE `typ` of a signed v2 [`ConnectResponse`].
+pub const RESPONSE_V2_TYP: &str = "application/vnd.dmsg.connect-response+cose;v=2";
 /// COSE `typ` of a [`ConnectPop`].
 pub const POP_TYP: &str = "application/vnd.dmsg.connect-pop+cose;v=1";
 /// DER prefix of a P-256 SubjectPublicKeyInfo; the uncompressed point follows.
@@ -270,6 +282,70 @@ pub fn wrap_info(account: &AccountId, pairing: &Hash, request: &Hash, device: &H
     canonical(&(WRAP_INFO, account, pairing, request, device))
 }
 
+/// AAD of a v2 request ciphertext: `CBOR(["dmsg/connect-request/v2", account_id, pairing_id, request_id])`.
+pub fn request_aad_v2(account: &AccountId, pairing: &Hash, request: &Hash) -> Vec<u8> {
+    canonical(&(REQUEST_AAD_V2, account, pairing, request))
+}
+
+/// HPKE info and AAD of a v2 recipient wrapping:
+/// `CBOR(["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])`.
+pub fn wrap_info_v2(
+    suite: &str,
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    device: &Hash,
+) -> Vec<u8> {
+    canonical(&(WRAP_INFO_V2, suite, account, pairing, request, device))
+}
+
+/// HKDF info deriving the v2 AES-256-GCM response key from `result_secret`.
+pub fn response_key_info_v2(
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    version: u64,
+    device: &Hash,
+) -> Vec<u8> {
+    canonical(&(
+        RESPONSE_KEY_INFO_V2,
+        account,
+        pairing,
+        request,
+        version,
+        device,
+    ))
+}
+
+/// AES-256-GCM AAD of a v2 encrypted response.
+pub fn response_aad_v2(
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    version: u64,
+    device: &Hash,
+) -> Vec<u8> {
+    canonical(&(RESPONSE_AAD_V2, account, pairing, request, version, device))
+}
+
+/// COSE_Sign1 external AAD of a v2 signed response.
+pub fn response_sig_aad_v2(
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    version: u64,
+    device: &Hash,
+) -> Vec<u8> {
+    canonical(&(
+        RESPONSE_SIG_AAD_V2,
+        account,
+        pairing,
+        request,
+        version,
+        device,
+    ))
+}
+
 /// HPKE info and AAD of a reply:
 /// `CBOR(["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])`.
 pub fn response_info(
@@ -317,6 +393,9 @@ pub fn validate_request(
         &request.result_key,
     ] {
         crate::nonzero(id.as_slice())?;
+    }
+    if let Some(secret) = &request.result_secret {
+        crate::nonzero(secret.as_slice())?;
     }
     let ttl = match request.kind {
         RequestKind::Create => CREATE_TTL_MS,

@@ -2459,3 +2459,114 @@ fn blocking_an_account_recomputes_channel_unread_and_notifications() {
     client.workspace.put_private(keys, &key, &old).unwrap();
     assert_eq!(client.channel_view(&channel).unwrap().unread, 0);
 }
+
+#[test]
+fn channel_mixed_epoch_xwing_and_x25519_envelopes_and_strict_downgrade_detection() {
+    let channel = "cc".repeat(32);
+    let activation = Activation {
+        lease_id: "11".repeat(32),
+        fencing: 1,
+        expected_head: "22".repeat(32),
+        epoch: 3,
+        recipients_digest: "33".repeat(32),
+        manifest_upload: "44".repeat(32),
+        key_confirmation: "55".repeat(32),
+        envelopes: vec![],
+    };
+    let epoch_key = [0x77u8; 32];
+    let dev_pq_hpke = [0x11u8; 32];
+    let dev_pq_seed = [0x22u8; 32];
+    let dev_pq_pub = crate::pqc::xwing_public(&dev_pq_seed);
+    let dev_old_hpke = [0x33u8; 32];
+
+    let r_pq = "device:acct-a:dev-pq";
+    let r_old = "device:acct-b:dev-old";
+
+    // Upgraded device receives ChannelPqEnvelope (<= 2048 B); legacy device receives HpkeEnvelope.
+    let env_pq = seal_channel_envelope(
+        &crate::crypto::hpke_public(&dev_pq_hpke),
+        Some(&dev_pq_pub),
+        &epoch_key,
+        &envelope_context(&channel, &activation, r_pq),
+        &envelope_context_v2(&channel, &activation, r_pq),
+    )
+    .unwrap();
+    assert!(env_pq.len() <= 2048);
+    let env_old = seal_channel_envelope(
+        &crate::crypto::hpke_public(&dev_old_hpke),
+        None,
+        &epoch_key,
+        &envelope_context(&channel, &activation, r_old),
+        &envelope_context_v2(&channel, &activation, r_old),
+    )
+    .unwrap();
+
+    // Upgraded device opens its PQ envelope and rejects opening without pq_seed.
+    assert_eq!(
+        open_channel_envelope(
+            &env_pq,
+            &dev_pq_hpke,
+            None,
+            &envelope_context(&channel, &activation, r_pq),
+            &envelope_context_v2(&channel, &activation, r_pq),
+        )
+        .err(),
+        Some(Error::DeviceNotApproved)
+    );
+    let opened_pq = open_channel_envelope(
+        &env_pq,
+        &dev_pq_hpke,
+        Some(&dev_pq_seed),
+        &envelope_context(&channel, &activation, r_pq),
+        &envelope_context_v2(&channel, &activation, r_pq),
+    )
+    .unwrap();
+    assert_eq!(opened_pq.as_slice(), &epoch_key);
+
+    // Legacy device opens its classical X25519 envelope seamlessly in the same epoch.
+    let opened_old = open_channel_envelope(
+        &env_old,
+        &dev_old_hpke,
+        None,
+        &envelope_context(&channel, &activation, r_old),
+        &envelope_context_v2(&channel, &activation, r_old),
+    )
+    .unwrap();
+    assert_eq!(opened_old.as_slice(), &epoch_key);
+
+    // Continuous pq_root_strict monitoring revokes effective status on any member downgrade.
+    let (id_a, dev_a) = crate::testing::device(1, None);
+    let mut sec_a = crate::testing::security(1, BTreeMap::from([(id_a, dev_a)]));
+    let (id_b, dev_b) = crate::testing::device(2, None);
+    let mut sec_b = crate::testing::security(1, BTreeMap::from([(id_b, dev_b)]));
+    let make_pq = |sec: &crate::account::Security, dev_id: Hash, strict: bool| {
+        let map = BTreeMap::from([(
+            dev_id,
+            dmsg_types::user::DevicePqCommitment {
+                kem_suite: XWING_SUITE.into(),
+                kem_digest: pq_kem_key_digest(XWING_SUITE, &dev_pq_pub),
+            },
+        )]);
+        let snap = dmsg_types::user::PqSnapshot {
+            schema: dmsg_types::user::PQ_SNAPSHOT_SCHEMA,
+            account_id: sec.snapshot.account_id,
+            home_user: sec.snapshot.home_user,
+            security_epoch: sec.snapshot.security_epoch,
+            content_root_generation: 2,
+            pq_keys_root: dmsg_protocol::pq_keys_root(&map),
+            pq_lock: strict,
+            pq_root_strict: strict,
+            pq_since_generation: strict.then_some(2),
+            offline_recovery_digest: None,
+            content_root_reset_generation: None,
+        };
+        (Some(snap), map)
+    };
+    (sec_a.pq, sec_a.pq_commitments) = make_pq(&sec_a, id_a, true);
+    (sec_b.pq, sec_b.pq_commitments) = make_pq(&sec_b, id_b, true);
+    assert!(channel_pq_effective(&[sec_a.clone(), sec_b.clone()]));
+
+    // Member B downgrades root (pq_root_strict -> false) -> channel immediately loses strict status!
+    sec_b.pq.as_mut().unwrap().pq_root_strict = false;
+    assert!(!channel_pq_effective(&[sec_a, sec_b]));
+}

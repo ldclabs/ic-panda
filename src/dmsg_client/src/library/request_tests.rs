@@ -177,6 +177,7 @@ fn descriptor_names_its_link() {
         account: account.into(),
         request_id: request.clone(),
         hpke_pub: b64(&hpke_public(&[3; 32])),
+        pq_pub: None,
         title: "Contract".into(),
         instructions: "PDF".into(),
     };
@@ -224,6 +225,7 @@ fn reproduces_the_request_vector() {
         account: account.into(),
         request_id: request.clone(),
         hpke_pub: b64(&hpke_public(&seed)),
+        pq_pub: None,
         title: "Signed contract".into(),
         instructions: "PDF, please. 合同请用 PDF。".into(),
     };
@@ -410,6 +412,7 @@ fn opens_a_manifest_the_browser_sealed() {
 fn secrets(title: &str, label: &str) -> RequestSecrets {
     RequestSecrets {
         hpke_seed: b64(&[1; 32]),
+        pq_seed: None,
         page_key: b64(&[2; 32]),
         label: label.into(),
         title: title.into(),
@@ -564,15 +567,20 @@ fn drafts_and_folders_keep_to_their_bounds() {
     let sealed = seal_descriptor(
         &page_key,
         &RequestDescriptor {
-            format: REQUEST_FORMAT.into(),
+            format: REQUEST_FORMAT_V2.into(),
             account: "aaaaa-aa".into(),
             request_id: "ab".repeat(32),
             hpke_pub: b64(&[5; 32]),
+            pq_pub: Some(serde_bytes::ByteBuf::from(xwing_public(&[6; 32]).to_vec())),
             title: "x".repeat(MAX_TITLE),
             instructions: "x".repeat(MAX_INSTRUCTIONS),
         },
     );
-    assert!(sealed.len() <= MAX_DESCRIPTOR);
+    assert!(
+        sealed.len() <= MAX_DESCRIPTOR,
+        "v2 max-length descriptor was {} bytes (> {MAX_DESCRIPTOR})",
+        sealed.len()
+    );
     // A title can't reach outside its folder, nor a label make another level.
     assert_eq!(
         default_folder("Received", &secrets("Q3/../contracts", "Ada / Lin")),
@@ -770,4 +778,91 @@ async fn saving_a_received_file_reports_bytes_including_its_short_last_chunk() {
     let out = dir.path("received.txt");
     c.files_export(&saved.id, None, &out).unwrap();
     assert_eq!(std::fs::read(out).unwrap(), plain);
+}
+
+#[test]
+fn request_v2_xwing_descriptor_and_wire_manifest_round_trip() {
+    let page_key: Key = [0x41; 32];
+    let hpke_seed: Key = [0x42; 32];
+    let pq_seed: Key = [0x43; 32];
+    let pq_pub = xwing_public(&pq_seed);
+    let account = "040g2081040g2081040g";
+    let request_id = "8a".repeat(32);
+    let descriptor = RequestDescriptor {
+        format: REQUEST_FORMAT_V2.into(),
+        account: account.into(),
+        request_id: request_id.clone(),
+        hpke_pub: b64(&hpke_public(&hpke_seed)),
+        pq_pub: Some(serde_bytes::ByteBuf::from(pq_pub.to_vec())),
+        title: "PQ Contract".into(),
+        instructions: "Upload signed PDF".into(),
+    };
+    let sealed_desc = seal_descriptor(&page_key, &descriptor);
+    assert!(sealed_desc.len() <= MAX_DESCRIPTOR);
+    let opened_desc = open_descriptor(&page_key, account, &request_id, &sealed_desc).unwrap();
+    assert_eq!(opened_desc, descriptor);
+
+    let file = FileManifest {
+        id: "9a".repeat(32),
+        version: "9b".repeat(32),
+        name: "contract.pdf".into(),
+        mime: "application/pdf".into(),
+        size: 16,
+        sha256: "9c".repeat(32),
+        chunks: vec![crate::files::FileChunk {
+            id: format!("{}:{}:0", "9a".repeat(32), "9b".repeat(32)),
+            digest: "9d".repeat(32),
+            size: 16,
+        }],
+        key: b64(&[0x55; 32]),
+    };
+    let upload_id = "9e".repeat(32);
+    let req_file = RequestFile {
+        format: REQUEST_FILE_FORMAT.into(),
+        request_id: request_id.clone(),
+        upload_id: upload_id.clone(),
+        file: file.clone(),
+        sender: Some(RequestSender {
+            name: "Alice".into(),
+            note: "Signed".into(),
+        }),
+        replaces: None,
+        sent_at: 1_700_000_000_000,
+    };
+    let info = request_file_info_v2(account, &request_id, &upload_id, &file.id, &file.version);
+    let env = crate::pqc::xwing_seal(&pq_pub, &canonical(&req_file), &info).unwrap();
+    let mut wire = Vec::with_capacity(1 + env.enc.len() + env.ciphertext.len());
+    wire.push(REQUEST_FILE_WIRE_V2);
+    wire.extend_from_slice(&env.enc);
+    wire.extend_from_slice(&env.ciphertext);
+
+    let plan = UploadPlan {
+        management: None,
+        upload_id: upload_id.clone(),
+        object_id: file.id.clone(),
+        version_id: file.version.clone(),
+        root_generation: 0,
+        epoch: 0,
+        control_head: None,
+        kind: REQUEST_FILE.into(),
+        chunks: vec![crate::upload::ChunkRef {
+            digest: "9d".repeat(32),
+            size: 32,
+        }],
+        manifest_digest: hex::encode(*sha256(&wire)),
+        manifest_size: wire.len() as u64,
+        expires_at: 2_000_000_000_000,
+    };
+    let opened = open_request_file_with_pq(
+        &hpke_seed,
+        Some(&pq_seed),
+        account,
+        &request_id,
+        &plan,
+        &wire,
+    )
+    .unwrap();
+    assert_eq!(opened, req_file);
+    // Without pq_seed, v2 wire format does not silently decrypt.
+    assert!(open_request_file(&hpke_seed, account, &request_id, &plan, &wire).is_err());
 }

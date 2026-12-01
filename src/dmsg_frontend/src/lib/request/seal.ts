@@ -12,6 +12,11 @@ import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { decode, encode } from 'cborg'
 import {
+  XWING_SUITE,
+  xwingSeal,
+  xwingValidatePublic
+} from 'dmsg-sdk/pqc'
+import {
   bytesHex,
   chunkAad,
   chunkNonce,
@@ -23,8 +28,12 @@ import {
 
 export { CHUNK }
 
-/** The plaintext format of a descriptor. */
+/** The plaintext format of a v1 descriptor. */
 export const REQUEST_FORMAT = 'dmsg-request/1'
+/** The plaintext format of a post-quantum v2 descriptor. */
+export const REQUEST_FORMAT_V2 = 'dmsg-request/2'
+/** Wire prefix byte of a v2 X-Wing sealed file manifest (`0x02 || enc(1120) || ct`). */
+export const REQUEST_FILE_WIRE_V2 = 0x02
 /** The plaintext format of a received file's manifest. */
 export const REQUEST_FILE_FORMAT = 'dmsg-request-file/1'
 /** The upload kind of a received file. */
@@ -50,6 +59,7 @@ export type RequestDescriptor = {
   account: string
   request_id: string
   hpke_pub: string
+  pq_pub?: Uint8Array
   title: string
   instructions: string
 }
@@ -138,6 +148,24 @@ export function fileInfo(
   ])
 }
 
+export function fileInfoV2(
+  account: string,
+  requestId: string,
+  uploadId: string,
+  objectId: string,
+  versionId: string
+): Uint8Array {
+  return encode([
+    'dmsg/request-file/2',
+    XWING_SUITE,
+    account,
+    requestId,
+    uploadId,
+    objectId,
+    versionId
+  ])
+}
+
 /** Open the descriptor and check it names this link. */
 export async function openDescriptor(
   pageKey: Uint8Array,
@@ -153,12 +181,25 @@ export async function openDescriptor(
     throw new ShareError('INTEGRITY_FAILED', 'descriptor')
   }
   if (
-    descriptor.format !== REQUEST_FORMAT ||
     descriptor.account !== account ||
     descriptor.request_id !== requestId ||
     unbase64url(descriptor.hpke_pub).length !== 32
   )
     throw new ShareError('INTEGRITY_FAILED', 'descriptor')
+  if (descriptor.format === REQUEST_FORMAT) {
+    if (descriptor.pq_pub !== undefined)
+      throw new ShareError('INTEGRITY_FAILED', 'descriptor')
+  } else if (descriptor.format === REQUEST_FORMAT_V2) {
+    if (!(descriptor.pq_pub instanceof Uint8Array))
+      throw new ShareError('INTEGRITY_FAILED', 'descriptor')
+    try {
+      xwingValidatePublic(descriptor.pq_pub)
+    } catch {
+      throw new ShareError('INTEGRITY_FAILED', 'descriptor')
+    }
+  } else {
+    throw new ShareError('INTEGRITY_FAILED', 'descriptor')
+  }
   return descriptor
 }
 
@@ -230,12 +271,32 @@ export function sealChunk(
   )
 }
 
-/** A manifest as the relay stores it: `enc || ciphertext` to the link's public key. */
+/**
+ * A manifest as the relay stores it:
+ * - v2 (`pqPub` supplied): `0x02 || enc(1120) || ciphertext` sealed with X-Wing.
+ * - v1 (legacy links): `enc(32) || ciphertext` sealed with X25519.
+ */
 export async function sealManifest(
   hpkePub: Uint8Array,
   account: string,
-  file: RequestFile
+  file: RequestFile,
+  pqPub?: Uint8Array
 ): Promise<Uint8Array> {
+  if (pqPub) {
+    const info = fileInfoV2(
+      account,
+      file.request_id,
+      file.upload_id,
+      file.file.id,
+      file.file.version
+    )
+    const sealed = await xwingSeal(pqPub, encode(file), info, info)
+    const out = new Uint8Array(1 + sealed.enc.length + sealed.ciphertext.length)
+    out[0] = REQUEST_FILE_WIRE_V2
+    out.set(sealed.enc, 1)
+    out.set(sealed.ciphertext, 1 + sealed.enc.length)
+    return out
+  }
   const info = fileInfo(
     account,
     file.request_id,

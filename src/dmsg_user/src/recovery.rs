@@ -2,6 +2,7 @@
 //! cancels it by dispute; otherwise the replacement device takes over after
 //! the account's delay and may derive the current root through vetKD until it
 //! commits a new one.
+use crate::pqc::PqContext;
 use crate::state::*;
 use candid::Principal;
 use dmsg_protocol::*;
@@ -9,6 +10,7 @@ use dmsg_types::{user::*, *};
 
 use crate::account::{changed, root_administrator};
 
+#[cfg(test)]
 pub(crate) fn begin_recovery(
     s: &mut AccountState,
     caller: Principal,
@@ -16,14 +18,38 @@ pub(crate) fn begin_recovery(
     device_proof: &[u8],
     now: u64,
 ) -> Result<()> {
+    begin_recovery_with_pq(s, &PqContext::default(), caller, request, device_proof, now)
+}
+
+pub(crate) fn begin_recovery_with_pq(
+    s: &mut AccountState,
+    pq_ctx: &PqContext,
+    caller: Principal,
+    request: &RecoveryRequest,
+    device_proof: &[u8],
+    now: u64,
+) -> Result<()> {
     authenticated(caller)?;
     ensure(s.recovery_enabled.unwrap_or(true), Error::Forbidden)?;
-    ensure(
-        s.current_root
-            .as_ref()
-            .is_none_or(|root| root.recovery_enabled.unwrap_or(true)),
-        Error::RekeyRequired,
-    )?;
+    let pq = pq_ctx.effective(s);
+    match &pq.content_recovery {
+        ContentRecoveryMode::VetKdClassic => {
+            ensure(
+                s.current_root
+                    .as_ref()
+                    .is_none_or(|root| root.recovery_enabled.unwrap_or(true)),
+                Error::RekeyRequired,
+            )?;
+        }
+        ContentRecoveryMode::OfflinePqKit { .. } => {
+            ensure(
+                s.current_root.is_none()
+                    || pq.offline_recovery_committed_digest == pq.offline_recovery_digest(),
+                Error::RekeyRequired,
+            )?;
+        }
+        ContentRecoveryMode::None => {}
+    }
     ensure(
         caller == request.new_auth && s.auth_bindings.contains(&caller),
         Error::AuthRequired,
@@ -66,8 +92,22 @@ pub(crate) fn begin_recovery(
 
 /// Returns the login bindings replaced by the recovered principal so the caller
 /// can drop their authentication routes; None is an exact completion retry.
+#[cfg(test)]
 pub(crate) fn complete_recovery(
     s: &mut AccountState,
+    caller: Principal,
+    request_id: OpId,
+    now: u64,
+) -> Result<Option<Vec<Principal>>> {
+    let mut pq_ctx = PqContext::default();
+    complete_recovery_with_pq(s, &mut pq_ctx, caller, request_id, now)
+}
+
+/// Returns the login bindings replaced by the recovered principal so the caller
+/// can drop their authentication routes; None is an exact completion retry.
+pub(crate) fn complete_recovery_with_pq(
+    s: &mut AccountState,
+    pq_ctx: &mut PqContext,
     caller: Principal,
     request_id: OpId,
     now: u64,
@@ -86,7 +126,11 @@ pub(crate) fn complete_recovery(
         now >= r.execute_after && now < r.request.expires_at,
         Error::Expired,
     )?;
+    let mut pq = pq_ctx.effective(s);
+    let allow_vetkd = matches!(pq.content_recovery, ContentRecoveryMode::VetKdClassic);
+    let current_gen = s.current_root.as_ref().map(|root| root.generation);
     s.devices.clear();
+    pq_ctx.device_keys.clear();
     s.devices.insert(
         r.request.device.device_id,
         Device {
@@ -103,8 +147,12 @@ pub(crate) fn complete_recovery(
         request_id,
         new_auth: caller,
         device_id: r.request.device.device_id,
-        root_generation: s.current_root.as_ref().map(|root| root.generation),
+        root_generation: allow_vetkd.then_some(current_gen).flatten(),
     });
+    if pq_ctx.state.is_some() || !allow_vetkd {
+        pq.post_recovery_reset_generation = current_gen;
+        pq_ctx.state = Some(pq);
+    }
     s.account_version += 1;
     s.sensitive_policy.frozen = false;
     // The replaced devices' approval keys go with them, and so do their

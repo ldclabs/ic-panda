@@ -16,6 +16,7 @@ fn initial_setup_reuses_only_a_live_matching_reservation() {
         candidate: None,
         bytes: None,
         plan: None,
+        reset: false,
     };
     assert!(job.reservation_current(None, 1, 100));
     let mut slot = RootReservation {
@@ -77,6 +78,7 @@ fn old_initial_job() -> RootJob {
             expires_at: now_ms() + dmsg_types::DAY + 5_000,
         }),
         bytes: Some(bytes),
+        reset: false,
     }
 }
 
@@ -677,4 +679,248 @@ fn a_root_without_recovery_opens_only_for_its_device() {
     let mut malformed = bundle.body;
     malformed.format = "dmsg-root-bundle/2".into();
     assert_eq!(check_body(&malformed), Err(Error::IntegrityFailed));
+}
+
+#[test]
+fn wraps_v4_bundle_mixed_recipients_and_recovers_v4_to_v3_to_v2_chain_with_paper_card() {
+    let v = load("root-v2.json");
+    let account = text(&v["account"]);
+    let recovery: RecoveryKey = serde_json::from_value(v["recovery_key"].clone()).unwrap();
+    let signer = (
+        hash(&v["signer"]["device_id"]),
+        key(&v["signer"]["seed_hex"]),
+    );
+    let dev_a = hash(&v["devices"][0]["device_id"]);
+    let dev_a_hpke = key(&v["devices"][0]["hpke_seed_hex"]);
+    let dev_b = hash(&v["devices"][1]["device_id"]);
+    let dev_b_hpke = key(&v["devices"][1]["hpke_seed_hex"]);
+    let dev_a_pq_seed: Key = [0x61; 32];
+    let dev_b_pq_seed: Key = [0x62; 32];
+    let dev_a_pq_pub = xwing_public(&dev_a_pq_seed);
+    let dev_b_pq_pub = xwing_public(&dev_b_pq_seed);
+
+    let kit = PqRecoveryKit::from_parts([0x44; PQ_RECOVERY_KIT_ID_LEN], [0x88; 32]);
+    let card_text = kit.to_card_text();
+    let offline_target = OfflineRecoveryTarget {
+        kit_id: kit.kit_id,
+        suite: XWING_SUITE.into(),
+        public_key: kit.public_key().to_vec(),
+    };
+
+    let ctx = |generation| RootContext {
+        account: account.into(),
+        environment: "local".into(),
+        generation,
+        op_id: format!("{:02x}", generation).repeat(32),
+        security_epoch: generation,
+    };
+
+    // Gen 1: legacy v2 bundle.
+    let vrk1 = [0x11u8; 32];
+    let classic_recipients = vec![
+        Recipient {
+            device: dev_a,
+            hpke_pub: Hash::new(hpke_public(&dev_a_hpke)),
+        },
+        Recipient {
+            device: dev_b,
+            hpke_pub: Hash::new(hpke_public(&dev_b_hpke)),
+        },
+    ];
+    let b1 = wrap_root_format(
+        LEGACY_FORMAT,
+        &ctx(1),
+        &vrk1,
+        &classic_recipients,
+        Some(&recovery),
+        (&signer.0, &signer.1),
+        None,
+    )
+    .unwrap();
+    let b1_sha = hex::encode(*sha256(&b1));
+
+    // Gen 2: classical v3 bundle without recovery, linked to Gen 1.
+    let vrk2 = [0x22u8; 32];
+    let b2 = wrap_root(
+        &ctx(2),
+        &vrk2,
+        &classic_recipients,
+        None,
+        (&signer.0, &signer.1),
+        Some(PreviousLink {
+            digest: &b1_sha,
+            upload_id: &"01".repeat(32),
+            generation: 1,
+            root: &vrk1,
+        }),
+    )
+    .unwrap();
+    let b2_sha = hex::encode(*sha256(&b2));
+
+    // Gen 3: hybrid v4 bundle (dev_a = X-Wing, dev_b = Classic X25519) + OfflinePqKit.
+    let vrk3 = [0x33u8; 32];
+    let b3 = wrap_root_v4(
+        &ctx(3),
+        &vrk3,
+        &[
+            RecipientV4 {
+                device: dev_a,
+                key: RecipientKeyV4::XWing(dev_a_pq_pub.to_vec()),
+            },
+            RecipientV4 {
+                device: dev_b,
+                key: RecipientKeyV4::Classic(Hash::new(hpke_public(&dev_b_hpke))),
+            },
+        ],
+        None,
+        Some(&offline_target),
+        (&signer.0, &signer.1),
+        Some(PreviousLink {
+            digest: &b2_sha,
+            upload_id: &"02".repeat(32),
+            generation: 2,
+            root: &vrk2,
+        }),
+    )
+    .unwrap();
+    let b3_sha = hex::encode(*sha256(&b3));
+    let b3_parsed = parse_any_bundle(&b3).unwrap();
+    let b3_ref = root_reference_any(&b3_parsed).unwrap();
+    assert_eq!(b3_ref.suite, ROOT_SUITE_V4);
+    assert_eq!(b3_ref.recovery_enabled, Some(false));
+
+    // Classic device B opens hybrid v4 Gen 3 and walks into v3 Gen 2 -> v2 Gen 1.
+    let chain3 = vec![b3.clone(), b2.clone(), b1.clone()];
+    let (opened_b, hist_b) = open_root_with_pq(
+        &chain3,
+        &b3_ref.bundle_digest,
+        (account, "local", 3),
+        &dev_b,
+        &dev_b_hpke,
+        None,
+    )
+    .unwrap();
+    assert_eq!(*opened_b, vrk3);
+    assert_eq!(*hist_b[&2], vrk2);
+    assert_eq!(*hist_b[&1], vrk1);
+
+    // X-Wing device A cannot open Gen 3 without its pq_seed, and succeeds with it.
+    assert_eq!(
+        open_root_with_pq(
+            &chain3,
+            &b3_ref.bundle_digest,
+            (account, "local", 3),
+            &dev_a,
+            &dev_a_hpke,
+            None,
+        )
+        .err(),
+        Some(Error::DeviceNotApproved)
+    );
+    let (opened_a, hist_a) = open_root_with_pq(
+        &chain3,
+        &b3_ref.bundle_digest,
+        (account, "local", 3),
+        &dev_a,
+        &dev_a_hpke,
+        Some(&dev_a_pq_seed),
+    )
+    .unwrap();
+    assert_eq!(*opened_a, vrk3);
+    assert_eq!(*hist_a[&2], vrk2);
+    assert_eq!(*hist_a[&1], vrk1);
+
+    // Gen 4: strict all-X-Wing v4 bundle + OfflinePqKit, linked to Gen 3.
+    let vrk4 = [0x44u8; 32];
+    let b4 = wrap_root_v4(
+        &ctx(4),
+        &vrk4,
+        &[
+            RecipientV4 {
+                device: dev_a,
+                key: RecipientKeyV4::XWing(dev_a_pq_pub.to_vec()),
+            },
+            RecipientV4 {
+                device: dev_b,
+                key: RecipientKeyV4::XWing(dev_b_pq_pub.to_vec()),
+            },
+        ],
+        None,
+        Some(&offline_target),
+        (&signer.0, &signer.1),
+        Some(PreviousLink {
+            digest: &b3_sha,
+            upload_id: &"03".repeat(32),
+            generation: 3,
+            root: &vrk3,
+        }),
+    )
+    .unwrap();
+    let b4_ref = root_reference_any(&parse_any_bundle(&b4).unwrap()).unwrap();
+    let chain4 = vec![b4.clone(), b3, b2, b1];
+
+    // Blank device recovers Gen 4 -> 3 -> 2 -> 1 solely from the paper card.
+    let parsed_kit = PqRecoveryKit::parse_card_text(&card_text).unwrap();
+    let (rec_root, rec_hist) = open_offline_recovered(
+        &chain4,
+        &b4_ref.bundle_digest,
+        (account, "local", 4),
+        &parsed_kit,
+    )
+    .unwrap();
+    assert_eq!(*rec_root, vrk4);
+    assert_eq!(*rec_hist[&3], vrk3);
+    assert_eq!(*rec_hist[&2], vrk2);
+    assert_eq!(*rec_hist[&1], vrk1);
+
+    // Wrong paper card and wrong PQ seed are rejected cleanly.
+    let wrong_kit = PqRecoveryKit::from_parts(kit.kit_id, [0x99; 32]);
+    assert_eq!(
+        open_offline_recovered(
+            &chain4,
+            &b4_ref.bundle_digest,
+            (account, "local", 4),
+            &wrong_kit,
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
+    assert_eq!(
+        open_root_with_pq(
+            &chain4,
+            &b4_ref.bundle_digest,
+            (account, "local", 4),
+            &dev_a,
+            &dev_a_hpke,
+            Some(&dev_b_pq_seed),
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
+    // Tampering envelope key_digest inside a re-signed bundle changes recipients_digest -> rejected.
+    let mut tampered = parse_bundle_v4(&b4).unwrap();
+    tampered.body.envelopes[0].key_digest = Hash::new([0xff; 32]);
+    tampered.signature = ByteArray::new(sign(
+        &signer.1,
+        digest("dmsg/root-bundle/4", &tampered.body).as_slice(),
+    ));
+    let tampered_bytes = canonical(&tampered);
+    let tampered_chain = vec![
+        tampered_bytes,
+        chain4[1].clone(),
+        chain4[2].clone(),
+        chain4[3].clone(),
+    ];
+    assert_eq!(
+        open_root_with_pq(
+            &tampered_chain,
+            &b4_ref.bundle_digest,
+            (account, "local", 4),
+            &dev_a,
+            &dev_a_hpke,
+            Some(&dev_a_pq_seed),
+        )
+        .err(),
+        Some(Error::IntegrityFailed)
+    );
 }

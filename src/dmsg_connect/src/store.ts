@@ -29,6 +29,8 @@ export interface OperationRecord {
   pairing: string
   requestId: Uint8Array
   resultKey: CryptoKeyPair
+  /** Non-extractable WebCrypto HKDF key for `dmsg-connect/2` replies. */
+  resultSecretKey?: CryptoKey
   seen: number
   device: Uint8Array | null
   expiresAt: number

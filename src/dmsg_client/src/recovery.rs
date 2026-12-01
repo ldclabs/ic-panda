@@ -16,7 +16,8 @@ use crate::client::{Client, LoginUnlock, Status};
 use crate::codec::{b64, unb64};
 use crate::crypto::sign;
 use crate::now_ms;
-use crate::root::{open_recovered, parse_bundle, recovery_identity};
+use crate::pqc::PqRecoveryKit;
+use crate::root::{open_offline_recovered, open_recovered, parse_any_bundle, recovery_identity};
 use candid::Principal;
 use dmsg_protocol::{
     DERIVE_APPROVAL_DOMAIN, approval_message, derive_approval_command, execution_request_id,
@@ -172,6 +173,80 @@ impl Client {
         self.status()
     }
 
+    /// Complete this device's recovery using an offline `PQ Recovery Kit` paper
+    /// card (`DMSG-PQK1-...`): finish delayed takeover if still provisional,
+    /// open the committed RootBundle v4 and its entire `previous` history chain
+    /// (including pre-PQ v3/v2 generations), register this device's PQ key, and
+    /// rotate to a fresh root holding only this device.
+    ///
+    /// # Errors
+    /// Returns `Error::Pending` before the delay ends, `Error::Forbidden` if no
+    /// offline recovery envelope exists, and `Error::IntegrityFailed` if the
+    /// paper card does not match the committed root.
+    pub async fn recovery_complete_with_pq_kit(&mut self, kit: &PqRecoveryKit) -> Result<Status> {
+        if let Some(prepared) = self.prepare_recovery_complete().await? {
+            let key = prepared.open();
+            self.complete_login_unlock(prepared, key).await?;
+        }
+        if self.root.is_none() {
+            let account = self.account()?.clone();
+            let state = self.refresh(account.home, &account.id).await?;
+            let current = state
+                .info
+                .current_root
+                .clone()
+                .ok_or(Error::RecoveryIncomplete)?;
+            let generation = current.generation;
+            let (bundles, upload_id) = crate::root::root_bundles(&self.hold(), generation).await?;
+            let environment = crate::config::environment_name(&self.config.environment);
+            let (root, history) = open_offline_recovered(
+                &bundles,
+                &current.bundle_digest,
+                (&account.id.to_string(), environment, generation),
+                kit,
+            )?;
+            crate::sync::require_full(self)?;
+            self.keep_root(
+                generation,
+                current.bundle_digest,
+                &bundles[0],
+                upload_id,
+                root,
+                history,
+            )?;
+        }
+        self.ensure_device_pq_key().await?;
+        let account = self.account()?.clone();
+        let state = self.refresh(account.home, &account.id).await?;
+        if state.info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired
+            || state.info.recovered_device.is_some()
+        {
+            crate::sync::require_full(self)?;
+            self.rotate_root().await?;
+        }
+        let _ = self.sync().await;
+        self.status()
+    }
+
+    /// Complete delayed takeover and explicitly abandon unreachable historical
+    /// content by committing a fresh root with `previous = None` via
+    /// `AccountCommand::ResetContentRoot`.
+    ///
+    /// # Errors
+    /// Returns `Error::Pending` before the delay ends and `Error::Forbidden` if
+    /// the account did not authorize a post-recovery content-root reset.
+    pub async fn recovery_reset_content_root(&mut self) -> Result<Status> {
+        if let Some(prepared) = self.prepare_recovery_complete().await? {
+            let key = prepared.open();
+            self.complete_login_unlock(prepared, key).await?;
+        }
+        self.ensure_device_pq_key().await?;
+        crate::sync::require_full(self)?;
+        self.reset_content_root_after_recovery().await?;
+        let _ = self.sync().await;
+        self.status()
+    }
+
     /// Complete the account takeover and prepare its local hardware binding.
     /// Hosts run the returned prompt outside the client, then call
     /// [`Self::recovery_complete`] to derive and rotate the content root.
@@ -228,12 +303,12 @@ impl Client {
             Error::DeviceNotApproved,
         )?;
         let (bundles, upload_id) = crate::root::root_bundles(&self.hold(), generation).await?;
-        let bundle = parse_bundle(&bundles[0])?;
+        let bundle = parse_any_bundle(&bundles[0])?;
         let recovery = self
             .recovery_key(&account.id, generation, state.info.home_cose)
             .await?;
         ensure(
-            Some(&recovery) == bundle.body.recovery_key.as_ref(),
+            Some(&recovery) == bundle.recovery_key(),
             Error::IntegrityFailed,
         )?;
         let key = format!("{DERIVE}{}", hex::encode(*current.bundle_digest));
@@ -428,9 +503,15 @@ pub async fn status<H: crate::hold::Hold>(h: &H) -> Result<Json> {
             && c.session()?.principal == principal, Error::Locked)?;
         c.observe(&account, &security)?;
         ensure(security.snapshot.pending_recovery_digest == pending.as_ref().map(|p| dmsg_protocol::digest("dmsg/pending-recovery/v1", p)), Error::PolicyStale)?;
-        Ok(json!({"account":account.to_string(),"recovery_delay_ms":security.snapshot.recovery_delay_ms,
-            "enabled":security.snapshot.recovery_enabled.unwrap_or(true),
-            "member":security.active(&device).is_ok(),"pending":pending.as_ref().map(|p|crate::security::recovery_view(p,&device)),
-            "ready":pending.as_ref().is_some_and(|p|p.request.device.device_id==device && now>=p.execute_after)}))
+        Ok(json!({
+            "account": account.to_string(),
+            "recovery_delay_ms": security.snapshot.recovery_delay_ms,
+            "enabled": security.snapshot.recovery_enabled.unwrap_or(true),
+            "offline_recovery_enabled": security.pq.as_ref().is_some_and(|p| p.offline_recovery_digest.is_some()),
+            "pq_lock": security.pq.as_ref().is_some_and(|p| p.pq_lock),
+            "member": security.active(&device).is_ok(),
+            "pending": pending.as_ref().map(|p| crate::security::recovery_view(p, &device)),
+            "ready": pending.as_ref().is_some_and(|p| p.request.device.device_id == device && now >= p.execute_after),
+        }))
     }).await
 }

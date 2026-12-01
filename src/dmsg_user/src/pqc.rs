@@ -1,0 +1,771 @@
+//! Post-quantum account state, separate `DEVICE_PQ_KEYS` stable table, and
+//! independent `pq/<account>` certified-leaf builders.
+//!
+//! Keeping PQ state in dedicated stable memories (`memory(11)` and
+//! `memory(12)`) leaves `ACCOUNTS`, `SecuritySnapshot` (schema 4/5),
+//! `Device`, and `devices_root` byte-identical for legacy cross-account readers.
+
+use crate::state::AccountState;
+use crate::store::{DEVICE_PQ_KEYS, PQ_ACCOUNTS};
+use dmsg_protocol::{pq_keys_root, pq_recovery_kit_digest};
+use dmsg_runtime::storage::MapExt;
+use dmsg_types::{user::*, *};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// Local stable-storage wrapper for [`DevicePqKeyEntry`].
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct StoredDevicePqKey(pub(crate) DevicePqKeyEntry);
+
+/// Persistent per-account post-quantum policy and root-history invariants.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct AccountPqState {
+    pub(crate) content_recovery: ContentRecoveryMode,
+    pub(crate) pq_lock: bool,
+    pub(crate) pq_root_strict: bool,
+    pub(crate) pq_since_generation: Option<u64>,
+    pub(crate) content_root_reset_generation: Option<u64>,
+    /// Generation eligible for post-recovery `ResetContentRoot`; cleared once
+    /// the recovered device commits or resets the root.
+    pub(crate) post_recovery_reset_generation: Option<u64>,
+    /// Offline recovery kit digest actually sealed into the currently committed root.
+    pub(crate) offline_recovery_committed_digest: Option<Hash>,
+}
+
+impl AccountPqState {
+    pub(crate) fn default_for(account: &AccountState) -> Self {
+        Self {
+            content_recovery: if account.recovery_enabled.unwrap_or(true) {
+                ContentRecoveryMode::VetKdClassic
+            } else {
+                ContentRecoveryMode::None
+            },
+            pq_lock: false,
+            pq_root_strict: false,
+            pq_since_generation: None,
+            content_root_reset_generation: None,
+            post_recovery_reset_generation: None,
+            offline_recovery_committed_digest: None,
+        }
+    }
+
+    pub(crate) fn offline_recovery_digest(&self) -> Option<Hash> {
+        match &self.content_recovery {
+            ContentRecoveryMode::OfflinePqKit {
+                kit_id,
+                suite,
+                rk_pub,
+            } => Some(pq_recovery_kit_digest(
+                kit_id.as_ref(),
+                suite,
+                rk_pub.as_slice(),
+            )),
+            ContentRecoveryMode::None | ContentRecoveryMode::VetKdClassic => None,
+        }
+    }
+}
+
+/// Transactional in-memory view of an account's PQ state and device PQ keys.
+///
+/// Pure mutation functions operate on a cloned `PqContext` and only persist
+/// back to stable storage once every check succeeds.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PqContext {
+    pub(crate) state: Option<AccountPqState>,
+    pub(crate) device_keys: BTreeMap<Hash, DevicePqKeyEntry>,
+}
+
+impl PqContext {
+    pub(crate) fn effective(&self, account: &AccountState) -> AccountPqState {
+        self.state
+            .clone()
+            .unwrap_or_else(|| AccountPqState::default_for(account))
+    }
+
+    pub(crate) fn active_commitments(
+        &self,
+        account: &AccountState,
+    ) -> BTreeMap<Hash, DevicePqCommitment> {
+        account
+            .devices
+            .iter()
+            .filter(|(_, d)| d.revoked_at.is_none())
+            .filter_map(|(id, _)| {
+                self.device_keys.get(id).map(|entry| {
+                    (
+                        *id,
+                        DevicePqCommitment {
+                            kem_suite: entry.kem_suite.clone(),
+                            kem_digest: entry.kem_digest,
+                        },
+                    )
+                })
+            })
+            .collect()
+    }
+
+    pub(crate) fn snapshot(&self, account: &AccountState) -> Option<PqSnapshot> {
+        let pq = self.state.as_ref()?;
+        Some(build_snapshot(
+            account,
+            pq,
+            &self.active_commitments(account),
+        ))
+    }
+}
+
+pub(crate) fn device_pq_key(account_id: &AccountId, device_id: &Hash) -> Vec<u8> {
+    [account_id.as_slice(), device_id.as_slice()].concat()
+}
+
+pub(crate) fn load_state(account_id: &AccountId) -> Option<AccountPqState> {
+    PQ_ACCOUNTS.with_borrow(|t| t.load(account_id.as_slice()))
+}
+
+pub(crate) fn load_context(account: &AccountState) -> PqContext {
+    let state = load_state(&account.account_id);
+    let mut device_keys = BTreeMap::new();
+    DEVICE_PQ_KEYS.with_borrow(|t| {
+        for device_id in account.devices.keys() {
+            if let Some(StoredDevicePqKey(entry)) =
+                t.load(&device_pq_key(&account.account_id, device_id))
+            {
+                device_keys.insert(*device_id, entry);
+            }
+        }
+    });
+    PqContext { state, device_keys }
+}
+
+pub(crate) fn persist_context(account_id: &AccountId, before: &PqContext, after: &PqContext) {
+    match &after.state {
+        Some(state) => PQ_ACCOUNTS.with_borrow_mut(|t| t.put(account_id.as_slice(), state)),
+        None => {
+            if before.state.is_some() {
+                PQ_ACCOUNTS.with_borrow_mut(|t| t.delete(account_id.as_slice()));
+            }
+        }
+    }
+    DEVICE_PQ_KEYS.with_borrow_mut(|t| {
+        for device_id in before.device_keys.keys() {
+            if !after.device_keys.contains_key(device_id) {
+                t.delete(&device_pq_key(account_id, device_id));
+            }
+        }
+        for (device_id, entry) in &after.device_keys {
+            if before.device_keys.get(device_id) != Some(entry) {
+                t.put(
+                    &device_pq_key(account_id, device_id),
+                    &StoredDevicePqKey(entry.clone()),
+                );
+            }
+        }
+    });
+}
+
+pub(crate) fn build_snapshot(
+    account: &AccountState,
+    pq: &AccountPqState,
+    commitments: &BTreeMap<Hash, DevicePqCommitment>,
+) -> PqSnapshot {
+    PqSnapshot {
+        schema: PQ_SNAPSHOT_SCHEMA,
+        account_id: account.account_id,
+        home_user: account.home_user,
+        security_epoch: account.security_epoch,
+        content_root_generation: account.current_root.as_ref().map_or(0, |r| r.generation),
+        pq_keys_root: pq_keys_root(commitments),
+        pq_lock: pq.pq_lock,
+        pq_root_strict: pq.pq_root_strict,
+        pq_since_generation: pq.pq_since_generation,
+        offline_recovery_digest: pq.offline_recovery_digest(),
+        content_root_reset_generation: pq.content_root_reset_generation,
+    }
+}
+
+pub(crate) fn snapshot_for_stored(account: &AccountState) -> Option<PqSnapshot> {
+    let ctx = load_context(account);
+    ctx.snapshot(account)
+}
+
+pub(crate) fn keys_bundle(account: &AccountState, device_ids: &[Hash]) -> DevicePqKeysBundle {
+    let ctx = load_context(account);
+    let commitments = ctx.active_commitments(account);
+    let snapshot = ctx
+        .state
+        .as_ref()
+        .map(|pq| build_snapshot(account, pq, &commitments));
+    let keys = if device_ids.is_empty() {
+        account
+            .devices
+            .iter()
+            .filter(|(_, d)| d.revoked_at.is_none())
+            .filter_map(|(id, _)| ctx.device_keys.get(id).cloned())
+            .collect()
+    } else {
+        device_ids
+            .iter()
+            .take(MAX_DEVICES)
+            .filter(|id| {
+                account
+                    .devices
+                    .get(*id)
+                    .is_some_and(|d| d.revoked_at.is_none())
+            })
+            .filter_map(|id| ctx.device_keys.get(id).cloned())
+            .collect()
+    };
+    DevicePqKeysBundle {
+        snapshot,
+        commitments,
+        keys,
+    }
+}
+
+pub(crate) fn account_info(account: &AccountState) -> AccountPqInfo {
+    let ctx = load_context(account);
+    let pq = ctx.effective(account);
+    let offline_recovery_digest = pq.offline_recovery_digest();
+    let device_keys = account
+        .devices
+        .iter()
+        .filter(|(_, d)| d.revoked_at.is_none())
+        .filter_map(|(id, _)| ctx.device_keys.get(id).cloned())
+        .collect();
+    AccountPqInfo {
+        account_id: account.account_id,
+        home_user: account.home_user,
+        takeover_enabled: account.recovery_enabled.unwrap_or(true),
+        recovery_delay_ms: account.recovery_delay_ms,
+        content_recovery: pq.content_recovery,
+        pq_lock: pq.pq_lock,
+        pq_root_strict: pq.pq_root_strict,
+        pq_since_generation: pq.pq_since_generation,
+        offline_recovery_digest,
+        content_root_reset_generation: pq.content_root_reset_generation,
+        post_recovery_reset_generation: pq.post_recovery_reset_generation,
+        device_keys,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{account, recovery};
+    use candid::Principal;
+    use dmsg_protocol::*;
+    use dmsg_runtime::storage::{compact_bytes, compact_from_bytes};
+    use dmsg_types::billing::PlanId;
+    use ed25519_dalek::{Signer, SigningKey};
+    use serde_bytes::ByteBuf;
+
+    fn p(n: u8) -> Principal {
+        Principal::from_slice(&[n, 1])
+    }
+
+    fn sign(key: &SigningKey, msg: &[u8]) -> Ed25519Signature {
+        key.sign(msg).to_bytes().into()
+    }
+
+    fn synthetic_xwing_pub(seed: u8) -> Vec<u8> {
+        // Every 12-bit coefficient in [0..1152] is < 3329; X25519 tail nonzero.
+        let mut pub_key = vec![0u8; XWING_PUBLIC_LEN];
+        for chunk in pub_key[..1152].as_chunks_mut::<3>().0 {
+            chunk[0] = seed;
+            chunk[1] = 0x01;
+            chunk[2] = seed.wrapping_add(1) & 0x0f;
+        }
+        pub_key[1152..1184].fill(seed.wrapping_add(7));
+        pub_key[1184..1216].fill(seed.max(1));
+        pub_key
+    }
+
+    fn device_input(
+        id: u8,
+        key: &SigningKey,
+        role: ControllerRole,
+        caps: Vec<Capability>,
+    ) -> DeviceInput {
+        DeviceInput {
+            device_id: Hash::new([id; 32]),
+            signing_pub: Hash::new(key.verifying_key().to_bytes()),
+            hpke_pub: Hash::new([id.wrapping_add(100); 32]),
+            role,
+            capabilities: caps,
+        }
+    }
+
+    fn create_account_state(admin_key: &SigningKey) -> AccountState {
+        let device = device_input(
+            1,
+            admin_key,
+            ControllerRole::Administrator,
+            vec![
+                Capability::ContentSign,
+                Capability::VaultUnlock,
+                Capability::RootManage,
+                Capability::FormalApprove,
+            ],
+        );
+        let op_id = Hash::new([9; 32]);
+        let expires_at = 1_000 + 60_000;
+        let proof = sign(
+            admin_key,
+            digest(
+                "dmsg/create-account/v1",
+                &(p(2), p(1), &device, op_id, expires_at),
+            )
+            .as_slice(),
+        );
+        let input = CreateAccount {
+            device,
+            op_id,
+            expires_at,
+            proof,
+            admission: None,
+            root_op_id: None,
+        };
+        account::create(p(2), p(3), AccountId([1; 12]), p(1), &input, 1_000).unwrap()
+    }
+
+    struct Actor<'a> {
+        caller: Principal,
+        device_id: Hash,
+        key: &'a SigningKey,
+    }
+
+    fn mutate(
+        s: &mut AccountState,
+        pq: &mut PqContext,
+        actor: &Actor<'_>,
+        command: AccountCommand,
+        req_id: u8,
+        now: u64,
+    ) -> Result<OperationReceipt> {
+        let seq = s.devices[&actor.device_id].next_sequence;
+        let mut approval = Approval {
+            device_id: actor.device_id,
+            security_epoch: s.security_epoch,
+            sequence: seq,
+            request_id: Hash::new([req_id; 32]),
+            expires_at: now + 60_000,
+            signature: [0; 64].into(),
+            hardware: None,
+        };
+        let payload = (&s.account_version, &command);
+        let msg = approval_message(
+            s.home_user,
+            &s.account_id,
+            "dmsg/account/v2",
+            &payload,
+            &approval,
+        );
+        approval.signature = sign(actor.key, msg.as_slice());
+        let mutation = AccountMutation {
+            account_id: s.account_id,
+            expected_version: s.account_version,
+            command,
+            approval,
+        };
+        account::apply_with_pq(s, pq, actor.caller, &mutation, now, p(7), &PlanId::Pro)
+    }
+
+    fn reserve_and_commit_v4(
+        s: &mut AccountState,
+        pq: &mut PqContext,
+        actor: &Actor<'_>,
+        req_base: u8,
+        now: u64,
+        reset: bool,
+    ) -> Result<u64> {
+        let expected_gen = s.current_root.as_ref().map_or(0, |r| r.generation);
+        let slot_op = Hash::new([req_base; 32]);
+        mutate(
+            s,
+            pq,
+            actor,
+            AccountCommand::ReserveRoot {
+                expected_generation: expected_gen,
+                op_id: slot_op,
+            },
+            req_base,
+            now,
+        )?;
+        let generation = s.root_slot.as_ref().unwrap().generation;
+        let eff = pq.effective(s);
+        let has_vetkd = matches!(eff.content_recovery, ContentRecoveryMode::VetKdClassic);
+        let entries: Vec<(Hash, String, Hash)> = s
+            .root_recipients()
+            .into_iter()
+            .map(|id| {
+                if let Some(entry) = pq.device_keys.get(&id) {
+                    (id, entry.kem_suite.clone(), entry.kem_digest)
+                } else {
+                    (
+                        id,
+                        CLASSIC_HPKE_SUITE.to_string(),
+                        sha256(s.devices[&id].input.hpke_pub.as_slice()),
+                    )
+                }
+            })
+            .collect();
+        let refs: Vec<(Hash, &str, Hash)> = entries
+            .iter()
+            .map(|(id, suite, digest)| (*id, suite.as_str(), *digest))
+            .collect();
+        let recipients_digest =
+            root_recipients_digest_v3(&refs, generation, has_vetkd, eff.offline_recovery_digest());
+        let body_digest = Hash::new([req_base.wrapping_add(10); 32]);
+        let root = ContentRootRef {
+            generation,
+            suite: ROOT_SUITE_V4.into(),
+            recovery_enabled: Some(has_vetkd),
+            bundle_digest: root_bundle_digest(recipients_digest, body_digest),
+            recipients_digest,
+            body_digest,
+        };
+        let cmd = if reset {
+            AccountCommand::ResetContentRoot {
+                expected_generation: expected_gen,
+                op_id: slot_op,
+                root,
+            }
+        } else {
+            AccountCommand::CommitRoot {
+                expected_generation: expected_gen,
+                op_id: slot_op,
+                root,
+            }
+        };
+        mutate(s, pq, actor, cmd, req_base + 1, now + 1)?;
+        Ok(generation)
+    }
+
+    #[test]
+    fn strict_v4_auto_enables_and_downgrade_resets_pq_since_generation() {
+        let admin_key = SigningKey::from_bytes(&[1; 32]);
+        let admin_id = Hash::new([1; 32]);
+        let admin = Actor {
+            caller: p(1),
+            device_id: admin_id,
+            key: &admin_key,
+        };
+        let mut s = create_account_state(&admin_key);
+        let mut pq = PqContext::default();
+
+        // Register X-Wing key; SecuritySnapshot stays schema 5 & DeviceInput stays unchanged!
+        let before_input = s.devices[&admin_id].input.clone();
+        let pk = synthetic_xwing_pub(11);
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: admin_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(pk.clone()),
+            },
+            10,
+            2_000,
+        )
+        .unwrap();
+        let sec_snap = s.snapshot("https://dmsg.test/u/");
+        assert_eq!(sec_snap.schema, 5);
+        assert_eq!(s.devices[&admin_id].input, before_input);
+        assert_eq!(sec_snap.devices_root, digest("dmsg/devices/v1", &s.devices));
+        let pq_snap = pq.snapshot(&s).unwrap();
+        match_pq_snapshot(&sec_snap, &pq_snap).unwrap();
+        assert!(!pq_snap.pq_root_strict);
+        assert_eq!(pq_snap.pq_since_generation, None);
+
+        // Commit v4 root on default recovery-disabled account -> automatically strict PQ!
+        let g1 = reserve_and_commit_v4(&mut s, &mut pq, &admin, 20, 3_000, false).unwrap();
+        assert_eq!(g1, 1);
+        let pq_snap = pq.snapshot(&s).unwrap();
+        assert!(pq_snap.pq_root_strict);
+        assert_eq!(pq_snap.pq_since_generation, Some(1));
+
+        // Lock the account with pq_lock = true.
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled: false,
+                delay_ms: 3 * DAY,
+                content_recovery: ContentRecoveryMode::None,
+                pq_lock: true,
+            },
+            30,
+            4_000,
+        )
+        .unwrap();
+        assert!(pq.snapshot(&s).unwrap().pq_lock);
+
+        // While locked: legacy SetRecoveryPolicy { enabled: true } MUST fail!
+        assert_eq!(
+            mutate(
+                &mut s,
+                &mut pq,
+                &admin,
+                AccountCommand::SetRecoveryPolicy {
+                    enabled: true,
+                    delay_ms: 3 * DAY,
+                },
+                31,
+                5_000,
+            ),
+            Err(Error::Forbidden)
+        );
+
+        // While locked: committing a classical v3 root MUST fail!
+        let slot_op = Hash::new([32; 32]);
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::ReserveRoot {
+                expected_generation: 1,
+                op_id: slot_op,
+            },
+            32,
+            5_500,
+        )
+        .unwrap();
+        let v3_recip = root_recipients_digest_v2(&s.root_recipients(), 2, false);
+        let v3_body = Hash::new([33; 32]);
+        let v3_root = ContentRootRef {
+            generation: 2,
+            suite: "dmsg-root-v3".into(),
+            recovery_enabled: Some(false),
+            bundle_digest: root_bundle_digest(v3_recip, v3_body),
+            recipients_digest: v3_recip,
+            body_digest: v3_body,
+        };
+        assert_eq!(
+            mutate(
+                &mut s,
+                &mut pq,
+                &admin,
+                AccountCommand::CommitRoot {
+                    expected_generation: 1,
+                    op_id: slot_op,
+                    root: v3_root.clone(),
+                },
+                33,
+                5_600,
+            ),
+            Err(Error::Forbidden)
+        );
+
+        // Unlock pq_lock and downgrade by committing classical v3 -> pq_since_generation resets to None!
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled: false,
+                delay_ms: 3 * DAY,
+                content_recovery: ContentRecoveryMode::None,
+                pq_lock: false,
+            },
+            34,
+            6_000,
+        )
+        .unwrap();
+        let slot_op2 = Hash::new([35; 32]);
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::ReserveRoot {
+                expected_generation: 1,
+                op_id: slot_op2,
+            },
+            35,
+            6_100,
+        )
+        .unwrap();
+        let g3 = s.root_slot.as_ref().unwrap().generation;
+        let v3_recip2 = root_recipients_digest_v2(&s.root_recipients(), g3, false);
+        let v3_root2 = ContentRootRef {
+            generation: g3,
+            suite: "dmsg-root-v3".into(),
+            recovery_enabled: Some(false),
+            bundle_digest: root_bundle_digest(v3_recip2, v3_body),
+            recipients_digest: v3_recip2,
+            body_digest: v3_body,
+        };
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::CommitRoot {
+                expected_generation: 1,
+                op_id: slot_op2,
+                root: v3_root2,
+            },
+            36,
+            6_200,
+        )
+        .unwrap();
+        let downgraded = pq.snapshot(&s).unwrap();
+        assert!(!downgraded.pq_root_strict);
+        assert_eq!(downgraded.pq_since_generation, None);
+    }
+
+    #[test]
+    fn offline_pq_kit_delayed_takeover_and_reset_content_root_flow() {
+        let admin_key = SigningKey::from_bytes(&[2; 32]);
+        let admin_id = Hash::new([1; 32]);
+        let admin = Actor {
+            caller: p(1),
+            device_id: admin_id,
+            key: &admin_key,
+        };
+        let mut s = create_account_state(&admin_key);
+        let mut pq = PqContext::default();
+
+        // Register PQ key & commit initial v4 root.
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: admin_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(21)),
+            },
+            40,
+            2_000,
+        )
+        .unwrap();
+        reserve_and_commit_v4(&mut s, &mut pq, &admin, 41, 3_000, false).unwrap();
+
+        // Configure OfflinePqKit + takeover_enabled + pq_lock.
+        let kit_id = serde_bytes::ByteArray::new([0x55; 16]);
+        let rk_pub = synthetic_xwing_pub(99);
+        let expected_kit_digest = pq_recovery_kit_digest(kit_id.as_ref(), XWING_SUITE, &rk_pub);
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled: true,
+                delay_ms: DAY,
+                content_recovery: ContentRecoveryMode::OfflinePqKit {
+                    kit_id,
+                    suite: XWING_SUITE.into(),
+                    rk_pub: ByteBuf::from(rk_pub),
+                },
+                pq_lock: true,
+            },
+            43,
+            4_000,
+        )
+        .unwrap();
+        assert_eq!(s.vault_write_state, VaultWriteState::RekeyRequired);
+        assert_eq!(
+            pq.snapshot(&s).unwrap().offline_recovery_digest,
+            Some(expected_kit_digest)
+        );
+
+        // Before committing a root containing the offline kit envelope, begin_recovery must require rekey.
+        let new_key = SigningKey::from_bytes(&[3; 32]);
+        let new_device = device_input(
+            2,
+            &new_key,
+            ControllerRole::Administrator,
+            vec![
+                Capability::ContentSign,
+                Capability::VaultUnlock,
+                Capability::RootManage,
+            ],
+        );
+        let rec_req = RecoveryRequest {
+            op_id: Hash::new([50; 32]),
+            new_auth: p(1),
+            device: new_device.clone(),
+            expires_at: 5_000 + 3 * DAY,
+        };
+        let rec_proof = sign(
+            &new_key,
+            recovery_device_message(s.home_user, &s.account_id, &rec_req).as_slice(),
+        );
+        assert_eq!(
+            recovery::begin_recovery_with_pq(
+                &mut s,
+                &pq,
+                p(1),
+                &rec_req,
+                rec_proof.as_slice(),
+                5_000
+            ),
+            Err(Error::RekeyRequired)
+        );
+
+        // Commit v4 root carrying the OfflinePqKit envelope -> recovery is now active & strict!
+        let g2 = reserve_and_commit_v4(&mut s, &mut pq, &admin, 44, 5_100, false).unwrap();
+        assert_eq!(g2, 2);
+        assert!(pq.snapshot(&s).unwrap().pq_root_strict);
+
+        // Delayed takeover completes after waiting period -> old device PQ keys cleared, reset unlocked.
+        recovery::begin_recovery_with_pq(&mut s, &pq, p(1), &rec_req, rec_proof.as_slice(), 6_000)
+            .unwrap();
+        recovery::complete_recovery_with_pq(&mut s, &mut pq, p(1), rec_req.op_id, 6_000 + DAY)
+            .unwrap();
+        assert!(pq.device_keys.is_empty());
+        assert_eq!(s.completed_recovery.as_ref().unwrap().root_generation, None);
+        assert_eq!(
+            pq.state.as_ref().unwrap().post_recovery_reset_generation,
+            Some(2)
+        );
+
+        // New device registers its X-Wing key (allowed even while pq_lock == true).
+        let new_id = new_device.device_id;
+        let recovered = Actor {
+            caller: p(1),
+            device_id: new_id,
+            key: &new_key,
+        };
+        mutate(
+            &mut s,
+            &mut pq,
+            &recovered,
+            AccountCommand::SetDevicePqKey {
+                device_id: new_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(77)),
+            },
+            51,
+            6_000 + DAY + 10,
+        )
+        .unwrap();
+
+        // Suppose user lost paper card -> explicitly executes ResetContentRoot!
+        let g3 =
+            reserve_and_commit_v4(&mut s, &mut pq, &recovered, 52, 6_000 + DAY + 20, true).unwrap();
+        assert_eq!(g3, 3);
+        let snap = pq.snapshot(&s).unwrap();
+        assert!(snap.pq_root_strict);
+        assert_eq!(snap.pq_since_generation, Some(3));
+        assert_eq!(snap.content_root_reset_generation, Some(3));
+        assert_eq!(
+            pq.state.as_ref().unwrap().post_recovery_reset_generation,
+            None
+        );
+        assert_eq!(s.vault_write_state, VaultWriteState::Ready);
+
+        // StableCodec round-trip for AccountPqState and DevicePqKeyEntry.
+        let stored_state = pq.state.as_ref().unwrap();
+        assert_eq!(
+            compact_from_bytes::<AccountPqState>(&compact_bytes(stored_state)),
+            *stored_state
+        );
+        let stored_key = StoredDevicePqKey(pq.device_keys.get(&new_id).unwrap().clone());
+        assert_eq!(
+            compact_from_bytes::<StoredDevicePqKey>(&compact_bytes(&stored_key)),
+            stored_key
+        );
+    }
+}
