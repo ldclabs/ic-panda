@@ -789,29 +789,17 @@ fn an_application_action_survives_the_approval_record() {
     let mut client = unlocked(&dir.0, false, None);
     let schema = schema();
     let action = action(dmsg_protocol::app_action::action_schema_hash(&schema));
-    // As a typed statement the sealed record would not decode: a candid
-    // Principal inside an internally tagged enum.
-    let typed = Action::Attest {
-        statement: Statement {
-            issuer: "x".into(),
-            subject: None,
-            issued_at: None,
-            content: StatementContent::AppAction(Box::new(action.clone())),
-        },
-        origin: action.origin.clone(),
-        file: None,
+    let approval = Action::AttestAction {
+        action: canonical(&action).into(),
+        schema: Some(canonical(&schema).into()),
     };
-    assert!(decode::<Action>(&canonical(&typed), 65_536).is_err());
     let request = client
-        .approval_create(
-            "gui",
-            Action::AttestAction {
-                action: canonical(&action).into(),
-                schema: Some(canonical(&schema).into()),
-            },
-            now_ms() + 60_000,
-        )
+        .approval_create("gui", approval.clone(), now_ms() + 60_000)
         .unwrap();
+    assert_eq!(
+        client.approval_record(&request.id).unwrap().action,
+        approval
+    );
     let shown = client.approval(&request.id).unwrap();
     assert_eq!(shown["type"], "attest");
     assert_eq!(shown["detail"]["origin"], "https://app.example");

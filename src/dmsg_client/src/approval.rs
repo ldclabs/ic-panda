@@ -237,9 +237,8 @@ pub enum Action {
         /// approval.
         file: Option<AttestFile>,
     },
-    /// Attest an application action its product prepared. It is kept as
-    /// its canonical CBOR: a candid Principal inside this internally
-    /// tagged enum would not decode again.
+    /// Attest an application action its product prepared, preserving the
+    /// canonical CBOR of the action and its review schema in the sealed record.
     AttestAction {
         /// The action's canonical CBOR.
         action: serde_bytes::ByteBuf,
