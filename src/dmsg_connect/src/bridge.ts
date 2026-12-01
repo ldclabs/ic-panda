@@ -653,8 +653,8 @@ export class Bridge {
       { v?: number; nonce?: Uint8Array; enc?: Uint8Array; ciphertext: Uint8Array }
     >(unb64(reply.sealed, 640 * 1024))
     let plain: Uint8Array
-    if (sealed.v === 2) {
-      ensure(channel.resultSecretKey && sealed.nonce instanceof Uint8Array, 'INTEGRITY_FAILED')
+    if (channel.resultSecretKey) {
+      ensure(sealed.v === 2 && sealed.nonce instanceof Uint8Array, 'INTEGRITY_FAILED')
       plain = await openResponseV2(
         channel.resultSecretKey,
         certified.signing_pub,
@@ -666,7 +666,7 @@ export class Bridge {
         responseSigAadV2(channel.pairing.account, channel.pairing.id, channel.requestId, version, device)
       )
     } else {
-      ensure(sealed.enc instanceof Uint8Array, 'INTEGRITY_FAILED')
+      ensure(sealed.v === undefined && sealed.enc instanceof Uint8Array, 'INTEGRITY_FAILED')
       plain = await hpkeOpenAuth(
         channel.resultKey,
         certified.hpke_pub,

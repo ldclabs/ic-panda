@@ -888,6 +888,12 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
         .pair_request_for(account.home, account.id, &state, ControllerRole::Member)
         .unwrap();
     assert!(token.token.len() <= 4096);
+    let image = crate::qr::png_data(&token.token).unwrap();
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let png = STANDARD
+        .decode(image.strip_prefix("data:image/png;base64,").unwrap())
+        .unwrap();
+    assert_eq!(crate::qr::scan(&png).unwrap(), token.token);
     let parsed = admin.inspect_pairing_at(&token.token, now).unwrap();
     let (suite, pq_pub) = parsed
         .pq_kem
@@ -912,6 +918,8 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
         content_root_reset_generation: None,
     });
     check_pairing_pq_lock(&security, &parsed).unwrap();
+    assert!(matches!(parsed.enrollment_command(&security).unwrap(),
+        AccountCommand::AddDevice { pq_public_key: Some(key), .. } if key.as_slice() == pq_pub));
 
     let mut legacy_packet: Pairing = decode(&unb64(&token.token).unwrap(), 4096).unwrap();
     legacy_packet.pq_kem = None;

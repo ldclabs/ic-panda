@@ -33,6 +33,14 @@ pub(crate) struct AccountPqState {
 }
 
 impl AccountPqState {
+    pub(crate) fn requires_pq_device(&self) -> bool {
+        self.pq_lock
+            || matches!(
+                self.content_recovery,
+                ContentRecoveryMode::OfflinePqKit { .. }
+            )
+    }
+
     pub(crate) fn default_for(account: &AccountState) -> Self {
         Self {
             content_recovery: if account.recovery_enabled.unwrap_or(true) {
@@ -653,6 +661,35 @@ mod tests {
         .unwrap();
         reserve_and_commit_v4(&mut s, &mut pq, &admin, 41, 3_000, false).unwrap();
 
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled: true,
+                delay_ms: 3 * DAY,
+                content_recovery: ContentRecoveryMode::None,
+                pq_lock: false,
+            },
+            35,
+            3_100,
+        )
+        .unwrap();
+        assert_eq!(
+            mutate(
+                &mut s,
+                &mut pq,
+                &admin,
+                AccountCommand::SetRecoveryPolicy {
+                    enabled: true,
+                    delay_ms: 4 * DAY,
+                },
+                36,
+                3_200
+            ),
+            Err(Error::Forbidden)
+        );
+
         // Configure OfflinePqKit + takeover_enabled + pq_lock.
         let kit_id = serde_bytes::ByteArray::new([0x55; 16]);
         let rk_pub = synthetic_xwing_pub(99);
@@ -1171,6 +1208,7 @@ mod tests {
             &mut pq,
             &admin,
             AccountCommand::AddDevice {
+                pq_public_key: None,
                 device: member_input,
                 proof: member_proof,
             },

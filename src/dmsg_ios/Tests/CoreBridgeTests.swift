@@ -1,4 +1,5 @@
 import XCTest
+import CoreImage
 import SwiftUI
 import CryptoKit
 import UniformTypeIdentifiers
@@ -6,6 +7,14 @@ import UniformTypeIdentifiers
 @testable import dMsg
 
 final class CoreBridgeTests: XCTestCase {
+    func testPostQuantumPairingCodeFitsInOneQRCode() throws {
+        let token = String(repeating: "aY2_j-zT", count: 330)
+        let cgImage = try XCTUnwrap(QRCode.image(token)?.cgImage)
+        let detector = try XCTUnwrap(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: nil))
+        let feature = detector.features(in: CIImage(cgImage: cgImage)).first as? CIQRCodeFeature
+        XCTAssertEqual(feature?.messageString, token)
+    }
+
     class NoHardware: Platform, @unchecked Sendable {
         func get(name: String) throws -> Data? { nil }
         func set(name: String, secret: Data) throws { throw MobileError.Failure(code: "UNAVAILABLE") }

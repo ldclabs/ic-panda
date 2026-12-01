@@ -231,6 +231,13 @@ impl Security {
             .ok_or(Error::DeviceNotApproved)
     }
 
+    pub(crate) fn supports_pq(&self) -> bool {
+        self.evidence
+            .entries
+            .iter()
+            .any(|entry| entry.pq_witness.is_some())
+    }
+
     /// Whether every active `VaultUnlock` device currently carries a certified
     /// X-Wing KEM commitment under `pq/<account>`.
     pub(crate) fn all_vault_devices_pq(&self) -> bool {
@@ -699,7 +706,10 @@ pub(crate) fn verify_pairing_pq_kem(
 }
 
 pub(crate) fn check_pairing_pq_lock(security: &Security, pairing: &PairingRequest) -> Result<()> {
-    if security.pq.as_ref().is_some_and(|p| p.pq_lock)
+    if security
+        .pq
+        .as_ref()
+        .is_some_and(|p| p.pq_lock || p.offline_recovery_digest.is_some())
         && pairing
             .device
             .capabilities
@@ -747,6 +757,58 @@ pub struct PairingRequest {
     pub pq_kem: Option<(String, Vec<u8>)>,
 }
 
+impl PairingRequest {
+    async fn prepare_enrollment<H: Hold>(
+        &self,
+        h: &H,
+        state: &AccountState,
+    ) -> Result<(AccountCommand, Option<(Hash, u64)>)> {
+        ensure(
+            self.mutation.expected_version == state.info.account_version,
+            Error::VersionConflict,
+        )?;
+        let command = self.enrollment_command(&state.security)?;
+        if self.pq_kem.is_none()
+            && self
+                .device
+                .capabilities
+                .contains(&dmsg_types::user::Capability::VaultUnlock)
+        {
+            Box::pin(crate::root::check_classic_pairing_root(h, state)).await?;
+        }
+        Ok((
+            command,
+            Some((
+                self.mutation.approval.request_id,
+                self.mutation.expected_version,
+            )),
+        ))
+    }
+
+    fn enrollment_command(&self, security: &Security) -> Result<AccountCommand> {
+        check_pairing_pq_lock(security, self)?;
+        let mut command = self.mutation.command.clone();
+        let (AccountCommand::AddDevice { pq_public_key, .. }
+        | AccountCommand::AddSuccessor { pq_public_key, .. }) = &mut command
+        else {
+            return Err(Error::IntegrityFailed);
+        };
+        // The joining device signed the token's companion key. Only the administrator
+        // constructs the command. Classic enrollments keep their original signed bytes.
+        *pq_public_key = self
+            .pq_kem
+            .as_ref()
+            .filter(|_| {
+                security
+                    .pq
+                    .as_ref()
+                    .is_some_and(|p| p.pq_lock || p.offline_recovery_digest.is_some())
+            })
+            .map(|(_, key)| serde_bytes::ByteBuf::from(key.clone()));
+        Ok(command)
+    }
+}
+
 /// What the client reads of the registry's `get_handle_config`. The other
 /// fields, such as the revenue account, stay the registry's own: a registry
 /// that adds or lacks one still answers.
@@ -764,7 +826,7 @@ pub struct HandleConfig {
 
 async fn fetch_security_once(ic: &Ic, home: Principal, account: &AccountId) -> Result<Security> {
     let (batch, bundle) = Box::pin(join(
-        security_batch(ic, home, account),
+        security_batch(ic, home, std::slice::from_ref(account)),
         device_bundle(ic, home, account),
     ))
     .await;
@@ -850,19 +912,32 @@ pub(crate) async fn find_account(
 
 /// An account's certified security leaf (plus companion `pq/<account>` leaf
 /// when the home supports schema 19) at `home`.
-async fn security_batch(ic: &Ic, home: Principal, account: &AccountId) -> Result<CertifiedBatch> {
+pub(crate) async fn security_batch(
+    ic: &Ic,
+    home: Principal,
+    accounts: &[AccountId],
+) -> Result<CertifiedBatch> {
+    const METHOD: &str = "security_snapshot_with_pq_batch";
     match ic
-        .query::<_, Result<CertifiedBatch>>(
-            home,
-            "security_snapshot_with_pq_batch",
-            (vec![*account],),
-        )
+        .query::<_, Result<CertifiedBatch>>(home, METHOD, (accounts,))
         .await
     {
-        Ok(reply) => query_value(reply)?.ok_or(Error::IntegrityFailed),
-        Err(Error::Unavailable(_)) => {
+        Ok(reply) => {
+            let batch = query_value(reply)?.ok_or(Error::IntegrityFailed)?;
+            for id in accounts {
+                ensure(
+                    batch
+                        .entries
+                        .iter()
+                        .any(|e| e.key.as_slice() == pq_leaf_key(id)),
+                    Error::IntegrityFailed,
+                )?;
+            }
+            Ok(batch)
+        }
+        Err(error) if missing_query(&error, METHOD) => {
             let reply: Result<CertifiedBatch> = ic
-                .query(home, "security_snapshot_batch", (vec![*account],))
+                .query(home, "security_snapshot_batch", (accounts,))
                 .await?;
             // Even an absent key has a witness in a successful batch.
             query_value(reply)?.ok_or(Error::IntegrityFailed)
@@ -871,7 +946,12 @@ async fn security_batch(ic: &Ic, home: Principal, account: &AccountId) -> Result
     }
 }
 
-async fn fetch_pq_commitments_if_present(
+fn missing_query(error: &Error, method: &str) -> bool {
+    matches!(error, Error::Unavailable(message)
+        if message.contains(&format!("has no query method '{method}'")))
+}
+
+pub(crate) async fn fetch_pq_commitments_if_present(
     ic: &Ic,
     home: Principal,
     account: &AccountId,
@@ -945,17 +1025,36 @@ pub(crate) async fn fetch_verified_device_pq_keys(
 /// Fetch the authenticated account PQ policy view when the home supports schema 19.
 pub(crate) async fn fetch_account_pq(
     ic: &Ic,
-    home: Principal,
-    account: &AccountId,
+    security: &Security,
 ) -> Result<Option<AccountPqInfo>> {
-    match ic
-        .query::<_, Result<AccountPqInfo>>(home, "get_account_pq", (account,))
-        .await
-    {
-        Ok(reply) => query_value(reply),
-        Err(Error::Unavailable(_)) => Ok(None),
-        Err(error) => Err(error),
-    }
+    let Some(snapshot) = &security.pq else {
+        return Ok(None);
+    };
+    let info: Result<AccountPqInfo> = ic
+        .query(
+            snapshot.home_user,
+            "get_account_pq",
+            (&snapshot.account_id,),
+        )
+        .await?;
+    let info = info?;
+    ensure(
+        info.account_id == snapshot.account_id && info.home_user == snapshot.home_user,
+        Error::IntegrityFailed,
+    )?;
+    ensure(
+        info.pq_lock == snapshot.pq_lock
+            && info.takeover_enabled == security.snapshot.recovery_enabled.unwrap_or(true)
+            && info.recovery_delay_ms == security.snapshot.recovery_delay_ms
+            && info.offline_recovery_digest == snapshot.offline_recovery_digest,
+        Error::PolicyStale,
+    )?;
+    let digest = dmsg_protocol::validate_content_recovery_mode(&info.content_recovery)?;
+    ensure(
+        digest == snapshot.offline_recovery_digest,
+        Error::IntegrityFailed,
+    )?;
+    Ok(Some(info))
 }
 
 /// An account's device map at `home`.
@@ -1888,7 +1987,11 @@ impl Client {
         let mutation = AccountMutation {
             account_id: account,
             expected_version: state.info.account_version,
-            command: AccountCommand::AddDevice { device, proof },
+            command: AccountCommand::AddDevice {
+                device,
+                proof,
+                pq_public_key: None,
+            },
             approval: Approval {
                 device_id: self.workspace.meta.device_id,
                 security_epoch: state.info.security_epoch,
@@ -1951,7 +2054,7 @@ impl Client {
             request.approval.expires_at > now && request.approval.expires_at <= now + 300_000,
             Error::Expired,
         )?;
-        let AccountCommand::AddDevice { device, proof } = &request.command else {
+        let AccountCommand::AddDevice { device, proof, .. } = &request.command else {
             return Err(Error::IntegrityFailed);
         };
         let message = digest(
@@ -2025,16 +2128,8 @@ impl Client {
     ) -> Result<AccountState> {
         let account = self.account()?.clone();
         let state = self.refresh(account.home, &account.id).await?;
-        check_pairing_pq_lock(&state.security, request)?;
-        self.mutate_with_state(
-            &state,
-            request.mutation.command.clone(),
-            Some((
-                request.mutation.approval.request_id,
-                request.mutation.expected_version,
-            )),
-        )
-        .await
+        let (command, fixed) = request.prepare_enrollment(&self.hold(), &state).await?;
+        self.mutate_with_state(&state, command, fixed).await
     }
 
     /// Post-commit follow-up for a paired device or successor: register its
@@ -2056,7 +2151,9 @@ impl Client {
             .contains_key(&device.device_id)
         {
             if let Some((suite, public_key)) = pq_kem {
-                if self.pq_unsupported.contains(&(account.home, account.id)) {
+                if !state.security.supports_pq()
+                    || self.pq_unsupported.contains(&(account.home, account.id))
+                {
                     ensure(!pq_lock, Error::Forbidden)?;
                 } else {
                     match self
@@ -2113,6 +2210,7 @@ impl Client {
         let device_id = self.workspace.meta.device_id;
         let state = self.refresh(account.home, &account.id).await?;
         state.active(&device_id)?;
+        ensure(state.security.supports_pq(), Error::UnsupportedProtocol)?;
         let expected_digest = pq_kem_key_digest(XWING_SUITE, &pq_pub);
         if state
             .security
@@ -2278,51 +2376,22 @@ pub(crate) fn is_pq_unsupported_error(error: &Error) -> bool {
     }
 }
 
+fn can_upgrade_pq_root(security: &Security, device_id: &Hash) -> bool {
+    use dmsg_types::user::{Capability, VaultWriteState};
+    security.snapshot.vault_write_state == VaultWriteState::Ready
+        && security.pq.as_ref().is_some_and(|p| !p.pq_root_strict)
+        && security.active(device_id).is_ok_and(|d| {
+            d.input.role == ControllerRole::Administrator
+                && d.input.capabilities.contains(&Capability::RootManage)
+                && d.input.capabilities.contains(&Capability::VaultUnlock)
+        })
+        && security.all_vault_devices_pq()
+}
+
 pub(crate) fn is_pq_root_upgrade_ready(state: &AccountState, device_id: &Hash) -> bool {
-    let Some(root) = &state.info.current_root else {
-        return false;
-    };
-    if root.suite == crate::pqc::ROOT_SUITE_V4
-        || state.info.vault_write_state != dmsg_types::user::VaultWriteState::Ready
-        || state.info.recovery_enabled.is_none()
-    {
-        return false;
-    }
-    let Ok(own) = state.active(device_id) else {
-        return false;
-    };
-    if own.input.role != ControllerRole::Administrator
-        || !own
-            .input
-            .capabilities
-            .contains(&dmsg_types::user::Capability::RootManage)
-        || !own
-            .input
-            .capabilities
-            .contains(&dmsg_types::user::Capability::VaultUnlock)
-    {
-        return false;
-    }
-    let mut has_vault_device = false;
-    for (id, device) in &state.info.devices {
-        if device.revoked_at.is_none()
-            && device
-                .input
-                .capabilities
-                .contains(&dmsg_types::user::Capability::VaultUnlock)
-        {
-            has_vault_device = true;
-            if !state
-                .security
-                .pq_commitments
-                .get(id)
-                .is_some_and(|c| c.kem_suite == XWING_SUITE)
-            {
-                return false;
-            }
-        }
-    }
-    has_vault_device
+    state.info.current_root.as_ref().is_some_and(|root| {
+        root.suite != crate::pqc::ROOT_SUITE_V4 || root.recovery_enabled == Some(false)
+    }) && can_upgrade_pq_root(&state.security, device_id)
 }
 
 /// Ensure this unlocked device's X-Wing KEM and ML-DSA-65 signing keys are
@@ -2363,30 +2432,8 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
                         && entry.sig_digest == Some(sig_digest)
                 })
             {
-                let maybe_upgrade = sec.snapshot.recovery_enabled == Some(false)
-                    && sec.pq.as_ref().is_some_and(|p| !p.pq_root_strict)
-                    && sec.active(&device_id).is_ok_and(|own| {
-                        own.input.role == ControllerRole::Administrator
-                            && own
-                                .input
-                                .capabilities
-                                .contains(&dmsg_types::user::Capability::RootManage)
-                            && own
-                                .input
-                                .capabilities
-                                .contains(&dmsg_types::user::Capability::VaultUnlock)
-                    })
-                    && sec.devices.iter().all(|(id, d)| {
-                        d.revoked_at.is_some()
-                            || !d
-                                .input
-                                .capabilities
-                                .contains(&dmsg_types::user::Capability::VaultUnlock)
-                            || sec
-                                .pq_commitments
-                                .get(id)
-                                .is_some_and(|entry| entry.kem_suite == XWING_SUITE)
-                    });
+                let maybe_upgrade = sec.snapshot.content_root_digest != c.pq_v4_vetkd_root
+                    && can_upgrade_pq_root(sec, &device_id);
                 if !maybe_upgrade {
                     return Ok(None);
                 }
@@ -2413,11 +2460,20 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
     h.with(|c| {
         ensure(c.session_generation == generation, Error::Locked)?;
         c.observe(&account.id, &state.security)?;
+        if !state.security.supports_pq() {
+            c.pq_unsupported.insert((account.home, account.id));
+        }
+        c.pq_v4_vetkd_root = state
+            .info
+            .current_root
+            .as_ref()
+            .filter(|r| r.suite == crate::pqc::ROOT_SUITE_V4 && r.recovery_enabled == Some(true))
+            .map(|r| r.bundle_digest);
         c.observe_hardware(&state.info);
         Ok(())
     })
     .await?;
-    if state.active(&device_id).is_err() {
+    if state.active(&device_id).is_err() || !state.security.supports_pq() {
         return Ok(SyncPqOutcome::default());
     }
 
@@ -2575,7 +2631,7 @@ async fn read_account_once(ic: &Ic, home: Principal, account: &AccountId) -> Res
     // future that refreshes, on the runtime's small stacks.
     let (info, batch, bundle) = Box::pin(join3(
         ic.query::<_, Result<AccountInfo>>(home, "get_account", (account,)),
-        security_batch(ic, home, account),
+        security_batch(ic, home, std::slice::from_ref(account)),
         device_bundle(ic, home, account),
     ))
     .await;

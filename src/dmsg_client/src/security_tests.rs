@@ -136,6 +136,9 @@ async fn security_view_reports_offline_pq_kit_ready_and_not_stuck_updating() {
     dev.input.device_id = dev_id;
     dev.input.signing_pub = client.workspace.meta.signing_pub;
     dev.input.hpke_pub = client.workspace.meta.hpke_pub;
+    dev.input
+        .capabilities
+        .push(dmsg_types::user::Capability::RootManage);
     let devices = std::collections::BTreeMap::from([(dev_id, dev)]);
     let mut security = crate::testing::security(2, devices.clone());
     let kit_id = serde_bytes::ByteArray::new([0x44; 16]);
@@ -217,6 +220,33 @@ async fn security_view_reports_offline_pq_kit_ready_and_not_stuck_updating() {
         info: info.clone(),
         security: security.clone(),
     };
+    let stale = AccountChange::PqRecoveryPolicy {
+        takeover_enabled: true,
+        delay_ms: 3 * DAY,
+        content_recovery: ContentRecoveryMode::None,
+        pq_lock: false,
+        previous_pq_lock: false,
+    };
+    assert_eq!(stale.reviewed_command(&state), Err(Error::PolicyStale));
+    // A schema-4 account on an upgraded home can rewrap its devices while
+    // keeping its existing vetKD recovery envelope.
+    let mut legacy = state.clone();
+    let root = legacy.info.current_root.as_mut().unwrap();
+    root.suite = "dmsg-root-v2".into();
+    root.recovery_enabled = None;
+    legacy.info.recovery_enabled = None;
+    legacy.security.snapshot.schema = 4;
+    legacy.security.snapshot.recovery_enabled = None;
+    let pq = legacy.security.pq.as_mut().unwrap();
+    pq.pq_lock = false;
+    pq.pq_root_strict = false;
+    pq.pq_since_generation = None;
+    pq.offline_recovery_digest = None;
+    assert!(crate::account::is_pq_root_upgrade_ready(&legacy, &dev_id));
+    let root = legacy.info.current_root.as_mut().unwrap();
+    root.suite = crate::pqc::ROOT_SUITE_V4.into();
+    root.recovery_enabled = Some(true);
+    assert!(!crate::account::is_pq_root_upgrade_ready(&legacy, &dev_id));
     let view = client.security_view(&state, Some(&pq_info)).unwrap();
     assert_eq!(view["recovery_updating"], false);
     assert_eq!(view["pq"]["offline_recovery_ready"], true);

@@ -352,7 +352,7 @@ impl Client {
             request.approval.expires_at > now && request.approval.expires_at <= now + 300_000,
             Error::Expired,
         )?;
-        let AccountCommand::AddSuccessor { device, proof } = &request.command else {
+        let AccountCommand::AddSuccessor { device, proof, .. } = &request.command else {
             return Err(Error::IntegrityFailed);
         };
         let message = successor_device_message(
@@ -505,7 +505,11 @@ pub(crate) async fn request_moved<H: Hold>(
                 AccountMutation {
                     account_id: account,
                     expected_version: state.info.account_version,
-                    command: AccountCommand::AddSuccessor { device, proof },
+                    command: AccountCommand::AddSuccessor {
+                        device,
+                        proof,
+                        pq_public_key: None,
+                    },
                     approval: Approval {
                         device_id,
                         security_epoch: state.info.security_epoch,

@@ -8,8 +8,10 @@ use crate::remote::{Failure, Remote};
 use crate::{absolute, open_browser, pretty, print, short, summary};
 use clap::Subcommand;
 use serde_json::{Value, json};
+use std::io::{IsTerminal, Read};
 use std::path::PathBuf;
 use std::time::Duration;
+use zeroize::Zeroizing;
 
 #[derive(Subcommand)]
 pub enum ProfileCommand {
@@ -356,9 +358,9 @@ pub enum SecurityCommand {
         /// Base64url X-Wing public key for `offline_pq_kit`.
         #[arg(long)]
         rk_pub: Option<String>,
-        /// One-way post-quantum anti-downgrade lock (`on` or `off`).
-        #[arg(long, default_value = "off", value_parser = ["on", "off"])]
-        pq_lock: String,
+        /// Change the anti-downgrade lock (`on` or `off`). Omit to keep the current setting.
+        #[arg(long, value_parser = ["on", "off"])]
+        pq_lock: Option<String>,
     },
     /// Upgrade a classical content root to RootBundle v4 once every active
     /// VaultUnlock device has registered its X-Wing key.
@@ -393,12 +395,11 @@ pub enum RecoveryCommand {
     /// `offline_pq_kit` via `dmsg account pq-recovery`.
     GeneratePqKit,
     /// After the delay: take the account over, open the content root and
-    /// rotate to a new one. Pass `--pq-kit` with the `DMSG-PQK1-...` paper card
-    /// when recovering an offline PQ kit account.
+    /// rotate to a new one. Use `--pq-kit` to read an offline recovery card.
     Complete {
-        /// Offline PQ Recovery Kit paper card (`DMSG-PQK1-...`).
+        /// Read the paper card from a hidden prompt or standard input.
         #[arg(long)]
-        pq_kit: Option<String>,
+        pq_kit: bool,
     },
     /// After delayed takeover, explicitly abandon unreachable encrypted history
     /// and commit a fresh content root (`ResetContentRoot`).
@@ -612,6 +613,19 @@ pub async fn security(
             rk_pub,
             pq_lock,
         } => {
+            let pq_lock = pq_lock.map(|value| value == "on");
+            if mode == "offline_pq_kit" {
+                let id = kit_id
+                    .as_deref()
+                    .ok_or_else(|| Failure::new("INVALID_INPUT", "--kit-id"))?;
+                let public = rk_pub
+                    .as_deref()
+                    .ok_or_else(|| Failure::new("INVALID_INPUT", "--rk-pub"))?;
+                dmsg_client::pqc::verify_pq_recovery_kit_readback(&read_pq_card()?, id, public)
+                    .map_err(|e| {
+                        Failure::new(&dmsg_client::error_code(&e), "PQ Recovery Kit readback")
+                    })?;
+            }
             return request(
                 remote,
                 json,
@@ -622,7 +636,7 @@ pub async fn security(
                     "content_recovery": mode,
                     "kit_id": kit_id,
                     "rk_pub": rk_pub,
-                    "pq_lock": pq_lock == "on",
+                    "pq_lock": pq_lock,
                 }),
             )
             .await;
@@ -632,6 +646,24 @@ pub async fn security(
     let value = remote.call(method, params).await?;
     print(json, &value, pretty);
     Ok(())
+}
+
+fn read_pq_card() -> Result<Zeroizing<String>, Failure> {
+    let failure = |e: std::io::Error| Failure::new("INVALID_INPUT", e.to_string());
+    if std::io::stdin().is_terminal() {
+        return rpassword::prompt_password(tr!("PQ Recovery Kit: ", "离线恢复卡："))
+            .map(Zeroizing::new)
+            .map_err(failure);
+    }
+    let mut card = Zeroizing::new(String::new());
+    std::io::stdin()
+        .take(4097)
+        .read_to_string(&mut card)
+        .map_err(failure)?;
+    if card.len() > 4096 {
+        return Err(Failure::new("INVALID_INPUT", "PQ Recovery Kit length"));
+    }
+    Ok(card)
 }
 
 pub async fn recovery(
@@ -644,9 +676,13 @@ pub async fn recovery(
         RecoveryCommand::Request => "recovery/request",
         RecoveryCommand::GeneratePqKit => "recovery/generate_pq_kit",
         RecoveryCommand::Complete { pq_kit } => {
-            let params = match pq_kit {
-                Some(card) => json!({"pq_kit": card}),
-                None => Value::Null,
+            let params = if pq_kit {
+                let card = read_pq_card()?;
+                dmsg_client::pqc::PqRecoveryKit::parse_card_text(&card)
+                    .map_err(|e| Failure::new(&dmsg_client::error_code(&e), "PQ Recovery Kit"))?;
+                json!({"pq_kit": card.trim()})
+            } else {
+                Value::Null
             };
             let status = remote.call("recovery/complete", params).await?;
             print(json, &status, summary);

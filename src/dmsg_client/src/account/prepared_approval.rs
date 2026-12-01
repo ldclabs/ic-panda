@@ -271,37 +271,7 @@ fn command(
         Action::DeviceRevoke { device_id } => AccountCommand::RevokeDevice {
             device_id: *device_id,
         },
-        Action::DevicePair {
-            token,
-            device,
-            succession,
-            moved: None,
-        } => {
-            let pairing = if *succession {
-                client.inspect_succession(token)?.0
-            } else {
-                client.inspect_pairing(token)?
-            };
-            ensure(pairing.device == *device, Error::IntegrityFailed)?;
-            crate::account::check_pairing_pq_lock(&state.security, &pairing)?;
-            return Ok((
-                pairing.mutation.command,
-                Some((
-                    pairing.mutation.approval.request_id,
-                    pairing.mutation.expected_version,
-                )),
-            ));
-        }
-        Action::Account { change } => {
-            if let AccountChange::Policy {
-                previous: Some(previous),
-                ..
-            } = change
-            {
-                ensure(*previous == state.info.sensitive_policy, Error::PolicyStale)?;
-            }
-            change.command()?
-        }
+        Action::Account { change } => change.reviewed_command(state)?,
         Action::Principal { change } => match change {
             PrincipalChange::Enable { principal_type } => AccountCommand::EnablePrincipal {
                 principal_type: principal_type.clone(),
@@ -501,6 +471,28 @@ impl HardwareAccountApproval {
             None
         };
         let state = read_account(&self.ic, self.account.home, &self.account.id).await?;
+        let enrollment = if let Action::DevicePair {
+            device,
+            token,
+            succession,
+            moved: None,
+        } = &self.request.action
+        {
+            let pairing = h
+                .with(|client| {
+                    let pairing = if *succession {
+                        client.inspect_succession(token)?.0
+                    } else {
+                        client.inspect_pairing(token)?
+                    };
+                    ensure(pairing.device == *device, Error::IntegrityFailed)?;
+                    Ok(pairing)
+                })
+                .await?;
+            Some(pairing.prepare_enrollment(&h, &state).await?)
+        } else {
+            None
+        };
         h.with(|c| {
             let now = now_ms();
             self.check(c, now)?;
@@ -515,7 +507,10 @@ impl HardwareAccountApproval {
             {
                 *proof = Some(self.possession.ok_or(Error::Forbidden)?);
             }
-            let (command, fixed) = command(c, &action, &state, principal.as_ref())?;
+            let (command, fixed) = match enrollment {
+                Some(enrollment) => enrollment,
+                None => command(c, &action, &state, principal.as_ref())?,
+            };
             let (mutation, message, purpose) =
                 c.prepare_unsigned_mutation(&state, command, fixed, self.request.expires_at, now)?;
             let hardware = match purpose {

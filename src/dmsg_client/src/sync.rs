@@ -846,6 +846,14 @@ impl Client {
         self.apply_versions(snapshot, true, &[])
     }
 
+    fn content_reset_floor(&self) -> u64 {
+        self.security
+            .as_ref()
+            .and_then(|security| security.pq.as_ref())
+            .and_then(|pq| pq.content_root_reset_generation)
+            .unwrap_or(0)
+    }
+
     fn apply_versions(
         &mut self,
         snapshot: &Snapshot,
@@ -856,7 +864,19 @@ impl Client {
         let store = &self.workspace.store;
         let mut records: BTreeMap<String, EncryptedObject> = BTreeMap::new();
         let mut files: BTreeMap<(String, String), FileManifest> = BTreeMap::new();
+        let floor = self.content_reset_floor();
+        ensure(self.roots()?.generation >= floor, Error::PolicyStale)?;
+        let mut abandoned: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
         for plan in &snapshot.plans {
+            if plan.root_generation < floor {
+                if plan.kind == "vault" {
+                    abandoned
+                        .entry(format!("{}:{}", plan.object_id, plan.version_id))
+                        .or_default()
+                        .insert(&plan.upload_id);
+                }
+                continue;
+            }
             let manifest = store
                 .chunk(&plan.manifest_digest)?
                 .ok_or(Error::RecoveryIncomplete)?;
@@ -915,6 +935,17 @@ impl Client {
         let mut accepted = BTreeSet::new();
         for (revision, conflict) in &snapshot.revisions {
             let key = format!("{}:{}", revision.item_id, revision.revision_id);
+            if !records.contains_key(&key)
+                && abandoned.get(&key).is_some_and(|uploads| {
+                    revision
+                        .upload_id
+                        .as_deref()
+                        .is_none_or(|id| uploads.contains(id))
+                })
+            {
+                accepted.insert(key);
+                continue;
+            }
             if let Some(parent) = &revision.base_revision {
                 let parent_key = format!("{}:{parent}", revision.item_id);
                 ensure(
@@ -969,7 +1000,10 @@ impl Client {
             if complete {
                 // A full snapshot must still account for every previously accepted version.
                 for row in store.objects_in(SYNCED)? {
-                    ensure(keys.contains(&row.key), Error::IntegrityFailed)?;
+                    ensure(
+                        keys.contains(&row.key) || (floor > 0 && record(&row)?.generation < floor),
+                        Error::IntegrityFailed,
+                    )?;
                 }
             }
             for plan in &snapshot.plans {
@@ -1020,7 +1054,7 @@ impl Client {
             store.set_meta(SNAPSHOT, &snapshot.through)?;
             pull::committed(store, snapshot.through, complete)
         })?;
-        Ok(snapshot.revisions.len())
+        Ok(incoming.len())
     }
 
     /// A local head that differs from the relay's: keep it when it leads
@@ -1859,6 +1893,9 @@ async fn cache<H: Hold>(h: &H, plans: &[UploadPlan], stage: &mut Observer<'_>) -
             let mut missing_sizes = Vec::new();
             let mut file_sizes = Vec::new();
             for plan in plans {
+                if plan.root_generation < c.content_reset_floor() {
+                    continue;
+                }
                 // A verified page can contain revisions under a newly committed root.
                 ensure(plan.root_generation <= generation, Error::PolicyStale)?;
                 let parts = plan

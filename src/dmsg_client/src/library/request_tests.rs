@@ -865,6 +865,19 @@ fn request_v2_xwing_descriptor_and_wire_manifest_round_trip() {
     assert_eq!(opened, req_file);
     // Without pq_seed, v2 wire format does not silently decrypt.
     assert!(open_request_file(&hpke_seed, account, &request_id, &plan, &wire).is_err());
+    let (classic_plan, classic) = sealed_file(&hpke_seed, account, &request_id, b"report", |_| {});
+    assert!(open_request_file(&hpke_seed, account, &request_id, &classic_plan, &classic).is_ok());
+    assert!(
+        open_request_file_with_pq(
+            &hpke_seed,
+            Some(&pq_seed),
+            account,
+            &request_id,
+            &classic_plan,
+            &classic
+        )
+        .is_err()
+    );
 }
 
 #[test]

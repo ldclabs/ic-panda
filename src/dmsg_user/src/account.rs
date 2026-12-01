@@ -330,7 +330,40 @@ pub(crate) fn authorize_mutation(
 /// Add `device`, enrolled by device `by`. A full table drops its earliest
 /// revoked device, so sixteen lifetime enrollments never become a permanent
 /// account limit; old approvals still fail on the increasing security epoch.
-fn enroll(next: &mut AccountState, device: &DeviceInput, by: Hash, now: u64) -> Result<()> {
+fn enroll(
+    next: &mut AccountState,
+    pq: &mut PqContext,
+    device: &DeviceInput,
+    public_key: Option<&serde_bytes::ByteBuf>,
+    by: Hash,
+    now: u64,
+) -> Result<()> {
+    if let Some(key) = public_key {
+        validate_pq_kem_public(XWING_SUITE, key)?;
+        pq.device_keys.insert(
+            device.device_id,
+            DevicePqKeyEntry {
+                device_id: device.device_id,
+                kem_suite: XWING_SUITE.into(),
+                kem_digest: pq_kem_key_digest(XWING_SUITE, key),
+                kem_pub: key.clone(),
+                registered_at: now,
+                registered_by: by,
+                sig_suite: None,
+                sig_pub: None,
+                sig_digest: None,
+            },
+        );
+        pq.state
+            .get_or_insert_with(|| AccountPqState::default_for(next));
+    } else if device.capabilities.contains(&Capability::VaultUnlock) {
+        ensure(
+            !pq.state
+                .as_ref()
+                .is_some_and(AccountPqState::requires_pq_device),
+            Error::Forbidden,
+        )?;
+    }
     if next.devices.len() >= MAX_DEVICES {
         let retired = next
             .devices
@@ -490,7 +523,11 @@ pub(crate) fn apply_with_pq(
     let mut next = s.clone();
     let mut next_pq = pq_ctx.clone();
     match &m.command {
-        AccountCommand::AddDevice { device, proof } => {
+        AccountCommand::AddDevice {
+            device,
+            proof,
+            pq_public_key,
+        } => {
             device.validate()?;
             ensure(
                 next.devices
@@ -515,10 +552,21 @@ pub(crate) fn apply_with_pq(
                 .as_slice(),
                 proof.as_slice(),
             )?;
-            enroll(&mut next, device, m.approval.device_id, now)?;
+            enroll(
+                &mut next,
+                &mut next_pq,
+                device,
+                pq_public_key.as_ref(),
+                m.approval.device_id,
+                now,
+            )?;
             changed(&mut next, &s.root_recipients());
         }
-        AccountCommand::AddSuccessor { device, proof } => {
+        AccountCommand::AddSuccessor {
+            device,
+            proof,
+            pq_public_key,
+        } => {
             let predecessor = m.approval.device_id;
             device.validate()?;
             // One succession at a time, outside the plan's device limit.
@@ -542,7 +590,14 @@ pub(crate) fn apply_with_pq(
                 .as_slice(),
                 proof.as_slice(),
             )?;
-            enroll(&mut next, device, predecessor, now)?;
+            enroll(
+                &mut next,
+                &mut next_pq,
+                device,
+                pq_public_key.as_ref(),
+                predecessor,
+                now,
+            )?;
             next.successions.insert(predecessor, device.device_id);
             changed(&mut next, &s.root_recipients());
         }
@@ -566,7 +621,7 @@ pub(crate) fn apply_with_pq(
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
             let was_vault_unlock = device.input.capabilities.contains(&Capability::VaultUnlock);
             let now_vault_unlock = capabilities.contains(&Capability::VaultUnlock);
-            if !was_vault_unlock && now_vault_unlock && next_pq.effective(s).pq_lock {
+            if !was_vault_unlock && now_vault_unlock && next_pq.effective(s).requires_pq_device() {
                 ensure(
                     next_pq.device_keys.contains_key(device_id),
                     Error::Forbidden,
@@ -626,13 +681,11 @@ pub(crate) fn apply_with_pq(
         AccountCommand::SetRecoveryPolicy { enabled, delay_ms } => {
             ensure_valid((DAY..=7 * DAY).contains(delay_ms), "recovery delay")?;
             let mut pq = next_pq.effective(s);
-            ensure(
-                !matches!(
-                    pq.content_recovery,
-                    ContentRecoveryMode::OfflinePqKit { .. }
-                ),
-                Error::Forbidden,
-            )?;
+            // A legacy edit can represent only the combined takeover/vetKD switch.
+            let legacy_recovery = matches!(pq.content_recovery, ContentRecoveryMode::VetKdClassic)
+                || (matches!(pq.content_recovery, ContentRecoveryMode::None)
+                    && !s.recovery_enabled.unwrap_or(true));
+            ensure(legacy_recovery, Error::Forbidden)?;
             if *enabled {
                 ensure(!pq.pq_lock, Error::Forbidden)?;
             }
@@ -944,7 +997,7 @@ pub(crate) fn apply_with_pq(
             if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
                 ensure(*takeover_enabled && !*pq_lock, Error::Forbidden)?;
             }
-            if *pq_lock {
+            if *pq_lock || matches!(content_recovery, ContentRecoveryMode::OfflinePqKit { .. }) {
                 let all_pq = s
                     .root_recipients()
                     .iter()

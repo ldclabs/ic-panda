@@ -171,6 +171,10 @@ struct UserEnv {
 
 impl UserEnv {
     fn new() -> Self {
+        Self::install(user_wasm())
+    }
+
+    fn install(wasm: Vec<u8>) -> Self {
         let ic = PocketIcBuilder::new()
             .with_nns_subnet()
             .with_application_subnet()
@@ -194,12 +198,7 @@ impl UserEnv {
             governance: Principal::from_slice(&[86]),
             admission_key: None,
         };
-        ic.install_canister(
-            user,
-            user_wasm(),
-            candid::encode_args((init,)).unwrap(),
-            None,
-        );
+        ic.install_canister(user, wasm, candid::encode_args((init,)).unwrap(), None);
         let root_key = ic.root_key().expect("PocketIC root key");
         Self { ic, user, root_key }
     }
@@ -336,13 +335,29 @@ impl UserEnv {
 
 #[test]
 fn pocketic_pq_leaf_strict_lock_downgrade_and_upgrade_persistence() {
-    let env = UserEnv::new();
+    let previous = std::env::var_os("DMSG_PRE_PQ_USER_WASM");
+    let env = match &previous {
+        Some(path) => UserEnv::install(std::fs::read(path).expect("pre-PQ user Wasm")),
+        None => UserEnv::new(),
+    };
     let dev1_hpke_seed = [0x11; 32];
     let dev1_pq_seed = [0x21; 32];
     let dev1_pq_pub = xwing_public(&dev1_pq_seed);
     let dev1 = device_input(1, dev1_hpke_seed);
     let dev1_id = dev1.device_id;
     let id = env.create_account(1, dev1.clone(), 1);
+    if previous.is_some() {
+        let before = env.account(1, &id);
+        env.ic
+            .upgrade_canister(
+                env.user,
+                user_wasm(),
+                candid::encode_args(()).unwrap(),
+                None,
+            )
+            .expect("upgrade an existing pre-PQ account");
+        assert_eq!(env.account(1, &id), before);
+    }
 
     // 1. Fresh account: legacy snapshot is schema 5, and `pq/<account>` has certified absence.
     let batch0 = env.snapshot_with_pq(&id);
@@ -1323,8 +1338,7 @@ fn pocket_ic_smooth_rollout_epoch_preservation_and_locked_pairing() {
         Err(Error::Forbidden)
     );
 
-    // 4. Pair a new PQ device under pq_lock == true: AddDevice -> SetDevicePqKey -> CommitRoot v4
-    // keeps pq_root_strict == true and preserves pq_since_generation!
+    // Under the lock the membership and X-Wing key must commit together.
     let dev2_hpke_seed = [0x71; 32];
     let dev2 = device_input(2, dev2_hpke_seed);
     let dev2_id = dev2.device_id;
@@ -1351,6 +1365,23 @@ fn pocket_ic_smooth_rollout_epoch_preservation_and_locked_pairing() {
         )
         .to_bytes()
         .into();
+    assert_eq!(
+        env.mutate(
+            1,
+            1,
+            &id,
+            AccountCommand::AddDevice {
+                device: dev2.clone(),
+                proof: add_proof,
+                pq_public_key: None,
+            }
+        ),
+        Err(Error::Forbidden)
+    );
+    assert_eq!(
+        env.account(1, &id).account_version,
+        info_before_add.account_version
+    );
     env.mutate(
         1,
         1,
@@ -1358,23 +1389,14 @@ fn pocket_ic_smooth_rollout_epoch_preservation_and_locked_pairing() {
         AccountCommand::AddDevice {
             device: dev2,
             proof: add_proof,
+            pq_public_key: Some(ByteBuf::from(dev2_pq_pub.to_vec())),
         },
     )
     .unwrap();
-    let epoch_after_add = env.account(1, &id).security_epoch;
-    env.mutate(
-        1,
-        1,
-        &id,
-        AccountCommand::SetDevicePqKey {
-            device_id: dev2_id,
-            suite: XWING_SUITE.into(),
-            public_key: ByteBuf::from(dev2_pq_pub.to_vec()),
-        },
-    )
-    .unwrap();
-    // Admin registering the joining device's first PQ key does not bump security_epoch again.
-    assert_eq!(env.account(1, &id).security_epoch, epoch_after_add);
+    assert_eq!(
+        env.account(1, &id).security_epoch,
+        info_before_add.security_epoch + 1
+    );
     let (exp3, g3, op3, ctx3) = env.reserve_root(1, 1, &id, 63);
     let v4_g3 = wrap_root_v4(
         &ctx3,

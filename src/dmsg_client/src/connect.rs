@@ -405,13 +405,35 @@ pub fn open_request_any(
     hpke_seed: &Key,
     pq_seed: Option<&Key>,
 ) -> Result<Vec<u8>> {
+    open_versioned_request(
+        raw_envelope,
+        account,
+        pairing,
+        request,
+        device,
+        hpke_seed,
+        pq_seed,
+    )
+    .map(|(_, cose)| cose)
+}
+
+fn open_versioned_request(
+    raw_envelope: &[u8],
+    account: &AccountId,
+    pairing: &Hash,
+    request: &Hash,
+    device: &Hash,
+    hpke_seed: &Key,
+    pq_seed: Option<&Key>,
+) -> Result<(u8, Vec<u8>)> {
     if let Ok(env_v2) = decode::<EnvelopeV2>(raw_envelope, MAX_ENVELOPE) {
         return open_request_v2(
             &env_v2, account, pairing, request, device, hpke_seed, pq_seed,
-        );
+        )
+        .map(|cose| (2, cose));
     }
     let env_v1: Envelope = decode(raw_envelope, MAX_ENVELOPE)?;
-    open_request(&env_v1, account, pairing, request, device, hpke_seed)
+    open_request(&env_v1, account, pairing, request, device, hpke_seed).map(|cose| (1, cose))
 }
 
 /// Protected header of a v2 device-signed response:
@@ -1385,7 +1407,7 @@ impl Client {
         let account = self.account()?.clone();
         let device = self.workspace.meta.device_id;
         let keys = self.keys()?;
-        let cose = match open_request_any(
+        let (envelope_version, cose) = match open_versioned_request(
             &entry.envelope,
             &account.id,
             &entry.pairing_id,
@@ -1408,6 +1430,9 @@ impl Client {
         let Ok(request) = decode::<ConnectRequest>(&payload, MAX_ENVELOPE) else {
             return Ok(None);
         };
+        if request.result_secret.is_some() != (envelope_version == 2) {
+            return Ok(None);
+        }
         let channel = Channel {
             request_id: request.request_id,
             pairing_id: request.pairing_id,

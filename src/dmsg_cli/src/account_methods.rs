@@ -410,9 +410,8 @@ impl Daemon {
                 let rk_pub = params["rk_pub"].as_str();
                 let content_recovery =
                     dmsg_client::pqc::parse_content_recovery_mode(&mode, kit_id, rk_pub)?;
-                let pq_lock = params["pq_lock"]
-                    .as_bool()
-                    .ok_or_else(|| dmsg_types::invalid("pq_lock"))?;
+                let pq_lock = serde_json::from_value::<Option<bool>>(params["pq_lock"].clone())
+                    .map_err(|_| dmsg_types::invalid("pq_lock"))?;
                 return dmsg_client::security::pq_recovery_policy_request(
                     &self.hold(),
                     source(params)?,
@@ -467,9 +466,10 @@ impl Daemon {
                 self.hold().ensure_login().await?;
                 // The takeover journal is serialized; its local hardware
                 // confirmation must not hold Client while waiting for a person.
+                let kit_digest = pq_kit.as_ref().map(|kit| kit.public_digest());
                 let (prepared, session) = self
                     .under_lock(async |client| {
-                        let prepared = client.prepare_recovery_complete().await?;
+                        let prepared = client.prepare_recovery_with_kit_digest(kit_digest).await?;
                         Ok((prepared, client.session_generation()))
                     })
                     .await?;

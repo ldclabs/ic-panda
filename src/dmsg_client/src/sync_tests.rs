@@ -761,6 +761,45 @@ fn titles(client: &Client, trash: bool) -> Vec<String> {
 }
 
 #[test]
+fn reset_workspace_syncs_new_content_past_abandoned_history() {
+    let (old_dir, new_dir, reader_dir) = (TempDir::new(), TempDir::new(), TempDir::new());
+    let mut old = unlocked(&old_dir.0, false, None);
+    let mut new = unlocked(&new_dir.0, false, None);
+    let mut reader = unlocked(&reader_dir.0, false, None);
+    let mut relay = Relay::default();
+    old.vault_create("note", &item("abandoned")).unwrap();
+    assert_eq!(relay.accept(&mut old), (1, 0));
+    for c in [&mut new, &mut reader] {
+        c.root = Some(crate::root::RootKeys::single(2, [8; 32]));
+    }
+    new.vault_create("note", &item("after reset")).unwrap();
+    assert_eq!(relay.accept(&mut new), (1, 0));
+    assert_eq!(relay.deliver(&mut reader), Err(Error::RecoveryIncomplete));
+    let mut security = crate::testing::security(3, BTreeMap::new());
+    security.snapshot.content_root_generation = 2;
+    security.pq = Some(dmsg_types::user::PqSnapshot {
+        schema: 1,
+        account_id: security.snapshot.account_id,
+        home_user: security.snapshot.home_user,
+        security_epoch: 3,
+        content_root_generation: 2,
+        pq_keys_root: dmsg_protocol::pq_keys_root(&BTreeMap::new()),
+        pq_lock: true,
+        pq_root_strict: true,
+        pq_since_generation: Some(2),
+        offline_recovery_digest: None,
+        content_root_reset_generation: Some(2),
+    });
+    reader.security = Some(security);
+    assert_eq!(relay.deliver(&mut reader), Ok(1));
+    assert_eq!(titles(&reader, false), ["after reset"]);
+    assert_eq!(
+        reader.workspace.store.meta::<u64>(pull::CURSOR).unwrap(),
+        Some(relay.through)
+    );
+}
+
+#[test]
 fn partial_legacy_history_syncs_with_its_encrypted_parts_to_another_device() {
     use crate::legacy::{Archive, Offer};
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};

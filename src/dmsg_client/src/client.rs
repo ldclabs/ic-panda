@@ -25,7 +25,10 @@
 //! A workspace copied from other hardware is moved ([`crate::hardware`]):
 //! it never unlocks.
 
-use crate::account::{Security, device_bundle, verify_security};
+use crate::account::{
+    Security, device_bundle, fetch_pq_commitments_if_present, security_batch,
+    verify_security_with_pq,
+};
 use crate::cloud::{Cloud, Evidence, EvidenceEntry, Prepared, Signer};
 use crate::codec::{MAX_RECORD, canonical, decode};
 use crate::config::{Config, environment_name};
@@ -45,9 +48,7 @@ use crate::store::LOCAL;
 use crate::sync::LastSync;
 use crate::workspace::{AccountRef, Keys, Workspace};
 use candid::Principal;
-use dmsg_types::{
-    AccountId, CertifiedBatch, DAY, Environment, Error, Hash, Result, ensure, user::Device,
-};
+use dmsg_types::{AccountId, DAY, Environment, Error, Hash, Result, ensure, user::Device};
 use futures_util::future::{Either, select, try_join_all};
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, ByteBuf};
@@ -640,6 +641,8 @@ pub struct Client {
     /// Accounts whose user home rejected PQ commands in this session so
     /// background enrollment does not retry on every sync pass.
     pub(crate) pq_unsupported: BTreeSet<(Principal, AccountId)>,
+    /// A verified v4 root using vetKD stays non-strict until the user changes recovery.
+    pub(crate) pq_v4_vetkd_root: Option<Hash>,
     /// Set from outside the client to stop the imports under way; checked
     /// only while one is given.
     pub(crate) import_cancel: Option<Arc<AtomicBool>>,
@@ -849,7 +852,7 @@ impl Peers {
             .into_iter()
             .flat_map(|(home, peers)| {
                 peers
-                    .chunks(dmsg_types::MAX_BATCH)
+                    .chunks(dmsg_types::MAX_BATCH / 2)
                     .map(|chunk| (home, chunk.to_vec()))
                     .collect::<Vec<_>>()
             })
@@ -857,29 +860,27 @@ impl Peers {
         let batches = try_join_all(groups.iter().map(|(home, peers)| {
             let ids: Vec<AccountId> = peers.iter().map(|(account, _)| *account).collect();
             let ic = &ic;
-            async move {
-                let batch: Result<CertifiedBatch> =
-                    ic.query(*home, "security_snapshot_batch", (ids,)).await?;
-                batch
-            }
+            async move { security_batch(ic, *home, &ids).await }
         }))
         .await?;
-        let (root_key, now) = (ic.root_key(), now_ms());
+        let root_key = ic.root_key();
         let mut found = Vec::with_capacity(self.accounts.len());
         for ((home, peers), batch) in groups.into_iter().zip(batches) {
-            for (account, devices) in peers {
-                let entry = batch
-                    .entries
-                    .iter()
-                    .find(|e| e.key.as_slice() == account.as_slice())
-                    .ok_or(Error::IntegrityFailed)?;
-                let single = CertifiedBatch {
-                    schema: batch.schema,
-                    canister: batch.canister,
-                    certificate: batch.certificate.clone(),
-                    entries: vec![entry.clone()],
-                };
-                let security = verify_security(home, &account, &single, devices, &root_key, now)?;
+            let commitments =
+                try_join_all(peers.iter().map(|(account, _)| {
+                    fetch_pq_commitments_if_present(&ic, home, account, &batch)
+                }))
+                .await?;
+            for ((account, devices), commitments) in peers.into_iter().zip(commitments) {
+                let security = verify_security_with_pq(
+                    home,
+                    &account,
+                    &batch,
+                    devices,
+                    commitments,
+                    &root_key,
+                    now_ms(),
+                )?;
                 self.met.insert(account, home);
                 found.push((account, security));
             }
@@ -1050,6 +1051,7 @@ impl Client {
             library_maintained_at: None,
             library_collected_at: None,
             pq_unsupported: BTreeSet::new(),
+            pq_v4_vetkd_root: None,
             import_cancel: None,
         })
     }
@@ -2284,14 +2286,25 @@ impl Client {
             .ok_or_else(|| Error::Unavailable("no credential store".into()))?;
         let bound_name = self.bound_name()?;
         let staging_name = self.bound_staging_name()?;
-        // If an earlier aborted migration left an unreferenced staging slot,
-        // release it before staging the replacement.
         if let Some(bytes) = secure.get(&staging_name)?
-            && let Ok(stale) = decode::<BoundSlot>(&bytes, MAX_RECORD)
-            && stale.id() != old_slot.id()
-            && let Some(hw) = &self.presence
+            && let Ok(staged) = decode::<BoundSlot>(&bytes, MAX_RECORD)
         {
-            let _ = hw.discard_local_key(&stale.handle);
+            if staged.id() == expected_old {
+                // A prior commit may have left the only usable slot in staging.
+                // Finish that promotion before reusing the staging name.
+                self.workspace.store.checkpoint()?;
+                let previous = secure
+                    .get(&bound_name)?
+                    .and_then(|b| decode::<BoundSlot>(&b, MAX_RECORD).ok());
+                secure.set(&bound_name, &bytes)?;
+                if let Some(previous) = previous
+                    && previous.handle != staged.handle
+                {
+                    let _ = prepared.hardware.discard_local_key(&previous.handle);
+                }
+            } else if staged.handle != old_slot.handle {
+                let _ = prepared.hardware.discard_local_key(&staged.handle);
+            }
         }
         let new_slot = prepared.slot.take().ok_or(Error::IntegrityFailed)?;
         let new_id = new_slot.id();

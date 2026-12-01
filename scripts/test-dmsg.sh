@@ -31,7 +31,7 @@ node scripts/verify-commerce-vectors.mjs "$task_tmp/commerce.json"
 export DMSG_WASM_DIR="$wasm_dir"
 export DMSG_EXTERNAL_FIXTURE="$task_tmp/authentication-pocketic.cbor"
 # Each test builds its own PocketIC instance, so the tests run in parallel.
-pocketic=(cargo test --locked -p dmsg_integration --features pocketic-tests --test control_plane --test directory --test signin_with --test passkey --)
+pocketic=(cargo test --locked -p dmsg_integration --features pocketic-tests --test control_plane --test directory --test signin_with --test passkey --test pqc --)
 if [ -n "${DMSG_POCKETIC_SHARD:-}" ]; then
   # CI splits the suite across runners: shard k of n runs every n-th test from
   # the k-th, plus the test that exports the proof the SDK checks below.

@@ -134,6 +134,8 @@ type AccountCommand = variant {
   AddDevice : record {
     // New device identity, keys and permissions to enroll.
     device : DeviceInput;
+    // X-Wing key approved with this enrollment. Absent in classic pairing requests.
+    pq_public_key : opt blob;
     // New device Ed25519 proof of possession; use the matching protocol digest helper.
     proof : blob;
   };
@@ -147,6 +149,8 @@ type AccountCommand = variant {
     // New device identity, keys and permissions, with no capability
     // the approving device lacks.
     device : DeviceInput;
+    // X-Wing key approved with the handover, on the same terms as `AddDevice`.
+    pq_public_key : opt blob;
     // New device Ed25519 proof of possession naming the approving
     // device; use the matching protocol digest helper.
     proof : blob;

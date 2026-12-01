@@ -703,6 +703,8 @@ pub struct Reading {
     /// The head a message page outran, which the log must move past.
     stale: Option<String>,
     ledger: Option<Ledger>,
+    /// Continuous PQ status of the relay head matched to the verified log.
+    pq_effective: bool,
     /// Epochs whose keys the page waits for.
     opening: Vec<u64>,
     /// Epochs this read tried to open; their messages left unread stay so.
@@ -736,6 +738,7 @@ impl Reading {
             after: None,
             stale: None,
             ledger: None,
+            pq_effective: false,
             opening: vec![],
             tried: BTreeSet::new(),
             received: 0,
@@ -938,9 +941,6 @@ struct Current {
     recipients: Vec<Recipient>,
     /// Certified X-Wing public keys keyed by `device:<account>:<device>`.
     pq_keys: BTreeMap<String, Vec<u8>>,
-    /// True iff every member has certified `pq_root_strict == true` and every
-    /// active `ContentSign` recipient device has a verified X-Wing key.
-    pq_effective: bool,
     versions: BTreeMap<String, u64>,
     expires_at: u64,
 }
@@ -1127,28 +1127,18 @@ async fn channel_chunk<H: Hold>(
     .await
 }
 
-/// Install an epoch's key from this device's envelope; a device outside
-/// the epoch's recipients needs a history grant. Each read of the relay
-/// waits without the client.
-///
-/// # Errors
-/// Returns `Error::Forbidden` for an epoch this account may not read and
-/// `Error::RecoveryIncomplete` without an envelope or grant.
-pub async fn open_epoch<H: Hold>(h: &H, channel: &str, epoch: u64) -> Result<()> {
-    let Envelope {
-        stored,
-        activation,
-        reference,
-        before,
-        mine,
-    } = match h.with(|c| c.epoch_opening(channel, epoch)).await? {
-        Opening::Held => return Ok(()),
-        Opening::History => return Box::pin(open_history(h, channel, epoch)).await,
-        Opening::Envelope(envelope) => *envelope,
-    };
+/// Historical member evidence anchored to the signed activation and its recipient set.
+async fn epoch_security<H: Hold>(
+    h: &H,
+    channel: &str,
+    stored: &Stored,
+    activation: &Activation,
+    before: &Ledger,
+) -> Result<BTreeMap<String, Security>> {
+    let epoch = activation.epoch;
     let trust = h.trust().await?;
     let mut recipients = vec![];
-    let mut accounts = BTreeSet::new();
+    let mut accounts = BTreeMap::new();
     let mut cursor = 0;
     while accounts.len() < before.members.len() {
         let page = h
@@ -1175,7 +1165,7 @@ pub async fn open_epoch<H: Hold>(h: &H, channel: &str, epoch: u64) -> Result<()>
             let at = entry["cursor"].as_u64().ok_or(Error::IntegrityFailed)?;
             ensure(
                 before.members.contains_key(&account)
-                    && !accounts.contains(&account)
+                    && !accounts.contains_key(&account)
                     && at > cursor,
                 Error::IntegrityFailed,
             )?;
@@ -1183,7 +1173,7 @@ pub async fn open_epoch<H: Hold>(h: &H, channel: &str, epoch: u64) -> Result<()>
             let id = AccountId::from_str(&account).map_err(|_| Error::IntegrityFailed)?;
             let security = trust.account(&evidence, &id, stored.stored_at, now_ms())?;
             recipients.extend(devices_of(&account, &security));
-            accounts.insert(account);
+            accounts.insert(account, security);
             cursor = at;
         }
         ensure(
@@ -1203,6 +1193,29 @@ pub async fn open_epoch<H: Hold>(h: &H, channel: &str, epoch: u64) -> Result<()>
             }),
         Error::IntegrityFailed,
     )?;
+    Ok(accounts)
+}
+
+/// Install an epoch's key from this device's envelope; a device outside
+/// the epoch's recipients needs a history grant. Each read of the relay
+/// waits without the client.
+///
+/// # Errors
+/// Returns `Error::Forbidden` for an epoch this account may not read and
+/// `Error::RecoveryIncomplete` without an envelope or grant.
+pub async fn open_epoch<H: Hold>(h: &H, channel: &str, epoch: u64) -> Result<()> {
+    let Envelope {
+        stored,
+        activation,
+        reference,
+        before,
+        mine,
+    } = match h.with(|c| c.epoch_opening(channel, epoch)).await? {
+        Opening::Held => return Ok(()),
+        Opening::History => return Box::pin(open_history(h, channel, epoch)).await,
+        Opening::Envelope(envelope) => *envelope,
+    };
+    epoch_security(h, channel, &stored, &activation, &before).await?;
     let plan = descriptor(h, channel, &reference.upload_id, None).await?;
     let chunk = plan.chunks.get(reference.chunk as usize);
     ensure(
@@ -1632,20 +1645,24 @@ pub async fn invite_named<H: Hold>(
     .await
 }
 
+async fn member_security<'a, H: Hold>(
+    h: &H,
+    accounts: impl Iterator<Item = &'a str>,
+) -> Result<Vec<(AccountId, Security)>> {
+    let ids = accounts
+        .map(|a| AccountId::from_str(a).map_err(|_| Error::IntegrityFailed))
+        .collect::<Result<Vec<_>>>()?;
+    crate::client::peers_security(h, &ids).await
+}
+
 async fn recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current> {
     let mut current = Current {
         recipients: vec![],
         pq_keys: BTreeMap::new(),
-        pq_effective: false,
         versions: BTreeMap::new(),
         expires_at: u64::MAX,
     };
-    let ids = accounts
-        .iter()
-        .map(|a| AccountId::from_str(a).map_err(|_| Error::IntegrityFailed))
-        .collect::<Result<Vec<_>>>()?;
-    let peers = crate::client::peers_security(h, &ids).await?;
-    let securities: Vec<Security> = peers.iter().map(|(_, s)| s.clone()).collect();
+    let peers = member_security(h, accounts.iter().map(String::as_str)).await?;
     let needs_pq_fetch = peers.iter().any(|(_, s)| !s.pq_commitments.is_empty());
     let ic = if needs_pq_fetch {
         Some(h.reader().await?)
@@ -1691,7 +1708,6 @@ async fn recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current> {
             .versions
             .insert(account, security.snapshot.security_epoch);
     }
-    current.pq_effective = channel_pq_effective(&securities);
     current.recipients.sort();
     Ok(current)
 }
@@ -1727,29 +1743,78 @@ pub fn channel_pq_effective(securities: &[Security]) -> bool {
         })
 }
 
+fn epoch_still_pq(live: &[Security], original: &BTreeMap<String, Security>) -> bool {
+    live.len() == original.len()
+        && live.iter().all(|now| {
+            let Some(then) = original.get(&now.snapshot.account_id.to_string()) else {
+                return false;
+            };
+            then.pq.as_ref().is_some_and(|pq| pq.pq_root_strict)
+                && now
+                    .pq
+                    .as_ref()
+                    .and_then(|pq| pq.pq_since_generation)
+                    .is_some_and(|since| since <= then.snapshot.content_root_generation)
+        })
+}
+
 /// Evaluate live certified anti-HNDL status for all current members of `channel`.
 ///
 /// # Errors
 /// Returns `Error::NotFound` if the channel is unknown locally, or network/IC
 /// errors when refreshing member certificates.
 pub async fn channel_pq_status<H: Hold>(h: &H, channel: &str) -> Result<Json> {
-    let members: Vec<String> = h
-        .with(|c| {
-            let ledger = c.local(channel)?.ledger.ok_or(Error::NotFound)?;
-            Ok(ledger.members.keys().cloned().collect())
-        })
-        .await?;
-    let current = recipients(h, &members).await?;
-    let pq_recipients = current
-        .recipients
-        .iter()
-        .filter(|r| current.pq_keys.contains_key(&r.recipient))
-        .count();
+    let mut reading = Reading::controls(channel);
+    read(h, &mut reading).await?;
+    let ledger = reading.ledger.ok_or(Error::NotFound)?;
+    let live = member_security(h, ledger.members.keys().map(String::as_str)).await?;
+    let live: Vec<Security> = live.into_iter().map(|(_, security)| security).collect();
+    let mut total = 0;
+    let mut registered = 0;
+    for security in &live {
+        for (id, device) in &security.devices {
+            if device.revoked_at.is_none()
+                && device.input.capabilities.contains(&Capability::ContentSign)
+            {
+                total += 1;
+                if security
+                    .pq_commitments
+                    .get(id)
+                    .is_some_and(|key| key.kem_suite == XWING_SUITE)
+                {
+                    registered += 1;
+                }
+            }
+        }
+    }
+    let mut effective = false;
+    if reading.pq_effective && ledger.status == Status::Active && channel_pq_effective(&live) {
+        let (stored, activation, before) = h
+            .with(|c| {
+                let local = c.local(channel)?;
+                let seq = local.epochs.get(&ledger.epoch).ok_or(Error::PolicyStale)?;
+                let stored = c.stored(channel, *seq)?;
+                let activation: Activation = from(&stored.payload)?;
+                let before = c.ledger_at(channel, &local, &activation.expected_head)?;
+                Ok((stored, activation, before))
+            })
+            .await?;
+        // A classic envelope for a 32-byte epoch key is shorter than the X-Wing
+        // encapsulation alone. Its signed size survives upgrades of the devices.
+        if activation
+            .envelopes
+            .iter()
+            .all(|e| e.size >= XWING_ENC_LEN as u64)
+        {
+            let original = epoch_security(h, channel, &stored, &activation, &before).await?;
+            effective = epoch_still_pq(&live, &original);
+        }
+    }
     Ok(json!({
         "channel": channel,
-        "effective": current.pq_effective,
-        "total_recipients": current.recipients.len(),
-        "pq_recipients": pq_recipients,
+        "effective": effective,
+        "total_recipients": total,
+        "pq_recipients": registered,
     }))
 }
 
@@ -3844,6 +3909,7 @@ impl Client {
                     .is_none_or(|stale| stale != ledger.head),
             Error::IntegrityFailed,
         )?;
+        reading.pq_effective = remote["pq_effective"] == true;
         let status: Status = from(&remote["status"])?;
         if let Some(pinned) = &reading.pinned {
             ensure(local.heads.contains_key(pinned), Error::IntegrityFailed)?;

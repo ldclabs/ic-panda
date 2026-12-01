@@ -100,6 +100,7 @@ fn enroll(f: &Fixture, id: &AccountId, n: u8) {
         1,
         id,
         AccountCommand::AddDevice {
+            pq_public_key: None,
             device: device(n),
             proof,
         },
@@ -574,6 +575,7 @@ fn schema_16_upgrade_keeps_accounts_and_admits_successions() {
         .to_bytes()
         .into();
     let successor = AccountCommand::AddSuccessor {
+        pq_public_key: None,
         device: device(3),
         proof,
     };

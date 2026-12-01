@@ -25,7 +25,8 @@ export class ReadRecovery {
   ) { this.read = read; this.changed = changed; this.recovered = recovered; this.delay = delay }
 
   add(method: string, params: unknown, generation: number) {
-    if (generation !== this.generation || !isRead(method, params)) return
+    // Readback carries the paper card itself. Only its caller may retry it.
+    if (generation !== this.generation || method === 'recovery/verify_pq_kit' || !isRead(method, params)) return
     this.failed.set(requestKey(method, params), { method, params })
     this.set(this.rounds ? 'offline' : 'recovering')
     this.schedule()

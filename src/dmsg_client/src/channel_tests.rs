@@ -2568,6 +2568,12 @@ fn channel_mixed_epoch_xwing_and_x25519_envelopes_and_strict_downgrade_detection
     (sec_b.pq, sec_b.pq_commitments) = make_pq(&sec_b, id_b, true);
     assert!(channel_pq_effective(&[sec_a.clone(), sec_b.clone()]));
 
+    sec_a.snapshot.content_root_generation = 2;
+    let original = BTreeMap::from([(sec_a.snapshot.account_id.to_string(), sec_a.clone())]);
+    assert!(epoch_still_pq(std::slice::from_ref(&sec_a), &original));
+    sec_a.pq.as_mut().unwrap().pq_since_generation = Some(4);
+    assert!(!epoch_still_pq(std::slice::from_ref(&sec_a), &original));
+
     // Member B downgrades root (pq_root_strict -> false) -> channel immediately loses strict status!
     sec_b.pq.as_mut().unwrap().pq_root_strict = false;
     assert!(!channel_pq_effective(&[sec_a, sec_b]));

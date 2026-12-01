@@ -1485,6 +1485,7 @@ fn add_device_mutation(s: &AccountState, input: DeviceInput, time: u64) -> Accou
     mutation(
         s,
         AccountCommand::AddDevice {
+            pq_public_key: None,
             device: input,
             proof,
         },
@@ -1571,6 +1572,7 @@ fn successor_mutation(
     mutation(
         s,
         AccountCommand::AddSuccessor {
+            pq_public_key: None,
             device: input,
             proof,
         },

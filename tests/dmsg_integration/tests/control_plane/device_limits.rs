@@ -18,6 +18,7 @@ pub(super) fn enrollment(f: &Fixture, id: &AccountId, n: u8) -> AccountMutation 
         account_id: *id,
         expected_version: s.account_version,
         command: AccountCommand::AddDevice {
+            pq_public_key: None,
             device: input,
             proof,
         },
@@ -74,6 +75,7 @@ fn succession(f: &Fixture, id: &AccountId, by: u8, n: u8) -> Result<OperationRec
         by,
         id,
         AccountCommand::AddSuccessor {
+            pq_public_key: None,
             device: device(n),
             proof,
         },

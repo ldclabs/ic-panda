@@ -1709,7 +1709,28 @@ async fn migrating_a_bound_slot_preserves_old_key_until_checkpoint_and_recovers_
     assert_eq!(client.unlock_fast().await.unwrap().state, "unlocked");
     log_in(&mut client, 3, now_ms() + DAY).await;
 
-    // 4. Clean migration commits, runs wal_checkpoint(TRUNCATE), promotes primary, and discards old key.
+    // A retry that rolls back must not overwrite the sole usable staged slot.
+    let retry = client
+        .prepare_migrate_device_binding()
+        .unwrap()
+        .open()
+        .unwrap();
+    db.execute_batch("CREATE TRIGGER reject_retry BEFORE INSERT ON sealed WHEN NEW.key = 'ldk-bound' BEGIN SELECT RAISE(ABORT, 'retry failure'); END;").unwrap();
+    assert!(
+        client
+            .migrate_device_binding_keys(retry, &crate::testing::SECRET, now_ms())
+            .is_err()
+    );
+    db.execute_batch("DROP TRIGGER reject_retry").unwrap();
+    assert_eq!(
+        client.bound_slot().unwrap().unwrap().handle.as_slice(),
+        staged_handle
+    );
+    assert!(hardware.discarded.lock().unwrap().contains(&h1));
+    assert_eq!(client.unlock_fast().await.unwrap().state, "unlocked");
+    log_in(&mut client, 3, now_ms() + DAY).await;
+
+    // A clean migration now promotes the final key and discards the previous key.
     let opened = client
         .prepare_migrate_device_binding()
         .unwrap()

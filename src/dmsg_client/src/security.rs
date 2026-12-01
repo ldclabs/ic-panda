@@ -147,6 +147,25 @@ pub enum AccountChange {
 }
 
 impl AccountChange {
+    pub(crate) fn reviewed_command(&self, state: &AccountState) -> Result<AccountCommand> {
+        match self {
+            Self::PqRecoveryPolicy {
+                previous_pq_lock, ..
+            } => ensure(
+                *previous_pq_lock == state.security.pq.as_ref().is_some_and(|p| p.pq_lock),
+                Error::PolicyStale,
+            )?,
+            Self::Policy {
+                previous: Some(policy),
+                ..
+            } => {
+                ensure(*policy == state.info.sensitive_policy, Error::PolicyStale)?;
+            }
+            _ => {}
+        }
+        self.command()
+    }
+
     /// The account mutation that makes the change.
     ///
     /// # Errors
@@ -634,18 +653,9 @@ impl Client {
                 if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
                     ensure(*takeover_enabled && !*pq_lock, Error::Forbidden)?;
                 }
-                if *pq_lock {
-                    let all_pq = info
-                        .devices
-                        .iter()
-                        .filter(|(_, d)| {
-                            d.revoked_at.is_none()
-                                && d.input
-                                    .capabilities
-                                    .contains(&dmsg_types::user::Capability::VaultUnlock)
-                        })
-                        .all(|(id, _)| state.security.pq_commitments.contains_key(id));
-                    ensure(all_pq, Error::Forbidden)?;
+                if *pq_lock || matches!(content_recovery, ContentRecoveryMode::OfflinePqKit { .. })
+                {
+                    ensure(state.security.all_vault_devices_pq(), Error::Forbidden)?;
                 }
             }
             AccountCommand::DisputeRecovery { op_id } => ensure(
@@ -667,8 +677,12 @@ impl Client {
     /// Run an approved security change; a binding approved on this device
     /// is accepted right after it commits.
     pub(crate) async fn account_execute(&mut self, change: &AccountChange) -> Result<()> {
-        let command = change.command()?;
-        self.mutate(command.clone(), None).await?;
+        ensure(self.pending()?.is_none(), Error::Pending)?;
+        let account = self.account()?.clone();
+        let state = self.refresh(account.home, &account.id).await?;
+        let command = change.reviewed_command(&state)?;
+        self.mutate_with_state(&state, command.clone(), None)
+            .await?;
         let finished = self.finish_account_change(&command).await;
         match command {
             // The policy has committed and writes wait for its root: leave the
@@ -802,15 +816,8 @@ fn check_policy(policy: &SensitivePolicy) -> Result<()> {
 pub async fn account_security<H: Hold>(h: &H) -> Result<Json> {
     let h = Unlocked::new(h).await?;
     let state = crate::account::refreshed(&h).await?;
-    let pq_info = if state.security.pq.is_some() {
-        let ic = h.with(|c| Ok(c.session()?.ic.clone())).await?;
-        crate::account::fetch_account_pq(&ic, state.info.home_user, &state.info.account_id)
-            .await
-            .ok()
-            .flatten()
-    } else {
-        None
-    };
+    let ic = h.with(|c| Ok(c.session()?.ic.clone())).await?;
+    let pq_info = crate::account::fetch_account_pq(&ic, &state.security).await?;
     h.with(|c| c.security_view(&state, pq_info.as_ref())).await
 }
 
@@ -825,16 +832,13 @@ pub async fn pq_recovery_policy_request<H: Hold>(
     takeover_enabled: bool,
     delay_ms: u64,
     content_recovery: ContentRecoveryMode,
-    pq_lock: bool,
+    pq_lock: impl Into<Option<bool>>,
 ) -> Result<Json> {
     let h = Unlocked::new(h).await?;
     let state = crate::account::refreshed(&h).await?;
-    let pq_supported = state
-        .security
-        .evidence
-        .entries
-        .iter()
-        .any(|e| e.pq_witness.is_some());
+    let previous_pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
+    let pq_lock = pq_lock.into().unwrap_or(previous_pq_lock);
+    let pq_supported = state.security.supports_pq();
     let change = if !pq_supported {
         let legacy_compatible = !pq_lock
             && ((takeover_enabled
@@ -846,7 +850,6 @@ pub async fn pq_recovery_policy_request<H: Hold>(
             delay_ms,
         }
     } else {
-        let previous_pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
         AccountChange::PqRecoveryPolicy {
             takeover_enabled,
             delay_ms,

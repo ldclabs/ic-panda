@@ -2536,10 +2536,13 @@ impl MobileEngine {
         card_text: String,
     ) -> Result<SessionSnapshot> {
         let kit = dmsg_client::pqc::PqRecoveryKit::parse_card_text(&card_text)?;
+        let digest = kit.public_digest();
         let transition = self.transition_with_login().await?;
         let generation = transition.generation();
         let prepared = transition
-            .run(|c| Box::pin(async { c.prepare_recovery_complete().await }))
+            .run(move |c| {
+                Box::pin(async move { c.prepare_recovery_with_kit_digest(Some(digest)).await })
+            })
             .await?;
         self.finish_login_unlock(generation, prepared).await?;
         transition

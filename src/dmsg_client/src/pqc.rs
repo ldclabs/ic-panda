@@ -157,7 +157,7 @@ impl PqRecoveryKit {
     /// `Error::IntegrityFailed` if the 48-bit card checksum does not match.
     pub fn parse_card_text(text: &str) -> Result<Self> {
         let trimmed = text.trim();
-        let upper = trimmed.to_ascii_uppercase();
+        let upper = Zeroizing::new(trimmed.to_ascii_uppercase());
         let rest = if let Some(rest) = upper.strip_prefix(PQ_RECOVERY_KIT_PREFIX) {
             rest
         } else if upper.starts_with("DMSG-PQK") {

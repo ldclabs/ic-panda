@@ -449,6 +449,9 @@ pub enum AccountCommand {
         device: DeviceInput,
         /// New device Ed25519 proof of possession; use the matching protocol digest helper.
         proof: Ed25519Signature,
+        /// X-Wing key approved with this enrollment. Absent in classic pairing requests.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pq_public_key: Option<serde_bytes::ByteBuf>,
     },
     /// Revoke a device and invalidate affected security state.
     RevokeDevice {
@@ -592,6 +595,9 @@ pub enum AccountCommand {
         /// New device Ed25519 proof of possession naming the approving
         /// device; use the matching protocol digest helper.
         proof: Ed25519Signature,
+        /// X-Wing key approved with the handover, on the same terms as `AddDevice`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pq_public_key: Option<serde_bytes::ByteBuf>,
     },
     /// Register or rotate a device's post-quantum KEM public key. Any active
     /// device may register or rotate its own key.

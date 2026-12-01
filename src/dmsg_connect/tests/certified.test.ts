@@ -5,6 +5,7 @@ import { Principal } from '@icp-sdk/core/principal'
 import { Certified } from '../src/certified.ts'
 import { canonical, digest } from '../src/codec.ts'
 import type { CertifiedBatch } from 'dmsg-sdk/ic'
+import { XWING_SUITE, pqKemKeyDigest, xwingPublic } from 'dmsg-sdk/pqc'
 import { ConnectError } from '../src/errors.ts'
 // Reuse the SDK synthetic authority as the public profile-reader tests do.
 const fixtureUrl = new URL('../../../packages/dmsg-sdk/tests/principal-fixture.ts', import.meta.url)
@@ -20,6 +21,7 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
   const candidDevice = { ...device, input: { ...input, role: { Administrator: null }, capabilities: [{ VaultUnlock: null }, { WalletApprove: null }] }, added_by: [], revoked_at: [] }
   let policy: Record<string, unknown> = { schema: 4 }
   const user = {
+    security_snapshot_with_pq_batch: async () => { throw new Error("Canister has no query method 'security_snapshot_with_pq_batch'") },
     get_device_bundle: async () => ({ Ok: [{}, [[id, candidDevice]]] }),
     security_snapshot_batch: async () => {
       const proof: CertifiedBatch = await f.certified(f.home, f.accountId, canonical({ ...policy, issuer: f.issuer, account_id: f.accountId, home_user: f.home, devices_root: digest('dmsg/devices/v1', wire) }))
@@ -39,4 +41,33 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
     policy = value
     await assert.rejects(() => reader.account(home, f.accountId), error => error instanceof ConnectError && error.code === 'INTEGRITY_FAILED')
   }
+  policy = { schema: 5, recovery_enabled: false }
+  t.mock.method(user, 'security_snapshot_with_pq_batch', async () => { throw new Error('temporarily unavailable') })
+  await assert.rejects(() => reader.account(home, f.accountId), /temporarily unavailable/)
+  t.mock.method(user, 'security_snapshot_with_pq_batch', user.security_snapshot_batch)
+  await assert.rejects(() => reader.account(home, f.accountId), /Missing PQ witness/)
+
+  const pk = xwingPublic(new Uint8Array(32).fill(23))
+  const commitment = { kem_suite: XWING_SUITE, kem_digest: pqKemKeyDigest(XWING_SUITE, pk) }
+  const pqKey = Uint8Array.from([0x70, 0x71, 0x2f, ...f.accountId])
+  const sec = canonical({ ...policy, issuer: f.issuer, account_id: f.accountId, home_user: f.home,
+    security_epoch: 7, content_root_generation: 2, devices_root: digest('dmsg/devices/v1', wire) })
+  const pq = canonical({ schema: 1, account_id: f.accountId, home_user: f.home, security_epoch: 7,
+    content_root_generation: 2, pq_keys_root: digest('dmsg/pq-keys/v1', new Map([[id, commitment]])) })
+  const tree = [1, [2, f.accountId, [3, sec]], [2, pqKey, [3, pq]]]
+  const proof = await f.certified(f.home, f.accountId, sec, [f.accountId], f.now, tree)
+  const entries = [
+    { key: f.accountId, value: [sec], witness: canonical(tree) },
+    { key: pqKey, value: [pq], witness: canonical(tree) }
+  ]
+  t.mock.method(user, 'security_snapshot_with_pq_batch', async () => ({
+    Ok: { ...proof, schema: 1, canister: Principal.fromUint8Array(f.home), entries }
+  }))
+  const keys = [{ ...commitment, device_id: id, kem_pub: pk }]
+  Object.assign(user, { get_device_pq_keys: async () => ({ Ok: { commitments: [[id, commitment]], keys } }) })
+  assert.deepEqual((await reader.account(home, f.accountId)).devices[0].pq_pub, pk)
+  keys.length = 0
+  await assert.rejects(() => reader.account(home, f.accountId), /Missing committed PQ key/)
+  entries[1].value = []
+  await assert.rejects(() => reader.account(home, f.accountId), error => error instanceof Error && error.message.includes('INTEGRITY_FAILED'))
 })

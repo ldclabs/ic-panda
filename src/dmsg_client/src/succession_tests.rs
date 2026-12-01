@@ -214,6 +214,7 @@ fn token(predecessor: Hash, expires_at: u64, cosigner: Option<SuccessorKey>) -> 
             account_id: account.id,
             expected_version: 4,
             command: AccountCommand::AddSuccessor {
+                pq_public_key: None,
                 device,
                 proof: proof.to_bytes().into(),
             },

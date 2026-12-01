@@ -9,7 +9,11 @@ use dmsg_types::{Error, Result, ensure};
 /// Returns `QuotaExceeded` if the data does not fit a QR code.
 pub fn png_data(text: &str) -> Result<String> {
     ensure(text.len() <= 4096, Error::QuotaExceeded)?;
-    let code = qrcode::QrCode::new(text.as_bytes()).map_err(|_| Error::QuotaExceeded)?;
+    let code = qrcode::QrCode::new(text.as_bytes())
+        .or_else(|_| {
+            qrcode::QrCode::with_error_correction_level(text.as_bytes(), qrcode::EcLevel::L)
+        })
+        .map_err(|_| Error::QuotaExceeded)?;
     let width = code.width();
     let colors = code.to_colors();
     let scale = 6;

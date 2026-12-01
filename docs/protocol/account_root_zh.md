@@ -23,6 +23,8 @@ user home 不在客户端配置中固定。客户端读取 `dmsg_handle.get_hand
 
 设备权益规则：Free / Plus / Pro / Max 最多分别有 2 / 3 / 5 / 10 台活跃设备；已撤销设备不占名额。存量超额或会员到期降级只限制继续新增，不撤销设备或阻止安全维护。`AddDevice` 超限返回现有 `QuotaExceeded`，会员状态失效返回 `MembershipStale`；已提交请求仍幂等返回原回执。额度由现有 commerce 投影的套餐标识推导，账户/设备结构、Candid、签名编码和安全叶格式均不变。
 
+开启 `pq_lock` 或使用离线 PQ 恢复卡时，`AddDevice` 和 `AddSuccessor` 必须在授予 `VaultUnlock` 的同一次更新中通过可选字段 `pq_public_key` 登记 X-Wing 公钥。管理员客户端先核对申请设备对该公钥的签名，再签署完整的入组命令。省略该字段的经典命令沿用原签名字节。当前根或其历史链已含 v4 根包时，申请读取内容的旧客户端需要先升级。
+
 ### 设备继任
 
 已满额的账户换设备时不必先让出名额：由被替换的设备为继任设备批准 `AddSuccessor { device, proof }`。继任设备签 `successor_device_message = digest("dmsg/add-successor/v1", (home, account_id, device, expected_version, request_id, predecessor))`，其中 `predecessor` 是批准的设备，所以其他设备无法批准它。批准者需要的权限与 `AddDevice` 相同（持 `RootManage` 的管理员；启用硬件政策时还要它的批准钥匙），继任设备的能力不能超出批准者。继任不受档位的设备上限约束，但账户同时只能有一次继任；设备表 16 条上限与淘汰规则不变，因此降级后超额的账户也能逐台替换。与 `AddDevice` 一样，它递增 `security_epoch`，继任设备持有 `VaultUnlock` 时需要换根。

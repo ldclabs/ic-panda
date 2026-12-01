@@ -41,6 +41,18 @@ const DERIVE: &str = "recover-root:";
 /// The cycles one derivation may cost at most; never raised automatically.
 pub const DERIVE_MAX_CYCLES: u128 = 70_000_000_000;
 
+pub(crate) fn can_reset_root(
+    security: &crate::account::Security,
+    info: Option<&dmsg_types::user::AccountPqInfo>,
+    device: &Hash,
+) -> bool {
+    // Takeover replaces all devices. Its replacement is the only device in
+    // the new roster without an enrolling administrator.
+    security.active(device).is_ok_and(|d| d.added_by.is_none())
+        && info.and_then(|p| p.post_recovery_reset_generation)
+            == Some(security.snapshot.content_root_generation)
+}
+
 #[derive(Serialize, Deserialize)]
 struct DeriveJob {
     /// Seed of the vetKD transport key.
@@ -60,13 +72,22 @@ impl Client {
     }
 
     /// The pending recovery, checked against the certified leaf.
-    async fn pending_recovery(&mut self) -> Result<Option<PendingRecovery>> {
+    async fn pending_recovery(
+        &mut self,
+        kit_digest: Option<Hash>,
+    ) -> Result<Option<PendingRecovery>> {
         let (home, account) = self.recovery_target()?;
         let ic = self.session()?.ic.clone();
         let pending: Result<Option<PendingRecovery>> =
             ic.query(home, "get_recovery_request", (account,)).await?;
         let pending = pending?;
         let security = self.refresh_security(home, &account).await?;
+        if let Some(digest) = kit_digest {
+            ensure(
+                security.pq.as_ref().and_then(|p| p.offline_recovery_digest) == Some(digest),
+                Error::IntegrityFailed,
+            )?;
+        }
         ensure(
             security.snapshot.recovery_enabled.unwrap_or(true),
             Error::Forbidden,
@@ -198,7 +219,10 @@ impl Client {
     /// offline recovery envelope exists, and `Error::IntegrityFailed` if the
     /// paper card does not match the committed root.
     pub async fn recovery_complete_with_pq_kit(&mut self, kit: &PqRecoveryKit) -> Result<Status> {
-        if let Some(prepared) = self.prepare_recovery_complete().await? {
+        if let Some(prepared) = self
+            .prepare_recovery_with_kit_digest(Some(kit.public_digest()))
+            .await?
+        {
             let key = prepared.open();
             self.complete_login_unlock(prepared, key).await?;
         }
@@ -270,10 +294,23 @@ impl Client {
     /// # Errors
     /// As [`Self::recovery_complete`].
     pub async fn prepare_recovery_complete(&mut self) -> Result<Option<LoginUnlock>> {
+        self.prepare_recovery_with_kit_digest(None).await
+    }
+
+    /// When a paper card was supplied, check its public commitment before
+    /// the takeover replaces any device or clears its hardware policy.
+    ///
+    /// # Errors
+    /// Returns `Error::IntegrityFailed` for a different card. Other errors
+    /// follow [`Self::prepare_recovery_complete`].
+    pub async fn prepare_recovery_with_kit_digest(
+        &mut self,
+        kit_digest: Option<Hash>,
+    ) -> Result<Option<LoginUnlock>> {
         if self.workspace.provisional() {
             let (home, account) = self.located.ok_or(Error::NotFound)?;
             let device = self.workspace.meta.device_id;
-            let pending = self.pending_recovery().await?;
+            let pending = self.pending_recovery(kit_digest).await?;
             match pending {
                 Some(p) if p.request.device.device_id == device => {
                     ensure(
@@ -511,14 +548,7 @@ pub async fn status<H: crate::hold::Hold>(h: &H) -> Result<Json> {
         ic.query(home, "get_recovery_request", (account,)).await?;
     let pending = pending?;
     let security = crate::account::fetch_security(&ic, home, &account).await?;
-    let pq_info = if security.pq.is_some() {
-        crate::account::fetch_account_pq(&ic, home, &account)
-            .await
-            .ok()
-            .flatten()
-    } else {
-        None
-    };
+    let pq_info = crate::account::fetch_account_pq(&ic, &security).await?;
     h.with(|c| {
         let now = now_ms();
         ensure(c.recovery_target()? == (home, account)
@@ -546,10 +576,7 @@ pub async fn status<H: crate::hold::Hold>(h: &H) -> Result<Json> {
             }
         };
         let member = security.active(&device).is_ok();
-        let can_reset_content_root = member
-            && pq_info
-                .as_ref()
-                .is_some_and(|p| p.post_recovery_reset_generation.is_some());
+        let can_reset_content_root = can_reset_root(&security, pq_info.as_ref(), &device);
         Ok(json!({
             "account": account.to_string(),
             "recovery_delay_ms": security.snapshot.recovery_delay_ms,

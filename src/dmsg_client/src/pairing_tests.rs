@@ -45,7 +45,11 @@ fn request(client: &Client, account: AccountId) -> String {
         request: AccountMutation {
             account_id: account,
             expected_version: 1,
-            command: AccountCommand::AddDevice { device, proof },
+            command: AccountCommand::AddDevice {
+                device,
+                proof,
+                pq_public_key: None,
+            },
             approval: Approval {
                 device_id: client.workspace.meta.device_id,
                 security_epoch: 1,

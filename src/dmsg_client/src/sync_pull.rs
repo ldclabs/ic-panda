@@ -96,7 +96,7 @@ fn parse_page(
     value: &Json,
     after: u64,
     through: u64,
-    full: bool,
+    full_from_generation: Option<u64>,
 ) -> Result<Page> {
     let started = std::time::Instant::now();
     let now = now_ms();
@@ -113,12 +113,6 @@ fn parse_page(
         *counts.entry(kind.into()).or_default() += 1;
         let entry = match kind {
             "object" => {
-                if full {
-                    ensure(
-                        row["missing_chunks"].as_array().is_some_and(Vec::is_empty),
-                        Error::RecoveryIncomplete,
-                    )?;
-                }
                 let plan: UploadPlan = serde_json::from_value(row["plan"].clone())
                     .map_err(|_| Error::IntegrityFailed)?;
                 let signed: UploadPlan = verify_signed_entry(
@@ -137,6 +131,12 @@ fn parse_page(
                         && row["value"]["digest"] == plan.manifest_digest,
                     Error::IntegrityFailed,
                 )?;
+                if full_from_generation.is_some_and(|floor| plan.root_generation >= floor) {
+                    ensure(
+                        row["missing_chunks"].as_array().is_some_and(Vec::is_empty),
+                        Error::RecoveryIncomplete,
+                    )?;
+                }
                 Entry::Object(plan)
             }
             "revision" => {
@@ -190,6 +190,7 @@ fn parse_page(
         };
         entries.push((at, entry));
     }
+    let full = full_from_generation.is_some();
     let end = value[if full { "inventory_end" } else { "end" }]
         .as_bool()
         .ok_or(Error::IntegrityFailed)?;
@@ -257,7 +258,9 @@ pub(super) fn require_full(store: &Store) -> Result<()> {
 pub(super) async fn full<H: Hold>(h: &H, stage: &mut Observer<'_>) -> Result<SyncReport> {
     close(h).await?;
     stage.stage(SyncStage::ExportStart);
-    let (base, account) = h.with(|c| Ok((c.base()?, c.account()?.id))).await?;
+    let (base, account, floor) = h
+        .with(|c| Ok((c.base()?, c.account()?.id, c.content_reset_floor())))
+        .await?;
     let mut job = h
         .with(|c| {
             let store = &c.workspace.store;
@@ -370,7 +373,7 @@ pub(super) async fn full<H: Hold>(h: &H, stage: &mut Observer<'_>) -> Result<Syn
             &value,
             job.cursor,
             through,
-            true,
+            Some(floor),
         )?;
         report.export_pages += 1;
         stage.progress.export_pages += 1;
@@ -566,7 +569,7 @@ async fn incremental<H: Hold>(
                 && target.is_none_or(|t| through == t),
             Error::IntegrityFailed,
         )?;
-        let page = parse_page(&trust, &account, &mut epochs, &value, after, through, false)?;
+        let page = parse_page(&trust, &account, &mut epochs, &value, after, through, None)?;
         report.delta_pages += 1;
         stage.progress.delta_pages += 1;
         report.verify_ms += page.verify_ms;
@@ -599,6 +602,10 @@ async fn apply_incremental_page<H: Hold>(
             let mut needed = Vec::new();
             for (revision, _) in &part.revisions {
                 let plan = plan_for_revision(&c.workspace.store, revision)?;
+                if plan.root_generation < c.content_reset_floor() {
+                    needed.push(plan);
+                    continue;
+                }
                 if let Some(row) = c
                     .workspace
                     .store
@@ -623,6 +630,9 @@ async fn apply_incremental_page<H: Hold>(
         .with(|c| {
             let mut files = Vec::new();
             for plan in &part.plans {
+                if plan.root_generation < c.content_reset_floor() {
+                    continue;
+                }
                 let bytes = c
                     .workspace
                     .store

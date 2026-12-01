@@ -250,10 +250,11 @@ pub fn open_request_file_with_pq(
             && hex::encode(*sha256(sealed)) == plan.manifest_digest,
         Error::IntegrityFailed,
     )?;
-    let plain = if let Some(pq_seed) = pq_seed
-        && sealed.first() == Some(&REQUEST_FILE_WIRE_V2)
-        && sealed.len() > 1 + XWING_ENC_LEN
-    {
+    let plain = if let Some(pq_seed) = pq_seed {
+        ensure(
+            sealed.first() == Some(&REQUEST_FILE_WIRE_V2) && sealed.len() > 1 + XWING_ENC_LEN,
+            Error::IntegrityFailed,
+        )?;
         let (enc, ciphertext) = sealed[1..].split_at(XWING_ENC_LEN);
         xwing_open(
             pq_seed,

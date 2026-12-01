@@ -10,6 +10,8 @@ POCKET_IC_BIN=/path/to/pocket-ic cargo test -p dmsg_integration --features pocke
 
 可设置 DMSG_WASM_DIR 指向 Wasm 目录，默认读取 target/wasm32-unknown-unknown/release。完整一致性检查使用 `bash scripts/test-dmsg.sh`。
 
+`--test pqc` 覆盖后量子账户、恢复和文档回执。设置 `DMSG_PRE_PQ_USER_WASM` 指向旧版 `dmsg_user.wasm` 或 `.wasm.gz`，可从旧模块创建账户，原地升级并比较账户记录，再验证新协议。
+
 覆盖：设备授权与登录恢复、根 CAS 与接收者摘要、设备 Ed25519 认证与认证回执、Xid 原子发号/重试/升级、恢复 vetKD 派生与 IBE 往返、独立认证树检查、名称认领/转移/收费、入金/结算/退款、丢失响应、BadFee、迟到资金与升级恢复。测试通过公开 AccountInfo/EscrowInfo 查询，不读取 canister 内部状态。
 
 这些测试不代替真实账本部署、客户端 UI、私有 Worker、TSA 信任验证和容量验收。

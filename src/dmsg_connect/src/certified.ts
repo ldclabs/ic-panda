@@ -9,9 +9,9 @@ import { IDL } from '@icp-sdk/core/candid'
 import { Principal } from '@icp-sdk/core/principal'
 import { decodeCanonical as decodeContract, validateApp, type AppRegistration } from 'dmsg-sdk'
 import { DmsgError } from 'dmsg-sdk/errors'
-import { verifyCertifiedLeaf } from 'dmsg-sdk/ic'
+import { verifyCertifiedLeaf, verifyCertifiedPath } from 'dmsg-sdk/ic'
 import { XWING_SUITE, pqKemKeyDigest, xwingValidatePublic } from 'dmsg-sdk/pqc'
-import { decodeCanonical, digest, equal } from './codec.ts'
+import { decodeCanonical, digest, equal, hex } from './codec.ts'
 import { ensure, fail } from './errors.ts'
 
 const Error = IDL.Variant({
@@ -269,9 +269,12 @@ export class Certified {
     ensure((await this.userHomes()).includes(home), 'INTEGRITY_FAILED', 'Unknown user home')
     const user = await this.actor(userIdl, home)
     let batch: Batch
+    let legacy = false
     try {
       batch = ok((await user.security_snapshot_with_pq_batch([account])) as Answer<Batch>)
-    } catch {
+    } catch (error) {
+      if (!String(error).includes("has no query method 'security_snapshot_with_pq_batch'")) throw error
+      legacy = true
       batch = ok((await user.security_snapshot_batch([account])) as Answer<Batch>)
     }
     const [, devices] = ok(
@@ -303,15 +306,12 @@ export class Certified {
     )
     const pqPubByDevice = new Map<string, Uint8Array>()
     const pqKey = new Uint8Array([0x70, 0x71, 0x2f, ...account])
-    const pqEntry = batchView.entries.find((e) => equal(e.key, pqKey) && e.value !== null)
-    if (pqEntry) {
-      const { value: pqValue } = await verifyCertifiedLeaf(
-        { ...batchView, entries: [pqEntry] },
-        pqKey,
-        homeBytes,
-        this.config.rootKey,
-        BigInt(Date.now())
-      )
+    const pqEntry = batchView.entries.find((e) => equal(e.key, pqKey))
+    ensure(legacy || pqEntry, 'INTEGRITY_FAILED', 'Missing PQ witness')
+    const pqValue = pqEntry && (await verifyCertifiedPath(
+      { ...batchView, entries: [pqEntry] }, pqKey, [pqKey], homeBytes, this.config.rootKey, BigInt(Date.now())
+    )).value
+    if (pqValue) {
       const pqSnap = decodeCanonical<Record<string, unknown>>(pqValue)
       ensure(
         pqSnap.schema === 1 &&
@@ -334,25 +334,20 @@ export class Certified {
       ensure(equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', commitmentMap)), 'INTEGRITY_FAILED')
       const commitmentHex = new Map<string, WirePqCommitment>()
       for (const [id, c] of commitmentMap) {
-        commitmentHex.set(Array.from(id, (b) => b.toString(16).padStart(2, '0')).join(''), c)
+        commitmentHex.set(hex(id), c)
       }
       for (const entry of pqBundle.keys) {
-        const id = bytes(entry.device_id)
-        const idHex = Array.from(id, (b) => b.toString(16).padStart(2, '0')).join('')
+        const idHex = hex(bytes(entry.device_id))
         const expected = commitmentHex.get(idHex)
-        if (!expected) continue
+        ensure(expected && !pqPubByDevice.has(idHex) && entry.kem_suite === expected.kem_suite, 'INTEGRITY_FAILED')
         const kemPub = bytes(entry.kem_pub)
         const kemDigest = bytes(entry.kem_digest)
-        if (entry.kem_suite === XWING_SUITE) {
-          xwingValidatePublic(kemPub)
-          const computed = pqKemKeyDigest(entry.kem_suite, kemPub)
-          ensure(
-            entry.kem_suite === expected.kem_suite && equal(kemDigest, expected.kem_digest) && equal(computed, expected.kem_digest),
-            'INTEGRITY_FAILED'
-          )
-          pqPubByDevice.set(idHex, kemPub)
-        }
+        ensure(entry.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
+        xwingValidatePublic(kemPub)
+        ensure(equal(kemDigest, expected.kem_digest) && equal(pqKemKeyDigest(entry.kem_suite, kemPub), kemDigest), 'INTEGRITY_FAILED')
+        pqPubByDevice.set(idHex, kemPub)
       }
+      ensure(pqPubByDevice.size === commitmentHex.size, 'INTEGRITY_FAILED', 'Missing committed PQ key')
     }
     return {
       issuer: snapshot.issuer as string,
@@ -360,7 +355,7 @@ export class Certified {
       at,
       devices: devices.map(([, d]) => {
         const deviceId = bytes(d.input.device_id)
-        const idHex = Array.from(deviceId, (b) => b.toString(16).padStart(2, '0')).join('')
+        const idHex = hex(deviceId)
         return {
           device_id: deviceId,
           signing_pub: bytes(d.input.signing_pub),

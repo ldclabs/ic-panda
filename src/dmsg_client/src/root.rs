@@ -1392,6 +1392,28 @@ pub(crate) async fn root_bundles<H: Hold>(
     Ok((bundles, pointer.upload_id))
 }
 
+/// An unupgraded VaultUnlock device must also be able to walk every previous
+/// bundle. Downgrading the current root leaves older v4 bundles in that chain.
+pub(crate) async fn check_classic_pairing_root<H: Hold>(h: &H, state: &AccountState) -> Result<()> {
+    let Some(current) = &state.info.current_root else {
+        return Ok(());
+    };
+    ensure(current.suite != ROOT_SUITE_V4, Error::UnsupportedProtocol)?;
+    if state.security.pq.is_some() {
+        let (bundles, _) = root_bundles(h, current.generation).await?;
+        ensure(
+            bundle_digests(&parse_bundle(&bundles[0])?)?.bundle == current.bundle_digest,
+            Error::PolicyStale,
+        )?;
+        for bytes in &bundles[1..] {
+            if matches!(decode_any_bundle_checked_body(bytes)?, AnyRootBundle::V4(_)) {
+                return Err(Error::UnsupportedProtocol);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Open an existing commitment for this device. Recheck the session, device grant
 /// and certified commitment before storing the keys fetched across network waits.
 pub(crate) fn open_committed<H: Hold>(
@@ -1775,7 +1797,7 @@ impl Client {
         &self,
         state: &AccountState,
     ) -> Result<(ContentRecoveryMode, bool)> {
-        let Some(pq_snap) = &state.security.pq else {
+        let Some(pq_info) = fetch_account_pq(&self.session()?.ic, &state.security).await? else {
             let mode = if state.info.recovery_enabled.unwrap_or(true) {
                 ContentRecoveryMode::VetKdClassic
             } else {
@@ -1783,29 +1805,6 @@ impl Client {
             };
             return Ok((mode, false));
         };
-        let ic = self.session()?.ic.clone();
-        let pq_info = fetch_account_pq(&ic, state.info.home_user, &state.info.account_id)
-            .await?
-            .ok_or(Error::PolicyStale)?;
-        ensure(
-            pq_info.pq_lock == pq_snap.pq_lock
-                && pq_info.offline_recovery_digest == pq_snap.offline_recovery_digest,
-            Error::PolicyStale,
-        )?;
-        if let ContentRecoveryMode::OfflinePqKit {
-            kit_id,
-            suite,
-            rk_pub,
-        } = &pq_info.content_recovery
-        {
-            let expected = pq_snap
-                .offline_recovery_digest
-                .ok_or(Error::IntegrityFailed)?;
-            ensure(
-                pq_recovery_kit_digest(kit_id.as_ref(), suite, rk_pub.as_slice()) == expected,
-                Error::IntegrityFailed,
-            )?;
-        }
         Ok((pq_info.content_recovery, pq_info.pq_lock))
     }
 
@@ -1853,7 +1852,6 @@ impl Client {
         let save = |client: &Self, job: &RootJob| {
             client.workspace.put_private(client.keys()?, ROOT_JOB, job)
         };
-        save(self, &job)?;
         if let Some(bytes) = &job.bytes {
             let digests = bundle_digests_any(&parse_any_bundle(bytes)?)?;
             if let Some(current) = &current
@@ -1867,6 +1865,18 @@ impl Client {
             self.workspace.delete_private(ROOT_JOB)?;
             return Err(Error::VersionConflict);
         }
+        if reset {
+            let info = fetch_account_pq(&self.session()?.ic, &state.security).await?;
+            ensure(
+                crate::recovery::can_reset_root(
+                    &state.security,
+                    info.as_ref(),
+                    &self.workspace.meta.device_id,
+                ),
+                Error::Forbidden,
+            )?;
+        }
+        save(self, &job)?;
         // A policy change invalidates an unfinished reservation. Its candidate
         // has never become a content key; rebuild it under the current policy.
         if job.context.is_some()
@@ -1948,7 +1958,7 @@ impl Client {
                 .map(|(id, d)| (*id, d.input.hpke_pub))
                 .collect();
             let all_vault_pq = state.security.all_vault_devices_pq();
-            let use_v4 = state.info.recovery_enabled.is_some()
+            let use_v4 = state.security.pq.is_some()
                 && (matches!(content_recovery, ContentRecoveryMode::OfflinePqKit { .. })
                     || pq_lock
                     || all_vault_pq);

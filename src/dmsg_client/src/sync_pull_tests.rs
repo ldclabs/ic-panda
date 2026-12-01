@@ -238,14 +238,14 @@ fn pages_keep_signature_and_range_validation_in_incremental_mode() {
     value["conflict"] = json!(false);
     let mut data = json!({"entries":[{"cursor":7,"kind":"revision","security_epoch":3,"value":value}], "next_cursor":10,"end":true});
     assert_eq!(
-        parse_page(&trust, &account.id, &mut epochs, &data, 5, 10, false)
+        parse_page(&trust, &account.id, &mut epochs, &data, 5, 10, None)
             .unwrap()
             .cursor,
         10
     );
     data["entries"][0]["value"]["item_id"] = json!("dd".repeat(32));
     assert!(matches!(
-        parse_page(&trust, &account.id, &mut epochs, &data, 5, 10, false),
+        parse_page(&trust, &account.id, &mut epochs, &data, 5, 10, None),
         Err(Error::IntegrityFailed)
     ));
     assert!(
@@ -256,7 +256,7 @@ fn pages_keep_signature_and_range_validation_in_incremental_mode() {
             &json!({"entries":[],"next_cursor":11,"end":true}),
             5,
             10,
-            false
+            None
         )
         .is_err()
     );
