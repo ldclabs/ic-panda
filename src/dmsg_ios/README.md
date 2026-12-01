@@ -1022,8 +1022,8 @@ This tree is development code, not an App Store release assertion. In particular
    unbinding revoked devices), agent management,
    Share/AutoFill/Files extensions,
    widgets, App Intents, browser app-hop navigation and bounded background ciphertext
-   transfers are implemented. Existing product-level wallet creation pause and the
-   paid-letter sending gate remain. iOS is not a persistent agent daemon.
+   transfers are implemented. Wallet creation remains paused at the product level.
+   iOS is not a persistent agent daemon.
 6. Service-account deletion, report/block and offline privacy are implemented.
    The public tour has been removed; App Review still needs full account access. Real
    review account access, signing, merchant/provider configuration and device

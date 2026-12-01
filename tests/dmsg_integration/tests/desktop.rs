@@ -24,6 +24,8 @@ mod pairing;
 #[path = "desktop/principal_names.rs"]
 mod principal_names;
 mod support;
+#[path = "desktop/wallet_handle_preflight.rs"]
+mod wallet_handle_preflight;
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use candid::Principal;

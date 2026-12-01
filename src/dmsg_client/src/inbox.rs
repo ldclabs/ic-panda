@@ -221,10 +221,8 @@ pub struct PolicyInput {
 }
 
 /// `dmsg/inbox/policy/v1`.
-///
-/// Deliberately omits `deny_unknown_fields` so previously signed policies
-/// carrying a legacy `"offer": null` field still verify during key renewal.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 struct PolicyPayload {
     expected_version: u64,
     prev_hash: Option<String>,
@@ -241,6 +239,16 @@ struct PolicyPayload {
     key_descriptor: CoseRef,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pq_key_descriptor: Option<CoseRef>,
+}
+
+/// Old free policies signed an explicit null offer. Canonical CBOR verification
+/// must preserve that field. New policy commands use only `PolicyPayload`.
+#[derive(Serialize, Deserialize)]
+struct StoredPolicy {
+    #[serde(flatten)]
+    rules: PolicyPayload,
+    #[serde(default)]
+    offer: (),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -293,12 +301,29 @@ struct Operation {
     result: Option<Json>,
 }
 
+/// Older senders could include a payer even for a free delivery. Preserve it
+/// when verifying historical signatures and decoding the outgoing journal.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+struct StoredContact {
+    #[serde(flatten)]
+    contact: ContactPayload,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    payer: Option<LegacyPayer>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+struct LegacyPayer {
+    owner: String,
+    subaccount: Option<String>,
+}
+
 /// A letter this account sent.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct Outgoing {
     recipient: String,
     text_digest: String,
-    payload: ContactPayload,
+    payload: StoredContact,
     /// What the letter said, for its sender on this device; none on letters
     /// sent before it was kept. The ciphertext is sealed for the recipient.
     #[serde(default)]
@@ -630,9 +655,9 @@ impl Client {
                                     .map_err(|_| Error::IntegrityFailed)?;
                             let created =
                                 value["created_at"].as_u64().ok_or(Error::IntegrityFailed)?;
-                            let verified: crate::evidence::Verified<ContactPayload> =
+                            let verified: crate::evidence::Verified<StoredContact> =
                                 trust.command(&cose, &evidence, created, Some(CONTACT), now)?;
-                            let payload = &verified.body.payload;
+                            let payload = &verified.body.payload.contact;
                             ensure(
                                 value["sender"] == verified.account.to_string().as_str()
                                     && payload.order_id == order

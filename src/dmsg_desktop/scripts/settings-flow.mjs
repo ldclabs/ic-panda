@@ -85,18 +85,21 @@ export async function settingsFlow({ app, main, shots, methods, requests, emit, 
   const accountView = methods['account/show']
   methods['account/show'] = () => {
     const view = accountView()
-    const revoked = { ...view.devices[1], device_id: '13'.repeat(32), revoked_at: Date.now(), capabilities: ['VaultUnlock'] }
-    return { ...view, devices: [...view.devices, revoked] }
+    const legacy = { ...view.devices[1], capabilities: [...view.devices[1].capabilities, 'PaymentOffer'] }
+    const revoked = { ...legacy, device_id: '13'.repeat(32), revoked_at: Date.now(), capabilities: ['VaultUnlock', 'PaymentOffer'] }
+    return { ...view, devices: [view.devices[0], legacy, revoked] }
   }
   await go('devices')
   await main.getByTestId('device-capabilities').nth(2).click()
   await main.getByTestId('device-capabilities-readonly').getByText('Unlock workspace', { exact: true }).waitFor()
+  assert.equal(await main.getByTestId('device-capabilities-readonly').getByText('PaymentOffer').count(), 0)
   assert.equal(await main.getByTestId('capabilities-submit').count(), 0)
   await close('device-editor')
+  assert.match(await main.getByTestId('device-capabilities').nth(1).innerText(), /· 2$/)
   await main.getByTestId('device-capabilities').nth(1).click()
   assert.equal(await main.getByTestId('capabilities-submit').isDisabled(), true)
   const deviceEditor = main.getByTestId('device-editor')
-  await deviceEditor.getByRole('checkbox', { name: 'Authorize paid-letter offers', exact: true }).waitFor()
+  assert.equal(await deviceEditor.getByRole('checkbox', { name: 'Authorize paid-letter offers', exact: true }).count(), 0)
   await deviceEditor.getByRole('checkbox', { name: 'Create and approve wallet proposals', exact: true }).waitFor()
   await main.getByTestId('device-editor').getByRole('checkbox', { name: 'Content signing', exact: true }).click()
   await main.getByTestId('device-editor').getByRole('checkbox', { name: 'Content signing', exact: true }).click()

@@ -289,7 +289,9 @@ flowchart LR
 
 ### 依赖关系
 
-`UserInit` 引用 COSE、handle、commerce、membership 和 directory（保留已弃用的 `payment_canister` 字段以兼容既有稳定存储，新安装可传 `Principal::anonymous()`）；COSE、handle、commerce 与 directory 又要在各自的 `user_homes` 中登记本 canister。所以先创建全部 canister ID，再分别安装。
+`UserInit` 引用 COSE、handle、commerce、membership 和 directory。这些服务中，COSE、handle、commerce 与 directory 还要在各自的 `user_homes` 中登记本 canister，所以先创建全部 canister ID，再分别安装。
+
+旧客户端登录时会遍历同一注册表的所有 user home，逐个查询其 `payment_canister` 的 `payment_config`。只要仍支持这些客户端，新增 home 就必须填写仍在服务的旧实例 ID，否则其他 home 的旧用户也无法登录。仅服务新版客户端的独立部署，或完成旧版退役后的新增 home，可以填写匿名 principal。
 
 ### 初始化参数
 
@@ -301,7 +303,7 @@ flowchart LR
 | `issuer_namespace`    | 以 `/` 或 `:` 结尾，不含 query 和 fragment，与 `CoseInit`、`DirectoryInit` 的同名字段相同。它是每个账户 issuer URI 的前缀，永久不变；计划值 `https://dmsg.net/`，issuer URI 即 `https://dmsg.net/<账户 ID>` |
 | `home_cose`           | 本部署的 `dmsg_cose`，其 `CoseInit.user_homes` 包含本 canister。新账户都绑定它                                                             |
 | `handle_canister`     | `dmsg_handle`，其 `HandleInit.user_homes` 包含本 canister                                                                                  |
-| `payment_canister`    | 已弃用，仅为兼容存量配置与 Candid 保留；新部署传 `principal "2vxsx-fae"`                                                                  |
+| `payment_canister`    | 兼容旧客户端时填写可查询的旧实例 ID。仅服务新版客户端时可填 `principal "2vxsx-fae"` |
 | `commerce_canister`   | `dmsg_commerce`，其 `CommerceInit.user_homes` 包含本 canister                                                                              |
 | `membership_canister` | 共享的 `membership`，可以复用已核验的实例                                                                                                  |
 | `directory_canister`  | `dmsg_directory`，其 `user_homes` 包含本 canister，`principal_origin` 相同                                                                 |
@@ -340,7 +342,7 @@ flowchart LR
      issuer_namespace = \"<ISSUER_NAMESPACE>\";
      home_cose = principal \"$(cid dmsg_cose)\";
      handle_canister = principal \"$(cid dmsg_handle)\";
-     payment_canister = principal \"2vxsx-fae\";
+     payment_canister = principal \"<按上述兼容要求填写的 ID>\";
      commerce_canister = principal \"$(cid dmsg_commerce)\";
      membership_canister = principal \"<MEMBERSHIP_ID>\";
      directory_canister = principal \"$(cid dmsg_directory)\";

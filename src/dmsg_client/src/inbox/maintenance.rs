@@ -28,8 +28,13 @@ fn input(old: &Json, security: &Security) -> Result<PolicyInput> {
     let cose = old["signed"]["cose_sign1"]
         .as_str()
         .ok_or(Error::IntegrityFailed)?;
-    let payload: PolicyPayload =
-        crate::cloud::verify_command(cose, &security.snapshot.issuer, &security.devices, POLICY)?;
+    let payload = crate::cloud::verify_command::<StoredPolicy>(
+        cose,
+        &security.snapshot.issuer,
+        &security.devices,
+        POLICY,
+    )?
+    .rules;
     let fields = serde_json::to_value(&payload).expect("json");
     ensure(
         fields

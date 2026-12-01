@@ -43,15 +43,20 @@ fn legacy_home_recovers_a_device_added_before_its_v3_rotation_failed() {
     env.a
         .run(&["vault", "add", "--title", "before-interrupted-pairing"]);
     env.a.run(&["sync"]);
+    install_legacy_login_config(&env.deployment);
+    let fixed = env.a.bin.clone();
+    let broken =
+        PathBuf::from(std::env::var_os("DMSG_BROKEN_PAIRING_BIN").expect("affected release"));
+    // Reproduce the original exchange with a token the old approver understands.
+    env.b.bin = broken.clone();
+    env.restart(1);
     assert_eq!(
         env.b.login(&env.http, 41).unwrap()["state"],
         "pairing_required"
     );
     let pairing = env.b.run(&["device", "pair-request"]);
 
-    let fixed = env.a.bin.clone();
-    env.a.bin =
-        PathBuf::from(std::env::var_os("DMSG_BROKEN_PAIRING_BIN").expect("affected release"));
+    env.a.bin = broken;
     env.restart(0);
     env.a.login(&env.http, 41).unwrap();
     let request = env.a.run(&[
@@ -80,7 +85,12 @@ fn legacy_home_recovers_a_device_added_before_its_v3_rotation_failed() {
         assert_eq!(stopped["in_flight"]["root_rotation"], true);
         assert_eq!(stopped["in_flight"]["approvals"], 0);
     }
-    assert_eq!(env.b.run(&["unlock"])["state"], "root_required");
+    env.b.bin = fixed.clone();
+    env.restart(1);
+    assert_eq!(
+        env.b.login(&env.http, 41).unwrap()["state"],
+        "root_required"
+    );
     // A real lock loses the login, whereas waiting for the root does not.
     env.b.run(&["lock"]);
     assert_eq!(env.b.fail(&["unlock"]), "AUTH_REQUIRED");
@@ -120,6 +130,61 @@ fn legacy_home_recovers_a_device_added_before_its_v3_rotation_failed() {
         "the recovered root must no longer block future updates"
     );
     env.finish();
+}
+
+// Only the historical daemon reads payment_config when composing login targets.
+// Install the matching archived Wasm with order admission disabled.
+fn install_legacy_login_config(d: &support::Deployment) {
+    let old_user = PathBuf::from(std::env::var_os("DMSG_PRE_RECOVERY_USER_WASM").unwrap());
+    let wasm = std::fs::read(old_user.with_file_name("dmsg_payment.wasm"))
+        .expect("build dmsg_payment alongside the pre-recovery dmsg_user");
+    let config =
+        d.ic.query_call(
+            d.user,
+            d.peer,
+            "user_config",
+            candid::encode_args(()).unwrap(),
+        )
+        .unwrap();
+    #[allow(deprecated)]
+    let payment = candid::decode_one::<dmsg_types::user::UserInit>(&config)
+        .unwrap()
+        .payment_canister;
+    let args = format!(
+        r#"(record {{
+        environment = variant {{ Local }}; issuer_namespace = "https://dmsg.test/u/";
+        user_homes = vec {{ principal "{home}" }}; ledger = principal "{ledger}";
+        platform = record {{ owner = principal "{peer}" }}; governance = principal "{peer}";
+        enabled = false; ledger_fee = 10 : nat; max_fee = 20 : nat;
+        signer = record {{ epoch = 1 : nat64; public_key = blob "01234567890123456789012345678901";
+            valid_from = 0 : nat64; valid_until = 1 : nat64; revoked = true }};
+        fee_policy = record {{ version = 1 : nat64; effective_at_ms = 0 : nat64;
+            rate_bps = 0 : nat16; minimum_atomic = 0 : nat }};
+        limits = record {{ max_escrows = 1 : nat64; daily_orders = 1 : nat32;
+            max_open_per_payer = 1 : nat32; authorizations_per_minute = 1 : nat32;
+            ledger_reads_per_minute = 1 : nat32; ledger_writes_per_minute = 1 : nat32;
+            ledger_calls_per_caller = 1 : nat32 }}
+    }})"#,
+        home = d.user,
+        ledger = d.ledger,
+        peer = d.peer
+    );
+    let encoded = Command::new("didc")
+        .args(["encode", &args])
+        .output()
+        .unwrap();
+    assert!(
+        encoded.status.success(),
+        "{}",
+        String::from_utf8_lossy(&encoded.stderr)
+    );
+    d.ic.add_cycles(payment, 10_000_000_000_000_000);
+    d.ic.install_canister(
+        payment,
+        wasm,
+        hex::decode(String::from_utf8(encoded.stdout).unwrap().trim()).unwrap(),
+        None,
+    );
 }
 
 /// Exercise the two separate commits in a device join, using a counted

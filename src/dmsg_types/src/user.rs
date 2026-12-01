@@ -85,6 +85,14 @@ pub enum Capability {
     WalletApprove,
 }
 
+impl Capability {
+    /// Whether this permission may be granted to a device today.
+    #[allow(deprecated)]
+    pub fn is_grantable(&self) -> bool {
+        !matches!(self, Self::PaymentOffer)
+    }
+}
+
 /// Public keys, role and capabilities proposed for a device.
 /// The protocol validates keys and requires proof of possession for enrollment.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]

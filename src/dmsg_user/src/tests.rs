@@ -850,6 +850,15 @@ fn login_recovery_waits_for_the_delay_and_a_dispute_cancels_it() {
     );
     // Without a dispute the replacement device takes over after the delay.
     recovery::begin_recovery(&mut s, p(4), &request, &proof, 4).unwrap();
+    // Simulate a recovery already accepted by the previous canister version.
+    #[allow(deprecated)]
+    s.pending_recovery
+        .as_mut()
+        .unwrap()
+        .request
+        .device
+        .capabilities
+        .push(Capability::PaymentOffer);
     let after = s.pending_recovery.as_ref().unwrap().execute_after;
     assert_eq!(
         recovery::complete_recovery(&mut s, p(5), request.op_id, after),
@@ -859,6 +868,7 @@ fn login_recovery_waits_for_the_delay_and_a_dispute_cancels_it() {
     recovery::complete_recovery(&mut s, p(4), request.op_id, after).unwrap();
     assert_eq!(s.auth_bindings, vec![p(4)]);
     assert_eq!(s.devices.len(), 1);
+    assert_eq!(s.devices[&request.device.device_id].input, request.device);
     assert_eq!(s.security_epoch, epoch + 1);
     assert_eq!(s.vault_write_state, VaultWriteState::RekeyRequired);
     assert_eq!(

@@ -103,7 +103,7 @@ pub async fn order<H: Hold>(h: &H, recipient: &AccountId, order: &str) -> Result
             ensure(
                 value["order_id"] == order
                     && value["recipient"] == prior.recipient.as_str()
-                    && value["ciphertext"] == prior.payload.ciphertext.as_str()
+                    && value["ciphertext"] == prior.payload.contact.ciphertext.as_str()
                     && value["sender"] == c.account()?.id.to_string().as_str(),
                 Error::IntegrityFailed,
             )?;
@@ -266,17 +266,24 @@ pub async fn send<H: Hold>(
         ensure(
             prior.recipient == recipient.to_string()
                 && prior.text_digest == text_digest
-                && prior.payload.invitation.as_deref() == invitation,
+                && prior.payload.contact.invitation.as_deref() == invitation,
             Error::IdempotencyConflict,
         )?;
         return match order(&h, recipient, &id).await {
             Err(Error::NotFound) => {
+                // An old signed POST may include a payer. Retry its ciphertext
+                // and order ID with a free command in a separate journal entry.
+                let journal = if prior.payload.payer.is_some() {
+                    format!("contact:{id}:free")
+                } else {
+                    format!("contact:{id}")
+                };
                 post(
                     &h,
-                    &format!("contact:{id}"),
+                    &journal,
                     &path,
                     CONTACT,
-                    serde_json::to_value(&prior.payload).expect("json"),
+                    serde_json::to_value(&prior.payload.contact).expect("json"),
                     false,
                 )
                 .await
@@ -322,7 +329,10 @@ pub async fn send<H: Hold>(
                 &Outgoing {
                     recipient,
                     text_digest,
-                    payload: payload.clone(),
+                    payload: StoredContact {
+                        contact: payload.clone(),
+                        payer: None,
+                    },
                     text: text.to_string(),
                     sent_at: now_ms(),
                 },
@@ -410,10 +420,10 @@ pub(super) async fn configure_observed<H: Hold>(
         .as_ref()
         .filter(|j| j.result.is_none() && j.deadline > now + 5_000)
     {
-        let payload: PolicyPayload =
+        let payload: StoredPolicy =
             serde_json::from_value(job.payload.clone()).map_err(|_| Error::IntegrityFailed)?;
         ensure(
-            matches_policy(&serde_json::to_value(payload).expect("json"), input),
+            matches_policy(&serde_json::to_value(payload.rules).expect("json"), input),
             Error::IdempotencyConflict,
         )?;
         job.payload.clone()

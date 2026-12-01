@@ -2170,7 +2170,7 @@ pub async fn formal_approve_request<H: Hold>(h: &H, source: &str, enable: bool) 
     let security = crate::account::refreshed_security(h).await?;
     let device_id = h.with(|c| Ok(c.workspace.meta.device_id)).await?;
     let mut capabilities = security.active(&device_id)?.input.capabilities.clone();
-    capabilities.retain(|c| *c != Capability::FormalApprove);
+    capabilities.retain(|c| c.is_grantable() && *c != Capability::FormalApprove);
     if enable {
         capabilities.push(Capability::FormalApprove);
     }

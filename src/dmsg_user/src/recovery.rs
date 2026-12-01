@@ -119,7 +119,7 @@ pub(crate) fn complete_recovery_with_pq(
         ensure(caller == r.new_auth, Error::AuthRequired)?;
         return Ok(None);
     }
-    let r = s.pending_recovery.clone().ok_or(Error::NotFound)?;
+    let mut r = s.pending_recovery.clone().ok_or(Error::NotFound)?;
     ensure(r.request.op_id == request_id, Error::IdempotencyConflict)?;
     ensure(caller == r.request.new_auth, Error::AuthRequired)?;
     ensure(
@@ -131,10 +131,16 @@ pub(crate) fn complete_recovery_with_pq(
     let current_gen = s.current_root.as_ref().map(|root| root.generation);
     s.devices.clear();
     pq_ctx.device_keys.clear();
+    // A request accepted before the upgrade may contain a retired permission.
+    r.request
+        .device
+        .capabilities
+        .retain(Capability::is_grantable);
+    let device_id = r.request.device.device_id;
     s.devices.insert(
-        r.request.device.device_id,
+        device_id,
         Device {
-            input: r.request.device.clone(),
+            input: r.request.device,
             added_at: now,
             added_by: None,
             revoked_at: None,
@@ -146,7 +152,7 @@ pub(crate) fn complete_recovery_with_pq(
     s.completed_recovery = Some(RecoveryReceipt {
         request_id,
         new_auth: caller,
-        device_id: r.request.device.device_id,
+        device_id,
         root_generation: allow_vetkd.then_some(current_gen).flatten(),
     });
     if pq_ctx.state.is_some() || !allow_vetkd {

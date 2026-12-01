@@ -31,10 +31,10 @@ CARGO_TARGET_DIR="$build_dir" cargo build --locked --release --target wasm32-unk
   -p dmsg_commerce -p membership -p dmsg_test_ledger -p dmsg_test_sns
 export DMSG_WASM_DIR="$build_dir/wasm32-unknown-unknown/release"
 
-# Old clients keep working: the new interface is a Candid subtype of the old.
+# Check the historical client-facing Candid contract.
 candid-extractor "$DMSG_PRE_HARDWARE_WASM_DIR/dmsg_user.wasm" > "$build_dir/dmsg_user.pre-hardware.did"
 candid-extractor "$DMSG_WASM_DIR/dmsg_user.wasm" > "$build_dir/dmsg_user.hardware-upgrade.did"
-didc check "$build_dir/dmsg_user.hardware-upgrade.did" "$build_dir/dmsg_user.pre-hardware.did"
+bash scripts/check-dmsg-upgrade-candid.sh dmsg_user "$build_dir/dmsg_user.hardware-upgrade.did" "$build_dir/dmsg_user.pre-hardware.did"
 diff -u src/dmsg_user/dmsg_user.did "$build_dir/dmsg_user.hardware-upgrade.did"
 
 CARGO_TARGET_DIR="$build_dir" cargo test --locked -p dmsg_integration --features pocketic-tests \

@@ -42,7 +42,7 @@ fn aborted(recipient: &str, cursor: u64) -> Json {
 
 /// A locally signed IC certificate, device command and encrypted letter. No
 /// production account, service or certificate-verification bypass is used.
-fn incoming(recipient: &str, public: &[u8; 32]) -> (Trust, Json) {
+fn incoming(recipient: &str, public: &[u8; 32], legacy_payer: bool) -> (Trust, Json) {
     use crate::cloud::EvidenceEntry;
     use crate::testing::{account, device, security};
     use ic_certification_v3::{Certificate, fork, labeled, leaf};
@@ -133,9 +133,13 @@ fn incoming(recipient: &str, public: &[u8; 32]) -> (Trust, Json) {
         seed: &[1; 32],
         expires_at: now + 60_000,
     };
-    let cose = sign_command(&signer, CONTACT, &payload, &"cd".repeat(32), now + 45_000);
+    let mut wire = json!(payload);
+    if legacy_payer {
+        wire["payer"] = json!({"owner": "aaaaa-aa", "subaccount": null});
+    }
+    let cose = sign_command(&signer, CONTACT, &wire, &"cd".repeat(32), now + 45_000);
     trust
-        .command::<ContactPayload>(&cose, &evidence, now, Some(CONTACT), now)
+        .command::<StoredContact>(&cose, &evidence, now, Some(CONTACT), now)
         .expect("valid test contact");
     let row = json!({"cursor":1,"value":{"order_id":payload.order_id,"recipient":recipient,
         "sender":sender.id.to_string(),"state":"visible","created_at":now,"read":false,"archived":false,
@@ -149,7 +153,7 @@ fn missing_inbox_key_preserves_the_page_for_retry_after_sync() {
     let mut c = crate::testing::unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
     let seed = [7; 32];
-    let (trust, row) = incoming(&me, &hpke_public(&seed));
+    let (trust, row) = incoming(&me, &hpke_public(&seed), true);
     let page = json!({"entries":[row],"next_cursor":1});
     assert_eq!(
         c.inbox_page_settle(0, &page, &trust),
@@ -193,7 +197,7 @@ fn tampered_visible_letters_do_not_commit_a_page_or_skip_valid_letters() {
     let mut c = crate::testing::unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
     let (public, _) = c.inbox_key(1, false).unwrap();
-    let (trust, mut row) = incoming(&me, &public);
+    let (trust, mut row) = incoming(&me, &public, false);
     row["cursor"] = json!(2);
     let original = row.clone();
     row["value"]["ciphertext"] = json!("tampered");
@@ -209,36 +213,15 @@ fn tampered_visible_letters_do_not_commit_a_page_or_skip_valid_letters() {
     assert_eq!(c.inbox_cached().unwrap().len(), 2);
 }
 
-#[tokio::test]
-async fn read_archive_and_restore_acknowledgements_update_the_cached_letter() {
+async fn relay_replies(
+    c: &mut Client,
+    replies: Vec<(&'static str, String, Json)>,
+) -> tokio::task::JoinHandle<()> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    let dir = crate::testing::TempDir::new();
-    let mut c = crate::testing::unlocked(&dir.0, false, None);
-    let me = c.account().unwrap().id.to_string();
-    let (public, _) = c.inbox_key(1, false).unwrap();
-    let (trust, row) = incoming(&me, &public);
-    c.inbox_page_settle(0, &json!({"entries":[row],"next_cursor":1}), &trust)
-        .unwrap();
-    let letter = c.inbox_cached().unwrap().remove(0);
-    let replies: Vec<_> = [(true, false), (true, true), (true, false), (true, false)]
-        .into_iter()
-        .map(|(read, archived)| {
-            (
-                "POST",
-                format!("/v1/inboxes/{me}/mark"),
-                Some(json!({"ok":true,"data":{
-                    "order_id":letter.order_id,"read":read,"archived":archived
-                }})),
-            )
-        })
-        .collect();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    crate::testing::relay_to(
-        &mut c,
-        &format!("http://{}", listener.local_addr().unwrap()),
-    );
-    crate::testing::warm(&mut c);
-    let server = tokio::spawn(async move {
+    crate::testing::relay_to(c, &format!("http://{}", listener.local_addr().unwrap()));
+    crate::testing::warm(c);
+    tokio::spawn(async move {
         for (method, path, reply) in replies {
             let (mut socket, _) = listener.accept().await.unwrap();
             let mut bytes = Vec::new();
@@ -263,7 +246,7 @@ async fn read_archive_and_restore_acknowledgements_update_the_cached_letter() {
                 String::from_utf8_lossy(&bytes).lines().next().unwrap(),
                 format!("{method} {path} HTTP/1.1")
             );
-            let body = reply.unwrap().to_string();
+            let body = reply.to_string();
             socket
                 .write_all(
                     format!(
@@ -275,7 +258,85 @@ async fn read_archive_and_restore_acknowledgements_update_the_cached_letter() {
                 .await
                 .unwrap();
         }
-    });
+    })
+}
+
+#[tokio::test]
+async fn retrying_a_legacy_free_letter_preserves_its_order_and_strips_the_payer() {
+    let dir = crate::testing::TempDir::new();
+    let mut c = crate::testing::unlocked(&dir.0, false, None);
+    let recipient = AccountId([7; 12]);
+    let id = "ab".repeat(32);
+    let path = format!("/v1/inboxes/{recipient}");
+    let contact = json!({"recipient": recipient.to_string(), "order_id": id, "inbox_key_version": 1,
+        "ciphertext": "sealed", "invitation": null});
+    let mut legacy = contact.clone();
+    legacy["payer"] = json!({"owner": "aaaaa-aa", "subaccount": null});
+    c.save_inbox_job(
+        &format!("outgoing:{id}"),
+        &json!({
+            "recipient": recipient.to_string(), "text_digest": hex::encode(*sha256(b"hello")),
+            "payload": legacy, "text": "hello"
+        }),
+    )
+    .unwrap();
+    let job = Operation {
+        action: CONTACT.into(),
+        path: format!("{path}/contacts"),
+        payload: legacy,
+        request_id: random_hex(),
+        cose: String::new(),
+        deadline: 1,
+        result: None,
+    };
+    c.save_inbox_job(&format!("contact:{id}"), &job).unwrap();
+    let receipt = json!({"order_id": id, "state":"visible"});
+    let server = relay_replies(
+        &mut c,
+        vec![
+            (
+                "GET",
+                format!("{path}/orders/{id}"),
+                json!({"ok":false,"error":{"code":"NOT_FOUND"}}),
+            ),
+            ("POST", job.path, json!({"ok":true,"data":receipt})),
+        ],
+    )
+    .await;
+    assert_eq!(
+        send(&c.hold(), &recipient, "hello", Some(&id), None)
+            .await
+            .unwrap(),
+        receipt
+    );
+    let retried: Operation = c.inbox_job(&format!("contact:{id}:free")).unwrap().unwrap();
+    assert_eq!(retried.payload, contact);
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn read_archive_and_restore_acknowledgements_update_the_cached_letter() {
+    let dir = crate::testing::TempDir::new();
+    let mut c = crate::testing::unlocked(&dir.0, false, None);
+    let me = c.account().unwrap().id.to_string();
+    let (public, _) = c.inbox_key(1, false).unwrap();
+    let (trust, row) = incoming(&me, &public, false);
+    c.inbox_page_settle(0, &json!({"entries":[row],"next_cursor":1}), &trust)
+        .unwrap();
+    let letter = c.inbox_cached().unwrap().remove(0);
+    let replies: Vec<_> = [(true, false), (true, true), (true, false), (true, false)]
+        .into_iter()
+        .map(|(read, archived)| {
+            (
+                "POST",
+                format!("/v1/inboxes/{me}/mark"),
+                json!({"ok":true,"data":{
+                    "order_id":letter.order_id,"read":read,"archived":archived
+                }}),
+            )
+        })
+        .collect();
+    let server = relay_replies(&mut c, replies).await;
     for (read, archived) in [(true, false), (true, true), (true, false)] {
         mark_contact(&c.hold(), &letter.order_id, read, archived, false)
             .await
@@ -413,7 +474,7 @@ fn a_sent_letter_keeps_its_text_for_its_sender() {
     struct Before {
         recipient: String,
         text_digest: String,
-        payload: ContactPayload,
+        payload: Json,
     }
     let dir = crate::testing::TempDir::new();
     let c = crate::testing::unlocked(&dir.0, false, None);
@@ -429,19 +490,24 @@ fn a_sent_letter_keeps_its_text_for_its_sender() {
         &Outgoing {
             recipient: "them".into(),
             text_digest: "digest".into(),
-            payload: payload.clone(),
+            payload: StoredContact {
+                contact: payload.clone(),
+                payer: None,
+            },
             text: "see you soon".into(),
             sent_at: 7,
         },
     )
     .unwrap();
-    // A letter from before the text was kept still reads, without one.
+    // Free letters could include a payer, even before the sender kept the text.
+    let mut legacy = json!(payload);
+    legacy["payer"] = json!({"owner": "aaaaa-aa", "subaccount": null});
     c.save_inbox_job(
         &format!("outgoing:{}", "bb".repeat(32)),
         &Before {
             recipient: "them".into(),
             text_digest: "digest".into(),
-            payload,
+            payload: legacy,
         },
     )
     .unwrap();

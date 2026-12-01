@@ -472,8 +472,9 @@ pub(crate) async fn request_moved<H: Hold>(
     let request_id = Hash::new(random_id());
     let (pairing, pq_kem) = h
         .with(|c| {
-            let mut device = c.workspace.device_input(old.role.clone());
-            device.capabilities = old.capabilities.clone();
+            let mut device = c.workspace.device_input(old.role);
+            device.capabilities = old.capabilities;
+            device.capabilities.retain(Capability::is_grantable);
             let pq_pub = c.ensure_local_pq_key()?;
             let pq_proof = Ed25519Signature::new(sign(
                 &c.keys()?.signing,

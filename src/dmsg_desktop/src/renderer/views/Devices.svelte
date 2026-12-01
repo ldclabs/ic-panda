@@ -37,8 +37,9 @@
   let loadError = $state('')
   const pending = untrack(() => settingsApprovals<string>('devices', status))
   const target = $derived(view?.devices.find((device: any) => device.device_id === editing))
+  const grantable = (capabilities: string[]) => capabilities.filter(c => deviceCapabilities.has(c))
   const editable = $derived(status?.state === 'unlocked' && !!target && !target.revoked_at && !loadError && !pending[editing ?? ''])
-  const changed = $derived(!!target && !sameSelection(chosen, target.capabilities))
+  const changed = $derived(!!target && !sameSelection(chosen, grantable(target.capabilities)))
   const canSubmit = $derived(editable && changed && !busy)
 
   const reload = single(async (mode: Mode = 'swr') => {
@@ -46,9 +47,9 @@
     try {
       const next = await display('account/show', {}, mode)
       if (!alive) return
-      if (target && sameSelection(chosen, target.capabilities.filter((c: string) => deviceCapabilities.has(c)))) {
+      if (target && !changed) {
         const updated = next.devices.find((device: any) => device.device_id === editing)
-        if (updated) chosen = updated.capabilities.filter((c: string) => deviceCapabilities.has(c))
+        if (updated) chosen = grantable(updated.capabilities)
       }
       view = next
       loadError = ''
@@ -83,7 +84,7 @@
     if (busy) return
     error = ''
     editing = editing === device.device_id ? null : device.device_id
-    chosen = device.capabilities.filter((c: string) => deviceCapabilities.has(c))
+    chosen = grantable(device.capabilities)
   }
 
   async function showPending(device: string) {
@@ -119,7 +120,7 @@
     {/if}
     <ul class="divide-y divide-line">
       {#each view.devices as device (device.device_id)}
-        {@const capabilityCount = `${t('capabilities')} · ${device.capabilities.length}`}
+        {@const capabilityCount = `${t('capabilities')} · ${grantable(device.capabilities).length}`}
         <li class="px-5 py-3.5">
           <div class="flex flex-wrap items-start gap-3">
             <span class={cn('grid size-9 shrink-0 place-items-center rounded-xl', device.current ? 'bg-forest/12 text-forest' : 'bg-wash text-muted')}>
@@ -194,7 +195,7 @@
       {/each}
     {:else if target}
       <div class="flex flex-wrap gap-1.5" data-testid="device-capabilities-readonly">
-        {#each target.capabilities as capability (capability)}<Pill tone="ok">{deviceCapabilityName(capability, t)}</Pill>{:else}<span class="text-muted">—</span>{/each}
+        {#each grantable(target.capabilities) as capability (capability)}<Pill tone="ok">{deviceCapabilityName(capability, t)}</Pill>{:else}<span class="text-muted">—</span>{/each}
       </div>
     {/if}
   </div>

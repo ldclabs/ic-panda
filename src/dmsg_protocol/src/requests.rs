@@ -25,9 +25,8 @@ impl DeviceInputExt for DeviceInput {
             !self.capabilities.is_empty() && self.capabilities.len() <= 5,
             "capabilities",
         )?;
-        #[allow(deprecated)]
         ensure_valid(
-            !self.capabilities.contains(&Capability::PaymentOffer),
+            self.capabilities.iter().all(Capability::is_grantable),
             "deprecated capability",
         )?;
         // At most five active capabilities: a slice scan avoids a tree allocation.

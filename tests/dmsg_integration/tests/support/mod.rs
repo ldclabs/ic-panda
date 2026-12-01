@@ -147,8 +147,11 @@ impl Deployment {
             environment: Environment::Local,
             home_cose: cose,
             handle_canister: handle,
-            // Non-anonymous placeholder so pre-upgrade historical dmsg_user Wasm init() passes.
-            payment_canister: Principal::from_slice(&[84]),
+            // Historical homes require a real ID. The old-daemon pairing test
+            // installs its archived login dependency there on demand.
+            payment_canister: user_wasm.map_or_else(Principal::anonymous, |_| {
+                ic.create_canister_on_subnet(None, None, subnet)
+            }),
             commerce_canister: commerce,
             membership_canister: membership,
             max_accounts: 20,

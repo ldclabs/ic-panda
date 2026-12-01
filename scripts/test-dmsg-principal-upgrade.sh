@@ -34,7 +34,7 @@ export DMSG_WASM_DIR="$build_dir/wasm32-unknown-unknown/release"
 for canister in dmsg_user dmsg_directory dmsg_handle; do
   candid-extractor "$DMSG_PRE_PRINCIPAL_WASM_DIR/$canister.wasm" > "$build_dir/$canister.pre-principal.did"
   candid-extractor "$DMSG_WASM_DIR/$canister.wasm" > "$build_dir/$canister.principal-upgrade.did"
-  didc check "$build_dir/$canister.principal-upgrade.did" "$build_dir/$canister.pre-principal.did"
+  bash scripts/check-dmsg-upgrade-candid.sh "$canister" "$build_dir/$canister.principal-upgrade.did" "$build_dir/$canister.pre-principal.did"
   diff -u "src/$canister/$canister.did" "$build_dir/$canister.principal-upgrade.did"
 done
 

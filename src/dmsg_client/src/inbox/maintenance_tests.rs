@@ -66,14 +66,44 @@ fn policy_fixture(c: &mut Client) -> Json {
 }
 
 fn stored_policy(cose: &str, state: &Security) -> Json {
-    let payload: PolicyPayload =
+    let mut policy: Json =
         crate::cloud::verify_command(cose, &state.snapshot.issuer, &state.devices, POLICY).unwrap();
-    let mut policy = serde_json::to_value(&payload).unwrap();
-    policy["version"] = json!(payload.expected_version + 1);
+    policy.as_object_mut().unwrap().remove("offer");
+    policy["version"] = json!(policy["expected_version"].as_u64().unwrap() + 1);
     policy["hash"] = json!(hex::encode(*sha256(&unb64(cose).unwrap())));
     policy["security_epoch"] = json!(state.snapshot.security_epoch);
     policy["signed"] = json!({"cose_sign1":cose});
     policy
+}
+
+#[test]
+fn renewal_accepts_legacy_null_offer_only() {
+    let dir = TempDir::new();
+    let mut c = unlocked(&dir.0, false, None);
+    warm(&mut c);
+    let old = policy_fixture(&mut c);
+    let state = c.fresh().unwrap();
+    let mut payload: Json = crate::cloud::verify_command(
+        old["signed"]["cose_sign1"].as_str().unwrap(),
+        &state.snapshot.issuer,
+        &state.devices,
+        POLICY,
+    )
+    .unwrap();
+    let signer = c.signer(&state).unwrap();
+    let signed = |p: &Json| {
+        stored_policy(
+            &sign_command(&signer, POLICY, p, &random_hex(), now_ms() + 40_000),
+            &state,
+        )
+    };
+    payload["offer"] = Json::Null;
+    assert_eq!(input(&signed(&payload), &state), input(&old, &state));
+    payload["offer"] = json!({"price": "10"});
+    assert_eq!(
+        input(&signed(&payload), &state),
+        Err(Error::IntegrityFailed)
+    );
 }
 
 #[test]
