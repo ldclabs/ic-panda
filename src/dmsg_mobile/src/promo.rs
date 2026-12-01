@@ -320,11 +320,11 @@ impl MobileEngine {
         self.cancel_login();
         let generation = transition.generation();
 
-        let prepared = transition
-            .run(move |c| Box::pin(async move { c.prepare_login(delegated).await }))
-            .await?;
-
+        let principal = delegated.principal;
         let setup = async {
+            let prepared = transition
+                .run(move |c| Box::pin(async move { c.prepare_login(delegated).await }))
+                .await?;
             self.finish_login_unlock(generation, prepared).await?;
 
             // Sample workspaces skip automatic initial hardware binding so
@@ -359,9 +359,9 @@ impl MobileEngine {
         let (pending, account) = match setup {
             Ok(value) => value,
             Err(error) => {
-                let _ = transition
-                    .with(|c| c.discard_unfinished_workspace().map(drop))
-                    .await;
+                transition
+                    .with(|c| c.discard_unregistered_sample(principal))
+                    .await?;
                 return Err(error);
             }
         };

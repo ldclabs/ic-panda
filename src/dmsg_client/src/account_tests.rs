@@ -3,6 +3,78 @@ use dmsg_types::{Environment, handle::HandleInit};
 use icrc_ledger_types::icrc1::account::Account;
 use std::{cell::Cell, future::ready};
 
+#[tokio::test]
+async fn discard_unregistered_sample_preserves_dispatched_registrations() {
+    use crate::client::Slot;
+
+    let dir = crate::testing::TempDir::new();
+    let mut client = Client::open(crate::testing::config(false), &dir.0, None).unwrap();
+    let principal = crate::testing::login(&mut client, 11).await.principal;
+    client.select(Slot::Login(principal)).unwrap();
+    let path = client.slot_dir(&client.slot);
+
+    client
+        .discard_unregistered_sample(Principal::anonymous())
+        .unwrap();
+    assert!(path.exists());
+    client.discard_unregistered_sample(principal).unwrap();
+    assert!(!path.exists());
+
+    crate::testing::login(&mut client, 11).await;
+    client.select(Slot::Login(principal)).unwrap();
+    client.keys = Some(client.workspace.unlock_provisional().unwrap());
+    let mut journal = Journal {
+        home: crate::testing::account().home,
+        caller: principal,
+        account: None,
+        request: Request::Create(CreateAccount {
+            device: client.workspace.device_input(ControllerRole::Administrator),
+            op_id: Hash::new([1; 32]),
+            expires_at: now_ms() + 60_000,
+            proof: Ed25519Signature::new([0; 64]),
+            admission: None,
+            root_op_id: None,
+        }),
+        stage: Stage::Unknown,
+    };
+    for stage in [Stage::Unknown, Stage::Confirmed, Stage::Rejected] {
+        journal.stage = stage;
+        client.save_journal(&journal).unwrap();
+        client.discard_unregistered_sample(principal).unwrap();
+        if stage != Stage::Rejected {
+            assert!(client.status().unwrap().setup_pending);
+            let keys = client.keys.take();
+            client.discard_unregistered_sample(principal).unwrap();
+            assert!(path.exists());
+            client.keys = keys;
+        }
+    }
+    assert!(!path.exists());
+    assert_eq!(client.session_state().state, "logged_out");
+}
+
+#[test]
+fn discard_unregistered_sample_keeps_an_adopted_account_even_when_locked() {
+    use crate::client::{Slot, WORKSPACE};
+
+    let dir = crate::testing::TempDir::new();
+    let mut client = Client::open(crate::testing::config(false), &dir.0, None).unwrap();
+    let principal = Principal::from_slice(&[11; 29]);
+    client.select(Slot::Login(principal)).unwrap();
+    let keys = client.workspace.unlock_provisional().unwrap();
+    let account = crate::testing::account();
+    client
+        .workspace
+        .bind(&keys, account.clone(), &crate::testing::SECRET)
+        .unwrap();
+    client.keys = Some(keys);
+    client.adopt(&account.id).unwrap();
+    client.lock();
+    client.discard_unregistered_sample(principal).unwrap();
+    assert_eq!(client.session_state().account, Some(account.id.to_string()));
+    assert!(client.slot_dir(&client.slot).join(WORKSPACE).exists());
+}
+
 #[test]
 fn document_pending_reads_the_journal_and_excludes_other_account_operations() {
     let dir = crate::testing::TempDir::new();

@@ -38,6 +38,13 @@ internal fun hardwareSecurityLabel(level: Int): String? = when (level) {
 
 internal fun isHardwareSecurityLevel(level: Int): Boolean = hardwareSecurityLabel(level) != null
 
+internal fun authenticationError(status: Int, biometryOnly: Boolean): String? = when (status) {
+    BiometricManager.BIOMETRIC_SUCCESS -> null
+    BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> if (biometryOnly) "BIOMETRIC_NOT_ENROLLED" else "DEVICE_CREDENTIAL_NOT_SET"
+    BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED -> "HARDWARE_SECURITY_UPDATE_REQUIRED"
+    else -> "HARDWARE_UNAVAILABLE"
+}
+
 /** Wire framing and validation for Android PresenceKey envelopes. */
 internal object PresenceCipherCodec {
     const val AES_KIND = "aes-gcm-256-v1"
@@ -141,17 +148,17 @@ class AndroidSecurity(
         }
     }
 
-    private fun unavailableCode(only: Boolean = false): String = when {
-        !context.getSystemService(KeyguardManager::class.java).isDeviceSecure -> "DEVICE_CREDENTIAL_NOT_SET"
-        only && !supportsBiometryOnly() -> "BIOMETRIC_NOT_ENROLLED"
-        else -> "HARDWARE_UNAVAILABLE"
+    private fun hardwareError(biometryOnly: Boolean = false): String? {
+        if (!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) return "DEVICE_CREDENTIAL_NOT_SET"
+        val authenticators = if (biometryOnly) BiometricManager.Authenticators.BIOMETRIC_STRONG
+            else BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        val status = context.getSystemService(BiometricManager::class.java).canAuthenticate(authenticators)
+        authenticationError(status, biometryOnly)?.let { return it }
+        return if (hasHardwareKeystore()) null else "HARDWARE_UNAVAILABLE"
     }
 
     override fun presence(): UByte {
-        if (!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) return 0u
-        val manager = context.getSystemService(BiometricManager::class.java)
-        if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL) != BiometricManager.BIOMETRIC_SUCCESS) return 0u
-        if (!hasHardwareKeystore()) return 0u
+        if (hardwareError() != null) return 0u
         return if (supportsBiometryOnly()) 2u else 1u
     }
     override fun hardwareTier(): String? = if (presence() > 0.toUByte()) PresenceCipherCodec.AES_KIND else null
@@ -197,7 +204,7 @@ class AndroidSecurity(
         return key
     }
     private fun createAesKey(only: Boolean): Pair<Handle, SecretKey> {
-        if (presence() == 0.toUByte() || only && !supportsBiometryOnly()) throw PresencePrompts.failure(unavailableCode(only))
+        hardwareError(only)?.let { throw PresencePrompts.failure(it) }
         val handle = Handle(prefix + PresenceCipherCodec.AES_KIND + "." + UUID.randomUUID(), PresenceCipherCodec.AES_KIND, only)
         fun generate(strongBox: Boolean): SecretKey {
             val builder = KeyGenParameterSpec.Builder(
@@ -244,7 +251,7 @@ class AndroidSecurity(
         return key
     }
     private fun pair(kind: String, only: Boolean, authentication: Boolean): Pair<Handle, KeyPair> {
-        if (authentication && (presence() == 0.toUByte() || only && !supportsBiometryOnly())) throw PresencePrompts.failure(unavailableCode(only))
+        hardwareError(only)?.let { throw PresencePrompts.failure(it) }
         val handle = Handle(prefix + kind + "." + UUID.randomUUID(), kind, only)
         fun create(strongBox: Boolean): KeyPair {
             val builder = KeyGenParameterSpec.Builder(handle.alias, KeyProperties.PURPOSE_SIGN)
@@ -360,7 +367,6 @@ class AndroidSecurity(
         synchronized(store) { store.deleteEntry(key.alias) }
     }
     override fun createAnchor(): SigningKey = guarded("createAnchor") {
-        if (presence() == 0.toUByte()) throw PresencePrompts.failure(unavailableCode())
         val (handle, pair) = pair("anchor-p256-v1", false, false)
         SigningKey(publicBytes(pair.public, false), encoded(handle))
     }

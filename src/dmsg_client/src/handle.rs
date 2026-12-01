@@ -522,7 +522,12 @@ impl Client {
                     (job.intent.account_id, job.intent.op_id),
                 )
                 .await?;
-            if let Ok(operation) = found {
+            let existing = match found {
+                Ok(operation) => Some(operation),
+                Err(Error::NotFound) => self.check_unrecorded_registration(&ic, &mut job).await?,
+                Err(error) => return Err(error),
+            };
+            if let Some(operation) = existing {
                 return self.handle_settle(job, operation).await;
             }
         }
@@ -666,6 +671,37 @@ impl Client {
         Ok(job.view())
     }
 
+    /// Recheck a saved registration before issuing a new allowance. If a
+    /// newly reserved name was already sent, only settle the original charge.
+    async fn check_unrecorded_registration(
+        &self,
+        ic: &Ic,
+        job: &mut HandleJob,
+    ) -> Result<Option<HandleOperation>> {
+        if !query_handle_reserved(ic, self.config.handle, &job.name).await? {
+            return Ok(None);
+        }
+        if job.phase == Phase::Unknown {
+            // A query may lag the charge. This update can only act on an
+            // existing registry operation, and gives a definitive NotFound.
+            let result: Result<HandleOperation> = ic
+                .update(
+                    self.config.handle,
+                    "commit_handle",
+                    (job.intent.account_id, job.intent.op_id),
+                )
+                .await?;
+            match result {
+                Ok(operation) => return Ok(Some(operation)),
+                Err(Error::NotFound) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        job.phase = Phase::Rejected;
+        self.save_handle_job(job)?;
+        Err(Error::Forbidden)
+    }
+
     /// Let the registry charge the payer `total` once, unless an allowance
     /// already covers it.
     async fn handle_allowance(
@@ -800,14 +836,18 @@ pub(crate) async fn query_handle_reserved(
     registry: Principal,
     name: &str,
 ) -> Result<bool> {
-    let local = is_reserved_handle(name);
+    if is_reserved_handle(name) {
+        return Ok(true);
+    }
     match ic
         .query::<_, Result<bool>>(registry, "is_handle_reserved", (name,))
         .await
     {
-        Ok(remote) => Ok(local || remote?),
-        Err(Error::Unavailable(message)) if missing_query_method(&message, "is_handle_reserved") => {
-            Ok(local)
+        Ok(remote) => remote,
+        Err(Error::Unavailable(message))
+            if missing_query_method(&message, "is_handle_reserved") =>
+        {
+            Ok(false)
         }
         Err(error) => Err(error),
     }
@@ -1151,6 +1191,56 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn saved_registration_for_a_newly_reserved_name_is_rejected_before_allowance() {
+        let dir = TempDir::new();
+        let mut client = unlocked(&dir.0, false, None);
+        let ic = client.reader().await.unwrap();
+        let name = "postmaster";
+        let ledger = Principal::from_slice(&[7]);
+        let payer = Account::from(Principal::from_slice(&[8]));
+        let fee = 10;
+        let total = price(name);
+        let intent = HandleIntent {
+            handle_canister: client.config.handle,
+            action: HandleAction::Register,
+            account_id: client.account().unwrap().id,
+            target_account: None,
+            handle: name.into(),
+            expected_version: 0,
+            op_id: Hash::new([9; 32]),
+            terms_digest: registration_terms_digest(ledger, &payer, total - fee, fee, None),
+        };
+        let mut job = HandleJob {
+            id: hex::encode(*intent.op_id),
+            name: name.into(),
+            caller: payer.owner,
+            intent: intent.clone(),
+            kind: Kind::Register {
+                registration: Box::new(Registration {
+                    intent,
+                    payer,
+                    fee,
+                    display_handle: None,
+                }),
+                ledger,
+                total,
+            },
+            phase: Phase::Prepared,
+            created_at_ms: None,
+            until_ms: None,
+        };
+        client.save_handle_job(&job).unwrap();
+        assert_eq!(
+            client.check_unrecorded_registration(&ic, &mut job).await,
+            Err(Error::Forbidden)
+        );
+        assert_eq!(
+            client.handle_operation(&job.id).unwrap().phase,
+            Phase::Rejected
+        );
     }
 
     #[tokio::test]

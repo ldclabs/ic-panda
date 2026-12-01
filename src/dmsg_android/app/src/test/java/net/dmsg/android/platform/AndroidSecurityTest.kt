@@ -1,5 +1,6 @@
 package net.dmsg.android.platform
 
+import android.hardware.biometrics.BiometricManager
 import android.security.keystore.KeyProperties
 import kotlinx.serialization.json.Json
 import net.dmsg.android.core.parseHardware
@@ -14,6 +15,15 @@ import javax.crypto.spec.GCMParameterSpec
 class AndroidSecurityTest {
     private val aesHandle = """{"v":1,"kind":"aes-gcm-256-v1","alias":"dmsg.net.dmsg.android.inst.aes-gcm-256-v1.abc","biometry_only":false}""".toByteArray()
     private val rsaHandle = """{"v":1,"kind":"rsa-oaep-v1","alias":"dmsg.net.dmsg.android.inst.rsa-oaep-v1.def","biometry_only":true}""".toByteArray()
+
+    @Test fun authenticationPreflightReportsThePlatformReason() {
+        assertNull(authenticationError(BiometricManager.BIOMETRIC_SUCCESS, false))
+        assertEquals("BIOMETRIC_NOT_ENROLLED", authenticationError(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED, true))
+        assertEquals("DEVICE_CREDENTIAL_NOT_SET", authenticationError(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED, false))
+        assertEquals("HARDWARE_SECURITY_UPDATE_REQUIRED", authenticationError(BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED, true))
+        assertEquals("HARDWARE_UNAVAILABLE", authenticationError(BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE, true))
+        assertEquals("HARDWARE_UNAVAILABLE", authenticationError(BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE, true))
+    }
 
     @Test fun hardwareSecurityLevelsAcceptStrongBoxTeeAndUnknownSecureOnly() {
         assertEquals("StrongBox", hardwareSecurityLabel(KeyProperties.SECURITY_LEVEL_STRONGBOX))

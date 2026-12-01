@@ -2821,40 +2821,6 @@ impl Client {
         self.status()
     }
 
-    /// Discard an unfinished provisional or newly created workspace (with no
-    /// content root yet) and return the client to the idle logged-out state.
-    ///
-    /// # Errors
-    /// Returns `Error::Forbidden` when the workspace already has a content
-    /// root or is not a discardable cloud slot, and `Error::Unavailable` when
-    /// storage cleanup fails.
-    pub fn discard_unfinished_workspace(&mut self) -> Result<Status> {
-        self.require_online()?;
-        ensure(
-            self.root.is_none() && !matches!(self.slot, Slot::Idle | Slot::Local | Slot::Moved(_)),
-            Error::Forbidden,
-        )?;
-        if let Some(anchor) = self.workspace.meta.anchor.as_ref()
-            && let Some(hw) = &self.anchor
-        {
-            let _ = hw.discard_local_key(&anchor.handle);
-        }
-        let slot = self.slot.clone();
-        let dir = self.slot_dir(&slot);
-        self.logout()?;
-        match std::fs::remove_dir_all(&dir) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                return Err(storage(error));
-            }
-            _ => {}
-        }
-        if let Slot::Account(account) = slot {
-            self.moved.remove(&account);
-            self.hardware_pending.remove(&account);
-        }
-        self.status()
-    }
-
     /// Erase the selected workspace and its fast-unlock key and start over
     /// as a new device in its place. Versions the relay has not accepted
     /// are lost; other accounts' workspaces stay.

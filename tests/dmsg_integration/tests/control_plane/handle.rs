@@ -1282,15 +1282,18 @@ fn handle_display_casing_survives_old_schema_upgrade() {
     let owner = f.create(1);
     let target = f.create(2);
     seal_snapshot(&f, &[]);
-    let total = price("beforecase") + price("pendingcase") + price("mixedcase");
+    // Both earlier names become reserved at upgrade, including the unresolved charge.
+    let old_name = "support";
+    let pending_name = "dmsg_pending";
+    let total = price(old_name) + price(pending_name) + price("mixedcase");
     f.mint(person(1), total);
     f.approve_handle(person(1), total);
-    let before = registration(&f, &owner, "beforecase", 80);
+    let before = registration(&f, &owner, old_name, 80);
     authorize(&f, 1, &before.intent);
     let committed = register(&f, &before).unwrap();
-    let original = record_of(&f, "beforecase");
+    let original = record_of(&f, old_name);
     assert!(original.display_handle.is_none());
-    let pending = registration(&f, &owner, "pendingcase", 81);
+    let pending = registration(&f, &owner, pending_name, 81);
     authorize(&f, 1, &pending.intent);
     void(
         &f.ic,
@@ -1303,12 +1306,12 @@ fn handle_display_casing_survives_old_schema_upgrade() {
     let pending_before = operation(&f, &pending).unwrap();
 
     upgrade(&f);
-    assert_eq!(record_of(&f, "BEFORECASE"), original);
+    assert_eq!(record_of(&f, &old_name.to_ascii_uppercase()), original);
     verify_names(&f, std::slice::from_ref(&original));
     assert_eq!(register(&f, &before).unwrap(), committed);
     assert_eq!(operation(&f, &pending).unwrap(), pending_before);
     assert_eq!(commit(&f, &pending).unwrap().phase, HandlePhase::Committed);
-    assert!(record_of(&f, "pendingcase").display_handle.is_none());
+    assert!(record_of(&f, pending_name).display_handle.is_none());
 
     let mut mixed = registration(&f, &owner, "mixedcase", 82);
     mixed.display_handle = Some("MixedCase".into());
@@ -1391,7 +1394,7 @@ fn handle_display_casing_survives_old_schema_upgrade() {
     assert_eq!(moved.owner_account, target);
     upgrade(&f);
     assert_eq!(record_of(&f, "mixedcase"), moved);
-    assert_eq!(record_of(&f, "beforecase"), original);
+    assert_eq!(record_of(&f, old_name), original);
     verify_names(&f, &[original, moved]);
 }
 

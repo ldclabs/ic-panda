@@ -1405,6 +1405,36 @@ impl Client {
             }))
     }
 
+    /// Discard this sample login's provisional workspace if registration has
+    /// not started or was refused. Keep the device and journal once the home
+    /// may have accepted them, so initial setup can resume.
+    ///
+    /// # Errors
+    /// Returns a storage error if the registration journal or files cannot be accessed.
+    pub fn discard_unregistered_sample(&mut self, principal: Principal) -> Result<()> {
+        if self.slot != crate::client::Slot::Login(principal) || !self.workspace.provisional() {
+            return Ok(());
+        }
+        let started = match &self.keys {
+            Some(keys) => self
+                .workspace
+                .private::<Journal>(keys, JOURNAL)?
+                .is_some_and(|journal| journal.stage != Stage::Rejected),
+            None => self.workspace.store.sealed(JOURNAL)?.is_some(),
+        };
+        if started {
+            return Ok(());
+        }
+        let anchor = self.workspace.meta.anchor.clone();
+        let dir = self.slot_dir(&self.slot);
+        self.logout()?;
+        std::fs::remove_dir_all(dir).map_err(crate::storage)?;
+        if let (Some(anchor), Some(hw)) = (anchor, &self.anchor) {
+            hw.discard_local_key(&anchor.handle)?;
+        }
+        Ok(())
+    }
+
     /// The pre-reserved generation-1 root operation ID from this device's
     /// confirmed `create_account` journal entry, if present.
     pub(crate) fn confirmed_create_root_op_id(&self, account: &AccountId) -> Result<Option<Hash>> {
