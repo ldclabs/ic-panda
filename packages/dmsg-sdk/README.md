@@ -89,6 +89,10 @@ It must not grant rights from a redirect, screenshot, wallet response, browser
 - `dmsg-sdk/codec`: the bounded canonical CBOR, base64url and hex codec used by
   those statements. `dmsg-sdk/errors` (also re-exported by `dmsg-sdk/connect`)
   provides the coded `DmsgError`.
+- `dmsg-sdk/pqc`: X-Wing HPKE Base mode (`0x647a`, HKDF-SHA256, AES-256-GCM)
+  using raw 32-byte X-Wing seeds (`xwingPublic`, `xwingValidatePublic`,
+  `xwingSeal`, `xwingOpen`), PQ public-key commitment digests, and offline
+  `PQ Recovery Kit` v1 paper-card encoding/parsing (`DMSG-PQK1-...`).
 - Main export: verify action/checkout shapes, actions against the registered
   schema (`validateActionCommand`, `actionSchemaHash`), file commitments,
   exact conversion and one-rounding PANDA arithmetic; convert against **generated

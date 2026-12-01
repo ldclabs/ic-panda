@@ -20,6 +20,8 @@ test-only.
 | `legacy-v1.json` | [legacy migration](../../../docs/protocol/legacy_archive_zh.md): a `dmsg-legacy-pair/2` offer, its fragment link and a transfer file sealed by `@dmsg/legacy`, offers and framing the device must refuse, the archive's offline verification (old COSE messages, an attachment, an avatar, gaps), a shared channel's scoped archive and the inheritance digests | `dmsg_client::legacy::tests`, `legacy_proof::tests`, `migration::tests`; `src/dmsg_legacy/tests/vectors.test.ts` |
 | `request-v1.json` | File requests: the descriptor under the page key, the upload token, the receipt, a manifest sealed to the link's HPKE key and its chunk; `browser` is a manifest the upload page sealed | `dmsg_client::library::request::tests`; `src/dmsg_frontend/src/lib/request/seal.test.ts` |
 | `connect-v1.json` | [dmsg-connect/1](../../../docs/protocol/connect-v1_zh.md): the command and its proof message, the operation digest, pairing ID, invitation and MAC, the ConnectRequest CBOR and COSE, the envelope's AAD and HPKE wrapping, a reply sealed with HPKE in auth mode, and a Connect PoP | `dmsg_client::connect::tests`; `src/dmsg_connect/tests/vectors.test.ts`; the relay's copy in `dmsg-core/interop` |
+| `pqc-xwing-v1.json` | Phase 0 X-Wing HPKE (`0x647a`, HKDF-SHA256, AES-256-GCM, Base mode) with raw 32-byte X-Wing seeds: keypairs, `dmsg/pq-kem-key/1` commitment digests, deterministic seals (`enc`, `ciphertext`, canonical CBOR envelope), and open/public-key rejections | `dmsg_client::pqc::tests`; `packages/dmsg-sdk/tests/pqc.test.ts` |
+| `pqc-recovery-kit-v1.json` | Phase 0 `PQ Recovery Kit` v1 (`DMSG-PQK1-...` Crockford Base32 card format, human-entry normalization variants, `dmsg/pq-recovery-kit-pub/1` digest, X-Wing root recovery envelope, and invalid-card rejections) | `dmsg_client::pqc::tests`; `packages/dmsg-sdk/tests/pqc.test.ts` |
 
 ```sh
 cargo test -p dmsg_client -p dmsg_protocol
@@ -78,3 +80,8 @@ delegation signature is a placeholder that fixes only the encoding. The private 
 incremental HTTP target with `after`, `through` and `limit`. Regenerate with
 `DMSG_WRITE_CLIENT_VECTORS=1 cargo test --locked -p dmsg_client incremental_sync_wire_vectors_match`.
 The seed is a fixed test seed; the vector grants no live authority.
+
+`pqc-xwing-v1.json` and `pqc-recovery-kit-v1.json` come from `dmsg_client::pqc::tests`
+(`DMSG_WRITE_CLIENT_VECTORS=1 cargo test -p dmsg_client pqc::tests`); every
+encapsulation uses recorded 64-byte randomness so Rust (`dmsg_client::pqc`) and
+TypeScript (`packages/dmsg-sdk/src/pqc.ts`) reproduce all bytes exactly.

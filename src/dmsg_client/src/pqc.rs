@@ -1,0 +1,455 @@
+//! Post-quantum primitives for Phase 0/1: X-Wing HPKE (`0x647a`, HKDF-SHA256,
+//! AES-256-GCM, Base mode) and the offline asymmetric `PQ Recovery Kit` card
+//! format (`DMSG-PQK1-...`).
+//!
+//! X-Wing secret keys are stored and exchanged directly as the 32-byte raw
+//! X-Wing seed (`draft-connolly-cfrg-xwing-kem`), matching `@noble/post-quantum`
+//! `ml_kem768_x25519.keygen(seed)` without an extra HPKE `DeriveKeyPair` layer.
+
+use crate::{
+    codec::{canonical, digest},
+    crypto::{Key, random_key},
+};
+use dmsg_types::{Error, Hash, Result, ensure};
+use hpke::{
+    Deserializable, Kem, OpModeR, OpModeS, Serializable,
+    aead::AesGcm256,
+    kdf::HkdfSha256,
+    kem::XWing,
+    rand_core::{CryptoRng, UnwrapErr},
+};
+use serde::{Deserialize, Serialize};
+use serde_bytes::Bytes;
+use std::fmt;
+use zeroize::{Zeroize, Zeroizing};
+
+/// Protocol suite identifier for Phase 1 X-Wing HPKE Base mode.
+pub const XWING_SUITE: &str = "xwing-hkdf-sha256-aes256gcm";
+
+/// IANA / HPKE KEM identifier for X-Wing (`MLKEM768-X25519`).
+pub const XWING_KEM_ID: u16 = 0x647a;
+
+/// Byte length of an X-Wing raw private seed.
+pub const XWING_SEED_LEN: usize = 32;
+
+/// Byte length of an X-Wing encapsulation (public) key.
+pub const XWING_PUBLIC_LEN: usize = 1216;
+
+/// Byte length of an X-Wing encapsulated key (`enc` / ciphertext).
+pub const XWING_ENC_LEN: usize = 1120;
+
+/// Maximum HPKE `info` length accepted without hitting RFC 9180 / crate bounds.
+pub const MAX_HPKE_INFO_LEN: usize = 65_530;
+
+/// Byte length of a `PQ Recovery Kit` identifier.
+pub const PQ_RECOVERY_KIT_ID_LEN: usize = 16;
+
+/// Format version byte embedded inside a `PQ Recovery Kit` v1 paper card.
+pub const PQ_RECOVERY_KIT_VERSION: u8 = 1;
+
+/// Canonical human-readable prefix of a `PQ Recovery Kit` v1 paper card.
+pub const PQ_RECOVERY_KIT_PREFIX: &str = "DMSG-PQK1-";
+
+const PQ_RECOVERY_KIT_CHECKSUM_LEN: usize = 6;
+const PQ_RECOVERY_KIT_RAW_LEN: usize =
+    1 + PQ_RECOVERY_KIT_ID_LEN + XWING_SEED_LEN + PQ_RECOVERY_KIT_CHECKSUM_LEN;
+const PQ_RECOVERY_KIT_CROCKFORD_LEN: usize = (PQ_RECOVERY_KIT_RAW_LEN * 8) / 5;
+const CROCKFORD_ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+/// An X-Wing HPKE base-mode envelope carrying raw binary bytes (`bstr` in CBOR).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct XWingEnvelope {
+    /// The 1,120-byte X-Wing encapsulated key (`enc`).
+    #[serde(with = "serde_bytes")]
+    pub enc: Vec<u8>,
+    /// AES-256-GCM ciphertext and 16-byte authentication tag.
+    #[serde(with = "serde_bytes")]
+    pub ciphertext: Vec<u8>,
+}
+
+/// Offline asymmetric X-Wing recovery kit (`kit_id` + 32-byte raw `rk_seed`).
+///
+/// The seed is zeroized on drop and redacted from `Debug` output; devices must
+/// never persist `seed` after paper-card readback verification completes.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PqRecoveryKit {
+    /// 16-byte random identifier tying the paper card to the on-chain commitment.
+    pub kit_id: [u8; PQ_RECOVERY_KIT_ID_LEN],
+    /// 32-byte raw X-Wing decapsulation seed (`rk_seed`).
+    pub seed: Zeroizing<Key>,
+}
+
+impl fmt::Debug for PqRecoveryKit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PqRecoveryKit")
+            .field("kit_id", &hex::encode(self.kit_id))
+            .field("seed", &"[REDACTED]")
+            .finish()
+    }
+}
+
+impl PqRecoveryKit {
+    /// Generate a fresh random recovery kit from the operating system CSPRNG.
+    ///
+    /// # Panics
+    /// Panics if the operating system random source fails.
+    pub fn generate() -> Self {
+        let mut kit_id = [0u8; PQ_RECOVERY_KIT_ID_LEN];
+        getrandom::fill(&mut kit_id).expect("operating system random source");
+        Self {
+            kit_id,
+            seed: Zeroizing::new(random_key()),
+        }
+    }
+
+    /// Construct a recovery kit from an explicit `kit_id` and raw 32-byte seed.
+    pub fn from_parts(kit_id: [u8; PQ_RECOVERY_KIT_ID_LEN], seed: Key) -> Self {
+        Self {
+            kit_id,
+            seed: Zeroizing::new(seed),
+        }
+    }
+
+    /// Derive the 1,216-byte X-Wing public key (`rk_pub`) from `self.seed`.
+    pub fn public_key(&self) -> [u8; XWING_PUBLIC_LEN] {
+        xwing_public(&self.seed)
+    }
+
+    /// Compute the on-chain commitment digest binding `(kit_id, XWING_SUITE, rk_pub)`.
+    pub fn public_digest(&self) -> Hash {
+        pq_recovery_kit_digest(&self.kit_id, XWING_SUITE, &self.public_key())
+    }
+
+    /// Format the paper card text (`DMSG-PQK1-XXXX-...`, 22 groups of 4 chars).
+    pub fn to_card_text(&self) -> Zeroizing<String> {
+        let mut raw = Zeroizing::new([0u8; PQ_RECOVERY_KIT_RAW_LEN]);
+        raw[0] = PQ_RECOVERY_KIT_VERSION;
+        raw[1..1 + PQ_RECOVERY_KIT_ID_LEN].copy_from_slice(&self.kit_id);
+        raw[1 + PQ_RECOVERY_KIT_ID_LEN..1 + PQ_RECOVERY_KIT_ID_LEN + XWING_SEED_LEN]
+            .copy_from_slice(self.seed.as_ref());
+        let checksum = recovery_kit_card_checksum(&self.kit_id, &self.seed);
+        raw[1 + PQ_RECOVERY_KIT_ID_LEN + XWING_SEED_LEN..].copy_from_slice(&checksum);
+
+        let encoded = encode_crockford_55(&raw);
+        let mut text = String::with_capacity(
+            PQ_RECOVERY_KIT_PREFIX.len()
+                + PQ_RECOVERY_KIT_CROCKFORD_LEN
+                + (PQ_RECOVERY_KIT_CROCKFORD_LEN / 4)
+                - 1,
+        );
+        text.push_str(PQ_RECOVERY_KIT_PREFIX);
+        for (index, chunk) in encoded.as_chunks::<4>().0.iter().enumerate() {
+            if index > 0 {
+                text.push('-');
+            }
+            text.push_str(std::str::from_utf8(chunk).expect("ASCII Crockford Base32"));
+        }
+        Zeroizing::new(text)
+    }
+
+    /// Parse and verify a `DMSG-PQK1-...` paper card string.
+    ///
+    /// Accepts case-insensitive Crockford Base32 (`I`/`L` -> `1`, `O` -> `0`)
+    /// with arbitrary ASCII whitespace or hyphen grouping after the prefix.
+    ///
+    /// # Errors
+    /// Returns `Error::InvalidInput` for syntax or alphabet errors,
+    /// `Error::UnsupportedProtocol` for an unknown version prefix/byte, and
+    /// `Error::IntegrityFailed` if the 48-bit card checksum does not match.
+    pub fn parse_card_text(text: &str) -> Result<Self> {
+        let trimmed = text.trim();
+        let upper = trimmed.to_ascii_uppercase();
+        let rest = if let Some(rest) = upper.strip_prefix(PQ_RECOVERY_KIT_PREFIX) {
+            rest
+        } else if upper.starts_with("DMSG-PQK") {
+            return Err(Error::UnsupportedProtocol);
+        } else {
+            return Err(Error::InvalidInput("pq recovery kit prefix".into()));
+        };
+
+        let mut values = Zeroizing::new(Vec::with_capacity(PQ_RECOVERY_KIT_CROCKFORD_LEN));
+        for byte in rest.bytes() {
+            if byte == b'-' || byte.is_ascii_whitespace() {
+                continue;
+            }
+            let val = decode_crockford_byte(byte)
+                .ok_or_else(|| Error::InvalidInput("pq recovery kit character".into()))?;
+            values.push(val);
+        }
+        ensure(
+            values.len() == PQ_RECOVERY_KIT_CROCKFORD_LEN,
+            Error::InvalidInput("pq recovery kit length".into()),
+        )?;
+
+        let mut raw = Zeroizing::new([0u8; PQ_RECOVERY_KIT_RAW_LEN]);
+        decode_crockford_88(&values, &mut raw);
+        ensure(
+            raw[0] == PQ_RECOVERY_KIT_VERSION,
+            Error::UnsupportedProtocol,
+        )?;
+
+        let mut kit_id = [0u8; PQ_RECOVERY_KIT_ID_LEN];
+        kit_id.copy_from_slice(&raw[1..1 + PQ_RECOVERY_KIT_ID_LEN]);
+        let mut seed = Zeroizing::new([0u8; XWING_SEED_LEN]);
+        seed.copy_from_slice(
+            &raw[1 + PQ_RECOVERY_KIT_ID_LEN..1 + PQ_RECOVERY_KIT_ID_LEN + XWING_SEED_LEN],
+        );
+        let expected = recovery_kit_card_checksum(&kit_id, &seed);
+        let actual = &raw[1 + PQ_RECOVERY_KIT_ID_LEN + XWING_SEED_LEN..];
+        ensure(ct_eq(actual, &expected), Error::IntegrityFailed)?;
+
+        Ok(Self { kit_id, seed })
+    }
+}
+
+/// Derive the 1,216-byte X-Wing public key from a raw 32-byte X-Wing seed.
+pub fn xwing_public(seed: &Key) -> [u8; XWING_PUBLIC_LEN] {
+    let secret = <XWing as Kem>::PrivateKey::from_bytes(seed)
+        .expect("32-byte X-Wing seed is always valid");
+    let public = XWing::sk_to_pk(&secret);
+    let mut out = [0u8; XWING_PUBLIC_LEN];
+    public.write_exact(&mut out);
+    out
+}
+
+/// Validate that `public_key` is a syntactically valid 1,216-byte X-Wing key.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for any wrong length or malformed ML-KEM
+/// encapsulation key.
+pub fn xwing_validate_public(public_key: &[u8]) -> Result<()> {
+    ensure(public_key.len() == XWING_PUBLIC_LEN, Error::IntegrityFailed)?;
+    <XWing as Kem>::PublicKey::from_bytes(public_key).map_err(|_| Error::IntegrityFailed)?;
+    Ok(())
+}
+
+/// Commitment digest for a device PQ KEM public key (`dmsg/pq-kem-key/1`).
+pub fn pq_kem_key_digest(suite: &str, public_key: &[u8]) -> Hash {
+    digest("dmsg/pq-kem-key/1", &(suite, Bytes::new(public_key)))
+}
+
+/// Commitment digest for a `PQ Recovery Kit` public key (`dmsg/pq-recovery-kit-pub/1`).
+pub fn pq_recovery_kit_digest(
+    kit_id: &[u8; PQ_RECOVERY_KIT_ID_LEN],
+    suite: &str,
+    public_key: &[u8],
+) -> Hash {
+    digest(
+        "dmsg/pq-recovery-kit-pub/1",
+        &(Bytes::new(kit_id), suite, Bytes::new(public_key)),
+    )
+}
+
+/// Seal `plaintext` to a 1,216-byte X-Wing public key; `context` is encoded as
+/// canonical CBOR and used as both HPKE `info` and AEAD `aad`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for a malformed public key and
+/// `Error::QuotaExceeded` if the encoded context exceeds [`MAX_HPKE_INFO_LEN`].
+pub fn xwing_seal<C: Serialize>(
+    recipient: &[u8],
+    plaintext: &[u8],
+    context: &C,
+) -> Result<XWingEnvelope> {
+    xwing_seal_info(recipient, plaintext, &canonical(context))
+}
+
+/// Seal `plaintext` with explicit raw `info`, also bound as AEAD `aad`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for a malformed public key and
+/// `Error::QuotaExceeded` if `info` exceeds [`MAX_HPKE_INFO_LEN`].
+pub fn xwing_seal_info(recipient: &[u8], plaintext: &[u8], info: &[u8]) -> Result<XWingEnvelope> {
+    xwing_seal_aad(recipient, plaintext, info, info)
+}
+
+/// Seal `plaintext` with separate HPKE `info` and AEAD `aad`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for a malformed public key and
+/// `Error::QuotaExceeded` if `info` exceeds [`MAX_HPKE_INFO_LEN`].
+pub fn xwing_seal_aad(
+    recipient: &[u8],
+    plaintext: &[u8],
+    info: &[u8],
+    aad: &[u8],
+) -> Result<XWingEnvelope> {
+    xwing_seal_with(
+        recipient,
+        plaintext,
+        info,
+        aad,
+        &mut UnwrapErr(getrandom::SysRng),
+    )
+}
+
+pub(crate) fn xwing_seal_with(
+    recipient: &[u8],
+    plaintext: &[u8],
+    info: &[u8],
+    aad: &[u8],
+    rng: &mut impl CryptoRng,
+) -> Result<XWingEnvelope> {
+    ensure(info.len() <= MAX_HPKE_INFO_LEN, Error::QuotaExceeded)?;
+    ensure(recipient.len() == XWING_PUBLIC_LEN, Error::IntegrityFailed)?;
+    let recipient =
+        <XWing as Kem>::PublicKey::from_bytes(recipient).map_err(|_| Error::IntegrityFailed)?;
+    let (enc, ciphertext) = hpke::single_shot_seal_with_rng::<AesGcm256, HkdfSha256, XWing>(
+        &OpModeS::Base,
+        &recipient,
+        info,
+        plaintext,
+        aad,
+        rng,
+    )
+    .map_err(|_| Error::IntegrityFailed)?;
+    Ok(XWingEnvelope {
+        enc: enc.to_bytes().to_vec(),
+        ciphertext,
+    })
+}
+
+/// Open an [`xwing_seal`] envelope with the recipient's raw 32-byte X-Wing seed.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` on malformed envelopes, wrong seed, or
+/// mismatched context, and `Error::QuotaExceeded` if the encoded context
+/// exceeds [`MAX_HPKE_INFO_LEN`].
+pub fn xwing_open<C: Serialize>(
+    seed: &Key,
+    envelope: &XWingEnvelope,
+    context: &C,
+) -> Result<Zeroizing<Vec<u8>>> {
+    xwing_open_info(seed, envelope, &canonical(context))
+}
+
+/// Open an [`xwing_seal_info`] envelope with raw `info` (also used as `aad`).
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` on malformed envelopes, wrong seed, or
+/// mismatched `info`, and `Error::QuotaExceeded` if `info` exceeds
+/// [`MAX_HPKE_INFO_LEN`].
+pub fn xwing_open_info(
+    seed: &Key,
+    envelope: &XWingEnvelope,
+    info: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
+    xwing_open_aad(seed, envelope, info, info)
+}
+
+/// Open an [`xwing_seal_aad`] envelope with separate HPKE `info` and AEAD `aad`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` on malformed envelopes, wrong seed, or
+/// mismatched `info`/`aad`, and `Error::QuotaExceeded` if `info` exceeds
+/// [`MAX_HPKE_INFO_LEN`].
+pub fn xwing_open_aad(
+    seed: &Key,
+    envelope: &XWingEnvelope,
+    info: &[u8],
+    aad: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
+    ensure(info.len() <= MAX_HPKE_INFO_LEN, Error::QuotaExceeded)?;
+    ensure(
+        envelope.enc.len() == XWING_ENC_LEN && envelope.ciphertext.len() >= 16,
+        Error::IntegrityFailed,
+    )?;
+    let secret = <XWing as Kem>::PrivateKey::from_bytes(seed)
+        .expect("32-byte X-Wing seed is always valid");
+    let enc = <XWing as Kem>::EncappedKey::from_bytes(&envelope.enc)
+        .map_err(|_| Error::IntegrityFailed)?;
+    hpke::single_shot_open::<AesGcm256, HkdfSha256, XWing>(
+        &OpModeR::Base,
+        &secret,
+        &enc,
+        info,
+        &envelope.ciphertext,
+        aad,
+    )
+    .map(Zeroizing::new)
+    .map_err(|_| Error::IntegrityFailed)
+}
+
+fn recovery_kit_card_checksum(
+    kit_id: &[u8; PQ_RECOVERY_KIT_ID_LEN],
+    seed: &Key,
+) -> [u8; PQ_RECOVERY_KIT_CHECKSUM_LEN] {
+    let hash = digest(
+        "dmsg/pq-recovery-kit-card/1",
+        &(
+            PQ_RECOVERY_KIT_VERSION,
+            Bytes::new(kit_id),
+            Bytes::new(seed),
+        ),
+    );
+    let mut out = [0u8; PQ_RECOVERY_KIT_CHECKSUM_LEN];
+    out.copy_from_slice(&hash[..PQ_RECOVERY_KIT_CHECKSUM_LEN]);
+    out
+}
+
+fn encode_crockford_55(
+    input: &[u8; PQ_RECOVERY_KIT_RAW_LEN],
+) -> Zeroizing<[u8; PQ_RECOVERY_KIT_CROCKFORD_LEN]> {
+    let mut out = Zeroizing::new([0u8; PQ_RECOVERY_KIT_CROCKFORD_LEN]);
+    for (&[b0, b1, b2, b3, b4], dst) in input
+        .as_chunks::<5>()
+        .0
+        .iter()
+        .zip(out.as_chunks_mut::<8>().0.iter_mut())
+    {
+        dst[0] = CROCKFORD_ALPHABET[usize::from(b0 >> 3)];
+        dst[1] = CROCKFORD_ALPHABET[usize::from(((b0 & 0x07) << 2) | (b1 >> 6))];
+        dst[2] = CROCKFORD_ALPHABET[usize::from((b1 >> 1) & 0x1f)];
+        dst[3] = CROCKFORD_ALPHABET[usize::from(((b1 & 0x01) << 4) | (b2 >> 4))];
+        dst[4] = CROCKFORD_ALPHABET[usize::from(((b2 & 0x0f) << 1) | (b3 >> 7))];
+        dst[5] = CROCKFORD_ALPHABET[usize::from((b3 >> 2) & 0x1f)];
+        dst[6] = CROCKFORD_ALPHABET[usize::from(((b3 & 0x03) << 3) | (b4 >> 5))];
+        dst[7] = CROCKFORD_ALPHABET[usize::from(b4 & 0x1f)];
+    }
+    out
+}
+
+fn decode_crockford_88(values: &[u8], out: &mut [u8; PQ_RECOVERY_KIT_RAW_LEN]) {
+    for (&[v0, v1, v2, v3, v4, v5, v6, v7], dst) in values
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .zip(out.as_chunks_mut::<5>().0.iter_mut())
+    {
+        dst[0] = (v0 << 3) | (v1 >> 2);
+        dst[1] = (v1 << 6) | (v2 << 1) | (v3 >> 4);
+        dst[2] = (v3 << 4) | (v4 >> 1);
+        dst[3] = (v4 << 7) | (v5 << 2) | (v6 >> 3);
+        dst[4] = (v6 << 5) | v7;
+    }
+}
+
+fn decode_crockford_byte(byte: u8) -> Option<u8> {
+    match byte {
+        b'0' | b'O' => Some(0),
+        b'1' | b'I' | b'L' => Some(1),
+        b'2'..=b'9' => Some(byte - b'0'),
+        b'A'..=b'H' => Some(10 + (byte - b'A')),
+        b'J'..=b'K' => Some(18 + (byte - b'J')),
+        b'M'..=b'N' => Some(20 + (byte - b'M')),
+        b'P'..=b'T' => Some(22 + (byte - b'P')),
+        b'V'..=b'Z' => Some(27 + (byte - b'V')),
+        _ => None,
+    }
+}
+
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    let ok = diff == 0;
+    diff.zeroize();
+    ok
+}
+
+#[cfg(test)]
+mod tests;

@@ -34,7 +34,7 @@ hkdf.workspace = true
 hmac.workspace = true
 ic-certification-v3.workspace = true
 ic_auth_verifier.workspace = true
-hpke = { workspace = true, features = ["alloc", "aes", "x25519"] }
+hpke = { workspace = true, features = ["alloc", "aes", "x25519", "mlkem"] }
 ic-ed25519.workspace = true
 ic-secp256k1.workspace = true
 image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }

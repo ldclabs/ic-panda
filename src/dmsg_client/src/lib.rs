@@ -57,6 +57,7 @@ pub mod pairing;
 pub mod passkey;
 pub mod payer;
 pub mod payment;
+pub mod pqc;
 pub mod preview;
 pub mod principal;
 pub mod qr;
