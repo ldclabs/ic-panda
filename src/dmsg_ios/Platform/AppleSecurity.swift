@@ -373,9 +373,11 @@ final class AppleSecurity: Platform, @unchecked Sendable {
 
     /// A key that never asks for the person and works once the iPhone has
     /// been unlocked after it started: it shows only that a workspace still
-    /// runs on the iPhone that made it.
+    /// runs on the iPhone that made it. Requires device authentication to be
+    /// configured so passcode-less demo/test devices stay on the login-only
+    /// compatibility path instead of creating an anchor they cannot bind.
     func createAnchor() throws -> SigningKey {
-        guard SecureEnclave.isAvailable,
+        guard SecureEnclave.isAvailable, presence() != 0,
               let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, [.privateKeyUsage], nil)
         else { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
         do {

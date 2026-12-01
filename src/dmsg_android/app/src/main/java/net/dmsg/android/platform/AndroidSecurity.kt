@@ -23,9 +23,20 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.OAEPParameterSpec
 import javax.crypto.spec.PSource
 
-// Some StrongBox implementations reject a valid per-use screen-lock token for RSA decryption.
-internal fun preferStrongBox(available: Boolean, rsa: Boolean, biometryOnly: Boolean): Boolean =
-    available && (!rsa || biometryOnly)
+// Some StrongBox implementations reject a valid per-use screen-lock token.
+// Prefer StrongBox for unauthenticated keys and biometry-only keys; fall back to
+// TEE for per-use keys that allow device credentials.
+internal fun preferStrongBox(available: Boolean, authenticated: Boolean, biometryOnly: Boolean): Boolean =
+    available && (!authenticated || biometryOnly)
+
+internal fun hardwareSecurityLabel(level: Int): String? = when (level) {
+    KeyProperties.SECURITY_LEVEL_STRONGBOX -> "StrongBox"
+    KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE"
+    KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE -> "Hardware"
+    else -> null
+}
+
+internal fun isHardwareSecurityLevel(level: Int): Boolean = hardwareSecurityLabel(level) != null
 
 /** Wire framing and validation for Android PresenceKey envelopes. */
 internal object PresenceCipherCodec {
@@ -81,6 +92,8 @@ class AndroidSecurity(
     private val cancellation = AtomicLong()
     private val sequence = AtomicLong()
     private val prepared = mutableMapOf<ULong, PreparedSigning>()
+    private val probeLock = Any()
+    @Volatile private var hardwareKeystore: Boolean? = null
     @Volatile var securityLevel = "Unavailable"
         private set
     private data class Handle(val alias: String, val kind: String, val only: Boolean)
@@ -95,10 +108,50 @@ class AndroidSecurity(
         fun discard() { if (discarded.compareAndSet(false, true)) { message.fill(0); operation.discard() } }
     }
 
+    private fun hasHardwareKeystore(): Boolean {
+        hardwareKeystore?.let { return it }
+        synchronized(probeLock) {
+            hardwareKeystore?.let { return it }
+            val alias = prefix + "probe." + UUID.randomUUID()
+            return try {
+                val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+                val spec = KeyGenParameterSpec.Builder(
+                    alias,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build()
+                generator.init(spec)
+                val key = generator.generateKey()
+                val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore")
+                    .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+                val label = hardwareSecurityLabel(info.securityLevel)
+                val supported = label != null
+                if (label != null) securityLevel = label
+                hardwareKeystore = supported
+                supported
+            } catch (error: Exception) {
+                android.util.Log.w("AndroidSecurity", "hardware probe failed: ${error.javaClass.simpleName}")
+                false
+            } finally {
+                runCatching { synchronized(store) { store.deleteEntry(alias) } }
+            }
+        }
+    }
+
+    private fun unavailableCode(only: Boolean = false): String = when {
+        !context.getSystemService(KeyguardManager::class.java).isDeviceSecure -> "DEVICE_CREDENTIAL_NOT_SET"
+        only && !supportsBiometryOnly() -> "BIOMETRIC_NOT_ENROLLED"
+        else -> "HARDWARE_UNAVAILABLE"
+    }
+
     override fun presence(): UByte {
         if (!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) return 0u
         val manager = context.getSystemService(BiometricManager::class.java)
         if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL) != BiometricManager.BIOMETRIC_SUCCESS) return 0u
+        if (!hasHardwareKeystore()) return 0u
         return if (supportsBiometryOnly()) 2u else 1u
     }
     override fun hardwareTier(): String? = if (presence() > 0.toUByte()) PresenceCipherCodec.AES_KIND else null
@@ -129,11 +182,8 @@ class AndroidSecurity(
         return decode(bytes, kind, only)
     }
     private fun hardware(info: KeyInfo) {
-        securityLevel = when (info.securityLevel) {
-            KeyProperties.SECURITY_LEVEL_STRONGBOX -> "StrongBox"
-            KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE"
-            else -> throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
-        }
+        securityLevel = hardwareSecurityLabel(info.securityLevel)
+            ?: throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
     }
     private fun secretKey(handle: Handle): SecretKey {
         val key = synchronized(store) { store.getKey(handle.alias, null) as? SecretKey }
@@ -147,7 +197,7 @@ class AndroidSecurity(
         return key
     }
     private fun createAesKey(only: Boolean): Pair<Handle, SecretKey> {
-        if (presence() == 0.toUByte() || only && !supportsBiometryOnly()) throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
+        if (presence() == 0.toUByte() || only && !supportsBiometryOnly()) throw PresencePrompts.failure(unavailableCode(only))
         val handle = Handle(prefix + PresenceCipherCodec.AES_KIND + "." + UUID.randomUUID(), PresenceCipherCodec.AES_KIND, only)
         fun generate(strongBox: Boolean): SecretKey {
             val builder = KeyGenParameterSpec.Builder(
@@ -170,7 +220,7 @@ class AndroidSecurity(
             return generator.generateKey()
         }
         try {
-            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa = false, biometryOnly = only)
+            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), authenticated = true, biometryOnly = only)
             val key = if (useStrongBox) {
                 try { generate(true) }
                 catch (_: StrongBoxUnavailableException) { generate(false) }
@@ -194,7 +244,7 @@ class AndroidSecurity(
         return key
     }
     private fun pair(kind: String, only: Boolean, authentication: Boolean): Pair<Handle, KeyPair> {
-        if (authentication && (presence() == 0.toUByte() || only && !supportsBiometryOnly())) throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
+        if (authentication && (presence() == 0.toUByte() || only && !supportsBiometryOnly())) throw PresencePrompts.failure(unavailableCode(only))
         val handle = Handle(prefix + kind + "." + UUID.randomUUID(), kind, only)
         fun create(strongBox: Boolean): KeyPair {
             val builder = KeyGenParameterSpec.Builder(handle.alias, KeyProperties.PURPOSE_SIGN)
@@ -209,9 +259,11 @@ class AndroidSecurity(
             return generator.generateKeyPair()
         }
         try {
-            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa = false, biometryOnly = only)
+            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), authenticated = authentication, biometryOnly = only)
             val value = if (useStrongBox) {
-                try { create(true) } catch (_: StrongBoxUnavailableException) { create(false) }
+                try { create(true) }
+                catch (_: StrongBoxUnavailableException) { create(false) }
+                catch (_: ProviderException) { create(false) }
             } else create(false)
             privateKey(handle, authentication)
             return handle to value
@@ -226,7 +278,7 @@ class AndroidSecurity(
             .setKeySize(256).build())
         return generator.generateKey()
     }
-    override fun get(name: String): ByteArray? = guarded {
+    override fun get(name: String): ByteArray? = guarded("get") {
         val file = record(name)
         if (!file.exists()) return@guarded null
         require(file.length() in 29..131072)
@@ -236,7 +288,7 @@ class AndroidSecurity(
             updateAAD(aad(name)); doFinal(bytes, 13, bytes.size - 13)
         }
     }
-    override fun set(name: String, secret: ByteArray) = guarded {
+    override fun set(name: String, secret: ByteArray) = guarded("set") {
         require(secret.size <= 120 * 1024)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, storageKey(true)); updateAAD(aad(name)) }
         PrivateFiles.atomicWrite(record(name), byteArrayOf(1) + cipher.iv + cipher.doFinal(secret))
@@ -246,10 +298,10 @@ class AndroidSecurity(
         if (file.exists() && !file.delete()) throw PresencePrompts.failure("PLATFORM_UNAVAILABLE")
     }
 
-    // 256-bit AES-GCM in AndroidKeyStore (StrongBox preferred, TEE fallback).
+    // 256-bit AES-GCM in AndroidKeyStore (StrongBox for biometry-only, TEE for device credential).
     // Both encrypt (create) and decrypt (open) are auth-per-use; cancelling or
     // failing creation deletes the newly generated alias immediately.
-    override fun createSecret(biometryOnly: Boolean): HardwareSecret = guarded {
+    override fun createSecret(biometryOnly: Boolean): HardwareSecret = guarded("createSecret") {
         val epoch = cancellation.get()
         val (handle, key) = createAesKey(biometryOnly)
         val bytes = encoded(handle)
@@ -266,7 +318,7 @@ class AndroidSecurity(
         } catch (error: Throwable) { synchronized(store) { store.deleteEntry(handle.alias) }; throw error }
         finally { secret.fill(0); payload.fill(0) }
     }
-    override fun openSecret(handle: ByteArray, context: ByteArray, biometryOnly: Boolean): ByteArray = guarded {
+    override fun openSecret(handle: ByteArray, context: ByteArray, biometryOnly: Boolean): ByteArray = guarded("openSecret") {
         val epoch = cancellation.get()
         val parsed = decodeSecret(handle, biometryOnly)
         if (parsed.kind == PresenceCipherCodec.AES_KIND) {
@@ -296,28 +348,29 @@ class AndroidSecurity(
         val ec = key as ECPublicKey; val x = P256Signatures.scalar(ec.w.affineX); val y = P256Signatures.scalar(ec.w.affineY)
         return if (compressed) byteArrayOf(if (ec.w.affineY.testBit(0)) 3 else 2) + x else byteArrayOf(4) + x + y
     }
-    override fun createSigning(biometryOnly: Boolean): SigningKey = guarded {
+    override fun createSigning(biometryOnly: Boolean): SigningKey = guarded("createSigning") {
         val (handle, pair) = pair("approval-p256-v1", biometryOnly, true)
         SigningKey(publicBytes(pair.public, true), encoded(handle))
     }
-    override fun deleteSigning(handle: ByteArray) = guarded {
+    override fun deleteSigning(handle: ByteArray) = guarded("deleteSigning") {
         require(handle.size in 1..1024)
         val kind = JSONObject(handle.toString(Charsets.UTF_8)).getString("kind")
         require(kind in setOf("approval-p256-v1", PresenceCipherCodec.AES_KIND, PresenceCipherCodec.RSA_KIND, "anchor-p256-v1"))
         val key = decode(handle, kind)
         synchronized(store) { store.deleteEntry(key.alias) }
     }
-    override fun createAnchor(): SigningKey = guarded {
+    override fun createAnchor(): SigningKey = guarded("createAnchor") {
+        if (presence() == 0.toUByte()) throw PresencePrompts.failure(unavailableCode())
         val (handle, pair) = pair("anchor-p256-v1", false, false)
         SigningKey(publicBytes(pair.public, false), encoded(handle))
     }
-    override fun signAnchor(handle: ByteArray, message: ByteArray): ByteArray = guarded {
+    override fun signAnchor(handle: ByteArray, message: ByteArray): ByteArray = guarded("signAnchor") {
         require(message.isNotEmpty() && message.size <= 512)
         val key = privateKey(decode(handle, "anchor-p256-v1", false), false)
         P256Signatures.raw(Signature.getInstance("SHA256withECDSA").run { initSign(key); update(message); sign() })
     }
     override fun authorize(reason: String, biometryOnly: Boolean): ULong = throw PresencePrompts.failure("SIGNATURE_PREPARATION_REQUIRED")
-    override fun prepareSignature(reason: String, biometryOnly: Boolean, handle: ByteArray, message: ByteArray): ULong = guarded {
+    override fun prepareSignature(reason: String, biometryOnly: Boolean, handle: ByteArray, message: ByteArray): ULong = guarded("prepareSignature") {
         require(message.size == 32)
         val epoch = cancellation.get()
         val decoded = decode(handle, "approval-p256-v1")
@@ -332,7 +385,7 @@ class AndroidSecurity(
             sequence.incrementAndGet().toULong().also { prepared[it] = item }
         }
     }
-    override fun signPrepared(preparation: ULong): ByteArray = guarded {
+    override fun signPrepared(preparation: ULong): ByteArray = guarded("signPrepared") {
         val item = synchronized(prepared) { prepared[preparation] } ?: throw PresencePrompts.failure("CANCELLED")
         if (!item.started.compareAndSet(false, true)) throw PresencePrompts.failure("FORBIDDEN")
         fun valid() = item.live.get() && item.epoch == cancellation.get() && SystemClock.elapsedRealtime() < item.deadline
@@ -359,7 +412,7 @@ class AndroidSecurity(
     override fun authorizeKeys(reason: String, biometryOnly: Boolean, handles: List<ByteArray>): ULong = throw PresencePrompts.failure("SIGNATURE_PREPARATION_REQUIRED")
     override fun signAuthorized(authorization: ULong, handle: ByteArray, message: ByteArray): ByteArray = throw PresencePrompts.failure("SIGNATURE_PREPARATION_REQUIRED")
     override fun releaseAuthorization(authorization: ULong) = Unit
-    override fun confirm(requestId: String, digest: String, reason: String) = guarded {
+    override fun confirm(requestId: String, digest: String, reason: String) = guarded("confirm") {
         val epoch = cancellation.get()
         require(requestId.isNotEmpty() && requestId.length <= 128 && digest.length == 64)
         val (handle, _) = pair("approval-p256-v1", false, true)
@@ -374,14 +427,17 @@ class AndroidSecurity(
         val preparedIds = synchronized(prepared) { prepared.keys.toList() }
         preparedIds.forEach(::releasePrepared)
     }
-    private inline fun <T> guarded(block: () -> T): T = try { block() }
+    private inline fun <T> guarded(operation: String, block: () -> T): T = try { block() }
     catch (error: MobileException) { throw error }
     catch (_: KeyPermanentlyInvalidatedException) { throw PresencePrompts.failure("INTEGRITY_FAILED") }
     catch (_: UnrecoverableKeyException) { throw PresencePrompts.failure("INTEGRITY_FAILED") }
     catch (_: AEADBadTagException) { throw PresencePrompts.failure("INTEGRITY_FAILED") }
     catch (_: BadPaddingException) { throw PresencePrompts.failure("INTEGRITY_FAILED") }
     catch (_: IllegalArgumentException) { throw PresencePrompts.failure("INTEGRITY_FAILED") }
-    catch (_: Exception) { throw PresencePrompts.failure("HARDWARE_UNAVAILABLE") }
+    catch (error: Exception) {
+        android.util.Log.w("AndroidSecurity", "$operation failed: ${error.javaClass.simpleName}")
+        throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
+    }
     private companion object {
         val oaep = OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT)
     }

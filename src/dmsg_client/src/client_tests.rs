@@ -1757,3 +1757,102 @@ async fn migrating_a_bound_slot_preserves_old_key_until_checkpoint_and_recovers_
         "aes-gcm-256-v1"
     );
 }
+
+#[test]
+fn decline_initial_binding_skips_hardware_prompts_on_provisional_setup() {
+    use std::sync::atomic::Ordering::SeqCst;
+    for interactive_create in [false, true] {
+        let dir = TempDir::new();
+        let storage = Arc::new(MemoryStorage::default());
+        let hardware = Arc::new(Hardware::default());
+        hardware
+            .interactive_create
+            .store(interactive_create, SeqCst);
+        let mut client =
+            Client::open(crate::testing::config(false), &dir.0, Some(storage)).unwrap();
+        client.set_presence_key(hardware.clone());
+        client.require_fast_presence();
+
+        let principal = Principal::from_slice(&[9; 29]);
+        client.select(Slot::Login(principal)).unwrap();
+        let keys = client.workspace.unlock_provisional().unwrap();
+        client.workspace.meta.anchor = Some(crate::workspace::Anchor {
+            handle: vec![1].into(),
+            public: vec![2].into(),
+            created_at: 1,
+            late: false,
+            foreign: false,
+        });
+        client.decline_initial_binding().unwrap();
+
+        let account = crate::testing::account();
+        client
+            .workspace
+            .bind(&keys, account.clone(), &crate::testing::SECRET)
+            .unwrap();
+        client.keys = Some(keys);
+        client.adopt(&account.id).unwrap();
+
+        assert!(
+            client
+                .prepare_login_keys(Zeroizing::new(crate::testing::SECRET))
+                .unwrap()
+                .is_none()
+        );
+        assert!(client.keys().is_ok());
+        assert!(!client.workspace.bound().unwrap());
+        assert!(client.workspace.meta.bound_declined);
+        assert_eq!(client.workspace.meta.fast_declined, interactive_create);
+        assert_eq!(hardware.opened.load(SeqCst), 0);
+        if interactive_create {
+            assert_eq!(hardware.made.load(SeqCst), 0);
+            assert!(!client.status().unwrap().fast_unlock);
+        } else {
+            assert_eq!(hardware.made.load(SeqCst), 1);
+            assert!(client.status().unwrap().fast_unlock);
+        }
+        assert_eq!(client.decline_initial_binding(), Err(Error::Forbidden));
+    }
+}
+
+#[test]
+fn discard_unfinished_workspace_cleans_up_rootless_slot_and_protects_initialized_accounts() {
+    let dir = TempDir::new();
+    let mut client = Client::open(crate::testing::config(false), &dir.0, None).unwrap();
+
+    // Provisional login slot can be discarded cleanly.
+    let principal = Principal::from_slice(&[11; 29]);
+    client.select(Slot::Login(principal)).unwrap();
+    let provisional_dir = client.slot_dir(&client.slot);
+    assert!(provisional_dir.exists());
+    let status = client.discard_unfinished_workspace().unwrap();
+    assert_eq!(status.state, "logged_out");
+    assert!(!provisional_dir.exists());
+
+    // Newly adopted account with no root yet (even when locked) can be discarded cleanly.
+    client.select(Slot::Login(principal)).unwrap();
+    let keys = client.workspace.unlock_provisional().unwrap();
+    let account = crate::testing::account();
+    client
+        .workspace
+        .bind(&keys, account.clone(), &crate::testing::SECRET)
+        .unwrap();
+    client.keys = Some(keys);
+    client.adopt(&account.id).unwrap();
+    client.keys = None;
+    let account_dir = client.slot_dir(&client.slot);
+    assert!(account_dir.exists());
+    let status = client.discard_unfinished_workspace().unwrap();
+    assert_eq!(status.state, "logged_out");
+    assert!(!account_dir.exists());
+    assert!(client.accounts().unwrap().is_empty());
+
+    // An initialized workspace with a content root must never be discarded here.
+    let mut initialized = unlocked(&dir.0, false, None);
+    let initialized_dir = initialized.slot_dir(&initialized.slot);
+    assert_eq!(
+        initialized.discard_unfinished_workspace().err(),
+        Some(Error::Forbidden)
+    );
+    assert!(initialized_dir.exists());
+}

@@ -1,5 +1,6 @@
 package net.dmsg.android.platform
 
+import android.security.keystore.KeyProperties
 import kotlinx.serialization.json.Json
 import net.dmsg.android.core.parseHardware
 import org.junit.Assert.*
@@ -13,6 +14,20 @@ import javax.crypto.spec.GCMParameterSpec
 class AndroidSecurityTest {
     private val aesHandle = """{"v":1,"kind":"aes-gcm-256-v1","alias":"dmsg.net.dmsg.android.inst.aes-gcm-256-v1.abc","biometry_only":false}""".toByteArray()
     private val rsaHandle = """{"v":1,"kind":"rsa-oaep-v1","alias":"dmsg.net.dmsg.android.inst.rsa-oaep-v1.def","biometry_only":true}""".toByteArray()
+
+    @Test fun hardwareSecurityLevelsAcceptStrongBoxTeeAndUnknownSecureOnly() {
+        assertEquals("StrongBox", hardwareSecurityLabel(KeyProperties.SECURITY_LEVEL_STRONGBOX))
+        assertEquals("TEE", hardwareSecurityLabel(KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT))
+        assertEquals("Hardware", hardwareSecurityLabel(KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE))
+        assertTrue(isHardwareSecurityLevel(KeyProperties.SECURITY_LEVEL_STRONGBOX))
+        assertTrue(isHardwareSecurityLevel(KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT))
+        assertTrue(isHardwareSecurityLevel(KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE))
+
+        assertNull(hardwareSecurityLabel(KeyProperties.SECURITY_LEVEL_SOFTWARE))
+        assertNull(hardwareSecurityLabel(KeyProperties.SECURITY_LEVEL_UNKNOWN))
+        assertFalse(isHardwareSecurityLevel(KeyProperties.SECURITY_LEVEL_SOFTWARE))
+        assertFalse(isHardwareSecurityLevel(KeyProperties.SECURITY_LEVEL_UNKNOWN))
+    }
 
     @Test fun aesGcmEnvelopeRoundTripsAndRejectsTamperedHandleOrContext() {
         val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()

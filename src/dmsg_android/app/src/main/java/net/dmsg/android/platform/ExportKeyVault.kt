@@ -27,9 +27,11 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
             return KeyPairGenerator.getInstance("RSA", "AndroidKeyStore").apply { initialize(spec) }.generateKeyPair()
         }
         try {
-            val strongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa = true, biometryOnly = header.biometryOnly)
+            val strongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), authenticated = true, biometryOnly = header.biometryOnly)
             val pair = if (strongBox) {
-                try { generate(true) } catch (_: StrongBoxUnavailableException) { generate(false) }
+                try { generate(true) }
+                catch (_: StrongBoxUnavailableException) { generate(false) }
+                catch (_: ProviderException) { generate(false) }
             } else generate(false)
             checkedKey(header)
             val key = ByteArray(32).also(SecureRandom()::nextBytes)
@@ -45,7 +47,7 @@ class ExportKeyVault(private val context: Context, private val prompts: Presence
     private fun checkedKey(header: ExportHeader): Pair<PrivateKey, KeyInfo> {
         val key = store.getKey(alias(header), null) as? PrivateKey ?: error("EXPORT_KEY_UNAVAILABLE")
         val info = KeyFactory.getInstance("RSA", "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
-        check(info.securityLevel in setOf(KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT, KeyProperties.SECURITY_LEVEL_STRONGBOX)) { "HARDWARE_UNAVAILABLE" }
+        check(isHardwareSecurityLevel(info.securityLevel)) { "HARDWARE_UNAVAILABLE" }
         check(info.isUserAuthenticationRequired && info.userAuthenticationValidityDurationSeconds <= 0 && info.userAuthenticationType == authenticators(header)) { "INTEGRITY_FAILED" }
         return key to info
     }

@@ -323,27 +323,48 @@ impl MobileEngine {
         let prepared = transition
             .run(move |c| Box::pin(async move { c.prepare_login(delegated).await }))
             .await?;
-        self.finish_login_unlock(generation, prepared).await?;
 
-        // The provisional workspace (including this encrypted intent) moves with the account.
-        let pending = transition
-            .with(|c| {
-                c.stage_promo(PendingPromo {
-                    code,
-                    request_id: Hash::new(dmsg_client::crypto::random_id()),
-                    sample_workspace: true,
+        let setup = async {
+            self.finish_login_unlock(generation, prepared).await?;
+
+            // Sample workspaces skip automatic initial hardware binding so
+            // reviewers and store demo devices can enter without system
+            // authentication prompts; users can still opt in from Settings.
+            // The provisional workspace (including this encrypted intent) moves
+            // with the account.
+            let pending = transition
+                .with(|c| {
+                    c.decline_initial_binding()?;
+                    c.stage_promo(PendingPromo {
+                        code,
+                        request_id: Hash::new(dmsg_client::crypto::random_id()),
+                        sample_workspace: true,
+                    })
                 })
-            })
-            .await?;
-        let retries = dmsg_client::account::SetupRetries::default();
-        let prepared = retries
-            .run(|| transition.run(|c| Box::pin(async { c.prepare_initialize_account().await })))
-            .await?;
-        self.finish_setup_login_unlock(generation, prepared, &retries)
-            .await?;
-        let (account, _) = retries
-            .run(|| transition.run(|c| Box::pin(async { c.finish_initialize_account().await })))
-            .await?;
+                .await?;
+            let retries = dmsg_client::account::SetupRetries::default();
+            let prepared = retries
+                .run(|| {
+                    transition.run(|c| Box::pin(async { c.prepare_initialize_account().await }))
+                })
+                .await?;
+            self.finish_setup_login_unlock(generation, prepared, &retries)
+                .await?;
+            let (account, _) = retries
+                .run(|| transition.run(|c| Box::pin(async { c.finish_initialize_account().await })))
+                .await?;
+            Ok::<_, MobileError>((pending, account))
+        }
+        .await;
+        let (pending, account) = match setup {
+            Ok(value) => value,
+            Err(error) => {
+                let _ = transition
+                    .with(|c| c.discard_unfinished_workspace().map(drop))
+                    .await;
+                return Err(error);
+            }
+        };
 
         let staging = self.staging.clone();
         // Dropping the foreign future cancels the worker and releases its transition.

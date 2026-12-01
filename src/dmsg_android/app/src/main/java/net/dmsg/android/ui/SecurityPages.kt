@@ -224,7 +224,7 @@ import net.dmsg.core.PasskeyOperation
     LaunchedEffect(session.epoch) { client.account.hardware(); client.approvals.settle() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val banner = when {
-            value?.boundAvailable == false -> str(R.string.text_the_binding_key_is_unavailable_keep_this_workspace_and_review_rec_9f02498) to true
+            value?.bound == true && value.boundAvailable == false -> str(R.string.text_the_binding_key_is_unavailable_keep_this_workspace_and_review_rec_9f02498) to true
             value?.key?.changed == true -> str(R.string.text_biometric_enrollment_changed_review_replacing_this_key_a3ffff1) to true
             value != null && !value.available -> str(R.string.text_hardware_approval_is_unavailable_on_this_device_be15b10) to false
             else -> str(R.string.text_quick_unlock_opens_local_content_device_binding_restricts_which_d_5f0009f) to false

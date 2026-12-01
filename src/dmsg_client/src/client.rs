@@ -1704,6 +1704,26 @@ impl Client {
         self.workspace.meta.bound_declined && self.passkey.is_none()
     }
 
+    /// Opt a provisional workspace out of automatic initial hardware binding
+    /// (and interactive fast-unlock enrollment) so code-gated sample
+    /// workspaces can open without system authentication prompts.
+    ///
+    /// # Errors
+    /// Returns `Error::Forbidden` if the workspace is no longer provisional,
+    /// and `Error::Unavailable` when workspace metadata cannot be persisted.
+    pub fn decline_initial_binding(&mut self) -> Result<()> {
+        ensure(self.workspace.provisional(), Error::Forbidden)?;
+        self.workspace.meta.bound_declined = true;
+        if self
+            .presence
+            .as_ref()
+            .is_some_and(|p| !p.creates_without_prompt())
+        {
+            self.workspace.meta.fast_declined = true;
+        }
+        self.workspace.save_meta()
+    }
+
     /// Whether the next login must install a hardware factor. Without a
     /// keystore or usable hardware, the II path remains available.
     fn default_binding_needed(&self) -> Result<bool> {
@@ -2798,6 +2818,40 @@ impl Client {
         self.reset()?;
         self.logout()?;
         std::fs::remove_dir_all(directory).map_err(crate::storage)?;
+        self.status()
+    }
+
+    /// Discard an unfinished provisional or newly created workspace (with no
+    /// content root yet) and return the client to the idle logged-out state.
+    ///
+    /// # Errors
+    /// Returns `Error::Forbidden` when the workspace already has a content
+    /// root or is not a discardable cloud slot, and `Error::Unavailable` when
+    /// storage cleanup fails.
+    pub fn discard_unfinished_workspace(&mut self) -> Result<Status> {
+        self.require_online()?;
+        ensure(
+            self.root.is_none() && !matches!(self.slot, Slot::Idle | Slot::Local | Slot::Moved(_)),
+            Error::Forbidden,
+        )?;
+        if let Some(anchor) = self.workspace.meta.anchor.as_ref()
+            && let Some(hw) = &self.anchor
+        {
+            let _ = hw.discard_local_key(&anchor.handle);
+        }
+        let slot = self.slot.clone();
+        let dir = self.slot_dir(&slot);
+        self.logout()?;
+        match std::fs::remove_dir_all(&dir) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                return Err(storage(error));
+            }
+            _ => {}
+        }
+        if let Slot::Account(account) = slot {
+            self.moved.remove(&account);
+            self.hardware_pending.remove(&account);
+        }
         self.status()
     }
 

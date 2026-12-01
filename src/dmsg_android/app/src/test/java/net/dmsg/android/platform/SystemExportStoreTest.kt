@@ -20,11 +20,11 @@ class SystemExportStoreTest {
     }
     private val credential = ExportCredentialInput("Private title", "private-user", "private-password", "https://example.com")
 
-    @Test fun deviceCredentialRsaUsesTheDefaultHardwareKeystore() {
-        assertFalse(preferStrongBox(available = true, rsa = true, biometryOnly = false))
-        assertTrue(preferStrongBox(available = true, rsa = true, biometryOnly = true))
-        assertTrue(preferStrongBox(available = true, rsa = false, biometryOnly = false))
-        assertFalse(preferStrongBox(available = false, rsa = true, biometryOnly = true))
+    @Test fun deviceCredentialKeysUseTheDefaultHardwareKeystore() {
+        assertFalse(preferStrongBox(available = true, authenticated = true, biometryOnly = false))
+        assertTrue(preferStrongBox(available = true, authenticated = true, biometryOnly = true))
+        assertTrue(preferStrongBox(available = true, authenticated = false, biometryOnly = false))
+        assertFalse(preferStrongBox(available = false, authenticated = true, biometryOnly = true))
     }
 
     @Test fun anIncompatibleKeyRebuildsAnUnchangedCatalogWithoutLosingRememberedLogins() {
