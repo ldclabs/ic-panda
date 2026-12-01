@@ -44,7 +44,7 @@ dmsg_protocol = "0.4"
 | 配置 COSE 执行器 | `content_root_context`、`cose_pins::master_key_pin`（feature `cose-pins`） | 先创建 canister：pin 依赖其 ID；初始化后核对取得的指纹 |
 | 核对执行证据 | `signature_digest`, `execution_receipt_key`, `match_execution_receipt` | 先验证 IC certificate、预期 canister、witness、路径和叶值 |
 | 绑定根与密钥 | `root_recipients_digest`, `root_bundle_digest`, `recovery_device_message`, `controller_pop_message` | 客户端构造根包与证明，服务重算并比对 |
-| 处理名称 | `normalize_handle`, `price`, `charge_terms_digest` | 在对应服务中执行名称与账本操作 |
+| 处理名称 | `normalize_handle`, `is_reserved_handle`, `price`, `charge_terms_digest` | 在对应服务中执行名称与账本操作 |
 | 检查基础约束 | `authenticated`, `nonzero`, `expiry`, `check_sequence`, `verify` | 提供可信 caller、时间和状态；辅助函数不读取或修改它们 |
 | 多签钱包 | `wallet::{proposal_digest, decision_digest, check_wallet_approval, requirement, validate_policy, address_text, taproot_tree, verify_cosign}` | 钱包与客户端用同一套摘要、策略评估、地址编码与协签验证（[合同](../../docs/protocol/wallet_zh.md)、[向量](../../tests/vectors/wallet/README.md)） |
 

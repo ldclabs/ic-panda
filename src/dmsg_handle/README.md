@@ -37,7 +37,7 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 | 对账 | `reconcile_handle_charge`                                                                                                                  | 任何人，以账本区块为证据     |
 | 认领 | `claim_legacy_handle`                                                                                                                      | 冻结 owner 或冻结管理员      |
 | 转移 | `transfer_handle`                                                                                                                          | 任何人，需携带双方批准       |
-| 查询 | `resolve_handle_certified`、`get_handle_event`、`get_handle_operation`、`get_legacy_reservation`、`snapshot_progress`、`get_handle_config` | 任何人                       |
+| 查询 | `resolve_handle_certified`、`get_handle_event`、`get_handle_operation`、`get_legacy_reservation`、`is_handle_reserved`、`snapshot_progress`、`get_handle_config` | 任何人                       |
 | 管理 | `begin_legacy_snapshot`、`import_legacy_handles`、`seal_legacy_snapshot`、`update_ledger_fee`、`admin_set_revenue`、`admin_add_user_home`  | controller 或 SNS governance |
 | 预演 | 与每个管理方法同参数的 `validate_*`，如 `validate_import_legacy_handles`                                                                   | 任何人，只读 query           |
 
@@ -66,7 +66,7 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 
 ### 注册与收费
 
-名称为 1–19 字节的 ASCII 字母、数字或下划线，不能以下划线开头。查询、唯一性、锁和权属索引使用小写规范名；新注册可通过 `Registration.display_handle` 保留原始大小写，规范化后必须等于 `intent.handle`。展示值写入认证 `HandleRecord.display_handle`，转移时保留；旧记录没有该字段，继续按原规范名读取。只有尚未被占用、也未被旧快照预留的名称，价格查询才原样返回请求的大小写，供注册使用。上限比 `AccountId` 的 20 字符 Xid 文本少一个字节，名称不会与账户 ID 重合。价格只取决于字节长度：
+名称为 1–19 字节的 ASCII 字母、数字或下划线，不能以下划线开头。查询、唯一性、锁和权属索引使用小写规范名；新注册可通过 `Registration.display_handle` 保留原始大小写，规范化后必须等于 `intent.handle`。展示值写入认证 `HandleRecord.display_handle`，转移时保留；旧记录没有该字段，继续按原规范名读取。只有尚未被占用、未被旧快照预留且不属于系统/品牌保留名的名称，价格查询才原样返回请求的大小写，供注册使用。系统基础设施与官方职能保留名（见 [dmsg_protocol::handle](../dmsg_protocol/src/handle.rs) 中的 `RESERVED_SYSTEM_HANDLES`）以及 `dmsg` 前缀名称禁止通过 `register_handle` 新注册（返回 `Forbidden`），但不影响已有活跃名称的解析/转移及冻结旧快照的认领；客户端可通过 `is_handle_reserved` 查询。上限比 `AccountId` 的 20 字符 Xid 文本少一个字节，名称不会与账户 ID 重合。价格只取决于字节长度：
 
 提供展示值时，批准的 `terms_digest` 为 `digest("dmsg/handle-charge/v2", (ledger, payer, amount, fee, display_handle))`，其中 payer 沿用 ICRC Account 的公开 CBOR 表示；代付方不能修改批准的大小写。不提供时沿用 v1 摘要。注册操作、扣款去重和认证记录中的可选字段均以缺省/省略方式兼容旧编码，schema 11 原地升级不重写既有名称或证明，也保留未决扣款的重试字节。
 
@@ -82,7 +82,7 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 
 `register_handle(Registration)` 在一次调用内完成授权、加锁和扣款：
 
-1. 校验意图、caller 与付款人、手续费和 `terms_digest`，并检查名称不在活跃名称、旧名预留或扣款锁中，全局 `max_pending` 未满，该账户没有未决扣款。旧快照封存前返回 `LegacyWriteDisabled`。
+1. 校验意图、caller 与付款人、手续费和 `terms_digest`，并检查名称不属于系统/品牌保留名（命中返回 `Forbidden`）、不在活跃名称、旧名预留或扣款锁中，全局 `max_pending` 未满，该账户没有未决扣款。旧快照封存前返回 `LegacyWriteDisabled`。
 2. 向账户所在的 user home 核对授权。
 3. 回调后先查重放，再重读配置、锁和容量并重新校验，不复用等待前的快照；`payee` 也取自这次重读的配置。
 4. 在发出扣款前，同一消息内持久化名称锁、账户锁、`Charging` 操作和未决计数。
@@ -131,7 +131,7 @@ handle 是全局唯一的名称注册表，所有 user home 共用。它不保�
 
 每次权属变化追加一条 `HandleEvent`（`StableLog`，序号即追加时的日志长度），事件以 `previous` 串成全局摘要链，摘要为 `digest("dmsg/handle-event/v1", event)`，并记录所属快照 ID。`get_handle_event(sequence)` 是普通 query，`HandleRecord.event_tip` 可用来核对读到的事件。
 
-`get_legacy_reservation`、`snapshot_progress`、`get_handle_operation`、`get_handle_config` 也是普通 query。认领会在链上重新核对完整冻结记录，伪造的预留查询结果只会让认领失败。
+`get_legacy_reservation`、`is_handle_reserved`、`snapshot_progress`、`get_handle_operation`、`get_handle_config` 也是普通 query。认领会在链上重新核对完整冻结记录，伪造的预留查询结果只会让认领失败。
 
 `account_handles(account_id, after, take)` 按名称的字节序分页列出账户名下的活跃名称，每页 1–64 条，任何人可查。它不带证书，客户端逐个用 `resolve_handle_certified` 核验后再显示为“我的名称”。
 

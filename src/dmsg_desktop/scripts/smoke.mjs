@@ -994,9 +994,11 @@ const methods = {
   'handle/operations': () => structuredClone(nameOps),
   'handle/mine': () => [{ name: 'smoke', display_handle: 'Smoke', version: 1 }],
   'handle/price': (p) => {
-    const quote = { name: p.name.toLowerCase(), display_handle: p.name, price: '10000000000', fee: '10000', most: '10000020000', ledger: pandaLedger, owner: null, reserved: false }
+    const canonical = p.name.toLowerCase()
+    const quote = { name: canonical, display_handle: p.name, price: '10000000000', fee: '10000', most: '10000020000', ledger: pandaLedger, owner: null, reserved: false, system_reserved: false }
     if (p.name === 'smoke') return { ...quote, owner: account }
     if (p.name === 'taken') return { ...quote, owner: peer }
+    if (canonical === 'postmaster' || canonical.startsWith('dmsg')) return { ...quote, display_handle: canonical, system_reserved: true }
     if (p.name === 'oldpanda' || p.name === 'heldpanda') return {
       ...quote,
       owner: p.name === 'oldpanda' && legacyNameClaimed ? account : null,
@@ -3577,6 +3579,14 @@ smoke: try {
   await main.fill('[data-testid="handle-name"]', 'taken')
   await main.click('[data-testid="handle-lookup"]')
   await main.waitForSelector('[data-testid="handle-message"]')
+  await main.fill('[data-testid="handle-name"]', 'PostMaster')
+  await main.press('[data-testid="handle-name"]', 'Enter')
+  await main.waitForSelector('[data-testid="handle-system-reserved"]')
+  await main.waitForSelector('[data-testid="handle-system-reserved-hint"]')
+  assert.match(await main.textContent('[data-testid="handle-state"]'), /@postmaster/)
+  assert.equal(await main.locator('[data-testid="handle-register"]').count(), 0)
+  assert.equal(await main.locator('[data-testid="handle-price"]').count(), 0)
+  await formMatrix(app, main, shots, 'name-system-reserved', '[data-testid="handle-state"]')
   await main.fill('[data-testid="handle-name"]', 'oldpanda')
   await main.click('[data-testid="handle-lookup"]')
   await main.waitForSelector('[data-testid="handle-holders"] >> text=panda.fans')

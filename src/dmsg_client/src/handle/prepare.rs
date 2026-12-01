@@ -65,18 +65,21 @@ pub async fn register_prepare<H: Hold>(h: &H, name: &str) -> Result<HandleJob> {
     let h = Unlocked::new(h).await?;
     let display_handle = name.to_string();
     let name = normalize_handle(name)?;
+    ensure(!is_reserved_handle(&name), Error::Forbidden)?;
     let registry = h.with(|c| Ok(c.config.handle)).await?;
     let ic = h.reader().await?;
     let names = [name.clone()];
-    let (owners, progress, reserved, config): (
+    let (owners, progress, reserved, system_reserved, config): (
         _,
         SnapshotProgress,
         Result<Option<LegacyReservation>>,
+        bool,
         HandleConfig,
     ) = futures_util::try_join!(
         certified_records(&ic, registry, &names),
         ic.query(registry, "snapshot_progress", ()),
         ic.query(registry, "get_legacy_reservation", (&name,)),
+        query_handle_reserved(&ic, registry, &name),
         ic.query(registry, "get_handle_config", ())
     )?;
     ensure(
@@ -85,6 +88,7 @@ pub async fn register_prepare<H: Hold>(h: &H, name: &str) -> Result<HandleJob> {
     )?;
     ensure(progress.sealed, Error::LegacyWriteDisabled)?;
     ensure(reserved?.is_none(), Error::VersionConflict)?;
+    ensure(!system_reserved, Error::Forbidden)?;
     let total = price(&name);
     ensure(total > config.ledger_fee, Error::FeeBlocked)?;
     let (payer, _) = crate::payer::payer(&h).await?;

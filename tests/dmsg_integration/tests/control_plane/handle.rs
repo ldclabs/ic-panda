@@ -1859,3 +1859,127 @@ fn handle_active_name_capacity_profile() {
         }
     }
 }
+
+#[test]
+fn reserved_handles_block_new_registrations_without_affecting_legacy_claims_or_transfers() {
+    let f = Fixture::new();
+    let owner = f.create(1);
+    let target = f.create(2);
+    let legacy_dmsg = LegacyReservation {
+        handle: "dmsg".into(),
+        legacy_owner: person(1),
+        legacy_name_principal: None,
+        frozen_admins: vec![],
+        quarantined: false,
+    };
+    let snapshot = seal_snapshot(&f, std::slice::from_ref(&legacy_dmsg));
+
+    let is_reserved = |name: &str| -> Result<bool> {
+        query(
+            &f.ic,
+            f.handle,
+            person(1),
+            "is_handle_reserved",
+            (name,),
+        )
+    };
+    for name in [
+        "postmaster",
+        "PostMaster",
+        "abuse",
+        "security",
+        "support",
+        "noreply",
+        "no_reply",
+        "do_not_reply",
+        "dmarc",
+        "tls_rpt",
+        "mailer_daemon",
+        "root",
+        "mail",
+        "billing",
+        "privacy",
+        "legal",
+        "admin",
+        "legacy",
+        "dmsg",
+        "dmsg_support",
+        "DmsgTeam",
+    ] {
+        assert_eq!(is_reserved(name), Ok(true), "{name}");
+    }
+    for name in ["alice", "panda", "Panda123", "icpanda", "ldclabs", "mydmsg"] {
+        assert_eq!(is_reserved(name), Ok(false), "{name}");
+    }
+    assert!(matches!(is_reserved("_bad"), Err(Error::InvalidInput(_))));
+    assert!(matches!(is_reserved("no-reply"), Err(Error::InvalidInput(_))));
+
+    // New registrations of system or `dmsg*` brand handles fail before charging
+    // or taking locks, while normal names (including `panda` / `icpanda`) succeed.
+    let funded = price("postmaster") + price("icpanda") + price("panda123");
+    f.mint(person(1), funded);
+    f.approve_handle(person(1), funded);
+    for (nonce, name) in [
+        (1, "postmaster"),
+        (2, "support"),
+        (3, "dmsg_support"),
+        (4, "dmsg_team"),
+        (5, "dmsg1"),
+    ] {
+        let input = registration(&f, &owner, name, nonce);
+        authorize(&f, 1, &input.intent);
+        assert_eq!(register(&f, &input), Err(Error::Forbidden), "{name}");
+        assert_eq!(operation(&f, &input), Err(Error::NotFound), "{name}");
+    }
+    let remaining: Nat = query(
+        &f.ic,
+        f.ledger,
+        person(1),
+        "icrc1_balance_of",
+        (account(person(1)),),
+    );
+    assert_eq!(remaining, Nat::from(funded));
+
+    // Account lock and pending count remain clean after rejected reserved names.
+    for (nonce, name) in [(10, "icpanda"), (11, "panda123")] {
+        let input = registration(&f, &owner, name, nonce);
+        authorize(&f, 1, &input.intent);
+        assert_eq!(register(&f, &input).unwrap().phase, HandlePhase::Committed);
+    }
+
+    // Frozen legacy reservations matching reserved rules (e.g. `dmsg`) remain
+    // claimable, certified-resolvable, and transferable across upgrades.
+    let claim = claim_intent(&f, &owner, &snapshot, &legacy_dmsg, 20);
+    authorize(&f, 1, &claim);
+    let claimed: Result<HandleRecord> = update(
+        &f.ic,
+        f.handle,
+        person(1),
+        "claim_legacy_handle",
+        (&claim, snapshot.snapshot_id),
+    );
+    let claimed = claimed.unwrap();
+    assert_eq!(claimed.handle, "dmsg");
+    assert_eq!(claimed.owner_account, owner);
+    verify_names(&f, std::slice::from_ref(&claimed));
+
+    upgrade(&f);
+    verify_names(&f, std::slice::from_ref(&claimed));
+    assert_eq!(is_reserved("postmaster"), Ok(true));
+    assert_eq!(is_reserved("dmsg_support"), Ok(true));
+
+    let (from, accept) = transfer_intents(&f, &owner, &target, "dmsg", 1, 21);
+    authorize(&f, 1, &from);
+    authorize(&f, 2, &accept);
+    let moved: Result<HandleRecord> = update(
+        &f.ic,
+        f.handle,
+        person(1),
+        "transfer_handle",
+        (&from, &accept),
+    );
+    let moved = moved.unwrap();
+    assert_eq!(moved.owner_account, target);
+    assert_eq!(moved.version, 2);
+    verify_names(&f, &[moved]);
+}

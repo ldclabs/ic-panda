@@ -591,6 +591,7 @@ fn registration_replay(key: &Hash, fingerprint: &Hash) -> Result<Option<HandleOp
 fn check_registration(c: &Config, registration: &Registration) -> Result<u128> {
     ensure(c.progress.sealed, Error::LegacyWriteDisabled)?;
     let i = &registration.intent;
+    ensure(!is_reserved_handle(&i.handle), Error::Forbidden)?;
     if let Some(display) = &registration.display_handle {
         ensure_valid(
             normalize_handle(display)? == i.handle,
@@ -943,6 +944,15 @@ fn get_handle_operation(account_id: AccountId, op_id: Hash) -> Result<HandleOper
 fn get_legacy_reservation(handle: String) -> Result<Option<LegacyReservation>> {
     let name = normalize_handle(&handle)?;
     Ok(LEGACY.with_borrow(|t| t.load(name.as_bytes())))
+}
+
+/// Whether `handle` is reserved by system or brand policy and cannot be newly
+/// registered. Existing active names and frozen legacy reservations are
+/// unaffected.
+#[ic_cdk::query]
+fn is_handle_reserved(handle: String) -> Result<bool> {
+    let name = normalize_handle(&handle)?;
+    Ok(is_reserved_handle(&name))
 }
 
 #[ic_cdk::query]

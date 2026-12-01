@@ -70,7 +70,7 @@
   const wanted = $derived(canonicalName(name))
   const holderBound = $derived((security?.logins ?? []).some((login: any) => found?.claim?.holders?.includes(login.principal)))
   /** Whether the payer's PANDA covers registering the name found; null while unknown. */
-  const enough = $derived(found && !found.owner && !found.reserved ? covers(payer, found.ledger, found.most) : null)
+  const enough = $derived(found && !found.owner && !found.reserved && !found.system_reserved ? covers(payer, found.ledger, found.most) : null)
   /** A transfer waiting on either account changes without this window, so it is read again. */
   const pending = $derived((operations ?? []).some((op) => ['offered', 'committable', 'waiting'].includes(nameState(op, now))))
 
@@ -347,6 +347,8 @@
               <Pill>{t('taken')}</Pill><Id id={found.owner} testid="handle-owner" />
             {:else if found.reserved}
               <Pill tone="gem">{t('reserved')}</Pill>
+            {:else if found.system_reserved}
+              <Pill tone="neutral" testid="handle-system-reserved">{t('systemReserved')}</Pill>
             {:else}
               <Pill tone="ok">{t('available')}</Pill>
             {/if}
@@ -359,11 +361,11 @@
               {:else if holderBound}
                 <button class={buttonClass('primary', 'sm')} disabled={busy} onclick={() => startLogin(false, 'https://panda.fans')} data-testid="handle-login-claim"><Icon name="login" />{t('loginToClaim')}</button>
               {/if}
-            {:else if !found.owner && !found.reserved}
+            {:else if !found.owner && !found.reserved && !found.system_reserved}
               <button class={buttonClass('primary', 'sm')} disabled={busy || payerLoading || !!errors.payer || enough !== true} onclick={() => takeName(false)} data-testid="handle-register">{t('register')}</button>
             {/if}
           </div>
-          {#if !found.owner && !found.reserved}
+          {#if !found.owner && !found.reserved && !found.system_reserved}
             <dl>
               <Fact label={t('price')} testid="handle-price">{units(found.price, 8)} PANDA</Fact>
               <Fact label={t('networkFee')}>{units(found.fee, 8)} PANDA</Fact>
@@ -380,6 +382,8 @@
                 {#snippet action()}<button class={buttonClass('subtle', 'xs')} onclick={openPayer}>{t('openWallet')}</button>{/snippet}
               </Notice>
             {/if}
+          {:else if !found.owner && !found.reserved && found.system_reserved}
+            <Notice tone="info" icon="info" testid="handle-system-reserved-hint">{t('nameSystemReserved')}</Notice>
           {:else if !found.owner && found.claim?.quarantined}
             <Notice tone="warn" icon="warning" testid="handle-quarantined">{t('nameQuarantined')}</Notice>
           {:else if !found.owner && found.claim && !found.claim.claimable}

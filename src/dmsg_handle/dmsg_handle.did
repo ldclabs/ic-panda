@@ -267,8 +267,9 @@ type Result_2 = variant { Ok : HandleRecord; Err : Error };
 type Result_3 = variant { Ok : HandleOperation; Err : Error };
 type Result_4 = variant { Ok : opt LegacyReservation; Err : Error };
 type Result_5 = variant { Ok : SnapshotProgress; Err : Error };
-type Result_6 = variant { Ok : CertifiedBatch; Err : Error };
-type Result_7 = variant { Ok : text; Err : text };
+type Result_6 = variant { Ok : bool; Err : Error };
+type Result_7 = variant { Ok : CertifiedBatch; Err : Error };
+type Result_8 = variant { Ok : text; Err : text };
 // Progress of the restricted legacy name import process.
 type SnapshotProgress = record {
   // Last imported canonical name, for ordered continuation.
@@ -302,20 +303,24 @@ service : (HandleInit) -> {
   get_handle_operation : (blob, blob) -> (Result_3) query;
   get_legacy_reservation : (text) -> (Result_4) query;
   import_legacy_handles : (blob, nat64, vec LegacyReservation) -> (Result_5);
+  // Whether `handle` is reserved by system or brand policy and cannot be newly
+  // registered. Existing active names and frozen legacy reservations are
+  // unaffected.
+  is_handle_reserved : (text) -> (Result_6) query;
   reconcile_handle_charge : (blob, blob, nat64) -> (Result_3);
   register_handle : (Registration) -> (Result_3);
-  resolve_handle_certified : (vec text) -> (Result_6) query;
+  resolve_handle_certified : (vec text) -> (Result_7) query;
   seal_legacy_snapshot : () -> (Result_5);
   snapshot_progress : () -> (SnapshotProgress) query;
   transfer_handle : (HandleIntent, HandleIntent) -> (Result_2);
   update_ledger_fee : (nat) -> (Result_1);
-  validate_admin_add_user_home : (principal) -> (Result_7) query;
-  validate_admin_set_registration_homes : (vec principal) -> (Result_7) query;
-  validate_admin_set_revenue : (Account) -> (Result_7) query;
-  validate_begin_legacy_snapshot : (LegacySnapshot) -> (Result_7) query;
+  validate_admin_add_user_home : (principal) -> (Result_8) query;
+  validate_admin_set_registration_homes : (vec principal) -> (Result_8) query;
+  validate_admin_set_revenue : (Account) -> (Result_8) query;
+  validate_begin_legacy_snapshot : (LegacySnapshot) -> (Result_8) query;
   validate_import_legacy_handles : (blob, nat64, vec LegacyReservation) -> (
-      Result_7,
+      Result_8,
     ) query;
-  validate_seal_legacy_snapshot : () -> (Result_7) query;
-  validate_update_ledger_fee : (nat) -> (Result_7) query;
+  validate_seal_legacy_snapshot : () -> (Result_8) query;
+  validate_update_ledger_fee : (nat) -> (Result_8) query;
 }

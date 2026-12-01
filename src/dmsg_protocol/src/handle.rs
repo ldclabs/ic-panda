@@ -66,6 +66,105 @@ pub fn normalize_handle(handle: &str) -> Result<String> {
     Ok(handle.to_ascii_lowercase())
 }
 
+/// Canonical system handles reserved from new registration (sorted ASCII lowercase).
+///
+/// Covers RFC 2142 / SMTP infrastructure mailboxes, security and administrative
+/// roles, common impersonation targets, and top-level site paths that share
+/// `dmsg.net`. Existing active handles and frozen legacy reservations remain
+/// unaffected.
+pub const RESERVED_SYSTEM_HANDLES: &[&str] = &[
+    "abuse",
+    "account",
+    "accounts",
+    "admin",
+    "administrator",
+    "alerts",
+    "api",
+    "auth",
+    "autoconfig",
+    "autodiscover",
+    "billing",
+    "bimi",
+    "bounce",
+    "bounces",
+    "compliance",
+    "contact",
+    "daemon",
+    "dkim",
+    "dmarc",
+    "dns",
+    "do_not_reply",
+    "donotreply",
+    "email",
+    "ftp",
+    "help",
+    "hostmaster",
+    "imap",
+    "info",
+    "legacy",
+    "legal",
+    "login",
+    "mail",
+    "mailer_daemon",
+    "mailerdaemon",
+    "mta_sts",
+    "mtasts",
+    "mx",
+    "no_reply",
+    "noreply",
+    "notifications",
+    "notify",
+    "oauth",
+    "official",
+    "openpgpkey",
+    "pop",
+    "pop3",
+    "postmaster",
+    "privacy",
+    "root",
+    "safety",
+    "security",
+    "smtp",
+    "spf",
+    "staff",
+    "status",
+    "support",
+    "sysadmin",
+    "system",
+    "team",
+    "tls_rpt",
+    "tlsrpt",
+    "trust",
+    "verify",
+    "webmaster",
+    "wkd",
+    "www",
+];
+
+/// Canonical brand prefix reserved from new registration.
+pub const RESERVED_BRAND_PREFIX: &str = "dmsg";
+
+/// Whether a handle is reserved by system or brand policy and cannot be newly
+/// registered.
+///
+/// Call [`normalize_handle`] first to validate syntax; matching is ASCII
+/// case-insensitive. This is a registration policy check only and does not make
+/// existing active handles or frozen legacy reservations invalid.
+pub fn is_reserved_handle(handle: &str) -> bool {
+    let prefix = RESERVED_BRAND_PREFIX.as_bytes();
+    if handle.len() >= prefix.len() && handle.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix)
+    {
+        return true;
+    }
+    RESERVED_SYSTEM_HANDLES
+        .binary_search_by(|entry| {
+            entry
+                .bytes()
+                .cmp(handle.bytes().map(|b| b.to_ascii_lowercase()))
+        })
+        .is_ok()
+}
+
 /// Leading digest bits that select a handle's certification bucket.
 pub const HANDLE_BUCKET_BITS: u32 = 20;
 

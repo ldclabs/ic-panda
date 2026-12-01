@@ -25,7 +25,8 @@ use crate::now_ms;
 use crate::payer::{approve_call, memo};
 use candid::Principal;
 use dmsg_protocol::{
-    HANDLE_BUCKET_BITS, digest, handle_bucket, normalize_handle, price, registration_terms_digest,
+    HANDLE_BUCKET_BITS, digest, handle_bucket, is_reserved_handle, normalize_handle, price,
+    registration_terms_digest,
 };
 use dmsg_types::{
     AccountId, Error, Hash, Result, ensure,
@@ -778,18 +779,45 @@ pub async fn resolve<H: Hold>(h: &H, name: &str) -> Result<Option<HandleRecord>>
 
 /// The spelling to show for a name quote: its certified display spelling, the
 /// requested spelling while the name is still available for registration, or
-/// the canonical name when it is owned without one or reserved by the legacy
-/// snapshot.
+/// the canonical name when it is owned without one or reserved.
 fn price_display<'a>(
     owner: Option<&'a HandleRecord>,
     reserved: bool,
+    system_reserved: bool,
     requested: &'a str,
     canonical: &'a str,
 ) -> &'a str {
     owner
         .and_then(|record| record.display_handle.as_deref())
-        .or_else(|| (!reserved && owner.is_none()).then_some(requested))
+        .or_else(|| (!reserved && !system_reserved && owner.is_none()).then_some(requested))
         .unwrap_or(canonical)
+}
+
+/// Whether the registry reserves `name` by system or brand policy. Older
+/// registries without `is_handle_reserved` fall back to the local baseline.
+pub(crate) async fn query_handle_reserved(
+    ic: &Ic,
+    registry: Principal,
+    name: &str,
+) -> Result<bool> {
+    let local = is_reserved_handle(name);
+    match ic
+        .query::<_, Result<bool>>(registry, "is_handle_reserved", (name,))
+        .await
+    {
+        Ok(remote) => Ok(local || remote?),
+        Err(Error::Unavailable(message)) if missing_query_method(&message, "is_handle_reserved") => {
+            Ok(local)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+fn missing_query_method(message: &str, method: &str) -> bool {
+    message.contains(method)
+        && (message.contains("has no query method")
+            || message.contains("IC0536")
+            || message.contains("not found"))
 }
 
 fn allowance_covers(allowance: &Allowance, total: u128, now: u64) -> bool {
@@ -873,15 +901,27 @@ pub async fn price_view<H: Hold>(h: &H, name: &str) -> Result<Json> {
     let registry = h.with(|c| Ok(c.config.handle)).await?;
     let ic = h.reader().await?;
     let names = [name.clone()];
-    let (reserved, config, mut owners): (Result<Option<LegacyReservation>>, HandleConfig, _) = futures_util::try_join!(
+    let (reserved, system_reserved, config, mut owners): (
+        Result<Option<LegacyReservation>>,
+        bool,
+        HandleConfig,
+        _,
+    ) = futures_util::try_join!(
         ic.query(registry, "get_legacy_reservation", (&name,)),
+        query_handle_reserved(&ic, registry, &name),
         ic.query(registry, "get_handle_config", ()),
         certified_records(&ic, registry, &names)
     )?;
     let reserved = reserved?;
     let owner = owners.pop().flatten();
     let total = price(&name);
-    let display_handle = price_display(owner.as_ref(), reserved.is_some(), requested, &name);
+    let display_handle = price_display(
+        owner.as_ref(),
+        reserved.is_some(),
+        system_reserved,
+        requested,
+        &name,
+    );
     let mut view = json!({
         "name": name,
         "display_handle": display_handle,
@@ -892,6 +932,7 @@ pub async fn price_view<H: Hold>(h: &H, name: &str) -> Result<Json> {
         "ledger": config.ledger.to_text(),
         "owner": owner.map(|r| r.owner_account.to_string()),
         "reserved": reserved.is_some(),
+        "system_reserved": system_reserved,
     });
     if let Some(r) = reserved {
         let (login, caller) = h
@@ -1057,19 +1098,59 @@ mod tests {
         };
         let registered = record(Some("Alice"));
         assert_eq!(
-            price_display(Some(&registered), false, "ALICE", "alice"),
+            price_display(Some(&registered), false, false, "ALICE", "alice"),
             "Alice"
         );
         let legacy = record(None);
         assert_eq!(
-            price_display(Some(&legacy), false, "ALICE", "alice"),
+            price_display(Some(&legacy), false, false, "ALICE", "alice"),
             "alice"
         );
         assert_eq!(
-            price_display(None, true, "LegacyName", "legacyname"),
+            price_display(None, true, false, "LegacyName", "legacyname"),
             "legacyname"
         );
-        assert_eq!(price_display(None, false, "NewName", "newname"), "NewName");
+        assert_eq!(
+            price_display(None, false, true, "PostMaster", "postmaster"),
+            "postmaster"
+        );
+        assert_eq!(
+            price_display(None, false, false, "NewName", "newname"),
+            "NewName"
+        );
+    }
+
+    #[test]
+    fn missing_query_method_only_matches_absent_canister_method() {
+        assert!(missing_query_method(
+            "ic: Canister wfxrt-2iaaa-aaaaj-qsjwa-cai has no query method 'is_handle_reserved'",
+            "is_handle_reserved"
+        ));
+        assert!(missing_query_method(
+            "ic: IC0536: method is_handle_reserved rejected",
+            "is_handle_reserved"
+        ));
+        assert!(!missing_query_method(
+            "ic: network timeout",
+            "is_handle_reserved"
+        ));
+        assert!(!missing_query_method(
+            "ic: Canister has no query method 'other_method'",
+            "is_handle_reserved"
+        ));
+    }
+
+    #[tokio::test]
+    async fn register_prepare_rejects_reserved_handles_before_network() {
+        let dir = TempDir::new();
+        let mut client = unlocked(&dir.0, false, None);
+        for name in ["postmaster", "PostMaster", "dmsg", "Dmsg_Support"] {
+            assert_eq!(
+                client.handle_register_prepare(name).await,
+                Err(Error::Forbidden),
+                "{name}"
+            );
+        }
     }
 
     #[tokio::test]

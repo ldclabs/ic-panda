@@ -45,7 +45,7 @@ Publication settings do not prove a version is already on crates.io. In this che
 | Check execution evidence | `signature_digest`, `execution_receipt_key`, `match_execution_receipt` | Verify IC certificate, expected canister, witness, path and leaf bytes first |
 | Bind roots and keys | `root_recipients_digest`, `root_bundle_digest`, `recovery_device_message`, `controller_pop_message` | Build bundles and proofs in the client; the services recompute and compare |
 | Approval keys | `approval_key_id`, `approval_key_message`, `hardware_message`, `verify_p256`, `verify_hardware`, `command_purpose`, `application_purpose`, `validate_hardware_policy` | A device's hardware key signs `hardware_message(approval_message, key_id)`; only the user home decides which purposes need it ([contract](../../docs/protocol/account_root.md)) |
-| Handle names | `normalize_handle`, `price`, `charge_terms_digest` | Execute name/ledger operations in their services |
+| Handle names | `normalize_handle`, `is_reserved_handle`, `price`, `charge_terms_digest` | Execute name/ledger operations in their services |
 | Check basic constraints | `authenticated`, `nonzero`, `expiry`, `check_sequence`, `verify` | Supply trusted caller/time/state; these helpers do not read or mutate it |
 | Multisig wallets | `wallet::{proposal_digest, decision_digest, check_wallet_approval, requirement, validate_policy, address_text, taproot_tree, verify_cosign}` | The wallet canister and clients share digests, policy evaluation, address encodings and cosigner verification ([contract](../../docs/protocol/wallet_zh.md), [vectors](../../tests/vectors/wallet/README.md)) |
 

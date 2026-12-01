@@ -145,3 +145,93 @@ fn legacy_entries_fold_into_the_snapshot_digest() {
         "3ace7fa09259fd6011ec83d07aa489eba29d086861057865f57d0a1673da486a"
     );
 }
+
+#[test]
+fn reserved_system_handles_are_canonical_unique_and_sorted() {
+    for window in RESERVED_SYSTEM_HANDLES.windows(2) {
+        assert!(
+            window[0] < window[1],
+            "not strictly sorted: {:?} >= {:?}",
+            window[0],
+            window[1]
+        );
+    }
+    for &name in RESERVED_SYSTEM_HANDLES {
+        assert_eq!(normalize_handle(name).unwrap(), name, "{name}");
+        assert!(is_reserved_handle(name), "{name}");
+        assert!(
+            is_reserved_handle(&name.to_ascii_uppercase()),
+            "uppercase {name}"
+        );
+    }
+}
+
+#[test]
+fn reserved_handles_cover_system_roles_and_dmsg_prefix_without_blocking_normal_names() {
+    for name in [
+        "postmaster",
+        "PostMaster",
+        "abuse",
+        "security",
+        "hostmaster",
+        "webmaster",
+        "admin",
+        "administrator",
+        "support",
+        "noreply",
+        "no_reply",
+        "donotreply",
+        "do_not_reply",
+        "dmarc",
+        "tlsrpt",
+        "tls_rpt",
+        "mailerdaemon",
+        "mailer_daemon",
+        "root",
+        "mail",
+        "billing",
+        "privacy",
+        "legal",
+        "official",
+        "system",
+        "help",
+        "legacy",
+        "dmsg",
+        "DMSG",
+        "dmsg_support",
+        "dmsg_admin",
+        "dmsg_security",
+        "dmsg_team",
+        "dmsg1",
+        "DmsgOfficial",
+    ] {
+        assert!(is_reserved_handle(name), "should be reserved: {name}");
+    }
+
+    // Ordinary names, other community/brand names, and suffix matches stay allowed.
+    for name in [
+        "alice",
+        "bob",
+        "panda",
+        "Panda123",
+        "icpanda",
+        "icpandadao",
+        "ldclabs",
+        "pandora",
+        "pandaninja",
+        "bobpanda",
+        "oldpanda",
+        "eladmin",
+        "systemdefe",
+        "mydmsg",
+        "not_dmsg",
+        "support_1",
+        "mail_box",
+        "rooter",
+        "admin1",
+        "test_name",
+        "preflight_name",
+    ] {
+        assert!(!is_reserved_handle(name), "should not be reserved: {name}");
+    }
+}
