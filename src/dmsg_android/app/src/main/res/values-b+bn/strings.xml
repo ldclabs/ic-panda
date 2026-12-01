@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"প্রেরক ব্লক করুন"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"এই অ্যাকাউন্ট ব্লক করবেন?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"ব্লক করা অ্যাকাউন্ট"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"ব্লক করা অ্যাকাউন্ট ব্লকই থাকে। বিনামূল্য বা বন্ধ নীতি বেছে নিলে আগের অর্থপ্রদত্ত যোগাযোগ সেটিং বদলে যায়।"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"ব্লক করা প্রেরক এই ডিভাইসে লুকানো থাকে। অনলাইন সিঙ্কের পরে ব্লক নতুন সরাসরি যোগাযোগ ও আমন্ত্রণ আটকায়। ইতিমধ্যে শেয়ার করা কপি ফেরত নেওয়া যায় না।"</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"লিখে রাখা দুটি বিষয়বস্তু হ্যাশ মিলে গেছে।"</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"সম্প্রচারিত · নিষ্পত্তির অপেক্ষা"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · কারেন্ট"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"বর্তমান স্থানীয় নির্ভরতা"</string>
     <string name="text_current_login_3d84cda" formatted="false">"বর্তমান লগইন"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"বর্তমান অর্থপ্রদত্ত নীতি"</string>
     <string name="text_current_plan_7901977" formatted="false">"বর্তমান প্ল্যান"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"বর্তমান পরিকল্পনা এবং সীমা"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"বর্তমান SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · একবারের কেনাকাটা"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"একটি সংস্করণ মুছে ফেলার রেকর্ড। রাখার জন্য সম্পূর্ণ সংস্করণ বেছে নিন।"</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"অনলাইন লগইনের মেয়াদ শেষ। স্থানীয় বিষয়বস্তু ব্যবহার করা যায়।"</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"শুধু বিনামূল্যে সরবরাহের চেষ্টা হয়। মূল্যপ্রস্তাব কখনও অর্থপ্রদান শুরু করে না। এই খসড়া ডিভাইসে এনক্রিপ্ট করা আছে।"</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"শুধু ক্লাউডে"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"শুধু এই ডিভাইসে"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"শুধু আপনার পর্যালোচিত বিবরণ ও স্পষ্টভাবে নির্বাচিত লেখা মডারেশনে যায়। অন্য ব্যক্তিগত বিষয়বস্তু, সংযুক্তি ও কী বাদ থাকে।"</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"এই সময় পর্যন্ত থামানো"</string>
     <string name="text_pay_once_84cad17" formatted="false">"একবার অর্থ দিন"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"পেমেন্ট কার্ড"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"অর্থপ্রদান দরকার। এই ক্লায়েন্ট অর্থ দেয়নি বা চিঠি সরবরাহ করেনি।"</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Google Play-এ অর্থপ্রদান এখনও অপেক্ষমাণ।"</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"অর্থ প্রদান প্রয়োজন"</string>
     <string name="text_payments_01597be" formatted="false">"পেমেন্ট"</string>
     <string name="text_pending_3f118eb" formatted="false">"অপেক্ষমাণ"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"অপেক্ষমাণ অর্থপ্রদান বাতিল"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"গোপনীয়তা নীতি"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"সরবরাহ প্রক্রিয়া করুন"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"প্রক্রিয়াধীন"</string>
     <string name="text_proposal_4301b5a" formatted="false">"প্রস্তাব #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"প্রস্তাব তৈরি হয়েছে"</string>
     <string name="text_proposals_e12178d" formatted="false">"প্রস্তাব"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"নিয়ন্ত্রণ লগ এখনও নেই। সদস্য বদলানোর আগে রিফ্রেশ করুন।"</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"কপি করা কর্মক্ষেত্র পরে আমদানি বা পর্যালোচনার জন্য ডিভাইসে থাকে। কোনো দূরের ডিভাইসের অনুমতি প্রত্যাহার হয় না।"</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"কপি এই প্রতিস্থাপন অনুমোদন করতে পারে কি না কোর যাচাই করে। ডিভাইসের সঙ্গে বাঁধা কী কপি বা বদলে দেওয়া যায় না।"</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"বর্তমান নীতিতে অর্থ দিতে হয়। বিনামূল্য বা বন্ধ নীতি বাছলে আগের অর্থপ্রদত্ত সেটিং বদলে যায়।"</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"আপনার বাছা গন্তব্য বা অ্যাপ এই কপি রাখতে পারে। dMsg ফেরত নিতে পারে না।"</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"এই ডিভাইসে এনক্রিপ্ট করা কর্মক্ষেত্র খোলা যায়নি।"</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"রপ্তানি আপনার অনুমোদনের অপেক্ষায়। অনুমোদনের পর পর্যালোচিত লাইব্রেরি পাঠাতে এখানে ফিরুন।"</string>

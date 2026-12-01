@@ -1166,9 +1166,8 @@ impl Daemon {
                         let to = text(input, "to")?
                             .parse()
                             .map_err(|_| Error::InvalidInput("to".into()))?;
-                        // Never paid: a quote comes back and nothing is sent.
                         client
-                            .inbox_send(&to, &text(input, "text")?, None, None, false)
+                            .inbox_send(&to, &text(input, "text")?, None, None)
                             .await
                     }
                     "dmsg_delegations_list" => {

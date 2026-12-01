@@ -63,6 +63,7 @@ pub enum ControllerRole {
 }
 
 /// Explicit device permission; authentication alone grants none of these rights.
+#[allow(deprecated)]
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Capability {
     /// Sign ordinary content under device authority.
@@ -74,7 +75,11 @@ pub enum Capability {
     RootManage,
     /// Approve formal document attestations.
     FormalApprove,
-    /// Authorize recipient payment offers.
+    /// Deprecated: paid contact has been removed; kept only for existing stable
+    /// storage, `devices_root` digests, and legacy Candid decoding compatibility.
+    #[deprecated(
+        note = "paid contact removed; kept for existing stable state and Candid compatibility"
+    )]
     PaymentOffer,
     /// Create, join and decide on multisig wallet proposals.
     WalletApprove,
@@ -316,6 +321,7 @@ pub struct SecuritySnapshot {
 }
 
 /// Deployment configuration and account-creation limits for the user home.
+#[allow(deprecated)]
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct UserInit {
     /// Deployment domain used in validation and derivation.
@@ -326,7 +332,11 @@ pub struct UserInit {
     pub home_cose: Principal,
     /// Name registry responsible for this operation/deployment.
     pub handle_canister: Principal,
-    /// Configured escrow service.
+    /// Deprecated: paid contact has been removed; kept only for mainnet `dmsg_user`
+    /// stable storage (`UserInitRepr` key 5) and legacy Candid decoding compatibility.
+    #[deprecated(
+        note = "paid contact removed; kept for mainnet stable state and Candid compatibility"
+    )]
     pub payment_canister: Principal,
     /// Fixed product commerce service, authoritative for resource leases.
     pub commerce_canister: Principal,

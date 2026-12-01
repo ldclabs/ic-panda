@@ -27,7 +27,7 @@ export async function cacheFlow({ app, main, shots, methods, calls, emit, hold, 
 
   const releaseInbox = hold('inbox/list', p => p?.refresh !== false)
   await goto('/inbox')
-  await main.locator('[data-testid="letter"]').getByText('A paid letter', { exact: true }).waitFor()
+  await main.locator('[data-testid="letter"]').getByText('A private letter', { exact: true }).waitFor()
   await waitFor(() => bodies().length > hidden)
   const refreshing = bodies().length
   emit('inbox/changed')

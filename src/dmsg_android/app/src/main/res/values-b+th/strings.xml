@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"บล็อกผู้ส่ง"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"บล็อกบัญชีนี้หรือไม่?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"บัญชีที่ถูกบล็อก"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"บัญชีที่บล็อกยังคงถูกบล็อก การเลือกนโยบายฟรีหรือปิดรับจะแทนที่การตั้งค่าติดต่อแบบชำระเงินเดิม"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"ผู้ส่งที่บล็อกจะถูกซ่อนบนอุปกรณ์นี้ หลังซิงค์ออนไลน์ การบล็อกจะป้องกันการติดต่อโดยตรงและคำเชิญใหม่ ไม่สามารถเรียกคืนสำเนาที่แชร์ไปแล้ว"</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"แฮชเนื้อหาที่บันทึกไว้ทั้งสองตรงกัน"</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"กระจายธุรกรรมแล้ว · รอชำระบัญชี"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · ปัจจุบัน"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"การพึ่งพาท้องถิ่นในปัจจุบัน"</string>
     <string name="text_current_login_3d84cda" formatted="false">"การเข้าสู่ระบบปัจจุบัน"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"นโยบายแบบชำระเงินปัจจุบัน"</string>
     <string name="text_current_plan_7901977" formatted="false">"แพ็กเกจปัจจุบัน"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"แผนปัจจุบันและข้อจำกัด"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"SHA-256 ปัจจุบัน · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · ซื้อครั้งเดียว"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"เวอร์ชันหนึ่งเป็นการลบ เลือกเวอร์ชันทั้งหมดที่ต้องการเก็บ"</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"การลงชื่อเข้าใช้ออนไลน์หมดอายุแล้ว เนื้อหาในอุปกรณ์ยังใช้งานได้"</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"จะลองส่งฟรีเท่านั้น ใบเสนอราคาไม่ทำให้เกิดการชำระเงิน ร่างนี้เข้ารหัสบนอุปกรณ์นี้"</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"อยู่บนคลาวด์เท่านั้น"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"อยู่บนอุปกรณ์นี้เท่านั้น"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"จะส่งให้ฝ่ายตรวจสอบเฉพาะรายละเอียดที่คุณตรวจทานและข้อความที่คุณเลือกอย่างชัดเจน ไม่รวมเนื้อหาส่วนตัวอื่น ไฟล์แนบ และคีย์"</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"พักจนถึง"</string>
     <string name="text_pay_once_84cad17" formatted="false">"ชำระครั้งเดียว"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"บัตรชำระเงิน"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"ต้องชำระเงิน ไคลเอนต์นี้ยังไม่ได้ชำระเงินหรือส่งจดหมาย"</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"การชำระเงินยังรอดำเนินการใน Google Play"</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"ต้องชำระเงิน"</string>
     <string name="text_payments_01597be" formatted="false">"การชำระเงิน"</string>
     <string name="text_pending_3f118eb" formatted="false">"รอดำเนินการ"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"ยกเลิกการชำระเงินที่รอดำเนินการแล้ว"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"นโยบายความเป็นส่วนตัว"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"ดำเนินการส่งมอบ"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"กำลังดำเนินการ"</string>
     <string name="text_proposal_4301b5a" formatted="false">"ข้อเสนอ #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"สร้างข้อเสนอแล้ว"</string>
     <string name="text_proposals_e12178d" formatted="false">"ข้อเสนอ"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"บันทึกการควบคุมยังไม่พร้อมใช้งาน รีเฟรชก่อนเปลี่ยนสมาชิก"</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"พื้นที่ทำงานที่คัดลอกมาจะอยู่บนอุปกรณ์นี้เพื่อนำเข้าหรือตรวจทานภายหลัง ไม่มีการเพิกถอนอุปกรณ์ระยะไกล"</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"แกนหลักตรวจสอบว่าสำเนาสามารถอนุญาตการเปลี่ยนนี้ได้ คีย์ที่ผูกกับอุปกรณ์ไม่สามารถคัดลอกหรือใช้แทนกันได้"</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"นโยบายปัจจุบันกำหนดให้ชำระเงิน การเลือกนโยบายฟรีหรือปิดจะแทนที่การตั้งค่าแบบชำระเงินนั้น"</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"ปลายทางหรือแอปที่คุณเลือกสามารถเก็บสำเนานี้ไว้ได้ dMsg ไม่สามารถเรียกคืนได้"</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"เปิดพื้นที่ทำงานที่เข้ารหัสบนอุปกรณ์นี้ไม่ได้"</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"การส่งออกรอการอนุมัติของคุณ หลังอนุมัติให้กลับมาที่นี่เพื่อส่งคลังที่ตรวจทานแล้ว"</string>

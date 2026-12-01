@@ -838,8 +838,6 @@
 	<string>แพ็กเกจปัจจุบัน</string>
 	<key>Current plan and limits</key>
 	<string>แผนปัจจุบันและข้อจำกัด</string>
-	<key>Current policy requires payment</key>
-	<string>กรมธรรม์ปัจจุบันต้องมีการชำระเงิน</string>
 	<key>Current term ends</key>
 	<string>ภาคเรียนปัจจุบันสิ้นสุดลง</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>ดำเนินการข้อเสนอกระเป๋าเงินที่ได้รับอนุมัตินี้หรือไม่</string>
 	<key>Execute with collected signatures</key>
 	<string>ดำเนินการด้วยลายเซ็นที่รวบรวมแล้ว</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>กฎการบล็อก คำเชิญ และความจุของกล่องจดหมายที่มีอยู่จะยังคงอยู่ การเลือกนโยบายแบบฟรีหรือแบบปิดจะแทนที่การตั้งค่าการติดต่อแบบชำระเงินก่อนหน้านี้</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>สิทธิ์เข้าสู่ระบบที่ออกแล้วอาจยังใช้ได้อีกสูงสุด 12 ชั่วโมง สิทธิ์เข้าถึงเนื้อหาของอุปกรณ์ยังคงอยู่</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>หยุดชั่วคราว</string>
 	<key>Payment card</key>
 	<string>บัตรชำระเงิน</string>
-	<key>Payment required</key>
-	<string>ต้องชำระเงิน</string>
 	<key>Payments</key>
 	<string>การชำระเงิน</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>คีย์ส่วนตัว</string>
 	<key>Private workspace hidden</key>
 	<string>พื้นที่ทำงานส่วนตัวถูกซ่อนไว้</string>
-	<key>Processing</key>
-	<string>กำลังดำเนินการ</string>
 	<key>Promotional membership</key>
 	<string>สมาชิกโปรโมชัน</string>
 	<key>Proposal</key>

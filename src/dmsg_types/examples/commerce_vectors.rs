@@ -3,7 +3,7 @@
 use candid::Principal;
 use dmsg_protocol::billing::*;
 use dmsg_protocol::*;
-use dmsg_types::{billing::*, payment::DeliveryFeePolicy, *};
+use dmsg_types::{billing::*, *};
 
 #[path = "../tests/support/commerce.rs"]
 mod commerce;
@@ -49,18 +49,6 @@ fn main() {
             )),
         ));
     }
-    for net in [0u128, 1, 399_999, 400_000, 400_001, 1_000_000, u128::MAX] {
-        let fee = DeliveryFeePolicy {
-            version: 1,
-            effective_at_ms: 0,
-            rate_bps: 500,
-            minimum_atomic: 20_000,
-        };
-        values.push(vector(
-            &format!("delivery_fee_{net}"),
-            canonical(&(net, &fee, delivery_service_fee(net, &fee).unwrap())),
-        ));
-    }
     for month in [202402, 202609, 202612] {
         let (a, b) = month_bounds(month).unwrap();
         let segments = vec![
@@ -102,60 +90,6 @@ fn main() {
     values.push(vector(
         "panda_application_v2",
         canonical(&(1u8, "dmsg/panda/application/v2", commerce::terms())),
-    ));
-    let quote = dmsg_types::profiles::delivery::Quote {
-        quote_id: Hash::new([12; 32]),
-        home_payment: Principal::from_slice(&[13]),
-        payer: q.cash.payer,
-        offer_digest: Hash::new([14; 32]),
-        quote_scope: Hash::new([15; 32]),
-        ledger: q.cash.ledger,
-        recipient: icrc_ledger_types::icrc1::account::Account {
-            owner: Principal::from_slice(&[16]),
-            subaccount: None,
-        },
-        recipient_net: 1_000_000,
-        platform: icrc_ledger_types::icrc1::account::Account {
-            owner: Principal::from_slice(&[17]),
-            subaccount: None,
-        },
-        service_fee: 50_000,
-        fee_policy_version: 1,
-        fee_reserve: 40,
-        amount: 1_050_040,
-        max_network_fee: 20,
-        max_bytes: 8192,
-        retain_ms: DAY,
-        envelope_digest: Hash::new([18; 32]),
-        signer_epoch: 1,
-        created_at: q.quoted_at_ms,
-        fund_by: q.cash.funding_deadline_ms,
-        accept_by: q.cash.activation_deadline_ms,
-    };
-    let receipt = dmsg_types::profiles::delivery::AdmissionReceipt {
-        protocol: 2,
-        relay_id: Hash::new([19; 32]),
-        signer_epoch: 1,
-        home_payment: quote.home_payment,
-        escrow_id: Hash::new([20; 32]),
-        quote_digest: digest("dmsg/quote/v2", &quote),
-        envelope_digest: quote.envelope_digest,
-        size: 128,
-        policy_version: 1,
-        inbox_key_version: 1,
-        admission_seq: 1,
-        stored_at: quote.created_at + 1000,
-        retain_until: quote.created_at + 1000 + DAY,
-        fund_by: quote.fund_by,
-        accept_by: quote.accept_by,
-    };
-    values.push(vector(
-        "delivery_quote_v2",
-        canonical(&(1u8, "dmsg/quote/v2", &quote)),
-    ));
-    values.push(vector(
-        "delivery_receipt_v2",
-        canonical(&(1u8, "dmsg/admission-receipt/v2", &receipt)),
     ));
     let request_id = execution_request_id(&AccountId([1; 12]), 1, Hash::new([21; 32]), 0);
     let grant = dmsg_types::cose::ExecutionGrant {

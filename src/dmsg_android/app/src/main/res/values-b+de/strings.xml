@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"Absender blockieren"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Dieses Konto blockieren?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Gesperrte Konten"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"Blockierte Konten bleiben blockiert. Eine kostenlose oder geschlossene Kontaktregel ersetzt eine bisherige kostenpflichtige Einstellung."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Blockierte Absender werden auf diesem Gerät ausgeblendet. Nach der Online-Synchronisierung verhindern Blockierungen neue direkte Kontakte und Einladungen. Bereits geteilte Kopien können nicht zurückgerufen werden."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"Die beiden gespeicherten Inhaltsprüfsummen stimmen überein."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"Gesendet · Abrechnung ausstehend"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · Aktuell"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"Aktuelle lokale Abhängigkeiten"</string>
     <string name="text_current_login_3d84cda" formatted="false">"Aktueller Login"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"Aktuelle kostenpflichtige Kontaktregel"</string>
     <string name="text_current_plan_7901977" formatted="false">"Aktueller Tarif"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"Aktueller Plan und Grenzen"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"Aktueller SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · einmaliger Kauf"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"Eine Version ist eine Löschung. Wähle die vollständige Version, die erhalten bleiben soll."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"Die Online-Anmeldung ist abgelaufen. Lokale Inhalte bleiben verfügbar."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"Es wird nur eine kostenlose Zustellung versucht. Ein Preisangebot löst niemals eine Zahlung aus. Dieser Entwurf ist auf dem Gerät verschlüsselt gespeichert."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"Nur in der Cloud"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"Nur auf diesem Gerät"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"Nur von dir geprüfte Details und ausdrücklich ausgewählter Text werden an die Moderation gesendet. Andere private Inhalte, Anhänge und Schlüssel sind ausgeschlossen."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"Pausiert bis"</string>
     <string name="text_pay_once_84cad17" formatted="false">"Einmalig bezahlen"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"Zahlungskarte"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"Eine Zahlung ist erforderlich. Dieser Client hat weder bezahlt noch den Brief zugestellt."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Die Zahlung in Google Play steht noch aus."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"Zahlung erforderlich"</string>
     <string name="text_payments_01597be" formatted="false">"Zahlungen"</string>
     <string name="text_pending_3f118eb" formatted="false">"Ausstehend"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"Ausstehende Zahlung abgebrochen"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"Datenschutzrichtlinie"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"Übergabe an einen Prozess"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"Wird verarbeitet"</string>
     <string name="text_proposal_4301b5a" formatted="false">"Vorschlag #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"Vorschlag erstellt"</string>
     <string name="text_proposals_e12178d" formatted="false">"Vorschläge"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Das Kontrollprotokoll ist noch nicht verfügbar. Aktualisiere es, bevor du Mitglieder änderst."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Der kopierte Arbeitsbereich bleibt auf diesem Gerät für einen späteren Import oder eine Prüfung erhalten. Es wird kein entferntes Gerät widerrufen."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Der Kern prüft, ob die Kopie diesen Wechsel autorisieren kann. Gerätegebundene Schlüssel können nicht kopiert oder durch andere ersetzt werden."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"Die aktuelle Kontaktregel erfordert eine Zahlung. Eine kostenlose oder geschlossene Regel ersetzt diese kostenpflichtige Einstellung."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Der gewählte Zielort oder die gewählte App kann diese Kopie behalten. dMsg kann sie nicht zurückholen."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Der verschlüsselte Arbeitsbereich konnte auf diesem Gerät nicht geöffnet werden."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Der Export wartet auf deine Genehmigung. Kehre danach hierher zurück, um die geprüfte Bibliothek zu senden."</string>

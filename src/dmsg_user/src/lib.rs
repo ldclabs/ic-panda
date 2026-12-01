@@ -15,9 +15,7 @@ mod store;
 mod xid;
 
 use dmsg_runtime::admin::Validation;
-use dmsg_types::{
-    agent::*, billing::*, cose::*, handle::*, integration::*, payment::SignedOffer, user::*, *,
-};
+use dmsg_types::{agent::*, billing::*, cose::*, handle::*, integration::*, user::*, *};
 use serde_bytes::ByteBuf;
 
 ic_cdk::export_candid!();

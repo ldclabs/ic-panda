@@ -838,8 +838,6 @@
 	<string>বর্তমান প্ল্যান</string>
 	<key>Current plan and limits</key>
 	<string>বর্তমান পরিকল্পনা এবং সীমা</string>
-	<key>Current policy requires payment</key>
-	<string>বর্তমান নীতি অর্থপ্রদান প্রয়োজন</string>
 	<key>Current term ends</key>
 	<string>বর্তমান মেয়াদ শেষ</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>এই অনুমোদিত ওয়ালেট প্রস্তাব কার্যকর করবেন?</string>
 	<key>Execute with collected signatures</key>
 	<string>সংগৃহীত স্বাক্ষর দিয়ে কার্যকর করুন</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>বিদ্যমান ব্লক নিয়ম, আমন্ত্রণ এবং ইনবক্স ক্ষমতা সংরক্ষিত হয়. একটি বিনামূল্যে বা বন্ধ নীতি নির্বাচন করা কোনো পূর্ববর্তী প্রদত্ত পরিচিতি সেটিং প্রতিস্থাপন করে৷</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>বর্তমান লগইন অনুমতি আরও ১২ ঘণ্টা পর্যন্ত বৈধ থাকতে পারে। ডিভাইসের বিষয়বস্তুর অনুমতি অপরিবর্তিত থাকে।</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>বিরতিতে</string>
 	<key>Payment card</key>
 	<string>পেমেন্ট কার্ড</string>
-	<key>Payment required</key>
-	<string>অর্থ প্রদান প্রয়োজন</string>
 	<key>Payments</key>
 	<string>পেমেন্ট</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>ব্যক্তিগত কী</string>
 	<key>Private workspace hidden</key>
 	<string>ব্যক্তিগত কর্মক্ষেত্র লুকানো</string>
-	<key>Processing</key>
-	<string>প্রক্রিয়াধীন</string>
 	<key>Promotional membership</key>
 	<string>প্রচারমূলক সদস্যতা</string>
 	<key>Proposal</key>

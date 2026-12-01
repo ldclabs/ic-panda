@@ -41,8 +41,6 @@ dmsg_types = { path = "../ic-panda/src/dmsg_types" }
 | content root / generation | 内容根的代次及外部加密 bundle 的承诺，bundle 封装给持有 `VaultUnlock` 的活跃设备和该代的 vetKD 身份；这些类型不包含明文根密钥，恢复派生返回加密的 vetKD 结果。 |
 | security epoch / account version | 前者使旧安全批准失效，后者用于账户变更的乐观并发检查；不能互换。 |
 | artifact / execution receipt | 前者是可移植 COSE 签名文档；后者是 ICP 记录的执行证据，单独绑定请求、待签字节和密钥。 |
-| offer / quote / admission receipt | 分别是收款方授权、固定投递报价、服务受理证明；均不表示对方已阅读或回复。 |
-| escrow / transfer leg | 前者管理托管资金及结算/退款决定；后者记录一笔具体的账本出金。 |
 
 ## 模块导航
 
@@ -55,8 +53,6 @@ dmsg_types = { path = "../ic-panda/src/dmsg_types" }
 | `signing`（续） | `AttestRequest`, `AppActionAttestRequest`, `ExecutionReceipt` | 设备签名的认证请求及其认证回执 |
 | `user` | `AccountInfo`, `AccountMutation`, `Device`, `SecuritySnapshot` | 账户、设备、恢复与根承诺 |
 | `handle` | `HandleIntent`, `HandleRecord`, `HandleOperation` | 名称注册、转移与冻结名称导入 |
-| `payment` | `PaymentOffer`, `EscrowInfo`, `TransferLeg` | 收款授权、托管会计与账本转账 |
-| `profiles::delivery` | `Quote`, `OpenEscrow`, `SignedReceipt` | 可选付费投递应用协议 |
 | `account` | `account_cbor` | ICRC Account 的明确 Serde/CBOR 表示 |
 | `membership` | `Beneficiary`, `MembershipInit`, `Eligibility` | 与产品无关的受益主体绑定与 PANDA 资格观测 |
 | `billing` | `Catalog`, `PlanVersion`, `EntitlementView`, `MonthEntitlement` | dMsg 套餐、资源租约与月度执行账 |
@@ -66,7 +62,7 @@ dmsg_types = { path = "../ic-panda/src/dmsg_types" }
 | `integration_membership` | `PandaApplicationTerms`, `PandaClaimView` | 全额豁免 PANDA 申请与不可变承诺 |
 | `wallet` | `Intent`, `Policy`, `Proposal`, `ExecutionPlan`, `WalletView`, `ActivationQuote` | 多签钱包 `dmsg-wallet/1`：成员、策略、提案、外链计划、协签与 hub 激活（[合同](../../docs/protocol/wallet_zh.md)） |
 
-`protocol`、`signing` 中的类型以及 `AccountId` 在 crate 根重导出；其他类型按模块导入。`profiles` 的“可选”指集成方可以不使用该业务，不是 Cargo feature。
+`protocol`、`signing` 中的类型以及 `AccountId` 在 crate 根重导出；其他类型按模块导入。
 
 ## Rust 示例
 
@@ -159,12 +155,6 @@ assert!(!result.is_terminal());
 
 换根通过 `ReserveRoot` → 本地生成新根并封装给每台持有 `VaultUnlock` 的活跃设备与该代的 vetKD 身份 → `CommitRoot` 完成，操作 ID、期望代次、安全状态和接收者摘要须匹配。`ContentRootRef` 只保存 bundle 承诺。`VaultWriteState::RekeyRequired` 表示不能继续用旧根写入。恢复是登录授权的延迟接管，任一有效设备可取消；只有它登记的设备可以用 `DeriveRootRequest` 派生已提交的根，直到该设备换根。
 
-### 可选付费投递
-
-收款设备签署 `PaymentOffer`，服务生成并签署 `Quote`；付款方用 `OpenEscrow` 固定条款，然后向托管 subaccount 入金。服务受理后返回 `SignedReceipt`，payment canister 核验后提交结算或退款决定。对接依据见 [payment Candid](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_payment/dmsg_payment.did)。
-
-`FundsDecision::SettlementCommitted` 与 `RefundCommitted` 互斥，但二者都不保证出金已成功，应继续检查各 `TransferLeg.status`。未知账本结果先对账，重试保留原 memo 和纳秒 `created_at_time`。`Quote.amount = recipient_net + service_fee + fee_reserve`；`EscrowInfo` 满足 `confirmed_in = liabilities + transferred + network_fees`，单位均为该 ledger 的最小整数单位。
-
 ## 编码、单位和认证约定
 
 | 数据 | 合同 |
@@ -174,7 +164,7 @@ assert!(!result.is_terminal());
 | COSE `kid` | 不透明字节串，文档 profile 限 1..256 字节；不能根据长度猜账户身份 |
 | ICRC Account | `{owner: bstr, subaccount: bstr(32) / null}`；合同字段使用 `account::account_cbor` 保留明确表示 |
 | 业务时间 | `u64` Unix 毫秒；duration 也是毫秒，截止条件通常为 `now < expires_at` |
-| 声明 `issued_at` | 可选 `i64` Unix 秒；与 `PaymentOffer.issued_at` 的毫秒不同 |
+| 声明 `issued_at` | 可选 `i64` Unix 秒 |
 | IC certificate / ICRC `created_at_time` | Unix 纳秒；`nanos_to_millis` 丢弃不足一毫秒的部分 |
 | 金额 / cycles | 金额为 `u128` ledger 最小单位；cycles 是 ICP 执行成本，二者不同 |
 
@@ -182,7 +172,7 @@ Serde 只定义数据表示，确定性编码仍须使用协议库或独立遵�
 
 网页使用独立的 [dmsg-connect/1](../../docs/protocol/connect-v1_zh.md) 帧：accountId 为 Xid 文本，ID、nonce、摘要为小写 hex，大整数为十进制字符串。普通 Rust Serde JSON 不等同于该协议，也不要把 Rust 枚举的内存布局当成 wire 格式。
 
-认证查询返回 `CertifiedBatch`，必须核对可信 IC 根、预期 canister、certificate 时间、witness 路径和原始 leaf 值。账户安全叶路径为单段原始 AccountId，escrow 叶为单段原始 escrow_id；执行回执为 `b"execution/" || account_id || request_id`。`SecuritySnapshot.devices_root` 提交完整设备 map，包括撤销/序号字段，不是删减后的设备列表。当前账户安全快照使用证书时间 +60 秒的新鲜度边界；历史执行回执不能机械套用这一窗口。`AccountInfo` 单独出现不构成认证证明。
+认证查询返回 `CertifiedBatch`，必须核对可信 IC 根、预期 canister、certificate 时间、witness 路径和原始 leaf 值。账户安全叶路径为单段原始 AccountId；执行回执为 `b"execution/" || account_id || request_id`。`SecuritySnapshot.devices_root` 提交完整设备 map，包括撤销/序号字段，不是删减后的设备列表。当前账户安全快照使用证书时间 +60 秒的新鲜度边界；历史执行回执不能机械套用这一窗口。`AccountInfo` 单独出现不构成认证证明。
 
 ## 错误处理与接口依据
 
@@ -201,7 +191,6 @@ Serde 只定义数据表示，确定性编码仍须使用协议库或独立遵�
 - [user](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_user/dmsg_user.did)
 - [COSE](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_cose/dmsg_cose.did)
 - [handle](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_handle/dmsg_handle.did)
-- [payment](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_payment/dmsg_payment.did)
 
 ## 本地验证与发布准备
 
@@ -225,5 +214,3 @@ Application-action v1 is a separate closed profile with an `AppAction` key purpo
 See [the profile and implementation boundary](../../docs/protocol/app-action.md).
 Rust COSE preparation/verification supports it; `dmsg_user.sign` and the document
 browser flow explicitly reject it pending the authorized action integration.
-
-来信支付配置的 `max_escrows` 限制总历史订单；退款改用 `quote_refund/claim_refund(escrow_id, blocks, include_reserve)`，最多选择 32 条同一原始账户的入金，`list_deposits` 用于分页恢复。`RefundQuote.amount=0` 不代表余额归零，应同时检查 `available` 和 `fee`。报价费用预留至少覆盖全部结算腿的最高网络手续费。

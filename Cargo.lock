@@ -2773,23 +2773,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dmsg_payment"
-version = "0.1.0"
-dependencies = [
- "candid",
- "cbor2",
- "dmsg_protocol",
- "dmsg_runtime",
- "dmsg_types",
- "ed25519-dalek 3.0.0",
- "ic-cdk",
- "ic-stable-structures",
- "icrc-ledger-types",
- "lib_dummy_getrandom",
- "serde",
-]
-
-[[package]]
 name = "dmsg_protocol"
 version = "0.4.9"
 dependencies = [

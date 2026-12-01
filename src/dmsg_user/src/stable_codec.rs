@@ -758,6 +758,7 @@ mod tests {
         Principal::from_slice(&[n, 1])
     }
 
+    #[allow(deprecated)]
     fn device(n: u8) -> Device {
         Device {
             input: DeviceInput {
@@ -1060,6 +1061,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn config_and_both_execution_records_round_trip() {
         let config = Config {
             schema: crate::store::STABLE_SCHEMA,
@@ -1198,5 +1200,44 @@ mod tests {
             compact_bytes * 100 <= plain_bytes * 75,
             "compact allocation {compact_bytes} is not at least 25% below {plain_bytes}"
         );
+    }
+
+    #[test]
+    #[allow(deprecated)]
+    fn legacy_payment_canister_and_payment_offer_decode_with_invariant_devices_root() {
+        let state = account(false);
+        let expected_root = state.snapshot("https://dmsg.example/u/").devices_root;
+        assert!(
+            state.devices[&Hash::new([1; 32])]
+                .input
+                .capabilities
+                .contains(&Capability::PaymentOffer)
+        );
+        let decoded: AccountState = compact_from_bytes(&compact_bytes(&state));
+        assert_eq!(decoded, state);
+        assert_eq!(
+            decoded.snapshot("https://dmsg.example/u/").devices_root,
+            expected_root
+        );
+        let init = UserInit {
+            commerce_canister: candid::Principal::from_slice(&[88]),
+            membership_canister: candid::Principal::from_slice(&[89]),
+            environment: Environment::Production,
+            issuer_namespace: "https://dmsg.example/u/".into(),
+            home_cose: p(2),
+            handle_canister: p(3),
+            payment_canister: p(4),
+            max_accounts: MAX_HOME_ACCOUNTS,
+            daily_new_accounts: 10_000,
+            principal_origin: "https://id.dmsg.example".into(),
+            directory_canister: p(5),
+            governance: p(6),
+            admission_key: None,
+        };
+        let encoded_init = candid::encode_one(&init).unwrap();
+        let decoded_init: UserInit = candid::decode_one(&encoded_init).unwrap();
+        assert_eq!(decoded_init.payment_canister, p(4));
+        let compact_init: UserInit = compact_from_bytes(&compact_bytes(&init));
+        assert_eq!(compact_init.payment_canister, p(4));
     }
 }

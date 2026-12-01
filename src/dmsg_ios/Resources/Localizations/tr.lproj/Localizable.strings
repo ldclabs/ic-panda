@@ -838,8 +838,6 @@
 	<string>Mevcut plan</string>
 	<key>Current plan and limits</key>
 	<string>Mevcut plan ve sınırlar</string>
-	<key>Current policy requires payment</key>
-	<string>Mevcut politika ödeme gerektiriyor</string>
 	<key>Current term ends</key>
 	<string>Mevcut dönem sona eriyor</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>Bu onaylanmış cüzdan teklifi yürütülsün mü?</string>
 	<key>Execute with collected signatures</key>
 	<string>Toplanan imzalarla yürüt</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>Mevcut engelleme kuralları, davetiyeler ve gelen kutusu kapasitesi korunur. Ücretsiz veya kapalı bir politikanın seçilmesi, daha önceki ücretli iletişim ayarlarının yerine geçer.</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>Mevcut giriş yetkileri 12 saate kadar geçerli kalabilir. Cihazların içerik yetkileri korunur.</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>Duraklatıldı</string>
 	<key>Payment card</key>
 	<string>Ödeme kartı</string>
-	<key>Payment required</key>
-	<string>Ödeme gerekli</string>
 	<key>Payments</key>
 	<string>Ödemeler</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>Özel Anahtar</string>
 	<key>Private workspace hidden</key>
 	<string>Özel çalışma alanı gizlendi</string>
-	<key>Processing</key>
-	<string>İşleniyor</string>
 	<key>Promotional membership</key>
 	<string>Promosyon üyeliği</string>
 	<key>Proposal</key>

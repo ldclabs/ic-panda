@@ -838,8 +838,6 @@
 	<string>موجودہ پلان</string>
 	<key>Current plan and limits</key>
 	<string>موجودہ منصوبہ اور حدود</string>
-	<key>Current policy requires payment</key>
-	<string>موجودہ پالیسی ادائیگی کی ضرورت ہے</string>
 	<key>Current term ends</key>
 	<string>موجودہ مدت ختم ہو رہی ہے</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>اس منظور شدہ بٹوے کی تجویز پر عمل کریں؟</string>
 	<key>Execute with collected signatures</key>
 	<string>جمع شدہ دستخطوں سے عمل کریں</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>موجودہ بلاک رولز، دعوت نامے اور ان باکس کی گنجائش محفوظ ہے۔ مفت یا بند پالیسی کا انتخاب کسی بھی پچھلی بامعاوضہ رابطے کی ترتیب کو بدل دیتا ہے۔</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>موجودہ لاگ اِن اجازتیں مزید 12 گھنٹے تک مؤثر رہ سکتی ہیں۔ آلات کی مواد تک رسائی برقرار رہتی ہے۔</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>رکا ہوا</string>
 	<key>Payment card</key>
 	<string>ادائیگی کارڈ</string>
-	<key>Payment required</key>
-	<string>ادائیگی درکار ہے</string>
 	<key>Payments</key>
 	<string>ادائیگیاں</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>نجی کلید</string>
 	<key>Private workspace hidden</key>
 	<string>پرائیویٹ ورک اسپیس پوشیدہ ہے</string>
-	<key>Processing</key>
-	<string>کارروائی جاری ہے</string>
 	<key>Promotional membership</key>
 	<string>تشہیری رکنیت</string>
 	<key>Proposal</key>

@@ -55,7 +55,7 @@ impl Daemon {
 }
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 51] = [
+pub(crate) const METHODS: [&str; 49] = [
     "account/security",
     "account/hardware_policy",
     "device/key",
@@ -95,8 +95,6 @@ pub(crate) const METHODS: [&str; 51] = [
     "handle/reconcile",
     "handle/token",
     "handle/forget",
-    "payment/transfers",
-    "payment/revise",
     "attest/usage",
     "approval/quote",
     "ops/orders",
@@ -180,18 +178,6 @@ impl Daemon {
                 }
                 let job = handle::accept_prepare(&h, &text(params, "token")?).await?;
                 return handle::request(&h, source(params)?, &job.id).await;
-            }
-
-            "payment/revise" => {
-                let h = self.hold();
-                h.with(|c| Ok(c.session_state())).await?;
-                let _turn = self.turn("inbox/funds").await;
-                return dmsg_client::inbox::revise(
-                    &h,
-                    &hash(params, "escrow")?,
-                    number(params, "leg")?,
-                )
-                .await;
             }
 
             // The user home answers without the client.
@@ -559,7 +545,6 @@ impl Daemon {
                     .map_err(|_| Error::InvalidInput("block: out of range".into()))?;
                 client.handle_reconcile(&text(params, "id")?, block).await
             }
-            "payment/transfers" => client.payment_transfers(&hash(params, "escrow")?).await,
             "approval/quote" => {
                 // The CLI names a request by a unique prefix.
                 let id = client.approval_id(&text(params, "id")?)?;

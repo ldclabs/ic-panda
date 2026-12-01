@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"بھیجنے والے کو بلاک کریں"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"یہ اکاؤنٹ بلاک کریں؟"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"بلاک شدہ اکاؤنٹس"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"بلاک شدہ اکاؤنٹ بلاک ہی رہتے ہیں۔ مفت یا بند پالیسی منتخب کرنے سے پچھلی بامعاوضہ رابطے کی ترتیب بدل جاتی ہے۔"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"بلاک شدہ بھیجنے والے اس آلے پر چھپ جاتے ہیں۔ آن لائن ہم وقتی کے بعد بلاک نیا براہ راست رابطہ اور دعوتیں روکتے ہیں۔ اشتراک کردہ نقول واپس نہیں لی جا سکتیں۔"</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"درج دونوں مواد کے ہیش یکساں ہیں۔"</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"نشر شدہ · تصفیے کا انتظار"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · کرنٹ"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"موجودہ مقامی انحصار"</string>
     <string name="text_current_login_3d84cda" formatted="false">"موجودہ لاگ ان"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"موجودہ بامعاوضہ پالیسی"</string>
     <string name="text_current_plan_7901977" formatted="false">"موجودہ پلان"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"موجودہ منصوبہ اور حدود"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"موجودہ SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · ایک بار کی خریداری"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"ایک نسخہ حذف کرنے کا ریکارڈ ہے۔ رکھنے کے لیے مکمل نسخہ چنیں۔"</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"آن لائن لاگ ان ختم ہو گیا۔ مقامی مواد دستیاب رہتا ہے۔"</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"صرف مفت ترسیل کی کوشش ہوتی ہے۔ قیمت کا تخمینہ کبھی ادائیگی شروع نہیں کرتا۔ یہ مسودہ اس آلے پر رمز شدہ ہے۔"</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"صرف کلاؤڈ میں"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"صرف اس آلے پر"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"صرف جائزہ شدہ تفصیل اور واضح منتخب متن نگرانی کرنے والوں کو جاتا ہے۔ باقی نجی مواد، منسلکات اور کلیدیں شامل نہیں۔"</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"اس وقت تک رکا"</string>
     <string name="text_pay_once_84cad17" formatted="false">"ایک بار ادائیگی کریں"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"ادائیگی کارڈ"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"ادائیگی درکار ہے۔ اس کلائنٹ نے رقم نہیں دی اور خط نہیں پہنچایا۔"</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Google Play میں ادائیگی اب بھی زیر التوا ہے۔"</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"ادائیگی درکار ہے"</string>
     <string name="text_payments_01597be" formatted="false">"ادائیگیاں"</string>
     <string name="text_pending_3f118eb" formatted="false">"زیر التوا"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"زیر التوا ادائیگی منسوخ"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"رازداری کی پالیسی"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"ترسیل پر عمل کریں"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"کارروائی جاری ہے"</string>
     <string name="text_proposal_4301b5a" formatted="false">"تجویز #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"تجویز تیار کی گئی"</string>
     <string name="text_proposals_e12178d" formatted="false">"تجاویز"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"کنٹرول لاگ ابھی دستیاب نہیں۔ ارکان بدلنے سے پہلے تازہ کریں۔"</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"نقل شدہ کام کا ماحول بعد کی درآمد یا جائزے کے لیے آلے پر رہتا ہے۔ دور کے آلے کا اختیار واپس نہیں لیا جاتا۔"</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"بنیادی نظام جانچتا ہے کہ نقل یہ تبدیلی مجاز بنا سکتی ہے۔ آلے سے بندھی کلیدیں نقل یا بدل کر استعمال نہیں ہو سکتیں۔"</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"موجودہ پالیسی ادائیگی مانگتی ہے۔ مفت یا بند پالیسی چننے سے بامعاوضہ ترتیب بدل جاتی ہے۔"</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"منتخب منزل یا ایپ یہ نقل رکھ سکتی ہے۔ dMsg اسے واپس نہیں لے سکتا۔"</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"اس آلے پر رمز شدہ کام کا ماحول نہیں کھلا۔"</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"برآمد آپ کی منظوری کی منتظر ہے۔ منظوری کے بعد جائزہ شدہ لائبریری بھیجنے یہاں آئیں۔"</string>

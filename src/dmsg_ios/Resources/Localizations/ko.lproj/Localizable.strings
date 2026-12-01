@@ -838,8 +838,6 @@
 	<string>현재 요금제</string>
 	<key>Current plan and limits</key>
 	<string>현재 플랜 및 한도</string>
-	<key>Current policy requires payment</key>
-	<string>현재 정책에는 결제가 필요합니다.</string>
 	<key>Current term ends</key>
 	<string>현재 기간 종료</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>승인된 지갑 제안을 실행하시겠습니까?</string>
 	<key>Execute with collected signatures</key>
 	<string>수집된 서명으로 실행</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>기존 차단 규칙, 초대 및 받은 편지함 용량은 유지됩니다. 무료 또는 비공개 정책을 선택하면 이전의 유료 연락처 설정이 대체됩니다.</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>기존 로그인 권한은 최대 12시간 동안 유효할 수 있습니다. 기기의 콘텐츠 접근 권한은 유지됩니다.</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>일시 중지됨</string>
 	<key>Payment card</key>
 	<string>결제 카드</string>
-	<key>Payment required</key>
-	<string>결제 필요</string>
 	<key>Payments</key>
 	<string>결제</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>개인 키</string>
 	<key>Private workspace hidden</key>
 	<string>비공개 작업공간이 숨겨져 있습니다.</string>
-	<key>Processing</key>
-	<string>처리 중</string>
 	<key>Promotional membership</key>
 	<string>프로모션 멤버십</string>
 	<key>Proposal</key>

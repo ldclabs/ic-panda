@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"屏蔽发件人"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"屏蔽这个账号？"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"已屏蔽账号"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"已屏蔽账号仍保持屏蔽。免费或关闭策略会替换原有付费来信设置。"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"被屏蔽发件人的内容在本机隐藏；线上同步完成后可阻止新的直接联系和邀请。已经共享的副本无法收回。"</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"两个记录中的内容摘要相同。"</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"已广播 · 等待结算"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · 当前版本"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"当前本机依赖"</string>
     <string name="text_current_login_3d84cda" formatted="false">"当前登录"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"当前付费策略"</string>
     <string name="text_current_plan_7901977" formatted="false">"当前套餐"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"当前套餐与额度"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"当前版本 SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · 一次性购买"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"其中一个版本是删除标记，请选择完整保留的版本。"</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"在线登录已到期，本机内容仍可使用。"</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"仅尝试免费投递，报价不会触发付款。草稿加密保存在本机。"</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"仅在云端"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"仅在本机"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"仅向审核人员发送你核对的详情和明确选择的文字，不包含其他私密内容、附件或密钥。"</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"暂停至"</string>
     <string name="text_pay_once_84cad17" formatted="false">"一次性付款"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"银行卡"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"需要付款，此客户端没有付款，也没有完成投递。"</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"正在等待 Google Play 完成付款。"</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"需要付款"</string>
     <string name="text_payments_01597be" formatted="false">"付款"</string>
     <string name="text_pending_3f118eb" formatted="false">"待确认"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"待处理付款已取消"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"隐私政策"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"进程交付"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"处理中"</string>
     <string name="text_proposal_4301b5a" formatted="false">"提案 #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"提案已创建"</string>
     <string name="text_proposals_e12178d" formatted="false">"提案"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"尚无已核验的控制记录，请刷新后管理成员。"</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"复制的工作区会保留在本机，以供之后导入或核对。不会撤销任何远端设备。"</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"核心会核验该副本能否授权替换，设备绑定钥匙不可复制或替代。"</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"当前策略要求付费；选择免费或关闭策略会替换现有付费设置。"</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"所选位置或应用可保留此副本，dMsg 无法收回。"</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"无法在此设备上打开加密工作区。"</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"导出正在等待你的批准。批准后返回此页，发送已核对的文件库。"</string>

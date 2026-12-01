@@ -64,20 +64,10 @@ fn services_serve_accounts_of_a_user_home_added_by_governance() {
             (remote,),
         )
     };
-    let open = |order: &OpenEscrow| -> Result<EscrowInfo> {
-        update(
-            &f.ic,
-            f.payment,
-            person(40),
-            "open_escrow",
-            (order.clone(),),
-        )
-    };
 
     // An unlisted home reaches no service.
     assert_eq!(read(second, &remote), Err(Error::Forbidden));
     assert_eq!(refresh(), Err(Error::Forbidden));
-    assert_eq!(open(&f.order(&remote, 2, 1)), Err(Error::NotFound));
 
     // Services check the new home's configuration before listing it.
     let home: UserInit = query(&f.ic, second, person(9), "user_config", ());
@@ -86,7 +76,6 @@ fn services_serve_accounts_of_a_user_home_added_by_governance() {
     assert_eq!(home.principal_origin, PRINCIPAL_ORIGIN);
     add_home(&f, f.cose, f.sns, second);
     add_home(&f, f.commerce, f.sns, second);
-    add_home(&f, f.payment, Principal::from_slice(&[90]), second);
     add_home(&f, f.directory, f.sns, second);
     add_home(&f, f.handle, f.sns, second);
 
@@ -102,9 +91,6 @@ fn services_serve_accounts_of_a_user_home_added_by_governance() {
         ExecutionStatus::Completed
     );
     refresh().unwrap();
-    // Recovery advanced the clock; a fresh offer is served at the listed home.
-    let order = f.order_by(&remote, 2, 9, 2);
-    assert_eq!(open(&order).unwrap().quote, order.quote);
     let state: KeyState = query(&f.ic, f.cose, person(9), "key_state", ());
     assert_eq!(state.config.user_homes, vec![first, second]);
     let directory: dmsg_types::agent::DirectoryInit =

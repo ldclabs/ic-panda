@@ -538,8 +538,6 @@ fn recovery_policy_upgrade_preserves_existing_accounts_and_defaults_new_accounts
             .unwrap();
     let f = Fixture::with_identity_modules(
         false,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [old, wasm("dmsg_directory"), wasm("dmsg_handle")],
     );

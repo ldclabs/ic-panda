@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"Chặn người gửi"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Chặn tài khoản này?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Tài khoản bị chặn"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"Tài khoản đã chặn vẫn bị chặn. Chọn chính sách miễn phí hoặc đóng sẽ thay thế cài đặt liên hệ trả phí trước đó."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Người gửi bị chặn sẽ ẩn trên thiết bị này. Sau khi đồng bộ trực tuyến, chặn sẽ ngăn liên hệ trực tiếp và lời mời mới. Không thể thu hồi bản sao đã chia sẻ."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"Hai giá trị băm nội dung đã ghi khớp nhau."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"Đã phát giao dịch · chờ quyết toán"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · Hiện tại"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"Sự phụ thuộc cục bộ hiện tại"</string>
     <string name="text_current_login_3d84cda" formatted="false">"Đăng nhập hiện tại"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"Chính sách trả phí hiện tại"</string>
     <string name="text_current_plan_7901977" formatted="false">"Gói hiện tại"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"Gói hiện tại và giới hạn"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"SHA-256 hiện tại · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · mua một lần"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"Một phiên bản là bản ghi xóa. Chọn phiên bản đầy đủ cần giữ."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"Đăng nhập trực tuyến đã hết hạn. Nội dung cục bộ vẫn dùng được."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"Chỉ thử gửi miễn phí. Báo giá không bao giờ kích hoạt thanh toán. Bản nháp này được mã hóa trên thiết bị."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"Chỉ trên đám mây"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"Chỉ trên thiết bị này"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"Chỉ chi tiết bạn kiểm tra và văn bản bạn chọn rõ ràng được gửi cho bộ phận kiểm duyệt. Nội dung riêng khác, tệp đính kèm và khóa được loại trừ."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"Tạm dừng đến"</string>
     <string name="text_pay_once_84cad17" formatted="false">"Thanh toán một lần"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"Thẻ thanh toán"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"Cần thanh toán. Ứng dụng này chưa trả tiền và chưa gửi thư."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Thanh toán vẫn đang chờ trong Google Play."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"Cần thanh toán"</string>
     <string name="text_payments_01597be" formatted="false">"Thanh toán"</string>
     <string name="text_pending_3f118eb" formatted="false">"Đang chờ"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"Đã hủy thanh toán đang chờ"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"Chính sách bảo mật"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"Xử lý việc gửi"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"Đang xử lý"</string>
     <string name="text_proposal_4301b5a" formatted="false">"Đề xuất #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"Đã tạo đề xuất"</string>
     <string name="text_proposals_e12178d" formatted="false">"Đề xuất"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Nhật ký điều khiển chưa có sẵn. Làm mới trước khi đổi thành viên."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Không gian làm việc đã sao chép vẫn ở thiết bị để nhập hoặc kiểm tra sau. Không thiết bị từ xa nào bị thu hồi."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Lõi xác minh bản sao có thể cho phép thay thế này. Không thể sao chép hay thay thế khóa gắn với thiết bị."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"Chính sách hiện tại yêu cầu trả phí. Chọn chính sách miễn phí hoặc đóng sẽ thay thế cài đặt trả phí đó."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Đích đến hoặc ứng dụng bạn chọn có thể giữ bản sao này. dMsg không thể thu hồi."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Không thể mở không gian làm việc mã hóa trên thiết bị này."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Bản xuất đang chờ bạn phê duyệt. Sau phê duyệt, quay lại để gửi thư viện đã kiểm tra."</string>

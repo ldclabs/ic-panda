@@ -1,5 +1,5 @@
 //! dmsg-commerce/1 arithmetic, calendar boundaries and authenticated leaf keys.
-use crate::{digest, membership::mul_div};
+use crate::digest;
 use dmsg_types::{billing::*, membership::*, *};
 use jiff::{
     Timestamp, ToSpan,
@@ -135,39 +135,10 @@ pub fn default_plans(version: u64) -> Vec<PlanVersion> {
     .collect()
 }
 
-/// Platform fee is added to, never subtracted from, the recipient's net amount.
-/// Returns max(ceil(net*rate_bps/10000), minimum_atomic). Version must be positive
-/// and rate <= 10000; policy timing and governance approval belong to the caller.
-pub fn delivery_service_fee(
-    net: u128,
-    policy: &dmsg_types::payment::DeliveryFeePolicy,
-) -> Result<u128> {
-    ensure_valid(
-        policy.version > 0 && policy.rate_bps <= 10_000,
-        "fee policy",
-    )?;
-    Ok(mul_div(net, u128::from(policy.rate_bps), 10_000, true)?.max(policy.minimum_atomic))
-}
-
-/// Reserve every settlement transfer at its approved fee ceiling. Any unused
-/// allocation remains the payer's property and may be combined with refunds.
-pub fn delivery_fee_reserve(service_fee: u128, max_network_fee: u128) -> Result<u128> {
-    max_network_fee
-        .checked_mul(if service_fee == 0 { 1 } else { 2 })
-        .ok_or(Error::FeeBlocked)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn delivery_reserves_cover_all_settlement_legs_at_the_ceiling() {
-        assert_eq!(delivery_fee_reserve(100, 20), Ok(40));
-        assert_eq!(delivery_fee_reserve(0, 20), Ok(20));
-        assert_eq!(delivery_fee_reserve(100, 0), Ok(0));
-        assert_eq!(delivery_fee_reserve(100, u128::MAX), Err(Error::FeeBlocked));
-    }
+    use crate::membership::mul_div;
 
     #[test]
     fn calendar_and_rounding() {
@@ -258,20 +229,6 @@ mod boundary_tests {
         assert!(month_utc(u64::MAX).is_err());
         let (_, jan) = month_bounds(202612).unwrap();
         assert_eq!(month_utc(jan), Ok(202701));
-        let mut fee = dmsg_types::payment::DeliveryFeePolicy {
-            version: 1,
-            effective_at_ms: 0,
-            rate_bps: 500,
-            minimum_atomic: 20_000,
-        };
-        for (net, expected) in [(1, 20_000), (400_000, 20_000), (400_001, 20_001)] {
-            assert_eq!(delivery_service_fee(net, &fee), Ok(expected));
-        }
-        fee.version = 0;
-        assert!(delivery_service_fee(1, &fee).is_err());
-        fee.version = 1;
-        fee.rate_bps = 10_001;
-        assert!(delivery_service_fee(1, &fee).is_err());
         let id = AccountId([1; 12]);
         let mut b = beneficiary(candid::Principal::from_slice(&[1]), &id);
         assert_eq!(beneficiary_account(&b), Ok(id));

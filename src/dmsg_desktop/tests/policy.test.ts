@@ -93,6 +93,13 @@ test('windows never decide or grant, and never send human', () => {
   assert.deepEqual(windowParams('account/pq_recovery_policy', { source: 'cli', pq_lock: true }), { source: 'gui', pq_lock: true })
   for (const method of [
     'inbox/pay',
+    'inbox/escrow',
+    'inbox/refund',
+    'payment/revise',
+    'payment/transfers'
+  ])
+    assert.equal(WINDOW_METHODS.has(method), false, method)
+  for (const method of [
     'plan/checkout',
     'handle/claim',
     'handle/register',

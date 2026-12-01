@@ -6,30 +6,27 @@
   import type { Glyph } from '../../components/glyphs'
   import Icon from '../../components/Icon.svelte'
   import { toast } from '../../components/toast.svelte'
-  import { buttonClass, cn } from '../../components/ui'
+  import { buttonClass } from '../../components/ui'
   import { t, type Label } from '../../i18n/index.svelte'
   import { call, errorText } from '../../rpc'
 
-  /** Who may write to this account: nobody, contacts, everyone, or anyone who pays the price per letter. */
+  /** Who may write to this account: nobody, contacts, or everyone. */
   let { open = $bindable(false), policy, onSaved }: { open?: boolean; policy: any; onSaved: (policy: any) => void } = $props()
 
   const modes: { value: string; label: Label; hint: Label; icon: Glyph }[] = [
     { value: 'closed', label: 'closed', hint: 'closedHint', icon: 'lock' },
     { value: 'contacts', label: 'contactsOnly', hint: 'contactsHint', icon: 'members' },
-    { value: 'free', label: 'free', hint: 'freeHint', icon: 'website' },
-    { value: 'paid', label: 'paidOnly', hint: 'paidHint', icon: 'coins' }
+    { value: 'free', label: 'free', hint: 'freeHint', icon: 'website' }
   ]
 
   let generation = 0
   let mode = $state('contacts')
-  let price = $state('')
   let busy = $state(false)
   let error = $state('')
 
   $effect(() => {
     if (open) untrack(() => {
-      mode = policy?.mode ?? 'contacts'
-      price = policy?.price ?? ''
+      mode = modes.some((option) => option.value === policy?.mode) ? policy.mode : 'contacts'
       error = ''
     })
     else generation += 1
@@ -37,15 +34,13 @@
 
   onDestroy(() => { generation += 1 })
 
-  const valid = $derived(mode !== 'paid' || /^\d+$/.test(price.trim()))
-
   async function save() {
     if (busy) return
     const at = generation
     busy = true
     error = ''
     try {
-      const saved = await call('inbox/configure', mode === 'paid' ? { mode, price: price.trim() } : { mode })
+      const saved = await call('inbox/configure', { mode })
       if (at !== generation || !open) return
       toast(() => t('rulesSaved'))
       onSaved(saved)
@@ -79,16 +74,10 @@
       </RadioGroup.Item>
     {/each}
   </RadioGroup.Root>
-  {#if mode === 'paid'}
-    <label class="mt-3 grid gap-1 text-callout text-muted">
-      {t('priceUnits')}
-      <input bind:value={price} inputmode="numeric" class={cn('font-mono text-ink tabular-nums', price && !valid && 'border-danger')} data-testid="rules-price" />
-    </label>
-  {/if}
   {#if error}<Notice failure={error} tone="danger">{error}</Notice>{/if}
   {#snippet footer()}
     <span class="flex-1"></span>
     <button class={buttonClass('ghost')} onclick={() => (open = false)}>{t('cancel')}</button>
-    <button class={buttonClass('primary')} disabled={busy || !valid} onclick={save} data-testid="rules-save">{t('save')}</button>
+    <button class={buttonClass('primary')} disabled={busy} onclick={save} data-testid="rules-save">{t('save')}</button>
   {/snippet}
 </Dialog>

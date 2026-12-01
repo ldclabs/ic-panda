@@ -495,12 +495,13 @@ async fn registration_preflight_and_admission_cache_selection() {
     assert!(picked == home_a || picked == home_c);
     assert!(reused_retired.is_none());
 
+    #[allow(deprecated)]
     let user_init = |admission_key: Option<Hash>| UserInit {
         environment: dmsg_types::Environment::Local,
         issuer_namespace: "https://dmsg.test/u/".into(),
         home_cose: home_a,
         handle_canister: home_a,
-        payment_canister: home_a,
+        payment_canister: Principal::anonymous(),
         commerce_canister: home_a,
         membership_canister: home_a,
         max_accounts: 100,

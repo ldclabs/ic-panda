@@ -7,7 +7,7 @@
 ## 1. 设计原则
 
 - **客户端加密，云端保存密文。** 内容根、对象钥匙与文件钥匙由授权设备生成和使用。
-- **控制权与资金终态上链。** ICP 保存账户、设备、名称、根承诺、认证回执、商业权益和托管资金状态。
+- **控制权与资金终态上链。** ICP 保存账户、设备、名称、根承诺、认证回执、商业权益与多签钱包资金状态。
 - **普通内容操作不逐条写链。** 消息、文件、保险库编辑和频道控制不逐条调用 ICP update、vetKD 或阈值签名；认证安全快照通过 query 按需读取。
 - **账户按 home 分区。** 新增 user home 不改变已有账户的路由；需要全局唯一性的名称与神经元占用分别由注册表管理。
 
@@ -33,7 +33,7 @@ flowchart TB
   CLIENT <--> CLOUD["密文内容服务"]
   CLIENT --> AUTH["Passkey 签发服务"]
   CLIENT --> USER["账户 home"]
-  CLIENT --> BUSINESS["名称 / 商业 / 支付"]
+  CLIENT --> BUSINESS["名称 / 商业"]
   USER --> COSE["恢复派生"]
   USER --> DIRECTORY["公开身份目录"]
   CLIENT --> WALLET["钱包实例"]
@@ -48,7 +48,6 @@ flowchart TB
 | [dmsg_cose](../src/dmsg_cose/README.md) | 内容根 vetKD 公钥与恢复派生 | 一个实例可服务多个 home；不签普通文档 |
 | [dmsg_handle](../src/dmsg_handle/README.md) | 名称、旧名认领、收费、转移、home 列表 | 部署内共享注册表 |
 | [dmsg_directory](../src/dmsg_directory/README.md) | 认证发布 PrincipalDocument | 固定 principal origin 对应的目录 |
-| [dmsg_payment](../src/dmsg_payment/README.md) | 付费来信托管、入金、结算与退款 | 每个 home 绑定一个实例 |
 | [dmsg_commerce](../src/dmsg_commerce/README.md) | 应用/产品、结账、订阅、赠予及资源权益 | 每个 home 属于一个实例 |
 | [membership](../src/membership/README.md) | PANDA SNS 资格、神经元跨产品占用与授益决定 | 每个 SNS 共享一个登记服务 |
 | [dmsg_wallet_hub](../src/dmsg_wallet_hub/README.md) | 钱包激活、版本、升级与成员索引 | 工厂管理独立钱包实例 |
@@ -62,7 +61,7 @@ flowchart TB
 
 客户端从 `dmsg_handle.get_handle_config()` 取得权威 `user_homes` 和可注册子集 `registration_homes`。登录时并行查询全部 home 的 `my_account`，全部成功后选择列表中首个命中；任一失败均视为未知，不转去注册。新账户随机选择一个可注册 home，配置要求时先取得绑定 home 与登录 Principal 的准入票据。
 
-账户的 `home_user`、`home_cose` 固定。客户端从所在 home 的 `user_config` 读取 commerce、membership、payment 等服务地址；不再依赖旧网页配置中的单实例地址。
+账户的 `home_user`、`home_cose` 固定。客户端从所在 home 的 `user_config` 读取 commerce、membership 等服务地址；不再依赖旧网页配置中的单实例地址。
 
 ### 4.2 设备、内容根与恢复
 
@@ -82,10 +81,9 @@ flowchart TB
 
 云端保存加密内容；普通文件可经认证 API 获取短期 S3 GET URL 直读密文，客户端仍验证摘要和 AEAD。根、vault、epoch 信封继续认证读取。详见[云端合同](protocol/cloud_zh.md)。
 
-### 4.5 名称、付费来信与会员
+### 4.5 名称与会员
 
 - 名称操作消费账户 home 中的精确授权；新注册通过 PANDA 账本收费，旧名按冻结权属认领。
-- 付费来信由 `dmsg_payment` 托管资金，云端受理收据触发结算；逾期未结算可退款，与会员订单独立。
 - `dmsg_commerce` 处理现金结账、Apple / Google Play 事实和授权发放方的固定时长赠予，发布认证权益。
 - `membership` 验证 PANDA SNS 资格和神经元占用，再向产品提交决定；资格租约最多一天，普通内容操作不逐条读取 SNS。
 
@@ -118,7 +116,7 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 | 账户、设备、根策略、公开资料 | 低频 update；资料另发布到 directory |
 | 正式认证 | user home update；必要时刷新额度或核验应用动作 |
 | 全设备丢失恢复 | 恢复设备经 user → COSE 执行 vetKD |
-| 名称、来信、会员、钱包 | 各自批准、账本、资格或链密钥调用 |
+| 名称、会员、钱包 | 各自批准、账本、资格或链密钥调用 |
 
 普通内容路径不写链，不等于整个客户端或云端服务从不调用 update。
 
@@ -137,7 +135,6 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 | user | 每 home 最多 2,100 万账户；每日新账户最多 10 万 | [账户容量](../src/dmsg_user/README.md#容量与成本) |
 | handle | 1,000 万活跃名称 | [名称容量](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 100 万个做过恢复派生的账户，所有 home 合计 | [恢复容量](../src/dmsg_cose/README.md#容量与扩展) |
-| payment | 1,000 万累计订单，不归档 | [支付容量](../src/dmsg_payment/README.md#上限) |
 | commerce | 受益主体和累计订单各 1,000 万 | [商业服务](../src/dmsg_commerce/README.md) |
 | membership | 完整记录 100 万、累计操作 1,000 万 | [资格服务](../src/membership/README.md) |
 | directory | 单文档最多 64 KiB，未设总数常量 | [目录](../src/dmsg_directory/README.md) |
@@ -153,12 +150,12 @@ hub 核验创建批准与付款，创建独立实例。钱包按成员批准和�
 
 ### 8.2 实例策略
 
-user 按账户分区；每个 home 绑定一个 commerce、payment 和 COSE。多个 home 可共用这些实例，也可为新 home 配置另一组。handle 维持名称唯一性，membership 维持神经元跨产品占用，directory 维持固定 principal URL。客户端按 home 读取服务地址；云端也须接受对应证书权威和路由。
+user 按账户分区；每个 home 绑定一个 commerce 和 COSE。多个 home 可共用这些实例，也可为新 home 配置另一组。handle 维持名称唯一性，membership 维持神经元跨产品占用，directory 维持固定 principal URL。客户端按 home 读取服务地址；云端也须接受对应证书权威和路由。
 
 ### 8.3 新增 home
 
 1. 安装 home，核对环境、命名空间和依赖实例。
-2. 在 handle、COSE、directory、payment、commerce 的 home 列表登记它。
+2. 在 handle、COSE、directory、commerce 的 home 列表登记它。
 3. 更新 commerce 产品的受益权威，以及 membership 的 `commerce_homes`。
 4. 配置云端接受的 home、服务映射和证书权威。
 5. 验证路由后再加入 `registration_homes`。旧 home 可停止接收新账户，但继续服务已有账户。
@@ -171,7 +168,7 @@ user 按账户分区；每个 home 绑定一个 commerce、payment 和 COSE。�
 
 ### 8.5 尚未支持
 
-没有已有账户的 home handoff、跨 home 登录 Principal 全局唯一性或名称分片。payment 的终身订单和 commerce 的永久去重记录仍计入容量。客户端发现多个 home 不等于提供账户迁移。
+没有已有账户的 home handoff、跨 home 登录 Principal 全局唯一性或名称分片。commerce 的永久去重记录仍计入容量。客户端发现多个 home 不等于提供账户迁移。
 
 ## 9. 限流与失败处理
 

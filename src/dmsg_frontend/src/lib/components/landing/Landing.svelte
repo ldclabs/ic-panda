@@ -258,7 +258,7 @@
       q: $t('Why does dMsg use the Internet Computer (ICP) blockchain?'),
       a: [
         $t(
-          'dMsg uses ICP canisters for verifiable account and device authority, public identity directory certificates, payment escrow and membership entitlements—not to store private messages or files on-chain. Mainnet control canisters are governed through ICPanda SNS proposals (d7wvo-iiaaa-aaaaq-aacsq-cai), preventing cloud operators from unilaterally rewriting on-chain account rules.'
+          'dMsg uses ICP canisters for verifiable account and device authority, public identity directory certificates, and membership entitlements—not to store private messages or files on-chain. Mainnet control canisters are governed through ICPanda SNS proposals (d7wvo-iiaaa-aaaaq-aacsq-cai), preventing cloud operators from unilaterally rewriting on-chain account rules.'
         )
       ]
     },
@@ -723,7 +723,7 @@
               >{$t('Contact rules you set')}</h3
             ><p
               >{$t(
-                'Publish an optional verified profile so collaborators can verify your identity, and configure whether strangers, only contacts, or paid letters can reach your inbox.'
+                'Publish an optional verified profile so collaborators can verify your identity, and configure whether everyone, only contacts, or nobody can reach your inbox.'
               )}</p
             ></article
           >

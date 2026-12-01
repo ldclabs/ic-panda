@@ -57,11 +57,6 @@ for (const v of vectors) {
     const [price, num, den, decimals, result] = v.value.array.map(uint)
     const n = price * num * 10n ** decimals, d = 100n * den
     assert.equal((n + d - 1n) / d, result)
-  } else if (v.name.startsWith('delivery_fee_')) {
-    const [net, policy, result] = v.value.array
-    const fee = (uint(net) * uint(field(policy, 'rate_bps')) + 9999n) / 10000n
-    const minimum = uint(field(policy, 'minimum_atomic'))
-    assert.equal(uint(result), fee > minimum ? fee : minimum)
   } else if (v.name.startsWith('month_')) {
     const [, start, end, segments, result] = v.value.array
     let weighted = 0n
@@ -75,15 +70,9 @@ for (const v of vectors) {
     assert.equal(d.getTime(), expected)
   }
 }
-console.log('Verified commerce thresholds, fee rounding, calendar terms, and monthly proration with independent BigInt arithmetic.')
+console.log('Verified commerce thresholds, calendar terms, and monthly proration with independent BigInt arithmetic.')
 
-const quote = fixture('delivery_quote_v2').array[2]
-const receipt = fixture('delivery_receipt_v2').array[2]
-assert.equal(uint(field(quote, 'amount')), uint(field(quote, 'recipient_net')) + uint(field(quote, 'service_fee')) + uint(field(quote, 'fee_reserve')))
-assert.ok(uint(field(quote, 'fee_reserve')) >= uint(field(quote, 'max_network_fee')) * (uint(field(quote, 'service_fee')) > 0n ? 2n : 1n))
-assert.equal(uint(field(receipt, 'protocol')), 2n)
-assert.equal(field(receipt, 'quote_digest').bytes, createHash('sha256').update(encode(fixture('delivery_quote_v2'))).digest('hex'))
 const grant = fixture('execution_grant_v4').array[2]
 assert.equal(field(grant, 'transport_key').bytes.length, 96)
 assert.equal(uint(field(grant, 'generation')), 3n)
-console.log('Verified delivery v2 quote/receipt binding and execution grant v4 shape.')
+console.log('Verified execution grant v4 shape.')

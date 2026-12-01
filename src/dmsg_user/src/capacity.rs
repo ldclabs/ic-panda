@@ -45,7 +45,6 @@ fn device(i: u64, n: u64, admin: bool, revoked: bool) -> (Hash, Device) {
                     Capability::RootManage,
                     Capability::FormalApprove,
                     Capability::VaultUnlock,
-                    Capability::PaymentOffer,
                     Capability::ContentSign,
                 ]
             } else {
@@ -185,12 +184,13 @@ fn capacity_image() {
     )
     .expect("canister id");
     let service = |n: u8| Principal::from_slice(&[n, 1]);
+    #[allow(deprecated)]
     let init = UserInit {
         environment: Environment::Local,
         issuer_namespace: NAMESPACE.into(),
         home_cose: service(2),
         handle_canister: service(3),
-        payment_canister: service(4),
+        payment_canister: Principal::anonymous(),
         commerce_canister: service(5),
         membership_canister: service(6),
         max_accounts: MAX_HOME_ACCOUNTS,

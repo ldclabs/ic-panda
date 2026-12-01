@@ -161,12 +161,12 @@ export async function uxRegressionsFlow({ app, main, shots, methods, emit, hold,
     await main.waitForFunction(() => document.querySelector('[data-seq="1"]')?.textContent.includes('Edited earlier message'), null, { timeout: 3000 })
   })
 
-  await check('a sent letter follows its order after payment', async () => {
-    let orderState = 'quoted'
+  await check('a sent letter refreshes its order status', async () => {
+    let orderState = 'aborted'
     methods['inbox/order'] = () => ({ state: orderState })
     await go('/inbox')
     await main.getByTestId('inbox-sent').click()
-    await main.getByTestId('order-state').filter({ hasText: 'Waiting for payment' }).waitFor()
+    await main.getByTestId('order-state').filter({ hasText: 'Not delivered' }).waitFor()
     orderState = 'visible'
     emit('approval/changed')
     emit('inbox/changed')

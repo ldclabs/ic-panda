@@ -838,8 +838,6 @@
 	<string>Kasalukuyang plano</string>
 	<key>Current plan and limits</key>
 	<string>Kasalukuyang plano at mga limitasyon</string>
-	<key>Current policy requires payment</key>
-	<string>Ang kasalukuyang patakaran ay nangangailangan ng pagbabayad</string>
 	<key>Current term ends</key>
 	<string>Nagtatapos ang kasalukuyang termino</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>Isagawa ang naaprubahang panukalang wallet na ito?</string>
 	<key>Execute with collected signatures</key>
 	<string>Isagawa gamit ang mga nakolektang lagda</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>Ang mga kasalukuyang panuntunan sa pag-block, mga imbitasyon at kapasidad ng inbox ay pinapanatili. Papalitan ng pagpili ng libre o saradong patakaran ang anumang dating binabayarang setting ng contact.</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>Maaaring manatiling bisa ang mga kasalukuyang pahintulot sa login nang hanggang 12 oras. Mananatili ang pahintulot ng mga device sa nilalaman.</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>Naka-pause</string>
 	<key>Payment card</key>
 	<string>Payment card</string>
-	<key>Payment required</key>
-	<string>Kailangan ng bayad</string>
 	<key>Payments</key>
 	<string>Mga pagbabayad</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>Pribadong Susi</string>
 	<key>Private workspace hidden</key>
 	<string>Nakatago ang pribadong workspace</string>
-	<key>Processing</key>
-	<string>Pinoproseso</string>
 	<key>Promotional membership</key>
 	<string>Promosyonal na membership</string>
 	<key>Proposal</key>

@@ -72,7 +72,6 @@ fn device_input(n: u8, hpke_seed: [u8; 32]) -> DeviceInput {
             Capability::VaultUnlock,
             Capability::RootManage,
             Capability::FormalApprove,
-            Capability::PaymentOffer,
         ],
     }
 }
@@ -179,6 +178,7 @@ impl UserEnv {
         let app = ic.topology().get_app_subnets()[0];
         let user = ic.create_canister_on_subnet(None, None, app);
         ic.add_cycles(user, 10_000_000_000_000_000);
+        #[allow(deprecated)]
         let init = UserInit {
             commerce_canister: Principal::from_slice(&[80]),
             membership_canister: Principal::from_slice(&[81]),
@@ -854,6 +854,7 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
     ic.add_cycles(commerce, 10_000_000_000_000_000);
     let governance = Principal::from_slice(&[86]);
     let membership = Principal::from_slice(&[81]);
+    #[allow(deprecated)]
     let init = UserInit {
         commerce_canister: commerce,
         membership_canister: membership,

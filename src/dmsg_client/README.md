@@ -60,8 +60,7 @@ backed up.
 | [`certified`] | Certified query answers: the certificate under the trusted root, its time, the canister's certified data, and one path proven present or absent |
 | [`channel_log`] | The formal channel's control contract: genesis, members, roles, invitations, history grants and epochs, replayed independently of the relay |
 | [`channel`] | Formal channels: the synced keyring, the verified control log, epoch rotation by a leased coordinator, messages and attachments, history grants, owner and sponsor transfers, reactivation, and journals reconciled by request ID |
-| [`inbox`] | The contact policy and its synced inbox key, sealed letters, the paid-letter quote, escrow, admission and refund, and the recipient's letters checked against the sender's evidence |
-| [`payment`] | The `dmsg_payment` escrow: certified terms and escrows, funding checks, decisions, payouts and refunds |
+| [`inbox`] | The contact policy and its synced inbox key, sealed letters, and the recipient's letters checked against the sender's evidence |
 | [`payer`] | ICRC transfers and approvals by the login's Principal or a PEM identity, journaled before they are sent; a lost reply resends the same bytes |
 | [`wallet`] | Multisig wallets (`dmsg-wallet/1`): this device's wallet key that joins bind, the hub's quotes, the activation deposits that created no wallet and their refund to the payer, proposals, and approval-center jobs to create, join, decide and cosign; chain parameters read from Esplora, EVM and Solana JSON-RPC; an independent decoder that re-derives every plan's transaction and messages to sign before cosigning or broadcasting; addresses checked against the wallet's key roots; the audit chain; cosigner keys in a platform keystore (the daemon's Secure Enclave on macOS) or sealed in software; native Taproot keys derived from a root under hardware protectors, and moving native addresses to a new device |
 | [`commerce`] | The certified catalog and entitlement, cash checkouts and PANDA membership claims for the account's own subscription and for web applications' checkouts, and the records the payer may read and repair as payer, merchant or operator |
@@ -521,9 +520,9 @@ PEM identity the CLI names (multisig wallets hold their own funds; see [`wallet`
 its exact arguments before it is sent; a lost reply sends the same bytes
 again and the ledger's deduplication returns the original block. Only a
 typed ledger rejection on a first attempt proves nothing was paid.
-Checkouts, paid letters and name operations are journals fixed at their
+Checkouts and name operations are journals fixed at their
 quote: a person approves their digest in the approval center, then each step
-(open, fund, admit, settle) is reconciled by its order or operation ID.
+(open, fund, apply) is reconciled by its order or operation ID.
 
 ## Agents
 

@@ -968,7 +968,7 @@ pub(crate) async fn device_bundle(
 }
 
 /// Every canister a login delegation must reach: the registry and its
-/// ledger, each user home with its COSE executor, payment, commerce and
+/// ledger, each user home with its COSE executor, commerce and
 /// membership canisters, the ledgers those settle on, and the configured
 /// wallet hub's ICP ledger, so the login's Principal can also pay as the payer.
 ///
@@ -989,16 +989,11 @@ pub async fn login_targets(config: &Config) -> Result<Vec<Principal>> {
         for canister in [
             home,
             init.home_cose,
-            init.payment_canister,
             init.commerce_canister,
             init.membership_canister,
         ] {
             add(canister);
         }
-        let payment: dmsg_types::payment::PaymentInit = ic
-            .query(init.payment_canister, "payment_config", ())
-            .await?;
-        add(payment.ledger);
         let assets: Vec<dmsg_types::integration_billing::SettlementAssetView> = ic
             .query(init.commerce_canister, "settlement_assets", ())
             .await?;

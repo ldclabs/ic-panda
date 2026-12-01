@@ -16,7 +16,6 @@ export function kindOf(request: any): Label {
     case 'attest':
       return 'kindSignature'
     case 'checkout':
-    case 'letter':
       return 'kindPayment'
     case 'handle':
       return d.total ? 'kindPayment' : 'kindName'
@@ -140,8 +139,6 @@ export function titleOf(request: any): Title {
       return { label: 'secretPolicy' }
     case 'checkout':
       return { label: 'payPlan' }
-    case 'letter':
-      return { label: 'payLetter' }
     case 'handle':
       return { label: 'names', detail: String(d.name ?? '') }
     case 'delegation':
@@ -206,8 +203,6 @@ export function summaryOf(request: any): string {
       return String(d.policy?.name ?? d.id ?? '')
     case 'checkout':
       return `${d.sku ?? ''} · ${d.origin ?? ''}`
-    case 'letter':
-      return String(d.recipient ?? '')
     case 'handle':
       // The action reads in the title; a transfer names where the name goes.
       return d.to ? `@${d.name ?? ''} → ${d.to}` : `@${d.name ?? ''}`

@@ -21,8 +21,6 @@ mod android_setup;
 mod connector;
 #[path = "desktop/pairing.rs"]
 mod pairing;
-#[path = "desktop/payment_preflight.rs"]
-mod payment_preflight;
 #[path = "desktop/principal_names.rs"]
 mod principal_names;
 mod support;
@@ -1206,8 +1204,6 @@ struct Options {
     proxies: bool,
     /// Install a local promotion and its ephemeral verifier.
     promotions: bool,
-    /// Let the relay take paid letters.
-    paid_contacts: bool,
     /// Serve Agent Delegation on the relay with principal documents from
     /// the directory, and a Discourse host the daemons may sign for.
     agents: bool,
@@ -1415,7 +1411,6 @@ impl Env {
         launch["connect_origin"] = connect.clone().into();
         launch["promotions"] = options.promotions.into();
         launch["admission"] = options.admission.into();
-        launch["paid_contacts"] = options.paid_contacts.into();
         // The proxy forwards to the relay's port; requests name the proxy.
         let relay_port = launch["port"].as_u64().unwrap();
         let relay_proxy = options
@@ -6984,272 +6979,6 @@ fn desktop_commerce() {
     env.finish();
 }
 
-#[test]
-#[ignore = "needs the dmsg binary, PocketIC and the private relay (DMSG_CLOUD_DIR)"]
-fn desktop_paid_letters() {
-    let env = Env::launch(
-        "letters",
-        Options {
-            proxies: true,
-            paid_contacts: true,
-            ..Options::default()
-        },
-    );
-    let http = env.http.clone();
-    let d = &env.deployment;
-    let relay_proxy = env.relay_proxy.as_ref().unwrap();
-    let (a, b) = (&env.a, &env.b);
-
-    // The recipient charges strangers for a letter. Signing the payment
-    // offer needs PaymentOffer on this device, an account change.
-    assert_eq!(b.login(&http, 62).unwrap()["state"], "no_account");
-    let recipient = b.run(&["account", "create"])["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let device = b.run(&["status"])["device_id"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let request = b.run(&[
-        "device",
-        "capabilities",
-        &device,
-        "--set",
-        "content_sign,vault_unlock,root_manage,payment_offer",
-    ]);
-    assert_eq!(b.decide(&http, &request, true).unwrap()["state"], "done");
-    // The policy commits but its reply is lost: the retry finds the policy
-    // in force and does not publish a second version.
-    relay_proxy.lose_next("POST", "/policy");
-    assert_eq!(
-        b.fail(&["inbox", "configure", "paid", "--price", "1000000"]),
-        "EXECUTION_UNKNOWN"
-    );
-    let policy = b.run(&["inbox", "configure", "paid", "--price", "1000000"]);
-    assert_eq!(policy["version"], 1);
-    assert_eq!(policy["mode"], "paid");
-
-    // The sender writes; the relay quotes. The same order again returns
-    // where it stands.
-    assert_eq!(a.login(&http, 42).unwrap()["state"], "no_account");
-    let sender = a.run(&["account", "create"])["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let order = a.run(&["inbox", "send", &recipient, "Private paid contact", "--pay"]);
-    assert_eq!(order["state"], "quoted");
-    let order_id = order["order_id"].as_str().unwrap().to_string();
-    let resumed = a.run(&[
-        "inbox",
-        "send",
-        &recipient,
-        "Private paid contact",
-        "--pay",
-        "--order",
-        &order_id,
-    ]);
-    assert_eq!(resumed["order_id"], order["order_id"]);
-    assert_eq!(resumed["ciphertext"], order["ciphertext"]);
-
-    // The ledger's fee is not the one the escrow terms pay: nothing is
-    // paid and the request fails (FEE_BLOCKED).
-    let before = balance(a, &d.ledger);
-    set_ledger_fee(d, d.ledger, 12);
-    let request = a.run(&["inbox", "pay", &recipient, &order_id]);
-    assert_eq!(a.decide(&http, &request, true), Err("FEE_BLOCKED".into()));
-    assert_eq!(approval_state(a, &request), "failed");
-    assert_eq!(balance(a, &d.ledger), before);
-    set_ledger_fee(d, d.ledger, 10);
-
-    // The escrow already exists. Changing the platform account must not
-    // prevent the payer from resuming its original approved quote.
-    let revenue = icrc_ledger_types::icrc1::account::Account {
-        owner: d.peer,
-        subaccount: Some([7; 32]),
-    };
-    let changed: dmsg_types::Result<()> = candid::decode_one(
-        &d.ic
-            .update_call(
-                d.payment,
-                Principal::anonymous(),
-                "admin_set_revenue",
-                candid::encode_one(revenue).unwrap(),
-            )
-            .unwrap(),
-    )
-    .unwrap();
-    changed.unwrap();
-    // Recovery and funding keep working when only new orders are paused.
-    let paused: dmsg_types::Result<()> = candid::decode_one(
-        &d.ic
-            .update_call(
-                d.payment,
-                Principal::anonymous(),
-                "set_orders_enabled",
-                candid::encode_one(false).unwrap(),
-            )
-            .unwrap(),
-    )
-    .unwrap();
-    paused.unwrap();
-
-    // Paying: the ledger's reply to the escrow funding is lost, then the
-    // relay's reply to the admission. Each retry reads back what committed;
-    // the wallet pays once and the escrow settles.
-    d.ic.update_call(
-        d.ledger,
-        d.peer,
-        "lose_next_response",
-        candid::encode_args(()).unwrap(),
-    )
-    .unwrap();
-    relay_proxy.lose_next("POST", "/admit");
-    let request = a.run(&["inbox", "pay", &recipient, &order_id]);
-    assert_eq!(request["type"], "letter");
-    assert_eq!(request["detail"]["amount"], order["quote"]["amount"]);
-    assert_eq!(
-        a.decide(&http, &request, true),
-        Err("EXECUTION_UNKNOWN".into())
-    );
-    a.rpc(&http, "approval/reconcile", Value::Null).unwrap();
-    assert_eq!(approval_state(a, &request), "unknown");
-    assert_eq!(relay_proxy.pending(), 0);
-    // The ledger's fee rises before the payouts: both are refused (BadFee).
-    set_ledger_fee(d, d.ledger, 12);
-    a.rpc(&http, "approval/reconcile", Value::Null).unwrap();
-    assert_eq!(approval_state(a, &request), "done");
-    let status = a.run(&["inbox", "order", &recipient, &order_id]);
-    assert_eq!(status["state"], "visible");
-    let escrow = a.run(&["inbox", "escrow", &order_id]);
-    assert_eq!(escrow["escrow"]["decision"], "SettlementCommitted");
-    let resumed: dmsg_types::Result<()> = candid::decode_one(
-        &d.ic
-            .update_call(
-                d.payment,
-                Principal::anonymous(),
-                "set_orders_enabled",
-                candid::encode_one(true).unwrap(),
-            )
-            .unwrap(),
-    )
-    .unwrap();
-    resumed.unwrap();
-    // Restore the relay's configured destination for subsequent new orders.
-    let old_platform =
-        dmsg_client::payment::Wire::quote(&serde_json::from_value(order["quote"].clone()).unwrap())
-            .unwrap()
-            .platform;
-    let restored: dmsg_types::Result<()> = candid::decode_one(
-        &d.ic
-            .update_call(
-                d.payment,
-                Principal::anonymous(),
-                "admin_set_revenue",
-                candid::encode_one(old_platform).unwrap(),
-            )
-            .unwrap(),
-    )
-    .unwrap();
-    restored.unwrap();
-    let amount: u128 = order["quote"]["amount"].as_str().unwrap().parse().unwrap();
-    assert_eq!(before - balance(a, &d.ledger), amount + 10);
-
-    // The payer revises each refused payout to the fee the ledger asks for.
-    let escrow_id = escrow["escrow"]["escrow_id"].as_str().unwrap().to_string();
-    let legs = a.run(&["payment", "transfers", &escrow_id]);
-    let refused: Vec<&Value> = legs.as_array().unwrap().iter().collect();
-    assert!(!refused.is_empty());
-    for leg in refused {
-        assert_eq!(leg["status"], "FeeBlocked", "{leg}");
-        assert_eq!(leg["expected_fee"], "12");
-        let revised = a.run(&["payment", "revise", &escrow_id, &leg["leg_id"].to_string()]);
-        assert_eq!(
-            (revised["status"].as_str(), revised["fee"].as_str()),
-            (Some("Succeeded"), Some("12")),
-            "{revised}"
-        );
-    }
-    set_ledger_fee(d, d.ledger, 10);
-
-    // Two more deposits after the decision, the full amount again and a
-    // smaller one: the escrow takes neither, and one refund returns them to
-    // the wallet with the unused fee reserve.
-    let hash = dmsg_types::Hash::new(hex::decode(&escrow_id).unwrap().try_into().unwrap());
-    let payer = Principal::from_text(login_principal(42)).unwrap();
-    let info: dmsg_types::Result<dmsg_types::payment::EscrowInfo> = candid::decode_one(
-        &d.ic
-            .query_call(
-                d.payment,
-                payer,
-                "get_escrow",
-                candid::encode_one(hash).unwrap(),
-            )
-            .unwrap(),
-    )
-    .unwrap();
-    let to = icrc_ledger_types::icrc1::account::Account {
-        owner: d.payment,
-        subaccount: Some(*info.unwrap().subaccount),
-    };
-    for deposit in [amount, 1_000] {
-        let block = ledger_transfer(d, d.ledger, 42, to, deposit);
-        let checked: dmsg_types::Result<dmsg_types::payment::EscrowInfo> = candid::decode_one(
-            &d.ic
-                .update_call(
-                    d.payment,
-                    payer,
-                    "check_funding",
-                    candid::encode_args((hash, block)).unwrap(),
-                )
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(
-            checked.unwrap().decision,
-            dmsg_types::payment::FundsDecision::SettlementCommitted
-        );
-    }
-    let refund = a.run(&["inbox", "refund", &order_id]);
-    assert!(refund["refund_leg"].is_u64(), "{refund}");
-    let settled = &refund["escrow"];
-    assert_eq!(settled["liabilities"], "0", "{settled}");
-    // Everything the wallet sent, less what came back, is the letter's price
-    // and the network fees: the escrow's own and the wallet's three transfers.
-    let number = |v: &Value| v.as_str().unwrap().parse::<u128>().unwrap();
-    assert_eq!(
-        before - balance(a, &d.ledger),
-        number(&settled["recipient_net"])
-            + number(&settled["service_fee"])
-            + number(&settled["network_fees"])
-            + 3 * 10
-    );
-    assert!(a.run(&["inbox", "refund", &order_id])["refund_leg"].is_null());
-
-    // The recipient opens it with the synced inbox key.
-    let letters = b.run(&["inbox", "list"]);
-    assert_eq!(letters[0]["text"], "Private paid contact");
-    assert_eq!(letters[0]["state"], "visible");
-    assert_eq!(letters[0]["sender"], sender.as_str());
-    // Until the recipient archives it, the sender cannot write again.
-    assert_eq!(
-        a.fail(&["inbox", "send", &recipient, "Second letter", "--pay"]),
-        "VERSION_CONFLICT"
-    );
-    b.run(&["inbox", "mark", &order_id, "--archive"]);
-    let letters = b.run(&["inbox", "list"]);
-    assert_eq!(
-        (
-            letters[0]["read"].as_bool(),
-            letters[0]["archived"].as_bool()
-        ),
-        (Some(true), Some(true))
-    );
-    let second = a.run(&["inbox", "send", &recipient, "Second letter", "--pay"]);
-    assert_eq!(second["state"], "quoted");
-    env.finish();
-}
-
 /// An MCP client on `dmsg mcp`'s stdio, as Claude Code or another agent
 /// runtime drives it.
 /// Activation price of the multisig wallet hub, in e8s of the test ledger.
@@ -7397,10 +7126,10 @@ fn desktop_wallet() {
     assert!(a.decide(&http, &unapproved_create, true).is_err());
     assert_eq!(balance(a, &ledger), before_permission);
 
-    // A holds every capability, six in all; B adds only WalletApprove. The
+    // A holds every active capability, five in all; B adds only WalletApprove. The
     // relay keeps syncing both accounts on their new security snapshots.
-    let every = ["FormalApprove", "PaymentOffer", "WalletApprove"];
-    assert_eq!(add_capabilities(a, &http, &every).len(), 6);
+    let every = ["FormalApprove", "WalletApprove"];
+    assert_eq!(add_capabilities(a, &http, &every).len(), 5);
     assert!(add_capabilities(b, &http, &["WalletApprove"]).contains(&"WalletApprove".to_string()));
     for (desktop, title) in [(a, "a"), (b, "b")] {
         desktop.run(&["vault", "add", "--title", title]);
@@ -11428,7 +11157,6 @@ fn desktop_inbox_cache_and_pagination() {
         "inbox-cache",
         Options {
             proxies: true,
-            paid_contacts: true,
             ..Options::default()
         },
     );

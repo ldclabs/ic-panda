@@ -301,8 +301,6 @@ fn device_limit_upgrade_preserves_legacy_over_limit_accounts() {
             .unwrap();
     let f = Fixture::with_identity_modules(
         false,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [old, wasm("dmsg_directory"), wasm("dmsg_handle")],
     );

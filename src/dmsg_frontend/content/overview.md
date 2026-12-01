@@ -31,7 +31,7 @@ Sign in with a passkey or Internet Identity, then approve each new device from a
 - **Keep:** inspect incoming submissions on your device and explicitly save chosen files into your encrypted local library.
 - **Deliver:** share a separately encrypted file copy or selected vault-item snapshot with expiration, download-session limits, optional password and revocation—or collaborate in an end-to-end encrypted channel. Joining a channel never grants access to your vault.
 
-Publish an optional certified public profile so collaborators can verify your identity, and configure whether strangers, only contacts, or paid letters can reach your inbox.
+Publish an optional certified public profile so collaborators can verify your identity, and configure whether everyone, only contacts, or nobody can reach your inbox.
 
 ### Connect AI agents via MCP with local approval
 
@@ -138,7 +138,7 @@ Revoking a share link, file-request link, device or agent capability stops new a
 
 ### Why does dMsg use the Internet Computer (ICP) blockchain?
 
-dMsg uses ICP canisters for verifiable account and device authority, public identity directory certificates, payment escrow and membership entitlements—not to store private messages or files on-chain. Mainnet control canisters are governed through ICPanda SNS proposals (d7wvo-iiaaa-aaaaq-aacsq-cai), preventing cloud operators from unilaterally rewriting on-chain account rules.
+dMsg uses ICP canisters for verifiable account and device authority, public identity directory certificates, and membership entitlements—not to store private messages or files on-chain. Mainnet control canisters are governed through ICPanda SNS proposals (d7wvo-iiaaa-aaaaq-aacsq-cai), preventing cloud operators from unilaterally rewriting on-chain account rules.
 
 ### How do I subscribe, pay for a plan, or redeem a code?
 

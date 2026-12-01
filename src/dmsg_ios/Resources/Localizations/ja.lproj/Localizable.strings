@@ -838,8 +838,6 @@
 	<string>現在のプラン</string>
 	<key>Current plan and limits</key>
 	<string>現在のプランと制限</string>
-	<key>Current policy requires payment</key>
-	<string>現在のポリシーでは支払いが必要です</string>
 	<key>Current term ends</key>
 	<string>今期終了</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>この承認されたウォレットの提案を実行しますか?</string>
 	<key>Execute with collected signatures</key>
 	<string>集まった署名で実行</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>既存のブロック ルール、招待状、受信トレイの容量は維持されます。無料または非公開ポリシーを選択すると、以前の有料連絡先設定が置き換えられます。</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>発行済みのログイン権限は最大 12 時間有効です。コンテンツへのデバイス権限は維持されます。</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>一時停止中</string>
 	<key>Payment card</key>
 	<string>支払いカード</string>
-	<key>Payment required</key>
-	<string>支払いが必要</string>
 	<key>Payments</key>
 	<string>支払い</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>秘密鍵</string>
 	<key>Private workspace hidden</key>
 	<string>非表示のプライベートワークスペース</string>
-	<key>Processing</key>
-	<string>処理中</string>
 	<key>Promotional membership</key>
 	<string>特典による会員資格</string>
 	<key>Proposal</key>

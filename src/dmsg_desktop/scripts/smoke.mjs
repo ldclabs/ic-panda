@@ -1179,12 +1179,12 @@ const methods = {
   },
   'channel/owner_propose': (p) => ({ format: 'dmsg-channel-owner-transfer/1', channel: channel.id, payload: { to: p.account }, acceptance: null }),
   'inbox/list': () => [
-    { order_id: '77'.repeat(32), sender: peer, state: 'visible', text: 'A paid letter', created_at: Date.now(), read: false, archived: false }
+    { order_id: '77'.repeat(32), sender: peer, state: 'visible', text: 'A private letter', created_at: Date.now(), read: false, archived: false }
   ],
-  'inbox/outgoing': () => [{ order_id: 'a1'.repeat(32), recipient: peer, paid: false, text: 'A letter I sent\nwith a second line', sent_at: Date.now() - 60_000 }],
+  'inbox/outgoing': () => [{ order_id: 'a1'.repeat(32), recipient: peer, text: 'A letter I sent\nwith a second line', sent_at: Date.now() - 60_000 }],
   'inbox/order': () => ({ state: 'visible' }),
   'inbox/status': () => ({ complete: true, observed_at_ms: Date.now() }),
-  'inbox/policy': () => ({ mode: 'paid', version: 1 }),
+  'inbox/policy': () => ({ mode: 'contacts', version: 1 }),
   'inbox/configure': (p) => ({ ...p, version: 2 }),
   'inbox/mark': (p) => ({ order_id: p.order, read: p.read, archived: p.archived }),
   'inbox/send': (p) => ({ order_id: p.order, state: 'visible' }),
@@ -3236,11 +3236,11 @@ smoke: try {
   const finishLetters = hold('inbox/list', (p) => p?.refresh !== false)
   const finishPolicy = async () => emit('cache/changed', { kind: 'inbox-policy' })
   await main.click('nav >> text=/Inbox|收件箱/')
-  await main.waitForSelector('[data-testid="letter"] >> text=A paid letter')
+  await main.waitForSelector('[data-testid="letter"] >> text=A private letter')
   await waitFor(() => held.get('inbox/list') && latest('inbox/policy'))
   await main.click('[data-testid="inbox-sent"]')
   await main.click('[data-testid="inbox-received"]')
-  await main.waitForSelector('[data-testid="letter"] >> text=A paid letter')
+  await main.waitForSelector('[data-testid="letter"] >> text=A private letter')
   // Editing rules from the cache is not reset by a late policy response.
   await main.click('[data-testid="contact-rules"]')
   await main.click('[data-testid="rules-free"]')
@@ -3295,7 +3295,7 @@ smoke: try {
   assert.equal(await main.locator('[data-testid="letter"]').count(), 0)
   session = 'unlocked'
   emit('session/changed', { state: 'unlocked' })
-  await main.waitForSelector('[data-testid="letter"] >> text=A paid letter')
+  await main.waitForSelector('[data-testid="letter"] >> text=A private letter')
 
 
   // A slow usage read must not hold a later plan refresh behind it.

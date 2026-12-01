@@ -90,8 +90,6 @@ fn apple_refund_reversal_after_legacy_upgrade_excludes_refunded_time() {
     for granted in [false, true] {
         let f = Fixture::with_modules(
             false,
-            100,
-            MAX_PAYMENT_ESCROWS,
             |_| {},
             [
                 wasm("dmsg_user"),
@@ -870,8 +868,6 @@ fn legacy_production_subscription_survives_dual_environment_upgrade() {
             .unwrap();
     let f = Fixture::with_modules(
         false,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             wasm("dmsg_user"),

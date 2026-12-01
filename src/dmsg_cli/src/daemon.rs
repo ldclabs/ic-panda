@@ -2399,7 +2399,6 @@ fn capability(name: &str) -> Result<dmsg_types::user::Capability> {
         "vault_unlock" | "VaultUnlock" => Ok(Capability::VaultUnlock),
         "root_manage" | "RootManage" => Ok(Capability::RootManage),
         "formal_approve" | "FormalApprove" => Ok(Capability::FormalApprove),
-        "payment_offer" | "PaymentOffer" => Ok(Capability::PaymentOffer),
         "wallet_approve" | "WalletApprove" => Ok(Capability::WalletApprove),
         _ => Err(Error::InvalidInput(format!("capability {name}"))),
     }
@@ -4041,11 +4040,6 @@ mod tests {
             (
                 "inbox/order",
                 json!({"recipient":dmsg_client::testing::account().id.to_string(),"order":"ab".repeat(32)}),
-                false,
-            ),
-            (
-                "inbox/pay",
-                json!({"recipient":dmsg_client::testing::account().id.to_string(),"order":"ab".repeat(32),"source":"gui"}),
                 false,
             ),
             (

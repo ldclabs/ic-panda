@@ -25,6 +25,7 @@ impl std::ops::DerefMut for TestAccount {
     }
 }
 
+#[allow(deprecated)]
 fn test_init() -> UserInit {
     UserInit {
         commerce_canister: Principal::from_slice(&[88]),
@@ -33,7 +34,7 @@ fn test_init() -> UserInit {
         issuer_namespace: NAMESPACE.into(),
         home_cose: p(2),
         handle_canister: p(7),
-        payment_canister: p(8),
+        payment_canister: Principal::anonymous(),
         max_accounts: 100,
         daily_new_accounts: 10,
         principal_origin: "https://id.dmsg.test".into(),
@@ -66,7 +67,6 @@ fn device(n: u8, admin: bool) -> DeviceInput {
                 Capability::RootManage,
                 Capability::FormalApprove,
                 Capability::VaultUnlock,
-                Capability::PaymentOffer,
             ]
         } else {
             vec![Capability::ContentSign]
@@ -1390,15 +1390,25 @@ fn device_capability_changes_are_administrator_only_atomic_and_rekey_for_vault_a
 /// an existing leaf. These digests pin the encodings: changing one requires
 /// recertifying every stored leaf, not just new code.
 #[test]
+#[allow(deprecated)]
 fn certified_value_encodings_are_pinned() {
     let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
     let mut s = fixture();
     committed(&mut s, 1);
+    // Pin the historical snapshot encoding including a legacy device with PaymentOffer.
+    s.devices
+        .get_mut(&Hash::new([1; 32]))
+        .unwrap()
+        .input
+        .capabilities
+        .push(Capability::PaymentOffer);
+    let mut recovery_device = device(4, true);
+    recovery_device.capabilities.push(Capability::PaymentOffer);
     s.pending_recovery = Some(PendingRecovery {
         request: RecoveryRequest {
             op_id: Hash::new([4; 32]),
             new_auth: p(1),
-            device: device(4, true),
+            device: recovery_device,
             expires_at: 10 * DAY,
         },
         execute_after: 3 * DAY,
@@ -2941,4 +2951,88 @@ fn create_account_candid_compatible_with_and_without_root_op_id() {
     assert_eq!(decoded_new.device, dev);
     assert_eq!(decoded_new.op_id, op_id);
     assert_eq!(decoded_new.proof, proof);
+}
+
+#[test]
+#[allow(deprecated)]
+fn deprecated_payment_offer_capability_cannot_be_granted_but_existing_devices_can_drop_it() {
+    let mut bad_dev = device(1, true);
+    bad_dev.capabilities.push(Capability::PaymentOffer);
+    let create = CreateAccount {
+        device: bad_dev.clone(),
+        op_id: Hash::new([9; 32]),
+        expires_at: MINUTE,
+        proof: sk(1)
+            .sign(
+                digest(
+                    "dmsg/create-account/v1",
+                    &(p(5), p(1), &bad_dev, Hash::new([9; 32]), MINUTE),
+                )
+                .as_slice(),
+            )
+            .to_bytes()
+            .into(),
+        admission: None,
+        root_op_id: None,
+    };
+    assert!(matches!(
+        account::create(p(5), p(6), AccountId([8; 12]), p(1), &create, 1),
+        Err(Error::InvalidInput(_))
+    ));
+
+    // A stored legacy device carrying PaymentOffer remains readable and can drop it.
+    let mut s = fixture();
+    let admin_id = Hash::new([1; 32]);
+    s.account
+        .devices
+        .get_mut(&admin_id)
+        .unwrap()
+        .input
+        .capabilities
+        .push(Capability::PaymentOffer);
+    let legacy_root = s.snapshot(NAMESPACE).devices_root;
+    assert!(
+        s.info(NAMESPACE).devices[&admin_id]
+            .input
+            .capabilities
+            .contains(&Capability::PaymentOffer)
+    );
+    assert_eq!(s.snapshot(NAMESPACE).devices_root, legacy_root);
+
+    // Re-granting PaymentOffer via SetDeviceCapabilities is rejected.
+    let keep = apply(
+        &mut s,
+        AccountCommand::SetDeviceCapabilities {
+            device_id: admin_id,
+            capabilities: vec![
+                Capability::RootManage,
+                Capability::FormalApprove,
+                Capability::VaultUnlock,
+                Capability::PaymentOffer,
+            ],
+        },
+        10,
+    );
+    assert!(matches!(keep, Err(Error::InvalidInput(_))));
+
+    // Dropping PaymentOffer via SetDeviceCapabilities succeeds.
+    apply(
+        &mut s,
+        AccountCommand::SetDeviceCapabilities {
+            device_id: admin_id,
+            capabilities: vec![
+                Capability::RootManage,
+                Capability::FormalApprove,
+                Capability::VaultUnlock,
+            ],
+        },
+        10,
+    )
+    .unwrap();
+    assert!(
+        !s.devices[&admin_id]
+            .input
+            .capabilities
+            .contains(&Capability::PaymentOffer)
+    );
 }

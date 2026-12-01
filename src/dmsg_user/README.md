@@ -19,7 +19,6 @@ flowchart LR
   U -- "publish" --> D["dmsg_directory"]
   U -- "verify_dmsg_action" --> A["应用 action authority"]
   H["dmsg_handle"] -- "consume_handle_*" --> U
-  P["dmsg_payment"] -- "verify_payment_offer" --> U
   M -- "verify_application_authorization<br/>authorize_product_billing" --> U
   S["membership"] -- "verify_application_authorization<br/>authorize_product_billing" --> U
   AD["产品 adapter"] -- "verify_product_account" --> U
@@ -31,7 +30,6 @@ flowchart LR
 | `dmsg_commerce`  | 提供正式执行的月度权益租约、应用与产品配置；以 `user_homes` 登记本 canister                                   |
 | `dmsg_directory` | 发布账户的 Agent Delegation principal 文档；只接受 `user_homes` 中的 home                                     |
 | `dmsg_handle`    | 消费账户在 user 预先批准的名称意图                                                                            |
-| `dmsg_payment`   | 按账户 ID 的分配器指纹，向收款账户所在的 home 校验设备签署的报价                                              |
 | `membership`     | PANDA 订阅场景下核对账户的应用批准                                                                            |
 
 ### 接口与调用者
@@ -43,7 +41,7 @@ flowchart LR
 | 恢复     | `request_recovery`、`complete_recovery`                                                                                                                                                | 恢复请求中的 `new_auth`，须已绑定本账户                                        |
 | 执行     | `attest`、`attest_app_action`、`derive_root`、`reconcile_execution`、`inspect_app_action`、`refresh_execution_entitlement`                                                             | 账户的登录 Principal（认证与派生附设备批准）                                   |
 | 外部批准 | `approve_authentication`、`approve_application`                                                                                                                                        | 账户的登录 Principal，附设备批准                                               |
-| 服务回调 | `consume_handle_authorization`、`consume_handle_transfer_authorizations`、`verify_payment_offer`、`verify_application_authorization`、`authorize_product_billing`、`verify_product_account` | 初始化固定的 handle、payment、commerce 或 membership；`verify_product_account` 为已登记产品的 adapter |
+| 服务回调 | `consume_handle_authorization`、`consume_handle_transfer_authorizations`、`verify_application_authorization`、`authorize_product_billing`、`verify_product_account` | 初始化固定的 handle、commerce 或 membership；`verify_product_account` 为已登记产品的 adapter |
 | 发布     | `publish_principal`                                                                                                                                                                    | 任何人，幂等                                                                   |
 | 维护     | `prune_executions`、`prune_external_approvals`                                                                                                                                         | 任何人，按游标分页，每页有界                                                   |
 | 公开查询 | `security_snapshot_batch`、`get_device_bundle`、`get_principal`、`my_account`、`user_stats`、`user_config`、`get_handle_authorization`                                                 | 任何人                                                                         |
@@ -66,7 +64,7 @@ flowchart LR
 | `RootManage`（角色须为管理员）    | 除 `DisputeRecovery` 和设置自己的批准钥匙外的全部账户变更、根预留与提交                |
 | `VaultUnlock`                     | 根包只封装给持有它的活跃设备；云端据此放行账户密文读取（当前根、对象与文件块）        |
 | `FormalApprove`                   | 文档与 AppAction 认证、第三方认证与应用批准                                            |
-| `PaymentOffer`                    | 签署收款报价                                                                           |
+| `PaymentOffer`（已弃用）          | 仅保留用于存量设备记录解码与 `devices_root` 兼容，禁止新增授予                         |
 | `ContentSign`                     | user 不检查此能力，由云端用于验证内容签名                                              |
 
 账户变更统一经 `mutate_account(AccountMutation)` 提交。`expected_version` 必须等于当前 `account_version`。每次成功都会把批准设备的序号加 1、`account_version` 加 1，并把回执写入最近 16 条的操作窗口。用同一 `request_id`、同一参数重放，返回原回执；同 ID 换参数返回 `IdempotencyConflict`；回执移出窗口后，重放会因设备序号已前进而返回 `ResultExpired`。
@@ -191,10 +189,9 @@ flowchart LR
 - **home 汇总**：每次扣费同时累加本 home 当月的汇总，即扣过费的账户数、认证次数和加权单位，保存在配置中，保留最近 12 个有扣费的月份（`EXECUTION_STATS_MONTHS`）。`user_stats.execution_months` 公开返回，从新到旧，没有扣费的月份不出现。汇总不含逐账户数据，按月公开的执行报表可以直接对照链上数字。
 - **逐账户历史**：由客户端归档。桌面客户端（`dmsg attest usage`）每次刷新额度前，用 `get_execution_usage` 读取上月和上上月的月账，以 `usage:<YYYYMM>` 封存在该账户的本机工作区（LDK 加密，不同步，每台设备各自保存）。新月份第一次刷新才删除旧月账，所以只要该账户在删除前在这台设备上刷新过，月账就不会丢；从未刷新的月份不会归档。归档值来自本人 query，不是认证数据，只供本人查看。
 
-### 名称、付款与第三方批准
+### 名称与第三方批准
 
 - **名称**：`AuthorizeHandle` 保存精确的 `HandleIntent`；handle 调用 `consume_handle_*` 只读核对意图，不再检查设备与账户状态。注册与旧名认领的意图随 60 秒的设备批准到期；转移任一方的意图自提交起保留十分钟（`TRANSFER_AUTHORIZATION_MS`），因为令牌要经频道或链接交给对方、对方还要在自己的设备上批准，同一意图再次授权即续期。公开查询 `get_handle_authorization(account_id, op_id)` 返回仍有效的意图的截止时间，转移双方据此查看对方是否已授权。完整流程见 [dmsg_handle](../dmsg_handle/README.md)。
-- **付款报价**：`verify_payment_offer` 只接受配置的 payment canister，核对设备的 `PaymentOffer` 能力、账户状态、`security_epoch`、期限和签名。重复使用同一报价由 payment 去重。
 - **第三方认证**：`approve_authentication` 签发认证叶，最长 5 分钟；本人通过 `authentication_certificate` 取证书。
 - **应用批准**：`approve_application` 记录精确批准。commerce 或 membership 用 `verify_application_authorization` 和 `authorize_product_billing` 复核，产品 adapter 用 `verify_product_account` 确认账户可用。
 - **配额**：每个账户最多 32 条未过期的外部批准，每 UTC 小时最多成功批准 60 次。拒绝请求和重取同一批准不占额度。
@@ -292,7 +289,7 @@ flowchart LR
 
 ### 依赖关系
 
-`UserInit` 引用 COSE、handle、payment、commerce、membership 和 directory；COSE、handle、payment、commerce 与 directory 又要在各自的 `user_homes` 中登记本 canister。所以先创建全部 canister ID，再分别安装。
+`UserInit` 引用 COSE、handle、commerce、membership 和 directory（保留已弃用的 `payment_canister` 字段以兼容既有稳定存储，新安装可传 `Principal::anonymous()`）；COSE、handle、commerce 与 directory 又要在各自的 `user_homes` 中登记本 canister。所以先创建全部 canister ID，再分别安装。
 
 ### 初始化参数
 
@@ -304,7 +301,7 @@ flowchart LR
 | `issuer_namespace`    | 以 `/` 或 `:` 结尾，不含 query 和 fragment，与 `CoseInit`、`DirectoryInit` 的同名字段相同。它是每个账户 issuer URI 的前缀，永久不变；计划值 `https://dmsg.net/`，issuer URI 即 `https://dmsg.net/<账户 ID>` |
 | `home_cose`           | 本部署的 `dmsg_cose`，其 `CoseInit.user_homes` 包含本 canister。新账户都绑定它                                                             |
 | `handle_canister`     | `dmsg_handle`，其 `HandleInit.user_homes` 包含本 canister                                                                                  |
-| `payment_canister`    | `dmsg_payment`，其 `PaymentInit.user_homes` 包含本 canister                                                                                |
+| `payment_canister`    | 已弃用，仅为兼容存量配置与 Candid 保留；新部署传 `principal "2vxsx-fae"`                                                                  |
 | `commerce_canister`   | `dmsg_commerce`，其 `CommerceInit.user_homes` 包含本 canister                                                                              |
 | `membership_canister` | 共享的 `membership`，可以复用已核验的实例                                                                                                  |
 | `directory_canister`  | `dmsg_directory`，其 `user_homes` 包含本 canister，`principal_origin` 相同                                                                 |
@@ -329,7 +326,7 @@ flowchart LR
 2. 创建 canister ID（`membership` 复用已有实例时跳过）：
 
    ```sh
-   for c in dmsg_user dmsg_cose dmsg_handle dmsg_payment dmsg_commerce dmsg_directory; do
+   for c in dmsg_user dmsg_cose dmsg_handle dmsg_commerce dmsg_directory; do
      icp canister create "$c" -e ic
    done
    ```
@@ -343,7 +340,7 @@ flowchart LR
      issuer_namespace = \"<ISSUER_NAMESPACE>\";
      home_cose = principal \"$(cid dmsg_cose)\";
      handle_canister = principal \"$(cid dmsg_handle)\";
-     payment_canister = principal \"$(cid dmsg_payment)\";
+     payment_canister = principal \"2vxsx-fae\";
      commerce_canister = principal \"$(cid dmsg_commerce)\";
      membership_canister = principal \"<MEMBERSHIP_ID>\";
      directory_canister = principal \"$(cid dmsg_directory)\";

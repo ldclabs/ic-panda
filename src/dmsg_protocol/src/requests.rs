@@ -22,10 +22,15 @@ impl DeviceInputExt for DeviceInput {
         nonzero(self.device_id.as_slice())?;
         nonzero(self.hpke_pub.as_slice())?;
         ensure_valid(
-            !self.capabilities.is_empty() && self.capabilities.len() <= 6,
+            !self.capabilities.is_empty() && self.capabilities.len() <= 5,
             "capabilities",
         )?;
-        // At most six capabilities: a slice scan avoids a tree allocation.
+        #[allow(deprecated)]
+        ensure_valid(
+            !self.capabilities.contains(&Capability::PaymentOffer),
+            "deprecated capability",
+        )?;
+        // At most five active capabilities: a slice scan avoids a tree allocation.
         ensure_valid(
             self.capabilities
                 .iter()

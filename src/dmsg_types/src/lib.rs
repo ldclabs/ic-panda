@@ -14,7 +14,6 @@ pub mod handle;
 /// dmsg-login/1 messages between local clients and the login page.
 pub mod login;
 pub mod membership;
-pub mod payment;
 pub mod promo;
 pub mod protocol;
 pub mod user;
@@ -25,7 +24,6 @@ pub use protocol::*;
 pub mod app_action;
 pub mod signing;
 pub use signing::*;
-pub mod profiles;
 
 pub mod account_id;
 pub use account_id::{AccountId, LOCAL_ACCOUNT_ID};

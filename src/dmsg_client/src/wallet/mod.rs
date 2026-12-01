@@ -25,6 +25,7 @@ mod snapshot;
 
 pub use snapshot::WalletSnapshot;
 
+use crate::certified::certified_leaf;
 use crate::client::Client;
 use crate::codec::principal_input;
 use crate::crypto::{random_id, sign};
@@ -32,7 +33,6 @@ use crate::hold::{Hold, Unlocked};
 use crate::ic::Ic;
 use crate::now_ms;
 use crate::payer::Stage;
-use crate::payment::certified_leaf;
 use candid::{Nat, Principal};
 use dmsg_protocol::{approval_message, digest, integration::*, wallet::*};
 use dmsg_types::{

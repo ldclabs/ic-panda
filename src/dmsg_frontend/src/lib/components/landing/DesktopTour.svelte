@@ -48,8 +48,7 @@
     inbox: {
       glyph: 'inbox',
       label: 'Inbox',
-      detail:
-        'Receive encrypted letters under the contact and pricing rules you set.',
+      detail: 'Receive encrypted letters under the contact rules you set.',
       key: '4'
     },
     approvals: {
@@ -103,7 +102,7 @@
     { key: 'Project brief', kind: 'Note', glyph: 'file' },
     { key: 'Signing key', kind: 'Key', glyph: 'key' }
   ]
-  const RULES = ['Nobody', 'Contacts only', 'Everyone', 'Paid letters']
+  const RULES = ['Nobody', 'Contacts only', 'Everyone']
   const TEAMMATE = 'Mei'
   const NOTES = 'review-notes.md'
   const FOLDER = 'project'

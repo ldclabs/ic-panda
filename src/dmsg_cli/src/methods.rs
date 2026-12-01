@@ -18,7 +18,7 @@ use dmsg_types::{Error, Result, integration::SettlementMethod};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 93] = [
+pub(crate) const METHODS: [&str; 90] = [
     "search/global",
     "feedback/get",
     "feedback/save",
@@ -78,9 +78,6 @@ pub(crate) const METHODS: [&str; 93] = [
     "inbox/send",
     "inbox/order",
     "inbox/outgoing",
-    "inbox/pay",
-    "inbox/escrow",
-    "inbox/refund",
     "inbox/list",
     "inbox/search",
     "inbox/status",
@@ -141,8 +138,8 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         // A read position moves only counts, which the views keep themselves.
         "channel/mark" => &["channel/read"],
         m if m.starts_with("channel/") => &["channel/changed"],
-        "inbox/configure" | "inbox/send" | "inbox/mark" | "inbox/refund" => &["inbox/changed"],
-        "inbox/pay" | "plan/checkout" | "plan/advance" | "handle/claim" | "handle/register" => {
+        "inbox/configure" | "inbox/send" | "inbox/mark" => &["inbox/changed"],
+        "plan/checkout" | "plan/advance" | "handle/claim" | "handle/register" => {
             &["approval/changed"]
         }
         _ => &[],
@@ -449,7 +446,6 @@ impl Daemon {
                     &text(params, "text")?,
                     Some(&order),
                     params["invitation"].as_str(),
-                    params["pay"].as_bool().unwrap_or(false),
                 )
                 .await;
             }
@@ -457,21 +453,6 @@ impl Daemon {
                 return inbox::order(&h, &account(params, "recipient")?, &text(params, "order")?)
                     .await;
             }
-            "inbox/pay" => {
-                return inbox::request(
-                    &h,
-                    source(params)?,
-                    &account(params, "recipient")?,
-                    &text(params, "order")?,
-                )
-                .await;
-            }
-            "inbox/refund" => {
-                h.with(|c| Ok(c.session_state())).await?;
-                let _turn = self.turn("inbox/funds").await;
-                return inbox::refund(&h, &text(params, "order")?).await;
-            }
-            "inbox/escrow" => return inbox::escrow(&h, &text(params, "order")?).await,
             "inbox/mark" => {
                 let order = text(params, "order")?;
                 h.with(|c| Ok(c.session_state())).await?;

@@ -139,13 +139,11 @@ Locked daemons complete only already-signed submissions: fixed vault revisions a
 
 Public `Certification::batch` reads IC time once so queries depend on current batch time; a transport nonce alone cannot bypass replica caching by caller/method/arguments. This matches the [IC query cache](https://github.com/dfinity/ic/blob/master/rs/execution_environment/src/query_handler/query_cache.rs) and has PocketIC coverage for certificate refresh without account writes. Client/Worker 60-second freshness and rollback protection remain.
 
-Payment `get_configuration_certified` provides `configuration`, `signer/<u64be>` and `fee/<u64be>` leaves for receiving routes, quote/receipt keys and fee policy. It changes no existing escrow terms or fund state machine.
-
 ## Inbox terminal-state management
 
-Inbox `entries[].value` varies by state. `visible` retains signature/evidence/ciphertext; `aborted` returns only `order_id/sender/recipient/state/created_at/read/archived/resolved/abort_reason`, without ciphertext, signed envelope or evidence. Both share next_cursor and project latest values by order_id. Unaccepted/in-flight items are not inbox content.
+Inbox `entries[].value` varies by state. `visible` retains signature/evidence/ciphertext; historical `aborted` items return only `order_id/sender/recipient/state/created_at/read/archived/resolved/abort_reason`, without ciphertext, signed envelope or evidence. Both share next_cursor and project latest values by order_id. Unaccepted/in-flight items are not inbox content.
 
-Recipient status/reconcile/mark return the same redacted projection. Senders may query original orders for reconciliation. Post-admission refund does not reopen contact automatically; recipients explicitly set `reopen_contact=true` in `dmsg/inbox/mark/v1`. UI shows aborted as undelivered management state, without decrypting or labeling it an authenticated message. Repeated reopening does not decrement slots again.
+Recipient status and mark return the same redacted projection. Senders may query their original orders. Recipients explicitly set `reopen_contact=true` in `dmsg/inbox/mark/v1` to allow the sender to write again. UI shows `aborted` as an undelivered management state, without decrypting or labeling it an authenticated message. Repeated reopening does not decrement slots again.
 
 ## MCP Events relay endpoints
 

@@ -484,7 +484,7 @@ mod tests {
     #[tokio::test]
     async fn prepared_report_is_immutable_and_only_visible_delivery_counts_as_sent() {
         use serde_json::json;
-        for state in ["quoted", "visible"] {
+        for state in ["pending", "visible"] {
             let dir = TempDir::new();
             let mut c = unlocked(&dir.0, false, None);
             let id = random_hex();
@@ -522,7 +522,6 @@ mod tests {
                 assert_eq!(c.feedback().unwrap().unwrap().state, "pending");
             }
             assert_eq!(c.inbox_outgoing().unwrap()[0]["text"], body);
-            assert_eq!(c.inbox_outgoing().unwrap()[0]["paid"], false);
         }
     }
 }

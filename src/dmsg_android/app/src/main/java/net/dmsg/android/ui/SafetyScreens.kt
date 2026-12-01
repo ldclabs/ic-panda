@@ -77,7 +77,6 @@ import net.dmsg.android.core.*
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ReadFeedback(policy, { client.safety.loadPolicy(true) })
-                if (form?.mode == "paid") Notice(str(R.string.text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb))
                 if (form != null) {
                     Section(footer = str(R.string.text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311)) {
                         listOf(
@@ -144,7 +143,7 @@ import net.dmsg.android.core.*
             }
         }
     }
-    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_apply_these_receiving_rules_f6a2126)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(receivingMode((pending ?: form)?.mode.orEmpty())); Text(str(R.string.text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050)) } }, confirmButton = { TextButton(onClick = { confirming = false; client.safety.savePolicy() }) { Text(str(R.string.text_save_settings_a01ddf9)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirming) AlertDialog(onDismissRequest = { confirming = false }, title = { Text(str(R.string.text_apply_these_receiving_rules_f6a2126)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(receivingMode((pending ?: form)?.mode.orEmpty())); Text(str(R.string.text_choose_who_may_send_you_free_letters_existing_blocks_invitations_b203311)) } }, confirmButton = { TextButton(onClick = { confirming = false; client.safety.savePolicy() }) { Text(str(R.string.text_save_settings_a01ddf9)) } }, dismissButton = { TextButton(onClick = { confirming = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
 }
 
 @Composable fun BlockedAccountsScreen(client: ClientController, initial: String? = null) {
@@ -297,6 +296,6 @@ import net.dmsg.android.core.*
     }
 }
 
-private fun receivingMode(mode: String) = when (mode) { "closed" -> str(R.string.text_closed_4999cac); "contacts" -> str(R.string.text_selected_accounts_e482d88); "free" -> str(R.string.text_anyone_free_of_charge_967e5e2); "paid" -> str(R.string.text_current_paid_policy_1255778); else -> str(R.string.text_unrecognized_receiving_policy_b78b92a) }
+private fun receivingMode(mode: String) = when (mode) { "closed" -> str(R.string.text_closed_4999cac); "contacts" -> str(R.string.text_selected_accounts_e482d88); "free" -> str(R.string.text_anyone_free_of_charge_967e5e2); else -> str(R.string.text_unrecognized_receiving_policy_b78b92a) }
 private fun reportReason(reason: String) = when (reason) { "spam" -> str(R.string.text_spam_afdcb81); "harassment" -> str(R.string.text_harassment_f9197e0); "illegal" -> str(R.string.text_illegal_content_506dfed); else -> str(R.string.text_other_71e9878) }
 private fun reportState(state: String) = when (state) { "pending" -> str(R.string.text_waiting_to_submit_b989b07); "received", "submitted" -> str(R.string.text_received_for_review_118e82e); "reviewed" -> str(R.string.text_reviewed_147ebf0); else -> str(R.string.text_status_needs_verification_8009b3d) }

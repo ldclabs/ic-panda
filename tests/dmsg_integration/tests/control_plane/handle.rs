@@ -1272,8 +1272,6 @@ fn record_of(f: &Fixture, name: &str) -> HandleRecord {
 fn handle_display_casing_survives_old_schema_upgrade() {
     let f = Fixture::with_identity_modules(
         true,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             wasm("dmsg_user"),
@@ -1492,7 +1490,7 @@ fn handle_charging_recovers_after_upgrade_with_or_without_a_committed_debit() {
             f.ledger,
             Principal::anonymous(),
             "delay_next_response",
-            (2u8,),
+            (10u8,),
         );
         f.ic.submit_call(
             f.handle,
@@ -1513,7 +1511,7 @@ fn handle_charging_recovers_after_upgrade_with_or_without_a_committed_debit() {
         }
         let before = charging.expect("observe the in-flight charge");
         upgrade(&f);
-        for _ in 0..10 {
+        for _ in 0..20 {
             f.ic.tick();
         }
         assert_eq!(operation(&f, &input).unwrap().phase, HandlePhase::Charging);

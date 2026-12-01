@@ -263,7 +263,6 @@ pub async fn send_free_letter<H: Hold>(h: &H, id: &str) -> Result<Value> {
         &letter.text,
         Some(id),
         letter.invitation.as_deref(),
-        false,
     )
     .await;
     match &result {

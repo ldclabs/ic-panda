@@ -41,10 +41,8 @@ fn input(old: &Json, security: &Security) -> Result<PolicyInput> {
             && old["hash"] == hex::encode(*sha256(&unb64(cose)?)),
         Error::IntegrityFailed,
     )?;
-    // A paid offer needs its own authorized renewal. Never silently extend
-    // its lifetime or change its ledger/payee as part of content sync.
     ensure(
-        payload.mode != "paid" && payload.offer.is_none(),
+        matches!(payload.mode.as_str(), "closed" | "contacts" | "free"),
         Error::Forbidden,
     )?;
     Ok(PolicyInput {
@@ -53,8 +51,6 @@ fn input(old: &Json, security: &Security) -> Result<PolicyInput> {
         block: Some(payload.block),
         invitations: Some(payload.invitations),
         capacity: Some(payload.capacity),
-        price: None,
-        payee: None,
     })
 }
 
@@ -88,7 +84,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<Refresh>> {
             .await?;
         return Ok(None);
     };
-    if old["mode"] == "paid" || !old["offer"].is_null() {
+    if !matches!(old["mode"].as_str(), Some("closed" | "contacts" | "free")) {
         return Ok(None);
     }
     let input = input(&old, &security)?;
@@ -131,15 +127,8 @@ pub(crate) async fn finish<H: Hold>(h: &H, refresh: Refresh) -> Result<()> {
     if !ready {
         return Ok(());
     }
-    match operations::configure_observed(
-        &h,
-        &refresh.input,
-        Principal::anonymous(),
-        None,
-        Some(refresh.old),
-        "policy-refresh",
-    )
-    .await
+    match operations::configure_observed(&h, &refresh.input, Some(refresh.old), "policy-refresh")
+        .await
     {
         Ok(_) => {
             h.with(|c| c.workspace.store.set_meta(CHECKED, &refresh.security))

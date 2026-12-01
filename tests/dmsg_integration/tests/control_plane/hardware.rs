@@ -339,8 +339,6 @@ fn unlock(f: &Fixture, login: u8, id: &AccountId, device: u8) -> Hash {
 fn schema_15_upgrade_keeps_accounts_and_starts_without_approval_keys() {
     let f = Fixture::with_identity_modules(
         true,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             old_wasm("dmsg_user"),
@@ -477,8 +475,6 @@ fn schema_16_upgrade_keeps_accounts_and_admits_successions() {
     );
     let f = Fixture::with_identity_modules(
         false,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             std::fs::read(directory.join("dmsg_user.wasm")).unwrap(),

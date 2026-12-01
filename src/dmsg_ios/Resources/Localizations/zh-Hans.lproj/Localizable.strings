@@ -838,8 +838,6 @@
 	<string>当前套餐</string>
 	<key>Current plan and limits</key>
 	<string>当前套餐与限额</string>
-	<key>Current policy requires payment</key>
-	<string>当前规则要求付款</string>
 	<key>Current term ends</key>
 	<string>当前周期截止</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>执行此已批准的钱包提案？</string>
 	<key>Execute with collected signatures</key>
 	<string>用已收集的签名执行</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>现有屏蔽规则、邀请和收件箱容量会保留。选择免费或关闭，会替换原有的付费联系设置。</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>已签发的登录授权最多还能使用 12 小时。内容设备的授权保持不变。</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>已暂停</string>
 	<key>Payment card</key>
 	<string>银行卡</string>
-	<key>Payment required</key>
-	<string>需要付费</string>
 	<key>Payments</key>
 	<string>付款</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>私钥</string>
 	<key>Private workspace hidden</key>
 	<string>私密内容已遮挡</string>
-	<key>Processing</key>
-	<string>处理中</string>
 	<key>Promotional membership</key>
 	<string>赠予会员</string>
 	<key>Proposal</key>

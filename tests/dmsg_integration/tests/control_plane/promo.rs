@@ -373,8 +373,6 @@ fn pre_promo_sources_survive_upgrade_and_new_receipts_persist() {
     for channel in ["cash", "sns", "app_store", "google_play", "sandbox"] {
         let f = Fixture::with_modules(
             false,
-            100,
-            MAX_PAYMENT_ESCROWS,
             |_| {},
             [
                 wasm("dmsg_user"),

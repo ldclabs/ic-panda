@@ -34,8 +34,6 @@ func letterStateTitle(_ state: String) -> String {
     case "unconfirmed": String(localized: "Waiting for confirmation")
     case "failed": String(localized: "Send failed")
     case "aborted", "refunded", "expired": String(localized: "Not delivered")
-    case "quoted": String(localized: "Payment required")
-    case "admitted", "settling": String(localized: "Processing")
     default: String(localized: "Check delivery status")
     }
 }

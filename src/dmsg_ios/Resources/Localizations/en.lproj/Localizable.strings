@@ -838,8 +838,6 @@
 	<string>Current plan</string>
 	<key>Current plan and limits</key>
 	<string>Current plan and limits</string>
-	<key>Current policy requires payment</key>
-	<string>Current policy requires payment</string>
 	<key>Current term ends</key>
 	<string>Current term ends</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>Execute this approved wallet proposal?</string>
 	<key>Execute with collected signatures</key>
 	<string>Execute with collected signatures</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>Paused</string>
 	<key>Payment card</key>
 	<string>Payment card</string>
-	<key>Payment required</key>
-	<string>Payment required</string>
 	<key>Payments</key>
 	<string>Payments</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>Private Key</string>
 	<key>Private workspace hidden</key>
 	<string>Private workspace hidden</string>
-	<key>Processing</key>
-	<string>Processing</string>
 	<key>Promotional membership</key>
 	<string>Promotional membership</string>
 	<key>Proposal</key>

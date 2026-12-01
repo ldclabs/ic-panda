@@ -261,16 +261,6 @@
       "gzip": true,
       "type": "rust"
     },
-    "dmsg_payment": {
-      "candid": "src/dmsg_payment/dmsg_payment.did",
-      "declarations": {
-        "node_compatibility": true
-      },
-      "package": "dmsg_payment",
-      "optimize": "cycles",
-      "gzip": true,
-      "type": "rust"
-    },
     "membership": {
       "candid": "src/membership/membership.did",
       "declarations": {

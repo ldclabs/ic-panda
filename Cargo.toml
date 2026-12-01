@@ -12,7 +12,6 @@ members = [
   "src/dmsg_user",
   "src/dmsg_cose",
   "src/dmsg_directory",
-  "src/dmsg_payment",
   "src/membership",
   "src/dmsg_commerce",
   "src/dmsg_wallet",

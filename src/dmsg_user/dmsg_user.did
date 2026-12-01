@@ -1,6 +1,3 @@
-// [Account](https://github.com/dfinity/ICRC-1/blob/main/standards/ICRC-3/README.md#value)
-// representation of ledgers supporting the ICRC-1 standard.
-type Account = record { owner : principal; subaccount : opt blob };
 // Sensitive account mutation covered by an [`Approval`].
 // Apply through [`AccountMutation`] with the expected account version.
 type AccountCommand = variant {
@@ -675,7 +672,8 @@ type Capability = variant {
   WalletApprove;
   // Reserve and commit content roots.
   RootManage;
-  // Authorize recipient payment offers.
+  // Deprecated: paid contact has been removed; kept only for existing stable
+  // storage, `devices_root` digests, and legacy Candid decoding compatibility.
   PaymentOffer;
 };
 // IC-certified query response. Merely decoding this value authenticates nothing.
@@ -1122,34 +1120,6 @@ type OperationReceipt = record {
   // Domain-separated commitment to this operation and its parameters.
   digest : blob;
 };
-// Recipient device authorization of fixed payment terms.
-// Signed under `dmsg/payment-offer/v1`; does not itself open or fund an escrow.
-type PaymentOffer = record {
-  // Stable 12-byte dMsg account identity; not a Principal or ledger account.
-  account_id : blob;
-  // Opaque commitment binding the quote to the offer application scope.
-  quote_scope : blob;
-  // Offer issuance time in Unix milliseconds (unlike Statement::issued_at).
-  issued_at : nat64;
-  // ICRC account receiving the quoted net payment.
-  recipient : Account;
-  // 32-byte device identifier, distinct from its signing public key.
-  device_id : blob;
-  // Account security revision used to invalidate stale approvals.
-  security_epoch : nat64;
-  // Revision of this record/authorization, used for stale-state checks.
-  version : nat64;
-  // ICRC ledger canister for all amounts in this contract.
-  ledger : principal;
-  // Recipient-generated payment offer identifier.
-  offer_id : blob;
-  // Payment canister authoritative for this escrow/offer.
-  home_payment : principal;
-  // Exclusive deadline in Unix milliseconds (`now < expires_at`).
-  expires_at : nat64;
-  // Amount owed to the recipient, excluding fees, in ledger base units.
-  recipient_net : nat;
-};
 // Delayed recovery state. A dispute by an active device cancels it.
 type PendingRecovery = record {
   // Original delayed recovery proposal.
@@ -1387,13 +1357,6 @@ type SignedArtifact = record {
   // Public-only classical Ed25519 COSE_Key CBOR bytes; never include private key parameters.
   cose_key : blob;
 };
-// Payment offer and its device Ed25519 signature over the offer digest.
-type SignedOffer = record {
-  // Device Ed25519 signature over the `dmsg/payment-offer/v1` digest.
-  signature : blob;
-  // Recipient authorization signed by a permitted device.
-  offer : PaymentOffer;
-};
 // Portable statement preparation/parsed view, not the COSE wire payload.
 // The issuer and optional claims become protected headers; content determines
 // the document or explicit application-action profile. Use `dmsg_protocol` to validate and encode it.
@@ -1452,7 +1415,8 @@ type UserInit = record {
   issuer_namespace : text;
   // Account creation limit per UTC day (1..=100,000); adjustable by governance.
   daily_new_accounts : nat32;
-  // Configured escrow service.
+  // Deprecated: paid contact has been removed; kept only for mainnet `dmsg_user`
+  // stable storage (`UserInitRepr` key 5) and legacy Candid decoding compatibility.
   payment_canister : principal;
   // Deployment domain used in validation and derivation.
   environment : Environment;
@@ -1592,7 +1556,6 @@ service : (UserInit) -> {
   validate_admin_set_admission_key : (opt blob) -> (Result_19) query;
   // Read-only revalidation by the fixed consumer. It creates no product order or claim.
   verify_application_authorization : (blob, ApplicationApproval) -> (Result_20);
-  verify_payment_offer : (SignedOffer) -> (Result_18);
   // A registered product may check whether its own account beneficiary still exists.
   verify_product_account : (text, Beneficiary) -> (Result);
 }

@@ -20,7 +20,7 @@ struct InboxSettingsView: View {
     }
     struct Draft: Codable { let change: Change; let pending: Change? }
 
-    private var usesAllowList: Bool { draft.mode == "contacts" || draft.mode == "paid" }
+    private var usesAllowList: Bool { draft.mode == "contacts" }
     private var changeToSave: Change { usesAllowList ? draft.normalized : Change(mode: draft.mode, allow: saved.allow) }
     private var ruleSummary: LocalizedStringKey {
         switch draft.mode {
@@ -39,7 +39,6 @@ struct InboxSettingsView: View {
                     Text("Closed").tag("closed")
                     Text("Selected accounts").tag("contacts")
                     Text("Anyone, free of charge").tag("free")
-                    if draft.mode == "paid" { Text("Current policy requires payment").tag("paid") }
                 }.accessibilityIdentifier("inbox.policy.mode")
             } header: { Text("Receiving policy") } footer: {
                 VStack(alignment: .leading, spacing: 6) {
@@ -59,17 +58,15 @@ struct InboxSettingsView: View {
                     SettingsAction("Add account") { draft.allow.append("") }
                     let entered = draft.normalized.allow.filter { !$0.isEmpty }
                     if Set(entered).count != entered.count { Text("Check account IDs and remove duplicates.").font(.footnote).foregroundStyle(.red) }
-                }.disabled(!loaded || working || pending != nil || draft.mode == "paid")
+                }.disabled(!loaded || working || pending != nil)
             }
             Section {
                 NavigationLink("Blocked accounts") { BlockedAccountsView() }
-            } footer: {
-                Text("Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.")
             }
             if pending != nil {
                 SettingsAction("Retry original change", prominent: true) { Task { if let pending { await save(pending) } } }.disabled(working)
             } else {
-                SettingsAction("Save receiving policy", prominent: true) { confirming = true }.disabled(!loaded || working || draft.mode == "paid" || !changeToSave.valid || changeToSave == saved)
+                SettingsAction("Save receiving policy", prominent: true) { confirming = true }.disabled(!loaded || working || !changeToSave.valid || changeToSave == saved)
             }
             if !loaded && !working { SettingsAction("Retry") { Task { await load(force: true) } } }
             if working { ProgressView() }
@@ -87,7 +84,8 @@ struct InboxSettingsView: View {
         var shown = draft
         await display.load(model, kind: "inbox-policy", force: force) { (next: Policy) in
             let apply = !editing && pending == nil && draft == shown
-            saved = Change(mode: next.mode, allow: next.allow)
+            let mode = ["closed", "contacts", "free"].contains(next.mode) ? next.mode : "closed"
+            saved = Change(mode: mode, allow: next.allow)
             if apply { draft = saved; shown = draft }
             loaded = true
         }

@@ -906,12 +906,13 @@ mod tests {
         );
 
         // Build a formal document statement and verify anti-stripping + hybrid attestation + schema 3 receipt.
+        #[allow(deprecated)]
         let init = UserInit {
             environment: Environment::Local,
             issuer_namespace: "https://dmsg.test/u/".into(),
             home_cose: p(3),
             handle_canister: p(4),
-            payment_canister: p(5),
+            payment_canister: Principal::anonymous(),
             commerce_canister: p(6),
             membership_canister: p(7),
             max_accounts: 100,

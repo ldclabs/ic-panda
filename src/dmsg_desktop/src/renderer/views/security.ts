@@ -3,7 +3,7 @@ import type { Label } from '../i18n/messages/en'
 export const deviceCapabilities = new Map<string, Label>([
   ['ContentSign', 'deviceContentSigning'], ['VaultUnlock', 'deviceUnlockWorkspace'],
   ['RootManage', 'deviceManageSecurity'], ['FormalApprove', 'formal'],
-  ['PaymentOffer', 'deviceAuthorizeLetterOffers'], ['WalletApprove', 'deviceWalletProposals']
+  ['WalletApprove', 'deviceWalletProposals']
 ])
 
 export function deviceCapabilityName(value: string, t: (key: Label) => string): string {

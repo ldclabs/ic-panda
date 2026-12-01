@@ -1,4 +1,5 @@
 use super::*;
+use crate::codec::digest;
 use crate::vectors::{bytes, load, text, value};
 
 #[test]
@@ -124,7 +125,6 @@ fn incoming(recipient: &str, public: &[u8; 32]) -> (Trust, Json) {
         inbox_key_version: 1,
         ciphertext: b64(&canonical(&envelope)),
         invitation: None,
-        payer: None,
     };
     let signer = crate::cloud::Signer {
         issuer: &sender.issuer,
@@ -423,7 +423,6 @@ fn a_sent_letter_keeps_its_text_for_its_sender() {
         inbox_key_version: 1,
         ciphertext: "sealed".into(),
         invitation: None,
-        payer: None,
     };
     c.save_inbox_job(
         &format!("outgoing:{}", "aa".repeat(32)),

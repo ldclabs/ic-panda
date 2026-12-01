@@ -12,6 +12,7 @@
 mod prepare;
 pub use prepare::{checkout_request, plan_quote};
 
+use crate::certified::certified_leaf;
 use crate::client::Client;
 use crate::codec::decode;
 use crate::crypto::sign;
@@ -19,7 +20,6 @@ use crate::hold::{Hold, Unlocked};
 use crate::ic::Ic;
 use crate::now_ms;
 use crate::payer::{Ledger, memo, payer, transfer_call};
-use crate::payment::certified_leaf;
 use crate::upload::hex_id;
 use candid::Principal;
 use dmsg_protocol::{

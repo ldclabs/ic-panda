@@ -838,8 +838,6 @@
 	<string>Huidig abonnement</string>
 	<key>Current plan and limits</key>
 	<string>Huidig abonnement en limieten</string>
-	<key>Current policy requires payment</key>
-	<string>Het huidige beleid vereist betaling</string>
 	<key>Current term ends</key>
 	<string>De huidige termijn eindigt</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>Dit goedgekeurde portefeuillevoorstel uitvoeren?</string>
 	<key>Execute with collected signatures</key>
 	<string>Uitvoeren met verzamelde handtekeningen</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>Bestaande blokkeerregels, uitnodigingen en inboxcapaciteit blijven behouden. Als je een gratis of gesloten polis kiest, vervangt je alle eerdere betaalde contactinstellingen.</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>Bestaande aanmeldrechten kunnen nog maximaal 12 uur geldig blijven. Apparaten behouden hun toegang tot inhoud.</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>Gepauzeerd</string>
 	<key>Payment card</key>
 	<string>Betaalkaart</string>
-	<key>Payment required</key>
-	<string>Betaling vereist</string>
 	<key>Payments</key>
 	<string>Betalingen</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>Privésleutel</string>
 	<key>Private workspace hidden</key>
 	<string>Privéwerkruimte verborgen</string>
-	<key>Processing</key>
-	<string>Wordt verwerkt</string>
 	<key>Promotional membership</key>
 	<string>Promotioneel lidmaatschap</string>
 	<key>Proposal</key>

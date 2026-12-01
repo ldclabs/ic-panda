@@ -2310,8 +2310,6 @@ fn automatic_settlement_backfills_old_orders_and_pending_transfers_after_upgrade
             .unwrap();
     let f = Fixture::with_modules(
         false,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             wasm("dmsg_user"),
@@ -2394,8 +2392,6 @@ fn automatic_settlement_reindexes_existing_jobs_after_upgrade() {
     .unwrap();
     let f = Fixture::with_modules(
         false,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             wasm("dmsg_user"),

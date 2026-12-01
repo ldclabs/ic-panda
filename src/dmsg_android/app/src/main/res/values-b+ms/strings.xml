@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"Sekat penghantar"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Sekat akaun ini?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Akaun disekat"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"Akaun yang disekat tetap disekat. Memilih dasar percuma atau tertutup menggantikan tetapan hubungan berbayar terdahulu."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Penghantar yang disekat disembunyikan di peranti ini. Selepas penyegerakan dalam talian, penyekatan mencegah hubungan secara langsung dan jemputan baharu. Salinan yang sudah dikongsi tidak dapat ditarik balik."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"Kedua-dua digest kandungan yang direkodkan sepadan."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"Disiarkan · menunggu penyelesaian"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · Semasa"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"Kebergantungan tempatan semasa"</string>
     <string name="text_current_login_3d84cda" formatted="false">"Log masuk semasa"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"Dasar berbayar semasa"</string>
     <string name="text_current_plan_7901977" formatted="false">"Pelan semasa"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"Pelan dan had semasa"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"SHA-256 semasa · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · pembelian sekali sahaja"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"Salah satu versi adalah pemadaman. Pilih versi lengkap yang akan dikekalkan."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"Sesi log masuk dalam talian telah tamat tempoh. Kandungan setempat tetap tersedia."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"Hanya penghantaran percuma yang dicuba. Tawaran harga tidak pernah mencetuskan pembayaran. Draf ini disulitkan di peranti ini."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"Hanya dalam awan"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"Hanya pada peranti ini"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"Hanya butiran yang anda semak dan teks yang anda pilih secara jelas yang dihantar ke moderasi. Kandungan peribadi lain, lampiran, dan kunci tidak disertakan."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"Dijeda sehingga"</string>
     <string name="text_pay_once_84cad17" formatted="false">"Bayar sekali"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"Kad pembayaran"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"Pembayaran diperlukan. Klien ini belum membayar atau menghantar surat."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Pembayaran masih tertunda di Google Play."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"Bayaran diperlukan"</string>
     <string name="text_payments_01597be" formatted="false">"Pembayaran"</string>
     <string name="text_pending_3f118eb" formatted="false">"Tertunda"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"Pembayaran tertunda dibatalkan"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"Dasar privasi"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"Proses penyerahan hak"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"Sedang diproses"</string>
     <string name="text_proposal_4301b5a" formatted="false">"Cadangan #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"Cadangan dibuat"</string>
     <string name="text_proposals_e12178d" formatted="false">"Cadangan"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Log kawalan belum tersedia. Muat semula sebelum mengubah anggota."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Ruang kerja salinan tetap di peranti ini untuk diimport atau disemak nanti. Tiada peranti jarak jauh yang ditarik balik."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Teras mengesahkan bahawa salinan boleh memberi kebenaran untuk penggantian ini. Kunci yang terikat pada peranti tidak boleh disalin atau digantikan."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"Dasar semasa memerlukan pembayaran. Memilih dasar percuma atau tertutup menggantikan tetapan berbayar tersebut."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Destinasi atau aplikasi yang anda pilih dapat menyimpan salinan ini. dMsg tidak dapat menariknya balik."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Ruang kerja disulitkan tidak dapat dibuka di peranti ini."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Eksport menunggu kelulusan anda. Selepas diluluskan, kembali ke sini untuk menghantar pustaka yang disemak."</string>

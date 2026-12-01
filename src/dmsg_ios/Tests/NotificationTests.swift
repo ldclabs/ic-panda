@@ -247,7 +247,7 @@ final class NotificationTests: XCTestCase {
         let letters = [
             InboxLetter(orderId: "1", sender: "peer", state: "visible", text: "Unread", createdAt: 1, read: false, archived: false, abortReason: nil),
             InboxLetter(orderId: "2", sender: "me", state: "visible", text: "Self", createdAt: 2, read: false, archived: false, abortReason: nil),
-            InboxLetter(orderId: "3", sender: "peer", state: "quoted", text: "Pending", createdAt: 3, read: false, archived: false, abortReason: nil),
+            InboxLetter(orderId: "3", sender: "peer", state: "pending", text: "Pending", createdAt: 3, read: false, archived: false, abortReason: nil),
             InboxLetter(orderId: "4", sender: "peer", state: "aborted", text: "Aborted", createdAt: 4, read: false, archived: false, abortReason: nil),
             InboxLetter(orderId: "5", sender: "blocked", state: "visible", text: "Blocked", createdAt: 5, read: false, archived: false, abortReason: nil),
             InboxLetter(orderId: "6", sender: "peer", state: "visible", text: "Read", createdAt: 6, read: true, archived: false, abortReason: nil),

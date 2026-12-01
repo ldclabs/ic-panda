@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"Bloquer l’expéditeur"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Bloquer ce compte ?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Comptes bloqués"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"Les comptes bloqués le restent. Choisir une politique gratuite ou fermée remplace une précédente configuration de contact payant."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Les expéditeurs bloqués sont masqués sur cet appareil. Après synchronisation en ligne, les blocages empêchent les nouveaux contacts directs et invitations. Les copies déjà partagées ne peuvent pas être retirées."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"Les deux empreintes de contenu enregistrées correspondent."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"Diffusée · en attente de règlement"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · Actuel"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"Dépendances locales actuelles"</string>
     <string name="text_current_login_3d84cda" formatted="false">"Identité de connexion actuelle"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"Politique payante actuelle"</string>
     <string name="text_current_plan_7901977" formatted="false">"Offre actuelle"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"Offre et limites actuelles"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"SHA-256 actuel · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · achat unique"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"Une version correspond à une suppression. Choisissez la version complète à conserver."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"La connexion en ligne a expiré. Le contenu local reste disponible."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"Seule une livraison gratuite est tentée. Un devis ne déclenche jamais de paiement. Ce brouillon est chiffré sur cet appareil."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"Dans le cloud uniquement"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"Uniquement sur cet appareil"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"Seuls les détails que vous vérifiez et le texte explicitement sélectionné sont transmis à la modération. Les autres contenus privés, pièces jointes et clés sont exclus."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"Suspendu jusqu’au"</string>
     <string name="text_pay_once_84cad17" formatted="false">"Payer une fois"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"Carte de paiement"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"Un paiement est requis. Ce client n’a ni payé ni livré la lettre."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Le paiement est toujours en attente dans Google Play."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"Paiement requis"</string>
     <string name="text_payments_01597be" formatted="false">"Paiements"</string>
     <string name="text_pending_3f118eb" formatted="false">"En attente"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"Paiement en attente annulé"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"Politique de confidentialité"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"Traiter la livraison"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"Traitement en cours"</string>
     <string name="text_proposal_4301b5a" formatted="false">"Proposition n° "</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"Proposition créée"</string>
     <string name="text_proposals_e12178d" formatted="false">"Propositions"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Le journal de contrôle n’est pas encore disponible. Actualisez avant de modifier les membres."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"L’espace de travail copié reste sur cet appareil pour une importation ou un examen ultérieur. Aucun appareil distant n’est révoqué."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Le noyau vérifie que la copie peut autoriser ce remplacement. Les clés liées à un appareil ne peuvent être ni copiées ni substituées."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"La politique actuelle exige un paiement. Choisir une politique gratuite ou fermée remplace ce paramètre payant."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"La destination ou l’application choisie peut conserver cette copie. dMsg ne peut pas la retirer."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"L’espace de travail chiffré n’a pas pu être ouvert sur cet appareil."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"L’export attend votre approbation. Après l’approbation, revenez ici pour envoyer la bibliothèque vérifiée."</string>

@@ -838,8 +838,6 @@
 	<string>Offre actuelle</string>
 	<key>Current plan and limits</key>
 	<string>Offre et limites actuelles</string>
-	<key>Current policy requires payment</key>
-	<string>La politique actuelle exige un paiement</string>
 	<key>Current term ends</key>
 	<string>Fin de la période actuelle</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>Exécuter cette proposition de portefeuille approuvée ?</string>
 	<key>Execute with collected signatures</key>
 	<string>Exécuter avec les signatures recueillies</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>Les blocages, invitations et capacités sont conservés. Choisir Gratuit ou Fermé remplace tout ancien réglage de contact payant.</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>Les autorisations de connexion existantes peuvent rester valides jusqu’à 12 heures. Les appareils gardent leur accès au contenu.</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>En pause</string>
 	<key>Payment card</key>
 	<string>Carte de paiement</string>
-	<key>Payment required</key>
-	<string>Paiement requis</string>
 	<key>Payments</key>
 	<string>Paiements</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>Clé privée</string>
 	<key>Private workspace hidden</key>
 	<string>Espace privé masqué</string>
-	<key>Processing</key>
-	<string>Traitement en cours</string>
 	<key>Promotional membership</key>
 	<string>Abonnement offert</string>
 	<key>Proposal</key>

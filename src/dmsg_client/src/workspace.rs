@@ -875,7 +875,7 @@ impl Workspace {
     }
 
     /// This device's public enrollment record. Administrators also manage the
-    /// root; neither role gets `FormalApprove` or `PaymentOffer` by default.
+    /// root; neither role gets `FormalApprove` by default.
     pub fn device_input(&self, role: ControllerRole) -> DeviceInput {
         let mut capabilities = vec![Capability::ContentSign, Capability::VaultUnlock];
         if role == ControllerRole::Administrator {

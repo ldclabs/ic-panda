@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"Göndereni engelle"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Bu hesap engellensin mi?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Engellenen hesaplar"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"Engelli hesaplar engelli kalır. Ücretsiz veya kapalı politika seçmek önceki ücretli iletişim ayarını değiştirir."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Engellenen gönderenler bu cihazda gizlenir. Çevrimiçi eşitlemeden sonra engeller yeni doğrudan iletişimi ve davetleri önler. Mevcut paylaşılan kopyalar geri alınamaz."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"Kaydedilen iki içerik özeti eşleşiyor."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"Yayınlandı · kesinleşme bekleniyor"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · Mevcut"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"Mevcut yerel bağımlılıklar"</string>
     <string name="text_current_login_3d84cda" formatted="false">"Mevcut giriş"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"Mevcut ücretli politika"</string>
     <string name="text_current_plan_7901977" formatted="false">"Mevcut plan"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"Mevcut plan ve sınırlar"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"Mevcut SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · tek seferlik satın alma"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"Sürümlerden biri silme kaydıdır. Korunacak tam sürümü seçin."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"Çevrimiçi oturum açmanın süresi doldu. Yerel içerik kullanılabilir kalır."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"Yalnızca ücretsiz teslim denenir. Fiyat teklifi asla ödeme başlatmaz. Bu taslak bu cihazda şifrelenir."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"Yalnızca bulutta"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"Yalnızca bu cihazda"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"Moderasyona yalnızca incelediğiniz ayrıntılar ve açıkça seçtiğiniz metin gönderilir. Diğer özel içerik, ekler ve anahtarlar hariçtir."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"Duraklatma bitişi"</string>
     <string name="text_pay_once_84cad17" formatted="false">"Bir kez öde"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"Ödeme kartı"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"Ödeme gerekli. Bu istemci ödeme yapmadı ve mektubu teslim etmedi."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Google Play\'de ödeme hâlâ bekliyor."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"Ödeme gerekli"</string>
     <string name="text_payments_01597be" formatted="false">"Ödemeler"</string>
     <string name="text_pending_3f118eb" formatted="false">"Bekliyor"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"Bekleyen ödeme iptal edildi"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"Gizlilik politikası"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"Teslimi işle"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"İşleniyor"</string>
     <string name="text_proposal_4301b5a" formatted="false">"Teklif #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"Teklif oluşturuldu"</string>
     <string name="text_proposals_e12178d" formatted="false">"Teklifler"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Kontrol günlüğü henüz kullanılamıyor. Üyeleri değiştirmeden önce yenileyin."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Kopyalanan çalışma alanı, sonra içe aktarma veya inceleme için bu cihazda kalır. Uzak cihaz iptal edilmez."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Çekirdek, kopyanın bu değiştirmeyi yetkilendirebildiğini doğrular. Cihaza bağlı anahtarlar kopyalanamaz veya başka anahtarla ikame edilemez."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"Mevcut politika ödeme gerektirir. Ücretsiz veya kapalı politika seçmek bu ücretli ayarın yerine geçer."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Seçtiğiniz hedef veya uygulama bu kopyayı tutabilir. dMsg geri alamaz."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Bu cihazda şifreli çalışma alanı açılamadı."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Dışa aktarım onayınızı bekliyor. Onaydan sonra incelenen kitaplığı göndermek için buraya dönün."</string>

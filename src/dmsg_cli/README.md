@@ -408,11 +408,10 @@ dmsg channel outbox <id> [--discard M] | search <id> <query> | receipts <id> | u
 dmsg channel settings <id> [--name N] [--mute true|false] [--hide true|false]
 dmsg channel transfer|sponsor propose <id> <account> | accept <packet> | commit <packet>
 dmsg channel sponsor cancel <id>
-dmsg inbox policy | configure closed|contacts|free|paid [--price P] [--payee P] [--allow A]...
-dmsg inbox send <recipient> <text> [--pay] [--invitation I] [--order O] | pay <recipient> <order>
-dmsg inbox order <recipient> <order> | outgoing | escrow <order> | refund <order>
+dmsg inbox policy | configure closed|contacts|free [--allow A]...
+dmsg inbox send <recipient> <text> [--invitation I] [--order O]
+dmsg inbox order <recipient> <order> | outgoing
 dmsg inbox list | mark <order> [--archive]
-dmsg payment transfers <escrow> | revise <escrow> <leg>
 dmsg payer use [pem] | balance <ledger>
 dmsg wallet list | show <wallet> | principal | quote | create <quote> --name N [--member id:role[:label]]... | refund <quote>
 dmsg wallet join <wallet> [--replaces <device>... | --exclusive] | unbind <wallet> <device>... | bindings <wallet>
@@ -898,8 +897,7 @@ cursor commit together, including pages filtered down to no visible letters;
 the end is reached only when the cursor stops advancing. The desktop reads
 the sealed local cache with `inbox/list {refresh:false}` before refreshing,
 and reads the cached contact policy with `inbox/policy {refresh:false}`.
-Sending, marking, configuring rules, requesting payment approval and checking
-or recovering escrow funds wait on the network without holding the client.
+Sending, marking and configuring rules wait on the network without holding the client.
 An acknowledged mark updates cached flags immediately. Retrying a send keeps
 its original order and sealed payload; locking stops later local writes.
 
@@ -911,20 +909,15 @@ Name prices read their three independent inputs together; transfer monitoring
 batches certified owner proofs and bounds acceptance queries to four at once.
 `handle/operations {refresh:false}` reads only the local operation journals.
 
-Payments go through the approval center like signatures: `inbox pay`,
+Payments go through the approval center like signatures:
 `plan checkout|advance` and `handle claim|register` only create the request,
 which a person approves at the terminal or in the desktop's approval window,
 seeing the exact amount, ledger and payer. The payer is the login's Principal
 unless `payer use <pem>` names an identity file; the dMsg account itself
-never holds funds. A paid letter is `inbox send --pay` (a quote), then
-`inbox pay`; a subscription is `plan quote`, then `plan checkout`. A web
+never holds funds. A subscription is `plan quote`, then `plan checkout`. A web
 application's checkout arrives as a web request and is quoted
 (`approvals quote <id> <ledger|neuron>`) before it can be approved; the page
-gets the order's progress. `payment revise` resends an escrow transfer the
-ledger refused at the fee it asked for, never above the escrow's limit.
-`inbox refund` claims, in one transfer, what a letter's escrow holds for the
-wallet: the payment after the acceptance deadline, the unused fee reserve once
-every payout succeeded, and deposits the escrow did not take.
+gets the order's progress.
 
 Multisig wallets (`dmsg wallet`) are canisters of their own, created through
 the hub for a one-time ICP activation within the plan's quota. `quote` is
@@ -1369,9 +1362,9 @@ The daemon listens on `127.0.0.1` only.
   `channel/list|show|create|invite|join|control|leave|rotate|rekey|send|send_file|sync|messages|download|history|reactivate|pending|resume`,
   `channel/outbox|discard|mark|draft|settings|search|hide|preview|names|receipts`,
   `channel/owner_propose|owner_accept|owner_commit|sponsor_propose|sponsor_accept|sponsor_commit|sponsor_cancel`,
-  `inbox/policy|configure|send|order|outgoing|pay|escrow|refund|list|mark`,
+  `inbox/policy|configure|send|order|outgoing|list|mark`,
   `feedback/get|save|send|edit|clear` (account-bound, free support letters and durable screenshot shares),
-  `payment/transfers|revise`, `payer/use|balance`,
+  `payer/use|balance`,
   `wallet/list|show|principal|quote|quote_preview|create|join|proposals|proposal|propose|member_agents|send|approve|reject|veto|cancel|freeze`,
   `wallet/execute|broadcast|settle|report|reconcile|balances|audit|refuel|cosigners|cosigner_new|policy_default|intent`,
   `wallet/native_status|native_create|native_protector_add|native_protector_remove|native_key`,

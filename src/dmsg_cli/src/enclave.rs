@@ -128,7 +128,7 @@ fn reason(text: String) -> CString {
 /// about a purpose an approval key signs for.
 fn question(what: &str) -> CString {
     reason(match what {
-        "checkout" | "letter" | "handle" | "connect" | "wallet" | "payment" => {
+        "checkout" | "handle" | "connect" | "wallet" | "payment" => {
             tr!("approve a payment in dMsg", "在 dMsg 中批准付款")
         }
         "device_revoke" => tr!("revoke a device in dMsg", "在 dMsg 中撤销设备"),

@@ -60,7 +60,6 @@ fn policy_fixture(c: &mut Client) -> Json {
             cose_sign1: descriptor,
         },
         pq_key_descriptor,
-        offer: None,
     };
     let cose = sign_command(&signer, POLICY, &payload, &random_hex(), now_ms() + 40_000);
     stored_policy(&cose, &state)

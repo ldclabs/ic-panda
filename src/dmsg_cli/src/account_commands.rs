@@ -69,7 +69,7 @@ pub enum DeviceCommand {
         /// Device ID.
         device: String,
         /// The complete set, comma separated: content_sign, vault_unlock,
-        /// root_manage, formal_approve, payment_offer, wallet_approve.
+        /// root_manage, formal_approve, wallet_approve.
         #[arg(long, value_delimiter = ',')]
         set: Vec<String>,
     },
@@ -412,23 +412,6 @@ pub enum RecoveryCommand {
     Dispute,
 }
 
-/// Escrow transfers of paid letters.
-#[derive(Subcommand)]
-pub enum PaymentCommand {
-    /// An escrow's transfers.
-    Transfers {
-        /// Escrow ID.
-        escrow: String,
-    },
-    /// Send a transfer the ledger refused again, at the fee it asked for.
-    Revise {
-        /// Escrow ID.
-        escrow: String,
-        /// Transfer leg.
-        leg: u64,
-    },
-}
-
 /// Commerce and membership records the payer may read and repair.
 #[derive(Subcommand)]
 pub enum OpsCommand {
@@ -681,18 +664,6 @@ pub async fn recovery(
         }
     };
     let value = remote.call(method, Value::Null).await?;
-    print(json, &value, pretty);
-    Ok(())
-}
-
-pub async fn payment(remote: &Remote, json: bool, command: PaymentCommand) -> Result<(), Failure> {
-    let (method, params) = match command {
-        PaymentCommand::Transfers { escrow } => ("payment/transfers", json!({"escrow": escrow})),
-        PaymentCommand::Revise { escrow, leg } => {
-            ("payment/revise", json!({"escrow": escrow, "leg": leg}))
-        }
-    };
-    let value = remote.call(method, params).await?;
     print(json, &value, pretty);
     Ok(())
 }

@@ -43,17 +43,22 @@ fn device_capabilities_are_nonempty_bounded_and_unique() {
         Capability::VaultUnlock,
         Capability::RootManage,
         Capability::FormalApprove,
-        Capability::PaymentOffer,
         Capability::WalletApprove,
     ];
     assert_eq!(input.validate(), Ok(()));
-    for i in 0..6 {
+    for i in 0..5 {
         let mut changed = input.clone();
-        changed.capabilities[(i + 1) % 6] = changed.capabilities[i].clone();
+        changed.capabilities[(i + 1) % 5] = changed.capabilities[i].clone();
         assert!(changed.validate().is_err());
     }
     input.capabilities.push(Capability::ContentSign);
     assert!(input.validate().is_err());
+    #[allow(deprecated)]
+    {
+        let mut deprecated = device();
+        deprecated.capabilities = vec![Capability::ContentSign, Capability::PaymentOffer];
+        assert!(deprecated.validate().is_err());
+    }
     input.capabilities.clear();
     assert!(input.validate().is_err());
     input.capabilities.push(Capability::VaultUnlock);

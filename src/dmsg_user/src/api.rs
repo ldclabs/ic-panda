@@ -4,7 +4,7 @@ use dmsg_protocol::*;
 use dmsg_runtime::admin::{self, Validation, validation};
 use dmsg_runtime::storage::{CompactStored, MapExt};
 use dmsg_runtime::{self as stable};
-use dmsg_types::{agent::*, billing::*, cose::*, handle::*, payment::SignedOffer, user::*, *};
+use dmsg_types::{agent::*, billing::*, cose::*, handle::*, user::*, *};
 use ic_auth_types::XidGenerator;
 use serde_bytes::ByteBuf;
 use std::time::Duration;
@@ -64,7 +64,6 @@ fn init(args: UserInit) {
     for p in [
         args.home_cose,
         args.handle_canister,
-        args.payment_canister,
         args.commerce_canister,
         args.membership_canister,
         args.directory_canister,
@@ -158,7 +157,6 @@ fn inspect_message() {
         "consume_handle_authorization" | "consume_handle_transfer_authorizations" => {
             caller == init.handle_canister
         }
-        "verify_payment_offer" => caller == init.payment_canister,
         "verify_application_authorization" | "authorize_product_billing" => {
             caller == init.commerce_canister || caller == init.membership_canister
         }
@@ -824,35 +822,6 @@ fn complete_recovery(account_id: AccountId, request_id: OpId) -> Result<()> {
     pqc::persist_context(&account_id, &before_pq, &after_pq);
     save(&s);
     Ok(())
-}
-
-#[ic_cdk::update]
-fn verify_payment_offer(signed: SignedOffer) -> Result<u64> {
-    let at = now();
-    let caller = ic_cdk::api::msg_caller();
-    let o = &signed.offer;
-    ensure(
-        caller == config().init.payment_canister && o.home_payment == caller,
-        Error::Forbidden,
-    )?;
-    let s = load(&o.account_id)?;
-    let d = s
-        .devices
-        .get(&o.device_id)
-        .ok_or(Error::DeviceNotApproved)?;
-    ensure(!s.sensitive_policy.frozen, Error::Locked)?;
-    ensure(
-        d.revoked_at.is_none() && d.input.capabilities.contains(&Capability::PaymentOffer),
-        Error::Forbidden,
-    )?;
-    ensure(o.security_epoch == s.security_epoch, Error::PolicyStale)?;
-    ensure(o.issued_at <= at && at < o.expires_at, Error::Expired)?;
-    verify(
-        &d.input.signing_pub,
-        digest("dmsg/payment-offer/v1", o).as_slice(),
-        signed.signature.as_slice(),
-    )?;
-    Ok(at)
 }
 
 #[ic_cdk::query]

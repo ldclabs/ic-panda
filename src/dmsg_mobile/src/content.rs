@@ -552,8 +552,6 @@ impl MobileEngine {
             block: None,
             invitations: None,
             capacity: None,
-            price: None,
-            payee: None,
         };
         operation
             .run(self.held_object(move |h| {

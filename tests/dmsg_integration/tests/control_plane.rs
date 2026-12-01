@@ -1,7 +1,6 @@
 use candid::{CandidType, Nat, Principal, utils::ArgumentEncoder};
 use dmsg_protocol::*;
-use dmsg_types::profiles::delivery::*;
-use dmsg_types::{cose::*, handle::*, payment::*, user::*, *};
+use dmsg_types::{cose::*, handle::*, user::*, *};
 use ed25519_dalek::{Signer, SigningKey};
 use icrc_ledger_types::icrc1::{
     account::Account,
@@ -20,18 +19,6 @@ mod cose_optimization;
 
 #[path = "control_plane/handle.rs"]
 mod handle_tests;
-
-#[path = "control_plane/payment_review.rs"]
-mod payment_review;
-
-#[path = "control_plane/payment_regressions.rs"]
-mod payment_regressions;
-
-#[path = "control_plane/payment_optimization.rs"]
-mod payment_optimization;
-
-#[path = "control_plane/payment_operations.rs"]
-mod payment_operations;
 
 #[path = "control_plane/user.rs"]
 mod user_tests;
@@ -250,7 +237,6 @@ fn device(n: u8) -> DeviceInput {
             Capability::RootManage,
             Capability::FormalApprove,
             Capability::VaultUnlock,
-            Capability::PaymentOffer,
         ],
     }
 }
@@ -271,7 +257,6 @@ struct Fixture {
     user: Principal,
     cose: Principal,
     handle: Principal,
-    payment: Principal,
     ledger: Principal,
     ledger2: Principal,
     commerce: Principal,
@@ -288,37 +273,9 @@ impl Fixture {
         Self::with_policy(false)
     }
     fn with_policy(generous: bool) -> Self {
-        Self::with_order_limit(generous, 100)
-    }
-
-    fn with_order_limit(generous: bool, daily_orders: u32) -> Self {
-        Self::configured(generous, daily_orders, |_| {})
-    }
-
-    fn configured(
-        generous: bool,
-        daily_orders: u32,
-        configure_membership: impl FnOnce(&mut dmsg_types::membership::MembershipInit),
-    ) -> Self {
-        Self::with_payment_capacity(
-            generous,
-            daily_orders,
-            MAX_PAYMENT_ESCROWS,
-            configure_membership,
-        )
-    }
-
-    fn with_payment_capacity(
-        generous: bool,
-        daily_orders: u32,
-        max_escrows: u64,
-        configure_membership: impl FnOnce(&mut dmsg_types::membership::MembershipInit),
-    ) -> Self {
         Self::with_identity_modules(
             generous,
-            daily_orders,
-            max_escrows,
-            configure_membership,
+            |_| {},
             [
                 wasm("dmsg_user"),
                 wasm("dmsg_directory"),
@@ -329,15 +286,11 @@ impl Fixture {
 
     fn with_identity_modules(
         generous: bool,
-        daily_orders: u32,
-        max_escrows: u64,
         configure_membership: impl FnOnce(&mut dmsg_types::membership::MembershipInit),
         [user_module, directory_module, handle_module]: [Vec<u8>; 3],
     ) -> Self {
         Self::with_modules(
             generous,
-            daily_orders,
-            max_escrows,
             configure_membership,
             [
                 user_module,
@@ -350,8 +303,6 @@ impl Fixture {
 
     fn with_modules(
         generous: bool,
-        daily_orders: u32,
-        max_escrows: u64,
         configure_membership: impl FnOnce(&mut dmsg_types::membership::MembershipInit),
         [
             user_module,
@@ -368,7 +319,6 @@ impl Fixture {
         let user = ic.create_canister();
         let cose = ic.create_canister();
         let handle = ic.create_canister();
-        let payment = ic.create_canister();
         let ledger = ic.create_canister();
         let ledger2 = ic.create_canister();
         let commerce = ic.create_canister();
@@ -376,7 +326,7 @@ impl Fixture {
         let sns = ic.create_canister();
         let directory = ic.create_canister();
         for id in [
-            user, cose, handle, payment, ledger, ledger2, commerce, membership, sns, directory,
+            user, cose, handle, ledger, ledger2, commerce, membership, sns, directory,
         ] {
             ic.add_cycles(id, 10_000_000_000_000_000);
         }
@@ -394,32 +344,27 @@ impl Fixture {
             daily_executions: 1000,
             daily_cycles: 10_000_000_000_000,
         };
-        let signer = ReceiptSigner {
-            epoch: 1,
-            public_key: key(50).verifying_key().to_bytes().into(),
-            valid_from: time(&ic),
-            valid_until: time(&ic) + 30 * DAY,
-            revoked: false,
+        #[allow(deprecated)]
+        let user_init = UserInit {
+            commerce_canister: commerce,
+            membership_canister: membership,
+            issuer_namespace: NAMESPACE.into(),
+            environment: Environment::Local,
+            home_cose: cose,
+            handle_canister: handle,
+            // Non-anonymous placeholder so pre-upgrade historical dmsg_user Wasm init() passes.
+            payment_canister: Principal::from_slice(&[84]),
+            max_accounts: 1000,
+            daily_new_accounts: 100,
+            principal_origin: PRINCIPAL_ORIGIN.into(),
+            directory_canister: directory,
+            governance: sns,
+            admission_key: None,
         };
         ic.install_canister(
             user,
             user_module,
-            candid::encode_args((UserInit {
-                commerce_canister: commerce,
-                membership_canister: membership,
-                issuer_namespace: NAMESPACE.into(),
-                environment: Environment::Local,
-                home_cose: cose,
-                handle_canister: handle,
-                payment_canister: payment,
-                max_accounts: 1000,
-                daily_new_accounts: 100,
-                principal_origin: PRINCIPAL_ORIGIN.into(),
-                directory_canister: directory,
-                governance: sns,
-                admission_key: None,
-            },))
-            .unwrap(),
+            candid::encode_args((user_init,)).unwrap(),
             None,
         );
         ic.install_canister(
@@ -458,39 +403,6 @@ impl Fixture {
                 revenue: handle_revenue(),
                 max_pending: 100,
                 governance: sns,
-            },))
-            .unwrap(),
-            None,
-        );
-        ic.install_canister(
-            payment,
-            wasm("dmsg_payment"),
-            candid::encode_args((PaymentInit {
-                ledger,
-                environment: Environment::Local,
-                issuer_namespace: NAMESPACE.into(),
-                user_homes: vec![user],
-                platform: account(person(60)),
-                governance: candid::Principal::from_slice(&[90]),
-                fee_policy: dmsg_types::payment::DeliveryFeePolicy {
-                    version: 1,
-                    effective_at_ms: 0,
-                    rate_bps: 500,
-                    minimum_atomic: 100,
-                },
-                ledger_fee: 10,
-                max_fee: 20,
-                signer: signer.clone(),
-                limits: PaymentLimits {
-                    max_escrows,
-                    daily_orders,
-                    max_open_per_payer: 4,
-                    authorizations_per_minute: 200,
-                    ledger_reads_per_minute: 200,
-                    ledger_writes_per_minute: 200,
-                    ledger_calls_per_caller: 40,
-                },
-                enabled: true,
             },))
             .unwrap(),
             None,
@@ -537,7 +449,7 @@ impl Fixture {
                     max_subjects: 1000,
                     max_hot_orders: 100_000,
                     max_orders: 1_000_000,
-                    daily_orders,
+                    daily_orders: 100,
                     calls_per_minute: 400,
                     calls_per_caller: 40,
                     authorizations_per_minute: 200,
@@ -688,7 +600,6 @@ impl Fixture {
             user,
             cose,
             handle,
-            payment,
             cose_config,
         }
     }
@@ -1010,111 +921,6 @@ impl Fixture {
             (account(who), account(self.handle), amount),
         );
     }
-    fn fund(&self, e: &EscrowInfo, amount: u128) -> u64 {
-        self.mint(e.payer_principal, amount + 10);
-        let r: std::result::Result<Nat, TransferError> = update(
-            &self.ic,
-            self.ledger,
-            e.payer_principal,
-            "icrc1_transfer",
-            (TransferArg {
-                from_subaccount: None,
-                to: Account {
-                    owner: self.payment,
-                    subaccount: Some(e.subaccount.into_array()),
-                },
-                amount: amount.into(),
-                fee: Some(10u64.into()),
-                memo: None,
-                created_at_time: Some(millis_to_nanos(time(&self.ic)).unwrap()),
-            },),
-        );
-        r.unwrap().0.to_string().parse().unwrap()
-    }
-    fn order(&self, recipient: &AccountId, n: u8, nonce: u8) -> OpenEscrow {
-        self.order_by(recipient, n, n, nonce)
-    }
-    /// An offer of login `n`'s account signed by its device `device`.
-    fn order_by(&self, recipient: &AccountId, n: u8, device: u8, nonce: u8) -> OpenEscrow {
-        let s = self.account_id(n, recipient);
-        let now = time(&self.ic);
-        let offer = PaymentOffer {
-            account_id: *recipient,
-            device_id: Hash::new([device; 32]),
-            security_epoch: s.security_epoch,
-            home_payment: self.payment,
-            offer_id: Hash::new([nonce; 32]),
-            ledger: self.ledger,
-            recipient: account(person(n)),
-            recipient_net: 1000,
-            quote_scope: Hash::new([nonce; 32]),
-            version: 1,
-            issued_at: now,
-            expires_at: now + 15 * MINUTE,
-        };
-        let signature = key(device)
-            .sign(digest("dmsg/payment-offer/v1", &offer).as_slice())
-            .to_bytes()
-            .into();
-        let quote = Quote {
-            fee_policy_version: 1,
-            quote_id: Hash::new([nonce; 32]),
-            home_payment: self.payment,
-            payer: account(person(40)),
-            offer_digest: digest("dmsg/payment-offer/v1", &offer),
-            quote_scope: offer.quote_scope,
-            ledger: self.ledger,
-            recipient: offer.recipient,
-            recipient_net: 1000,
-            platform: account(person(60)),
-            service_fee: 100,
-            fee_reserve: 40,
-            amount: 1140,
-            max_network_fee: 20,
-            max_bytes: 8192,
-            retain_ms: DAY,
-            envelope_digest: Hash::new([3; 32]),
-            signer_epoch: 1,
-            created_at: now,
-            fund_by: now + 15 * MINUTE,
-            accept_by: now + 45 * MINUTE,
-        };
-        let quote_signature = key(50)
-            .sign(digest("dmsg/quote/v2", &quote).as_slice())
-            .to_bytes()
-            .into();
-        OpenEscrow {
-            op_id: Hash::new([nonce; 32]),
-            quote,
-            quote_signature,
-            offer: SignedOffer { offer, signature },
-        }
-    }
-    fn receipt(&self, e: &EscrowInfo) -> SignedReceipt {
-        let now = time(&self.ic);
-        let receipt = AdmissionReceipt {
-            protocol: 2,
-            relay_id: Hash::new([9; 32]),
-            signer_epoch: 1,
-            home_payment: self.payment,
-            escrow_id: e.escrow_id,
-            quote_digest: e.quote_digest,
-            envelope_digest: e.quote.envelope_digest,
-            size: 128,
-            policy_version: 1,
-            inbox_key_version: 1,
-            admission_seq: 1,
-            stored_at: now,
-            retain_until: now + DAY,
-            fund_by: e.quote.fund_by,
-            accept_by: e.quote.accept_by,
-        };
-        let signature = key(50)
-            .sign(digest("dmsg/admission-receipt/v2", &receipt).as_slice())
-            .to_bytes()
-            .into();
-        SignedReceipt { receipt, signature }
-    }
     fn derive_request(
         &self,
         n: u8,
@@ -1172,25 +978,26 @@ impl Fixture {
 fn install_user_home(f: &Fixture, commerce: Principal) -> Principal {
     let home = f.ic.create_canister();
     f.ic.add_cycles(home, 10_000_000_000_000_000);
+    #[allow(deprecated)]
+    let init = UserInit {
+        commerce_canister: commerce,
+        membership_canister: f.membership,
+        issuer_namespace: NAMESPACE.into(),
+        environment: Environment::Local,
+        home_cose: f.cose,
+        handle_canister: f.handle,
+        payment_canister: Principal::anonymous(),
+        max_accounts: 1000,
+        daily_new_accounts: 100,
+        principal_origin: PRINCIPAL_ORIGIN.into(),
+        directory_canister: f.directory,
+        governance: f.sns,
+        admission_key: None,
+    };
     f.ic.install_canister(
         home,
         wasm("dmsg_user"),
-        candid::encode_args((UserInit {
-            commerce_canister: commerce,
-            membership_canister: f.membership,
-            issuer_namespace: NAMESPACE.into(),
-            environment: Environment::Local,
-            home_cose: f.cose,
-            handle_canister: f.handle,
-            payment_canister: f.payment,
-            max_accounts: 1000,
-            daily_new_accounts: 100,
-            principal_origin: PRINCIPAL_ORIGIN.into(),
-            directory_canister: f.directory,
-            governance: f.sns,
-            admission_key: None,
-        },))
-        .unwrap(),
+        candid::encode_args((init,)).unwrap(),
         None,
     );
     home
@@ -1776,230 +1583,4 @@ fn frozen_names_cannot_be_sold_and_transfers_require_both_subjects() {
         (vec!["ALICE".to_string()],),
     );
     assert!(proof.unwrap().entries[0].value.is_some());
-}
-
-#[test]
-fn escrow_settlement_duplicate_callbacks_fee_repair_and_direct_refunds() {
-    let f = Fixture::new();
-    let recipient = f.create(2);
-    let input = f.order(&recipient, 2, 1);
-    let opened: Result<EscrowInfo> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "open_escrow",
-        (input.clone(),),
-    );
-    let e = opened.unwrap();
-    let replay: Result<EscrowInfo> = update(&f.ic, f.payment, person(40), "open_escrow", (input,));
-    assert_eq!(replay.unwrap(), e);
-    let block = f.fund(&e, e.quote.amount + 17);
-    let funded: Result<EscrowInfo> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "check_funding",
-        (e.escrow_id, block),
-    );
-    let funded = funded.unwrap();
-    assert_eq!(funded.funding_ref, Some(block));
-    assert!(funds_conserved(&funded));
-    let signed = f.receipt(&funded);
-    let decided: Result<EscrowInfo> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "finalize_receipt",
-        (signed.clone(),),
-    );
-    assert_eq!(
-        decided.unwrap().decision,
-        FundsDecision::SettlementCommitted
-    );
-    let duplicate: Result<EscrowInfo> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "finalize_receipt",
-        (signed.clone(),),
-    );
-    duplicate.unwrap();
-    void(
-        &f.ic,
-        f.ledger,
-        Principal::anonymous(),
-        "lose_next_response",
-        (),
-    );
-    let lost: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "process_transfer",
-        (e.escrow_id, 0u64),
-    );
-    assert_eq!(lost, Err(Error::ExecutionUnknown));
-    let retry: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "process_transfer",
-        (e.escrow_id, 0u64),
-    );
-    assert_eq!(retry.unwrap().status, LegStatus::Succeeded);
-    void(
-        &f.ic,
-        f.ledger,
-        Principal::anonymous(),
-        "set_fee",
-        (20u128,),
-    );
-    let blocked: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "process_transfer",
-        (e.escrow_id, 1u64),
-    );
-    assert_eq!(blocked.unwrap().status, LegStatus::FeeBlocked);
-    let revised: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "revise_rejected_transfer",
-        (e.escrow_id, 1u64, 20u128),
-    );
-    let revised = revised.unwrap();
-    assert_eq!(revised.amount, 100);
-    let paid: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "process_transfer",
-        (e.escrow_id, revised.leg_id),
-    );
-    assert_eq!(paid.unwrap().status, LegStatus::Succeeded);
-    let recipient_balance: Nat = query(
-        &f.ic,
-        f.ledger,
-        person(99),
-        "icrc1_balance_of",
-        (account(person(2)),),
-    );
-    assert_eq!(recipient_balance, Nat::from(1000u64));
-    void(
-        &f.ic,
-        f.ledger,
-        Principal::anonymous(),
-        "set_fee",
-        (10u128,),
-    );
-    // Only the payer or the funds' owner chooses when to combine a refund.
-    let stranger: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "claim_refund",
-        (e.escrow_id, vec![block], true),
-    );
-    assert_eq!(stranger, Err(Error::Forbidden));
-    let excess: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "claim_refund",
-        (e.escrow_id, vec![block], true),
-    );
-    let excess = excess.unwrap();
-    assert_eq!(excess.amount, 17);
-    let sent: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(99),
-        "process_transfer",
-        (e.escrow_id, excess.leg_id),
-    );
-    sent.unwrap();
-    let done: Result<EscrowInfo> =
-        query(&f.ic, f.payment, person(99), "get_escrow", (e.escrow_id,));
-    let done = done.unwrap();
-    assert!(funds_conserved(&done));
-    assert_eq!(done.liabilities, 0);
-    let input = f.order(&recipient, 2, 2);
-    let second: Result<EscrowInfo> = update(&f.ic, f.payment, person(40), "open_escrow", (input,));
-    let second = second.unwrap();
-    let late_block = f.fund(&second, second.quote.amount);
-    f.ic.advance_time(Duration::from_secs(46 * 60));
-    let refund: Result<EscrowInfo> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "expiry_refund",
-        (second.escrow_id,),
-    );
-    assert_eq!(refund.unwrap().decision, FundsDecision::RefundCommitted);
-    let late: Result<EscrowInfo> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "check_funding",
-        (second.escrow_id, late_block),
-    );
-    let late = late.unwrap();
-    assert!(late.funding_ref.is_none());
-    let leg: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "claim_refund",
-        (second.escrow_id, vec![late_block], true),
-    );
-    let leg = leg.unwrap();
-    assert_eq!(leg.to, account(person(40)));
-    let result: Result<TransferLeg> = update(
-        &f.ic,
-        f.payment,
-        person(40),
-        "process_transfer",
-        (second.escrow_id, leg.leg_id),
-    );
-    result.unwrap();
-    f.ic.upgrade_canister(
-        f.payment,
-        wasm("dmsg_payment"),
-        candid::encode_args(()).unwrap(),
-        None,
-    )
-    .unwrap();
-    let restored: Result<EscrowInfo> = query(
-        &f.ic,
-        f.payment,
-        person(40),
-        "get_escrow",
-        (second.escrow_id,),
-    );
-    let restored = restored.unwrap();
-    assert_eq!(restored.liabilities, 0);
-    assert!(funds_conserved(&restored));
-    let revoked: Result<()> = update(
-        &f.ic,
-        f.payment,
-        Principal::anonymous(),
-        "revoke_receipt_signer",
-        (1u64,),
-    );
-    revoked.unwrap();
-    let original: Result<EscrowInfo> =
-        update(&f.ic, f.payment, person(99), "finalize_receipt", (signed,));
-    assert_eq!(
-        original.unwrap().decision,
-        FundsDecision::SettlementCommitted
-    );
-}
-
-fn funds_conserved(e: &EscrowInfo) -> bool {
-    e.liabilities
-        .checked_add(e.transferred)
-        .and_then(|v| v.checked_add(e.network_fees))
-        == Some(e.confirmed_in)
 }

@@ -319,19 +319,6 @@ pub enum Action {
         /// Advance the PANDA claim instead of opening it.
         fresh: bool,
     },
-    /// Pay for a quoted letter from the payer.
-    Letter {
-        /// The recipient.
-        recipient: String,
-        /// Order ID.
-        order: String,
-        /// The quote's commitment.
-        digest: Hash,
-        /// What the payer pays, fees and refundable reserve included.
-        amount: String,
-        /// The ledger.
-        ledger: String,
-    },
     /// Authorize and run a name operation.
     Handle {
         /// Operation ID.
@@ -429,7 +416,7 @@ impl Action {
             Action::Delegation { .. } | Action::Grant { .. } => "agent",
             Action::Wallet { .. } => "wallet",
             Action::Connect { .. } => "connect",
-            Action::Checkout { .. } | Action::Letter { .. } | Action::Handle { .. } => "payment",
+            Action::Checkout { .. } | Action::Handle { .. } => "payment",
         }
     }
 }
@@ -572,7 +559,6 @@ pub fn high_risk(request: &Request, detail: &Json) -> bool {
         | Action::SecretPolicy { .. }
         | Action::SecretUse { .. } => true,
         Action::Checkout { .. }
-        | Action::Letter { .. }
         | Action::DeviceTransfer { .. }
         | Action::VaultBackup { .. }
         | Action::DeviceRevoke { .. }
@@ -1176,23 +1162,22 @@ impl Client {
     }
 
     fn action_needs_login(&self, action: &Action) -> Result<bool> {
-        Ok(match action {
-            Action::Letter { .. } => self.payer_uses_login()?,
+        Ok(matches!(
+            action,
             Action::Attest { .. }
-            | Action::AttestAction { .. }
-            | Action::DeviceCapabilities { .. }
-            | Action::DeviceRevoke { .. }
-            | Action::DevicePair { .. }
-            | Action::Connect { .. }
-            | Action::Checkout { .. }
-            | Action::Handle { .. }
-            | Action::Account { .. }
-            | Action::Principal { .. }
-            | Action::ApprovalKey { .. }
-            | Action::ApprovalKeyRetire { .. }
-            | Action::HardwarePolicy { .. } => true,
-            _ => false,
-        })
+                | Action::AttestAction { .. }
+                | Action::DeviceCapabilities { .. }
+                | Action::DeviceRevoke { .. }
+                | Action::DevicePair { .. }
+                | Action::Connect { .. }
+                | Action::Checkout { .. }
+                | Action::Handle { .. }
+                | Action::Account { .. }
+                | Action::Principal { .. }
+                | Action::ApprovalKey { .. }
+                | Action::ApprovalKeyRetire { .. }
+                | Action::HardwarePolicy { .. }
+        ))
     }
 
     async fn decide(
@@ -1418,21 +1403,6 @@ impl Client {
                     true => self.plan_advance(&id).await.map(|_| ()),
                     false => self.plan_execute(&id).await.map(|_| ()),
                 }
-            }
-            Action::Letter {
-                recipient,
-                order,
-                digest,
-                ..
-            } => {
-                let recipient = recipient.parse().map_err(|_| Error::IntegrityFailed)?;
-                ensure(
-                    self.letter_digest(&recipient, &order).await?.0 == digest,
-                    Error::IntegrityFailed,
-                )?;
-                request.started = true;
-                self.save_approval(request)?;
-                self.inbox_pay(&recipient, &order).await.map(|_| ())
             }
             Action::Handle { id, digest } => {
                 ensure(
@@ -1700,12 +1670,6 @@ impl Client {
                     true => self.plan_advance(&id).await.map(|_| ()),
                     false => self.plan_execute(&id).await.map(|_| ()),
                 },
-                Action::Letter {
-                    recipient, order, ..
-                } => match recipient.parse() {
-                    Ok(recipient) => self.inbox_pay(&recipient, &order).await.map(|_| ()),
-                    Err(_) => Err(Error::IntegrityFailed),
-                },
                 Action::Handle { id, .. } => self.handle_execute(&id).await.map(|_| ()),
                 Action::Account { change } => self.account_reconcile(&change).await,
                 Action::Principal { .. }
@@ -1771,19 +1735,6 @@ impl Client {
     /// payer's or ledger's failure when either cannot be read.
     pub async fn checkout_request(&mut self, source: &str, id: &str, fresh: bool) -> Result<Json> {
         crate::commerce::checkout_request(&self.hold(), source, id, fresh).await
-    }
-
-    /// Ask to pay for a quoted letter from the payer.
-    ///
-    /// # Errors
-    /// Returns `Error::NotFound` for an order without a quote.
-    pub async fn letter_request(
-        &mut self,
-        source: &str,
-        recipient: &dmsg_types::AccountId,
-        order: &str,
-    ) -> Result<Json> {
-        crate::inbox::request(&self.hold(), source, recipient, order).await
     }
 
     /// Ask to authorize and run a prepared name operation.
@@ -1905,15 +1856,6 @@ impl Client {
                 view["fresh"] = (*fresh).into();
                 view
             }
-            Action::Letter {
-                recipient,
-                order,
-                amount,
-                ledger,
-                ..
-            } => {
-                json!({"recipient": recipient, "order": order, "amount": amount, "ledger": ledger})
-            }
             Action::Handle { id, .. } => self.handle_operation(id)?.view(),
             Action::Account { change } => change.view(),
             Action::Principal { change } => json!(change),
@@ -1968,7 +1910,6 @@ impl Client {
                 Action::VaultBackup { .. } => "vault_backup",
                 Action::Connect { .. } => "connect",
                 Action::Checkout { .. } => "checkout",
-                Action::Letter { .. } => "letter",
                 Action::Handle { .. } => "handle",
                 Action::Account { .. } => "account",
                 Action::Principal { .. } => "principal",

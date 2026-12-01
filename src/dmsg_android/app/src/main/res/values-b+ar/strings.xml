@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"حظر المرسل"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"حظر هذا الحساب؟"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"الحسابات المحظورة"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"تظل الحسابات المحظورة محظورة. يحل اختيار سياسة مجانية أو مغلقة محل إعداد الاتصال المدفوع السابق."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"يُخفى المرسلون المحظورون على هذا الجهاز. بعد المزامنة عبر الإنترنت، يمنع الحظر التواصل المباشر والدعوات الجديدة. لا يمكن سحب النسخ المشتركة الحالية."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"بصمتا المحتوى المسجّلتان متطابقتان."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"تم البث · بانتظار التسوية"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · الحالي"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"الاعتماديات المحلية الحالية"</string>
     <string name="text_current_login_3d84cda" formatted="false">"هوية تسجيل الدخول الحالية"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"السياسة المدفوعة الحالية"</string>
     <string name="text_current_plan_7901977" formatted="false">"الخطة الحالية"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"الخطة والحدود الحالية"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"SHA-256 الحالي · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · شراء لمرة واحدة"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"أحد الإصدارين يمثل حذفًا. اختر الإصدار الكامل الذي تريد الاحتفاظ به."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"انتهت صلاحية تسجيل الدخول عبر الإنترنت. يبقى المحتوى المحلي متاحًا."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"تُجرَّب خدمة التسليم المجاني فقط. عرض سعر الدفع لا يُجري دفعًا أبدًا. هذه المسودة مشفّرة على هذا الجهاز."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"في السحابة فقط"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"على هذا الجهاز فقط"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"لا يُرسل للإشراف إلا التفاصيل التي تراجعها والنص الذي تحدده صراحةً. يُستبعد المحتوى الخاص الآخر والمرفقات والمفاتيح."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"متوقف مؤقتًا حتى"</string>
     <string name="text_pay_once_84cad17" formatted="false">"الدفع مرة واحدة"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"بطاقة دفع"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"يلزم الدفع. لم يدفع هذا العميل ولم يسلّم الرسالة."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"لا يزال الدفع معلّقًا في Google Play."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"الدفع مطلوب"</string>
     <string name="text_payments_01597be" formatted="false">"المدفوعات"</string>
     <string name="text_pending_3f118eb" formatted="false">"معلّق"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"أُلغي الدفع المعلّق"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"الجهة الأساسية"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"سياسة الخصوصية"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"معالجة التسليم"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"جارٍ المعالجة"</string>
     <string name="text_proposal_4301b5a" formatted="false">"المقترح رقم "</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"أُنشئ المقترح"</string>
     <string name="text_proposals_e12178d" formatted="false">"المقترحات"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"سجل التحكم غير متاح بعد. حدّث قبل تغيير الأعضاء."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"تبقى مساحة العمل المنسوخة على هذا الجهاز للاستيراد أو المراجعة لاحقًا. لا يُلغى تفويض أي جهاز بعيد."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"يتحقق المحرك من قدرة النسخة على تفويض هذا الاستبدال. لا يمكن نسخ المفاتيح المرتبطة بالجهاز أو إحلال مفاتيح أخرى محلها."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"تتطلب السياسة الحالية دفعًا. يحل اختيار سياسة مجانية أو مغلقة محل ذلك الإعداد المدفوع."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"يمكن للوجهة أو التطبيق الذي تختاره الاحتفاظ بهذه النسخة. لا يستطيع dMsg سحبها."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"تعذر فتح مساحة العمل المشفّرة على هذا الجهاز."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"التصدير ينتظر موافقتك. بعد الموافقة، عُد إلى هنا لإرسال المكتبة التي راجعتها."</string>

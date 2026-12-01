@@ -1,34 +1,30 @@
 <script lang="ts">
   import Notice from '../../components/page/Notice.svelte'
   import { onDestroy, untrack } from 'svelte'
-  import Checkbox from '../../components/Checkbox.svelte'
   import Dialog from '../../components/Dialog.svelte'
   import TextArea from '../../components/TextArea.svelte'
   import TextField from '../../components/TextField.svelte'
   import { toast } from '../../components/toast.svelte'
   import { buttonClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { bridge, call, code, errorText } from '../../rpc'
+  import { call, code, errorText } from '../../rpc'
   import { rememberedPlain, rememberPlain } from '../../view-memory'
   import { accountOf } from '../channels/names.svelte'
   import { bytes } from '../channels/channels'
 
   /**
-   * A letter to an account, named by its ID or its dMsg name. A free one is
-   * delivered at once; a paid one comes back quoted and is paid only once the
-   * approval window agrees. The daemon's `inbox/changed` reloads the letters.
-   * `to` fills the recipient of a reply; what was being written stays until it
-   * is sent or the account locks.
+   * A letter to an account, named by its ID or its dMsg name. The daemon's
+   * `inbox/changed` reloads the letters. `to` fills the recipient of a reply;
+   * what was being written stays until it is sent or the account locks.
    */
   let { open = $bindable(false), to = '', mod }: { open?: boolean; to?: string; mod: string } = $props()
 
   type Pending = { key: string; order: string; account: string } | null
   const replyRecipient = untrack(() => to)
   const draftKey = replyRecipient ? `inbox.reply.${replyRecipient}` : 'inbox.compose'
-  const draft = rememberedPlain<{ recipient: string; text: string; pay: boolean; pending: Pending }>(draftKey)
+  const draft = rememberedPlain<{ recipient: string; text: string; pending: Pending }>(draftKey)
   let recipient = $state(replyRecipient || (draft?.recipient ?? ''))
   let text = $state(draft?.text ?? '')
-  let pay = $state(draft?.pay ?? false)
   let busy = $state(false)
   let error = $state('')
   let generation = 0
@@ -43,11 +39,11 @@
   })
 
   $effect(() => {
-    void recipient; void text; void pay
+    void recipient; void text
     error = ''
   })
 
-  $effect(() => rememberPlain(draftKey, { recipient, text, pay, pending }))
+  $effect(() => rememberPlain(draftKey, { recipient, text, pending }))
   onDestroy(() => { generation += 1 })
 
   async function send() {
@@ -55,31 +51,21 @@
     const at = generation
     busy = true
     error = ''
-    let stage: 'recipient' | 'send' | 'payment' = 'recipient'
+    let stage: 'recipient' | 'send' = 'recipient'
     try {
-      const key = JSON.stringify([recipient.trim().replace(/^@/, '').toLowerCase(), text, pay])
+      const key = JSON.stringify([recipient.trim().replace(/^@/, '').toLowerCase(), text])
       // Keep the resolved account after an uncertain send. A transferred
       // handle must not redirect a retry to a different person.
       const account = pending?.key === key ? pending.account : await accountOf(recipient)
       if (at !== generation || !open) return
       if (pending?.key !== key) pending = { key, account, order: Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => n.toString(16).padStart(2, '0')).join('') }
       stage = 'send'
-      const sent: any = await call('inbox/send', { recipient: account, text, pay, order: pending.order })
+      await call('inbox/send', { recipient: account, text, order: pending.order })
       if (at !== generation || !open) return
-      if (sent.state === 'quoted') {
-        stage = 'payment'
-        const request: any = await call('inbox/pay', { recipient: account, order: sent.order_id })
-        if (at !== generation || !open) return
-        await bridge(() => window.dmsg.openApproval(request.id))
-        toast(() => t('letterQuoted'), { testid: 'letter-state' })
-      } else {
-        toast(() => t('letterSent'), { testid: 'letter-state' })
-      }
-      if (at !== generation || !open) return
+      toast(() => t('letterSent'), { testid: 'letter-state' })
       pending = null
       recipient = replyRecipient
       text = ''
-      pay = false
       open = false
     } catch (e) {
       if (at === generation && open) {
@@ -111,7 +97,6 @@
   <div class="grid gap-3" onkeydown={onKey}>
     <TextField label={t('to')} hint={replyRecipient ? undefined : t('accountOrName')} dir="ltr" readonly={!!replyRecipient} disabled={busy} bind:value={recipient} placeholder="panda / @panda" spellcheck={false} data-testid="letter-recipient" />
     <TextArea label={t('message')} hint={used >= maxBytes * 0.8 && used <= maxBytes ? counter : undefined} error={used > maxBytes ? counter : undefined} disabled={busy} bind:value={text} rows={7} data-testid="letter-text" />
-    <Checkbox disabled={busy} bind:checked={pay} class="text-callout text-ink-2">{t('paidLetterHint')}</Checkbox>
     {#if error}<Notice failure={error} tone="danger" testid="letter-send-error">{error}</Notice>{/if}
   </div>
   {#snippet footer()}

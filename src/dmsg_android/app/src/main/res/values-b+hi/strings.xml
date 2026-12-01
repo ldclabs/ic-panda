@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"भेजने वाले को ब्लॉक करें"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"यह खाता ब्लॉक करें?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"ब्लॉक किए गए खाते"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"ब्लॉक किए खाते ब्लॉक ही रहते हैं। मुफ़्त या बंद नीति चुनने से पुरानी सशुल्क संपर्क सेटिंग बदल जाती है।"</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"ब्लॉक किए भेजने वाले इस डिवाइस पर छिपे रहते हैं। ऑनलाइन सिंक के बाद ब्लॉक नए सीधे संपर्क और निमंत्रण रोकते हैं। मौजूदा साझा प्रतियाँ वापस नहीं ली जा सकतीं।"</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"रिकॉर्ड किए गए दोनों सामग्री हैश मेल खाते हैं।"</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"प्रसारित · निपटान की प्रतीक्षा"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · वर्तमान"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"वर्तमान स्थानीय निर्भरताएँ"</string>
     <string name="text_current_login_3d84cda" formatted="false">"वर्तमान लॉगिन"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"मौजूदा सशुल्क नीति"</string>
     <string name="text_current_plan_7901977" formatted="false">"मौजूदा प्लान"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"वर्तमान योजना और सीमाएँ"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"वर्तमान SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · एक बार की खरीद"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"एक संस्करण हटाने का रिकॉर्ड है। रखने वाला पूरा संस्करण चुनें।"</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"ऑनलाइन साइन-इन समाप्त हुआ। स्थानीय सामग्री उपलब्ध रहती है।"</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"केवल मुफ़्त डिलीवरी का प्रयास होता है। मूल्य उद्धरण कभी भुगतान शुरू नहीं करता। यह ड्राफ़्ट इस डिवाइस पर एन्क्रिप्टेड है।"</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"केवल क्लाउड में"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"सिर्फ़ इस उपकरण पर"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"केवल जाँचे हुए विवरण और स्पष्ट रूप से चुना टेक्स्ट मॉडरेशन को जाता है। दूसरी निजी सामग्री, संलग्नक और कुंजियाँ शामिल नहीं हैं।"</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"इस समय तक रुका"</string>
     <string name="text_pay_once_84cad17" formatted="false">"एक बार भुगतान करें"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"भुगतान कार्ड"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"भुगतान आवश्यक है। इस क्लाइंट ने भुगतान या पत्र की डिलीवरी नहीं की।"</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Google Play में भुगतान अभी लंबित है।"</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"भुगतान आवश्यक है"</string>
     <string name="text_payments_01597be" formatted="false">"भुगतान"</string>
     <string name="text_pending_3f118eb" formatted="false">"लंबित"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"लंबित भुगतान रद्द"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"गोपनीयता नीति"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"डिलीवरी संसाधित करें"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"प्रक्रिया जारी है"</string>
     <string name="text_proposal_4301b5a" formatted="false">"प्रस्ताव #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"प्रस्ताव बनाया गया"</string>
     <string name="text_proposals_e12178d" formatted="false">"प्रस्ताव"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"नियंत्रण लॉग अभी उपलब्ध नहीं है। सदस्य बदलने से पहले रीफ़्रेश करें।"</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"कॉपी कार्यक्षेत्र बाद में आयात या समीक्षा के लिए इस डिवाइस पर रहता है। दूरस्थ डिवाइस का अधिकार रद्द नहीं होता।"</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"कोर सत्यापित करता है कि प्रति यह बदलाव अधिकृत कर सकती है। डिवाइस से बँधी कुंजियाँ कॉपी या किसी दूसरी कुंजी से प्रतिस्थापित नहीं की जा सकतीं।"</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"मौजूदा नीति में भुगतान चाहिए। मुफ़्त या बंद नीति चुनने से वह सशुल्क सेटिंग बदलती है।"</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"चुना गंतव्य या ऐप यह प्रति रख सकता है। dMsg इसे वापस नहीं ले सकता।"</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"इस डिवाइस पर एन्क्रिप्टेड कार्यक्षेत्र नहीं खुला।"</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"निर्यात आपके अनुमोदन की प्रतीक्षा में है। मंज़ूरी के बाद समीक्षित लाइब्रेरी भेजने यहाँ लौटें।"</string>

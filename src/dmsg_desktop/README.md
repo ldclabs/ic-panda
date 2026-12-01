@@ -461,7 +461,7 @@ Rules (`src/main/policy.ts`):
   (the old device cosigns) or L2 (after the delay), then archiving. The
   wallet's settings show this device's native key root, replace a cosigner
   key this device does not hold, and remove bindings of revoked devices.
-- A payment (paid letter, checkout, name) is only a request from the main
+- A payment (checkout, name, wallet creation) is only a request from the main
   window; the approval window shows its amount, ledger and payer. A web
   application's checkout is quoted in the approval window (an asset, or a
   PANDA neuron) before it can be approved.

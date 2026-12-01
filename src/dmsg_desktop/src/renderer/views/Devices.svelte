@@ -46,9 +46,9 @@
     try {
       const next = await display('account/show', {}, mode)
       if (!alive) return
-      if (target && sameSelection(chosen, target.capabilities)) {
+      if (target && sameSelection(chosen, target.capabilities.filter((c: string) => deviceCapabilities.has(c)))) {
         const updated = next.devices.find((device: any) => device.device_id === editing)
-        if (updated) chosen = [...updated.capabilities]
+        if (updated) chosen = updated.capabilities.filter((c: string) => deviceCapabilities.has(c))
       }
       view = next
       loadError = ''
@@ -83,7 +83,7 @@
     if (busy) return
     error = ''
     editing = editing === device.device_id ? null : device.device_id
-    chosen = [...device.capabilities]
+    chosen = device.capabilities.filter((c: string) => deviceCapabilities.has(c))
   }
 
   async function showPending(device: string) {

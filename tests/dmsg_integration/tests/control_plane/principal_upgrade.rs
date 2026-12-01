@@ -165,8 +165,6 @@ fn upgrade(f: &Fixture) {
 fn schema_14_and_6_upgrade_preserves_accounts_keys_documents_and_replays() {
     let f = Fixture::with_identity_modules(
         true,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             old_wasm("dmsg_user"),

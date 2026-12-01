@@ -10,8 +10,7 @@ use crate::{Budget, storage::StableCodec};
 use candid::Principal;
 use cbor2::Cbor;
 use dmsg_types::{
-    agent::*, billing::CommercialReservation, cose::*, handle::*, membership::*, payment::*,
-    profiles::delivery::Quote, user::*, *,
+    agent::*, billing::CommercialReservation, cose::*, handle::*, membership::*, user::*, *,
 };
 use icrc_ledger_types::icrc1::account::Account;
 use serde_bytes::{ByteArray, ByteBuf};
@@ -249,45 +248,6 @@ stable_struct!(HandleOperationRepr => HandleOperation {
     9 => payee: AccountRepr as codec,
 });
 
-stable_struct!(ReceiptSignerRepr => ReceiptSigner {
-    1 => epoch: u64,
-    2 => public_key: Hash,
-    3 => valid_from: u64,
-    4 => valid_until: u64,
-    5 => revoked: bool,
-});
-
-stable_struct!(QuoteRepr => Quote {
-    21 => fee_policy_version: u64,
-    1 => quote_id: Hash,
-    2 => home_payment: Principal,
-    3 => payer: AccountRepr as codec,
-    4 => offer_digest: Hash,
-    5 => quote_scope: Hash,
-    6 => ledger: Principal,
-    7 => recipient: AccountRepr as codec,
-    8 => recipient_net: u128,
-    9 => platform: AccountRepr as codec,
-    10 => service_fee: u128,
-    11 => fee_reserve: u128,
-    12 => amount: u128,
-    13 => max_network_fee: u128,
-    14 => max_bytes: u32,
-    15 => retain_ms: u64,
-    16 => envelope_digest: Hash,
-    17 => signer_epoch: u64,
-    18 => created_at: u64,
-    19 => fund_by: u64,
-    20 => accept_by: u64,
-});
-
-stable_struct!(DeliveryFeePolicyRepr => DeliveryFeePolicy {
-    1 => version: u64,
-    2 => effective_at_ms: u64,
-    3 => rate_bps: u16,
-    4 => minimum_atomic: u128,
-});
-
 stable_struct!(CommercialReservationRepr => CommercialReservation {
     1 => reservation_id: Hash,
     2 => month_utc: u32,
@@ -296,105 +256,6 @@ stable_struct!(CommercialReservationRepr => CommercialReservation {
     5 => business_revision: u64,
     6 => lease_revision: u64,
     7 => valid_until_ms: u64,
-});
-
-stable_struct!(PaymentInitRepr => PaymentInit {
-    13 => environment: Environment,
-    14 => issuer_namespace: String,
-    15 => user_homes: Vec<Principal>,
-    2 => ledger: Principal,
-    3 => platform: AccountRepr as codec,
-    4 => fee_policy: DeliveryFeePolicyRepr as codec,
-    11 => governance: Principal,
-    5 => ledger_fee: u128,
-    6 => max_fee: u128,
-    7 => signer: ReceiptSignerRepr as codec,
-    16 => limits: PaymentLimitsRepr as codec,
-    10 => enabled: bool,
-});
-
-stable_struct!(PaymentLimitsRepr => PaymentLimits {
-    1 => max_escrows: u64,
-    2 => daily_orders: u32,
-    3 => max_open_per_payer: u32,
-    4 => authorizations_per_minute: u32,
-    5 => ledger_reads_per_minute: u32,
-    6 => ledger_writes_per_minute: u32,
-    7 => ledger_calls_per_caller: u32,
-});
-
-stable_struct!(DepositRepr => Deposit {
-    1 => block: u64,
-    2 => from: AccountRepr as codec,
-    3 => amount: u128,
-    4 => committed_at: u64,
-    5 => refundable: u128,
-});
-
-#[derive(Clone, Debug, PartialEq, Eq, Cbor)]
-pub enum LegKindRepr {
-    Recipient,
-    Platform,
-    Refund {
-        #[cbor(key = 1)]
-        funding_blocks: Vec<u64>,
-        #[cbor(key = 2)]
-        includes_reserve: bool,
-    },
-}
-
-impl StableCodec for LegKind {
-    type Repr = LegKindRepr;
-
-    fn to_repr(&self) -> Self::Repr {
-        match self {
-            Self::Recipient => LegKindRepr::Recipient,
-            Self::Platform => LegKindRepr::Platform,
-            Self::Refund {
-                funding_blocks,
-                includes_reserve,
-            } => LegKindRepr::Refund {
-                funding_blocks: funding_blocks.clone(),
-                includes_reserve: *includes_reserve,
-            },
-        }
-    }
-
-    fn from_repr(repr: Self::Repr) -> Self {
-        match repr {
-            LegKindRepr::Recipient => Self::Recipient,
-            LegKindRepr::Platform => Self::Platform,
-            LegKindRepr::Refund {
-                funding_blocks,
-                includes_reserve,
-            } => Self::Refund {
-                funding_blocks,
-                includes_reserve,
-            },
-        }
-    }
-}
-
-stable_struct!(TransferLegRepr => TransferLeg {
-    1 => escrow_id: Hash,
-    2 => leg_id: u64,
-    3 => kind: LegKindRepr as codec,
-    4 => to: AccountRepr as codec,
-    5 => amount: u128,
-    6 => fee: u128,
-    7 => memo: Hash,
-    8 => created_at_time: u64,
-    9 => status: LegStatus,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    10 => block: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    11 => expected_fee: Option<u128>,
-    12 => revision: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    13 => replaces: Option<u64>,
-    14 => history_digest: Hash,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    15 => last_failure: Option<TransferFailure>,
 });
 
 stable_struct!(ExecutionGrantRepr => ExecutionGrant {
@@ -513,22 +374,29 @@ stable_struct!(KeyStateRepr => KeyState {
     4 => error: Option<String>,
 });
 
-stable_struct!(UserInitRepr => UserInit {
-    8 => commerce_canister: Principal,
-    9 => membership_canister: Principal,
-    1 => environment: Environment,
-    2 => issuer_namespace: String,
-    3 => home_cose: Principal,
-    4 => handle_canister: Principal,
-    5 => payment_canister: Principal,
-    6 => max_accounts: u64,
-    7 => daily_new_accounts: u32,
-    10 => principal_origin: String,
-    11 => directory_canister: Principal,
-    12 => governance: Principal,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    13 => admission_key: Option<Hash>,
-});
+// Keep key 5 (`payment_canister`) in UserInitRepr so existing mainnet `dmsg_user`
+// stable Config records continue to decode losslessly.
+#[allow(deprecated)]
+mod user_init_codec {
+    use super::*;
+    stable_struct!(UserInitRepr => UserInit {
+        8 => commerce_canister: Principal,
+        9 => membership_canister: Principal,
+        1 => environment: Environment,
+        2 => issuer_namespace: String,
+        3 => home_cose: Principal,
+        4 => handle_canister: Principal,
+        5 => payment_canister: Principal,
+        6 => max_accounts: u64,
+        7 => daily_new_accounts: u32,
+        10 => principal_origin: String,
+        11 => directory_canister: Principal,
+        12 => governance: Principal,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        13 => admission_key: Option<Hash>,
+    });
+}
+pub use user_init_codec::UserInitRepr;
 
 stable_struct!(HostedControllerRepr => HostedController {
     1 => generation: u32,
@@ -684,55 +552,6 @@ mod tests {
         assert_eq!(
             compact_from_bytes::<ExecutionGrant>(&compact_bytes(&grant)),
             grant
-        );
-    }
-
-    #[test]
-    fn payment_configuration_uses_compact_fee_policy() {
-        let fee_policy = DeliveryFeePolicy {
-            version: 1,
-            effective_at_ms: 1_800_000_000_000,
-            rate_bps: 500,
-            minimum_atomic: 20_000,
-        };
-        assert_eq!(compact_bytes(&fee_policy).len(), 21);
-        let init = PaymentInit {
-            environment: Environment::Local,
-            issuer_namespace: "https://dmsg.test/u/".into(),
-            user_homes: vec![Principal::from_slice(&[1])],
-            ledger: Principal::from_slice(&[2]),
-            platform: Account {
-                owner: Principal::from_slice(&[3]),
-                subaccount: None,
-            },
-            governance: Principal::from_slice(&[4]),
-            fee_policy,
-            ledger_fee: 10,
-            max_fee: 20,
-            signer: ReceiptSigner {
-                epoch: 1,
-                public_key: Hash::new([1; 32]),
-                valid_from: 1,
-                valid_until: 2,
-                revoked: false,
-            },
-            limits: PaymentLimits {
-                max_escrows: 10_000,
-                daily_orders: 100,
-                max_open_per_payer: 10,
-                authorizations_per_minute: 200,
-                ledger_reads_per_minute: 200,
-                ledger_writes_per_minute: 200,
-                ledger_calls_per_caller: 40,
-            },
-            enabled: true,
-        };
-        let value: cbor2::Value = cbor2::from_slice(&compact_bytes(&init)).unwrap();
-        integer_fields(field(&value, 4).unwrap());
-        integer_fields(field(&value, 16).unwrap());
-        assert_eq!(
-            compact_from_bytes::<PaymentInit>(&compact_bytes(&init)),
-            init
         );
     }
 }

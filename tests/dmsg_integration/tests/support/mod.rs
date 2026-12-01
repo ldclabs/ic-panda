@@ -21,7 +21,6 @@ pub struct Deployment {
     pub name_ledger: Principal,
     pub membership: Principal,
     pub sns: Principal,
-    pub payment: Principal,
     /// The principal directory, serving `https://id.dmsg.test/<account>`.
     pub directory: Principal,
     pub peer: Principal,
@@ -126,7 +125,6 @@ impl Deployment {
         let name_ledger = ic.create_canister_on_subnet(None, None, subnet);
         let membership = ic.create_canister_on_subnet(None, None, subnet);
         let sns = ic.create_canister_on_subnet(None, None, subnet);
-        let payment = ic.create_canister_on_subnet(None, None, subnet);
         let directory = ic.create_canister_on_subnet(None, None, subnet);
         for id in [
             user,
@@ -138,32 +136,33 @@ impl Deployment {
             name_ledger,
             membership,
             sns,
-            payment,
             directory,
         ] {
             ic.add_cycles(id, 10_000_000_000_000_000);
         }
         let dir = wasm_dir();
+        #[allow(deprecated)]
+        let user_init = UserInit {
+            issuer_namespace: "https://dmsg.test/u/".into(),
+            environment: Environment::Local,
+            home_cose: cose,
+            handle_canister: handle,
+            // Non-anonymous placeholder so pre-upgrade historical dmsg_user Wasm init() passes.
+            payment_canister: Principal::from_slice(&[84]),
+            commerce_canister: commerce,
+            membership_canister: membership,
+            max_accounts: 20,
+            daily_new_accounts: 20,
+            principal_origin: "https://id.dmsg.test".into(),
+            directory_canister: directory,
+            governance: sns,
+            admission_key: None,
+        };
         ic.install_canister(
             user,
             std::fs::read(user_wasm.map_or_else(|| dir.join("dmsg_user.wasm"), PathBuf::from))
                 .unwrap(),
-            candid::encode_args((UserInit {
-                issuer_namespace: "https://dmsg.test/u/".into(),
-                environment: Environment::Local,
-                home_cose: cose,
-                handle_canister: handle,
-                payment_canister: payment,
-                commerce_canister: commerce,
-                membership_canister: membership,
-                max_accounts: 20,
-                daily_new_accounts: 20,
-                principal_origin: "https://id.dmsg.test".into(),
-                directory_canister: directory,
-                governance: sns,
-                admission_key: None,
-            },))
-            .unwrap(),
+            candid::encode_args((user_init,)).unwrap(),
             None,
         );
         ic.install_canister(
@@ -221,52 +220,6 @@ impl Deployment {
             sns,
             std::fs::read(dir.join("dmsg_test_sns.wasm")).unwrap(),
             candid::encode_args(()).unwrap(),
-            None,
-        );
-        ic.install_canister(
-            payment,
-            std::fs::read(dir.join("dmsg_payment.wasm")).unwrap(),
-            candid::encode_one(dmsg_types::payment::PaymentInit {
-                ledger,
-                environment: Environment::Local,
-                issuer_namespace: "https://dmsg.test/u/".into(),
-                user_homes: vec![user],
-                platform: icrc_ledger_types::icrc1::account::Account {
-                    owner: peer,
-                    subaccount: None,
-                },
-                governance: peer,
-                fee_policy: dmsg_types::payment::DeliveryFeePolicy {
-                    version: 1,
-                    effective_at_ms: 0,
-                    rate_bps: 500,
-                    minimum_atomic: 100,
-                },
-                ledger_fee: 10,
-                max_fee: 20,
-                signer: dmsg_types::payment::ReceiptSigner {
-                    epoch: 1,
-                    public_key: Hash::new(
-                        ed25519_dalek::SigningKey::from_bytes(&[100; 32])
-                            .verifying_key()
-                            .to_bytes(),
-                    ),
-                    valid_from: 0,
-                    valid_until: u64::MAX / 2,
-                    revoked: false,
-                },
-                limits: dmsg_types::payment::PaymentLimits {
-                    max_escrows: 10_000,
-                    daily_orders: 100,
-                    max_open_per_payer: 4,
-                    authorizations_per_minute: 200,
-                    ledger_reads_per_minute: 200,
-                    ledger_writes_per_minute: 200,
-                    ledger_calls_per_caller: 40,
-                },
-                enabled: true,
-            })
-            .unwrap(),
             None,
         );
         let mut plans = dmsg_protocol::billing::default_plans(1);
@@ -580,7 +533,6 @@ impl Deployment {
             name_ledger,
             membership,
             sns,
-            payment,
             directory,
             peer,
             gateway,
@@ -755,7 +707,6 @@ impl Deployment {
             ledger_usdt,
             membership,
             sns,
-            payment,
             directory,
             peer,
             gateway,
@@ -763,7 +714,7 @@ impl Deployment {
             ..
         } = self;
         format!(
-            r#"{{"test_only":true,"user":"{user}","cose":"{cose}","commerce":"{commerce}","handle":"{handle}","ledger":"{ledger}","ledger_usdt":"{ledger_usdt}","membership":"{membership}","sns":"{sns}","payment":"{payment}","directory":"{directory}","platform":"{peer}","namespace":"https://dmsg.test/u/","gateway":"{gateway}","root_key_hex":"{root}"}}"#
+            r#"{{"test_only":true,"user":"{user}","cose":"{cose}","commerce":"{commerce}","handle":"{handle}","ledger":"{ledger}","ledger_usdt":"{ledger_usdt}","membership":"{membership}","sns":"{sns}","directory":"{directory}","platform":"{peer}","namespace":"https://dmsg.test/u/","gateway":"{gateway}","root_key_hex":"{root}"}}"#
         )
     }
 }

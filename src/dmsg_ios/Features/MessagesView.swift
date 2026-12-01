@@ -621,7 +621,7 @@ private struct InboxPolicyHint: View {
         case "closed": String(localized: "Closed")
         case "contacts": String(localized: "Selected accounts")
         case "free": String(localized: "Anyone, free of charge")
-        default: String(localized: "Current policy requires payment")
+        default: String(localized: "Closed")
         }
     }
     var body: some View {

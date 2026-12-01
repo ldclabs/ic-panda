@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"Afzender blokkeren"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"Dit account blokkeren?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Geblokkeerde accounts"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"Geblokkeerde accounts blijven geblokkeerd. Een gratis of gesloten beleid kiezen vervangt een eerdere betaalde contactinstelling."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Geblokkeerde afzenders worden op dit apparaat verborgen. Na online synchronisatie voorkomen blokkeringen nieuw direct contact en uitnodigingen. Bestaande gedeelde kopieën kunnen niet worden teruggehaald."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"Beide vastgelegde inhoudshashes komen overeen."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"Verzonden · wacht op afwikkeling"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · Huidig"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"Huidige lokale afhankelijkheden"</string>
     <string name="text_current_login_3d84cda" formatted="false">"Huidige login"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"Huidig betaald beleid"</string>
     <string name="text_current_plan_7901977" formatted="false">"Huidig abonnement"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"Huidig abonnement en limieten"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"Huidige SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · eenmalige aankoop"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"Eén versie is een verwijdering. Kies de volledige versie om te behouden."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"Online aanmelding is verlopen. Lokale inhoud blijft beschikbaar."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"Alleen gratis bezorging wordt geprobeerd. Een prijsopgave start nooit een betaling. Dit concept is versleuteld op dit apparaat."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"Alleen in de cloud"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"Alleen op dit apparaat"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"Alleen de details die je controleert en tekst die je uitdrukkelijk selecteert worden naar moderatie gestuurd. Andere privé-inhoud, bijlagen en sleutels zijn uitgesloten."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"Gepauzeerd tot"</string>
     <string name="text_pay_once_84cad17" formatted="false">"Eenmalig betalen"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"Betaalkaart"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"Betaling vereist. Deze client heeft niet betaald en de brief niet afgeleverd."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"De betaling staat nog open in Google Play."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"Betaling vereist"</string>
     <string name="text_payments_01597be" formatted="false">"Betalingen"</string>
     <string name="text_pending_3f118eb" formatted="false">"In afwachting"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"Openstaande betaling geannuleerd"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"Privacybeleid"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"Levering verwerken"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"Wordt verwerkt"</string>
     <string name="text_proposal_4301b5a" formatted="false">"Voorstel #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"Voorstel gemaakt"</string>
     <string name="text_proposals_e12178d" formatted="false">"Voorstellen"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Het beheerlogboek is nog niet beschikbaar. Vernieuw voordat je leden wijzigt."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"De gekopieerde werkruimte blijft op dit apparaat voor latere import of beoordeling. Er wordt geen extern apparaat ingetrokken."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"De kern verifieert dat de kopie deze vervanging mag machtigen. Apparaatgebonden sleutels kunnen niet worden gekopieerd of vervangen."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"Het huidige beleid vereist betaling. Een gratis of gesloten beleid kiezen vervangt die betaalde instelling."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"De gekozen bestemming of app kan deze kopie bewaren. dMsg kan deze niet terughalen."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"De versleutelde werkruimte kon niet op dit apparaat worden geopend."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"De export wacht op je goedkeuring. Kom na goedkeuring hier terug om de gecontroleerde bibliotheek te verzenden."</string>

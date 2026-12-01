@@ -41,8 +41,6 @@ These links point to the public repository's main branch, which changes during d
 | content root / generation | The generation of a content root and a commitment to its external encrypted bundle, wrapped to the active devices holding `VaultUnlock` and to the generation's vetKD identity. These types contain no plaintext root key; a recovery derivation returns an encrypted vetKD result. |
 | security epoch / account version | The former invalidates stale security approvals; the latter supports optimistic concurrency for account mutations. They are not interchangeable. |
 | artifact / execution receipt | A portable COSE signed document versus ICP execution evidence that separately binds a request, the bytes to sign, and the key. |
-| offer / quote / admission receipt | Recipient payment authorization, fixed delivery terms, and proof of service admission, respectively. None establishes that a recipient read or replied to the message. |
-| escrow / transfer leg | The escrow tracks held funds and the settlement/refund decision; a transfer leg records one specific outgoing ledger transfer. |
 
 ## Module guide
 
@@ -55,8 +53,6 @@ These links point to the public repository's main branch, which changes during d
 | `signing` (continued) | `AttestRequest`, `AppActionAttestRequest`, `ExecutionReceipt` | Device-signed attestations and their certified receipts |
 | `user` | `AccountInfo`, `AccountMutation`, `Device`, `SecuritySnapshot` | Accounts, devices, recovery, and root commitments |
 | `handle` | `HandleIntent`, `HandleRecord`, `HandleOperation` | Name registration, transfer, and frozen-name import |
-| `payment` | `PaymentOffer`, `EscrowInfo`, `TransferLeg` | Recipient authorization, escrow accounting, and ledger transfers |
-| `profiles::delivery` | `Quote`, `OpenEscrow`, `SignedReceipt` | Optional paid-delivery application protocol |
 | `account` | `account_cbor` | Explicit Serde/CBOR representation of ICRC Account |
 | `membership` | `Beneficiary`, `MembershipInit`, `Eligibility` | Product-neutral beneficiary binding and PANDA qualification observations |
 | `billing` | `Catalog`, `PlanVersion`, `EntitlementView`, `MonthEntitlement` | dMsg plans, resource leases and monthly execution accounting |
@@ -66,7 +62,7 @@ These links point to the public repository's main branch, which changes during d
 | `integration_membership` | `PandaApplicationTerms`, `PandaClaimView` | Full-waiver PANDA applications and immutable commitments |
 | `wallet` | `Intent`, `Policy`, `Proposal`, `ExecutionPlan`, `WalletView`, `ActivationQuote` | Multisig wallets `dmsg-wallet/1`: members, policy, proposals, external-chain plans, cosigners and hub activation ([contract](../../docs/protocol/wallet_zh.md)) |
 
-Types in `protocol` and `signing`, plus `AccountId`, are re-exported at the crate root. Import other types through their modules. An “optional” profile is a business protocol an integrator may choose not to use, not a Cargo feature.
+Types in `protocol` and `signing`, plus `AccountId`, are re-exported at the crate root. Import other types through their modules.
 
 ## Rust examples
 
@@ -159,12 +155,6 @@ A portable statement contains no request_id, origin, or execution deadline; thes
 
 Root rotation follows `ReserveRoot` → wrap a fresh client-generated root to every active device holding `VaultUnlock` and to the generation's vetKD identity → `CommitRoot`. The operation ID, expected generation, security state and the recipients digest must match. `ContentRootRef` holds only bundle commitments. `VaultWriteState::RekeyRequired` prevents further writes using the old root. Recovery is a login-authorized, delayed takeover that any active device can cancel; only the device it enrolls may derive the committed root with `DeriveRootRequest`, until that device commits a new one.
 
-### Optional paid delivery
-
-The recipient device signs a `PaymentOffer`, and the service creates and signs a `Quote`. The payer fixes the terms with `OpenEscrow`, then funds the escrow subaccount. After admission, the service returns a `SignedReceipt`; the payment canister verifies it before committing settlement or refund. See the [payment Candid interface](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_payment/dmsg_payment.did) for integration details.
-
-`FundsDecision::SettlementCommitted` and `RefundCommitted` are mutually exclusive, but neither guarantees successful payout. Continue checking each `TransferLeg.status`. Reconcile unknown ledger outcomes first, preserving the original memo and nanosecond `created_at_time` on retries. `Quote.amount = recipient_net + service_fee + fee_reserve`. `EscrowInfo` satisfies `confirmed_in = liabilities + transferred + network_fees`. All amounts use the ledger's integer base units.
-
 ## Encoding, units, and certification
 
 | Data | Contract |
@@ -174,7 +164,7 @@ The recipient device signs a `PaymentOffer`, and the service creates and signs a
 | COSE `kid` | Opaque byte string, 1..256 bytes in the document profile; do not infer account identity from length |
 | ICRC Account | `{owner: bstr, subaccount: bstr(32) / null}`; contract fields use `account::account_cbor` for this explicit representation |
 | Business time | `u64` Unix milliseconds; durations also use milliseconds. Deadlines generally require `now < expires_at` |
-| Statement `issued_at` | Optional `i64` Unix seconds, unlike the milliseconds in `PaymentOffer.issued_at` |
+| Statement `issued_at` | Optional `i64` Unix seconds |
 | IC certificate / ICRC `created_at_time` | Unix nanoseconds; `nanos_to_millis` discards fractional milliseconds |
 | Amounts / cycles | Amounts are `u128` ledger base units; cycles measure ICP execution cost and are a separate unit |
 
@@ -182,7 +172,7 @@ Serde defines the data representation. Deterministic encoding still requires the
 
 Web pages use the separate [dmsg-connect/1](../../docs/protocol/connect-v1_zh.md) frames: accountId is Xid text, IDs, nonces and digests are lowercase hex, and large integers are decimal strings. Ordinary Rust Serde JSON is not that protocol. Rust enum memory layout is not a wire format either.
 
-Certified queries return `CertifiedBatch`. Verify the trusted IC root, expected canister, certificate time, witness path, and exact leaf bytes. The account security leaf uses a single raw AccountId path segment, and an escrow leaf uses a single raw escrow_id. Execution receipt paths are `b"execution/" || account_id || request_id`. `SecuritySnapshot.devices_root` commits to the complete device map, including revocation and sequence fields, rather than a reduced device list. Current account security snapshots use a freshness boundary of certificate time +60 seconds; do not mechanically apply that window to historical execution receipts. `AccountInfo` alone is not a certified proof.
+Certified queries return `CertifiedBatch`. Verify the trusted IC root, expected canister, certificate time, witness path, and exact leaf bytes. The account security leaf uses a single raw AccountId path segment. Execution receipt paths are `b"execution/" || account_id || request_id`. `SecuritySnapshot.devices_root` commits to the complete device map, including revocation and sequence fields, rather than a reduced device list. Current account security snapshots use a freshness boundary of certificate time +60 seconds; do not mechanically apply that window to historical execution receipts. `AccountInfo` alone is not a certified proof.
 
 ## Error handling and interface references
 
@@ -201,7 +191,6 @@ Transport timeouts and Candid decoding errors are not part of this crate's `Erro
 - [user](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_user/dmsg_user.did)
 - [COSE](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_cose/dmsg_cose.did)
 - [handle](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_handle/dmsg_handle.did)
-- [payment](https://github.com/ldclabs/ic-panda/blob/main/src/dmsg_payment/dmsg_payment.did)
 
 ## Local validation and publication preparation
 
@@ -225,5 +214,3 @@ Application-action v1 is a separate closed profile with an `AppAction` key purpo
 See [the profile and implementation boundary](../../docs/protocol/app-action.md).
 Rust COSE preparation/verification supports it; `dmsg_user.sign` and the document
 browser flow explicitly reject it pending the authorized action integration.
-
-Delivery `max_escrows` bounds retained orders. Refunds use `quote_refund/claim_refund(escrow_id, blocks, include_reserve)` for up to 32 deposits from the same original account; `list_deposits` supports recovery pagination. `RefundQuote.amount=0` does not imply zero balance: inspect `available` and `fee`. Quote reserves cover all settlement legs at the approved network-fee ceiling.

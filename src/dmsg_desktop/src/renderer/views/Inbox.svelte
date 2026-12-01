@@ -21,7 +21,6 @@
   import { arrive } from '../components/motion'
   import { t, type Label } from '../i18n/index.svelte'
   import { ago, call, closed, code, errorText, single, when } from '../rpc'
-  import { shortId } from '../shell/session'
   import { remember, remembered } from '../view-memory'
   import { label, visibleName } from './channels/names.svelte'
   import Compose from './inbox/Compose.svelte'
@@ -50,7 +49,6 @@
   let openedNotice = $state(''), missingNotice = $state(false)
   let orders = $state<Record<string, any>>({})
   let orderFailed = $state<Record<string, boolean>>({})
-  let escrows = $state<Record<string, any>>({})
   let error = $state('')
   let refreshing = $state(false)
   let loaded = $state(false)
@@ -96,18 +94,8 @@
   $effect(() => { void openOrder; handledOrder = undefined })
   $effect(() => { void selected; void letters; void loaded; void status?.session; reportNotice() })
 
-  const modeLabel: Record<string, Label> = { closed: 'closed', contacts: 'contactsOnly', free: 'free', paid: 'paidOnly' }
-  const orderStates: Record<string, Label> = { quoted: 'orderQuoted', admission_committed: 'orderAdmitted', visible: 'orderDelivered', aborted: 'aborted' }
-  const legStates: Record<string, Label> = {
-    Pending: 'legPending',
-    InFlight: 'legInFlight',
-    Unknown: 'legUnknown',
-    FeeBlocked: 'legFeeBlocked',
-    Succeeded: 'legSucceeded',
-    Rejected: 'legRejected',
-    Superseded: 'legSuperseded'
-  }
-  const legKind = (kind: unknown) => t(kind === 'Recipient' ? 'legRecipient' : kind === 'Platform' ? 'legPlatform' : 'legRefund')
+  const modeLabel: Record<string, Label> = { closed: 'closed', contacts: 'contactsOnly', free: 'free' }
+  const orderStates: Record<string, Label> = { visible: 'orderDelivered', aborted: 'aborted' }
   const named = (state: string, names: Record<string, Label>) => (Object.hasOwn(names, state) ? t(names[state]) : state)
 
   function matches(item: any) {
@@ -200,7 +188,7 @@
       generation += 1
       handledOrder = undefined
       letters = outgoing = []
-      orders = escrows = orderFailed = {}
+      orders = orderFailed = {}
       policy = null
       loaded = outgoingLoaded = refreshing = policyReady = busy = writing = ruling = false
       outgoingError = ''
@@ -254,7 +242,7 @@
     return () => { cancelled = true; clearTimeout(timer) }
   })
 
-  // Read on selection and when the outgoing list changes after a payment.
+  // Read on selection and when the outgoing list changes.
   $effect(() => {
     const target = order
     if (target) untrack(() => void check(target))
@@ -283,23 +271,6 @@
       if (valid(at)) orderFailed[target.order_id] = true
     }
   })
-
-  /** The escrow of a paid letter and its transfers; a refused one is resent at the fee the ledger asked for. */
-  const funds = (target: any) =>
-    attempt(async () => {
-      const at = generation
-      const next = await call('inbox/escrow', { order: target.order_id })
-      if (valid(at)) escrows[target.order_id] = next
-    })
-
-  const revise = (target: any, leg: any) =>
-    attempt(async () => {
-      const at = generation
-      await call('payment/revise', { escrow: leg.escrow_id, leg: leg.leg_id })
-      if (!valid(at)) return
-      const next = await call('inbox/escrow', { order: target.order_id })
-      if (valid(at)) escrows[target.order_id] = next
-    })
 
   onMount(() => {
     const stopContent = watchContent('inbox', () => unlocked ? 'inbox' : null, () => refreshLetters())
@@ -393,7 +364,7 @@
                   {#if hit?.snippetSpans && hit.snippetSpans.length > 0}
                     <HighlightText spans={hit.snippetSpans} />
                   {:else if box === 'sent'}
-                    {item.text ? item.text.split('\n')[0] : item.paid ? t('paidLetter') : t('freeLetter')}
+                    {item.text ? item.text.split('\n')[0] : t('letterSent')}
                   {:else if item.state === 'visible'}
                     {item.text.split('\n')[0]}
                   {:else}
@@ -404,7 +375,6 @@
               <span class="flex flex-col items-end gap-1 pt-0.5 text-caption text-faint">
                 {#if box !== 'sent' || item.sent_at}<span class="whitespace-nowrap">{ago(box === 'sent' ? item.sent_at : item.created_at)}</span>{/if}
                 {#if box !== 'sent' && !item.read}<span class="size-2 rounded-full bg-forest" title={t('unread')}></span>{/if}
-                {#if box === 'sent' && item.paid}<Icon name="coins" class="size-3.5 text-gem" />{/if}
               </span>
             </button>
           </li>
@@ -465,9 +435,6 @@
               </button>
               {#if order.sent_at}<p class="text-callout text-muted">{when(order.sent_at)}</p>{/if}
             </div>
-            <span class={cn('rounded-md px-2 py-0.5 text-caption font-medium', order.paid ? 'bg-gem-pale text-gem' : 'bg-wash text-muted')}>
-              {order.paid ? t('paidLetter') : t('freeLetter')}
-            </span>
           </header>
           {#if order.text}
             <p class="py-2 text-body leading-relaxed whitespace-pre-wrap select-text [overflow-wrap:anywhere]" data-testid="sent-text">{order.text}</p>
@@ -492,29 +459,6 @@
               <dd class="truncate font-mono text-code" title={order.order_id}>{order.order_id}</dd>
             </div>
           </dl>
-          {#if order.paid}
-            <div class="py-3">
-              <div class="flex items-center justify-between gap-2">
-                <b class="text-body font-semibold">{t('funds')}</b>
-                <button class={buttonClass('subtle', 'xs')} disabled={busy} onclick={() => funds(order)}>{t('checkFunds')}</button>
-              </div>
-              {#if escrows[order.order_id]}
-                <ul class="mt-2 divide-y divide-line" data-testid="escrow-transfers">
-                  {#each escrows[order.order_id].transfers as leg (leg.leg_id)}
-                    <li class="flex items-center justify-between gap-2 py-2 text-callout">
-                      <span class="min-w-0">
-                        <span class="rounded bg-pale px-1.5 text-caption font-medium text-forest">{named(leg.status, legStates)}</span>
-                        {legKind(leg.kind)} · {leg.amount} → <bdi dir="ltr" class="font-mono">{shortId(leg.to)}</bdi>
-                      </span>
-                      {#if ['FeeBlocked', 'Rejected'].includes(leg.status)}
-                        <button class={buttonClass('subtle', 'xs')} disabled={busy} onclick={() => revise(order, leg)}>{t('revise')}</button>
-                      {/if}
-                    </li>
-                  {/each}
-                </ul>
-              {/if}
-            </div>
-          {/if}
         </article>
       {:else}
         <div class="grid h-full place-items-center p-8 text-center text-body text-faint">

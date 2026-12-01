@@ -487,7 +487,6 @@
     <string name="text_block_sender_021b756" formatted="false">"I-block ang nagpadala"</string>
     <string name="text_block_this_account_c023ae0" formatted="false">"I-block ang account na ito?"</string>
     <string name="text_blocked_accounts_c7f6322" formatted="false">"Mga naka-block na account"</string>
-    <string name="text_blocked_accounts_remain_blocked_choosing_a_free_or_closed_policy_c088050" formatted="false">"Mananatiling naka-block ang mga account na naka-block na. Papalitan ng libreng o saradong patakaran ang dating bayad na setting ng pakikipag-ugnayan."</string>
     <string name="text_blocked_senders_are_hidden_on_this_device_after_online_synchroniz_34bdd62" formatted="false">"Nakatago sa device na ito ang mga naka-block na nagpadala. Pagkatapos ng online sync, pinipigilan ng pag-block ang bagong direktang pakikipag-ugnayan at mga imbitasyon. Hindi mababawi ang mga naibahaging kopya."</string>
     <string name="text_both_recorded_content_digests_match_32aeeb6" formatted="false">"Magkatugma ang dalawang naitalang hash ng nilalaman."</string>
     <string name="text_broadcast_awaiting_settlement_412b03b" formatted="false">"Na-broadcast · naghihintay ng settlement"</string>
@@ -723,7 +722,6 @@
     <string name="text_current_de083b6" formatted="false">" · Kasalukuyan"</string>
     <string name="text_current_local_dependencies_aeffc64" formatted="false">"Mga kasalukuyang lokal na dependency"</string>
     <string name="text_current_login_3d84cda" formatted="false">"Kasalukuyang login"</string>
-    <string name="text_current_paid_policy_1255778" formatted="false">"Kasalukuyang bayad na patakaran"</string>
     <string name="text_current_plan_7901977" formatted="false">"Kasalukuyang plano"</string>
     <string name="text_current_plan_and_limits_1d28c4a" formatted="false">"Kasalukuyang plano at mga limitasyon"</string>
     <string name="text_current_sha_256_2b15436" formatted="false">"Kasalukuyang SHA-256 · "</string>
@@ -1296,7 +1294,6 @@
     <string name="text_one_time_purchase_4140825" formatted="false">" · isang beses na pagbili"</string>
     <string name="text_one_version_is_a_deletion_choose_the_complete_version_to_retain_955b569" formatted="false">"Ang isang bersyon ay pagtanggal. Piliin ang buong bersyong pananatilihin."</string>
     <string name="text_online_sign_in_has_expired_local_content_remains_available_b845b15" formatted="false">"Nag-expire ang online sign-in. Available pa rin ang lokal na nilalaman."</string>
-    <string name="text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a" formatted="false">"Libreng paghahatid lamang ang sinusubukan. Hindi kailanman nagpapasimula ng bayad ang quote. Naka-encrypt ang draft na ito sa device."</string>
     <string name="text_only_in_cloud_6a03abd" formatted="false">"Nasa cloud lang"</string>
     <string name="text_only_on_this_device_6efee99" formatted="false">"Sa device na ito lang"</string>
     <string name="text_only_the_details_you_review_and_text_you_explicitly_select_are_se_a93daca" formatted="false">"Tanging mga detalyeng sinuri mo at tekstong tahasang pinili mo ang ipinapadala sa moderation. Hindi kasama ang ibang pribadong nilalaman, attachment, at key."</string>
@@ -1360,9 +1357,7 @@
     <string name="text_paused_until_fb01e59" formatted="false">"Naka-pause hanggang"</string>
     <string name="text_pay_once_84cad17" formatted="false">"Magbayad nang isang beses"</string>
     <string name="text_payment_card_503ea8d" formatted="false">"Payment card"</string>
-    <string name="text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6" formatted="false">"Kailangan ng bayad. Hindi nagbayad o naghatid ng liham ang client na ito."</string>
     <string name="text_payment_is_still_pending_in_google_play_db721a6" formatted="false">"Nakabinbin pa ang bayad sa Google Play."</string>
-    <string name="text_payment_required_b449cfe" formatted="false">"Kailangan ng bayad"</string>
     <string name="text_payments_01597be" formatted="false">"Mga pagbabayad"</string>
     <string name="text_pending_3f118eb" formatted="false">"Nakabinbin"</string>
     <string name="text_pending_payment_canceled_b8acdce" formatted="false">"Nakansela ang nakabinbing bayad"</string>
@@ -1401,7 +1396,6 @@
     <string name="text_principal_415a07f" formatted="false">"Principal"</string>
     <string name="text_privacy_policy_d216307" formatted="false">"Patakaran sa privacy"</string>
     <string name="text_process_delivery_74a27f9" formatted="false">"Iproseso ang paghahatid"</string>
-    <string name="text_processing_97d1ec2" formatted="false">"Pinoproseso"</string>
     <string name="text_proposal_4301b5a" formatted="false">"Panukala #"</string>
     <string name="text_proposal_created_a7589ff" formatted="false">"Nagawa ang panukala"</string>
     <string name="text_proposals_e12178d" formatted="false">"Mga Panukala"</string>
@@ -1927,7 +1921,6 @@
     <string name="text_the_control_log_is_not_available_yet_refresh_before_changing_memb_d1e7415" formatted="false">"Hindi pa available ang control log. I-refresh bago baguhin ang mga miyembro."</string>
     <string name="text_the_copied_workspace_stays_on_this_device_for_later_import_or_rev_2d360d1" formatted="false">"Mananatili sa device ang nakopyang workspace para sa susunod na import o pagsusuri. Walang remote device na binabawi."</string>
     <string name="text_the_core_verifies_that_the_copy_can_authorize_this_replacement_de_a241c36" formatted="false">"Bine-verify ng core na maaaring awtorisahan ng kopya ang pagpapalit. Hindi makokopya o mapapalitan ang mga key na nakatali sa device."</string>
-    <string name="text_the_current_policy_requires_payment_selecting_a_free_or_closed_po_5699ffb" formatted="false">"Kailangan ng bayad sa kasalukuyang patakaran. Papalitan ng libreng o saradong patakaran ang bayad na setting."</string>
     <string name="text_the_destination_or_app_you_choose_can_keep_this_copy_dmsg_cannot_dfc6feb" formatted="false">"Maaaring itago ng napili mong destinasyon o app ang kopyang ito. Hindi ito mababawi ng dMsg."</string>
     <string name="text_the_encrypted_workspace_could_not_be_opened_on_this_device_871676c" formatted="false">"Hindi mabuksan sa device na ito ang naka-encrypt na workspace."</string>
     <string name="text_the_export_is_waiting_for_your_approval_after_approval_return_her_317b84d" formatted="false">"Naghihintay ng pag-apruba ang export. Pagkatapos aprubahan, bumalik dito para ipadala ang nasuring library."</string>

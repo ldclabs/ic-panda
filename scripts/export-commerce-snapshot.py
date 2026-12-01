@@ -26,7 +26,7 @@ files = {root / p for p in [
     "docs/protocol/README.md", "docs/protocol/commerce.md", "docs/protocol/commerce.cddl",
 ]}
 for package in ["dmsg_types", "dmsg_protocol", "dmsg_runtime", "dmsg_user", "dmsg_cose",
-                "dmsg_payment", "membership", "dmsg_commerce"]:
+                "membership", "dmsg_commerce"]:
     for path in (root / "src" / package).rglob("*"):
         if path.is_file() and path.suffix in {".rs", ".toml", ".did", ".json"}:
             files.add(path)
@@ -39,12 +39,12 @@ wasm_dir = Path(os.environ.get("DMSG_WASM_DIR", str(
     "wasm32-unknown-unknown/release")))
 result = {
     "schema": 1,
-    "profiles": ["membership/1", "dmsg-commerce/1", "delivery/2", "cose-execution/3"],
+    "profiles": ["membership/1", "dmsg-commerce/1", "cose-execution/3"],
     "base_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
     "source_state": "working-tree snapshot; hashes identify these files, not a new Git commit",
     "files_sha256": {str(p.relative_to(root)): sha(p) for p in sorted(files)},
     "wasm_sha256": {name: sha(wasm_dir / (name + ".wasm")) for name in [
-        "dmsg_user", "dmsg_handle", "dmsg_cose", "dmsg_payment", "membership",
+        "dmsg_user", "dmsg_handle", "dmsg_cose", "membership",
         "dmsg_commerce", "dmsg_test_ledger", "dmsg_test_sns"]},
 }
 if args.fixtures:

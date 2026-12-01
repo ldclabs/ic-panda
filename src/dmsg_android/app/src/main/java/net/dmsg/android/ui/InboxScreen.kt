@@ -256,10 +256,7 @@ private enum class LetterFolder(val label: Int, val icon: ImageVector) {
                     }
                 }
             } else if (outgoing != null) {
-                when {
-                    outgoing.error != null -> Notice(errorText(outgoing.error), true)
-                    outgoing.state == "quoted" -> Notice(str(R.string.text_payment_is_required_this_client_has_not_paid_or_delivered_the_let_ed11bd6))
-                }
+                outgoing.error?.let { Notice(errorText(it), true) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (outgoing.pending) Button(onClick = { client.letters.retry(outgoing.id) },
                         enabled = !state.working("letter:send:" + outgoing.id), modifier = Modifier.fillMaxWidth()) {
@@ -295,7 +292,6 @@ private enum class LetterFolder(val label: Int, val icon: ImageVector) {
                 RecipientField(client, form.recipient, { client.letters.update(form.copy(recipient = it.trim())) }, label = str(R.string.text_recipient_account_id_99c767d))
                 OutlinedTextField(form.text, { client.letters.update(form.copy(text = it)) }, Modifier.fillMaxWidth(), minLines = 6, label = { Text(str(R.string.text_message_373be16)) }, isError = form.bytes > 6000, supportingText = { Text("${form.bytes} / 6000 " + str(R.string.text_utf_8_bytes_121f5ad)) })
                 OutlinedTextField(form.invitation.orEmpty(), { client.letters.update(form.copy(invitation = it.trim().takeIf(String::isNotEmpty))) }, Modifier.fillMaxWidth(), label = { Text(str(R.string.text_contact_invitation_optional_37ca036)) })
-                Notice(str(R.string.text_only_free_delivery_is_attempted_a_payment_quote_never_triggers_pa_145ba4a))
                 Button(onClick = { client.letters.send(id) {
                     if ((draftRoute || editing == id) && client.navigation.state.value.current == route) {
                         closeEditor()
@@ -336,6 +332,5 @@ private enum class LetterFolder(val label: Int, val icon: ImageVector) {
 @Composable internal fun letterState(state: String): String = when (state) {
     "visible" -> str(R.string.text_sent_baf7943); "queued" -> str(R.string.text_waiting_to_submit_b989b07); "unconfirmed" -> str(R.string.text_waiting_for_confirmation_9c87aad)
     "failed" -> str(R.string.text_send_failed_8c3e812); "aborted", "refunded", "expired" -> str(R.string.text_not_delivered_0a57029)
-    "quoted" -> str(R.string.text_payment_required_b449cfe); "admitted", "settling" -> str(R.string.text_processing_97d1ec2)
     else -> str(R.string.text_check_delivery_status_527563c)
 }

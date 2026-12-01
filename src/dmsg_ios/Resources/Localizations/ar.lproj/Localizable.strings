@@ -838,8 +838,6 @@
 	<string>الخطة الحالية</string>
 	<key>Current plan and limits</key>
 	<string>الخطة والحدود الحالية</string>
-	<key>Current policy requires payment</key>
-	<string>تتطلب السياسة الحالية الدفع</string>
 	<key>Current term ends</key>
 	<string>نهاية الفترة الحالية</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>هل تريد تنفيذ اقتراح المحفظة المعتمد؟</string>
 	<key>Execute with collected signatures</key>
 	<string>التنفيذ بالتوقيعات المجمَّعة</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>تُحفظ قواعد الحظر والدعوات وسعة البريد. اختيار المجاني أو المغلق يستبدل إعداد التواصل المدفوع السابق.</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>قد تبقى أذونات تسجيل الدخول الحالية صالحة لمدة تصل إلى 12 ساعة. تحتفظ أجهزة المحتوى بأذوناتها.</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>متوقف مؤقتًا</string>
 	<key>Payment card</key>
 	<string>بطاقة دفع</string>
-	<key>Payment required</key>
-	<string>الدفع مطلوب</string>
 	<key>Payments</key>
 	<string>المدفوعات</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>المفتاح الخاص</string>
 	<key>Private workspace hidden</key>
 	<string>مساحة العمل الخاصة مخفية</string>
-	<key>Processing</key>
-	<string>جارٍ المعالجة</string>
 	<key>Promotional membership</key>
 	<string>عضوية ترويجية</string>
 	<key>Proposal</key>

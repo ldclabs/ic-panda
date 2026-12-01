@@ -141,10 +141,6 @@ canisters:
     recipe:
       type: file://recipes/rust.hbs
 
-  - name: dmsg_payment
-    recipe:
-      type: file://recipes/rust.hbs
-
   - name: membership
     recipe:
       type: file://recipes/rust.hbs

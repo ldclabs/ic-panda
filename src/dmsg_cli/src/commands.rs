@@ -264,40 +264,24 @@ pub enum InboxCommand {
     Policy,
     /// Publish a contact policy with a fresh inbox key.
     Configure {
-        /// closed, contacts, free or paid.
+        /// closed, contacts or free.
         mode: String,
-        /// For paid: the net amount a letter pays, in ledger units.
-        #[arg(long)]
-        price: Option<String>,
-        /// For paid: who receives it; the payer when absent.
-        #[arg(long)]
-        payee: Option<String>,
-        /// Accounts that write for free.
+        /// Accounts allowed to write directly.
         #[arg(long = "allow")]
         allow: Vec<String>,
     },
-    /// Write to an account; with --pay, a paid letter returns its quote.
+    /// Write to an account.
     Send {
         /// The recipient.
         recipient: String,
         /// The text.
         text: String,
-        /// Pay from the payer when the recipient charges.
-        #[arg(long)]
-        pay: bool,
         /// A contact invitation.
         #[arg(long)]
         invitation: Option<String>,
         /// Order ID, to retry.
         #[arg(long)]
         order: Option<String>,
-    },
-    /// Pay for a quoted letter; goes through the approval center.
-    Pay {
-        /// The recipient.
-        recipient: String,
-        /// Order ID.
-        order: String,
     },
     /// Where a letter this account sent stands.
     Order {
@@ -308,18 +292,6 @@ pub enum InboxCommand {
     },
     /// Letters this account sent.
     Outgoing,
-    /// A paid letter's escrow.
-    Escrow {
-        /// Order ID.
-        order: String,
-    },
-    /// Recover what a paid letter's escrow holds for the payer: the payment
-    /// after its acceptance deadline, the unused fee reserve after
-    /// settlement, and deposits it did not take.
-    Refund {
-        /// Order ID.
-        order: String,
-    },
     /// Letters to this account.
     List,
     /// Mark a letter read, or archive it with --archive.
@@ -704,36 +676,23 @@ pub async fn channel(remote: &Remote, json: bool, command: ChannelCommand) -> Re
 pub async fn inbox(remote: &Remote, json: bool, command: InboxCommand) -> Result<(), Failure> {
     let (method, params) = match command {
         InboxCommand::Policy => ("inbox/policy", Value::Null),
-        InboxCommand::Configure {
-            mode,
-            price,
-            payee,
-            allow,
-        } => (
-            "inbox/configure",
-            json!({"mode": mode, "price": price, "payee": payee, "allow": allow}),
-        ),
+        InboxCommand::Configure { mode, allow } => {
+            ("inbox/configure", json!({"mode": mode, "allow": allow}))
+        }
         InboxCommand::Send {
             recipient,
             text,
-            pay,
             invitation,
             order,
         } => (
             "inbox/send",
-            json!({"recipient": recipient, "text": text, "pay": pay, "invitation": invitation, "order": order}),
+            json!({"recipient": recipient, "text": text, "invitation": invitation, "order": order}),
         ),
-        InboxCommand::Pay { recipient, order } => {
-            let params = json!({"recipient": recipient, "order": order});
-            return request(remote, json, "inbox/pay", params).await;
-        }
         InboxCommand::Order { recipient, order } => (
             "inbox/order",
             json!({"recipient": recipient, "order": order}),
         ),
         InboxCommand::Outgoing => ("inbox/outgoing", Value::Null),
-        InboxCommand::Escrow { order } => ("inbox/escrow", json!({"order": order})),
-        InboxCommand::Refund { order } => ("inbox/refund", json!({"order": order})),
         InboxCommand::List => ("inbox/list", Value::Null),
         InboxCommand::Mark { order, archive } => (
             "inbox/mark",

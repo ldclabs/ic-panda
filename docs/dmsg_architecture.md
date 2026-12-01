@@ -7,7 +7,7 @@ This document explains the current public source: responsibilities, data flow an
 ## 1. Design principles
 
 - **Clients encrypt; the cloud stores ciphertext.** Authorized devices generate and use content roots, object keys and file keys.
-- **Control and final financial decisions live on ICP.** Canisters hold accounts, devices, names, root commitments, attestation receipts, entitlements and escrow state.
+- **Control and final financial decisions live on ICP.** Canisters hold accounts, devices, names, root commitments, attestation receipts, entitlements and multisig wallet state.
 - **Ordinary content operations do not write to ICP per operation.** Messages, files, vault edits and channel control do not require an update, vetKD derivation or threshold signature for each operation. Certified security snapshots are queried as needed.
 - **Accounts are partitioned by home.** Adding a user home does not reroute existing accounts. Shared registries enforce name uniqueness and neuron commitments.
 
@@ -33,7 +33,7 @@ flowchart TB
   CLIENT <--> CLOUD["Ciphertext service"]
   CLIENT --> AUTH["Passkey issuer"]
   CLIENT --> USER["Account home"]
-  CLIENT --> BUSINESS["Names / commerce / payments"]
+  CLIENT --> BUSINESS["Names / commerce"]
   USER --> COSE["Recovery derivation"]
   USER --> DIRECTORY["Public identity directory"]
   CLIENT --> WALLET["Wallet instance"]
@@ -48,7 +48,6 @@ flowchart TB
 | [dmsg_cose](../src/dmsg_cose/README.md) | Content-root vetKD public key and recovery derivation | One instance may serve several homes; no ordinary document signing |
 | [dmsg_handle](../src/dmsg_handle/README.md) | Names, legacy claims, fees, transfers and home discovery | Shared deployment registry |
 | [dmsg_directory](../src/dmsg_directory/README.md) | Certified PrincipalDocument publication | Directory for a fixed principal origin |
-| [dmsg_payment](../src/dmsg_payment/README.md) | Paid-inbox escrow, funding, settlement and refunds | Each home binds one instance |
 | [dmsg_commerce](../src/dmsg_commerce/README.md) | Apps/products, checkout, subscriptions, grants and resource entitlements | Each home belongs to one instance |
 | [membership](../src/membership/README.md) | PANDA SNS eligibility, cross-product neuron commitments and product decisions | One shared commitment service per SNS |
 | [dmsg_wallet_hub](../src/dmsg_wallet_hub/README.md) | Wallet activation, versions, upgrades and member index | Factory for independent wallet instances |
@@ -62,7 +61,7 @@ Shared libraries: `dmsg_types` defines data, `dmsg_protocol` implements encoding
 
 Clients read authoritative `user_homes` and the registration subset `registration_homes` from `dmsg_handle.get_handle_config()`. Login queries every home's `my_account` concurrently and, after all succeed, selects the first match in registry order. Any failed query leaves discovery unknown rather than starting registration. A new account chooses a registration home randomly and obtains an admission ticket bound to that home and login Principal when required.
 
-An account's `home_user` and `home_cose` are fixed. Clients read commerce, membership, payment and other service addresses from that home's `user_config`; they no longer depend on the old web configuration's single-instance addresses.
+An account's `home_user` and `home_cose` are fixed. Clients read commerce, membership and other service addresses from that home's `user_config`; they no longer depend on the old web configuration's single-instance addresses.
 
 ### 4.2 Devices, content roots and recovery
 
@@ -82,10 +81,9 @@ A public-key signature proves only that the key signed those bytes; the certifie
 
 The cloud stores encrypted content. Ordinary files can use short-lived S3 GET URLs issued by an authenticated API; clients still verify digests and AEAD. Root, vault and epoch envelopes retain authenticated reads. See the [cloud contract](protocol/cloud.md).
 
-### 4.5 Names, paid inbox and membership
+### 4.5 Names and membership
 
 - Name operations consume exact authorization from the account home. New registrations charge through the PANDA ledger; legacy names use frozen ownership evidence.
-- `dmsg_payment` escrows paid-inbox funds. Cloud acceptance receipts trigger settlement; unsettled expired orders can refund. These orders are separate from membership checkout.
 - `dmsg_commerce` handles cash checkout, Apple / Google Play facts and fixed-duration grants from authorized issuers, then publishes certified entitlements.
 - `membership` verifies PANDA SNS eligibility and neuron commitments before submitting product decisions. Eligibility leases last at most one day; ordinary content does not query SNS per operation.
 
@@ -118,7 +116,7 @@ Clients support II and Passkey. Production configuration includes `dmsg_auth`; a
 | Accounts, devices, root policy, public profile | Low-frequency updates; profiles also publish to directory |
 | Attestation | User-home update; quota refresh or application verification when needed |
 | Recovery after losing all devices | Replacement device invokes vetKD through user → COSE |
-| Names, inbox payment, membership, wallets | Their own authorization, ledger, eligibility or chain-key calls |
+| Names, membership, wallets | Their own authorization, ledger, eligibility or chain-key calls |
 
 Keeping ordinary content off-chain does not mean the entire client or cloud service never calls update methods.
 
@@ -137,7 +135,6 @@ Accounts, root secrets, funds and accounting must survive upgrades; reinstalling
 | user | 21 million accounts per home; 100,000 new accounts per UTC day | [Account capacity](../src/dmsg_user/README.md#容量与成本) |
 | handle | 10 million active names | [Name capacity](../src/dmsg_handle/README.md#容量与成本) |
 | COSE | 1 million accounts with recovery derivations, across all homes | [Recovery capacity](../src/dmsg_cose/README.md#容量与扩展) |
-| payment | 10 million lifetime orders, without archival | [Payment capacity](../src/dmsg_payment/README.md#上限) |
 | commerce | 10 million beneficiaries and 10 million lifetime orders | [Commerce](../src/dmsg_commerce/README.md) |
 | membership | 1 million full records, 10 million lifetime operations | [Membership](../src/membership/README.md) |
 | directory | 64 KiB per document; no total-count constant | [Directory](../src/dmsg_directory/README.md) |
@@ -153,12 +150,12 @@ Account Xids contain `timestamp[4] ‖ allocator fingerprint[5] ‖ counter[3]`.
 
 ### 8.2 Instance strategy
 
-Users partition accounts. Each home binds one commerce, payment and COSE instance; homes may share these services or a new home may use another set. Handle preserves name uniqueness, membership preserves cross-product neuron commitments, and directory preserves fixed principal URLs. Clients select service addresses by home; the cloud must also accept the corresponding certificate authorities and routes.
+Users partition accounts. Each home binds one commerce and COSE instance; homes may share these services or a new home may use another set. Handle preserves name uniqueness, membership preserves cross-product neuron commitments, and directory preserves fixed principal URLs. Clients select service addresses by home; the cloud must also accept the corresponding certificate authorities and routes.
 
 ### 8.3 Adding a home
 
 1. Install the home and check environment, namespace and dependencies.
-2. Register it in handle, COSE, directory, payment and commerce home lists.
+2. Register it in handle, COSE, directory and commerce home lists.
 3. Update commerce product beneficiary authorities and membership `commerce_homes`.
 4. Configure cloud home admission, service mappings and certificate authorities.
 5. Verify routing before adding it to `registration_homes`. Old homes may stop registration while continuing to serve existing accounts.
@@ -171,7 +168,7 @@ Monitor actual load through `*_stats`, home configuration, ledger limits, stable
 
 ### 8.5 Unsupported operations
 
-There is no existing-account home handoff, global login-Principal uniqueness across homes, or name sharding. Lifetime payment orders and permanent commerce deduplication records still consume capacity. Discovering several homes does not provide account migration.
+There is no existing-account home handoff, global login-Principal uniqueness across homes, or name sharding. Permanent commerce deduplication records still consume capacity. Discovering several homes does not provide account migration.
 
 ## 9. Limits and failure handling
 

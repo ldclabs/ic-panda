@@ -776,7 +776,7 @@
             {#if s.issued_at}{@render row(t('issuedAt'), when(s.issued_at * 1000))}{/if}
             {#if readiness?.usage}{@render row(t('usage'), t('usageLeft', { n: readiness.usage.remaining, time: when(readiness.usage.read_at) }))}{/if}
           </dl>
-        {:else if terms || request.type === 'letter' || (request.type === 'handle' && d.total) || unquoted}
+        {:else if terms || (request.type === 'handle' && d.total) || unquoted}
           <div class="rounded-xl border border-line bg-paper px-4 py-3.5">
             {#if terms?.terms?.method === 'Cash'}
               <div class="text-callout text-muted">{t(checkoutTotal === null ? 'price' : 'planTotalDebit')}</div>
@@ -788,9 +788,6 @@
                 {units(terms.terms.required_stake_e8s, 8)} PANDA
               </div>
               <div class="mt-0.5 text-callout text-muted">{t('stake')}</div>
-            {:else if request.type === 'letter'}
-              <div class="text-title-1 leading-tight font-[650] tracking-[-0.03em] tabular-nums" data-testid="approval-amount">{d.amount}</div>
-              <div class="mt-0.5 text-callout text-muted">{t('baseUnits')}</div>
             {:else if request.type === 'handle'}
               <div class="text-title-1 leading-tight font-[650] tracking-[-0.03em] tabular-nums" data-testid="approval-amount">{units(d.total, 8)} PANDA</div>
             {:else}
@@ -807,10 +804,6 @@
             {:else if request.type === 'connect'}
               {@render row(t('plan'), `${d.content?.product_id} · ${d.content?.sku}`)}
               {@render row(t('price'), `$${units(d.content?.amount_usd_micros ?? '0', 6)} · ${method(d.content?.method)}`)}
-            {/if}
-            {#if request.type === 'letter'}
-              {@render row(t('recipient'), d.recipient, { mono: true, testid: 'approval-recipient' })}
-              {@render row(t('ledger'), d.ledger, { mono: true })}
             {/if}
             {#if request.type === 'handle'}
               {@render nameRows()}

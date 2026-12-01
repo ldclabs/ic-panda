@@ -220,9 +220,6 @@ enum Command {
     /// Recovery after every device is lost.
     #[command(subcommand)]
     Recovery(account_commands::RecoveryCommand),
-    /// Escrow transfers of paid letters.
-    #[command(subcommand)]
-    Payment(account_commands::PaymentCommand),
     /// Commerce and membership records the payer may read and repair.
     #[command(subcommand)]
     Ops(account_commands::OpsCommand),
@@ -757,7 +754,6 @@ async fn remote_command(remote: &Remote, json: bool, command: Command) -> Result
         }
         Command::Account(command) => account_commands::account(remote, json, command).await,
         Command::Recovery(command) => account_commands::recovery(remote, json, command).await,
-        Command::Payment(command) => account_commands::payment(remote, json, command).await,
         Command::Ops(command) => account_commands::ops(remote, json, command).await,
         Command::Legacy(command) => legacy_commands::legacy(remote, json, command).await,
         Command::Device(command) => account_commands::device(remote, json, command).await,

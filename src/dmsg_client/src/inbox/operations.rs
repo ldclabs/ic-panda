@@ -163,41 +163,6 @@ pub async fn mark_contact<H: Hold>(
     Ok(result)
 }
 
-/// Read the quoted terms and create a local approval; no payment is made.
-/// # Errors
-/// As [`Client::letter_request`].
-pub async fn request<H: Hold>(
-    h: &H,
-    source: &str,
-    recipient: &AccountId,
-    id: &str,
-) -> Result<Json> {
-    let h = Unlocked::new(h).await?;
-    let value = order(&h, recipient, id).await?;
-    ensure(!value["quote"].is_null(), Error::NotFound)?;
-    let quote: WireQuote =
-        serde_json::from_value(value["quote"].clone()).map_err(|_| Error::IntegrityFailed)?;
-    let digest = digest(
-        "dmsg/letter-approval/v1",
-        &(recipient.to_string(), id, &quote),
-    );
-    h.with(|c| {
-        let request = c.approval_create(
-            source,
-            crate::approval::Action::Letter {
-                recipient: recipient.to_string(),
-                order: id.into(),
-                digest,
-                amount: quote.amount,
-                ledger: quote.ledger,
-            },
-            now_ms() + crate::approval::HIGH_RISK_TTL_MS,
-        )?;
-        c.approval_view(&request)
-    })
-    .await
-}
-
 async fn recipient_policy<H: Hold>(h: &H, recipient: &AccountId) -> Result<Json> {
     let relay = h.with(|c| Ok(c.relay())).await?;
     let path = format!("/public/inboxes/{recipient}/policy");
@@ -272,23 +237,6 @@ fn verify_recipient_policy(security: &Security, policy: &Json) -> Result<()> {
         (None | Some(Json::Null), None | Some(Json::Null)) => {}
         _ => return Err(Error::IntegrityFailed),
     }
-    if !policy["offer"].is_null() {
-        let wire: WireSignedOffer =
-            serde_json::from_value(policy["offer"].clone()).map_err(|_| Error::IntegrityFailed)?;
-        let offer = Wire::offer(&wire)?;
-        let author = security
-            .active(&offer.offer.device_id)
-            .ok()
-            .filter(|d| d.input.capabilities.contains(&Capability::PaymentOffer))
-            .ok_or(Error::AuthRequired)?;
-        dmsg_protocol::verify(
-            &author.input.signing_pub,
-            digest("dmsg/payment-offer/v1", &offer.offer).as_slice(),
-            offer.signature.as_slice(),
-        )
-        .map_err(|_| Error::AuthRequired)?;
-        ensure(offer.offer.expires_at > now_ms(), Error::AuthRequired)?;
-    }
     Ok(())
 }
 
@@ -301,7 +249,6 @@ pub async fn send<H: Hold>(
     text: &str,
     id: Option<&str>,
     invitation: Option<&str>,
-    pay: bool,
 ) -> Result<Json> {
     let id = id.map_or_else(random_hex, str::to_string);
     ensure_valid(crate::channel_log::is_hash(&id), "order")?;
@@ -311,15 +258,6 @@ pub async fn send<H: Hold>(
         "invitation",
     )?;
     let h = Unlocked::new(h).await?;
-    let payer = if pay {
-        Some(crate::payer::payer(&h).await?.0)
-    } else {
-        None
-    };
-    let wire_payer = payer.map(|owner| WireAccount {
-        owner: owner.to_text(),
-        subaccount: None,
-    });
     let key = format!("outgoing:{id}");
     let text_digest = hex::encode(*sha256(text.as_bytes()));
     let path = format!("/v1/inboxes/{recipient}/contacts");
@@ -328,8 +266,7 @@ pub async fn send<H: Hold>(
         ensure(
             prior.recipient == recipient.to_string()
                 && prior.text_digest == text_digest
-                && prior.payload.invitation.as_deref() == invitation
-                && prior.payload.payer == wire_payer,
+                && prior.payload.invitation.as_deref() == invitation,
             Error::IdempotencyConflict,
         )?;
         return match order(&h, recipient, &id).await {
@@ -350,9 +287,6 @@ pub async fn send<H: Hold>(
     let policy = recipient_policy(&h, recipient).await?;
     let payload = h
         .with(|c| {
-            if let Some(payer) = payer {
-                c.ensure_payer(payer)?;
-            }
             let version = policy["inbox_key_version"]
                 .as_u64()
                 .ok_or(Error::IntegrityFailed)?;
@@ -382,7 +316,6 @@ pub async fn send<H: Hold>(
                 inbox_key_version: version,
                 ciphertext,
                 invitation: invitation.map(str::to_string),
-                payer: wire_payer,
             };
             c.save_inbox_job(
                 &key,
@@ -408,43 +341,7 @@ pub async fn send<H: Hold>(
     .await
 }
 
-async fn payment_home<H: Hold>(h: &H) -> Result<Principal> {
-    let home = h.with(|c| Ok(c.account()?.home)).await?;
-    let config: dmsg_types::user::UserInit =
-        h.reader().await?.query(home, "user_config", ()).await?;
-    Ok(config.payment_canister)
-}
-
-/// Read escrow status and transfers without holding the client.
-/// # Errors
-/// As [`Client::inbox_escrow`].
-pub async fn escrow<H: Hold>(h: &H, order: &str) -> Result<Json> {
-    let h = Unlocked::new(h).await?;
-    let (payer, ic) = crate::payer::payer(&h).await?;
-    let canister = payment_home(&h).await?;
-    let payment = Payment { ic: &ic, canister };
-    let op_id = crate::upload::hex_id(order)?;
-    let escrow = payment
-        .by_operation(payer, &op_id)
-        .await?
-        .ok_or(Error::NotFound)?;
-    let (escrow, transfers) = futures_util::try_join!(
-        payment.escrow(&escrow.escrow_id),
-        payment.transfers(&escrow.escrow_id)
-    )?;
-    h.with(|c| c.ensure_payer(payer)).await?;
-    Ok(
-        json!({"escrow":escrow_view(&escrow),"transfers":transfers.iter().map(leg_view).collect::<Vec<_>>()}),
-    )
-}
-
-fn matches_policy(
-    policy: &Json,
-    input: &PolicyInput,
-    payee: Principal,
-    price: Option<u128>,
-    now: u64,
-) -> bool {
+fn matches_policy(policy: &Json, input: &PolicyInput) -> bool {
     policy["mode"] == input.mode.as_str()
         && policy["allow"] == json!(input.allow)
         && input
@@ -458,21 +355,14 @@ fn matches_policy(
         && input
             .capacity
             .is_none_or(|c| policy["capacity"].as_u64() == Some(c))
-        && (input.mode != "paid"
-            || (policy["offer"]["offer"]["recipient"]["owner"] == payee.to_text().as_str()
-                && policy["offer"]["offer"]["recipient_net"]
-                    == price.unwrap_or(0).to_string().as_str()
-                && policy["offer"]["offer"]["expires_at"]
-                    .as_u64()
-                    .is_some_and(|t| t > now + 3_600_000)))
 }
 
-/// Publish contact rules without holding the client across relay or IC calls.
+/// Publish contact rules without holding the client across relay calls.
 /// # Errors
 /// As [`Client::inbox_configure`].
 pub async fn configure<H: Hold>(h: &H, input: &PolicyInput) -> Result<Json> {
     ensure_valid(
-        matches!(input.mode.as_str(), "closed" | "contacts" | "free" | "paid"),
+        matches!(input.mode.as_str(), "closed" | "contacts" | "free"),
         "mode",
     )?;
     for account in input.allow.iter().chain(input.block.iter().flatten()) {
@@ -481,29 +371,13 @@ pub async fn configure<H: Hold>(h: &H, input: &PolicyInput) -> Result<Json> {
             .map_err(|_| dmsg_types::invalid("account"))?;
     }
     let h = Unlocked::new(h).await?;
-    let payee = match &input.payee {
-        Some(text) => Principal::from_text(text).map_err(|_| dmsg_types::invalid("payee"))?,
-        None if input.mode == "paid" => crate::payer::payer(&h).await?.0,
-        None => Principal::anonymous(),
-    };
-    let price = match (&input.mode[..], &input.price) {
-        ("paid", Some(price)) => {
-            let price: u128 = price.parse().map_err(|_| dmsg_types::invalid("price"))?;
-            ensure_valid(price > 0, "price")?;
-            Some(price)
-        }
-        ("paid", None) => return Err(dmsg_types::invalid("price")),
-        _ => None,
-    };
     let old = policy(&h).await?;
-    configure_observed(&h, input, payee, price, old, "policy").await
+    configure_observed(&h, input, old, "policy").await
 }
 
 pub(super) async fn configure_observed<H: Hold>(
     h: &Unlocked<'_, H>,
     input: &PolicyInput,
-    payee: Principal,
-    price: Option<u128>,
     old: Option<Json>,
     journal: &str,
 ) -> Result<Json> {
@@ -514,7 +388,7 @@ pub(super) async fn configure_observed<H: Hold>(
             Ok(old
                 .as_ref()
                 .filter(|old| {
-                    matches_policy(old, input, payee, price, now_ms())
+                    matches_policy(old, input)
                         && old["security_epoch"].as_u64() == Some(state.snapshot.security_epoch)
                         && old["root_generation"].as_u64() == Some(generation)
                         && old["inbox_pq_pub"].is_string() == state.all_vault_devices_pq()
@@ -539,47 +413,15 @@ pub(super) async fn configure_observed<H: Hold>(
         let payload: PolicyPayload =
             serde_json::from_value(job.payload.clone()).map_err(|_| Error::IntegrityFailed)?;
         ensure(
-            matches_policy(
-                &serde_json::to_value(payload).expect("json"),
-                input,
-                payee,
-                price,
-                now,
-            ),
+            matches_policy(&serde_json::to_value(payload).expect("json"), input),
             Error::IdempotencyConflict,
         )?;
         job.payload.clone()
     } else {
-        let terms = if price.is_some() {
-            let canister = payment_home(h).await?;
-            let home = h.with(|c| Ok(c.account()?.home)).await?;
-            let ic = h.reader().await?;
-            Some((
-                canister,
-                Payment { ic: &ic, canister }
-                    .terms(home, None, None)
-                    .await?,
-            ))
-        } else {
-            None
-        };
         h.signed(|c| {
             let state = c.fresh_state().cloned().ok_or(Error::PolicyStale)?;
             let generation = writable_root(c, &state)?;
-            if input.mode == "paid" && input.payee.is_none() {
-                c.ensure_payer(payee)?;
-            }
-            prepare_policy(
-                c,
-                input,
-                &old,
-                payee,
-                price,
-                expected,
-                &state,
-                generation,
-                terms.as_ref(),
-            )
+            prepare_policy(c, input, &old, expected, &state, generation)
         })
         .await?
         .1
@@ -618,20 +460,13 @@ fn writable_root(c: &Client, state: &Security) -> Result<u64> {
     Ok(generation)
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the immutable inputs of one policy preparation step"
-)]
 fn prepare_policy(
     c: &mut Client,
     input: &PolicyInput,
     old: &Option<Json>,
-    payee: Principal,
-    price: Option<u128>,
     expected: u64,
     state: &Security,
     generation: u64,
-    terms: Option<&(Principal, Terms)>,
 ) -> Result<Json> {
     let now = now_ms();
     let version = old
@@ -668,45 +503,6 @@ fn prepare_policy(
             deadline,
         ),
     });
-    let offer = match price {
-        Some(net) => {
-            ensure(
-                state
-                    .active(&c.workspace.meta.device_id)?
-                    .input
-                    .capabilities
-                    .contains(&Capability::PaymentOffer),
-                Error::Forbidden,
-            )?;
-            let (canister, terms) = terms.ok_or(Error::IntegrityFailed)?;
-            let offer = PaymentOffer {
-                account_id: c.account()?.id,
-                device_id: c.workspace.meta.device_id,
-                security_epoch: state.snapshot.security_epoch,
-                home_payment: *canister,
-                offer_id: Hash::new(crate::crypto::random_id()),
-                ledger: terms.config.ledger,
-                recipient: Account {
-                    owner: payee,
-                    subaccount: None,
-                },
-                recipient_net: net,
-                quote_scope: Hash::new(crate::crypto::random_id()),
-                version: expected + 1,
-                issued_at: now,
-                expires_at: now + dmsg_types::DAY,
-            };
-            let signature = sign(
-                &c.keys()?.signing,
-                digest("dmsg/payment-offer/v1", &offer).as_slice(),
-            );
-            Some(WireSignedOffer {
-                offer: Wire::wire_offer(&offer),
-                signature: b64(&signature),
-            })
-        }
-        None => None,
-    };
     let payload = PolicyPayload {
         expected_version: expected,
         prev_hash: old
@@ -738,98 +534,9 @@ fn prepare_policy(
             cose_sign1: descriptor,
         },
         pq_key_descriptor,
-        offer,
     };
 
     Ok(serde_json::to_value(payload).expect("json"))
-}
-
-/// Run the original escrow operation without holding the client during IC calls.
-/// # Errors
-/// As [`Client::inbox_refund`].
-pub async fn refund<H: Hold>(h: &H, order: &str) -> Result<Json> {
-    let h = Unlocked::new(h).await?;
-    let (payer, ic) = crate::payer::payer(&h).await?;
-    let canister = payment_home(&h).await?;
-    let payment = Payment { ic: &ic, canister };
-    let op_id = crate::upload::hex_id(order)?;
-    let escrow = payment
-        .by_operation(payer, &op_id)
-        .await?
-        .ok_or(Error::NotFound)?;
-    let mut escrow = payment.escrow(&escrow.escrow_id).await?;
-    if escrow.decision == FundsDecision::Pending && now_ms() >= escrow.quote.accept_by {
-        h.with(|c| c.ensure_payer(payer)).await?;
-        escrow = payment.expiry_refund(&escrow.escrow_id).await?;
-    }
-    let deposits = payment.deposits(&escrow.escrow_id).await?;
-    let blocks: Vec<u64> = deposits
-        .iter()
-        .filter(|d| d.refundable > 0 && d.from == escrow.quote.payer)
-        .map(|d| d.block)
-        .collect();
-    // The decided payment's remainder, once no payout still needs it.
-    let reserve = match escrow.decision {
-        FundsDecision::Pending => false,
-        _ => match payment.quote_refund(&escrow.escrow_id, &[], true).await {
-            Ok(quote) => quote.available > 0,
-            Err(Error::Pending) if !blocks.is_empty() => false,
-            Err(error) => return Err(error),
-        },
-    };
-    ensure(
-        !blocks.is_empty() || reserve || escrow.decision != FundsDecision::Pending,
-        Error::Pending,
-    )?;
-    h.with(|c| c.ensure_payer(payer)).await?;
-    let leg = match blocks.is_empty() && !reserve {
-        true => None,
-        false => Some(
-            payment
-                .claim_refund(&escrow.escrow_id, &blocks, reserve)
-                .await?,
-        ),
-    };
-    if let Some(leg) = &leg {
-        h.with(|c| c.ensure_payer(payer)).await?;
-        let _ = payment
-            .process_transfer(&escrow.escrow_id, leg.leg_id)
-            .await;
-    }
-    let escrow = payment.escrow(&escrow.escrow_id).await?;
-    h.with(|c| c.ensure_payer(payer)).await?;
-    Ok(json!({"escrow": escrow_view(&escrow), "refund_leg": leg.map(|l| l.leg_id)}))
-}
-
-/// Run the original escrow operation without holding the client during IC calls.
-/// # Errors
-/// As [`Client::payment_revise`].
-pub async fn revise<H: Hold>(h: &H, escrow: &Hash, leg: u64) -> Result<Json> {
-    let h = Unlocked::new(h).await?;
-    let (payer, ic) = crate::payer::payer(&h).await?;
-    let canister = payment_home(&h).await?;
-    let payment = Payment { ic: &ic, canister };
-    let current = payment
-        .transfers(escrow)
-        .await?
-        .into_iter()
-        .find(|t| t.leg_id == leg)
-        .ok_or(Error::NotFound)?;
-    let fee = match current.status {
-        LegStatus::FeeBlocked => current.expected_fee.ok_or(Error::FeeBlocked)?,
-        LegStatus::Rejected => current.fee,
-        _ => return Err(Error::VersionConflict),
-    };
-    h.with(|c| c.ensure_payer(payer)).await?;
-    let revised = payment.revise(escrow, leg, fee).await?;
-    // The revision is durable; a failed send stays for the next try.
-    h.with(|c| c.ensure_payer(payer)).await?;
-    let sent = payment
-        .process_transfer(escrow, revised.leg_id)
-        .await
-        .unwrap_or(revised);
-    h.with(|c| c.ensure_payer(payer)).await?;
-    Ok(leg_view(&sent))
 }
 
 #[cfg(test)]

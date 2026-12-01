@@ -401,8 +401,6 @@ fn play_adapter_upgrade_preserves_existing_cash_subject_and_new_receipts() {
     );
     let f = Fixture::with_modules(
         false,
-        100,
-        MAX_PAYMENT_ESCROWS,
         |_| {},
         [
             wasm("dmsg_user"),

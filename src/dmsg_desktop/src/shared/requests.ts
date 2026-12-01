@@ -20,7 +20,7 @@ export const READ_METHODS = new Set([
   'channel/list', 'channel/show', 'channel/pq_status', 'channel/messages', 'channel/message_page', 'channel/messages_around', 'channel/messages_after', 'channel/outbox', 'channel/search', 'channel/search_rich', 'channel/search_all', 'channel/search_list', 'channel/preview', 'channel/attachments', 'channel/names', 'channel/receipts',
   'handle/resolve', 'handle/mine', 'handle/operations',
   'plan/catalog', 'plan/status', 'plan/assets', 'plan/order', 'plan/checkouts', 'plan/panda',
-  'payer/status', 'payer/balance', 'inbox/policy', 'inbox/order', 'inbox/outgoing', 'inbox/escrow',
+  'payer/status', 'payer/balance', 'inbox/policy', 'inbox/order', 'inbox/outgoing',
   'handle/price', 'ops/orders', 'ops/transfers', 'ops/claims', 'audit/list', 'agent/profile', 'agent/mail_push', 'mcp-events/list',
   'wallet/queue', 'wallet/policy_usage', 'wallet/readiness', 'wallet/receive', 'wallet/versions', 'wallet/health',
   'wallet/audit_page', 'wallet/cosign_status', 'wallet/principal', 'wallet/quote_preview', 'wallet/deposits', 'wallet/audit', 'wallet/cosigners',

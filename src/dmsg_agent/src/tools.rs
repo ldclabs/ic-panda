@@ -172,7 +172,7 @@ const DMSG_TOOLS: [(&str, &str, bool, &str); 38] = [
     ),
     (
         "dmsg_inbox_contact",
-        "Write a letter to another account's inbox as this account; needs inbox.contact. Only free letters are sent: when the recipient asks payment, the quote comes back and nothing is sent.",
+        "Write a letter to another account's inbox as this account; needs inbox.contact.",
         false,
         r#"{"type":"object","required":["to","text"],"properties":{"to":{"type":"string"},"text":{"type":"string"}}}"#,
     ),

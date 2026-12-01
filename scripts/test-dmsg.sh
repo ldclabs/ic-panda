@@ -4,10 +4,10 @@ cd "$(dirname "$0")/.."
 
 python3 scripts/sync-agent-protocols.py --check
 
-packages=(-p dmsg_protocol -p dmsg_runtime -p dmsg_types -p dmsg_auth -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory -p dmsg_payment -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub -p ic_cose_chain_key -p dmsg_account_product)
+packages=(-p dmsg_protocol -p dmsg_runtime -p dmsg_types -p dmsg_auth -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub -p ic_cose_chain_key -p dmsg_account_product)
 cargo test --locked "${packages[@]}"
 cargo clippy --locked "${packages[@]}" -p dmsg_integration -p dmsg_test_ledger -p dmsg_test_sns -p dmsg_test_cmc --all-targets --features dmsg_integration/pocketic-tests -- -D warnings
-cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_auth -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory -p dmsg_payment -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub -p dmsg_test_ledger -p dmsg_test_sns -p dmsg_test_cmc -p dmsg_account_product
+cargo build --locked --release --target wasm32-unknown-unknown -p dmsg_auth -p dmsg_user -p dmsg_handle -p dmsg_cose -p dmsg_directory -p membership -p dmsg_commerce -p dmsg_wallet -p dmsg_wallet_hub -p dmsg_test_ledger -p dmsg_test_sns -p dmsg_test_cmc -p dmsg_account_product
 # Built alone so its dependency features don't change the dMsg Wasm above.
 cargo build --locked --release --target wasm32-unknown-unknown -p ic_signin_with
 
@@ -15,7 +15,7 @@ task_tmp=$(mktemp -d)
 trap 'rm -rf "$task_tmp"' EXIT
 wasm_dir=${DMSG_WASM_DIR:-${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release}
 wasm_dir=$(cd "$wasm_dir" && pwd)
-for canister in dmsg_auth dmsg_user dmsg_handle dmsg_cose dmsg_directory dmsg_payment membership dmsg_commerce dmsg_wallet dmsg_wallet_hub ic_signin_with; do
+for canister in dmsg_auth dmsg_user dmsg_handle dmsg_cose dmsg_directory membership dmsg_commerce dmsg_wallet dmsg_wallet_hub ic_signin_with; do
   candid-extractor "$wasm_dir/$canister.wasm" > "$task_tmp/$canister.did"
   diff -u "src/$canister/$canister.did" "$task_tmp/$canister.did"
 done

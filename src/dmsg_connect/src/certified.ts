@@ -33,6 +33,7 @@ const Capability = IDL.Variant({
   ContentSign: IDL.Null,
   VaultUnlock: IDL.Null,
   RootManage: IDL.Null,
+  // Deprecated: kept for decoding existing mainnet dmsg_user devices_root entries.
   PaymentOffer: IDL.Null,
   WalletApprove: IDL.Null
 })

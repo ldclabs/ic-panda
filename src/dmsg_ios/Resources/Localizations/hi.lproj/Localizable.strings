@@ -838,8 +838,6 @@
 	<string>मौजूदा प्लान</string>
 	<key>Current plan and limits</key>
 	<string>वर्तमान योजना और सीमाएँ</string>
-	<key>Current policy requires payment</key>
-	<string>वर्तमान पॉलिसी के लिए भुगतान की आवश्यकता है</string>
 	<key>Current term ends</key>
 	<string>वर्तमान कार्यकाल समाप्त</string>
 	<key>Current version</key>
@@ -1068,8 +1066,6 @@
 	<string>इस स्वीकृत वॉलेट प्रस्ताव को क्रियान्वित करें?</string>
 	<key>Execute with collected signatures</key>
 	<string>एकत्र किए गए हस्ताक्षरों से निष्पादित करें</string>
-	<key>Existing block rules, invitations and inbox capacity are preserved. Choosing a free or closed policy replaces any previous paid contact setting.</key>
-	<string>मौजूदा ब्लॉक नियम, निमंत्रण और इनबॉक्स क्षमता संरक्षित हैं। मुफ़्त या बंद पॉलिसी चुनने से कोई भी पिछली भुगतान संपर्क सेटिंग बदल जाती है।</string>
 	<key>Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.</key>
 	<string>मौजूदा लॉगिन अनुमतियाँ 12 घंटे तक मान्य रह सकती हैं। डिवाइस की सामग्री अनुमतियाँ बनी रहती हैं।</string>
 	<key>Expired</key>
@@ -1960,8 +1956,6 @@
 	<string>रुका हुआ</string>
 	<key>Payment card</key>
 	<string>भुगतान कार्ड</string>
-	<key>Payment required</key>
-	<string>भुगतान आवश्यक है</string>
 	<key>Payments</key>
 	<string>भुगतान</string>
 	<key>Pending account recovery</key>
@@ -2058,8 +2052,6 @@
 	<string>निजी कुंजी</string>
 	<key>Private workspace hidden</key>
 	<string>निजी कार्यस्थान छिपा हुआ</string>
-	<key>Processing</key>
-	<string>प्रक्रिया जारी है</string>
 	<key>Promotional membership</key>
 	<string>प्रचार सदस्यता</string>
 	<key>Proposal</key>
