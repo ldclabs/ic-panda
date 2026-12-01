@@ -21,8 +21,6 @@ struct SecretSnapshotComposer: View {
     @State private var work: Task<Void, Never>?
     @State private var offerText = ""
     @State private var shareIdentity = false
-    @State private var scanning = false
-    @State private var cameraDenied = false
     @State private var previousSend: UInt64?
     private var attachmentsReady: Bool { item.files.isEmpty || attachments != nil }
     private var hasSelection: Bool { attachmentsReady && (!fields.isEmpty || notes || !attachmentIDs.isEmpty) }
@@ -108,8 +106,6 @@ struct SecretSnapshotComposer: View {
                         NearbyTargetPickerSection(
                             offerText: $offerText,
                             shareIdentity: $shareIdentity,
-                            scanning: $scanning,
-                            cameraDenied: $cameraDenied,
                             onSendOffer: { text in
                                 guard let input = makeNearbyInput() else { return }
                                 Task { await nearby.sendVault(model, offer: text, peer: nil, input: input, shareIdentity: shareIdentity) }
@@ -188,15 +184,6 @@ struct SecretSnapshotComposer: View {
                 if destination == "nearby" {
                     if nearbySend?.active == true { nearby.cancelSend(model) }
                     nearby.stopBrowse()
-                }
-            }
-            .sheet(isPresented: $scanning) {
-                QRCodeScanner { text in
-                    offerText = text
-                    scanning = false
-                    if hasSelection, let input = makeNearbyInput() {
-                        Task { await nearby.sendVault(model, offer: text, peer: nil, input: input, shareIdentity: shareIdentity) }
-                    }
                 }
             }
             .navigationDestination(isPresented: Binding(get: { job != nil }, set: { if !$0 { job = nil } })) {

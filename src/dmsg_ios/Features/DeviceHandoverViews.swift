@@ -1,6 +1,4 @@
 import SwiftUI
-import VisionKit
-import AVFoundation
 @preconcurrency import DMsgCore
 
 /// What only this device holds: file versions without a cloud backup,
@@ -340,7 +338,6 @@ struct SuccessionReviewView: View {
     @State private var shown = ""
     @State private var review: Review?
     @State private var local: LocalOnly?
-    @State private var scanning = false
     @State private var working = false
     @State private var created: ApprovalView?
     @State private var refreshRequest = false
@@ -358,10 +355,9 @@ struct SuccessionReviewView: View {
                 TextField("Request from the new device", text: $token, axis: .vertical).lineLimit(3...6)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of: token) { review = nil }
                     .accessibilityIdentifier("succession.token")
-                if DataScannerViewController.isSupported {
-                    Button("Scan device request", systemImage: "qrcode.viewfinder") { Task {
-                        if await AVCaptureDevice.requestAccess(for: .video) { scanning = true }
-                    } }
+                QRCodeScanButton { text in
+                    token = text
+                    Task { await check() }
                 }
                 Button("Check request") { Task { await check() } }.disabled(token.isEmpty || working)
             }
@@ -389,7 +385,6 @@ struct SuccessionReviewView: View {
             }
         }.privateScreen().navigationTitle("Review a request").navigationBarTitleDisplayMode(.inline)
             .task(id: model.session?.generation) { local = await LocalOnly.load(model) }
-            .sheet(isPresented: $scanning) { QRCodeScanner { text in token = text; scanning = false; Task { await check() } } }
             .navigationDestination(isPresented: Binding(get: { created != nil }, set: { if !$0 { created = nil } })) {
                 if let created { ApprovalDetailView(request: created) }
             }

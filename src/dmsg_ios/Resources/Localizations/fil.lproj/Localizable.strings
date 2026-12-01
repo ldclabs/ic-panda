@@ -414,6 +414,8 @@
 	<string>Hindi magamit ang camera. I-paste ang code ng koneksyon o payagan ito sa Mga Setting.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Hindi magamit ang camera. I-paste ang imbitasyon o payagan ang camera sa Settings.</string>
+	<key>Camera unavailable</key>
+	<string>Hindi magamit ang camera</string>
 	<key>Cancel</key>
 	<string>Kanselahin</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Parirala</string>
 	<key>Pin</key>
 	<string>Pin</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Itapat ang QR code sa loob ng frame.</string>
 	<key>Plan</key>
 	<string>Plano</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Sine-save…</string>
 	<key>Scan QR code</key>
-	<string>I-scan gamit ang camera</string>
+	<string>I-scan ang QR code</string>
 	<key>Scan desktop invitation</key>
 	<string>I-scan ang imbitasyon sa computer</string>
 	<key>Scan device request</key>
 	<string>I-scan ang kahilingan ng device</string>
 	<key>Scan invitation</key>
 	<string>I-scan ang imbitasyon</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Mag-scan o mag-paste ng imbitasyon mula sa isang awtorisadong device.</string>
 	<key>Scan receiver QR code</key>
 	<string>I-scan ang QR code ng tatanggap</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Gumamit ng SSH signing key</string>
 	<key>Use an existing passkey</key>
 	<string>Gumamit ng kasalukuyang passkey</string>
+	<key>Use another invitation</key>
+	<string>Gumamit ng ibang imbitasyon</string>
 	<key>Use at least 12 characters.</key>
 	<string>Gumamit ng hindi bababa sa 12 character.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

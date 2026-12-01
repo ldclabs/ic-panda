@@ -414,6 +414,8 @@
 	<string>カメラにアクセスできません。接続コードを貼り付けるか、設定でカメラを許可してください。</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>カメラを使用できません。招待を貼り付けるか、設定でカメラへのアクセスを許可してください。</string>
+	<key>Camera unavailable</key>
+	<string>カメラを使用できません</string>
 	<key>Cancel</key>
 	<string>キャンセル</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>フレーズ</string>
 	<key>Pin</key>
 	<string>ピン</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>QRコードを枠内に合わせてください。</string>
 	<key>Plan</key>
 	<string>プラン</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>保存中…</string>
 	<key>Scan QR code</key>
-	<string>カメラでスキャン</string>
+	<string>QRコードをスキャン</string>
 	<key>Scan desktop invitation</key>
 	<string>パソコンの招待をスキャン</string>
 	<key>Scan device request</key>
 	<string>デバイスのスキャン要求</string>
 	<key>Scan invitation</key>
 	<string>招待をスキャン</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>承認済みのデバイスの招待をスキャンするか、貼り付けてください。</string>
 	<key>Scan receiver QR code</key>
 	<string>受信側のQRコードをスキャン</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>SSH 署名キーを使用する</string>
 	<key>Use an existing passkey</key>
 	<string>既存のパスキーを使う</string>
+	<key>Use another invitation</key>
+	<string>別の招待を使用</string>
 	<key>Use at least 12 characters.</key>
 	<string>12 文字以上入力してください。</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

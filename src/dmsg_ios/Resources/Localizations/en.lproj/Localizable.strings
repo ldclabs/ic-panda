@@ -414,6 +414,8 @@
 	<string>Camera access is unavailable. Paste the connection code or allow camera access in Settings.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</string>
+	<key>Camera unavailable</key>
+	<string>Camera unavailable</string>
 	<key>Cancel</key>
 	<string>Cancel</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Phrase</string>
 	<key>Pin</key>
 	<string>Pin</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Place the QR code inside the frame.</string>
 	<key>Plan</key>
 	<string>Plan</string>
 	<key>Plan and usage</key>
@@ -2610,6 +2614,8 @@
 	<string>Scan device request</string>
 	<key>Scan invitation</key>
 	<string>Scan invitation</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Scan or paste an invitation from an authorized device.</string>
 	<key>Scan receiver QR code</key>
 	<string>Scan receiver QR code</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Use an SSH signing key</string>
 	<key>Use an existing passkey</key>
 	<string>Use an existing passkey</string>
+	<key>Use another invitation</key>
+	<string>Use another invitation</string>
 	<key>Use at least 12 characters.</key>
 	<string>Use at least 12 characters.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

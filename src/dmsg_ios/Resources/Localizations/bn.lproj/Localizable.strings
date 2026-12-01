@@ -414,6 +414,8 @@
 	<string>ক্যামেরা অ্যাক্সেস পাওয়া যায়নি। সংযোগ কোড পেস্ট করুন বা সেটিংসে অনুমতি দিন।</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>ক্যামেরা ব্যবহার করা যাচ্ছে না। আমন্ত্রণ পেস্ট করুন অথবা সেটিংসে ক্যামেরার অনুমতি দিন।</string>
+	<key>Camera unavailable</key>
+	<string>ক্যামেরা উপলভ্য নয়</string>
 	<key>Cancel</key>
 	<string>বাতিল করুন</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>বাক্যাংশ</string>
 	<key>Pin</key>
 	<string>পিন</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>QR কোডটি ফ্রেমের মধ্যে রাখুন।</string>
 	<key>Plan</key>
 	<string>পরিকল্পনা</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>সংরক্ষণ করা হচ্ছে…</string>
 	<key>Scan QR code</key>
-	<string>ক্যামেরা দিয়ে স্ক্যান করুন</string>
+	<string>QR কোড স্ক্যান করুন</string>
 	<key>Scan desktop invitation</key>
 	<string>কম্পিউটারের আমন্ত্রণ স্ক্যান করুন</string>
 	<key>Scan device request</key>
 	<string>ডিভাইসের অনুরোধ স্ক্যান করুন</string>
 	<key>Scan invitation</key>
 	<string>আমন্ত্রণ স্ক্যান করুন</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>অনুমোদিত ডিভাইসের আমন্ত্রণ স্ক্যান করুন বা পেস্ট করুন।</string>
 	<key>Scan receiver QR code</key>
 	<string>প্রাপকের QR কোড স্ক্যান করুন</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>একটি SSH সাইনিং কী ব্যবহার করুন</string>
 	<key>Use an existing passkey</key>
 	<string>বিদ্যমান পাসকি ব্যবহার করুন</string>
+	<key>Use another invitation</key>
+	<string>অন্য আমন্ত্রণ ব্যবহার করুন</string>
 	<key>Use at least 12 characters.</key>
 	<string>অন্তত ১২টি অক্ষর ব্যবহার করুন।</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

@@ -327,7 +327,7 @@ struct AccessView: View {
         if needsSetup {
             return resumingSetup
                 ? String(localized: "Create your encrypted workspace to start saving passwords, notes and files.")
-                : String(localized: "Scan the code on an authorized device to open its account.")
+                : String(localized: "Scan or paste an invitation from an authorized device.")
         }
         if model.session?.state == "root_required" { return String(localized: "Approved. Preparing your vault…") }
         if needsAuthorization {
@@ -370,7 +370,7 @@ struct AccessView: View {
                     }
                     if !needsAuthorization && model.session?.setupPending != true {
                         Button { model.showingJoinAccount = true } label: {
-                            AccessActionLabel("Open an existing account", symbol: "qrcode.viewfinder")
+                            AccessActionLabel("Open an existing account", symbol: "person.crop.circle")
                         }.modifier(AccessActionStyle(prominent: !fastUnlock && (needsSetup || model.session?.account == nil)))
                             .accessibilityIdentifier("login.join")
                     }

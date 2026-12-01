@@ -1,8 +1,6 @@
 import SwiftUI
 @preconcurrency import DMsgCore
 import CoreImage.CIFilterBuiltins
-import VisionKit
-import AVFoundation
 
 /// Four-character groups are easier to compare between two screens.
 func groupedFingerprint(_ value: String) -> String {
@@ -37,7 +35,7 @@ struct PairView: View {
                 NoticeBar(text: String(localized: "Approved. Preparing your vault…"))
             } else {
                 Button { model.showingJoinAccount = true } label: {
-                    Label("Scan invitation", systemImage: "qrcode.viewfinder")
+                    Label("Open an existing account", systemImage: "person.crop.circle")
                 }.accessibilityIdentifier("pair.desktop")
                 if let token {
                     if let image = qrImage { Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(maxWidth: 240).frame(maxWidth: .infinity).accessibilityLabel("Device pairing request QR code") }
@@ -143,7 +141,6 @@ struct PairApprovalView: View {
     @State private var token = ""
     @State private var created: ApprovalView?
     @State private var receipts = ApprovalReceipts()
-    @State private var scanning = false
     @State private var working = false
     @State private var inspected: PairPreview?
     @State private var enrollment: EnrollmentRequest?
@@ -163,10 +160,9 @@ struct PairApprovalView: View {
         Form {
             if inspected?.route != "handoff" {
                 Section("Device request") { TextField("Paste pairing request", text: Binding(get: { token }, set: edit), axis: .vertical).lineLimit(3...6).textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight) }
-                if DataScannerViewController.isSupported {
-                    SettingsAction("Scan device request", systemImage: "qrcode.viewfinder") { Task {
-                        if await AVCaptureDevice.requestAccess(for: .video) { scanning = true }
-                    } }
+                QRCodeScanButton { text in
+                    edit(text)
+                    Task { await review() }
                 }
                 SettingsAction("Review request", prominent: true) { Task { await review() } }.disabled(clean.isEmpty || receipts["pair.\(clean)"] != nil)
                 ApprovalReceiptRow(receipts: receipts, key: "pair.\(clean)") { created = $0 }
@@ -202,7 +198,6 @@ struct PairApprovalView: View {
             if inspected?.route != "handoff" { NoticeBar(text: String(localized: "This creates a pending request. It does not authorize the device.")) }
         }.disabled(working).privateScreen().navigationTitle(LocalizedStringKey(inspected?.route == "handoff" ? "Continue on another device" : enrollmentOnly ? "Review an enrollment request" : "Add device"))
             .onAppear { visible = true }.onDisappear { visible = false }
-            .sheet(isPresented: $scanning) { QRCodeScanner { text in edit(text); scanning = false; Task { await review() } } }
             .approvalDestination($created, receipts: receipts, model: model)
     }
 

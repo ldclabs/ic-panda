@@ -414,6 +414,8 @@
 	<string>کیمرہ دستیاب نہیں ہے۔ کنکشن کوڈ پیسٹ کریں یا ترتیبات میں اجازت دیں۔</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>کیمرے تک رسائی دستیاب نہیں۔ دعوت چسپاں کریں یا ترتیبات میں کیمرے کی اجازت دیں۔</string>
+	<key>Camera unavailable</key>
+	<string>کیمرہ دستیاب نہیں ہے</string>
 	<key>Cancel</key>
 	<string>منسوخ کریں</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>جملہ</string>
 	<key>Pin</key>
 	<string>پن</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>QR کوڈ کو فریم کے اندر رکھیں۔</string>
 	<key>Plan</key>
 	<string>منصوبہ</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>محفوظ ہو رہا ہے…</string>
 	<key>Scan QR code</key>
-	<string>کیمرے سے اسکین کریں</string>
+	<string>QR کوڈ اسکین کریں</string>
 	<key>Scan desktop invitation</key>
 	<string>کمپیوٹر کی دعوت اسکین کریں</string>
 	<key>Scan device request</key>
 	<string>اسکین ڈیوائس کی درخواست</string>
 	<key>Scan invitation</key>
 	<string>دعوت نامہ اسکین کریں</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>کسی مجاز ڈیوائس سے موصول ہونے والا دعوت نامہ اسکین یا پیسٹ کریں۔</string>
 	<key>Scan receiver QR code</key>
 	<string>وصول کنندہ کا QR کوڈ اسکین کریں</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>SSH سائننگ کلید استعمال کریں</string>
 	<key>Use an existing passkey</key>
 	<string>موجودہ پاس کی استعمال کریں</string>
+	<key>Use another invitation</key>
+	<string>دوسرا دعوت نامہ استعمال کریں</string>
 	<key>Use at least 12 characters.</key>
 	<string>کم از کم 12 حروف استعمال کریں۔</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

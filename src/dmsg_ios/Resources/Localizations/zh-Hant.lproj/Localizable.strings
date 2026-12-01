@@ -414,6 +414,8 @@
 	<string>無法使用相機。請貼上連線碼，或在系統設定中開啟相機權限。</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>無法使用相機。請貼上邀請，或在系統設定中允許取用相機。</string>
+	<key>Camera unavailable</key>
+	<string>相機無法使用</string>
 	<key>Cancel</key>
 	<string>取消</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>助記詞</string>
 	<key>Pin</key>
 	<string>PIN 碼</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>將 QR 碼置於框內</string>
 	<key>Plan</key>
 	<string>會員</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>正在儲存…</string>
 	<key>Scan QR code</key>
-	<string>使用相機掃描</string>
+	<string>掃描 QR 碼</string>
 	<key>Scan desktop invitation</key>
 	<string>掃描桌面邀請</string>
 	<key>Scan device request</key>
 	<string>掃描裝置請求</string>
 	<key>Scan invitation</key>
 	<string>掃描邀請</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>掃描已授權裝置上的 QR 碼，或貼上該裝置提供的邀請。</string>
 	<key>Scan receiver QR code</key>
 	<string>掃描接收方 QR 碼</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>使用 SSH 簽名鑰匙</string>
 	<key>Use an existing passkey</key>
 	<string>使用現有通行密鑰</string>
+	<key>Use another invitation</key>
+	<string>使用其他邀請</string>
 	<key>Use at least 12 characters.</key>
 	<string>請至少輸入 12 個字元。</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

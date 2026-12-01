@@ -414,6 +414,8 @@
 	<string>Acesso à câmera indisponível. Cole o código de conexão ou permita nos Ajustes.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>A câmera não está disponível. Cole o convite ou permita o acesso à câmera nos Ajustes.</string>
+	<key>Camera unavailable</key>
+	<string>Câmera indisponível</string>
 	<key>Cancel</key>
 	<string>Cancelar</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Frase</string>
 	<key>Pin</key>
 	<string>Fixar</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Posicione o código QR dentro da moldura.</string>
 	<key>Plan</key>
 	<string>Plano</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Salvando…</string>
 	<key>Scan QR code</key>
-	<string>Escanear com a câmera</string>
+	<string>Escanear código QR</string>
 	<key>Scan desktop invitation</key>
 	<string>Escanear convite do computador</string>
 	<key>Scan device request</key>
 	<string>Solicitação de verificação de dispositivo</string>
 	<key>Scan invitation</key>
 	<string>Escanear convite</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Escaneie ou cole um convite de um dispositivo autorizado.</string>
 	<key>Scan receiver QR code</key>
 	<string>Escanear código QR do receptor</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Use uma chave de assinatura SSH</string>
 	<key>Use an existing passkey</key>
 	<string>Usar uma chave de acesso existente</string>
+	<key>Use another invitation</key>
+	<string>Usar outro convite</string>
 	<key>Use at least 12 characters.</key>
 	<string>Use pelo menos 12 caracteres.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

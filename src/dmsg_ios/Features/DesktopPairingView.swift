@@ -1,7 +1,5 @@
 import SwiftUI
 import DMsgCore
-import VisionKit
-import AVFoundation
 
 /// A single invitation follows the login through account selection and both approvals.
 struct DesktopPairingView: View {
@@ -17,15 +15,12 @@ struct DesktopPairingView: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
     @State private var invitation = ""
     @State private var preview: Preview?
-    @State private var scanning = false
     @State private var working = false
     @State private var paused = false
     @State private var expired = false
     @State private var retryContinuation = false
-    @State private var cameraDenied = false
     @State private var failure: String?
     private var token: String { invitation.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var waiting: Bool { ["waiting_login", "waiting_device", "authorized"].contains(preview?.stage ?? "") }
@@ -66,13 +61,13 @@ struct DesktopPairingView: View {
                     Text(LocalizedStringKey(model.session?.state == "root_required" ? "Approved. Preparing your vault…" : preview.stage == "waiting_login" ? "Waiting for login approval" : "Waiting for device approval"))
                 }
             } else {
-                NoticeBar(text: String(localized: "Scan the code on an authorized device to open its account."))
-                if DataScannerViewController.isSupported {
-                    Button("Scan invitation", systemImage: "qrcode.viewfinder") { Task { await scan() } }
-                }
-                if cameraDenied {
-                    NoticeBar(text: String(localized: "Camera access is unavailable. Paste the invitation or allow camera access in Settings."))
-                    Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+                Section {
+                    QRCodeScanButton { text in
+                        invitation = text
+                        Task { await check() }
+                    }
+                } footer: {
+                    Text("Scan or paste an invitation from an authorized device.")
                 }
                 Section("Paste invitation") {
                     TextField("Paste invitation", text: $invitation, axis: .vertical).lineLimit(3...6)
@@ -88,23 +83,20 @@ struct DesktopPairingView: View {
             if (paused && !expired) || failure != nil {
                 Button("Retry") { Task { paused = false; await check(continueJoin: retryContinuation) } }
             }
-            if preview != nil || expired {
-                Button("Scan invitation") { preview = nil; failure = nil; expired = false; paused = false; invitation = ""; Task { await scan() } }
+            if preview != nil {
+                Button("Use another invitation") { preview = nil; failure = nil; expired = false; paused = false; invitation = "" }
             }
             if working { ProgressView().accessibilityIdentifier("pair.desktop.working") }
         }.disabled(working || model.busy).privateScreen().navigationTitle("Open an existing account")
+            .navigationBarTitleDisplayMode(.inline)
             .onChange(of: model.session?.principal) { _, principal in
                 if let previous = preview?.principal, previous != principal, !working && !model.busy {
                     paused = true
                     Task { await check() }
                 }
             }
-            .sheet(isPresented: $scanning) {
-                QRCodeScanner { text in invitation = text; scanning = false; Task { await check() } }
-            }
             .task {
                 if let saved = try? await model.engine?.savedAccountInvitation() { invitation = saved; await check() }
-                else { await scan() }
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .seconds(4)) } catch { return }
                     if scenePhase == .active, waiting, !paused, !working, !model.busy { await check(continueJoin: true) }
@@ -114,14 +106,6 @@ struct DesktopPairingView: View {
 
     private func signIn(_ operation: PasskeyOperation) async {
         if await model.login(passkeyOperation: operation) { await check() }
-    }
-
-    private func scan() async {
-        guard DataScannerViewController.isSupported else { return }
-        let allowed = await AVCaptureDevice.requestAccess(for: .video)
-        guard !Task.isCancelled else { return }
-        cameraDenied = !allowed || !DataScannerViewController.isAvailable
-        scanning = !cameraDenied
     }
 
     private func check(continueJoin: Bool = false) async {

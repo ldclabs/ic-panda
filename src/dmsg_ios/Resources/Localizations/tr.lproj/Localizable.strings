@@ -414,6 +414,8 @@
 	<string>Kamera erişimi yok. Bağlantı kodunu yapıştırın veya Ayarlar’dan kameraya izin verin.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Kamera erişimi kullanılamıyor. Daveti yapıştırın veya Ayarlar’dan kamera erişimine izin verin.</string>
+	<key>Camera unavailable</key>
+	<string>Kamera kullanılamıyor</string>
 	<key>Cancel</key>
 	<string>İptal</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>İfade</string>
 	<key>Pin</key>
 	<string>Sabitle</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>QR kodunu çerçevenin içine yerleştirin.</string>
 	<key>Plan</key>
 	<string>Plan</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Kaydediliyor…</string>
 	<key>Scan QR code</key>
-	<string>Kamerayla tara</string>
+	<string>QR kodunu tara</string>
 	<key>Scan desktop invitation</key>
 	<string>Bilgisayar davetini tara</string>
 	<key>Scan device request</key>
 	<string>Cihaz isteğini tarayın</string>
 	<key>Scan invitation</key>
 	<string>Daveti tara</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Yetkilendirilmiş bir cihazdan gelen daveti tarayın veya yapıştırın.</string>
 	<key>Scan receiver QR code</key>
 	<string>Alıcı QR kodunu tara</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>SSH imzalama anahtarı kullanın</string>
 	<key>Use an existing passkey</key>
 	<string>Mevcut bir geçiş anahtarını kullan</string>
+	<key>Use another invitation</key>
+	<string>Başka bir davet kullan</string>
 	<key>Use at least 12 characters.</key>
 	<string>En az 12 karakter kullanın.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

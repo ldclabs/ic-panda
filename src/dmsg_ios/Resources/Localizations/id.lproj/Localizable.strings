@@ -414,6 +414,8 @@
 	<string>Akses kamera tidak tersedia. Tempel kode koneksi atau izinkan kamera di Pengaturan.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Kamera tidak tersedia. Tempel undangan atau izinkan akses kamera di Pengaturan.</string>
+	<key>Camera unavailable</key>
+	<string>Kamera tidak tersedia</string>
 	<key>Cancel</key>
 	<string>Batalkan</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Frase</string>
 	<key>Pin</key>
 	<string>Sematkan</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Posisikan kode QR di dalam bingkai.</string>
 	<key>Plan</key>
 	<string>Paket</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Menyimpan…</string>
 	<key>Scan QR code</key>
-	<string>Pindai dengan kamera</string>
+	<string>Pindai kode QR</string>
 	<key>Scan desktop invitation</key>
 	<string>Pindai undangan komputer</string>
 	<key>Scan device request</key>
 	<string>Pindai permintaan perangkat</string>
 	<key>Scan invitation</key>
 	<string>Pindai undangan</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Pindai atau tempel undangan dari perangkat yang diotorisasi.</string>
 	<key>Scan receiver QR code</key>
 	<string>Pindai kode QR penerima</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Gunakan kunci penandatanganan SSH</string>
 	<key>Use an existing passkey</key>
 	<string>Gunakan passkey yang sudah ada</string>
+	<key>Use another invitation</key>
+	<string>Gunakan undangan lain</string>
 	<key>Use at least 12 characters.</key>
 	<string>Gunakan setidaknya 12 karakter.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

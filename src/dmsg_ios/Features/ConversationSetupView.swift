@@ -1,6 +1,4 @@
 import SwiftUI
-import VisionKit
-import AVFoundation
 
 struct ConversationName {
     let value: String
@@ -36,7 +34,6 @@ struct ConversationSetupView: View {
     @State private var leaving = false
     @State private var scope: UInt64 = 0
     @State private var completed = false
-    @State private var scanning = false
     private struct Draft: Codable { var joining: Bool; var name: String; var invitation: String; var creation: ChannelCreationAttempt? }
     private var channelName: ConversationName { ConversationName(name) }
     private var summary: ChannelInvitationSummary? { ChannelInvitationSummary.parse(invitation) }
@@ -62,11 +59,8 @@ struct ConversationSetupView: View {
                                     let text = values.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                                     Task { @MainActor in if !text.isEmpty { invitation = text } }
                                 }.buttonBorderShape(.capsule).labelStyle(.titleAndIcon)
-                                if DataScannerViewController.isSupported {
-                                    Button("Scan invitation", systemImage: "qrcode.viewfinder") { Task {
-                                        if await AVCaptureDevice.requestAccess(for: .video) { scanning = true }
-                                    } }.buttonStyle(.bordered).buttonBorderShape(.capsule)
-                                }
+                                QRCodeScanButton { invitation = $0 }
+                                    .buttonStyle(.bordered).buttonBorderShape(.capsule)
                             }
                         }
                         if let summary {
@@ -84,7 +78,6 @@ struct ConversationSetupView: View {
             }
         }.privateScreen().navigationTitle("New conversation")
             .toolbar { if created == nil { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if name.isEmpty && invitation.isEmpty { dismiss() } else { leaving = true } }.disabled(working) } } }
-            .sheet(isPresented: $scanning) { QRCodeScanner { text in invitation = text; scanning = false } }
             .interactiveDismissDisabled(working || !name.isEmpty || !invitation.isEmpty)
             .confirmationDialog("Leave this form?", isPresented: $leaving) { Button("Keep draft and leave") { dismiss() } }
             .onAppear {

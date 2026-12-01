@@ -414,6 +414,8 @@
 	<string>ไม่สามารถเข้าถึงกล้องได้ วางรหัสเชื่อมต่อหรืออนุญาตกล้องในการตั้งค่า</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>ไม่สามารถใช้กล้องได้ วางคำเชิญหรืออนุญาตการเข้าถึงกล้องในการตั้งค่า</string>
+	<key>Camera unavailable</key>
+	<string>ไม่สามารถใช้กล้องได้</string>
 	<key>Cancel</key>
 	<string>ยกเลิก</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>วลี</string>
 	<key>Pin</key>
 	<string>พิน</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>วางคิวอาร์โค้ดให้อยู่ในกรอบ</string>
 	<key>Plan</key>
 	<string>แผน</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>กำลังบันทึก…</string>
 	<key>Scan QR code</key>
-	<string>สแกนด้วยกล้อง</string>
+	<string>สแกนคิวอาร์โค้ด</string>
 	<key>Scan desktop invitation</key>
 	<string>สแกนคำเชิญจากคอมพิวเตอร์</string>
 	<key>Scan device request</key>
 	<string>สแกนคำขออุปกรณ์</string>
 	<key>Scan invitation</key>
 	<string>สแกนคำเชิญ</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>สแกนหรือวางคำเชิญจากอุปกรณ์ที่ได้รับอนุญาต</string>
 	<key>Scan receiver QR code</key>
 	<string>สแกนคิวอาร์โค้ดผู้รับ</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>ใช้คีย์การเซ็นชื่อ SSH</string>
 	<key>Use an existing passkey</key>
 	<string>ใช้พาสคีย์ที่มีอยู่</string>
+	<key>Use another invitation</key>
+	<string>ใช้คำเชิญอื่น</string>
 	<key>Use at least 12 characters.</key>
 	<string>ใช้อย่างน้อย 12 ตัวอักษร</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

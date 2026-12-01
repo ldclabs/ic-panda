@@ -414,6 +414,8 @@
 	<string>카메라에 접근할 수 없습니다. 연결 코드를 붙여넣거나 설정에서 카메라를 허용하세요.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>카메라를 사용할 수 없습니다. 초대를 붙여넣거나 설정에서 카메라 접근을 허용하세요.</string>
+	<key>Camera unavailable</key>
+	<string>카메라를 사용할 수 없음</string>
 	<key>Cancel</key>
 	<string>취소</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>문구</string>
 	<key>Pin</key>
 	<string>핀</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>QR 코드를 프레임 안에 맞추세요.</string>
 	<key>Plan</key>
 	<string>플랜</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>저장 중…</string>
 	<key>Scan QR code</key>
-	<string>카메라로 스캔</string>
+	<string>QR 코드 스캔</string>
 	<key>Scan desktop invitation</key>
 	<string>컴퓨터 초대 스캔</string>
 	<key>Scan device request</key>
 	<string>스캔 장치 요청</string>
 	<key>Scan invitation</key>
 	<string>초대 스캔</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>승인된 기기의 초대를 스캔하거나 붙여넣으세요.</string>
 	<key>Scan receiver QR code</key>
 	<string>수신 기기 QR 코드 스캔</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>SSH 서명 키 사용</string>
 	<key>Use an existing passkey</key>
 	<string>기존 패스키 사용</string>
+	<key>Use another invitation</key>
+	<string>다른 초대 사용</string>
 	<key>Use at least 12 characters.</key>
 	<string>12자 이상 입력하세요.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

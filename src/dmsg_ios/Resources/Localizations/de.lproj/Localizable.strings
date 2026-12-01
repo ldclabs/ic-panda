@@ -414,6 +414,8 @@
 	<string>Kamerazugriff nicht verfügbar. Verbindungscode einfügen oder Kamera in den Einstellungen erlauben.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Der Kamerazugriff ist nicht verfügbar. Fügen Sie die Einladung ein oder erlauben Sie den Zugriff in den Einstellungen.</string>
+	<key>Camera unavailable</key>
+	<string>Kamera nicht verfügbar</string>
 	<key>Cancel</key>
 	<string>Abbrechen</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Satz</string>
 	<key>Pin</key>
 	<string>Pin</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Halte den QR-Code in den Rahmen.</string>
 	<key>Plan</key>
 	<string>Plan</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Speichern…</string>
 	<key>Scan QR code</key>
-	<string>Mit Kamera scannen</string>
+	<string>QR-Code scannen</string>
 	<key>Scan desktop invitation</key>
 	<string>Einladung vom Computer scannen</string>
 	<key>Scan device request</key>
 	<string>Anforderung zum Scannen des Geräts</string>
 	<key>Scan invitation</key>
 	<string>Einladung scannen</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Scanne eine Einladung von einem autorisierten Gerät oder füge sie ein.</string>
 	<key>Scan receiver QR code</key>
 	<string>QR-Code des Empfängers scannen</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Verwenden Sie einen SSH-Signaturschlüssel</string>
 	<key>Use an existing passkey</key>
 	<string>Vorhandenen Passkey verwenden</string>
+	<key>Use another invitation</key>
+	<string>Andere Einladung verwenden</string>
 	<key>Use at least 12 characters.</key>
 	<string>Mindestens 12 Zeichen verwenden.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

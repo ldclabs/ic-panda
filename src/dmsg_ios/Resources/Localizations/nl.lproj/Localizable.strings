@@ -414,6 +414,8 @@
 	<string>Cameratoegang niet beschikbaar. Plak de verbindingscode of sta camera toe in Instellingen.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Cameratoegang is niet beschikbaar. Plak de uitnodiging of sta cameratoegang toe in Instellingen.</string>
+	<key>Camera unavailable</key>
+	<string>Camera niet beschikbaar</string>
 	<key>Cancel</key>
 	<string>Annuleren</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Zin</string>
 	<key>Pin</key>
 	<string>Vastzetten</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Plaats de QR-code binnen het kader.</string>
 	<key>Plan</key>
 	<string>Abonnement</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Opslaan…</string>
 	<key>Scan QR code</key>
-	<string>Scannen met camera</string>
+	<string>QR-code scannen</string>
 	<key>Scan desktop invitation</key>
 	<string>Uitnodiging van computer scannen</string>
 	<key>Scan device request</key>
 	<string>Verzoek om scanapparaat</string>
 	<key>Scan invitation</key>
 	<string>Uitnodiging scannen</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Scan of plak een uitnodiging van een geautoriseerd apparaat.</string>
 	<key>Scan receiver QR code</key>
 	<string>QR-code ontvanger scannen</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Gebruik een SSH-ondertekeningssleutel</string>
 	<key>Use an existing passkey</key>
 	<string>Een bestaande passkey gebruiken</string>
+	<key>Use another invitation</key>
+	<string>Andere uitnodiging gebruiken</string>
 	<key>Use at least 12 characters.</key>
 	<string>Gebruik minstens 12 tekens.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

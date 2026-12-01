@@ -414,6 +414,8 @@
 	<string>无法使用相机。请粘贴连接码，或在系统设置中开启相机权限。</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>无法使用摄像头。请粘贴邀请，或在系统设置中允许访问摄像头。</string>
+	<key>Camera unavailable</key>
+	<string>摄像头不可用</string>
 	<key>Cancel</key>
 	<string>取消</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>助记词</string>
 	<key>Pin</key>
 	<string>PIN 码</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>将二维码放入框内</string>
 	<key>Plan</key>
 	<string>会员</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>正在保存…</string>
 	<key>Scan QR code</key>
-	<string>使用摄像头扫描</string>
+	<string>扫描二维码</string>
 	<key>Scan desktop invitation</key>
 	<string>扫描桌面邀请</string>
 	<key>Scan device request</key>
 	<string>扫描设备请求</string>
 	<key>Scan invitation</key>
 	<string>扫描邀请</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>扫描已授权设备上的二维码，或粘贴该设备提供的邀请。</string>
 	<key>Scan receiver QR code</key>
 	<string>扫描接收方二维码</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>使用 SSH 签名钥匙</string>
 	<key>Use an existing passkey</key>
 	<string>使用已有通行密钥</string>
+	<key>Use another invitation</key>
+	<string>使用其他邀请</string>
 	<key>Use at least 12 characters.</key>
 	<string>请至少输入 12 个字符。</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

@@ -1,6 +1,4 @@
 import SwiftUI
-import VisionKit
-import AVFoundation
 @preconcurrency import DMsgCore
 
 /// Foreground receive sheet for face-to-face encrypted Files and Vault sharing.
@@ -267,8 +265,6 @@ struct NearbySendFilesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var offerText = ""
     @State private var shareIdentity = false
-    @State private var scanning = false
-    @State private var cameraDenied = false
 
     private var nearby: NearbyShareModel { model.nearbyShare }
     @State private var previousSend: UInt64?
@@ -297,8 +293,6 @@ struct NearbySendFilesSheet: View {
                 NearbyTargetPickerSection(
                     offerText: $offerText,
                     shareIdentity: $shareIdentity,
-                    scanning: $scanning,
-                    cameraDenied: $cameraDenied,
                     onSendOffer: { start(offer: $0) },
                     onSendPeer: { start(peer: $0) }
                 )
@@ -323,13 +317,6 @@ struct NearbySendFilesSheet: View {
             nearby.startBrowse()
         }
         .onDisappear { nearby.stopBrowse() }
-        .sheet(isPresented: $scanning) {
-            QRCodeScanner { text in
-                offerText = text
-                scanning = false
-                start(offer: text)
-            }
-        }
     }
 
     private func fileRow(_ name: String, size: UInt64) -> some View {
@@ -349,8 +336,6 @@ struct NearbyTargetPickerSection: View {
     @Environment(SessionModel.self) private var model
     @Binding var offerText: String
     @Binding var shareIdentity: Bool
-    @Binding var scanning: Bool
-    @Binding var cameraDenied: Bool
     let onSendOffer: (String) -> Void
     let onSendPeer: (DiscoveredReceiver) -> Void
 
@@ -358,17 +343,9 @@ struct NearbyTargetPickerSection: View {
 
     var body: some View {
         Section("Receiver QR or connection code") {
-            if DataScannerViewController.isSupported {
-                SettingsAction("Scan receiver QR code", systemImage: "qrcode.viewfinder", prominent: true) {
-                    Task {
-                        let allowed = await AVCaptureDevice.requestAccess(for: .video)
-                        cameraDenied = !allowed || !DataScannerViewController.isAvailable
-                        scanning = !cameraDenied
-                    }
-                }
-            }
-            if cameraDenied {
-                NoticeBar(text: String(localized: "Camera access is unavailable. Paste the connection code or allow camera access in Settings."))
+            QRCodeScanButton("Scan receiver QR code", prominent: true) { text in
+                offerText = text
+                onSendOffer(text)
             }
             TextField("Paste dmsg-nearby/1: code", text: $offerText, axis: .vertical)
                 .lineLimit(2...4)

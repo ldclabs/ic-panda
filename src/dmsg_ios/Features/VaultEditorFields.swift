@@ -1,6 +1,4 @@
 import SwiftUI
-import VisionKit
-import AVFoundation
 @preconcurrency import DMsgCore
 
 struct VaultEditorField: View {
@@ -13,11 +11,9 @@ struct VaultEditorField: View {
     var submitLogin: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingDraft = false
-    private enum Tool: String, Identifiable { case scanner, generator, date; var id: Self { self } }
+    private enum Tool: String, Identifiable { case generator, date; var id: Self { self } }
     @State private var tool: Tool?
     @State private var sectionExpanded = false
-    @State private var requestingCamera = false
-    @State private var cameraDenied = false
     @State private var nameVisited = false
     @State private var valueVisited = false
     private var label: String { field.title }
@@ -92,9 +88,10 @@ struct VaultEditorField: View {
                 layout {
                     if !field.value.isEmpty { Button(showingDraft ? "Hide" : "Show draft") { showingDraft.toggle() }.frame(minHeight: 44) }
                     if field.kind == "otp" {
-                        Button("Scan QR code", systemImage: "qrcode.viewfinder") { requestingCamera = true }
-                            .frame(minHeight: 44)
-                            .disabled(!DataScannerViewController.isSupported || requestingCamera)
+                        QRCodeScanButton { value in
+                            field.value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                            field.changed = true
+                        }.frame(minHeight: 44)
                     }
                 }.font(.footnote).buttonStyle(.borderless)
                 if existing && field.changed {
@@ -109,10 +106,6 @@ struct VaultEditorField: View {
                 if !field.value.isEmpty { Button("Clear") { field.value = ""; field.changed = true } }
             }
             if field.kind == "otp" { Text("Enter a setup key or otpauth URL.").font(.footnote).foregroundStyle(.secondary) }
-            if cameraDenied {
-                Text("Camera access is unavailable. Enter a setup key or allow camera access in Settings.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
             if !compactLogin {
                 DisclosureGroup(isExpanded: $sectionExpanded) {
                     TextField("Section", text: $field.section).focused(focus, equals: .section(field.id))
@@ -135,22 +128,9 @@ struct VaultEditorField: View {
                 if previous == .name(field.id) { nameVisited = true }
                 if previous == .value(field.id) { valueVisited = true }
             }
-            .task(id: requestingCamera) {
-                guard requestingCamera else { return }
-                defer { requestingCamera = false }
-                let allowed = await AVCaptureDevice.requestAccess(for: .video)
-                guard !Task.isCancelled else { return }
-                cameraDenied = !allowed || !DataScannerViewController.isAvailable
-                if !cameraDenied { tool = .scanner }
-            }
             .sheet(item: $tool) { tool in
                 NavigationStack {
                     switch tool {
-                    case .scanner:
-                        QRCodeScanner { value in
-                            field.value = value.trimmingCharacters(in: .whitespacesAndNewlines); field.changed = true; self.tool = nil
-                        }.navigationTitle("One-time code")
-                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.tool = nil } } }
                     case .generator:
                         VaultPasswordGenerator { value in field.value = value; field.changed = true; self.tool = nil }
                     case .date:

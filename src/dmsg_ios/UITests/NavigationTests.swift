@@ -1010,6 +1010,59 @@ final class DeviceNavigationTests: NavigationTestCase {
         capture(app, name: "Chinese replace a device request")
     }
 
+    func testOpeningAnAccountWaitsForScanAndCancelReturnsToInvitation() {
+        for (language, locale, extra) in [
+            ("zh-Hans", "zh_CN", []),
+            ("en", "en_US", ["--ui-dark"]),
+            ("ar", "ar_SA", ["--ui-dark"]),
+            ("en", "en_US", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]),
+        ] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-testing", "--ui-access", "--ui-qr-scanner", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + extra
+            app.launch()
+            let openAccount = app.buttons["login.join"]
+            XCTAssertTrue(openAccount.waitForExistence(timeout: 5))
+            for _ in 0..<4 where !openAccount.isHittable { app.swipeUp() }
+            openAccount.tap()
+
+            let scan = app.buttons["qr.scan"]
+            XCTAssertTrue(scan.waitForExistence(timeout: 5))
+            XCTAssertTrue(scan.isHittable)
+            XCTAssertFalse(app.buttons["qr.cancel"].exists)
+            let look = "\(language)-\(extra.last ?? "light")"
+            capture(app, name: "Invitation entry · \(look)")
+            scan.tap()
+            let guidance = app.staticTexts["qr.guidance"]
+            XCTAssertTrue(guidance.waitForExistence(timeout: 5))
+            XCTAssertTrue(guidance.isHittable)
+            let cancel = app.buttons["qr.cancel"]
+            XCTAssertTrue(cancel.isHittable)
+            capture(app, name: "QR viewfinder · \(look)")
+            cancel.tap()
+            XCTAssertTrue(scan.waitForExistence(timeout: 5))
+            XCTAssertTrue(scan.isHittable)
+            XCTAssertFalse(app.buttons["pair.desktop.send"].isEnabled)
+            app.terminate()
+        }
+    }
+
+    func testDeniedScannerReturnsToTypedInvitation() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--ui-access", "--ui-qr-scanner", "--ui-camera-denied", "-AppleLanguages", "(en)"]
+        app.launch()
+        app.buttons["login.join"].tap()
+        let input = app.descendants(matching: .any).matching(identifier: "pair.desktop.invitation").firstMatch
+        input.tap()
+        input.typeText("draft-invitation")
+        app.buttons["qr.scan"].tap()
+        XCTAssertTrue(app.buttons["Open Settings"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["qr.guidance"].exists)
+        app.buttons["qr.cancel"].tap()
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        XCTAssertEqual(input.value as? String, "draft-invitation")
+        XCTAssertTrue(app.buttons["pair.desktop.send"].isEnabled)
+    }
+
     func testDesktopInvitationEntryAndPasteInChineseGermanAndArabic() {
         for (language, locale) in [("zh-Hans", "zh_CN"), ("de", "de_DE"), ("ar", "ar")] {
             let app = XCUIApplication()

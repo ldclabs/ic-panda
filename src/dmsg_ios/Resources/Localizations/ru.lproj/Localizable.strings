@@ -414,6 +414,8 @@
 	<string>Доступ к камере недоступен. Вставьте код подключения или разрешите доступ в Настройках.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Камера недоступна. Вставьте приглашение или разрешите доступ к камере в настройках.</string>
+	<key>Camera unavailable</key>
+	<string>Камера недоступна</string>
 	<key>Cancel</key>
 	<string>Отмена</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Секретная фраза</string>
 	<key>Pin</key>
 	<string>PIN</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Поместите QR-код в рамку.</string>
 	<key>Plan</key>
 	<string>Тариф</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Сохранение…</string>
 	<key>Scan QR code</key>
-	<string>Сканировать камерой</string>
+	<string>Сканировать QR-код</string>
 	<key>Scan desktop invitation</key>
 	<string>Сканировать приглашение с компьютера</string>
 	<key>Scan device request</key>
 	<string>Сканировать запрос устройства</string>
 	<key>Scan invitation</key>
 	<string>Сканировать приглашение</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Отсканируйте или вставьте приглашение с авторизованного устройства.</string>
 	<key>Scan receiver QR code</key>
 	<string>Сканировать QR-код получателя</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Использовать ключ подписи SSH</string>
 	<key>Use an existing passkey</key>
 	<string>Использовать существующий ключ доступа</string>
+	<key>Use another invitation</key>
+	<string>Использовать другое приглашение</string>
 	<key>Use at least 12 characters.</key>
 	<string>Используйте не менее 12 символов.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

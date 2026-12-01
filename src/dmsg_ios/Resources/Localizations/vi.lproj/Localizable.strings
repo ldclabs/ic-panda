@@ -414,6 +414,8 @@
 	<string>Không thể truy cập camera. Hãy dán mã kết nối hoặc cấp quyền trong Cài đặt.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>Không thể truy cập camera. Dán lời mời hoặc cho phép truy cập camera trong Cài đặt.</string>
+	<key>Camera unavailable</key>
+	<string>Không thể sử dụng camera</string>
 	<key>Cancel</key>
 	<string>Hủy</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>Cụm từ</string>
 	<key>Pin</key>
 	<string>Ghim</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>Đặt mã QR vào trong khung.</string>
 	<key>Plan</key>
 	<string>Gói</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>Đang lưu…</string>
 	<key>Scan QR code</key>
-	<string>Quét bằng camera</string>
+	<string>Quét mã QR</string>
 	<key>Scan desktop invitation</key>
 	<string>Quét lời mời từ máy tính</string>
 	<key>Scan device request</key>
 	<string>Yêu cầu thiết bị quét</string>
 	<key>Scan invitation</key>
 	<string>Quét lời mời</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>Quét hoặc dán lời mời từ một thiết bị đã được cấp quyền.</string>
 	<key>Scan receiver QR code</key>
 	<string>Quét mã QR thiết bị nhận</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>Sử dụng khóa ký SSH</string>
 	<key>Use an existing passkey</key>
 	<string>Dùng khóa truy cập hiện có</string>
+	<key>Use another invitation</key>
+	<string>Dùng lời mời khác</string>
 	<key>Use at least 12 characters.</key>
 	<string>Dùng ít nhất 12 ký tự.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>

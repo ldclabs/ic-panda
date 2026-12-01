@@ -414,6 +414,8 @@
 	<string>الوصول إلى الكاميرا غير متاح. الصق رمز الاتصال أو اسمح بالوصول إلى الكاميرا في الإعدادات.</string>
 	<key>Camera access is unavailable. Paste the invitation or allow camera access in Settings.</key>
 	<string>الكاميرا غير متاحة. الصق الدعوة أو اسمح بالوصول إلى الكاميرا في الإعدادات.</string>
+	<key>Camera unavailable</key>
+	<string>الكاميرا غير متاحة</string>
 	<key>Cancel</key>
 	<string>إلغاء</string>
 	<key>Cancel background transfer</key>
@@ -1984,6 +1986,8 @@
 	<string>العبارة السرية</string>
 	<key>Pin</key>
 	<string>PIN</string>
+	<key>Place the QR code inside the frame.</key>
+	<string>ضع رمز QR داخل الإطار.</string>
 	<key>Plan</key>
 	<string>الخطة</string>
 	<key>Plan and usage</key>
@@ -2603,13 +2607,15 @@
 	<key>Saving…</key>
 	<string>جارٍ الحفظ…</string>
 	<key>Scan QR code</key>
-	<string>المسح بالكاميرا</string>
+	<string>مسح رمز QR</string>
 	<key>Scan desktop invitation</key>
 	<string>مسح دعوة الكمبيوتر</string>
 	<key>Scan device request</key>
 	<string>مسح طلب الجهاز</string>
 	<key>Scan invitation</key>
 	<string>مسح الدعوة ضوئيًا</string>
+	<key>Scan or paste an invitation from an authorized device.</key>
+	<string>امسح دعوة من جهاز مُصرَّح له أو الصقها.</string>
 	<key>Scan receiver QR code</key>
 	<string>مسح رمز QR للمستلم</string>
 	<key>Scan the code on an authorized device to open its account.</key>
@@ -3378,6 +3384,8 @@
 	<string>استخدام مفتاح توقيع SSH</string>
 	<key>Use an existing passkey</key>
 	<string>استخدام مفتاح مرور موجود</string>
+	<key>Use another invitation</key>
+	<string>استخدام دعوة أخرى</string>
 	<key>Use at least 12 characters.</key>
 	<string>استخدم 12 حرفًا على الأقل.</string>
 	<key>Use at most 4500 UTF-8 bytes for the description.</key>
