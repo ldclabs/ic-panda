@@ -853,11 +853,15 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
 
     let (_, mut admin_dev) = crate::testing::device(1, None);
     admin_dev.input.device_id = admin.workspace.meta.device_id;
+    admin_dev
+        .input
+        .capabilities
+        .push(dmsg_types::user::Capability::RootManage);
     let mut security = crate::testing::security(
         1,
         BTreeMap::from([(admin.workspace.meta.device_id, admin_dev.clone())]),
     );
-    let state = AccountState {
+    let mut state = AccountState {
         info: AccountInfo {
             account_id: account.id,
             issuer: account.issuer.clone(),
@@ -882,12 +886,54 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
         security: security.clone(),
     };
 
-    // Upgraded provisional device emits a pairing token with signed X-Wing KEM key
-    // well under the 4,096-byte token limit so legacy admins can also decode it.
+    // The token as a release before PQ decodes it: every field must be known.
+    #[derive(serde::Serialize, serde::Deserialize)]
+    struct LegacyPairing {
+        format: String,
+        home: Principal,
+        request: AccountMutation,
+    }
+
+    // An approver without a PQ key may still run that release, so the token
+    // stays classic and the older administrator can approve it.
+    let classic = joining
+        .pair_request_for(account.home, account.id, &state, ControllerRole::Member)
+        .unwrap();
+    let _: LegacyPairing = decode(&unb64(&classic.token).unwrap(), 4096).unwrap();
+    let classic_parsed = admin.inspect_pairing_at(&classic.token, now).unwrap();
+    assert!(classic_parsed.pq_kem.is_none());
+
+    // A v4 root already refuses classic vault devices, so there the key
+    // travels before every approver has registered one.
+    let approver = admin.workspace.meta.device_id;
+    let mut v4 = state.clone();
+    v4.info.current_root = Some(dmsg_types::user::ContentRootRef {
+        generation: 2,
+        suite: crate::pqc::ROOT_SUITE_V4.into(),
+        recovery_enabled: Some(true),
+        bundle_digest: Hash::new([3; 32]),
+        recipients_digest: Hash::new([4; 32]),
+        body_digest: Hash::new([5; 32]),
+    });
+    assert!(token_carries_pq_kem(&v4, std::iter::once(&approver)));
+
+    // Once every approver holds a PQ key, the token carries the signed X-Wing
+    // key, well under the 4,096-byte token limit.
+    security.pq_commitments.insert(
+        admin.workspace.meta.device_id,
+        dmsg_types::user::DevicePqCommitment {
+            kem_suite: XWING_SUITE.into(),
+            kem_digest: Hash::new([2; 32]),
+            sig_suite: None,
+            sig_digest: None,
+        },
+    );
+    state.security = security.clone();
     let token = joining
         .pair_request_for(account.home, account.id, &state, ControllerRole::Member)
         .unwrap();
     assert!(token.token.len() <= 4096);
+    assert!(decode::<LegacyPairing>(&unb64(&token.token).unwrap(), 4096).is_err());
     let image = crate::qr::png_data(&token.token).unwrap();
     use base64::{Engine, engine::general_purpose::STANDARD};
     let png = STANDARD
@@ -901,6 +947,27 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
         .expect("upgraded pairing includes PQ KEM");
     assert_eq!(suite, XWING_SUITE);
     assert_eq!(pq_pub.len(), XWING_PUBLIC_LEN);
+
+    // Without a lock, an upgraded home still enrolls the key with the device;
+    // a home that predates PQ never receives the field.
+    assert!(matches!(
+        parsed.enrollment_command(&security).unwrap(),
+        AccountCommand::AddDevice {
+            pq_public_key: None,
+            ..
+        }
+    ));
+    security.evidence.entries.push(crate::cloud::EvidenceEntry {
+        account_id: String::new(),
+        value: String::new(),
+        witness: String::new(),
+        devices: String::new(),
+        pq_value: None,
+        pq_witness: Some(String::new()),
+        pq_commitments: None,
+    });
+    assert!(matches!(parsed.enrollment_command(&security).unwrap(),
+        AccountCommand::AddDevice { pq_public_key: Some(key), .. } if key.as_slice() == pq_pub));
 
     // Under pq_lock == true, upgraded pairing with pq_kem is accepted, while a
     // legacy VaultUnlock pairing without pq_kem is rejected upfront.
@@ -917,6 +984,10 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
         offline_recovery_digest: None,
         content_root_reset_generation: None,
     });
+    let mut locked = state.clone();
+    locked.security.pq = security.pq.clone();
+    locked.security.pq_commitments.clear();
+    assert!(token_carries_pq_kem(&locked, std::iter::once(&approver)));
     check_pairing_pq_lock(&security, &parsed).unwrap();
     assert!(matches!(parsed.enrollment_command(&security).unwrap(),
         AccountCommand::AddDevice { pq_public_key: Some(key), .. } if key.as_slice() == pq_pub));

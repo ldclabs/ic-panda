@@ -1,5 +1,7 @@
 use super::hosted::{BridgeTransport, NearbyHost, SendPayload, SendTarget};
-use super::offer::{NearbyOffer, RelayOffer, advert, pk_hint, sanitize_alias, validate_local_addr};
+use super::offer::{
+    NearbyOffer, RelayOffer, advert, mark_v2, pk_hint, sanitize_alias, validate_local_addr,
+};
 use super::session::{
     ReceiveDecision, SendFileItem, receive_after_handshake, receiver_handshake,
     send_files_after_handshake, send_secret_package_after_handshake, sender_handshake,
@@ -1375,7 +1377,8 @@ async fn nearby_v2_xwing_handshake_blocks_mitm_missing_qr_and_tampered_commits()
     };
 
     let r_key = EphemeralXWingKey::from_seed([0xaa; 32]);
-    let pk_commit = r_key.pk_commit();
+    let pk_commit = pk_commit_v2(r_key.public_bytes());
+    let pin = ReceiverKey::Commit(pk_commit);
     let qrs = [0xbb; 16];
 
     // 0. v2 offer encodes with dmsg-nearby/2: prefix and same compact footprint.
@@ -1396,7 +1399,7 @@ async fn nearby_v2_xwing_handshake_blocks_mitm_missing_qr_and_tampered_commits()
     let (s_io, r_io) = duplex(16 * 1024);
     let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
     let (s_res, r_res) = tokio::join!(
-        sender_handshake_v2(&mut st, Some(&pk_commit), Some(&qrs)),
+        sender_handshake_v2(&mut st, Some(&pin), Some(&qrs)),
         receiver_handshake_v2(&mut rt, &r_key, &qrs, true, HELLO_TIMEOUT),
     );
     let (s_sec, r_sec) = (s_res.unwrap(), r_res.unwrap());
@@ -1429,7 +1432,7 @@ async fn nearby_v2_xwing_handshake_blocks_mitm_missing_qr_and_tampered_commits()
     assert!(s_res.is_err());
 
     // 4. Sender rejects mismatched receiver pk_commit (MITM swapping r_pk in QR mode).
-    let wrong_commit = dmsg_types::Hash::new([0x99; 32]);
+    let wrong_commit = ReceiverKey::Commit(dmsg_types::Hash::new([0x99; 32]));
     let (s_io, r_io) = duplex(16 * 1024);
     let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
     let (s_res, _r_res) = tokio::join!(
@@ -1496,9 +1499,70 @@ async fn nearby_v2_xwing_handshake_blocks_mitm_missing_qr_and_tampered_commits()
         .await
         .unwrap();
     };
+    let (s_res, _) = tokio::join!(sender_handshake_v2(&mut st, Some(&pin), None), bad_receiver,);
+    assert_eq!(s_res.unwrap_err(), Error::IntegrityFailed);
+}
+
+#[tokio::test]
+async fn one_offer_serves_older_v1_and_newer_v2_senders() {
+    use super::session::receiver_handshake_any;
+    use super::wire::EphemeralXWingKey;
+
+    // The receiver's v1 key is the X25519 half of its X-Wing key.
+    let r_key_pq = EphemeralXWingKey::from_seed([0xaa; 32]);
+    let r_key = r_key_pq.x25519();
+    let r_pk = r_key.public_bytes();
+    assert_eq!(r_key_pq.public_bytes()[1184..], r_pk);
+
+    // The offer keeps the v1 prefix and shape that older senders parse.
+    let qrs = mark_v2(&r_pk, [0xbb; 16]);
+    let offer = NearbyOffer {
+        v: FORMAT,
+        pk: ByteArray::from(r_pk),
+        qrs: ByteArray::from(qrs),
+        exp: 1_800_000_000_000,
+        adv: None,
+        addrs: vec!["192.168.1.42:43210".into()],
+        relay: None,
+    };
+    let text = offer.encode().unwrap();
+    assert!(text.starts_with(OFFER_PREFIX));
+    let parsed = NearbyOffer::parse(&text, None).unwrap();
+    let pin = parsed.v2_key().unwrap();
+    assert_eq!(pin, ReceiverKey::X25519(r_pk));
+    // An older receiver's random secret carries no mark.
+    let mut unmarked = parsed.clone();
+    unmarked.qrs = ByteArray::from([0xbb; 16]);
+    assert_eq!(unmarked.v2_key(), None);
+
+    // An older sender runs v1 against the receive window, a newer one v2.
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let (s_res, r_res) = tokio::join!(
+        sender_handshake(&mut st, Some(&r_pk), Some(&qrs)),
+        receiver_handshake_any(&mut rt, &r_key, &r_key_pq, &qrs, true, HELLO_TIMEOUT),
+    );
+    let (s_sec, r_sec) = (s_res.unwrap(), r_res.unwrap());
+    assert_eq!(*s_sec.key, *r_sec.key);
+    assert!(s_sec.qr_bound && r_sec.qr_bound);
+
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
+    let (s_res, r_res) = tokio::join!(
+        sender_handshake_v2(&mut st, Some(&pin), Some(&qrs)),
+        receiver_handshake_any(&mut rt, &r_key, &r_key_pq, &qrs, true, HELLO_TIMEOUT),
+    );
+    let (s_sec, r_sec) = (s_res.unwrap(), r_res.unwrap());
+    assert_eq!(*s_sec.key, *r_sec.key);
+    assert!(s_sec.qr_bound && r_sec.qr_bound);
+
+    // Another X-Wing key is refused before the sender reveals anything.
+    let other = EphemeralXWingKey::from_seed([0xcc; 32]);
+    let (s_io, r_io) = duplex(16 * 1024);
+    let (mut st, mut rt) = (StreamTransport::new(s_io), StreamTransport::new(r_io));
     let (s_res, _) = tokio::join!(
-        sender_handshake_v2(&mut st, Some(&pk_commit), None),
-        bad_receiver,
+        sender_handshake_v2(&mut st, Some(&pin), Some(&qrs)),
+        receiver_handshake_v2(&mut rt, &other, &qrs, false, HELLO_TIMEOUT),
     );
     assert_eq!(s_res.unwrap_err(), Error::IntegrityFailed);
 }

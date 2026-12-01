@@ -882,16 +882,19 @@ fn security_snapshot_with_pq_batch(accounts: Vec<AccountId>) -> Result<Certified
     }
     CERT.with_borrow(|c| {
         c.batch(ic_cdk::api::canister_self(), keys, |key| {
-            if let Some(raw_id) = key.strip_prefix(b"pq/") {
-                let id = AccountId::try_from(raw_id).ok()?;
-                let s = load(&id).ok()?;
-                pqc::snapshot_for_stored(&s).map(|pq| canonical(&pq))
-            } else {
-                let id = AccountId::try_from(key).ok()?;
-                load(&id).ok().map(|s| canonical(&s.snapshot(&namespace)))
-            }
+            certified_leaf(&namespace, key)
         })
     })
+}
+
+/// The certified value of an account leaf (12 raw ID bytes) or its `pq/` leaf.
+/// Dispatch on the length: an ID's leading timestamp bytes may spell `pq/`.
+pub(crate) fn certified_leaf(namespace: &str, key: &[u8]) -> Option<Vec<u8>> {
+    if let Ok(id) = AccountId::try_from(key) {
+        return load(&id).ok().map(|s| canonical(&s.snapshot(namespace)));
+    }
+    let id = AccountId::try_from(key.strip_prefix(b"pq/")?).ok()?;
+    pqc::snapshot_for_stored(&load(&id).ok()?).map(|pq| canonical(&pq))
 }
 
 /// Public query returning active device PQ commitments and full PQ public keys.

@@ -33,12 +33,9 @@ pub(crate) struct AccountPqState {
 }
 
 impl AccountPqState {
-    pub(crate) fn requires_pq_device(&self) -> bool {
-        self.pq_lock
-            || matches!(
-                self.content_recovery,
-                ContentRecoveryMode::OfflinePqKit { .. }
-            )
+    /// Whether every vault device must hold an X-Wing key under this policy.
+    pub(crate) fn requires_pq_device(&self, takeover_enabled: bool) -> bool {
+        requires_pq_device(self.pq_lock, &self.content_recovery, takeover_enabled)
     }
 
     pub(crate) fn default_for(account: &AccountState) -> Self {
@@ -122,6 +119,23 @@ impl PqContext {
             &self.active_commitments(account),
         ))
     }
+}
+
+/// Policies older clients cannot serve as vault devices: `pq_lock`, an offline
+/// kit (only `RootBundle v4` carries it) and takeover without vetKD (they read
+/// `recovery_enabled` as the combined takeover/vetKD switch and would wrap a
+/// vetKD envelope the home rejects).
+pub(crate) fn requires_pq_device(
+    pq_lock: bool,
+    content_recovery: &ContentRecoveryMode,
+    takeover_enabled: bool,
+) -> bool {
+    pq_lock
+        || match content_recovery {
+            ContentRecoveryMode::OfflinePqKit { .. } => true,
+            ContentRecoveryMode::None => takeover_enabled,
+            ContentRecoveryMode::VetKdClassic => false,
+        }
 }
 
 pub(crate) fn device_pq_key(account_id: &AccountId, device_id: &Hash) -> Vec<u8> {
@@ -1105,6 +1119,105 @@ mod tests {
             compact_from_bytes::<crate::state::AuthorizedExecution>(&compact_bytes(&execution)),
             execution
         );
+    }
+
+    #[test]
+    fn takeover_without_vetkd_requires_pq_vault_devices() {
+        let admin_key = SigningKey::from_bytes(&[12; 32]);
+        let admin_id = Hash::new([1; 32]);
+        let admin = Actor {
+            caller: p(1),
+            device_id: admin_id,
+            key: &admin_key,
+        };
+        let mut s = create_account_state(&admin_key);
+        let mut pq = PqContext::default();
+        let takeover_only = AccountCommand::SetPqRecoveryPolicy {
+            takeover_enabled: true,
+            delay_ms: 3 * DAY,
+            content_recovery: ContentRecoveryMode::None,
+            pq_lock: false,
+        };
+        // An older vault device would wrap a vetKD envelope the home rejects.
+        assert_eq!(
+            mutate(&mut s, &mut pq, &admin, takeover_only.clone(), 10, 2_000),
+            Err(Error::Forbidden)
+        );
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: admin_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(31)),
+            },
+            11,
+            2_100,
+        )
+        .unwrap();
+        mutate(&mut s, &mut pq, &admin, takeover_only, 12, 2_200).unwrap();
+
+        // From now on a vault device joins only with its X-Wing key.
+        let member_key = SigningKey::from_bytes(&[13; 32]);
+        let member = device_input(
+            2,
+            &member_key,
+            ControllerRole::Member,
+            vec![Capability::ContentSign, Capability::VaultUnlock],
+        );
+        let add = |s: &AccountState, req: u8, key: Option<Vec<u8>>| {
+            let proof = sign(
+                &member_key,
+                digest(
+                    "dmsg/add-device/v1",
+                    &(
+                        s.home_user,
+                        &s.account_id,
+                        &member,
+                        s.account_version,
+                        Hash::new([req; 32]),
+                    ),
+                )
+                .as_slice(),
+            );
+            AccountCommand::AddDevice {
+                device: member.clone(),
+                proof,
+                pq_public_key: key.map(ByteBuf::from),
+            }
+        };
+        let classic = add(&s, 13, None);
+        assert_eq!(
+            mutate(&mut s, &mut pq, &admin, classic, 13, 2_300),
+            Err(Error::Forbidden)
+        );
+        let upgraded = add(&s, 14, Some(synthetic_xwing_pub(32)));
+        mutate(&mut s, &mut pq, &admin, upgraded, 14, 2_400).unwrap();
+        assert!(pq.device_keys.contains_key(&member.device_id));
+    }
+
+    #[test]
+    fn certified_leaf_dispatches_on_key_length() {
+        let admin_key = SigningKey::from_bytes(&[14; 32]);
+        let mut s = create_account_state(&admin_key);
+        // An ID whose leading timestamp bytes spell `pq/` is still an account leaf.
+        s.account_id = AccountId(*b"pq/012345678");
+        crate::store::save_account(&s);
+        let namespace = "https://dmsg.test/u/";
+        assert_eq!(
+            crate::api::certified_leaf(namespace, s.account_id.as_slice()),
+            Some(canonical(&s.snapshot(namespace)))
+        );
+        let pq_key = pq_leaf_key(&s.account_id);
+        assert_eq!(crate::api::certified_leaf(namespace, &pq_key), None);
+        let state = AccountPqState::default_for(&s);
+        PQ_ACCOUNTS.with_borrow_mut(|t| t.put(s.account_id.as_slice(), &state));
+        assert_eq!(
+            crate::api::certified_leaf(namespace, &pq_key),
+            snapshot_for_stored(&s).map(|pq| canonical(&pq))
+        );
+        assert_eq!(crate::api::certified_leaf(namespace, b"pq/short"), None);
     }
 
     #[test]

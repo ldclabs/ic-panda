@@ -2,7 +2,6 @@
 //! 6-digit SAS derivation, and AES-256-GCM encrypted session channel for
 //! `dmsg-nearby-share/1` and `dmsg-nearby-share/2`.
 
-use super::offer::pk_commit_v2;
 use super::{FORMAT, FORMAT_V2, MAX_BODY, MAX_HANDSHAKE_FRAME};
 use crate::codec::{canonical, decode, digest};
 use crate::crypto::{aes_gcm_open, aes_gcm_seal};
@@ -132,7 +131,6 @@ impl EphemeralKey {
 pub struct EphemeralXWingKey {
     seed: Zeroizing<[u8; XWING_SEED_LEN]>,
     public: [u8; XWING_PUBLIC_LEN],
-    pk_commit: Hash,
 }
 
 impl EphemeralXWingKey {
@@ -147,12 +145,7 @@ impl EphemeralXWingKey {
     pub fn from_seed(seed: [u8; XWING_SEED_LEN]) -> Self {
         let seed = Zeroizing::new(seed);
         let public = xwing_public(&seed);
-        let pk_commit = pk_commit_v2(&public);
-        Self {
-            seed,
-            public,
-            pk_commit,
-        }
+        Self { seed, public }
     }
 
     /// Raw 1,216-byte X-Wing public key.
@@ -160,9 +153,19 @@ impl EphemeralXWingKey {
         &self.public
     }
 
-    /// 32-byte commitment to `self.public_bytes()` embedded in `dmsg-nearby/2:` offers.
-    pub fn pk_commit(&self) -> Hash {
-        self.pk_commit
+    /// The X25519 half of this key, its secret `SHAKE256(seed)[64..96]` as
+    /// X-Wing expands it. A `dmsg-nearby/1:` offer carries its public key, so
+    /// older senders run the v1 handshake against the same receive window.
+    pub fn x25519(&self) -> EphemeralKey {
+        use shake::{ExtendableOutput, Shake256, Update, XofReader};
+        let mut xof = Shake256::default()
+            .chain(self.seed.as_slice())
+            .finalize_xof();
+        let mut ml_kem = Zeroizing::new([0u8; 64]);
+        let mut secret = Zeroizing::new([0u8; 32]);
+        xof.read(ml_kem.as_mut());
+        xof.read(secret.as_mut());
+        EphemeralKey::from_seed(*secret)
     }
 
     /// Decapsulate a 1,120-byte X-Wing ciphertext into the 32-byte shared secret.

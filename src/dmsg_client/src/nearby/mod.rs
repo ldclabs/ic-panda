@@ -59,7 +59,7 @@ pub use hosted::{
     SendPayload, SendTarget, listen, local_addresses,
 };
 pub use offer::{
-    NearbyOffer, RelayOffer, advert, pk_commit_v2, pk_hint, pk_hint_v2, sanitize_alias,
+    NearbyOffer, ReceiverKey, RelayOffer, advert, pk_commit_v2, pk_hint, sanitize_alias,
     validate_local_addr,
 };
 pub use relay::{RelayRoom, WsFrameTransport, cancel_room, create_room, ws_url};

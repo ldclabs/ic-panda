@@ -2,7 +2,9 @@
 //! daemon and `dmsg_mobile` UniFFI, plus `BridgeTransport` for Apple AWDL
 //! `NWConnection` byte bridges and Happy Eyeballs parallel racing.
 
-use super::offer::{NearbyOffer, RelayOffer, advert, pk_hint_v2, sanitize_alias};
+use super::offer::{
+    NearbyOffer, ReceiverKey, RelayOffer, advert, mark_v2, pk_hint, sanitize_alias,
+};
 use super::relay::{RelayRoom, WsFrameTransport, cancel_room, create_room};
 use super::session::{
     FileSelection, Progress, ReceiveDecision, ReceiveOutcome, SendFileItem, SendOutcome,
@@ -15,13 +17,13 @@ use super::wire::{
     OfferKind, RECEIVER, SENDER, StreamTransport,
 };
 use super::{
-    FORMAT_V2, HELLO_TIMEOUT, MAX_SESSION_BYTES, OFFER_TTL_MS, RELAY_JOIN_TTL_MS, RELAY_MAX_BYTES,
+    HELLO_TIMEOUT, MAX_SESSION_BYTES, OFFER_TTL_MS, RELAY_JOIN_TTL_MS, RELAY_MAX_BYTES,
     RELAY_MAX_FILES,
 };
 use crate::hold::{Hold, Session};
 use crate::secrets::shares::{NearbyTarget, ShareInput};
 use crate::{error_code, now_ms};
-use dmsg_types::{Error, Hash, Result, ensure};
+use dmsg_types::{Error, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteArray;
 use serde_json::{Value as Json, json};
@@ -414,13 +416,15 @@ impl NearbyHost {
         } else {
             None
         };
-        let r_key = Arc::new(EphemeralKey::generate());
+        // A v1 offer older senders can parse: its key is the X-Wing key's
+        // X25519 half, and the marked QR secret tells newer senders to run v2.
         let r_key_pq = Arc::new(EphemeralXWingKey::generate());
-        let qrs = random_16();
+        let r_key = Arc::new(r_key_pq.x25519());
+        let r_pk = r_key.public_bytes();
+        let qrs = mark_v2(&r_pk, random_16());
         let advert_sid = random_16();
         let adv_label = advert(&advert_sid);
-        let pk_commit = r_key_pq.pk_commit();
-        let hint = pk_hint_v2(&pk_commit);
+        let hint = pk_hint(&r_pk);
         let alias = sanitize_alias(alias.as_deref().unwrap_or("dMsg Device"));
         let started_at = now_ms();
         let expires_at = first_relay
@@ -428,8 +432,8 @@ impl NearbyHost {
             .map_or(started_at + OFFER_TTL_MS, |(room, _)| room.join_expires_at);
 
         let offer = NearbyOffer {
-            v: FORMAT_V2,
-            pk: ByteArray::from(*pk_commit),
+            v: super::FORMAT,
+            pk: ByteArray::from(r_pk),
             qrs: ByteArray::from(qrs),
             exp: expires_at,
             adv: discoverable.then(|| adv_label.clone()),
@@ -1206,15 +1210,13 @@ async fn connect_discovered(host: &str, port: u16, allow_loopback: bool) -> Resu
 
 async fn sender_offer_handshake<T: FrameTransport>(
     transport: &mut T,
-    version: u8,
+    v2_key: Option<ReceiverKey>,
     expected_pk: &[u8; 32],
     qrs: &[u8; 16],
 ) -> Result<HandshakeSecrets> {
-    if version == FORMAT_V2 {
-        let commit = Hash::new(*expected_pk);
-        sender_handshake_v2(transport, Some(&commit), Some(qrs)).await
-    } else {
-        sender_handshake(transport, Some(expected_pk), Some(qrs)).await
+    match v2_key {
+        Some(key) => sender_handshake_v2(transport, Some(&key), Some(qrs)).await,
+        None => sender_handshake(transport, Some(expected_pk), Some(qrs)).await,
     }
 }
 
@@ -1273,7 +1275,7 @@ async fn race_sender_connect(
             resolved,
             awdl,
         } => {
-            let version = offer.v;
+            let v2_key = offer.v2_key();
             let expected_pk = *offer.pk;
             let qrs = *offer.qrs;
             let mut set: tokio::task::JoinSet<Result<(AnyTransport, HandshakeSecrets)>> =
@@ -1283,7 +1285,7 @@ async fn race_sender_connect(
                 set.spawn(async move {
                     let mut t = AnyTransport::Bridge(bridge);
                     let secrets =
-                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
+                        sender_offer_handshake(&mut t, v2_key, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }
@@ -1293,7 +1295,7 @@ async fn race_sender_connect(
                     let stream = connect_discovered(&host, port, allow_loopback).await?;
                     let mut t = AnyTransport::Tcp(StreamTransport::new(stream));
                     let secrets =
-                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
+                        sender_offer_handshake(&mut t, v2_key, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }
@@ -1309,7 +1311,7 @@ async fn race_sender_connect(
                             .map_err(|e| Error::Unavailable(format!("nearby connect: {e}")))?;
                     let mut t = AnyTransport::Tcp(StreamTransport::new(stream));
                     let secrets =
-                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
+                        sender_offer_handshake(&mut t, v2_key, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }
@@ -1338,7 +1340,7 @@ async fn race_sender_connect(
                             .await?,
                     ));
                     let secrets =
-                        sender_offer_handshake(&mut t, version, &expected_pk, &qrs).await?;
+                        sender_offer_handshake(&mut t, v2_key, &expected_pk, &qrs).await?;
                     Ok((t, secrets))
                 });
             }

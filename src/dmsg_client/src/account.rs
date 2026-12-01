@@ -705,6 +705,27 @@ pub(crate) fn verify_pairing_pq_kem(
     Ok(Some((kem.suite.clone(), kem.public_key.clone())))
 }
 
+/// Whether a joining device may attach its X-Wing key to a pairing or
+/// succession token. Older clients reject any unknown token field, so the key
+/// travels only when every device that may approve has registered a PQ key, or
+/// when the account no longer enrolls a classic vault device anyway.
+pub(crate) fn token_carries_pq_kem<'a>(
+    state: &AccountState,
+    mut approvers: impl Iterator<Item = &'a Hash>,
+) -> bool {
+    let security = &state.security;
+    security
+        .pq
+        .as_ref()
+        .is_some_and(|p| p.pq_lock || p.offline_recovery_digest.is_some())
+        || state
+            .info
+            .current_root
+            .as_ref()
+            .is_some_and(|root| root.suite == crate::pqc::ROOT_SUITE_V4)
+        || approvers.all(|id| security.pq_commitments.contains_key(id))
+}
+
 pub(crate) fn check_pairing_pq_lock(security: &Security, pairing: &PairingRequest) -> Result<()> {
     if security
         .pq
@@ -794,16 +815,12 @@ impl PairingRequest {
             return Err(Error::IntegrityFailed);
         };
         // The joining device signed the token's companion key. Only the administrator
-        // constructs the command. Classic enrollments keep their original signed bytes.
+        // constructs the command; an upgraded home enrolls the key with the device,
+        // which every policy that refuses classic vault devices requires.
         *pq_public_key = self
             .pq_kem
             .as_ref()
-            .filter(|_| {
-                security
-                    .pq
-                    .as_ref()
-                    .is_some_and(|p| p.pq_lock || p.offline_recovery_digest.is_some())
-            })
+            .filter(|_| security.supports_pq())
             .map(|(_, key)| serde_bytes::ByteBuf::from(key.clone()));
         Ok(command)
     }
@@ -958,17 +975,27 @@ pub(crate) async fn fetch_pq_commitments_if_present(
     batch: &CertifiedBatch,
 ) -> Result<Option<BTreeMap<Hash, DevicePqCommitment>>> {
     let key = pq_leaf_key(account);
-    let has_pq_value = batch
+    let Some(certified) = batch
         .entries
         .iter()
-        .any(|e| e.key.as_slice() == key.as_slice() && e.value.is_some());
-    if !has_pq_value {
+        .find(|e| e.key.as_slice() == key.as_slice())
+        .and_then(|e| e.value.as_ref())
+    else {
         return Ok(None);
-    }
+    };
     let reply: Result<DevicePqKeysBundle> = ic
         .query(home, "get_device_pq_keys", (account, Vec::<Hash>::new()))
         .await?;
-    Ok(query_value(reply)?.map(|bundle| bundle.commitments))
+    let Some(bundle) = query_value(reply)? else {
+        return Ok(None);
+    };
+    // The two queries may straddle a key change: a different leaf is a stale
+    // read to retry, while commitments that miss their own leaf are tampering.
+    ensure(
+        bundle.snapshot.as_ref().map(canonical).as_deref() == Some(certified.as_slice()),
+        Error::PolicyStale,
+    )?;
+    Ok(Some(bundle.commitments))
 }
 
 /// Fetch full active device PQ keys for `account` from `home` and verify every
@@ -2002,23 +2029,39 @@ impl Client {
                 hardware: None,
             },
         };
-        let pq_pub = self.ensure_local_pq_key()?;
-        let pq_proof = Ed25519Signature::new(sign(
-            &self.keys()?.signing,
-            pairing_pq_kem_message(
-                home,
-                &account,
-                self.workspace.meta.device_id,
-                XWING_SUITE,
-                &pq_pub,
-            )
-            .as_slice(),
-        ));
-        let pq_kem = Some(PairingPqKem {
-            suite: XWING_SUITE.into(),
-            public_key: pq_pub.to_vec(),
-            proof: pq_proof,
-        });
+        let approvers = state
+            .info
+            .devices
+            .iter()
+            .filter(|(_, d)| {
+                d.revoked_at.is_none()
+                    && d.input.role == ControllerRole::Administrator
+                    && d.input
+                        .capabilities
+                        .contains(&dmsg_types::user::Capability::RootManage)
+            })
+            .map(|(id, _)| id);
+        let pq_kem = if token_carries_pq_kem(state, approvers) {
+            let pq_pub = self.ensure_local_pq_key()?;
+            let proof = Ed25519Signature::new(sign(
+                &self.keys()?.signing,
+                pairing_pq_kem_message(
+                    home,
+                    &account,
+                    self.workspace.meta.device_id,
+                    XWING_SUITE,
+                    &pq_pub,
+                )
+                .as_slice(),
+            ));
+            Some(PairingPqKem {
+                suite: XWING_SUITE.into(),
+                public_key: pq_pub.to_vec(),
+                proof,
+            })
+        } else {
+            None
+        };
         self.located = Some((home, account));
         Ok(PairingToken {
             token: b64(&canonical(&Pairing {

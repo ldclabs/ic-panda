@@ -360,7 +360,7 @@ fn enroll(
         ensure(
             !pq.state
                 .as_ref()
-                .is_some_and(AccountPqState::requires_pq_device),
+                .is_some_and(|p| p.requires_pq_device(next.recovery_enabled.unwrap_or(true))),
             Error::Forbidden,
         )?;
     }
@@ -621,7 +621,12 @@ pub(crate) fn apply_with_pq(
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
             let was_vault_unlock = device.input.capabilities.contains(&Capability::VaultUnlock);
             let now_vault_unlock = capabilities.contains(&Capability::VaultUnlock);
-            if !was_vault_unlock && now_vault_unlock && next_pq.effective(s).requires_pq_device() {
+            if !was_vault_unlock
+                && now_vault_unlock
+                && next_pq
+                    .effective(s)
+                    .requires_pq_device(s.recovery_enabled.unwrap_or(true))
+            {
                 ensure(
                     next_pq.device_keys.contains_key(device_id),
                     Error::Forbidden,
@@ -997,7 +1002,7 @@ pub(crate) fn apply_with_pq(
             if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
                 ensure(*takeover_enabled && !*pq_lock, Error::Forbidden)?;
             }
-            if *pq_lock || matches!(content_recovery, ContentRecoveryMode::OfflinePqKit { .. }) {
+            if crate::pqc::requires_pq_device(*pq_lock, content_recovery, *takeover_enabled) {
                 let all_pq = s
                     .root_recipients()
                     .iter()

@@ -11,6 +11,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 const ADVERT_DOMAIN: &str = "dmsg/nearby-share/advert/v1";
 const PK_HINT_DOMAIN: &str = "dmsg/nearby-share/pk-hint/v1";
 const PK_COMMIT_V2_DOMAIN: &str = "dmsg/nearby-share/pk-commit/v2";
+const V2_MARK_DOMAIN: &str = "dmsg/nearby-share/v2-mark/v1";
 
 /// Maximum number of candidate local socket addresses in an offer.
 pub const MAX_ADDRS: usize = 4;
@@ -78,6 +79,16 @@ impl NearbyOffer {
             OFFER_PREFIX
         };
         Ok(format!("{prefix}{}", crate::codec::b64(&bytes)))
+    }
+
+    /// How a sender pins this offer's receiver in the v2 handshake, or `None`
+    /// for a receiver that runs only v1.
+    pub fn v2_key(&self) -> Option<ReceiverKey> {
+        if self.v == FORMAT_V2 {
+            Some(ReceiverKey::Commit(Hash::new(*self.pk)))
+        } else {
+            (self.qrs[12..] == v2_mark(&self.pk)).then_some(ReceiverKey::X25519(*self.pk))
+        }
     }
 
     /// Decode and validate a `dmsg-nearby/1:...` or `dmsg-nearby/2:...` text offer.
@@ -226,9 +237,26 @@ pub fn pk_commit_v2(r_pk: &[u8]) -> Hash {
     digest(PK_COMMIT_V2_DOMAIN, &Bytes::new(r_pk))
 }
 
-/// Short base64url mDNS TXT hint (`p=...`, first 4 bytes of `pk_commit_v2`).
-pub fn pk_hint_v2(pk_commit: &Hash) -> String {
-    crate::codec::b64(&pk_commit[..4])
+fn v2_mark(r_pk: &[u8; 32]) -> [u8; 4] {
+    let tag = digest(V2_MARK_DOMAIN, &Bytes::new(r_pk));
+    [tag[0], tag[1], tag[2], tag[3]]
+}
+
+/// Mark a `dmsg-nearby/1:` offer's QR secret as also accepting the v2
+/// handshake: its last 4 bytes tag `r_pk`. Older senders use all 16 bytes as
+/// the secret, so the offer still works for them.
+pub(crate) fn mark_v2(r_pk: &[u8; 32], mut qrs: [u8; 16]) -> [u8; 16] {
+    qrs[12..].copy_from_slice(&v2_mark(r_pk));
+    qrs
+}
+
+/// What a QR-mode v2 sender pins the receiver's X-Wing key to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReceiverKey {
+    /// A `dmsg-nearby/2:` offer's commitment to the whole key.
+    Commit(Hash),
+    /// A marked `dmsg-nearby/1:` offer's key: the X-Wing key's X25519 half.
+    X25519([u8; 32]),
 }
 
 /// Sanitize a user-chosen or default nearby display alias to at most 32 UTF-8

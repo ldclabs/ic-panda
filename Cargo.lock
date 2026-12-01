@@ -2616,6 +2616,7 @@ dependencies = [
  "sha1 0.11.0",
  "sha2 0.11.3",
  "sha3 0.12.0",
+ "shake",
  "signature 2.2.0",
  "socket2",
  "ssh-key",

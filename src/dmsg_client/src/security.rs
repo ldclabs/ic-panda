@@ -653,8 +653,15 @@ impl Client {
                 if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
                     ensure(*takeover_enabled && !*pq_lock, Error::Forbidden)?;
                 }
-                if *pq_lock || matches!(content_recovery, ContentRecoveryMode::OfflinePqKit { .. })
-                {
+                // Older vault devices cannot carry an offline kit, and with
+                // takeover but no vetKD they would wrap a vetKD envelope anyway.
+                let pq_only = *pq_lock
+                    || match content_recovery {
+                        ContentRecoveryMode::OfflinePqKit { .. } => true,
+                        ContentRecoveryMode::None => *takeover_enabled,
+                        ContentRecoveryMode::VetKdClassic => false,
+                    };
+                if pq_only {
                     ensure(state.security.all_vault_devices_pq(), Error::Forbidden)?;
                 }
             }

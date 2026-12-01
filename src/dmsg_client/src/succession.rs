@@ -8,7 +8,7 @@
 
 use crate::account::{
     APPROVAL_MS, PairingPqKem, PairingRequest, check_pairing_pq_lock, pairing_pq_kem_message,
-    read_account, verify_pairing_pq_kem,
+    read_account, token_carries_pq_kem, verify_pairing_pq_kem,
 };
 use crate::approval::{Action, HIGH_RISK_TTL_MS};
 use crate::client::Client;
@@ -475,23 +475,28 @@ pub(crate) async fn request_moved<H: Hold>(
             let mut device = c.workspace.device_input(old.role);
             device.capabilities = old.capabilities;
             device.capabilities.retain(Capability::is_grantable);
-            let pq_pub = c.ensure_local_pq_key()?;
-            let pq_proof = Ed25519Signature::new(sign(
-                &c.keys()?.signing,
-                pairing_pq_kem_message(
-                    home,
-                    &account,
-                    device_id,
-                    dmsg_types::user::XWING_SUITE,
-                    &pq_pub,
-                )
-                .as_slice(),
-            ));
-            let pq_kem = Some(PairingPqKem {
-                suite: dmsg_types::user::XWING_SUITE.into(),
-                public_key: pq_pub.to_vec(),
-                proof: pq_proof,
-            });
+            // Only the predecessor approves; an older one rejects unknown token fields.
+            let pq_kem = if token_carries_pq_kem(&state, std::iter::once(&predecessor)) {
+                let pq_pub = c.ensure_local_pq_key()?;
+                let proof = Ed25519Signature::new(sign(
+                    &c.keys()?.signing,
+                    pairing_pq_kem_message(
+                        home,
+                        &account,
+                        device_id,
+                        dmsg_types::user::XWING_SUITE,
+                        &pq_pub,
+                    )
+                    .as_slice(),
+                ));
+                Some(PairingPqKem {
+                    suite: dmsg_types::user::XWING_SUITE.into(),
+                    public_key: pq_pub.to_vec(),
+                    proof,
+                })
+            } else {
+                None
+            };
             let message = successor_device_message(
                 home,
                 &account,

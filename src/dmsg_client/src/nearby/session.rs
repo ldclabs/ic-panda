@@ -2,7 +2,7 @@
 //! handshakes, credit-window flow control, file streaming via `library::import`
 //! and Vault snapshot streaming via `dmsg-secret-package/1`.
 
-use super::offer::pk_commit_v2;
+use super::offer::{ReceiverKey, pk_commit_v2};
 use super::wire::{
     Body, Channel, ClientHello, ClientHelloV2, ClientReveal, ClientRevealV2, EphemeralKey,
     EphemeralXWingKey, FileSummary, FrameTransport, HandshakeSecrets, IDENTITY_DOMAIN, OfferKind,
@@ -359,11 +359,12 @@ pub(super) async fn receiver_handshake_any<T: FrameTransport>(
 
 /// Execute the sender side of the `dmsg-nearby-share/2` 4-frame X-Wing handshake.
 ///
-/// In QR mode, `expected_pk_commit` pins `digest("dmsg/nearby-share/pk-commit/v2", r_pk)`
-/// before encapsulating or revealing `(s_nonce, qr_proof)`.
+/// In QR mode, `expected` pins the receiver's key before encapsulating or
+/// revealing `(s_nonce, qr_proof)`: a `dmsg-nearby/2:` offer commits to all of
+/// it, a marked `dmsg-nearby/1:` offer names its X25519 half.
 pub async fn sender_handshake_v2<T: FrameTransport>(
     transport: &mut T,
-    expected_pk_commit: Option<&Hash>,
+    expected: Option<&ReceiverKey>,
     qrs: Option<&[u8; 16]>,
 ) -> Result<HandshakeSecrets> {
     let s_nonce = random_16();
@@ -384,12 +385,12 @@ pub async fn sender_handshake_v2<T: FrameTransport>(
     validate_r_pk_v2(&server_hello.r_pk)?;
 
     let sid: [u8; 16] = *server_hello.sid;
-    if let Some(expected) = expected_pk_commit {
-        ensure(
-            pk_commit_v2(&server_hello.r_pk) == *expected,
-            Error::IntegrityFailed,
-        )?;
-    }
+    let pinned = match expected {
+        Some(ReceiverKey::Commit(commit)) => pk_commit_v2(&server_hello.r_pk) == *commit,
+        Some(ReceiverKey::X25519(r_pk)) => server_hello.r_pk.ends_with(r_pk),
+        None => true,
+    };
+    ensure(pinned, Error::IntegrityFailed)?;
 
     let (ct, shared) = xwing_encaps(&server_hello.r_pk)?;
     let pre = pre_transcript_v2(
