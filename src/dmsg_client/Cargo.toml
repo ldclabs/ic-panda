@@ -19,7 +19,7 @@ agent-protocols = { workspace = true, features = ["http-client"] }
 base64.workspace = true
 candid = { workspace = true, features = ["value"] }
 cbor2.workspace = true
-cose2 = { workspace = true, features = ["crypto-aes-gcm"] }
+cose2 = { workspace = true, features = ["crypto-aes-gcm", "crypto-ml-dsa"] }
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 unicode-segmentation = "1"
 tempfile = "3"

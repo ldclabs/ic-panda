@@ -152,6 +152,12 @@ pub struct Attestation {
     pub public_key_fingerprint: Hash,
     pub signature_digest: Hash,
     pub artifact: SignedArtifact,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_to_be_signed_digest: Option<Hash>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key_fingerprint: Option<Hash>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature_digest: Option<Hash>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]

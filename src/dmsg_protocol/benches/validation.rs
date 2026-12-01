@@ -50,6 +50,9 @@ fn main() {
         to_be_signed_digest: sha256(&tbs),
         public_key_fingerprint: key_thumbprint(&artifact.cose_key).unwrap(),
         signature_digest: signature_digest(&artifact.cose_sign1).unwrap(),
+        pq_to_be_signed_digest: None,
+        pq_public_key_fingerprint: None,
+        pq_signature_digest: None,
     };
     let device = DeviceInput {
         device_id: Hash::new([3; 32]),

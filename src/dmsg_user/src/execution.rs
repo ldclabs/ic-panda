@@ -54,15 +54,23 @@ fn precheck(
     )
 }
 
+/// Prepared classical or hybrid attestation validated by [`check_attestation`].
+pub(crate) enum CheckedPrepared {
+    Classical(PreparedAttestation),
+    Hybrid(PreparedHybridAttestation),
+}
+
 /// Validated attestation input and the budget it would consume.
 pub(crate) struct CheckedAttestation {
-    pub(crate) prepared: PreparedAttestation,
+    pub(crate) prepared: CheckedPrepared,
     pub(crate) budget: Budget,
 }
 
 /// Read-only authorization of a device-signed statement. The device must hold
-/// `FormalApprove`, the statement purpose must be allowed, and the signature
-/// must verify over the exact Sig_structure under the device's key.
+/// `FormalApprove`, the statement purpose must be allowed, and the signature(s)
+/// must verify over the exact Sig_structure(s) under the device's registered
+/// key(s). Once a device registers an ML-DSA-65 signing key, single-Ed25519
+/// attestations are refused (anti-stripping).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_attestation(
     s: &AccountState,
@@ -71,6 +79,8 @@ pub(crate) fn check_attestation(
     statement: &Statement,
     origin: &str,
     signature: &Ed25519Signature,
+    pq_signature: Option<&[u8]>,
+    pq_signing_pub: Option<&[u8]>,
     approval: &Approval,
     fingerprint: Hash,
     now: u64,
@@ -91,31 +101,69 @@ pub(crate) fn check_attestation(
             Error::Expired,
         )?;
     }
-    let device = check_device(
-        s,
-        caller,
-        approval,
-        ATTEST_APPROVAL_DOMAIN,
-        &attest_approval_command(statement, origin, signature),
-        (
-            Some(Capability::FormalApprove),
-            false,
-            Some(HardwarePurpose::Attestation),
-        ),
-        now,
-    )?;
-    let prepared = prepare_attestation(statement, &device.input.signing_pub)?;
-    ensure(
-        s.sensitive_policy
-            .allowed_purposes
-            .contains(&prepared.purpose),
-        Error::Forbidden,
-    )?;
-    verify(
-        &device.input.signing_pub,
-        &prepared.to_be_signed,
-        signature.as_slice(),
-    )?;
+    let (prepared, purpose) = match (pq_signing_pub, pq_signature) {
+        (Some(pq_pub), Some(pq_sig)) => {
+            let device = check_device(
+                s,
+                caller,
+                approval,
+                ATTEST_APPROVAL_DOMAIN_V2,
+                &attest_approval_command_v2(statement, origin, signature, pq_sig),
+                (
+                    Some(Capability::FormalApprove),
+                    false,
+                    Some(HardwarePurpose::Attestation),
+                ),
+                now,
+            )?;
+            let prepared =
+                prepare_hybrid_attestation(statement, &device.input.signing_pub, pq_pub)?;
+            let purpose = prepared.purpose.clone();
+            ensure(
+                s.sensitive_policy.allowed_purposes.contains(&purpose),
+                Error::Forbidden,
+            )?;
+            verify(
+                &device.input.signing_pub,
+                &prepared.classical_to_be_signed,
+                signature.as_slice(),
+            )?;
+            verify_mldsa65(pq_pub, &prepared.pq_to_be_signed, pq_sig)?;
+            (CheckedPrepared::Hybrid(prepared), purpose)
+        }
+        // Anti-stripping: a device with a registered PQ signing key must not
+        // downgrade formal documents to classical Ed25519-only signatures, and
+        // a device without one cannot submit an uncertified PQ signature.
+        (Some(_), None) | (None, Some(_)) => return Err(Error::Forbidden),
+        (None, None) => {
+            let device = check_device(
+                s,
+                caller,
+                approval,
+                ATTEST_APPROVAL_DOMAIN,
+                &attest_approval_command(statement, origin, signature),
+                (
+                    Some(Capability::FormalApprove),
+                    false,
+                    Some(HardwarePurpose::Attestation),
+                ),
+                now,
+            )?;
+            let prepared = prepare_attestation(statement, &device.input.signing_pub)?;
+            let purpose = prepared.purpose.clone();
+            ensure(
+                s.sensitive_policy.allowed_purposes.contains(&purpose),
+                Error::Forbidden,
+            )?;
+            verify(
+                &device.input.signing_pub,
+                &prepared.to_be_signed,
+                signature.as_slice(),
+            )?;
+            (CheckedPrepared::Classical(prepared), purpose)
+        }
+    };
+    let _ = purpose;
     let mut budget = s.budget.clone();
     budget.count(now, s.sensitive_policy.daily_executions)?;
     Ok(CheckedAttestation { prepared, budget })
@@ -123,19 +171,56 @@ pub(crate) fn check_attestation(
 
 /// Commit a checked attestation in the same synchronous message as its final
 /// authorization. The caller persists it after charging the month.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn commit_attestation(
     s: &mut AccountState,
     approval: &Approval,
     origin: String,
     signature: &Ed25519Signature,
+    pq_signature: Option<&[u8]>,
     checked: CheckedAttestation,
     fingerprint: Hash,
     now: u64,
 ) -> Result<AuthorizedExecution> {
     let CheckedAttestation { prepared, budget } = checked;
-    let to_be_signed_digest = sha256(&prepared.to_be_signed);
-    let public_key_fingerprint = prepared.thumbprint;
-    let artifact = prepared.finish(signature.as_slice())?;
+    let (
+        to_be_signed_digest,
+        public_key_fingerprint,
+        artifact,
+        pq_to_be_signed_digest,
+        pq_public_key_fingerprint,
+        pq_signature_digest,
+    ) = match prepared {
+        CheckedPrepared::Classical(prepared) => {
+            let to_be_signed_digest = sha256(&prepared.to_be_signed);
+            let public_key_fingerprint = prepared.thumbprint;
+            let artifact = prepared.finish(signature.as_slice())?;
+            (
+                to_be_signed_digest,
+                public_key_fingerprint,
+                artifact,
+                None,
+                None,
+                None,
+            )
+        }
+        CheckedPrepared::Hybrid(prepared) => {
+            let pq_sig = pq_signature.ok_or(Error::IntegrityFailed)?;
+            let to_be_signed_digest = sha256(&prepared.classical_to_be_signed);
+            let public_key_fingerprint = prepared.thumbprint;
+            let pq_to_be_signed_digest = sha256(&prepared.pq_to_be_signed);
+            let pq_public_key_fingerprint = prepared.pq_thumbprint;
+            let artifact = prepared.finish(signature.as_slice(), pq_sig)?;
+            (
+                to_be_signed_digest,
+                public_key_fingerprint,
+                artifact,
+                Some(pq_to_be_signed_digest),
+                Some(pq_public_key_fingerprint),
+                Some(sha256(pq_sig)),
+            )
+        }
+    };
     s.budget = budget;
     let e = AuthorizedExecution {
         account_id: s.account_id,
@@ -151,6 +236,9 @@ pub(crate) fn commit_attestation(
             public_key_fingerprint,
             signature_digest: sha256(signature.as_slice()),
             artifact,
+            pq_to_be_signed_digest,
+            pq_public_key_fingerprint,
+            pq_signature_digest,
         }),
     };
     // Attestations never reach COSE, whose window closes only over the
@@ -321,8 +409,13 @@ pub(crate) fn receipt(
     let ExecutionRecord::Attestation(a) = &execution.record else {
         return Err(Error::UnsupportedProtocol);
     };
+    let schema = if a.pq_public_key_fingerprint.is_some() {
+        3
+    } else {
+        2
+    };
     Ok(ExecutionReceipt {
-        schema: 2,
+        schema,
         account_id: execution.account_id,
         issuer: account_issuer(namespace, &execution.account_id),
         request_id: execution.request_id,
@@ -334,5 +427,8 @@ pub(crate) fn receipt(
         to_be_signed_digest: a.to_be_signed_digest,
         public_key_fingerprint: a.public_key_fingerprint,
         signature_digest: a.signature_digest,
+        pq_to_be_signed_digest: a.pq_to_be_signed_digest,
+        pq_public_key_fingerprint: a.pq_public_key_fingerprint,
+        pq_signature_digest: a.pq_signature_digest,
     })
 }

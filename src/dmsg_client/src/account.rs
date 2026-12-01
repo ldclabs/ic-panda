@@ -1698,7 +1698,8 @@ impl Client {
         let anyone = match &command {
             AccountCommand::DisputeRecovery { .. } => true,
             AccountCommand::SetApprovalKey { device_id, .. }
-            | AccountCommand::SetDevicePqKey { device_id, .. } => {
+            | AccountCommand::SetDevicePqKey { device_id, .. }
+            | AccountCommand::SetDevicePqSigningKey { device_id, .. } => {
                 *device_id == self.workspace.meta.device_id
             }
             _ => false,
@@ -1925,6 +1926,71 @@ impl Client {
                 device_id,
                 suite: XWING_SUITE.into(),
                 public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
+            },
+            None,
+        )
+        .await?;
+        Ok(true)
+    }
+
+    /// Ensure this device holds a local 32-byte ML-DSA-65 signing seed sealed
+    /// under `LDK` and return its 1,952-byte public key.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked and `Error::Unavailable` on storage failures.
+    pub fn ensure_local_pq_signing_key(&mut self) -> Result<[u8; crate::pqc::MLDSA65_PUBLIC_LEN]> {
+        let keys = self.keys.as_mut().ok_or(Error::Locked)?;
+        self.workspace.ensure_pq_signing_key(keys)
+    }
+
+    /// Ensure this device's ML-DSA-65 signing public key is generated locally
+    /// and registered under the account's certified `pq/<account>` leaf
+    /// (ensuring the X-Wing KEM key is registered first).
+    ///
+    /// Returns `Ok(true)` if a new `SetDevicePqSigningKey` mutation was
+    /// committed and `Ok(false)` if the certified leaf already commits to it.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked`, `Error::AuthRequired`, or mutation errors.
+    pub async fn ensure_device_pq_signing_key(&mut self) -> Result<bool> {
+        let _ = self.ensure_device_pq_key().await?;
+        let pq_sig_pub = self.ensure_local_pq_signing_key()?;
+        let account = self.account()?.clone();
+        let device_id = self.workspace.meta.device_id;
+        let state = self.refresh(account.home, &account.id).await?;
+        state.active(&device_id)?;
+        let expected_digest = crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &pq_sig_pub);
+        if state
+            .security
+            .pq_commitments
+            .get(&device_id)
+            .is_some_and(|c| {
+                c.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
+                    && c.sig_digest == Some(expected_digest)
+            })
+        {
+            return Ok(false);
+        }
+        let pop_msg = crate::pqc::pq_signing_key_message(
+            account.home,
+            &account.id,
+            device_id,
+            crate::pqc::MLDSA65_SUITE,
+            &pq_sig_pub,
+        );
+        let seed = self
+            .keys()?
+            .pq_signing
+            .as_deref()
+            .ok_or(Error::IntegrityFailed)?;
+        let proof = crate::pqc::mldsa65_sign(seed, pop_msg.as_slice())?;
+        self.mutate_with_state(
+            &state,
+            AccountCommand::SetDevicePqSigningKey {
+                device_id,
+                suite: crate::pqc::MLDSA65_SUITE.into(),
+                public_key: serde_bytes::ByteBuf::from(pq_sig_pub.to_vec()),
+                proof: serde_bytes::ByteBuf::from(proof),
             },
             None,
         )

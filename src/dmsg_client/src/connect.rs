@@ -2337,11 +2337,15 @@ fn attestation_result(attestation: &crate::attest::Attestation) -> Result<Json> 
     let (Some(artifact), Some(receipt)) = (&attestation.artifact, &attestation.receipt) else {
         return Err(Error::ExecutionUnknown);
     };
+    let mut artifact_json = json!({
+        "cose_sign1": STANDARD.encode(&artifact.cose_sign1),
+        "cose_key": STANDARD.encode(&artifact.cose_key),
+    });
+    if let Some(pq_key) = &artifact.pq_cose_key {
+        artifact_json["pq_cose_key"] = json!(STANDARD.encode(pq_key));
+    }
     Ok(json!({
-        "artifact": {
-            "cose_sign1": STANDARD.encode(&artifact.cose_sign1),
-            "cose_key": STANDARD.encode(&artifact.cose_key),
-        },
+        "artifact": artifact_json,
         "executionId": attestation.execution_id(),
         "executionCertificateCbor": STANDARD.encode(canonical(receipt)),
     }))

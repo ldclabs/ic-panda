@@ -163,6 +163,7 @@ fn main() {
         origin: origin.into(),
         signature: signer.sign(tbs).to_bytes().into(),
         approval: approval.clone(),
+        pq_signature: None,
     };
     for (name, input) in [
         ("attest_approval_v1", attest(&digest_statement, &digest_tbs)),

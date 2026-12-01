@@ -101,6 +101,7 @@ pub fn command_purpose(command: &AccountCommand) -> Option<HardwarePurpose> {
         ReserveRoot { .. }
         | CommitRoot { .. }
         | SetDevicePqKey { .. }
+        | SetDevicePqSigningKey { .. }
         | DisputeRecovery { .. }
         | UpdatePrincipal { .. }
         | MarkControllerCompromised { .. }

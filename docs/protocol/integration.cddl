@@ -552,4 +552,7 @@ ExecutionReceipt = {
   "to_be_signed_digest": Hash,
   "public_key_fingerprint": Hash,
   "signature_digest": Hash,
+  ? "pq_to_be_signed_digest": Hash,
+  ? "pq_public_key_fingerprint": Hash,
+  ? "pq_signature_digest": Hash,
 }

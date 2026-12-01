@@ -2,8 +2,8 @@
 //! Document payloads exclude execution context; app actions explicitly bind their receiver and origin.
 use crate::app_action::{APP_ACTION_PROFILE, validate_app_action};
 use crate::*;
-use cose2::{Header, Key, Label, Sign1Message, Value, Verifier, iana};
-use dmsg_types::*;
+use cose2::{Header, Key, Label, Sign1Message, SignMessage, Signature, Value, Verifier, iana};
+use dmsg_types::{user::*, *};
 
 /// Experimental dMsg text document profile media type (v1), used in protected header 16.
 pub const TEXT_PROFILE: &str = "application/vnd.dmsg.text-statement+cose;v=1";
@@ -33,9 +33,9 @@ pub const CTT_HEADER: i64 = 270;
 pub const MAX_KID_BYTES: usize = 256;
 /// Maximum opaque timestamp token size in bytes (131,072).
 pub const MAX_TIMESTAMP_BYTES: usize = 131_072;
-/// Maximum encoded public COSE_Key size in bytes (2,048).
-pub const MAX_COSE_KEY_BYTES: usize = 2048;
-/// Maximum COSE_Sign1 size in bytes (196,608), including optional timestamp evidence.
+/// Maximum encoded public COSE_Key size in bytes (4,096; accommodates ML-DSA-65 AKP keys).
+pub const MAX_COSE_KEY_BYTES: usize = 4096;
+/// Maximum COSE_Sign1 or COSE_Sign artifact size in bytes (196,608), including optional timestamp evidence.
 pub const MAX_ARTIFACT_BYTES: usize = MAX_PAYLOAD + MAX_TIMESTAMP_BYTES;
 const CRITICAL: [Label; 3] = [
     Label::Int(CWT_CLAIMS),
@@ -63,8 +63,10 @@ pub(crate) fn malformed(_: cose2::Error) -> Error {
     Error::IntegrityFailed
 }
 
-/// The one document signature algorithm: Ed25519 (COSE -19).
+/// The classical document signature algorithm: Ed25519 (COSE -19).
 pub const COSE_ALGORITHM: Label = Label::Int(iana::AlgorithmEd25519);
+/// The post-quantum document signature algorithm: ML-DSA-65 (COSE -49, RFC 9964).
+pub const COSE_PQ_ALGORITHM: Label = Label::Int(iana::AlgorithmML_DSA_65);
 
 /// Select Statement for text/files, FileAttestation for digests and AppAction for typed actions.
 ///
@@ -172,21 +174,8 @@ fn claims(statement: &Statement) -> Value {
     Value::Map(values)
 }
 
-/// Prepare a document's COSE_Sign1 message and exact bytes to sign.
-///
-/// Returns `(unsigned_message, Sig_structure)`. Claims and profile headers are
-/// protected, content is encoded by its profile, and external AAD is empty.
-/// Ed25519 signs the returned bytes directly. The kid must contain 1..256 bytes.
-/// No key access, signing, approval or network call occurs here.
-///
-/// # Errors
-/// Returns statement validation errors, `Error::InvalidInput` for kid
-/// bounds, `Error::QuotaExceeded` for oversized signing input, or
-/// `Error::IntegrityFailed` if COSE preparation fails.
-pub fn prepare_cose(statement: &Statement, kid: &[u8]) -> Result<(Sign1Message, Vec<u8>)> {
-    validate_statement(statement)?;
-    ensure_valid(!kid.is_empty() && kid.len() <= MAX_KID_BYTES, "kid")?;
-    let payload = match &statement.content {
+fn statement_payload(statement: &Statement) -> Vec<u8> {
+    match &statement.content {
         StatementContent::AppAction(action) => canonical(action),
         StatementContent::Text(text) => text.as_bytes().to_vec(),
         StatementContent::Digest { sha256, .. } => sha256.to_vec(),
@@ -201,57 +190,112 @@ pub fn prepare_cose(statement: &Statement, kid: &[u8]) -> Result<(Sign1Message, 
             content_type: content_type.clone(),
             location: location.clone(),
         }),
-    };
-    let mut message = Sign1Message::new(Some(payload));
-    message.protected.set_kid(kid.to_vec());
-    message.protected.insert(CWT_CLAIMS, claims(statement));
+    }
+}
+
+fn apply_profile_headers(protected: &mut Header, statement: &Statement) {
+    protected.insert(CWT_CLAIMS, claims(statement));
     match &statement.content {
         StatementContent::AppAction(_) => {
-            message.protected.set_crit([CWT_CLAIMS, TYPE_HEADER]);
-            message.protected.insert(TYPE_HEADER, APP_ACTION_PROFILE);
-            message.protected.set_content_type("application/cbor");
+            protected.set_crit([CWT_CLAIMS, TYPE_HEADER]);
+            protected.insert(TYPE_HEADER, APP_ACTION_PROFILE);
+            protected.set_content_type("application/cbor");
         }
         StatementContent::Text(_) => {
-            message.protected.set_crit([CWT_CLAIMS, TYPE_HEADER]);
-            message.protected.insert(TYPE_HEADER, TEXT_PROFILE);
-            message.protected.set_content_type(TEXT_CONTENT_TYPE);
+            protected.set_crit([CWT_CLAIMS, TYPE_HEADER]);
+            protected.insert(TYPE_HEADER, TEXT_PROFILE);
+            protected.set_content_type(TEXT_CONTENT_TYPE);
         }
         StatementContent::FileStatement { .. } => {
-            message.protected.set_crit([CWT_CLAIMS, TYPE_HEADER]);
-            message
-                .protected
-                .insert(TYPE_HEADER, FILE_STATEMENT_PROFILE);
-            message
-                .protected
-                .set_content_type(FILE_STATEMENT_CONTENT_TYPE);
+            protected.set_crit([CWT_CLAIMS, TYPE_HEADER]);
+            protected.insert(TYPE_HEADER, FILE_STATEMENT_PROFILE);
+            protected.set_content_type(FILE_STATEMENT_CONTENT_TYPE);
         }
         StatementContent::Digest {
             content_type,
             location,
             ..
         } => {
-            message
-                .protected
-                .set_crit([CWT_CLAIMS, TYPE_HEADER, HASH_ALGORITHM]);
-            message.protected.insert(TYPE_HEADER, DIGEST_PROFILE);
-            message
-                .protected
-                .insert(HASH_ALGORITHM, iana::AlgorithmSHA_256);
+            protected.set_crit([CWT_CLAIMS, TYPE_HEADER, HASH_ALGORITHM]);
+            protected.insert(TYPE_HEADER, DIGEST_PROFILE);
+            protected.insert(HASH_ALGORITHM, iana::AlgorithmSHA_256);
             if let Some(value) = content_type {
-                message
-                    .protected
-                    .insert(PREIMAGE_CONTENT_TYPE, value.clone());
+                protected.insert(PREIMAGE_CONTENT_TYPE, value.clone());
             }
             if let Some(value) = location {
-                message.protected.insert(PAYLOAD_LOCATION, value.clone());
+                protected.insert(PAYLOAD_LOCATION, value.clone());
             }
         }
     }
+}
+
+/// Prepare a document's COSE_Sign1 message and exact bytes to sign.
+///
+/// Returns `(unsigned_message, Sig_structure)`. Claims and profile headers are
+/// protected, content is encoded by its profile, and external AAD is empty.
+/// Ed25519 signs the returned bytes directly. The kid must contain 1..256 bytes.
+/// No key access, signing, approval or network call occurs here.
+///
+/// # Errors
+/// Returns statement validation errors, `Error::InvalidInput` for kid
+/// bounds, `Error::QuotaExceeded` for oversized signing input, or
+/// `Error::IntegrityFailed` if COSE preparation fails.
+pub fn prepare_cose(statement: &Statement, kid: &[u8]) -> Result<(Sign1Message, Vec<u8>)> {
+    validate_statement(statement)?;
+    ensure_valid(!kid.is_empty() && kid.len() <= MAX_KID_BYTES, "kid")?;
+    let mut message = Sign1Message::new(Some(statement_payload(statement)));
+    message.protected.set_kid(kid.to_vec());
+    apply_profile_headers(&mut message.protected, statement);
     let tbs = message
         .prepare_signature(Some(COSE_ALGORITHM), None, None)
         .map_err(malformed)?;
     ensure(tbs.len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
     Ok((message, tbs))
+}
+
+/// Prepare a document's hybrid COSE_Sign (Tag 98) message and the exact bytes
+/// for its Ed25519 (-19) and ML-DSA-65 (-49) signers.
+///
+/// Returns `(unsigned_message, classical_sig_structure, pq_sig_structure)`.
+/// Claims and profile headers live in the body protected header; each signer's
+/// `alg` and `kid` live in its own per-signature protected header.
+///
+/// # Errors
+/// Returns statement validation errors, `Error::InvalidInput` for kid
+/// bounds, `Error::QuotaExceeded` for oversized signing inputs, or
+/// `Error::IntegrityFailed` if COSE preparation fails.
+pub fn prepare_hybrid_cose(
+    statement: &Statement,
+    classical_kid: &[u8],
+    pq_kid: &[u8],
+) -> Result<(SignMessage, Vec<u8>, Vec<u8>)> {
+    validate_statement(statement)?;
+    ensure_valid(
+        !classical_kid.is_empty() && classical_kid.len() <= MAX_KID_BYTES,
+        "kid",
+    )?;
+    ensure_valid(
+        !pq_kid.is_empty() && pq_kid.len() <= MAX_KID_BYTES,
+        "pq_kid",
+    )?;
+    let mut message = SignMessage::new(Some(statement_payload(statement)));
+    apply_profile_headers(&mut message.protected, statement);
+    let mut classical = Signature::new();
+    classical.protected.set_alg(COSE_ALGORITHM);
+    classical.protected.set_kid(classical_kid.to_vec());
+    let mut pq = Signature::new();
+    pq.protected.set_alg(COSE_PQ_ALGORITHM);
+    pq.protected.set_kid(pq_kid.to_vec());
+    let mut inputs = message
+        .prepare_signatures(vec![classical, pq], None)
+        .map_err(malformed)?;
+    let pq_tbs = inputs.pop().ok_or(Error::IntegrityFailed)?;
+    let classical_tbs = inputs.pop().ok_or(Error::IntegrityFailed)?;
+    ensure(
+        classical_tbs.len() <= MAX_PAYLOAD && pq_tbs.len() <= MAX_PAYLOAD,
+        Error::QuotaExceeded,
+    )?;
+    Ok((message, classical_tbs, pq_tbs))
 }
 
 fn text(header: &Header, label: i64) -> Result<Option<&str>> {
@@ -286,28 +330,20 @@ fn parse_claims(header: &Header) -> Result<(String, Option<String>, Option<i64>)
     Ok((issuer.ok_or(Error::IntegrityFailed)?, subject, issued_at))
 }
 
-fn parse_message(message: &Sign1Message) -> Result<(Statement, &[u8])> {
-    let headers = &message.protected;
+fn parse_body(
+    headers: &Header,
+    unprotected: &Header,
+    payload: Option<&[u8]>,
+    include_alg_kid: bool,
+) -> Result<Statement> {
     ensure(
-        headers.alg().map_err(malformed)?.as_ref() == Some(&COSE_ALGORITHM),
-        Error::UnsupportedProtocol,
-    )?;
-    let kid = headers
-        .kid()
-        .map_err(malformed)?
-        .ok_or(Error::IntegrityFailed)?;
-    ensure(
-        !kid.is_empty() && kid.len() <= MAX_KID_BYTES,
-        Error::IntegrityFailed,
-    )?;
-    ensure(
-        message.unprotected.iter().all(|(label, value)| {
+        unprotected.iter().all(|(label, value)| {
             *label == Label::Int(CTT_HEADER)
                 && matches!(value, Value::Bytes(b) if !b.is_empty() && b.len() <= MAX_TIMESTAMP_BYTES)
         }),
         Error::UnsupportedProtocol,
     )?;
-    let payload = message.payload.as_deref().ok_or(Error::IntegrityFailed)?;
+    let payload = payload.ok_or(Error::IntegrityFailed)?;
     let profile = text(headers, TYPE_HEADER)?.ok_or(Error::IntegrityFailed)?;
     let (allowed, critical, content): (&[i64], &[Label], StatementContent) = match profile {
         APP_ACTION_PROFILE => {
@@ -316,7 +352,11 @@ fn parse_message(message: &Sign1Message) -> Result<(Statement, &[u8])> {
                 Error::UnsupportedProtocol,
             )?;
             (
-                &[1, 2, 3, 4, 15, 16],
+                if include_alg_kid {
+                    &[1, 2, 3, 4, 15, 16]
+                } else {
+                    &[2, 3, 15, 16]
+                },
                 &CRITICAL[..2],
                 StatementContent::AppAction(Box::new(decode_canonical(payload)?)),
             )
@@ -327,7 +367,11 @@ fn parse_message(message: &Sign1Message) -> Result<(Statement, &[u8])> {
                 Error::UnsupportedProtocol,
             )?;
             (
-                &[1, 2, 3, 4, 15, 16],
+                if include_alg_kid {
+                    &[1, 2, 3, 4, 15, 16]
+                } else {
+                    &[2, 3, 15, 16]
+                },
                 &CRITICAL[..2],
                 StatementContent::Text(
                     std::str::from_utf8(payload)
@@ -343,7 +387,11 @@ fn parse_message(message: &Sign1Message) -> Result<(Statement, &[u8])> {
                 Error::UnsupportedProtocol,
             )?;
             (
-                &[1, 2, 3, 4, 15, 16],
+                if include_alg_kid {
+                    &[1, 2, 3, 4, 15, 16]
+                } else {
+                    &[2, 3, 15, 16]
+                },
                 &CRITICAL[..2],
                 parse_file_statement(payload)?,
             )
@@ -354,7 +402,11 @@ fn parse_message(message: &Sign1Message) -> Result<(Statement, &[u8])> {
                 Error::UnsupportedProtocol,
             )?;
             (
-                &[1, 2, 4, 15, 16, 258, 259, 260],
+                if include_alg_kid {
+                    &[1, 2, 4, 15, 16, 258, 259, 260]
+                } else {
+                    &[2, 15, 16, 258, 259, 260]
+                },
                 &CRITICAL,
                 StatementContent::Digest {
                     sha256: Hash::new(payload.try_into().map_err(|_| Error::IntegrityFailed)?),
@@ -390,7 +442,75 @@ fn parse_message(message: &Sign1Message) -> Result<(Statement, &[u8])> {
         content,
     };
     validate_statement(&statement)?;
+    Ok(statement)
+}
+
+fn parse_message(message: &Sign1Message) -> Result<(Statement, &[u8])> {
+    let headers = &message.protected;
+    ensure(
+        headers.alg().map_err(malformed)?.as_ref() == Some(&COSE_ALGORITHM),
+        Error::UnsupportedProtocol,
+    )?;
+    let kid = headers
+        .kid()
+        .map_err(malformed)?
+        .ok_or(Error::IntegrityFailed)?;
+    ensure(
+        !kid.is_empty() && kid.len() <= MAX_KID_BYTES,
+        Error::IntegrityFailed,
+    )?;
+    let statement = parse_body(
+        headers,
+        &message.unprotected,
+        message.payload.as_deref(),
+        true,
+    )?;
     Ok((statement, kid))
+}
+
+fn parse_signer_slot<'a>(
+    slot: &'a Signature,
+    expected_alg: &Label,
+    expected_sig_len: usize,
+) -> Result<&'a [u8]> {
+    ensure(slot.unprotected.is_empty(), Error::UnsupportedProtocol)?;
+    ensure(
+        slot.protected
+            .iter()
+            .all(|(label, _)| matches!(label, Label::Int(1 | 4))),
+        Error::UnsupportedProtocol,
+    )?;
+    ensure(
+        slot.protected.alg().map_err(malformed)?.as_ref() == Some(expected_alg),
+        Error::UnsupportedProtocol,
+    )?;
+    let kid = slot
+        .protected
+        .kid()
+        .map_err(malformed)?
+        .ok_or(Error::IntegrityFailed)?;
+    ensure(
+        !kid.is_empty() && kid.len() <= MAX_KID_BYTES && slot.signature().len() == expected_sig_len,
+        Error::IntegrityFailed,
+    )?;
+    Ok(kid)
+}
+
+fn parse_hybrid_message(message: &SignMessage) -> Result<(Statement, &[u8], &[u8])> {
+    let statement = parse_body(
+        &message.protected,
+        &message.unprotected,
+        message.payload.as_deref(),
+        false,
+    )?;
+    ensure(message.signatures.len() == 2, Error::UnsupportedProtocol)?;
+    let classical_kid = parse_signer_slot(&message.signatures[0], &COSE_ALGORITHM, 64)?;
+    let pq_kid = parse_signer_slot(
+        &message.signatures[1],
+        &COSE_PQ_ALGORITHM,
+        MLDSA65_SIGNATURE_LEN,
+    )?;
+    Ok((statement, classical_kid, pq_kid))
 }
 
 /// Encode a public-only Ed25519 COSE_Key.
@@ -415,14 +535,35 @@ pub fn public_cose_key(kid: &[u8], public: &[u8]) -> Result<Vec<u8>> {
     key.to_vec().map_err(malformed)
 }
 
-/// Compute the RFC 9679 SHA-256 thumbprint of required public COSE key members.
+/// Encode a public-only ML-DSA-65 AKP COSE_Key (RFC 9964).
 ///
-/// Excludes kid, alg and key_ops. This is not raw-public-key SHA-256 or a
-/// complete key/profile verifier.
+/// `public` is a raw 1,952-byte FIPS 204 ML-DSA-65 verifying key, not CBOR.
+/// Empty kid is allowed to compute a thumbprint before choosing a signing kid;
+/// otherwise kid is at most 256 bytes. This does not establish key ownership.
 ///
 /// # Errors
-/// Rejects keys above 2048 bytes, private d parameters, missing required members,
-/// key types other than OKP and malformed CBOR.
+/// Malformed ML-DSA-65 keys return `Error::IntegrityFailed`; oversized kid
+/// returns `Error::InvalidInput`.
+pub fn public_pq_cose_key(kid: &[u8], public: &[u8]) -> Result<Vec<u8>> {
+    ensure_valid(kid.len() <= MAX_KID_BYTES, "kid")?;
+    validate_pq_sig_public(MLDSA65_SUITE, public)?;
+    let mut key = Key::new();
+    key.set_alg(COSE_PQ_ALGORITHM).set_kid(kid.to_vec());
+    key.set_ops([iana::KeyOperationVerify]);
+    key.set_kty(iana::KeyTypeAKP);
+    key.insert(iana::AKPKeyParameterPub, public.to_vec());
+    key.to_vec().map_err(malformed)
+}
+
+/// Compute the RFC 9679 / RFC 9964 SHA-256 thumbprint of required public COSE
+/// key members.
+///
+/// Supports `OKP` (kty = 1) and `AKP` (kty = 7) public keys. Excludes `kid`
+/// and `key_ops` (and `alg` for OKP; RFC 9964 §6 includes `alg` for AKP).
+///
+/// # Errors
+/// Rejects keys above [`MAX_COSE_KEY_BYTES`], private parameters, missing
+/// required members, unsupported key types and malformed CBOR.
 pub fn key_thumbprint(encoded: &[u8]) -> Result<Hash> {
     ensure(encoded.len() <= MAX_COSE_KEY_BYTES, Error::QuotaExceeded)?;
     let key = Key::from_slice(encoded).map_err(malformed)?;
@@ -430,19 +571,23 @@ pub fn key_thumbprint(encoded: &[u8]) -> Result<Hash> {
 }
 
 pub(crate) fn thumbprint(key: &Key) -> Result<Hash> {
-    ensure(
-        !key.contains_key(iana::OKPKeyParameterD),
-        Error::IntegrityFailed,
-    )?;
-    ensure(
-        key.kty().map_err(malformed)? == Some(Label::Int(iana::KeyTypeOKP)),
-        Error::UnsupportedProtocol,
-    )?;
-    let mut required = Key::new();
-    for label in [1, -1, -2] {
-        required.insert(label, key.get(label).ok_or(Error::IntegrityFailed)?.clone());
+    match key.kty().map_err(malformed)? {
+        Some(Label::Int(iana::KeyTypeOKP)) => {
+            ensure(
+                !key.contains_key(iana::OKPKeyParameterD),
+                Error::IntegrityFailed,
+            )?;
+            Ok(sha256(&key.thumbprint_input().map_err(malformed)?))
+        }
+        Some(Label::Int(iana::KeyTypeAKP)) => {
+            ensure(
+                !key.contains_key(iana::AKPKeyParameterPriv),
+                Error::IntegrityFailed,
+            )?;
+            Ok(sha256(&key.thumbprint_input().map_err(malformed)?))
+        }
+        _ => Err(Error::UnsupportedProtocol),
     }
-    Ok(sha256(&required.to_vec().map_err(malformed)?))
 }
 
 struct ProfileVerifier(cose2::ed25519::Ed25519Verifier);
@@ -450,6 +595,22 @@ struct ProfileVerifier(cose2::ed25519::Ed25519Verifier);
 impl Verifier for ProfileVerifier {
     fn alg(&self) -> Option<Label> {
         Some(COSE_ALGORITHM)
+    }
+
+    fn understood_critical_headers(&self) -> &[Label] {
+        &CRITICAL
+    }
+
+    fn verify(&self, bytes: &[u8], signature: &[u8]) -> std::result::Result<(), cose2::Error> {
+        self.0.verify(bytes, signature)
+    }
+}
+
+struct PqProfileVerifier(cose2::ml_dsa::MlDsaVerifier);
+
+impl Verifier for PqProfileVerifier {
+    fn alg(&self) -> Option<Label> {
+        Some(COSE_PQ_ALGORITHM)
     }
 
     fn understood_critical_headers(&self) -> &[Label] {
@@ -478,13 +639,32 @@ fn verifier(key: &Key) -> Result<ProfileVerifier> {
     ))
 }
 
-/// Verify supported COSE document profiles and their mathematical signature.
+fn pq_verifier(key: &Key) -> Result<PqProfileVerifier> {
+    ensure(
+        !key.contains_key(iana::AKPKeyParameterPriv)
+            && key
+                .allows_any_operation(&[iana::KeyOperationVerify])
+                .map_err(malformed)?,
+        Error::IntegrityFailed,
+    )?;
+    ensure(
+        key.kty().map_err(malformed)? == Some(Label::Int(iana::KeyTypeAKP))
+            && key.alg().map_err(malformed)? == Some(COSE_PQ_ALGORITHM),
+        Error::IntegrityFailed,
+    )?;
+    Ok(PqProfileVerifier(
+        cose2::ml_dsa::MlDsaVerifier::from_cose_key(key).map_err(malformed)?,
+    ))
+}
+
+/// Verify supported COSE document profiles and their mathematical signature(s).
 ///
-/// Checks tagged COSE_Sign1, protected Ed25519 algorithm/kid/claims/profile,
-/// critical headers, public-key constraints and signature. Preserves original
-/// protected bytes. An attached public key is not an identity credential; this
-/// does not check original digest content, issuer ownership, authorization,
-/// current status, or TSA trust.
+/// Supports classical tagged `COSE_Sign1` (Ed25519) and hybrid tagged
+/// `COSE_Sign` (Tag 98, Ed25519 + ML-DSA-65). Checks protected algorithm/kid/
+/// claims/profile, critical headers, public-key constraints and every required
+/// signature. Preserves original protected bytes. Attached public keys are not
+/// identity credentials; this does not check original digest content, issuer
+/// ownership, authorization, current status, or TSA trust.
 ///
 /// # Errors
 /// Size bounds yield `Error::QuotaExceeded`, unknown semantics yield
@@ -495,23 +675,88 @@ pub fn verify_artifact(artifact: &SignedArtifact) -> Result<Statement> {
 }
 
 /// Internal, per-call reuse of verified data; never a cache or a wire type.
+pub(crate) enum VerifiedKind {
+    Classical {
+        message: Sign1Message,
+        key: Key,
+    },
+    Hybrid {
+        message: SignMessage,
+        classical_key: Key,
+        pq_key: Key,
+    },
+}
+
+/// Internal, per-call reuse of verified data; never a cache or a wire type.
 pub(crate) struct VerifiedArtifact {
     pub statement: Statement,
-    pub message: Sign1Message,
-    pub key: Key,
+    pub kind: VerifiedKind,
 }
 
 impl VerifiedArtifact {
-    pub fn signing_bytes(&self) -> Result<Vec<u8>> {
-        Sign1Message::to_be_signed(
-            self.message.protected_raw(),
-            &[],
-            self.message
-                .payload
-                .as_deref()
-                .ok_or(Error::IntegrityFailed)?,
-        )
-        .map_err(malformed)
+    pub fn is_hybrid(&self) -> bool {
+        matches!(self.kind, VerifiedKind::Hybrid { .. })
+    }
+
+    pub fn classical_signing_bytes(&self) -> Result<Vec<u8>> {
+        match &self.kind {
+            VerifiedKind::Classical { message, .. } => Sign1Message::to_be_signed(
+                message.protected_raw(),
+                &[],
+                message.payload.as_deref().ok_or(Error::IntegrityFailed)?,
+            )
+            .map_err(malformed),
+            VerifiedKind::Hybrid { message, .. } => SignMessage::to_be_signed(
+                message.protected_raw(),
+                message.signatures[0].protected_raw(),
+                &[],
+                message.payload.as_deref().ok_or(Error::IntegrityFailed)?,
+            )
+            .map_err(malformed),
+        }
+    }
+
+    pub fn pq_signing_bytes(&self) -> Result<Option<Vec<u8>>> {
+        match &self.kind {
+            VerifiedKind::Classical { .. } => Ok(None),
+            VerifiedKind::Hybrid { message, .. } => Ok(Some(
+                SignMessage::to_be_signed(
+                    message.protected_raw(),
+                    message.signatures[1].protected_raw(),
+                    &[],
+                    message.payload.as_deref().ok_or(Error::IntegrityFailed)?,
+                )
+                .map_err(malformed)?,
+            )),
+        }
+    }
+
+    pub fn classical_key(&self) -> &Key {
+        match &self.kind {
+            VerifiedKind::Classical { key, .. } => key,
+            VerifiedKind::Hybrid { classical_key, .. } => classical_key,
+        }
+    }
+
+    pub fn pq_key(&self) -> Option<&Key> {
+        match &self.kind {
+            VerifiedKind::Classical { .. } => None,
+            VerifiedKind::Hybrid { pq_key, .. } => Some(pq_key),
+        }
+    }
+
+    pub fn classical_signature(&self) -> &[u8] {
+        match &self.kind {
+            VerifiedKind::Classical { message, .. } => message.signature(),
+            VerifiedKind::Hybrid { message, .. } => message.signatures[0].signature(),
+        }
+    }
+
+    pub fn pq_signature(&self) -> Option<&[u8]> {
+        match &self.kind {
+            VerifiedKind::Classical { .. } => None,
+            VerifiedKind::Hybrid { message, .. } => Some(message.signatures[1].signature()),
+        }
     }
 }
 
@@ -521,23 +766,79 @@ pub(crate) fn verify_and_parse_artifact(artifact: &SignedArtifact) -> Result<Ver
             && artifact.cose_key.len() <= MAX_COSE_KEY_BYTES,
         Error::QuotaExceeded,
     )?;
-    ensure(
-        artifact.cose_sign1.first() == Some(&0xd2),
-        Error::IntegrityFailed,
-    )?;
-    let message = Sign1Message::from_slice(&artifact.cose_sign1).map_err(malformed)?;
-    let (statement, kid) = parse_message(&message)?;
-    let key = Key::from_slice(&artifact.cose_key).map_err(malformed)?;
-    ensure(
-        key.kid().map_err(malformed)?.is_none_or(|id| id == kid),
-        Error::IntegrityFailed,
-    )?;
-    message.verify(&verifier(&key)?, None).map_err(malformed)?;
-    Ok(VerifiedArtifact {
-        statement,
-        message,
-        key,
-    })
+    if artifact.cose_sign1.starts_with(&[0xd2]) {
+        ensure(artifact.pq_cose_key.is_none(), Error::IntegrityFailed)?;
+        let message = Sign1Message::from_slice(&artifact.cose_sign1).map_err(malformed)?;
+        let (statement, kid) = parse_message(&message)?;
+        let key = Key::from_slice(&artifact.cose_key).map_err(malformed)?;
+        ensure(
+            key.kid().map_err(malformed)?.is_none_or(|id| id == kid),
+            Error::IntegrityFailed,
+        )?;
+        message.verify(&verifier(&key)?, None).map_err(malformed)?;
+        return Ok(VerifiedArtifact {
+            statement,
+            kind: VerifiedKind::Classical { message, key },
+        });
+    }
+    if artifact.cose_sign1.starts_with(&[0xd8, 0x62]) {
+        let pq_key_bytes = artifact
+            .pq_cose_key
+            .as_deref()
+            .ok_or(Error::IntegrityFailed)?;
+        ensure(
+            pq_key_bytes.len() <= MAX_COSE_KEY_BYTES,
+            Error::QuotaExceeded,
+        )?;
+        let message = SignMessage::from_slice(&artifact.cose_sign1).map_err(malformed)?;
+        let (statement, classical_kid, pq_kid) = parse_hybrid_message(&message)?;
+        let classical_key = Key::from_slice(&artifact.cose_key).map_err(malformed)?;
+        ensure(
+            classical_key
+                .kid()
+                .map_err(malformed)?
+                .is_none_or(|id| id == classical_kid),
+            Error::IntegrityFailed,
+        )?;
+        let pq_key = Key::from_slice(pq_key_bytes).map_err(malformed)?;
+        ensure(
+            pq_key
+                .kid()
+                .map_err(malformed)?
+                .is_none_or(|id| id == pq_kid),
+            Error::IntegrityFailed,
+        )?;
+        let ed = verifier(&classical_key)?;
+        let pq = pq_verifier(&pq_key)?;
+        let payload = message.payload.as_deref().ok_or(Error::IntegrityFailed)?;
+        let classical_tbs = SignMessage::to_be_signed(
+            message.protected_raw(),
+            message.signatures[0].protected_raw(),
+            &[],
+            payload,
+        )
+        .map_err(malformed)?;
+        let pq_tbs = SignMessage::to_be_signed(
+            message.protected_raw(),
+            message.signatures[1].protected_raw(),
+            &[],
+            payload,
+        )
+        .map_err(malformed)?;
+        ed.verify(&classical_tbs, message.signatures[0].signature())
+            .map_err(malformed)?;
+        pq.verify(&pq_tbs, message.signatures[1].signature())
+            .map_err(malformed)?;
+        return Ok(VerifiedArtifact {
+            statement,
+            kind: VerifiedKind::Hybrid {
+                message,
+                classical_key,
+                pq_key,
+            },
+        });
+    }
+    Err(Error::IntegrityFailed)
 }
 
 /// Hash raw signature bytes extracted from a COSE_Sign1 message.

@@ -649,6 +649,9 @@ export const schemas = {
     "origin": "String",
     "to_be_signed_digest": "Hash",
     "public_key_fingerprint": "Hash",
-    "signature_digest": "Hash"
+    "signature_digest": "Hash",
+    "pq_to_be_signed_digest": "Optional<Hash>",
+    "pq_public_key_fingerprint": "Optional<Hash>",
+    "pq_signature_digest": "Optional<Hash>"
   }
 } as const

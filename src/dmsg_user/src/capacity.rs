@@ -144,7 +144,11 @@ fn expired_attestation(s: &AccountState, i: u64) -> AuthorizedExecution {
                     .collect::<Vec<u8>>()
                     .into(),
                 cose_key: digest("capacity key", &i).to_vec().into(),
+                pq_cose_key: None,
             },
+            pq_to_be_signed_digest: None,
+            pq_public_key_fingerprint: None,
+            pq_signature_digest: None,
         }),
     }
 }

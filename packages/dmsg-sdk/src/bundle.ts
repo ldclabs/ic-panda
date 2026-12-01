@@ -24,8 +24,10 @@ import { type CertifiedBatch, verifyRecordedLeaf } from "./ic.ts";
 import { type DocumentStatement, verifyDocumentArtifact } from "./statements.ts";
 import { validateShape } from "./validation.ts";
 
-/** The format a bundle names. */
+/** The classical bundle format (`COSE_Sign1`, schema 2 receipt). */
 export const BUNDLE_FORMAT = "dmsg-attestation/1";
+/** The hybrid post-quantum bundle format (`COSE_Sign`, schema 3 receipt). */
+export const BUNDLE_FORMAT_V2 = "dmsg-attestation/2";
 
 /** An attestation bundle as exported; byte fields are base64url. */
 export interface AttestationBundle {
@@ -36,10 +38,12 @@ export interface AttestationBundle {
   home: string;
   /** The execution ID, hex. */
   request_id: string;
-  /** Tagged COSE_Sign1. */
+  /** Tagged COSE_Sign1 (`dmsg-attestation/1`) or hybrid COSE_Sign (`dmsg-attestation/2`). */
   cose_sign1: string;
-  /** Public COSE_Key of the device. */
+  /** Public classical Ed25519 COSE_Key of the device. */
   cose_key: string;
+  /** Public ML-DSA-65 AKP COSE_Key of the device (`dmsg-attestation/2` only). */
+  pq_cose_key?: string | undefined;
   /** Canonical CBOR of the certified receipt batch. */
   receipt: string;
 }
@@ -58,18 +62,22 @@ export interface BundleReport {
     | "digest_only"
     | "action"
     | "unknown";
-  /** The device's signature over the statement verifies. */
+  /** The device's signature(s) over the statement verify. */
   signature: boolean;
   /** A trusted user home certified the receipt. */
   evidence: boolean;
-  /** The receipt names this artifact, its key, account and request. */
+  /** The receipt names this artifact, its key(s), account and request. */
   binding: boolean;
   /** The statement, once its signature verifies. */
   statement?: DocumentStatement;
   account: string;
   home: string;
-  /** RFC 9679 thumbprint of the key that signed, once the signature verifies. */
+  /** RFC 9679 thumbprint of the classical Ed25519 key, once the signature verifies. */
   keyFingerprint?: Uint8Array;
+  /** RFC 9679 / RFC 9964 thumbprint of the ML-DSA-65 key (schema 3), once verified. */
+  pqKeyFingerprint?: Uint8Array;
+  /** True when both artifact and schema 3 receipt carry verified hybrid PQ signatures. */
+  postQuantum: boolean;
   deviceId?: Uint8Array;
   securityEpoch?: bigint;
   approvedAt?: bigint;
@@ -108,19 +116,38 @@ export function executionReceiptKey(account: Uint8Array, request: Uint8Array): U
 /** A bundle's shape, as JSON parsed from a file. */
 export function parseAttestationBundle(value: unknown): AttestationBundle {
   const b = value as Record<string, unknown>;
+  ensure(!!b && typeof b === "object" && !Array.isArray(b), "INVALID_INPUT");
+  ensure(typeof b.format === "string", "INVALID_INPUT");
   ensure(
-    !!b &&
-      typeof b === "object" &&
-      !Array.isArray(b) &&
-      Object.keys(b).every((k) =>
-        ["format", "account", "home", "request_id", "cose_sign1", "cose_key", "receipt"].includes(k),
-      ) &&
-      ["format", "account", "home", "request_id", "cose_sign1", "cose_key", "receipt"].every(
-        (k) => typeof b[k] === "string",
-      ),
+    b.format === BUNDLE_FORMAT || b.format === BUNDLE_FORMAT_V2,
+    "UNSUPPORTED_PROTOCOL",
+  );
+  const expected =
+    b.format === BUNDLE_FORMAT_V2
+      ? [
+          "format",
+          "account",
+          "home",
+          "request_id",
+          "cose_sign1",
+          "cose_key",
+          "pq_cose_key",
+          "receipt",
+        ]
+      : [
+          "format",
+          "account",
+          "home",
+          "request_id",
+          "cose_sign1",
+          "cose_key",
+          "receipt",
+        ];
+  ensure(
+    Object.keys(b).every((k) => expected.includes(k)) &&
+      expected.every((k) => typeof b[k] === "string"),
     "INVALID_INPUT",
   );
-  ensure(b.format === BUNDLE_FORMAT, "UNSUPPORTED_PROTOCOL");
   return b as unknown as AttestationBundle;
 }
 
@@ -134,6 +161,7 @@ export async function verifyAttestationBundle(
   options: { homes: Uint8Array[]; rootKey: Uint8Array; file?: Uint8Array | undefined },
 ): Promise<BundleReport> {
   const bundle = parseAttestationBundle(input);
+  const expectedSchema = bundle.format === BUNDLE_FORMAT_V2 ? 3n : 2n;
   const account = accountBytes(bundle.account);
   let home: Uint8Array;
   try {
@@ -143,7 +171,12 @@ export async function verifyAttestationBundle(
   }
   ensure(/^[0-9a-f]{64}$/.test(bundle.request_id), "INVALID_INPUT");
   const request = unhex(bundle.request_id);
-  const artifact = { cose_sign1: unb64(bundle.cose_sign1), cose_key: unb64(bundle.cose_key) };
+  const artifact = {
+    cose_sign1: unb64(bundle.cose_sign1),
+    cose_key: unb64(bundle.cose_key),
+    pq_cose_key:
+      bundle.pq_cose_key !== undefined ? unb64(bundle.pq_cose_key) : undefined,
+  };
   const batch = decodeCanonical(unb64(bundle.receipt)) as unknown as CertifiedBatch;
   ensure(!!batch && typeof batch === "object" && Array.isArray(batch.entries), "INVALID_INPUT");
 
@@ -166,10 +199,10 @@ export async function verifyAttestationBundle(
       receipt = undefined;
     }
   }
-  const binding =
+  const classicalBinding =
     !!verified &&
     !!receipt &&
-    receipt.schema === 2n &&
+    receipt.schema === expectedSchema &&
     receipt.issuer === verified.statement.issuer &&
     verified.statement.issuer.endsWith(bundle.account) &&
     equalBytes(receipt.account_id, account) &&
@@ -177,6 +210,23 @@ export async function verifyAttestationBundle(
     equalBytes(receipt.to_be_signed_digest, sha256(verified.toBeSigned)) &&
     equalBytes(receipt.public_key_fingerprint, verified.keyFingerprint) &&
     equalBytes(receipt.signature_digest, sha256(verified.signature));
+  const binding =
+    classicalBinding &&
+    (expectedSchema === 2n
+      ? !verified!.postQuantum &&
+        receipt!.pq_to_be_signed_digest === undefined &&
+        receipt!.pq_public_key_fingerprint === undefined &&
+        receipt!.pq_signature_digest === undefined
+      : verified!.postQuantum &&
+        verified!.pqToBeSigned !== undefined &&
+        verified!.pqKeyFingerprint !== undefined &&
+        verified!.pqSignature !== undefined &&
+        receipt!.pq_to_be_signed_digest !== undefined &&
+        receipt!.pq_public_key_fingerprint !== undefined &&
+        receipt!.pq_signature_digest !== undefined &&
+        equalBytes(receipt!.pq_to_be_signed_digest, sha256(verified!.pqToBeSigned)) &&
+        equalBytes(receipt!.pq_public_key_fingerprint, verified!.pqKeyFingerprint) &&
+        equalBytes(receipt!.pq_signature_digest, sha256(verified!.pqSignature)));
   const content = verified?.statement.content;
   const kind: BundleReport["content"] = !content
     ? "unknown"
@@ -206,6 +256,8 @@ export async function verifyAttestationBundle(
     account: bundle.account,
     home: bundle.home,
     keyFingerprint: verified?.keyFingerprint,
+    pqKeyFingerprint: verified?.pqKeyFingerprint,
+    postQuantum: binding && expectedSchema === 3n,
     deviceId: receipt?.device_id,
     securityEpoch: receipt?.security_epoch,
     approvedAt: receipt?.approved_at,

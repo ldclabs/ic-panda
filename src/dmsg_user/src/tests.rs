@@ -229,6 +229,7 @@ fn attest_request(s: &AccountState, n: u8, statement: Statement, time: u64) -> A
             signature: Default::default(),
             hardware: None,
         },
+        pq_signature: None,
     };
     r.approval.signature = sk(n)
         .sign(
@@ -281,6 +282,8 @@ fn attest(
         &r.statement,
         &r.origin,
         &r.signature,
+        r.pq_signature.as_ref().map(|b| b.as_slice()),
+        None,
         &r.approval,
         fingerprint,
         now,
@@ -291,6 +294,7 @@ fn attest(
         &r.approval,
         r.origin.clone(),
         &r.signature,
+        r.pq_signature.as_ref().map(|b| b.as_slice()),
         checked,
         fingerprint,
         now,
@@ -1420,7 +1424,11 @@ fn certified_value_encodings_are_pinned() {
             artifact: SignedArtifact {
                 cose_sign1: vec![1].into(),
                 cose_key: vec![2].into(),
+                pq_cose_key: None,
             },
+            pq_to_be_signed_digest: None,
+            pq_public_key_fingerprint: None,
+            pq_signature_digest: None,
         }),
     };
     let receipt = execution::receipt(&attestation, NAMESPACE).unwrap();

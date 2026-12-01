@@ -2,6 +2,7 @@
 //! digests shared by `dmsg_user` (wasm32) and `dmsg_client`.
 
 use crate::{digest, nonzero};
+use candid::Principal;
 use dmsg_types::{user::*, *};
 use serde_bytes::Bytes;
 use std::collections::BTreeMap;
@@ -50,6 +51,65 @@ pub fn validate_pq_kem_public(suite: &str, public_key: &[u8]) -> Result<()> {
 /// Commitment digest for a device PQ KEM public key (`dmsg/pq-kem-key/1`).
 pub fn pq_kem_key_digest(suite: &str, public_key: &[u8]) -> Hash {
     digest("dmsg/pq-kem-key/1", &(suite, Bytes::new(public_key)))
+}
+
+/// Validate a PQ signing suite and public key pair (`ML-DSA-65`, FIPS 204).
+///
+/// # Errors
+/// Returns `Error::UnsupportedProtocol` for unknown suites and
+/// `Error::IntegrityFailed` for malformed public keys.
+pub fn validate_pq_sig_public(suite: &str, public_key: &[u8]) -> Result<()> {
+    ensure(suite == MLDSA65_SUITE, Error::UnsupportedProtocol)?;
+    ensure(
+        public_key.len() == MLDSA65_PUBLIC_LEN,
+        Error::IntegrityFailed,
+    )?;
+    cose2::ml_dsa::MlDsaVerifier::from_public_key(
+        cose2::iana::AlgorithmML_DSA_65,
+        public_key,
+        None,
+    )
+    .map_err(|_| Error::IntegrityFailed)?;
+    Ok(())
+}
+
+/// Verify a FIPS 204 / RFC 9964 ML-DSA-65 signature (empty context) over `message`.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` for a malformed public key, wrong signature
+/// length, or an invalid signature.
+pub fn verify_mldsa65(public_key: &[u8], message: &[u8], signature: &[u8]) -> Result<()> {
+    ensure(
+        public_key.len() == MLDSA65_PUBLIC_LEN && signature.len() == MLDSA65_SIGNATURE_LEN,
+        Error::IntegrityFailed,
+    )?;
+    let verifier = cose2::ml_dsa::MlDsaVerifier::from_public_key(
+        cose2::iana::AlgorithmML_DSA_65,
+        public_key,
+        None,
+    )
+    .map_err(|_| Error::IntegrityFailed)?;
+    cose2::Verifier::verify(&verifier, message, signature).map_err(|_| Error::IntegrityFailed)
+}
+
+/// Commitment digest for a device PQ signing public key (`dmsg/pq-sig-key/1`).
+pub fn pq_sig_key_digest(suite: &str, public_key: &[u8]) -> Hash {
+    digest("dmsg/pq-sig-key/1", &(suite, Bytes::new(public_key)))
+}
+
+/// Proof-of-possession digest a device signs with its PQ signing private key
+/// when registering `public_key` via `SetDevicePqSigningKey`.
+pub fn pq_signing_key_message(
+    home: Principal,
+    account_id: &AccountId,
+    device_id: Hash,
+    suite: &str,
+    public_key: &[u8],
+) -> Hash {
+    digest(
+        "dmsg/pq-sig-key-pop/1",
+        &(home, account_id, device_id, suite, Bytes::new(public_key)),
+    )
 }
 
 /// Commitment digest for a `PQ Recovery Kit` public key (`dmsg/pq-recovery-kit-pub/1`).

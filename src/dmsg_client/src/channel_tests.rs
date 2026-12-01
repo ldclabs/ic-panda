@@ -2545,6 +2545,8 @@ fn channel_mixed_epoch_xwing_and_x25519_envelopes_and_strict_downgrade_detection
             dmsg_types::user::DevicePqCommitment {
                 kem_suite: XWING_SUITE.into(),
                 kem_digest: pq_kem_key_digest(XWING_SUITE, &dev_pq_pub),
+                sig_suite: None,
+                sig_digest: None,
             },
         )]);
         let snap = dmsg_types::user::PqSnapshot {

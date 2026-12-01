@@ -498,6 +498,15 @@ pub struct AttestationRepr {
     pub signature_digest: Hash,
     #[cbor(key = 9)]
     pub artifact: SignedArtifactRepr,
+    #[cbor(key = 10)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_to_be_signed_digest: Option<Hash>,
+    #[cbor(key = 11)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key_fingerprint: Option<Hash>,
+    #[cbor(key = 12)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature_digest: Option<Hash>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Cbor)]
@@ -544,6 +553,9 @@ impl StableCodec for AuthorizedExecution {
                         public_key_fingerprint: a.public_key_fingerprint,
                         signature_digest: a.signature_digest,
                         artifact: a.artifact.to_repr(),
+                        pq_to_be_signed_digest: a.pq_to_be_signed_digest,
+                        pq_public_key_fingerprint: a.pq_public_key_fingerprint,
+                        pq_signature_digest: a.pq_signature_digest,
                     })
                 }
                 ExecutionRecord::Derivation { grant, result } => ExecutionRecordRepr::Derivation {
@@ -570,6 +582,9 @@ impl StableCodec for AuthorizedExecution {
                     public_key_fingerprint: a.public_key_fingerprint,
                     signature_digest: a.signature_digest,
                     artifact: SignedArtifact::from_repr(a.artifact),
+                    pq_to_be_signed_digest: a.pq_to_be_signed_digest,
+                    pq_public_key_fingerprint: a.pq_public_key_fingerprint,
+                    pq_signature_digest: a.pq_signature_digest,
                 }),
                 ExecutionRecordRepr::Derivation { grant, result } => ExecutionRecord::Derivation {
                     grant: ExecutionGrant::from_repr(grant),
@@ -690,6 +705,15 @@ pub struct DevicePqKeyEntryRepr {
     pub registered_at: u64,
     #[cbor(key = 6)]
     pub registered_by: Hash,
+    #[cbor(key = 7)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_suite: Option<String>,
+    #[cbor(key = 8)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_pub: Option<serde_bytes::ByteBuf>,
+    #[cbor(key = 9)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_digest: Option<Hash>,
 }
 
 impl StableCodec for StoredDevicePqKey {
@@ -703,6 +727,9 @@ impl StableCodec for StoredDevicePqKey {
             kem_digest: self.0.kem_digest,
             registered_at: self.0.registered_at,
             registered_by: self.0.registered_by,
+            sig_suite: self.0.sig_suite.clone(),
+            sig_pub: self.0.sig_pub.clone(),
+            sig_digest: self.0.sig_digest,
         }
     }
 
@@ -714,6 +741,9 @@ impl StableCodec for StoredDevicePqKey {
             kem_digest: repr.kem_digest,
             registered_at: repr.registered_at,
             registered_by: repr.registered_by,
+            sig_suite: repr.sig_suite,
+            sig_pub: repr.sig_pub,
+            sig_digest: repr.sig_digest,
         })
     }
 }
@@ -1114,7 +1144,11 @@ mod tests {
                 artifact: SignedArtifact {
                     cose_sign1: vec![16; 256].into(),
                     cose_key: vec![17; 96].into(),
+                    pq_cose_key: None,
                 },
+                pq_to_be_signed_digest: None,
+                pq_public_key_fingerprint: None,
+                pq_signature_digest: None,
             }),
             ..derivation
         };

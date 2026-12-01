@@ -31,6 +31,7 @@ fn sign(statement: &Statement, kid: &[u8]) -> SignedArtifact {
         cose_key: public_cose_key(kid, &key().verifying_key().to_bytes())
             .unwrap()
             .into(),
+        pq_cose_key: None,
     }
 }
 
@@ -52,6 +53,7 @@ fn with_timestamp(artifact: &SignedArtifact, token: &[u8]) -> SignedArtifact {
     SignedArtifact {
         cose_sign1: message.to_vec().unwrap().into(),
         cose_key: artifact.cose_key.clone(),
+        pq_cose_key: artifact.pq_cose_key.clone(),
     }
 }
 
@@ -277,6 +279,7 @@ fn resigned(
     SignedArtifact {
         cose_sign1: message.to_vec().unwrap().into(),
         cose_key: original.cose_key.clone(),
+        pq_cose_key: None,
     }
 }
 
@@ -415,6 +418,7 @@ fn verification_preserves_original_protected_map_order() {
     let changed = SignedArtifact {
         cose_sign1: canonical(&wire).into(),
         cose_key: artifact.cose_key,
+        pq_cose_key: None,
     };
     assert_eq!(verify_artifact(&changed).unwrap(), statement());
     let receipt = receipt(&changed);
@@ -439,6 +443,9 @@ fn receipt(artifact: &SignedArtifact) -> ExecutionReceipt {
         to_be_signed_digest: sha256(&signing_bytes(artifact)),
         public_key_fingerprint: key_thumbprint(&artifact.cose_key).unwrap(),
         signature_digest: signature_digest(&artifact.cose_sign1).unwrap(),
+        pq_to_be_signed_digest: None,
+        pq_public_key_fingerprint: None,
+        pq_signature_digest: None,
     }
 }
 
@@ -716,6 +723,7 @@ fn signed_headers(
     SignedArtifact {
         cose_sign1: canonical(&wire).into(),
         cose_key: original.cose_key.clone(),
+        pq_cose_key: None,
     }
 }
 
@@ -807,4 +815,164 @@ fn text_profiles_reject_invalid_utf8_and_conflicting_headers() {
     ] {
         assert!(verify_artifact(&changed).is_err());
     }
+}
+
+#[test]
+fn hybrid_cose_sign_and_schema3_receipt_verify_and_resist_tampering() {
+    let pq_signer =
+        cose2::ml_dsa::MlDsaSigner::from_seed(iana::AlgorithmML_DSA_65, &[0x42; 32], None).unwrap();
+    let pq_pub = pq_signer.public_key();
+    let ed_pub = Hash::new(key().verifying_key().to_bytes());
+
+    for stmt in [
+        statement(),
+        file_statement(),
+        Statement {
+            content: StatementContent::Text("hybrid text statement".into()),
+            ..statement()
+        },
+    ] {
+        let prepared = prepare_hybrid_attestation(&stmt, &ed_pub, &pq_pub).unwrap();
+        let classical_sig = key().sign(&prepared.classical_to_be_signed).to_bytes();
+        let pq_sig = pq_signer
+            .sign_deterministic(&prepared.pq_to_be_signed)
+            .unwrap();
+        let receipt = ExecutionReceipt {
+            schema: 3,
+            account_id: AccountId([1; 12]),
+            issuer: stmt.issuer.clone(),
+            request_id: Hash::new([2; 32]),
+            device_id: Hash::new([3; 32]),
+            security_epoch: 1,
+            approved_at: 10,
+            expires_at: 20,
+            origin: "https://app.test".into(),
+            to_be_signed_digest: sha256(&prepared.classical_to_be_signed),
+            public_key_fingerprint: prepared.thumbprint,
+            signature_digest: sha256(&classical_sig),
+            pq_to_be_signed_digest: Some(sha256(&prepared.pq_to_be_signed)),
+            pq_public_key_fingerprint: Some(prepared.pq_thumbprint),
+            pq_signature_digest: Some(sha256(&pq_sig)),
+        };
+        let artifact = prepared.finish(&classical_sig, &pq_sig).unwrap();
+        assert_eq!(&artifact.cose_sign1[..2], &[0xd8, 0x62]);
+        assert!(artifact.pq_cose_key.is_some());
+        assert_eq!(verify_artifact(&artifact).unwrap(), stmt);
+        match_execution_receipt(&artifact, &receipt).unwrap();
+
+        // Attaching an unprotected CTT timestamp preserves schema 3 receipt match.
+        let mut msg = cose2::SignMessage::from_slice(&artifact.cose_sign1).unwrap();
+        msg.unprotected.insert(CTT_HEADER, vec![0x30, 0x03, 0x01]);
+        let timestamped = SignedArtifact {
+            cose_sign1: msg.to_vec().unwrap().into(),
+            cose_key: artifact.cose_key.clone(),
+            pq_cose_key: artifact.pq_cose_key.clone(),
+        };
+        match_execution_receipt(&timestamped, &receipt).unwrap();
+    }
+
+    // Negative cases: missing PQ key, flipped classical or PQ signature bit,
+    // cross-schema mismatch (schema 2 vs hybrid, schema 3 vs classical), and private AKP param.
+    let stmt = file_statement();
+    let prepared = prepare_hybrid_attestation(&stmt, &ed_pub, &pq_pub).unwrap();
+    let classical_sig = key().sign(&prepared.classical_to_be_signed).to_bytes();
+    let pq_sig = pq_signer
+        .sign_deterministic(&prepared.pq_to_be_signed)
+        .unwrap();
+    let schema3 = ExecutionReceipt {
+        schema: 3,
+        account_id: AccountId([1; 12]),
+        issuer: stmt.issuer.clone(),
+        request_id: Hash::new([2; 32]),
+        device_id: Hash::new([3; 32]),
+        security_epoch: 1,
+        approved_at: 10,
+        expires_at: 20,
+        origin: "https://app.test".into(),
+        to_be_signed_digest: sha256(&prepared.classical_to_be_signed),
+        public_key_fingerprint: prepared.thumbprint,
+        signature_digest: sha256(&classical_sig),
+        pq_to_be_signed_digest: Some(sha256(&prepared.pq_to_be_signed)),
+        pq_public_key_fingerprint: Some(prepared.pq_thumbprint),
+        pq_signature_digest: Some(sha256(&pq_sig)),
+    };
+    let artifact = prepared.finish(&classical_sig, &pq_sig).unwrap();
+
+    // Missing pq_cose_key on Tag 98 fails.
+    let mut missing_pq_key = artifact.clone();
+    missing_pq_key.pq_cose_key = None;
+    assert_eq!(
+        verify_artifact(&missing_pq_key),
+        Err(Error::IntegrityFailed)
+    );
+
+    // Classical Tag 18 carrying an unexpected pq_cose_key fails.
+    let mut classic = sign(&stmt, b"kid");
+    classic.pq_cose_key = artifact.pq_cose_key.clone();
+    assert_eq!(verify_artifact(&classic), Err(Error::IntegrityFailed));
+
+    // Flipping a bit in the ML-DSA-65 signature fails even though Ed25519 is intact.
+    let mut bad_pq_sig = pq_sig.clone();
+    bad_pq_sig[100] ^= 0x01;
+    let bad_pq_artifact = prepare_hybrid_attestation(&stmt, &ed_pub, &pq_pub)
+        .unwrap()
+        .finish(&classical_sig, &bad_pq_sig)
+        .unwrap();
+    assert_eq!(
+        verify_artifact(&bad_pq_artifact),
+        Err(Error::IntegrityFailed)
+    );
+
+    // Flipping a bit in the Ed25519 signature fails even though ML-DSA-65 is intact.
+    let mut bad_ed_sig = classical_sig;
+    bad_ed_sig[0] ^= 0x01;
+    let bad_ed_artifact = prepare_hybrid_attestation(&stmt, &ed_pub, &pq_pub)
+        .unwrap()
+        .finish(&bad_ed_sig, &pq_sig)
+        .unwrap();
+    assert_eq!(
+        verify_artifact(&bad_ed_artifact),
+        Err(Error::IntegrityFailed)
+    );
+
+    // Schema 2 receipt must reject a hybrid artifact; schema 3 receipt must reject a classical artifact.
+    let mut downgraded_receipt = schema3.clone();
+    downgraded_receipt.schema = 2;
+    downgraded_receipt.pq_to_be_signed_digest = None;
+    downgraded_receipt.pq_public_key_fingerprint = None;
+    downgraded_receipt.pq_signature_digest = None;
+    assert_eq!(
+        match_execution_receipt(&artifact, &downgraded_receipt),
+        Err(Error::IntegrityFailed)
+    );
+    let pure_classic = sign(&stmt, b"kid");
+    assert_eq!(
+        match_execution_receipt(&pure_classic, &schema3),
+        Err(Error::IntegrityFailed)
+    );
+
+    // Changing any PQ receipt binding field fails.
+    for mutate in [
+        (|r: &mut ExecutionReceipt| r.pq_to_be_signed_digest = Some(Hash::new([0; 32])))
+            as fn(&mut ExecutionReceipt),
+        |r| r.pq_public_key_fingerprint = Some(Hash::new([0; 32])),
+        |r| r.pq_signature_digest = Some(Hash::new([0; 32])),
+        |r| r.pq_signature_digest = None,
+    ] {
+        let mut tampered = schema3.clone();
+        mutate(&mut tampered);
+        assert_eq!(
+            match_execution_receipt(&artifact, &tampered),
+            Err(Error::IntegrityFailed)
+        );
+    }
+
+    // AKP COSE_Key carrying private seed (-2) is rejected by key_thumbprint and verify_artifact.
+    let mut priv_akp = Key::akp_private(iana::AlgorithmML_DSA_65, pq_pub.clone(), [0x42; 32], None);
+    priv_akp.set_ops([iana::KeyOperationVerify]);
+    let priv_akp_bytes = priv_akp.to_vec().unwrap();
+    assert_eq!(key_thumbprint(&priv_akp_bytes), Err(Error::IntegrityFailed));
+    let mut with_priv_key = artifact.clone();
+    with_priv_key.pq_cose_key = Some(priv_akp_bytes.into());
+    assert_eq!(verify_artifact(&with_priv_key), Err(Error::IntegrityFailed));
 }

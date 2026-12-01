@@ -1999,6 +1999,7 @@ dependencies = [
  "aes-gcm 0.11.1",
  "cbor2",
  "ed25519-dalek 3.0.0",
+ "ml-dsa",
  "serde",
  "serde_bytes",
  "zeroize",
@@ -2935,6 +2936,7 @@ dependencies = [
  "agent-protocols",
  "candid",
  "cbor2",
+ "cose2 0.7.0",
  "dmsg_protocol",
  "dmsg_runtime",
  "dmsg_types",
@@ -5778,6 +5780,22 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "ml-dsa"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6f6d49c3f3f0e10e18ca975ffda66f8da0ec36521c1d911adcbc521bf0743f5c"
+dependencies = [
+ "crypto-common 0.2.2",
+ "ctutils",
+ "hybrid-array",
+ "module-lattice",
+ "pkcs8 0.11.0",
+ "shake",
+ "signature 3.0.0",
+ "zeroize",
 ]
 
 [[package]]

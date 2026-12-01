@@ -136,6 +136,7 @@ let mut request = AttestRequest {
         signature: Default::default(), // Excluded from the approval digest.
         hardware: None, // An approval-key proof, where the account requires one.
     },
+    pq_signature: None, // Required when the approving device registered ML-DSA-65.
 };
 let home_user = Principal::from_slice(&[1, 1]); // Deployment fixture.
 let digest = approval_message(

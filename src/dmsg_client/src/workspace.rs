@@ -26,7 +26,7 @@
 use crate::codec::{MAX_RECORD, canonical, decode};
 use crate::config::environment_name;
 use crate::crypto::{Key, hpke_public, open, random_key, seal, signing_public};
-use crate::pqc::{XWING_PUBLIC_LEN, xwing_public};
+use crate::pqc::{MLDSA65_PUBLIC_LEN, XWING_PUBLIC_LEN, mldsa65_public, xwing_public};
 use crate::store::Store;
 use candid::Principal;
 use dmsg_types::{
@@ -91,6 +91,9 @@ pub struct Meta {
     /// This device's 1,216-byte X-Wing public key, once generated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pq_hpke_pub: Option<ByteBuf>,
+    /// This device's 1,952-byte ML-DSA-65 public signing key, once generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signing_pub: Option<ByteBuf>,
     /// Identifier of the active device-bound hardware slot committed in SQLite.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bound_slot: Option<Hash>,
@@ -138,6 +141,8 @@ pub struct Keys {
     pub hpke: Zeroizing<Key>,
     /// Independent 32-byte raw X-Wing seed, lazily initialized for pre-PQ workspaces.
     pub pq_hpke: Option<Zeroizing<Key>>,
+    /// Independent 32-byte FIPS 204 ML-DSA-65 signing seed, lazily initialized for pre-Phase 3 workspaces.
+    pub pq_signing: Option<Zeroizing<Key>>,
 }
 
 impl Keys {
@@ -156,6 +161,8 @@ struct DeviceSecrets {
 #[derive(Serialize, Deserialize)]
 struct DevicePqSecrets {
     pq_hpke: ByteArray<32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pq_signing: Option<ByteArray<32>>,
 }
 
 /// A workspace database and its metadata.
@@ -225,6 +232,8 @@ impl Workspace {
         let hpke = Zeroizing::new(random_key());
         let pq_hpke = Zeroizing::new(random_key());
         let pq_pub = xwing_public(&pq_hpke);
+        let pq_signing = Zeroizing::new(random_key());
+        let pq_sig_pub = mldsa65_public(&pq_signing);
         let meta = Meta {
             environment: environment_name(environment).into(),
             device_id,
@@ -241,6 +250,7 @@ impl Workspace {
             anchor: None,
             platform: None,
             pq_hpke_pub: Some(ByteBuf::from(pq_pub.to_vec())),
+            pq_signing_pub: Some(ByteBuf::from(pq_sig_pub.to_vec())),
             bound_slot: None,
         };
         let workspace = Self { store, meta };
@@ -249,6 +259,7 @@ impl Workspace {
             signing,
             hpke,
             pq_hpke: Some(pq_hpke),
+            pq_signing: Some(pq_signing),
         };
         (workspace, keys)
     }
@@ -270,6 +281,7 @@ impl Workspace {
         if let Some(pq_seed) = &keys.pq_hpke {
             let pq_secrets = DevicePqSecrets {
                 pq_hpke: ByteArray::new(**pq_seed),
+                pq_signing: keys.pq_signing.as_ref().map(|s| ByteArray::new(**s)),
             };
             let pq_bytes = Zeroizing::new(canonical(&pq_secrets));
             self.put_sealed(keys, DEVICE_PQ, &pq_bytes)?;
@@ -297,6 +309,7 @@ impl Workspace {
         let public = xwing_public(&seed);
         let pq_secrets = DevicePqSecrets {
             pq_hpke: ByteArray::new(*seed),
+            pq_signing: keys.pq_signing.as_ref().map(|s| ByteArray::new(**s)),
         };
         let pq_bytes = Zeroizing::new(canonical(&pq_secrets));
         let wrapped = self.seal_record(keys, DEVICE_PQ, &pq_bytes);
@@ -308,6 +321,43 @@ impl Workspace {
         })?;
         self.meta = meta;
         keys.pq_hpke = Some(seed);
+        Ok(public)
+    }
+
+    /// Ensure this workspace holds an independent 32-byte ML-DSA-65 signing
+    /// seed sealed under `LDK`, initializing one lazily for pre-Phase 3 workspaces.
+    ///
+    /// # Errors
+    /// Returns `Error::Unavailable` on storage failures.
+    pub fn ensure_pq_signing_key(&mut self, keys: &mut Keys) -> Result<[u8; MLDSA65_PUBLIC_LEN]> {
+        let _ = self.ensure_pq_key(keys)?;
+        if let Some(seed) = &keys.pq_signing {
+            let public = mldsa65_public(seed);
+            if self.meta.pq_signing_pub.as_ref().map(|b| b.as_slice()) != Some(public.as_slice()) {
+                let mut meta = self.meta.clone();
+                meta.pq_signing_pub = Some(ByteBuf::from(public.to_vec()));
+                self.store.set_meta(META, &meta)?;
+                self.meta = meta;
+            }
+            return Ok(public);
+        }
+        let pq_hpke_seed = keys.pq_hpke.as_ref().ok_or(Error::IntegrityFailed)?;
+        let seed = Zeroizing::new(random_key());
+        let public = mldsa65_public(&seed);
+        let pq_secrets = DevicePqSecrets {
+            pq_hpke: ByteArray::new(**pq_hpke_seed),
+            pq_signing: Some(ByteArray::new(*seed)),
+        };
+        let pq_bytes = Zeroizing::new(canonical(&pq_secrets));
+        let wrapped = self.seal_record(keys, DEVICE_PQ, &pq_bytes);
+        let mut meta = self.meta.clone();
+        meta.pq_signing_pub = Some(ByteBuf::from(public.to_vec()));
+        self.store.atomic(|store| {
+            store.set_sealed(DEVICE_PQ, &wrapped)?;
+            store.set_meta(META, &meta)
+        })?;
+        self.meta = meta;
+        keys.pq_signing = Some(seed);
         Ok(public)
     }
 
@@ -630,6 +680,7 @@ impl Workspace {
             signing: Zeroizing::new([0; 32]),
             hpke: Zeroizing::new([0; 32]),
             pq_hpke: None,
+            pq_signing: None,
         };
         let device = self
             .open_sealed(&keys, DEVICE)?
@@ -652,6 +703,16 @@ impl Workspace {
                 )?;
             }
             keys.pq_hpke = Some(pq_seed);
+            if let Some(pq_sig) = pq_secrets.pq_signing {
+                let pq_sig_seed = Zeroizing::new(*pq_sig);
+                if let Some(expected_pub) = &self.meta.pq_signing_pub {
+                    ensure(
+                        mldsa65_public(&pq_sig_seed).as_slice() == expected_pub.as_slice(),
+                        Error::IntegrityFailed,
+                    )?;
+                }
+                keys.pq_signing = Some(pq_sig_seed);
+            }
         }
         Ok(keys)
     }

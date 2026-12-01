@@ -281,7 +281,8 @@ pub(crate) fn authorize_mutation(
         ensure(
             match &m.command {
                 AccountCommand::SetApprovalKey { device_id, .. } => device_id == successor,
-                AccountCommand::SetDevicePqKey { device_id, .. } => {
+                AccountCommand::SetDevicePqKey { device_id, .. }
+                | AccountCommand::SetDevicePqSigningKey { device_id, .. } => {
                     *device_id == m.approval.device_id || device_id == successor
                 }
                 AccountCommand::RevokeDevice { device_id } => {
@@ -300,7 +301,10 @@ pub(crate) fn authorize_mutation(
     let anyone = match &m.command {
         AccountCommand::DisputeRecovery { .. } => true,
         AccountCommand::SetApprovalKey { device_id, .. }
-        | AccountCommand::SetDevicePqKey { device_id, .. } => *device_id == m.approval.device_id,
+        | AccountCommand::SetDevicePqKey { device_id, .. }
+        | AccountCommand::SetDevicePqSigningKey { device_id, .. } => {
+            *device_id == m.approval.device_id
+        }
         _ => false,
     };
     let (capability, admin) = match anyone {
@@ -834,6 +838,11 @@ pub(crate) fn apply_with_pq(
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
             validate_pq_kem_public(suite, public_key.as_slice())?;
             let kem_digest = pq_kem_key_digest(suite, public_key.as_slice());
+            let (sig_suite, sig_pub, sig_digest) = next_pq
+                .device_keys
+                .get(device_id)
+                .map(|e| (e.sig_suite.clone(), e.sig_pub.clone(), e.sig_digest))
+                .unwrap_or((None, None, None));
             let prev = next_pq.device_keys.insert(
                 *device_id,
                 DevicePqKeyEntry {
@@ -843,6 +852,9 @@ pub(crate) fn apply_with_pq(
                     kem_digest,
                     registered_at: now,
                     registered_by: m.approval.device_id,
+                    sig_suite,
+                    sig_pub,
+                    sig_digest,
                 },
             );
             if next_pq.state.is_none() {
@@ -858,6 +870,37 @@ pub(crate) fn apply_with_pq(
                 && (prev.is_some() || root.suite == ROOT_SUITE_V4)
             {
                 next.vault_write_state = VaultWriteState::RekeyRequired;
+            }
+            invalidate_approvals(&mut next);
+        }
+        AccountCommand::SetDevicePqSigningKey {
+            device_id,
+            suite,
+            public_key,
+            proof,
+        } => {
+            let device = next.devices.get(device_id).ok_or(Error::NotFound)?;
+            ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
+            validate_pq_sig_public(suite, public_key.as_slice())?;
+            let pop = pq_signing_key_message(
+                s.home_user,
+                &s.account_id,
+                *device_id,
+                suite,
+                public_key.as_slice(),
+            );
+            verify_mldsa65(public_key.as_slice(), pop.as_slice(), proof.as_slice())?;
+            let entry = next_pq
+                .device_keys
+                .get_mut(device_id)
+                .ok_or(Error::Forbidden)?;
+            entry.sig_suite = Some(suite.clone());
+            entry.sig_pub = Some(public_key.clone());
+            entry.sig_digest = Some(pq_sig_key_digest(suite, public_key.as_slice()));
+            entry.registered_at = now;
+            entry.registered_by = m.approval.device_id;
+            if next_pq.state.is_none() {
+                next_pq.state = Some(AccountPqState::default_for(&next));
             }
             invalidate_approvals(&mut next);
         }

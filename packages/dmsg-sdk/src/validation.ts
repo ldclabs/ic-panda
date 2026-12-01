@@ -53,11 +53,20 @@ function fields(shape: Record<string, unknown>, value: unknown): void {
   const record = value as Record<string, unknown>;
   const names = Object.keys(shape);
   ensure(
-    Object.keys(record).length === names.length &&
-      names.every((k) => Object.hasOwn(record, k)),
+    Object.keys(record).every((k) => Object.hasOwn(shape, k)),
     "INVALID_INPUT",
   );
-  for (const name of names) validateShape(shape[name] as string, record[name]);
+  for (const name of names) {
+    const expected = shape[name] as string;
+    if (expected.startsWith("Optional<")) {
+      if (Object.hasOwn(record, name)) {
+        validateShape(expected.slice(9, -1), record[name]);
+      }
+    } else {
+      ensure(Object.hasOwn(record, name), "INVALID_INPUT");
+      validateShape(expected, record[name]);
+    }
+  }
 }
 
 /** Enforces the exact Rust wire shape, integer ranges, lengths and closed variants. */

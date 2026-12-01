@@ -11,11 +11,12 @@ use crate::{
     crypto::{Key, random_key},
 };
 pub use dmsg_protocol::{
-    pq_kem_key_digest, pq_keys_root, pq_leaf_key, pq_recovery_kit_digest, root_recipients_digest_v3,
+    pq_kem_key_digest, pq_keys_root, pq_leaf_key, pq_recovery_kit_digest, pq_sig_key_digest,
+    pq_signing_key_message, root_recipients_digest_v3, validate_pq_sig_public, verify_mldsa65,
 };
 pub use dmsg_types::user::{
-    CLASSIC_HPKE_SUITE, PQ_RECOVERY_KIT_ID_LEN, PQ_SNAPSHOT_SCHEMA, ROOT_SUITE_V4,
-    XWING_PUBLIC_LEN, XWING_SUITE,
+    CLASSIC_HPKE_SUITE, MLDSA65_PUBLIC_LEN, MLDSA65_SEED_LEN, MLDSA65_SIGNATURE_LEN, MLDSA65_SUITE,
+    PQ_RECOVERY_KIT_ID_LEN, PQ_SNAPSHOT_SCHEMA, ROOT_SUITE_V4, XWING_PUBLIC_LEN, XWING_SUITE,
 };
 use dmsg_types::{Error, Hash, Result, ensure};
 use hpke::{
@@ -466,6 +467,43 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     let ok = diff == 0;
     diff.zeroize();
     ok
+}
+
+/// Derive the 1,952-byte FIPS 204 ML-DSA-65 public (verifying) key from a
+/// 32-byte private seed.
+pub fn mldsa65_public(seed: &Key) -> [u8; MLDSA65_PUBLIC_LEN] {
+    let signer = cose2::ml_dsa::MlDsaSigner::from_seed(cose2::iana::AlgorithmML_DSA_65, seed, None)
+        .expect("valid 32-byte ML-DSA-65 seed");
+    signer
+        .public_key()
+        .try_into()
+        .expect("ML-DSA-65 public key is 1,952 bytes")
+}
+
+/// Produce a FIPS 204 / RFC 9964 hedged (randomized) ML-DSA-65 signature
+/// (3,309 bytes, empty context) over `message`.
+///
+/// # Errors
+/// Returns `Error::Unavailable` if OS randomness fails.
+pub fn mldsa65_sign(seed: &Key, message: &[u8]) -> Result<Vec<u8>> {
+    let signer = cose2::ml_dsa::MlDsaSigner::from_seed(cose2::iana::AlgorithmML_DSA_65, seed, None)
+        .map_err(|_| Error::IntegrityFailed)?;
+    signer
+        .sign_hedged(message)
+        .map_err(|e| Error::Unavailable(e.to_string()))
+}
+
+/// Produce a FIPS 204 / RFC 9964 deterministic ML-DSA-65 signature (3,309
+/// bytes, empty context) over `message` for reproducible test vectors.
+///
+/// # Errors
+/// Returns `Error::IntegrityFailed` if signing fails.
+pub fn mldsa65_sign_deterministic(seed: &Key, message: &[u8]) -> Result<Vec<u8>> {
+    let signer = cose2::ml_dsa::MlDsaSigner::from_seed(cose2::iana::AlgorithmML_DSA_65, seed, None)
+        .map_err(|_| Error::IntegrityFailed)?;
+    signer
+        .sign_deterministic(message)
+        .map_err(|_| Error::IntegrityFailed)
 }
 
 #[cfg(test)]

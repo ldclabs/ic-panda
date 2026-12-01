@@ -606,4 +606,7 @@ export interface ExecutionReceipt {
   to_be_signed_digest: Uint8Array
   public_key_fingerprint: Uint8Array
   signature_digest: Uint8Array
+  pq_to_be_signed_digest?: Uint8Array
+  pq_public_key_fingerprint?: Uint8Array
+  pq_signature_digest?: Uint8Array
 }

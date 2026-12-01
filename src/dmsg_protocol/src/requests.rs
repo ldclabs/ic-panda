@@ -1,8 +1,8 @@
 use crate::{signing::malformed, *};
 use candid::Principal;
-use cose2::Sign1Message;
+use cose2::{Sign1Message, SignMessage};
 use dmsg_types::{agent::DelegationAuthority, cose::*, user::*, *};
-use serde_bytes::ByteArray;
+use serde_bytes::{ByteArray, Bytes};
 
 /// Local validation of a device enrollment proposal; no device registration or authorization.
 pub trait DeviceInputExt {
@@ -62,6 +62,52 @@ impl PreparedAttestation {
         Ok(SignedArtifact {
             cose_sign1: self.message.to_vec().map_err(malformed)?.into(),
             cose_key: self.cose_key.into(),
+            pq_cose_key: None,
+        })
+    }
+}
+
+/// Exact signing inputs of a statement attested by both a device's Ed25519
+/// key and its ML-DSA-65 PQ signing key (`COSE_Sign`, Tag 98).
+pub struct PreparedHybridAttestation {
+    /// Canonical COSE_Sign Sig_structure bytes for the Ed25519 (-19) signer.
+    pub classical_to_be_signed: Vec<u8>,
+    /// Canonical COSE_Sign Sig_structure bytes for the ML-DSA-65 (-49) signer.
+    pub pq_to_be_signed: Vec<u8>,
+    /// Public-only Ed25519 OKP COSE_Key, kid = `thumbprint`.
+    pub cose_key: Vec<u8>,
+    /// Public-only ML-DSA-65 AKP COSE_Key, kid = `pq_thumbprint`.
+    pub pq_cose_key: Vec<u8>,
+    /// RFC 9679 thumbprint of the classical Ed25519 key.
+    pub thumbprint: Hash,
+    /// RFC 9679 / RFC 9964 thumbprint of the ML-DSA-65 AKP key.
+    pub pq_thumbprint: Hash,
+    /// Policy domain of the statement.
+    pub purpose: KeyPurpose,
+    message: SignMessage,
+}
+
+impl PreparedHybridAttestation {
+    /// Attach the device's 64-byte Ed25519 signature and 3,309-byte ML-DSA-65
+    /// signature over `classical_to_be_signed` and `pq_to_be_signed`.
+    ///
+    /// This checks encoding, not mathematical validity; verify before use.
+    pub fn finish(
+        mut self,
+        classical_signature: &[u8],
+        pq_signature: &[u8],
+    ) -> Result<SignedArtifact> {
+        ensure(
+            classical_signature.len() == 64 && pq_signature.len() == MLDSA65_SIGNATURE_LEN,
+            Error::IntegrityFailed,
+        )?;
+        self.message
+            .set_signatures([classical_signature.to_vec(), pq_signature.to_vec()])
+            .map_err(malformed)?;
+        Ok(SignedArtifact {
+            cose_sign1: self.message.to_vec().map_err(malformed)?.into(),
+            cose_key: self.cose_key.into(),
+            pq_cose_key: Some(self.pq_cose_key.into()),
         })
     }
 }
@@ -84,6 +130,37 @@ pub fn prepare_attestation(
         to_be_signed,
         cose_key,
         thumbprint,
+        purpose: statement_purpose(statement),
+        message,
+    })
+}
+
+/// Prepare the exact Ed25519 and ML-DSA-65 signing inputs for a hybrid
+/// `COSE_Sign` (Tag 98) formal statement.
+///
+/// Each signer's `kid` is the RFC 9679 / RFC 9964 thumbprint of its public
+/// COSE_Key. Validates the statement and both public keys; signs nothing.
+///
+/// # Errors
+/// Propagates [`prepare_hybrid_cose`] and key encoding errors.
+pub fn prepare_hybrid_attestation(
+    statement: &Statement,
+    signing_pub: &Hash,
+    pq_signing_pub: &[u8],
+) -> Result<PreparedHybridAttestation> {
+    let thumbprint = key_thumbprint(&public_cose_key(&[], signing_pub.as_slice())?)?;
+    let cose_key = public_cose_key(thumbprint.as_slice(), signing_pub.as_slice())?;
+    let pq_thumbprint = key_thumbprint(&public_pq_cose_key(&[], pq_signing_pub)?)?;
+    let pq_cose_key = public_pq_cose_key(pq_thumbprint.as_slice(), pq_signing_pub)?;
+    let (message, classical_to_be_signed, pq_to_be_signed) =
+        prepare_hybrid_cose(statement, thumbprint.as_slice(), pq_thumbprint.as_slice())?;
+    Ok(PreparedHybridAttestation {
+        classical_to_be_signed,
+        pq_to_be_signed,
+        cose_key,
+        pq_cose_key,
+        thumbprint,
+        pq_thumbprint,
         purpose: statement_purpose(statement),
         message,
     })
@@ -167,11 +244,14 @@ impl CoseInitExt for CoseInit {
     }
 }
 
-/// Device-approval domain of every [`AttestRequest`] and [`AppActionAttestRequest`].
+/// Device-approval domain of every classical [`AttestRequest`] and [`AppActionAttestRequest`].
 pub const ATTEST_APPROVAL_DOMAIN: &str = "dmsg/attest/v1";
 
-/// Command an attestation approval binds under [`ATTEST_APPROVAL_DOMAIN`]:
-/// the statement, the checked origin and the device's document signature.
+/// Device-approval domain of every hybrid PQ [`AttestRequest`] and [`AppActionAttestRequest`].
+pub const ATTEST_APPROVAL_DOMAIN_V2: &str = "dmsg/attest/v2";
+
+/// Command a classical attestation approval binds under [`ATTEST_APPROVAL_DOMAIN`]:
+/// the statement, the checked origin and the device's Ed25519 signature.
 ///
 /// Devices sign [`approval_message`] over this triple, and the user canister
 /// verifies the same triple; the approval's account and replay context are
@@ -182,6 +262,17 @@ pub fn attest_approval_command<'a>(
     signature: &'a Ed25519Signature,
 ) -> (&'a Statement, &'a str, &'a Ed25519Signature) {
     (statement, origin, signature)
+}
+
+/// Command a hybrid attestation approval binds under [`ATTEST_APPROVAL_DOMAIN_V2`]:
+/// the statement, the checked origin, the Ed25519 signature and the ML-DSA-65 signature.
+pub fn attest_approval_command_v2<'a>(
+    statement: &'a Statement,
+    origin: &'a str,
+    signature: &'a Ed25519Signature,
+    pq_signature: &'a [u8],
+) -> (&'a Statement, &'a str, &'a Ed25519Signature, &'a Bytes) {
+    (statement, origin, signature, Bytes::new(pq_signature))
 }
 
 /// Device-approval domain of every [`DeriveRootRequest`].

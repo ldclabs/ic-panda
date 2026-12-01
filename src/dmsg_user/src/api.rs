@@ -118,6 +118,8 @@ fn post_upgrade() {
         // Schema 19 adds separate stable tables (`PQ_ACCOUNTS`, `DEVICE_PQ_KEYS`)
         // and the independent certified leaf `pq/<account>` without altering
         // existing `ACCOUNTS` records or `SecuritySnapshot` (schema 4/5).
+        // Schema 20 adds optional ML-DSA-65 signing key fields on `DEVICE_PQ_KEYS`
+        // and optional schema-3 hybrid attestation bindings on `EXECUTIONS`.
         cfg.schema = STABLE_SCHEMA;
         save_config(&cfg);
     }
@@ -497,6 +499,7 @@ async fn attest(input: AttestRequest) -> Result<SignedArtifact> {
         input.statement,
         input.origin,
         input.signature,
+        input.pq_signature,
         input.approval,
         None,
     )
@@ -527,6 +530,7 @@ async fn attest_app_action(input: AppActionAttestRequest) -> Result<SignedArtifa
         statement,
         input.action.origin.clone(),
         input.signature,
+        input.pq_signature,
         input.approval,
         Some(input.action),
     )
@@ -546,21 +550,40 @@ async fn attest_statement(
     statement: Statement,
     origin: String,
     signature: Ed25519Signature,
+    pq_signature: Option<ByteBuf>,
     approval: Approval,
     action: Option<dmsg_types::app_action::AppAction>,
 ) -> Result<SignedArtifact> {
     let caller = ic_cdk::api::msg_caller();
-    let fingerprint = digest(
-        "dmsg/attest-request/v1",
-        &(&account_id, &statement, &origin, &signature, &approval),
-    );
+    let fingerprint = match &pq_signature {
+        Some(pq_sig) => digest(
+            "dmsg/attest-request/v2",
+            &(
+                &account_id,
+                &statement,
+                &origin,
+                &signature,
+                serde_bytes::Bytes::new(pq_sig.as_slice()),
+                &approval,
+            ),
+        ),
+        None => digest(
+            "dmsg/attest-request/v1",
+            &(&account_id, &statement, &origin, &signature, &approval),
+        ),
+    };
     let mut at = now();
     let mut s = own(&account_id, caller)?;
     if let Some(e) = load_execution(&account_id, &approval.request_id) {
         return existing_artifact(e, fingerprint);
     }
-    // Each check rereads the configuration, as it does the account.
+    // Each check rereads configuration and device PQ signing key, as it does the account.
     let check = |s: &AccountState, at: u64| {
+        let pq_sig_pub = pqc::load_device_pq_key(&account_id, &approval.device_id).and_then(|e| {
+            (e.sig_suite.as_deref() == Some(MLDSA65_SUITE))
+                .then_some(e.sig_pub)
+                .flatten()
+        });
         execution::check_attestation(
             s,
             caller,
@@ -568,6 +591,8 @@ async fn attest_statement(
             &statement,
             &origin,
             &signature,
+            pq_signature.as_ref().map(|b| b.as_slice()),
+            pq_sig_pub.as_ref().map(|b| b.as_slice()),
             &approval,
             fingerprint,
             at,
@@ -599,6 +624,7 @@ async fn attest_statement(
         &approval,
         origin,
         &signature,
+        pq_signature.as_ref().map(|b| b.as_slice()),
         checked,
         fingerprint,
         at,

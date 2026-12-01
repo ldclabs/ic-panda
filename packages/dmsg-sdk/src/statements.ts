@@ -1,4 +1,5 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
   APP_ACTION_PROFILE,
   MEDIA_TYPE_PATTERN,
@@ -174,7 +175,11 @@ export function statementBytes(
 export interface Artifact {
   cose_sign1: Uint8Array | number[];
   cose_key: Uint8Array | number[];
+  pq_cose_key?: Uint8Array | number[] | undefined;
 }
+const MAX_COSE_KEY_BYTES = 4096;
+const MLDSA65_PUBLIC_LEN = 1952;
+const MLDSA65_SIGNATURE_LEN = 3309;
 const isBytes = (value: unknown): value is Uint8Array =>
   value instanceof Uint8Array;
 function map(value: unknown): Map<number, unknown> {
@@ -201,37 +206,13 @@ function parseFileStatement(payload: Uint8Array): DocumentStatement["content"] {
     location: optionalText(fields.get(4)),
   };
 }
-/** Crypto/profile validation only. URI, key and timestamp presence are not identity or TSA trust. */
-export function verifyDocumentArtifact(
-  artifact: Artifact,
-  content?: Uint8Array,
-) {
-  const encoded = Uint8Array.from(artifact.cose_sign1),
-    keyBytes = Uint8Array.from(artifact.cose_key);
-  ensure(
-    encoded.length <= 196608 && encoded[0] === 0xd2 && keyBytes.length <= 2048,
-    "INTEGRITY_FAILED",
-  );
-  const fields = decodeBounded(encoded.subarray(1));
-  ensure(Array.isArray(fields) && fields.length === 4, "INTEGRITY_FAILED");
-  const [protectedBytes, unsigned, payload, signature] = fields;
-  ensure(
-    isBytes(protectedBytes) && isBytes(payload) && isBytes(signature),
-    "INTEGRITY_FAILED",
-  );
-  const headers = map(decodeBounded(protectedBytes)),
-    unprotected = map(unsigned),
-    key = map(decodeBounded(keyBytes));
-  const alg = headers.get(1),
-    kid = headers.get(4),
-    profile = headers.get(16);
-  ensure(
-    alg === -19 &&
-      isBytes(kid) &&
-      kid.length > 0 &&
-      kid.length <= 256,
-    "UNSUPPORTED_PROTOCOL",
-  );
+function parseBody(
+  headers: Map<number, unknown>,
+  unprotected: Map<number, unknown>,
+  payload: Uint8Array,
+  includeAlgKid: boolean,
+): DocumentStatement {
+  const profile = headers.get(16);
   const hash = profile === DIGEST_PROFILE,
     fileStatement = profile === FILE_STATEMENT_PROFILE,
     appAction = profile === APP_ACTION_PROFILE;
@@ -240,8 +221,12 @@ export function verifyDocumentArtifact(
     "UNSUPPORTED_PROTOCOL",
   );
   const allowed = hash
-    ? [1, 2, 4, 15, 16, 258, 259, 260]
-    : [1, 2, 3, 4, 15, 16];
+    ? includeAlgKid
+      ? [1, 2, 4, 15, 16, 258, 259, 260]
+      : [2, 15, 16, 258, 259, 260]
+    : includeAlgKid
+      ? [1, 2, 3, 4, 15, 16]
+      : [2, 3, 15, 16];
   ensure(
     [...headers.keys()].every((k) => allowed.includes(k)),
     "UNSUPPORTED_PROTOCOL",
@@ -303,9 +288,17 @@ export function verifyDocumentArtifact(
     "UNSUPPORTED_PROTOCOL",
   );
   assertStatement(statement);
+  return statement;
+}
+function checkEd25519Key(
+  keyBytes: Uint8Array,
+  kid: Uint8Array,
+): { x: Uint8Array; fingerprint: Uint8Array } {
+  ensure(keyBytes.length <= MAX_COSE_KEY_BYTES, "INTEGRITY_FAILED");
+  const key = map(decodeBounded(keyBytes));
   ensure(
     !key.has(-4) &&
-      key.get(3) === alg &&
+      key.get(3) === -19 &&
       (!key.has(2) ||
         (isBytes(key.get(2)) && equalBytes(key.get(2) as Uint8Array, kid))),
     "INTEGRITY_FAILED",
@@ -317,52 +310,220 @@ export function verifyDocumentArtifact(
   );
   const x = key.get(-2);
   ensure(
-    isBytes(x) && x.length === 32 && signature.length === 64,
+    key.get(1) === 1 && key.get(-1) === 6 && isBytes(x) && x.length === 32,
     "INTEGRITY_FAILED",
   );
-  const toBeSigned = canonical([
-    "Signature1",
-    protectedBytes,
-    new Uint8Array(),
-    payload,
-  ]);
   const required = new Map<number, unknown>([
-    [1, key.get(1)],
-    [-1, key.get(-1)],
+    [1, 1],
+    [-1, 6],
     [-2, x],
   ]);
+  return { x, fingerprint: sha256(canonical(required)) };
+}
+function checkMlDsa65Key(
+  keyBytes: Uint8Array,
+  kid: Uint8Array,
+): { pub: Uint8Array; fingerprint: Uint8Array } {
+  ensure(keyBytes.length <= MAX_COSE_KEY_BYTES, "INTEGRITY_FAILED");
+  const key = map(decodeBounded(keyBytes));
   ensure(
-    key.get(1) === 1 &&
-      key.get(-1) === 6 &&
-      ed25519.verify(signature, toBeSigned, x, { zip215: false }),
+    !key.has(-2) &&
+      key.get(1) === 7 &&
+      key.get(3) === -49 &&
+      (!key.has(2) ||
+        (isBytes(key.get(2)) && equalBytes(key.get(2) as Uint8Array, kid))),
     "INTEGRITY_FAILED",
   );
-  if (content !== undefined && statement.content.kind !== "app_action")
+  const ops = key.get(4);
+  ensure(
+    ops === undefined || (Array.isArray(ops) && ops.includes(2)),
+    "FORBIDDEN",
+  );
+  const pub = key.get(-1);
+  ensure(isBytes(pub) && pub.length === MLDSA65_PUBLIC_LEN, "INTEGRITY_FAILED");
+  // RFC 9964 §6 AKP thumbprint: canonical CBOR { 1: 7, 3: -49, -1: pub }.
+  const required = new Map<number, unknown>([
+    [1, 7],
+    [3, -49],
+    [-1, pub],
+  ]);
+  return { pub, fingerprint: sha256(canonical(required)) };
+}
+function parseSignerSlot(
+  slot: unknown,
+  expectedAlg: number,
+  expectedSigLen: number,
+): { protectedBytes: Uint8Array; kid: Uint8Array; signature: Uint8Array } {
+  ensure(Array.isArray(slot) && slot.length === 3, "INTEGRITY_FAILED");
+  const [protectedBytes, unsigned, signature] = slot;
+  ensure(
+    isBytes(protectedBytes) && isBytes(signature),
+    "INTEGRITY_FAILED",
+  );
+  const unprotected = map(unsigned);
+  ensure(unprotected.size === 0, "UNSUPPORTED_PROTOCOL");
+  const headers = map(decodeBounded(protectedBytes));
+  ensure(
+    [...headers.keys()].every((k) => k === 1 || k === 4),
+    "UNSUPPORTED_PROTOCOL",
+  );
+  const alg = headers.get(1);
+  const kid = headers.get(4);
+  ensure(alg === expectedAlg, "UNSUPPORTED_PROTOCOL");
+  ensure(
+    isBytes(kid) &&
+      kid.length > 0 &&
+      kid.length <= 256 &&
+      signature.length === expectedSigLen,
+    "INTEGRITY_FAILED",
+  );
+  return { protectedBytes, kid, signature };
+}
+/** Crypto/profile validation only. URI, key and timestamp presence are not identity or TSA trust. */
+export function verifyDocumentArtifact(
+  artifact: Artifact,
+  content?: Uint8Array,
+) {
+  const encoded = Uint8Array.from(artifact.cose_sign1),
+    keyBytes = Uint8Array.from(artifact.cose_key);
+  ensure(
+    encoded.length <= 196608 && keyBytes.length <= MAX_COSE_KEY_BYTES,
+    "INTEGRITY_FAILED",
+  );
+  if (encoded[0] === 0xd2) {
+    ensure(artifact.pq_cose_key === undefined, "INTEGRITY_FAILED");
+    const fields = decodeBounded(encoded.subarray(1));
+    ensure(Array.isArray(fields) && fields.length === 4, "INTEGRITY_FAILED");
+    const [protectedBytes, unsigned, payload, signature] = fields;
     ensure(
-      statement.content.kind === "text"
-        ? equalBytes(content, payload)
-        : equalBytes(sha256(content), statement.content.sha256),
+      isBytes(protectedBytes) && isBytes(payload) && isBytes(signature),
       "INTEGRITY_FAILED",
     );
-  return {
-    statement,
-    toBeSigned,
-    signature,
-    keyFingerprint: sha256(canonical(required)),
-    checks: {
-      signature: "verified",
-      content:
-        statement.content.kind === "app_action"
-          ? "not_checked"
-          : statement.content.kind === "text" || content !== undefined
-            ? "verified"
-            : "not_provided",
-      issuerBinding: "not_checked",
-      authorization: "not_checked",
-      timestamp: unprotected.has(270) ? "not_checked" : "not_provided",
-      currentStatus: "not_checked",
-    } as const,
-  };
+    const headers = map(decodeBounded(protectedBytes)),
+      unprotected = map(unsigned);
+    const alg = headers.get(1),
+      kid = headers.get(4);
+    ensure(
+      alg === -19 && isBytes(kid) && kid.length > 0 && kid.length <= 256,
+      "UNSUPPORTED_PROTOCOL",
+    );
+    const statement = parseBody(headers, unprotected, payload, true);
+    const { x, fingerprint } = checkEd25519Key(keyBytes, kid);
+    ensure(signature.length === 64, "INTEGRITY_FAILED");
+    const toBeSigned = canonical([
+      "Signature1",
+      protectedBytes,
+      new Uint8Array(),
+      payload,
+    ]);
+    ensure(
+      ed25519.verify(signature, toBeSigned, x, { zip215: false }),
+      "INTEGRITY_FAILED",
+    );
+    if (content !== undefined && statement.content.kind !== "app_action")
+      ensure(
+        statement.content.kind === "text"
+          ? equalBytes(content, payload)
+          : equalBytes(sha256(content), statement.content.sha256),
+        "INTEGRITY_FAILED",
+      );
+    return {
+      statement,
+      toBeSigned,
+      signature,
+      keyFingerprint: fingerprint,
+      pqToBeSigned: undefined as Uint8Array | undefined,
+      pqSignature: undefined as Uint8Array | undefined,
+      pqKeyFingerprint: undefined as Uint8Array | undefined,
+      postQuantum: false,
+      checks: {
+        signature: "verified",
+        content:
+          statement.content.kind === "app_action"
+            ? "not_checked"
+            : statement.content.kind === "text" || content !== undefined
+              ? "verified"
+              : "not_provided",
+        issuerBinding: "not_checked",
+        authorization: "not_checked",
+        timestamp: unprotected.has(270) ? "not_checked" : "not_provided",
+        currentStatus: "not_checked",
+      } as const,
+    };
+  }
+  if (encoded[0] === 0xd8 && encoded[1] === 0x62) {
+    ensure(artifact.pq_cose_key !== undefined, "INTEGRITY_FAILED");
+    const pqKeyBytes = Uint8Array.from(artifact.pq_cose_key);
+    const fields = decodeBounded(encoded.subarray(2));
+    ensure(Array.isArray(fields) && fields.length === 4, "INTEGRITY_FAILED");
+    const [protectedBytes, unsigned, payload, signatures] = fields;
+    ensure(
+      isBytes(protectedBytes) &&
+        isBytes(payload) &&
+        Array.isArray(signatures) &&
+        signatures.length === 2,
+      "INTEGRITY_FAILED",
+    );
+    const headers = map(decodeBounded(protectedBytes)),
+      unprotected = map(unsigned);
+    const statement = parseBody(headers, unprotected, payload, false);
+    const classical = parseSignerSlot(signatures[0], -19, 64);
+    const pq = parseSignerSlot(signatures[1], -49, MLDSA65_SIGNATURE_LEN);
+    const edKey = checkEd25519Key(keyBytes, classical.kid);
+    const pqKey = checkMlDsa65Key(pqKeyBytes, pq.kid);
+    const toBeSigned = canonical([
+      "Signature",
+      protectedBytes,
+      classical.protectedBytes,
+      new Uint8Array(),
+      payload,
+    ]);
+    const pqToBeSigned = canonical([
+      "Signature",
+      protectedBytes,
+      pq.protectedBytes,
+      new Uint8Array(),
+      payload,
+    ]);
+    ensure(
+      ed25519.verify(classical.signature, toBeSigned, edKey.x, {
+        zip215: false,
+      }) && ml_dsa65.verify(pq.signature, pqToBeSigned, pqKey.pub),
+      "INTEGRITY_FAILED",
+    );
+    if (content !== undefined && statement.content.kind !== "app_action")
+      ensure(
+        statement.content.kind === "text"
+          ? equalBytes(content, payload)
+          : equalBytes(sha256(content), statement.content.sha256),
+        "INTEGRITY_FAILED",
+      );
+    return {
+      statement,
+      toBeSigned,
+      signature: classical.signature,
+      keyFingerprint: edKey.fingerprint,
+      pqToBeSigned: pqToBeSigned as Uint8Array | undefined,
+      pqSignature: pq.signature as Uint8Array | undefined,
+      pqKeyFingerprint: pqKey.fingerprint as Uint8Array | undefined,
+      postQuantum: true,
+      checks: {
+        signature: "verified",
+        content:
+          statement.content.kind === "app_action"
+            ? "not_checked"
+            : statement.content.kind === "text" || content !== undefined
+              ? "verified"
+              : "not_provided",
+        issuerBinding: "not_checked",
+        authorization: "not_checked",
+        timestamp: unprotected.has(270) ? "not_checked" : "not_provided",
+        currentStatus: "not_checked",
+      } as const,
+    };
+  }
+  ensure(false, "INTEGRITY_FAILED");
+  throw new Error("unreachable");
 }
 
 function assertUri(value: string) {

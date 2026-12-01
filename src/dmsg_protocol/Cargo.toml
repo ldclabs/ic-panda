@@ -23,7 +23,7 @@ candid.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_bytes.workspace = true
 cbor2.workspace = true
-cose2 = { workspace = true, features = ["crypto-ed25519-dalek"] }
+cose2 = { workspace = true, features = ["crypto-ed25519-dalek", "crypto-ml-dsa"] }
 sha2.workspace = true
 sha3.workspace = true
 ripemd.workspace = true

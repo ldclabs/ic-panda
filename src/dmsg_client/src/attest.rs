@@ -23,8 +23,9 @@ use crate::hold::{Hold, Unlocked};
 use crate::now_ms;
 use candid::Principal;
 use dmsg_protocol::{
-    ATTEST_APPROVAL_DOMAIN, app_action_statement, approval_message, attest_approval_command,
-    execution_receipt_key, execution_request_id, match_execution_receipt, prepare_attestation,
+    ATTEST_APPROVAL_DOMAIN, ATTEST_APPROVAL_DOMAIN_V2, app_action_statement, approval_message,
+    attest_approval_command, attest_approval_command_v2, execution_receipt_key,
+    execution_request_id, match_execution_receipt, prepare_attestation, prepare_hybrid_attestation,
     statement_purpose, validate_statement, verify_artifact, verify_attestation,
 };
 use dmsg_types::app_action::{
@@ -54,8 +55,10 @@ const EVIDENCE_FORMAT: &str = "dmsg-attestation-record/1";
 
 /// The application origin of this device's own attestations (plan D-19).
 pub const DMSG_ORIGIN: &str = "https://dmsg.net";
-/// Format of an exported attestation bundle.
+/// Format of an exported classical attestation bundle (`COSE_Sign1`, schema 2).
 pub const BUNDLE_FORMAT: &str = "dmsg-attestation/1";
+/// Format of an exported hybrid PQ attestation bundle (`COSE_Sign`, schema 3).
+pub const BUNDLE_FORMAT_V2: &str = "dmsg-attestation/2";
 /// A home accepts approvals at most five minutes ahead; leave a skew margin.
 const APPROVAL_MS: u64 = 270_000;
 const PREFIX: &str = "attest:";
@@ -420,6 +423,13 @@ impl Signed {
             Signed::Action(r) => &r.action.origin,
         }
     }
+
+    fn pq_signature(&self) -> Option<&[u8]> {
+        match self {
+            Signed::Document(r) => r.pq_signature.as_ref().map(|b| b.as_slice()),
+            Signed::Action(r) => r.pq_signature.as_ref().map(|b| b.as_slice()),
+        }
+    }
 }
 
 /// Where an attestation stands.
@@ -482,7 +492,7 @@ impl Attestation {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Bundle {
-    /// [`BUNDLE_FORMAT`].
+    /// [`BUNDLE_FORMAT`] (`dmsg-attestation/1`) or [`BUNDLE_FORMAT_V2`] (`dmsg-attestation/2`).
     pub format: String,
     /// The signing account.
     pub account: String,
@@ -490,10 +500,13 @@ pub struct Bundle {
     pub home: String,
     /// The execution ID, hex.
     pub request_id: String,
-    /// Tagged COSE_Sign1.
+    /// Tagged COSE_Sign1 (`dmsg-attestation/1`) or tagged hybrid COSE_Sign (`dmsg-attestation/2`).
     pub cose_sign1: String,
-    /// Public COSE_Key of the device.
+    /// Public classical Ed25519 COSE_Key of the device.
     pub cose_key: String,
+    /// Public ML-DSA-65 AKP COSE_Key of the device (`dmsg-attestation/2` only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_cose_key: Option<String>,
     /// Canonical CBOR of the certified receipt batch.
     pub receipt: String,
 }
@@ -766,8 +779,13 @@ pub struct Verification {
     pub evidence: bool,
     /// The receipt names this artifact, its key, account and request.
     pub binding: bool,
-    /// RFC 9679 thumbprint of the signing key, hex.
+    /// RFC 9679 thumbprint of the classical Ed25519 signing key, hex.
     pub key_fingerprint: Option<String>,
+    /// RFC 9679 / RFC 9964 thumbprint of the ML-DSA-65 signing key (schema 3), hex.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pq_key_fingerprint: Option<String>,
+    /// True when the verified artifact and schema 3 receipt both carry hybrid PQ signatures.
+    pub post_quantum: bool,
     /// The account the bundle names.
     pub account: String,
     /// The user home the bundle names.
@@ -818,7 +836,23 @@ pub fn verify_bundle(
     root_key: &[u8],
     homes: &[Principal],
 ) -> Result<Verification> {
-    ensure(bundle.format == BUNDLE_FORMAT, Error::UnsupportedProtocol)?;
+    let expected_schema = match bundle.format.as_str() {
+        BUNDLE_FORMAT => {
+            ensure(
+                bundle.pq_cose_key.is_none(),
+                dmsg_types::invalid("pq_cose_key"),
+            )?;
+            2u16
+        }
+        BUNDLE_FORMAT_V2 => {
+            ensure(
+                bundle.pq_cose_key.is_some(),
+                dmsg_types::invalid("pq_cose_key"),
+            )?;
+            3u16
+        }
+        _ => return Err(Error::UnsupportedProtocol),
+    };
     let account: AccountId = bundle
         .account
         .parse()
@@ -833,6 +867,12 @@ pub fn verify_bundle(
     let artifact = SignedArtifact {
         cose_sign1: unb64(&bundle.cose_sign1)?.into(),
         cose_key: unb64(&bundle.cose_key)?.into(),
+        pq_cose_key: bundle
+            .pq_cose_key
+            .as_deref()
+            .map(unb64)
+            .transpose()?
+            .map(Into::into),
     };
     let receipt: CertifiedBatch = decode(&unb64(&bundle.receipt)?, 262_144)?;
     let statement = verify_artifact(&artifact).ok();
@@ -850,7 +890,8 @@ pub fn verify_bundle(
         });
     let binding = match (&statement, &leaf) {
         (Some(statement), Some((leaf, _))) => {
-            match_execution_receipt(&artifact, leaf).is_ok()
+            leaf.schema == expected_schema
+                && match_execution_receipt(&artifact, leaf).is_ok()
                 && leaf.account_id == account
                 && leaf.request_id == request
                 && statement.issuer.ends_with(&account.to_string())
@@ -886,6 +927,10 @@ pub fn verify_bundle(
         key_fingerprint: leaf
             .as_ref()
             .map(|(l, _)| hex::encode(*l.public_key_fingerprint)),
+        pq_key_fingerprint: leaf
+            .as_ref()
+            .and_then(|(l, _)| l.pq_public_key_fingerprint.map(|h| hex::encode(*h))),
+        post_quantum: binding && expected_schema == 3,
         account: account.to_string(),
         home: home.to_text(),
         device_id: leaf.as_ref().map(|(l, _)| hex::encode(*l.device_id)),
@@ -1155,20 +1200,57 @@ impl Client {
         };
         ensure(now < approval_fields.expires_at, Error::Expired)?;
         ensure(statement.issuer == state.info.issuer, Error::Forbidden)?;
-        let prepared = prepare_attestation(&statement, &self.workspace.meta.signing_pub)?;
-        ensure(
-            policy.allowed_purposes.contains(&prepared.purpose),
-            Error::Forbidden,
-        )?;
+        let registered_pq_sig = state.security.pq_commitments.get(&device_id).and_then(|c| {
+            (c.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE))
+                .then_some(c.sig_digest)
+                .flatten()
+        });
         let keys = self.keys()?;
-        let signature = Ed25519Signature::new(sign(&keys.signing, &prepared.to_be_signed));
-        let message = approval_message(
-            account.home,
-            &account.id,
-            ATTEST_APPROVAL_DOMAIN,
-            &attest_approval_command(&statement, &origin, &signature),
-            &approval_fields,
-        );
+        let (signature, pq_signature, message) =
+            if let Some(expected_sig_digest) = registered_pq_sig {
+                let pq_sig_seed = keys.pq_signing.as_deref().ok_or(Error::PolicyStale)?;
+                let pq_sig_pub = crate::pqc::mldsa65_public(pq_sig_seed);
+                ensure(
+                    crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &pq_sig_pub)
+                        == expected_sig_digest,
+                    Error::PolicyStale,
+                )?;
+                let prepared = prepare_hybrid_attestation(
+                    &statement,
+                    &self.workspace.meta.signing_pub,
+                    &pq_sig_pub,
+                )?;
+                ensure(
+                    policy.allowed_purposes.contains(&prepared.purpose),
+                    Error::Forbidden,
+                )?;
+                let signature =
+                    Ed25519Signature::new(sign(&keys.signing, &prepared.classical_to_be_signed));
+                let pq_sig = crate::pqc::mldsa65_sign(pq_sig_seed, &prepared.pq_to_be_signed)?;
+                let message = approval_message(
+                    account.home,
+                    &account.id,
+                    ATTEST_APPROVAL_DOMAIN_V2,
+                    &attest_approval_command_v2(&statement, &origin, &signature, &pq_sig),
+                    &approval_fields,
+                );
+                (signature, Some(serde_bytes::ByteBuf::from(pq_sig)), message)
+            } else {
+                let prepared = prepare_attestation(&statement, &self.workspace.meta.signing_pub)?;
+                ensure(
+                    policy.allowed_purposes.contains(&prepared.purpose),
+                    Error::Forbidden,
+                )?;
+                let signature = Ed25519Signature::new(sign(&keys.signing, &prepared.to_be_signed));
+                let message = approval_message(
+                    account.home,
+                    &account.id,
+                    ATTEST_APPROVAL_DOMAIN,
+                    &attest_approval_command(&statement, &origin, &signature),
+                    &approval_fields,
+                );
+                (signature, None, message)
+            };
         approval_fields.signature = Ed25519Signature::new(sign(&keys.signing, message.as_slice()));
         let request = match subject {
             Subject::Statement { statement, origin } => Signed::Document(AttestRequest {
@@ -1177,6 +1259,7 @@ impl Client {
                 origin,
                 signature,
                 approval: approval_fields,
+                pq_signature,
             }),
             Subject::Action(action) => {
                 let request = AppActionAttestRequest {
@@ -1185,6 +1268,7 @@ impl Client {
                     action: *action,
                     signature,
                     approval: approval_fields,
+                    pq_signature,
                 };
                 ensure(
                     app_action_statement(&request)? == statement,
@@ -1234,8 +1318,22 @@ impl Client {
             account.home,
             &root_key,
         )?;
+        let pq_ok = if attestation.request.pq_signature().is_some() {
+            let pq_pub = self
+                .workspace
+                .meta
+                .pq_signing_pub
+                .as_ref()
+                .ok_or(Error::IntegrityFailed)?;
+            leaf.schema == 3
+                && leaf.pq_public_key_fingerprint
+                    == Some(prepare_pq_attestation_thumbprint(pq_pub.as_slice())?)
+        } else {
+            leaf.schema == 2
+        };
         ensure(
-            leaf.device_id == approval.device_id
+            pq_ok
+                && leaf.device_id == approval.device_id
                 && leaf.security_epoch == approval.security_epoch
                 && leaf.expires_at == approval.expires_at
                 && leaf.origin == attestation.request.origin()
@@ -1580,13 +1678,18 @@ impl Client {
         let (Some(artifact), Some(receipt)) = (&attestation.artifact, &attestation.receipt) else {
             return Err(Error::NotFound);
         };
+        let (format, pq_cose_key) = match &artifact.pq_cose_key {
+            Some(pq_key) => (BUNDLE_FORMAT_V2.into(), Some(b64(pq_key))),
+            None => (BUNDLE_FORMAT.into(), None),
+        };
         Ok(Bundle {
-            format: BUNDLE_FORMAT.into(),
+            format,
             account: attestation.request.account().to_string(),
             home,
             request_id: attestation.execution_id(),
             cose_sign1: b64(&artifact.cose_sign1),
             cose_key: b64(&artifact.cose_key),
+            pq_cose_key,
             receipt: b64(&canonical(receipt)),
         })
     }
@@ -2025,6 +2128,10 @@ fn prepare_attestation_thumbprint(signing_pub: &Hash) -> Result<Hash> {
         &[],
         signing_pub.as_slice(),
     )?)
+}
+
+fn prepare_pq_attestation_thumbprint(pq_signing_pub: &[u8]) -> Result<Hash> {
+    dmsg_protocol::key_thumbprint(&dmsg_protocol::public_pq_cose_key(&[], pq_signing_pub)?)
 }
 
 /// This account's formal-execution allowance for the current month,

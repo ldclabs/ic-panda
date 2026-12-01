@@ -822,3 +822,356 @@ fn pocketic_offline_pq_recovery_kit_mixed_chain_and_reset_content_root() {
     assert_eq!(pq_reset.pq_since_generation, Some(4));
     assert_eq!(pq_reset.content_root_reset_generation, Some(4));
 }
+
+fn commerce_wasm() -> Vec<u8> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let candidates = [
+        std::env::var_os("DMSG_WASM_DIR").map(PathBuf::from),
+        Some(root.join("target/wasm32-unknown-unknown/mobile")),
+        Some(root.join("target/wasm32-unknown-unknown/release")),
+    ];
+    for dir in candidates.into_iter().flatten() {
+        let path = dir.join("dmsg_commerce.wasm");
+        if path.exists() {
+            return std::fs::read(&path).expect("read dmsg_commerce.wasm");
+        }
+    }
+    panic!(
+        "build dmsg_commerce.wasm first (e.g. cargo build --profile mobile --target wasm32-unknown-unknown -p dmsg_commerce)"
+    );
+}
+
+#[test]
+fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
+    let ic = PocketIcBuilder::new()
+        .with_nns_subnet()
+        .with_application_subnet()
+        .build();
+    let app = ic.topology().get_app_subnets()[0];
+    let user = ic.create_canister_on_subnet(None, None, app);
+    let commerce = ic.create_canister_on_subnet(None, None, app);
+    ic.add_cycles(user, 10_000_000_000_000_000);
+    ic.add_cycles(commerce, 10_000_000_000_000_000);
+    let governance = Principal::from_slice(&[86]);
+    let membership = Principal::from_slice(&[81]);
+    let init = UserInit {
+        commerce_canister: commerce,
+        membership_canister: membership,
+        issuer_namespace: NAMESPACE.into(),
+        environment: Environment::Local,
+        home_cose: Principal::from_slice(&[82]),
+        handle_canister: Principal::from_slice(&[83]),
+        payment_canister: Principal::from_slice(&[84]),
+        max_accounts: 1000,
+        daily_new_accounts: 100,
+        principal_origin: PRINCIPAL_ORIGIN.into(),
+        directory_canister: Principal::from_slice(&[85]),
+        governance,
+        admission_key: None,
+    };
+    ic.install_canister(
+        user,
+        user_wasm(),
+        candid::encode_args((init,)).unwrap(),
+        None,
+    );
+    let catalog = dmsg_types::billing::Catalog {
+        schema: 1,
+        version: 1,
+        effective_at_ms: 0,
+        plans: dmsg_test_support::v1_plans(),
+        storage_products: vec![dmsg_types::billing::StorageProduct {
+            product_id: Hash::new([120; 32]),
+            storage_bytes: 1_073_741_824,
+            price_cents: 100,
+        }],
+        terms_digest: Hash::new([99; 32]),
+    };
+    ic.install_canister(
+        commerce,
+        commerce_wasm(),
+        candid::encode_args((dmsg_types::billing::CommerceInit {
+            environment: Environment::Local,
+            governance,
+            membership_canister: membership,
+            user_homes: vec![user],
+            catalog,
+            limits: dmsg_types::billing::CommerceLimits {
+                max_subjects: 1000,
+                max_hot_orders: 10_000,
+                max_orders: 100_000,
+                daily_orders: 100,
+                calls_per_minute: 400,
+                calls_per_caller: 40,
+                authorizations_per_minute: 200,
+                refreshes_per_minute: 200,
+            },
+        },))
+        .unwrap(),
+        None,
+    );
+    let root_key = ic.root_key().expect("PocketIC root key");
+    let env = UserEnv { ic, user, root_key };
+
+    // 1. Create account & register X-Wing KEM key.
+    let dev1 = device_input(1, [0x11; 32]);
+    let dev1_id = dev1.device_id;
+    let id = env.create_account(1, dev1.clone(), 1);
+    let dev1_xwing_pub = xwing_public(&[0x21; 32]);
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev1_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(dev1_xwing_pub.to_vec()),
+        },
+    )
+    .unwrap();
+
+    // 2. Register ML-DSA-65 signing key with PoP (measuring live wasm32 cycle cost).
+    let pq_sig_seed = [0x42u8; 32];
+    let pq_sig_pub = dmsg_client::pqc::mldsa65_public(&pq_sig_seed);
+    let pop_msg = pq_signing_key_message(env.user, &id, dev1_id, MLDSA65_SUITE, &pq_sig_pub);
+    let pop =
+        dmsg_client::pqc::mldsa65_sign_deterministic(&pq_sig_seed, pop_msg.as_slice()).unwrap();
+    let cycles_before_pop = env.ic.cycle_balance(env.user);
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqSigningKey {
+            device_id: dev1_id,
+            suite: MLDSA65_SUITE.into(),
+            public_key: ByteBuf::from(pq_sig_pub.to_vec()),
+            proof: ByteBuf::from(pop),
+        },
+    )
+    .unwrap();
+    let pop_cycles = cycles_before_pop.saturating_sub(env.ic.cycle_balance(env.user));
+
+    // Verify certified `pq/<account>` commits to `sig_suite` and `sig_digest`.
+    let keys_bundle = env.pq_keys_bundle(&id);
+    let commitment = keys_bundle.commitments.get(&dev1_id).unwrap();
+    assert_eq!(commitment.sig_suite.as_deref(), Some(MLDSA65_SUITE));
+    assert_eq!(
+        commitment.sig_digest,
+        Some(pq_sig_key_digest(MLDSA65_SUITE, &pq_sig_pub))
+    );
+    let batch = env.snapshot_with_pq(&id);
+    let (_sec, pq_snap) =
+        verify_security_and_pq(&batch, env.user, &id, &env.root_key, now_ms(&env.ic));
+    assert_eq!(
+        pq_snap.unwrap().pq_keys_root,
+        pq_keys_root(&keys_bundle.commitments)
+    );
+
+    // 3. Anti-stripping: classical-only `attest` from a device with registered ML-DSA-65 MUST fail!
+    let file_bytes = b"pocket-ic phase 3 hybrid attestation payload";
+    let statement = Statement {
+        issuer: account_issuer(NAMESPACE, &id),
+        subject: Some("release/p3".into()),
+        issued_at: Some(1_800_000_000),
+        content: StatementContent::FileStatement {
+            text: "Approve Phase 3 release".into(),
+            sha256: sha256(file_bytes),
+            content_type: Some("text/plain".into()),
+            location: None,
+        },
+    };
+    let origin = "https://dmsg.test";
+    let info = env.account(1, &id);
+    let seq = info.devices[&dev1_id].next_sequence;
+    let req_id = execution_request_id(&id, info.security_epoch, dev1_id, seq);
+    let at = now_ms(&env.ic);
+
+    let classic_prep = prepare_attestation(&statement, &dev1.signing_pub).unwrap();
+    let classic_sig: Ed25519Signature = sign_key(1)
+        .sign(&classic_prep.to_be_signed)
+        .to_bytes()
+        .into();
+    let mut classic_req = AttestRequest {
+        account_id: id,
+        statement: statement.clone(),
+        origin: origin.into(),
+        signature: classic_sig,
+        approval: Approval {
+            device_id: dev1_id,
+            security_epoch: info.security_epoch,
+            sequence: seq,
+            request_id: req_id,
+            expires_at: at + MINUTE,
+            signature: Default::default(),
+            hardware: None,
+        },
+        pq_signature: None,
+    };
+    classic_req.approval.signature = sign_key(1)
+        .sign(
+            approval_message(
+                env.user,
+                &id,
+                ATTEST_APPROVAL_DOMAIN,
+                &attest_approval_command(
+                    &classic_req.statement,
+                    &classic_req.origin,
+                    &classic_req.signature,
+                ),
+                &classic_req.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    let classic_res: Result<SignedArtifact> =
+        update(&env.ic, env.user, person(1), "attest", (classic_req,));
+    assert_eq!(classic_res, Err(Error::Forbidden));
+
+    // 4. Hybrid `attest` succeeds, certifies ExecutionReceipt schema 3, and burns bounded cycles.
+    let hybrid_prep =
+        prepare_hybrid_attestation(&statement, &dev1.signing_pub, &pq_sig_pub).unwrap();
+    let ed_sig: Ed25519Signature = sign_key(1)
+        .sign(&hybrid_prep.classical_to_be_signed)
+        .to_bytes()
+        .into();
+    let pq_sig =
+        dmsg_client::pqc::mldsa65_sign_deterministic(&pq_sig_seed, &hybrid_prep.pq_to_be_signed)
+            .unwrap();
+    let mut hybrid_req = AttestRequest {
+        account_id: id,
+        statement: statement.clone(),
+        origin: origin.into(),
+        signature: ed_sig,
+        approval: Approval {
+            device_id: dev1_id,
+            security_epoch: info.security_epoch,
+            sequence: seq,
+            request_id: req_id,
+            expires_at: at + MINUTE,
+            signature: Default::default(),
+            hardware: None,
+        },
+        pq_signature: Some(ByteBuf::from(pq_sig)),
+    };
+    hybrid_req.approval.signature = sign_key(1)
+        .sign(
+            approval_message(
+                env.user,
+                &id,
+                ATTEST_APPROVAL_DOMAIN_V2,
+                &attest_approval_command_v2(
+                    &hybrid_req.statement,
+                    &hybrid_req.origin,
+                    &hybrid_req.signature,
+                    hybrid_req.pq_signature.as_ref().unwrap().as_slice(),
+                ),
+                &hybrid_req.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+
+    let cycles_before_attest = env.ic.cycle_balance(env.user);
+    let artifact: SignedArtifact =
+        update::<_, Result<SignedArtifact>>(&env.ic, env.user, person(1), "attest", (hybrid_req,))
+            .unwrap();
+    let attest_cycles = cycles_before_attest.saturating_sub(env.ic.cycle_balance(env.user));
+    eprintln!(
+        "[Phase 3 wasm32] SetDevicePqSigningKey cycles={pop_cycles}, hybrid attest (incl. commerce refresh) cycles={attest_cycles}"
+    );
+    assert!(artifact.pq_cose_key.is_some());
+
+    // Fetch certified schema 3 receipt and verify end-to-end as exported `dmsg-attestation/2` bundle!
+    let receipt_batch: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &env.ic,
+        env.user,
+        person(1),
+        "get_execution_receipt",
+        (id, req_id),
+    )
+    .unwrap();
+    let (verified_stmt, leaf, _) = verify_attestation(
+        &artifact,
+        &receipt_batch,
+        &id,
+        req_id,
+        env.user,
+        &env.root_key,
+    )
+    .unwrap();
+    assert_eq!(verified_stmt, statement);
+    assert_eq!(leaf.schema, 3);
+    assert_eq!(
+        leaf.pq_public_key_fingerprint,
+        Some(hybrid_prep.pq_thumbprint)
+    );
+
+    let bundle = dmsg_client::attest::Bundle {
+        format: dmsg_client::attest::BUNDLE_FORMAT_V2.into(),
+        account: id.to_string(),
+        home: env.user.to_text(),
+        request_id: hex::encode(*req_id),
+        cose_sign1: dmsg_client::codec::b64(&artifact.cose_sign1),
+        cose_key: dmsg_client::codec::b64(&artifact.cose_key),
+        pq_cose_key: artifact
+            .pq_cose_key
+            .as_ref()
+            .map(|k| dmsg_client::codec::b64(k)),
+        receipt: dmsg_client::codec::b64(&canonical(&receipt_batch)),
+    };
+    let tmp = std::env::temp_dir().join("dmsg-p3-pocket-ic-file.bin");
+    std::fs::write(&tmp, file_bytes).unwrap();
+    let report =
+        dmsg_client::attest::verify_bundle(&bundle, Some(&tmp), &env.root_key, &[env.user])
+            .unwrap();
+    let _ = std::fs::remove_file(&tmp);
+    assert!(report.valid, "{report:?}");
+    assert!(report.post_quantum);
+    assert_eq!(report.content, "matches_file");
+
+    // 5. In-place upgrade of `dmsg_user.wasm` preserves `DEVICE_PQ_KEYS` (`sig_pub`) + hybrid execution + schema 3 receipt!
+    env.ic
+        .upgrade_canister(
+            env.user,
+            user_wasm(),
+            candid::encode_args(()).unwrap(),
+            None,
+        )
+        .expect("in-place dmsg_user upgrade");
+    let upgraded_artifact: SignedArtifact = query::<_, Result<SignedArtifact>>(
+        &env.ic,
+        env.user,
+        person(1),
+        "get_attestation",
+        (id, req_id),
+    )
+    .unwrap();
+    assert_eq!(upgraded_artifact, artifact);
+    let upgraded_receipt: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &env.ic,
+        env.user,
+        person(1),
+        "get_execution_receipt",
+        (id, req_id),
+    )
+    .unwrap();
+    let (_, upgraded_leaf, _) = verify_attestation(
+        &upgraded_artifact,
+        &upgraded_receipt,
+        &id,
+        req_id,
+        env.user,
+        &env.root_key,
+    )
+    .unwrap();
+    assert_eq!(upgraded_leaf.schema, 3);
+    assert_eq!(
+        env.pq_keys_bundle(&id).keys[0]
+            .sig_pub
+            .as_ref()
+            .map(|b| b.as_slice()),
+        Some(pq_sig_pub.as_slice())
+    );
+}

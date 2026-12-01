@@ -97,6 +97,8 @@ impl PqContext {
                         DevicePqCommitment {
                             kem_suite: entry.kem_suite.clone(),
                             kem_digest: entry.kem_digest,
+                            sig_suite: entry.sig_suite.clone(),
+                            sig_digest: entry.sig_digest,
                         },
                     )
                 })
@@ -120,6 +122,15 @@ pub(crate) fn device_pq_key(account_id: &AccountId, device_id: &Hash) -> Vec<u8>
 
 pub(crate) fn load_state(account_id: &AccountId) -> Option<AccountPqState> {
     PQ_ACCOUNTS.with_borrow(|t| t.load(account_id.as_slice()))
+}
+
+pub(crate) fn load_device_pq_key(
+    account_id: &AccountId,
+    device_id: &Hash,
+) -> Option<DevicePqKeyEntry> {
+    DEVICE_PQ_KEYS
+        .with_borrow(|t| t.load(&device_pq_key(account_id, device_id)))
+        .map(|StoredDevicePqKey(entry)| entry)
 }
 
 pub(crate) fn load_context(account: &AccountState) -> PqContext {
@@ -766,6 +777,295 @@ mod tests {
         assert_eq!(
             compact_from_bytes::<StoredDevicePqKey>(&compact_bytes(&stored_key)),
             stored_key
+        );
+    }
+
+    #[test]
+    fn pq_signing_key_registration_hybrid_attestation_and_anti_stripping() {
+        let admin_key = SigningKey::from_bytes(&[5; 32]);
+        let admin_id = Hash::new([1; 32]);
+        let admin = Actor {
+            caller: p(1),
+            device_id: admin_id,
+            key: &admin_key,
+        };
+        let mut s = create_account_state(&admin_key);
+        let mut pq = PqContext::default();
+
+        let pq_signer = cose2::ml_dsa::MlDsaSigner::from_seed(
+            cose2::iana::AlgorithmML_DSA_65,
+            &[0x5a; 32],
+            None,
+        )
+        .unwrap();
+        let pq_sig_pub = pq_signer.public_key();
+        let pop_msg = pq_signing_key_message(
+            s.home_user,
+            &s.account_id,
+            admin_id,
+            MLDSA65_SUITE,
+            &pq_sig_pub,
+        );
+        let pop = pq_signer.sign_deterministic(pop_msg.as_slice()).unwrap();
+
+        // Registering PQ signing key before KEM key is rejected.
+        assert_eq!(
+            mutate(
+                &mut s,
+                &mut pq,
+                &admin,
+                AccountCommand::SetDevicePqSigningKey {
+                    device_id: admin_id,
+                    suite: MLDSA65_SUITE.into(),
+                    public_key: ByteBuf::from(pq_sig_pub.clone()),
+                    proof: ByteBuf::from(pop.clone()),
+                },
+                60,
+                2_000,
+            ),
+            Err(Error::Forbidden)
+        );
+
+        // Register X-Wing KEM key first, then reject bad PoP, then accept valid ML-DSA-65 PoP.
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: admin_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(33)),
+            },
+            61,
+            2_100,
+        )
+        .unwrap();
+
+        let mut bad_pop = pop.clone();
+        bad_pop[0] ^= 0xff;
+        assert_eq!(
+            mutate(
+                &mut s,
+                &mut pq,
+                &admin,
+                AccountCommand::SetDevicePqSigningKey {
+                    device_id: admin_id,
+                    suite: MLDSA65_SUITE.into(),
+                    public_key: ByteBuf::from(pq_sig_pub.clone()),
+                    proof: ByteBuf::from(bad_pop),
+                },
+                62,
+                2_200,
+            ),
+            Err(Error::IntegrityFailed)
+        );
+
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqSigningKey {
+                device_id: admin_id,
+                suite: MLDSA65_SUITE.into(),
+                public_key: ByteBuf::from(pq_sig_pub.clone()),
+                proof: ByteBuf::from(pop),
+            },
+            63,
+            2_300,
+        )
+        .unwrap();
+
+        let commitments = pq.active_commitments(&s);
+        let c = commitments.get(&admin_id).unwrap();
+        assert_eq!(c.sig_suite.as_deref(), Some(MLDSA65_SUITE));
+        assert_eq!(
+            c.sig_digest,
+            Some(pq_sig_key_digest(MLDSA65_SUITE, &pq_sig_pub))
+        );
+
+        // Rotating KEM key preserves the registered ML-DSA-65 signing key.
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: admin_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(34)),
+            },
+            64,
+            2_400,
+        )
+        .unwrap();
+        assert_eq!(
+            pq.device_keys[&admin_id]
+                .sig_pub
+                .as_ref()
+                .map(|b| b.as_slice()),
+            Some(pq_sig_pub.as_slice())
+        );
+
+        // Build a formal document statement and verify anti-stripping + hybrid attestation + schema 3 receipt.
+        let init = UserInit {
+            environment: Environment::Local,
+            issuer_namespace: "https://dmsg.test/u/".into(),
+            home_cose: p(3),
+            handle_canister: p(4),
+            payment_canister: p(5),
+            commerce_canister: p(6),
+            membership_canister: p(7),
+            max_accounts: 100,
+            daily_new_accounts: 100,
+            principal_origin: "https://id.dmsg.test".into(),
+            directory_canister: p(8),
+            governance: p(9),
+            admission_key: None,
+        };
+        let stmt = Statement {
+            issuer: account_issuer(&init.issuer_namespace, &s.account_id),
+            subject: Some("release/v3".into()),
+            issued_at: Some(1_800_000_000),
+            content: StatementContent::Text("hybrid certified statement".into()),
+        };
+        let origin = "https://dmsg.test";
+        let now = 2_500;
+        let seq = s.devices[&admin_id].next_sequence;
+        let req_id = execution_request_id(&s.account_id, s.security_epoch, admin_id, seq);
+
+        // Anti-stripping: classical-only request from a device with registered PQ signing key MUST fail.
+        let classic_prep =
+            prepare_attestation(&stmt, &s.devices[&admin_id].input.signing_pub).unwrap();
+        let classic_sig = sign(&admin_key, &classic_prep.to_be_signed);
+        let mut classic_approval = Approval {
+            device_id: admin_id,
+            security_epoch: s.security_epoch,
+            sequence: seq,
+            request_id: req_id,
+            expires_at: now + MINUTE,
+            signature: Default::default(),
+            hardware: None,
+        };
+        classic_approval.signature = sign(
+            &admin_key,
+            approval_message(
+                s.home_user,
+                &s.account_id,
+                ATTEST_APPROVAL_DOMAIN,
+                &attest_approval_command(&stmt, origin, &classic_sig),
+                &classic_approval,
+            )
+            .as_slice(),
+        );
+        let classic_fp = digest(
+            "dmsg/attest-request/v1",
+            &(
+                &s.account_id,
+                &stmt,
+                origin,
+                &classic_sig,
+                &classic_approval,
+            ),
+        );
+        assert_eq!(
+            crate::execution::check_attestation(
+                &s,
+                p(1),
+                &s.account_id,
+                &stmt,
+                origin,
+                &classic_sig,
+                None,
+                Some(&pq_sig_pub),
+                &classic_approval,
+                classic_fp,
+                now,
+                &init,
+            )
+            .err(),
+            Some(Error::Forbidden)
+        );
+
+        // Hybrid request succeeds and produces schema 3 ExecutionReceipt.
+        let hybrid_prep =
+            prepare_hybrid_attestation(&stmt, &s.devices[&admin_id].input.signing_pub, &pq_sig_pub)
+                .unwrap();
+        let ed_sig = sign(&admin_key, &hybrid_prep.classical_to_be_signed);
+        let pq_sig = pq_signer
+            .sign_deterministic(&hybrid_prep.pq_to_be_signed)
+            .unwrap();
+        let mut hybrid_approval = Approval {
+            device_id: admin_id,
+            security_epoch: s.security_epoch,
+            sequence: seq,
+            request_id: req_id,
+            expires_at: now + MINUTE,
+            signature: Default::default(),
+            hardware: None,
+        };
+        hybrid_approval.signature = sign(
+            &admin_key,
+            approval_message(
+                s.home_user,
+                &s.account_id,
+                ATTEST_APPROVAL_DOMAIN_V2,
+                &attest_approval_command_v2(&stmt, origin, &ed_sig, &pq_sig),
+                &hybrid_approval,
+            )
+            .as_slice(),
+        );
+        let hybrid_fp = digest(
+            "dmsg/attest-request/v2",
+            &(
+                &s.account_id,
+                &stmt,
+                origin,
+                &ed_sig,
+                serde_bytes::Bytes::new(&pq_sig),
+                &hybrid_approval,
+            ),
+        );
+        let checked = crate::execution::check_attestation(
+            &s,
+            p(1),
+            &s.account_id,
+            &stmt,
+            origin,
+            &ed_sig,
+            Some(&pq_sig),
+            Some(&pq_sig_pub),
+            &hybrid_approval,
+            hybrid_fp,
+            now,
+            &init,
+        )
+        .unwrap();
+        let execution = crate::execution::commit_attestation(
+            &mut s,
+            &hybrid_approval,
+            origin.into(),
+            &ed_sig,
+            Some(&pq_sig),
+            checked,
+            hybrid_fp,
+            now,
+        )
+        .unwrap();
+        let receipt = crate::execution::receipt(&execution, &init.issuer_namespace).unwrap();
+        assert_eq!(receipt.schema, 3);
+        let crate::state::ExecutionRecord::Attestation(att) = &execution.record else {
+            panic!()
+        };
+        match_execution_receipt(&att.artifact, &receipt).unwrap();
+
+        // Compact stable round-trip for both StoredDevicePqKey (with sig_pub) and hybrid AuthorizedExecution.
+        let stored_key = StoredDevicePqKey(pq.device_keys[&admin_id].clone());
+        assert_eq!(
+            compact_from_bytes::<StoredDevicePqKey>(&compact_bytes(&stored_key)),
+            stored_key
+        );
+        assert_eq!(
+            compact_from_bytes::<crate::state::AuthorizedExecution>(&compact_bytes(&execution)),
+            execution
         );
     }
 }

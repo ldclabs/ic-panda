@@ -133,7 +133,9 @@ let mut request = AttestRequest {
         request_id: execution_request_id(&account_id, security_epoch, device_id, sequence),
         expires_at: 1_800_000_060_000, // Unix 毫秒；实际使用有效的截止时间。
         signature: Default::default(), // 不进入批准摘要。
+        hardware: None, // 若账户要求，则附加硬件批准钥匙证明。
     },
+    pq_signature: None, // 设备登记 ML-DSA-65 签名公钥后必须附带。
 };
 let home_user = Principal::from_slice(&[1, 1]); // 部署示例值。
 let digest = approval_message(

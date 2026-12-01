@@ -38,6 +38,14 @@ pub const XWING_SUITE: &str = "xwing-hkdf-sha256-aes256gcm";
 pub const CLASSIC_HPKE_SUITE: &str = "x25519-hkdf-sha256-aes256gcm";
 /// Byte length of an X-Wing encapsulation (public) key.
 pub const XWING_PUBLIC_LEN: usize = 1216;
+/// Post-quantum signing suite for Phase 3 (`ML-DSA-65`, COSE alg `-49`).
+pub const MLDSA65_SUITE: &str = "ml-dsa-65";
+/// Byte length of an ML-DSA-65 public (verifying) key.
+pub const MLDSA65_PUBLIC_LEN: usize = 1952;
+/// Byte length of an ML-DSA-65 signature.
+pub const MLDSA65_SIGNATURE_LEN: usize = 3309;
+/// Byte length of an ML-DSA-65 private seed.
+pub const MLDSA65_SEED_LEN: usize = 32;
 /// Byte length of a `PQ Recovery Kit` identifier.
 pub const PQ_RECOVERY_KIT_ID_LEN: usize = 16;
 /// Public certified-leaf schema version of [`PqSnapshot`].
@@ -577,6 +585,20 @@ pub enum AccountCommand {
         /// Full PQ KEM public key bytes (1,216 B for X-Wing).
         public_key: serde_bytes::ByteBuf,
     },
+    /// Register or rotate a device's post-quantum signing public key
+    /// (`ML-DSA-65`). Requires an active device that already registered its PQ
+    /// KEM key, with ML-DSA-65 proof of possession over
+    /// `dmsg_protocol::pq_signing_key_message`.
+    SetDevicePqSigningKey {
+        /// Existing active device identity.
+        device_id: Hash,
+        /// PQ signing suite (currently [`MLDSA65_SUITE`]).
+        suite: String,
+        /// Full PQ signing public key bytes (1,952 B for ML-DSA-65).
+        public_key: serde_bytes::ByteBuf,
+        /// Proof of possession signed by the PQ signing private key (3,309 B).
+        proof: serde_bytes::ByteBuf,
+    },
     /// Configure delayed login takeover, content-recovery mode (none, classical
     /// vetKD or offline X-Wing paper card), waiting period and anti-downgrade lock.
     SetPqRecoveryPolicy {
@@ -627,6 +649,12 @@ pub struct DevicePqCommitment {
     pub kem_suite: String,
     /// `dmsg/pq-kem-key/1` commitment digest of `(kem_suite, kem_pub)`.
     pub kem_digest: Hash,
+    /// Optional PQ signing suite (currently [`MLDSA65_SUITE`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_suite: Option<String>,
+    /// Optional `dmsg/pq-sig-key/1` commitment digest of `(sig_suite, sig_pub)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_digest: Option<Hash>,
 }
 
 /// Full per-device PQ public key record served from the separate `DEVICE_PQ_KEYS` table.
@@ -644,6 +672,15 @@ pub struct DevicePqKeyEntry {
     pub registered_at: u64,
     /// Approving device ID.
     pub registered_by: Hash,
+    /// Optional PQ signing suite (currently [`MLDSA65_SUITE`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_suite: Option<String>,
+    /// Optional full PQ signing public key bytes (1,952 B for ML-DSA-65).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_pub: Option<serde_bytes::ByteBuf>,
+    /// Optional `dmsg/pq-sig-key/1` commitment digest matching [`DevicePqCommitment::sig_digest`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig_digest: Option<Hash>,
 }
 
 /// Certified independent post-quantum account leaf at `b"pq/" || account_id[12]`.

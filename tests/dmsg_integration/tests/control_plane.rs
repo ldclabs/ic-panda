@@ -728,6 +728,7 @@ impl Fixture {
                 signature: Default::default(),
                 hardware: None,
             },
+            pq_signature: None,
         };
         request.approval.signature = key(n)
             .sign(attest_approval(self.user, &request).as_slice())

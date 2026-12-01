@@ -57,3 +57,35 @@ test('a malformed bundle is refused, not reported', async () => {
   assert.throws(() => parseAttestationBundle([]))
   await assert.rejects(verifyAttestationBundle({ ...bundle, request_id: 'xyz' }, { homes, rootKey }))
 })
+
+// Hybrid PQ attestation vector (`dmsg-attestation/2`, COSE_Sign Tag 98 + ExecutionReceipt schema 3).
+const vectorV2 = JSON.parse(readFileSync(new URL('../../../tests/vectors/client/pqc-attestation-v2.json', import.meta.url), 'utf8'))
+const bundleV2: AttestationBundle = vectorV2.bundle
+const rootKeyV2 = bytes(vectorV2.root_der_hex)
+const fileV2 = bytes(vectorV2.file_hex)
+const homesV2 = [Principal.fromText(bundleV2.home).toUint8Array()]
+
+test('the hybrid PQ Rust bundle (dmsg-attestation/2, schema 3) verifies byte-for-byte in TS', async () => {
+  const report = await verifyAttestationBundle(bundleV2, { homes: homesV2, rootKey: rootKeyV2, file: fileV2 })
+  assert.equal(report.valid, true, JSON.stringify(report.failed))
+  assert.equal(report.postQuantum, true)
+  assert.equal(report.content, 'matches_file')
+  assert.deepEqual([report.signature, report.evidence, report.binding], [true, true, true])
+  assert.equal(report.origin, 'https://dmsg.net')
+  assert.equal(report.securityEpoch, 3n)
+  assert.equal(report.certifiedAt, BigInt(vectorV2.certified_at_ms))
+  assert.equal(Buffer.from(report.pqKeyFingerprint!).toString('hex'), vectorV2.pq_key_fingerprint_hex)
+  assert.equal(report.statement?.content.kind, 'file_statement')
+
+  // Flipping a bit in the ML-DSA-65 signature fails signature & binding even with Ed25519 intact.
+  const coseSign = unb64(bundleV2.cose_sign1)
+  coseSign[coseSign.length - 1] ^= 1
+  const tamperedPq = await verifyAttestationBundle({ ...bundleV2, cose_sign1: b64(coseSign) }, { homes: homesV2, rootKey: rootKeyV2, file: fileV2 })
+  assert.deepEqual([tamperedPq.valid, tamperedPq.signature, tamperedPq.binding, tamperedPq.postQuantum], [false, false, false, false])
+
+  // Format/key mismatches (v2 without pq_cose_key, v1 with pq_cose_key) are rejected as malformed.
+  const withoutPqKey = { ...bundleV2 }
+  delete withoutPqKey.pq_cose_key
+  assert.throws(() => parseAttestationBundle(withoutPqKey))
+  assert.throws(() => parseAttestationBundle({ ...bundleV2, format: 'dmsg-attestation/1' }))
+})

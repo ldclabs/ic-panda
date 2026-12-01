@@ -28,5 +28,6 @@ lib_dummy_getrandom = { path = "../lib_dummy_getrandom" }
 
 [dev-dependencies]
 agent-protocols.workspace = true
+cose2 = { workspace = true, features = ["crypto-ml-dsa"] }
 ed25519-dalek.workspace = true
 p256 = { workspace = true, features = ["ecdsa"] }

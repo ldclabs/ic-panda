@@ -80,6 +80,7 @@ fn main() {
                 signature: Default::default(),
                 hardware: None,
             },
+            pq_signature: None,
         };
         let statement = app_action_statement(&request).unwrap();
         let prepared = prepare_attestation(&statement, &public).unwrap();

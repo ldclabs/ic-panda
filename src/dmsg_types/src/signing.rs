@@ -56,15 +56,22 @@ pub enum StatementContent {
     },
 }
 
-/// Portable signed document plus a public-only COSE_Key.
-/// The attached key supports mathematical verification but does not establish
-/// who owns the key or whether the signer had authority.
+/// Portable signed document plus public-only COSE_Key material.
+/// Classical statements carry a tagged `COSE_Sign1` (Tag 18) with an Ed25519
+/// `cose_key`; hybrid post-quantum statements carry a tagged `COSE_Sign`
+/// (Tag 98, Ed25519 + ML-DSA-65) in `cose_sign1`, the classical Ed25519
+/// `cose_key`, and the ML-DSA-65 AKP key in `pq_cose_key`.
+/// The attached keys support mathematical verification but do not establish
+/// who owns them or whether the signer had authority.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct SignedArtifact {
-    /// Tagged RFC 9052 COSE_Sign1 CBOR bytes.
+    /// Tagged RFC 9052 COSE_Sign1 (Tag 18) or hybrid COSE_Sign (Tag 98) CBOR bytes.
     pub cose_sign1: ByteBuf,
-    /// Public-only COSE_Key CBOR bytes; never include private key parameters.
+    /// Public-only classical Ed25519 COSE_Key CBOR bytes; never include private key parameters.
     pub cose_key: ByteBuf,
+    /// Public-only ML-DSA-65 AKP COSE_Key CBOR bytes for hybrid COSE_Sign artifacts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_cose_key: Option<ByteBuf>,
 }
 
 /// Policy domain of a formal statement, derived from its content profile.
@@ -80,7 +87,7 @@ pub enum KeyPurpose {
 
 /// Device-signed formal statement submitted to the user home for a certified
 /// receipt. Freeze the statement and origin, sign the exact COSE Sig_structure
-/// with the approving device's key, then compute the approval over all three.
+/// with the approving device's key(s), then compute the approval over them.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct AttestRequest {
     /// Stable 12-byte dMsg account identity; not a Principal or ledger account.
@@ -94,6 +101,10 @@ pub struct AttestRequest {
     pub signature: Ed25519Signature,
     /// Device approval binding the complete request and replay context.
     pub approval: Approval,
+    /// Optional ML-DSA-65 signature over the hybrid COSE_Sign PQ Sig_structure;
+    /// required once the approving device has registered a PQ signing key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature: Option<ByteBuf>,
 }
 
 /// Explicit application-action attestation. The user home confirms the exact
@@ -112,17 +123,22 @@ pub struct AppActionAttestRequest {
     pub signature: Ed25519Signature,
     /// Exact device approval and original execution identity.
     pub approval: Approval,
+    /// Optional ML-DSA-65 signature over the hybrid COSE_Sign PQ Sig_structure;
+    /// required once the approving device has registered a PQ signing key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature: Option<ByteBuf>,
 }
 
 /// Certified attestation evidence binding an approved statement to the signed
-/// bytes and the device key. Current schema is 2; the single leaf path is
-/// `b"execution/" || account_id || request_id`.
+/// bytes and the device key(s). Schema 2 covers classical Ed25519 `COSE_Sign1`;
+/// schema 3 covers hybrid Ed25519 + ML-DSA-65 `COSE_Sign` (Tag 98). The single
+/// leaf path is `b"execution/" || account_id || request_id`.
 /// Authenticate the certificate and witness before matching these fields to an
 /// artifact. This records dMsg authorization, not external application
 /// permissions or a TSA timestamp.
 #[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct ExecutionReceipt {
-    /// Version of this public certified-leaf format, not the storage schema.
+    /// Version of this public certified-leaf format (2 = Ed25519, 3 = hybrid Ed25519 + ML-DSA-65).
     pub schema: u16,
     /// Stable 12-byte dMsg account identity; not a Principal or ledger account.
     pub account_id: AccountId,
@@ -140,10 +156,19 @@ pub struct ExecutionReceipt {
     pub expires_at: u64,
     /// Checked browser origin bound by the device approval.
     pub origin: String,
-    /// SHA-256 of the exact COSE Sig_structure bytes.
+    /// SHA-256 of the classical COSE Sig_structure bytes.
     pub to_be_signed_digest: Hash,
-    /// RFC 9679 SHA-256 thumbprint of the approving device's COSE_Key.
+    /// RFC 9679 SHA-256 thumbprint of the approving device's classical COSE_Key.
     pub public_key_fingerprint: Hash,
-    /// SHA-256 of raw signature bytes; differs from the CTT imprint.
+    /// SHA-256 of the raw Ed25519 signature bytes; differs from the CTT imprint.
     pub signature_digest: Hash,
+    /// Schema 3 only: SHA-256 of the hybrid COSE_Sign PQ Sig_structure bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_to_be_signed_digest: Option<Hash>,
+    /// Schema 3 only: RFC 9679 / RFC 9964 SHA-256 thumbprint of the approving device's ML-DSA-65 AKP COSE_Key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_public_key_fingerprint: Option<Hash>,
+    /// Schema 3 only: SHA-256 of the raw 3,309-byte ML-DSA-65 signature bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signature_digest: Option<Hash>,
 }

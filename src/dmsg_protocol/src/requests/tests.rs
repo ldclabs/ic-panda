@@ -216,6 +216,7 @@ fn attestation_approvals_bind_statement_origin_and_signature() {
         origin: "https://app.test".into(),
         signature: [6; 64].into(),
         approval: approval(),
+        pq_signature: None,
     };
     let message = |r: &AttestRequest| {
         approval_message(

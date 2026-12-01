@@ -154,6 +154,20 @@ type AccountCommand = variant {
     // device; use the matching protocol digest helper.
     proof : blob;
   };
+  // Register or rotate a device's post-quantum signing public key
+  // (`ML-DSA-65`). Requires an active device that already registered its PQ
+  // KEM key, with ML-DSA-65 proof of possession over
+  // `dmsg_protocol::pq_signing_key_message`.
+  SetDevicePqSigningKey : record {
+    // Full PQ signing public key bytes (1,952 B for ML-DSA-65).
+    public_key : blob;
+    // Existing active device identity.
+    device_id : blob;
+    // PQ signing suite (currently [`MLDSA65_SUITE`]).
+    suite : text;
+    // Proof of possession signed by the PQ signing private key (3,309 B).
+    proof : blob;
+  };
   // Commit the bundle reference for an active root reservation.
   CommitRoot : record {
     // Idempotency identifier; reuse only with identical operation parameters.
@@ -416,6 +430,9 @@ type AppActionAttestRequest = record {
   signature : blob;
   // Closed typed content obtained from the product preparation.
   action : AppAction;
+  // Optional ML-DSA-65 signature over the hybrid COSE_Sign PQ Sig_structure;
+  // required once the approving device has registered a PQ signing key.
+  pq_signature : opt blob;
   // Issuer must match the user's fixed account namespace.
   issuer : text;
   // Exact device approval and original execution identity.
@@ -521,13 +538,16 @@ type ApprovalPurpose = variant {
 };
 // Device-signed formal statement submitted to the user home for a certified
 // receipt. Freeze the statement and origin, sign the exact COSE Sig_structure
-// with the approving device's key, then compute the approval over all three.
+// with the approving device's key(s), then compute the approval over them.
 type AttestRequest = record {
   // Stable 12-byte dMsg account identity; not a Principal or ledger account.
   account_id : blob;
   // Approving device's Ed25519 signature over the exact Sig_structure
   // bytes, whose kid is the device key's RFC 9679 thumbprint.
   signature : blob;
+  // Optional ML-DSA-65 signature over the hybrid COSE_Sign PQ Sig_structure;
+  // required once the approving device has registered a PQ signing key.
+  pq_signature : opt blob;
   // Prepared or parsed document claims and content.
   statement : Statement;
   // Checked browser origin; part of device approval, not of the portable statement.
@@ -803,17 +823,27 @@ type DeviceInput = record {
 };
 // Compact per-device PQ key commitment hashed into `PqSnapshot.pq_keys_root`.
 type DevicePqCommitment = record {
+  // Optional `dmsg/pq-sig-key/1` commitment digest of `(sig_suite, sig_pub)`.
+  sig_digest : opt blob;
   // `dmsg/pq-kem-key/1` commitment digest of `(kem_suite, kem_pub)`.
   kem_digest : blob;
+  // Optional PQ signing suite (currently [`MLDSA65_SUITE`]).
+  sig_suite : opt text;
   // PQ KEM suite (currently [`XWING_SUITE`]).
   kem_suite : text;
 };
 // Full per-device PQ public key record served from the separate `DEVICE_PQ_KEYS` table.
 type DevicePqKeyEntry = record {
+  // Optional `dmsg/pq-sig-key/1` commitment digest matching [`DevicePqCommitment::sig_digest`].
+  sig_digest : opt blob;
   // `dmsg/pq-kem-key/1` commitment digest matching [`DevicePqCommitment::kem_digest`].
   kem_digest : blob;
+  // Optional full PQ signing public key bytes (1,952 B for ML-DSA-65).
+  sig_pub : opt blob;
   // 32-byte device identifier.
   device_id : blob;
+  // Optional PQ signing suite (currently [`MLDSA65_SUITE`]).
+  sig_suite : opt text;
   // Full PQ KEM public key bytes (1,216 B for X-Wing).
   kem_pub : blob;
   // Registration time in Unix milliseconds.
@@ -1342,13 +1372,19 @@ type SettlementMethod = variant {
   // Full subscription waiver without any cash transfer.
   Panda;
 };
-// Portable signed document plus a public-only COSE_Key.
-// The attached key supports mathematical verification but does not establish
-// who owns the key or whether the signer had authority.
+// Portable signed document plus public-only COSE_Key material.
+// Classical statements carry a tagged `COSE_Sign1` (Tag 18) with an Ed25519
+// `cose_key`; hybrid post-quantum statements carry a tagged `COSE_Sign`
+// (Tag 98, Ed25519 + ML-DSA-65) in `cose_sign1`, the classical Ed25519
+// `cose_key`, and the ML-DSA-65 AKP key in `pq_cose_key`.
+// The attached keys support mathematical verification but do not establish
+// who owns them or whether the signer had authority.
 type SignedArtifact = record {
-  // Tagged RFC 9052 COSE_Sign1 CBOR bytes.
+  // Public-only ML-DSA-65 AKP COSE_Key CBOR bytes for hybrid COSE_Sign artifacts.
+  pq_cose_key : opt blob;
+  // Tagged RFC 9052 COSE_Sign1 (Tag 18) or hybrid COSE_Sign (Tag 98) CBOR bytes.
   cose_sign1 : blob;
-  // Public-only COSE_Key CBOR bytes; never include private key parameters.
+  // Public-only classical Ed25519 COSE_Key CBOR bytes; never include private key parameters.
   cose_key : blob;
 };
 // Payment offer and its device Ed25519 signature over the offer digest.

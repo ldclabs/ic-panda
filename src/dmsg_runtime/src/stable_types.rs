@@ -416,6 +416,8 @@ stable_struct!(ExecutionGrantRepr => ExecutionGrant {
 stable_struct!(SignedArtifactRepr => SignedArtifact {
     1 => cose_sign1: ByteBuf,
     2 => cose_key: ByteBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    3 => pq_cose_key: Option<ByteBuf>,
 });
 
 stable_struct!(KeyDescriptorRepr => KeyDescriptor {

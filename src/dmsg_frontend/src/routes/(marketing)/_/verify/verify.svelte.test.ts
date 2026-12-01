@@ -30,6 +30,7 @@ const result: BundleReport = {
   account,
   home: 'wqqa6-3aaaa-aaaaj-qsjvq-cai',
   keyFingerprint: new Uint8Array(32).fill(42),
+  postQuantum: false,
   approvedAt: 1792736130000n
 }
 let target: HTMLDivElement

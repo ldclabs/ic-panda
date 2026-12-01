@@ -744,6 +744,8 @@ fn verify_security_and_trust_evidence_with_certified_pq_leaf() {
     let commitment = DevicePqCommitment {
         kem_suite: XWING_SUITE.into(),
         kem_digest: pq_kem_key_digest(XWING_SUITE, &pq_pub),
+        sig_suite: None,
+        sig_digest: None,
     };
     let commitments = BTreeMap::from([(device_id, commitment)]);
     let pq_snap = PqSnapshot {

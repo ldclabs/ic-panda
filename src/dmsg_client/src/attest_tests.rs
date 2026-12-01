@@ -279,11 +279,13 @@ fn finished(device: Hash, text: &str, created_at: u64) -> Attestation {
                 signature: Ed25519Signature::new([4; 64]),
                 hardware: None,
             },
+            pq_signature: None,
         }),
         stage: Stage::Complete,
         artifact: Some(SignedArtifact {
             cose_sign1: vec![0xd2, 1, 2].into(),
             cose_key: vec![0xa1].into(),
+            pq_cose_key: None,
         }),
         receipt: Some(CertifiedBatch {
             schema: 1,
@@ -1013,6 +1015,7 @@ fn a_bundle_is_checked_check_by_check() {
         request_id: hex::encode([1u8; 32]),
         cose_sign1: String::new(),
         cose_key: String::new(),
+        pq_cose_key: None,
         receipt: b64(&canonical(&CertifiedBatch {
             schema: 1,
             canister: home,
@@ -1037,6 +1040,29 @@ fn a_bundle_is_checked_check_by_check() {
     assert_eq!(
         verify_bundle(&other, None, &[], &[home]).err(),
         Some(Error::UnsupportedProtocol)
+    );
+}
+
+#[test]
+fn the_shared_hybrid_v2_vector_verifies_check_by_check() {
+    let dir = TempDir::new();
+    let vector: Json = serde_json::from_str(include_str!(
+        "../../../tests/vectors/client/pqc-attestation-v2.json"
+    ))
+    .unwrap();
+    let bundle: Bundle = serde_json::from_value(vector["bundle"].clone()).unwrap();
+    let file = hex::decode(vector["file_hex"].as_str().unwrap()).unwrap();
+    let root = hex::decode(vector["root_der_hex"].as_str().unwrap()).unwrap();
+    let home = Principal::from_text(&bundle.home).unwrap();
+    let path = dir.path("release.txt");
+    std::fs::write(&path, &file).unwrap();
+    let report = verify_bundle(&bundle, Some(&path), &root, &[home]).unwrap();
+    assert!(report.valid, "{report:?}");
+    assert!(report.post_quantum);
+    assert_eq!(report.content, "matches_file");
+    assert_eq!(
+        report.pq_key_fingerprint.as_deref(),
+        vector["pq_key_fingerprint_hex"].as_str()
     );
 }
 
@@ -1283,4 +1309,165 @@ async fn current_device_checks_run_together_and_failure_keeps_recorded_evidence(
         .unwrap();
     assert_eq!(report.current, "unknown");
     assert!(report.valid && report.signature && report.evidence && report.binding);
+}
+
+#[test]
+fn hybrid_v2_bundle_verifies_and_rejects_downgrade_or_pq_tampering() {
+    use dmsg_protocol::{
+        account_issuer, execution_receipt_key, prepare_hybrid_attestation, sha256,
+    };
+    use ic_certification_v3::{Certificate, fork, labeled, leaf};
+
+    let home = Principal::from_slice(&[1, 1]);
+    let account = AccountId([1; 12]);
+    let at = 1_800_000_000_000u64;
+    let file_bytes = b"release 3.0 post-quantum artifact bytes";
+    let dir = TempDir::new();
+    let file_path = dir.path("release.bin");
+    std::fs::write(&file_path, file_bytes).unwrap();
+
+    let statement = Statement {
+        issuer: account_issuer("https://dmsg.net/u/", &account),
+        subject: Some("release/3.0".into()),
+        issued_at: Some(1_800_000_000),
+        content: StatementContent::FileStatement {
+            text: "Hybrid PQ release approval".into(),
+            sha256: sha256(file_bytes),
+            content_type: Some("application/octet-stream".into()),
+            location: None,
+        },
+    };
+    let ed_seed = [9u8; 32];
+    let ed_pub = Hash::new(crate::crypto::signing_public(&ed_seed));
+    let pq_seed = [0x42u8; 32];
+    let pq_pub = crate::pqc::mldsa65_public(&pq_seed);
+    let prepared = prepare_hybrid_attestation(&statement, &ed_pub, &pq_pub).unwrap();
+    let ed_sig = crate::crypto::sign(&ed_seed, &prepared.classical_to_be_signed);
+    let pq_sig =
+        crate::pqc::mldsa65_sign_deterministic(&pq_seed, &prepared.pq_to_be_signed).unwrap();
+    let request = Hash::new([8; 32]);
+    let receipt = ExecutionReceipt {
+        schema: 3,
+        account_id: account,
+        issuer: statement.issuer.clone(),
+        request_id: request,
+        device_id: Hash::new([7; 32]),
+        security_epoch: 3,
+        approved_at: at,
+        expires_at: at + 60_000,
+        origin: "https://dmsg.net".into(),
+        to_be_signed_digest: sha256(&prepared.classical_to_be_signed),
+        public_key_fingerprint: prepared.thumbprint,
+        signature_digest: sha256(&ed_sig),
+        pq_to_be_signed_digest: Some(sha256(&prepared.pq_to_be_signed)),
+        pq_public_key_fingerprint: Some(prepared.pq_thumbprint),
+        pq_signature_digest: Some(sha256(&pq_sig)),
+    };
+    let artifact = prepared.finish(&ed_sig, &pq_sig).unwrap();
+
+    let path = execution_receipt_key(&account, request);
+    let value = canonical(&receipt);
+    let witness = labeled(path.clone(), leaf(value.clone()));
+    let mut n = (at + 1_000) * 1_000_000;
+    let mut time = vec![];
+    loop {
+        let mut b = (n & 127) as u8;
+        n >>= 7;
+        if n > 0 {
+            b |= 128;
+        }
+        time.push(b);
+        if n == 0 {
+            break;
+        }
+    }
+    let tree = fork(
+        labeled(
+            b"canister".to_vec(),
+            labeled(
+                home.as_slice().to_vec(),
+                labeled(b"certified_data".to_vec(), leaf(witness.digest().to_vec())),
+            ),
+        ),
+        labeled(b"time".to_vec(), leaf(time)),
+    );
+    let bls = ic_verify_bls_signature::PrivateKey::deserialize(&[1; 32]).unwrap();
+    let mut message = b"\x0Dic-state-root".to_vec();
+    message.extend(tree.digest());
+    let certificate = Certificate {
+        tree,
+        signature: bls.sign(&message).serialize().to_vec(),
+        delegation: None,
+    };
+    let mut certificate_bytes = vec![0xd9, 0xd9, 0xf7];
+    certificate_bytes.extend(canonical(&certificate));
+    let batch = CertifiedBatch {
+        schema: 1,
+        canister: home,
+        certificate: certificate_bytes.into(),
+        entries: vec![dmsg_types::CertifiedEntry {
+            key: path.into(),
+            value: Some(value.into()),
+            witness: canonical(&witness).into(),
+        }],
+    };
+    let mut root = vector().2[..37].to_vec();
+    root.extend(bls.public_key().serialize());
+
+    let bundle = Bundle {
+        format: BUNDLE_FORMAT_V2.into(),
+        account: account.to_string(),
+        home: home.to_text(),
+        request_id: hex::encode(*request),
+        cose_sign1: b64(&artifact.cose_sign1),
+        cose_key: b64(&artifact.cose_key),
+        pq_cose_key: artifact.pq_cose_key.as_ref().map(|k| b64(k)),
+        receipt: b64(&canonical(&batch)),
+    };
+
+    let report = verify_bundle(&bundle, Some(&file_path), &root, &[home]).unwrap();
+    assert!(report.valid);
+    assert!(report.post_quantum);
+    assert_eq!(report.content, "matches_file");
+    assert_eq!(
+        report.pq_key_fingerprint,
+        Some(hex::encode(*receipt.pq_public_key_fingerprint.unwrap()))
+    );
+
+    // Tampering with ML-DSA-65 signature bytes invalidates the bundle.
+    let mut tampered_bytes = unb64(&bundle.cose_sign1).unwrap();
+    let last = tampered_bytes.len() - 1;
+    tampered_bytes[last] ^= 0x01;
+    let tampered = Bundle {
+        cose_sign1: b64(&tampered_bytes),
+        ..bundle.clone()
+    };
+    let bad = verify_bundle(&tampered, Some(&file_path), &root, &[home]).unwrap();
+    assert!(!bad.valid && !bad.signature && !bad.binding && !bad.post_quantum);
+
+    // Format mismatch (v2 without pq_cose_key, or v1 with pq_cose_key) is rejected.
+    assert!(
+        verify_bundle(
+            &Bundle {
+                pq_cose_key: None,
+                ..bundle.clone()
+            },
+            None,
+            &root,
+            &[home]
+        )
+        .is_err()
+    );
+    assert!(
+        verify_bundle(
+            &Bundle {
+                format: BUNDLE_FORMAT.into(),
+                ..bundle
+            },
+            None,
+            &root,
+            &[home]
+        )
+        .is_err()
+    );
 }
