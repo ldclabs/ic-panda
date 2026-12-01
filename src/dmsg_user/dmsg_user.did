@@ -1132,7 +1132,6 @@ type PendingRecovery = record {
   execute_after : nat64;
 };
 // Certified independent post-quantum account leaf at `b"pq/" || account_id[12]`.
-// 
 // Shares the same ICP certificate tree as [`SecuritySnapshot`], keeping
 // `SecuritySnapshot` (schema 4/5) and `devices_root` unchanged for legacy
 // cross-account clients. Verify certificate, witness and exact equality of

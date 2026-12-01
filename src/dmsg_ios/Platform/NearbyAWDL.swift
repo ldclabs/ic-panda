@@ -155,7 +155,7 @@ final class NearbyAWDLListener: @unchecked Sendable {
             onState(false)
             return
         }
-        let txt = NWTXTRecord(["v": "1", "n": alias, "p": pkHint])
+        let txt = NWTXTRecord(["v": "1", "n": alias, "p": pkHint, "pq": "1"])
         var service = NWListener.Service(name: advert, type: nearbyServiceType, domain: nil, txtRecord: txt)
         service.noAutoRename = true
         listener.service = service
@@ -174,7 +174,7 @@ final class NearbyAWDLListener: @unchecked Sendable {
                 connection.cancel()
                 return
             }
-            guard let bridgeId = try? self.engine.nearbyBridgeOpen(receiveId: receiveId) else {
+            guard let bridgeId = try? self.engine.nearbyBridgeOpen(receiveId: receiveId, supportsPq: false) else {
                 connection.cancel()
                 return
             }
@@ -229,7 +229,8 @@ final class NearbyAWDLBrowser: @unchecked Sendable {
                 guard case .service(let name, _, _, _) = result.endpoint,
                       case .bonjour(let record) = result.metadata, record["v"] == "1" else { return nil }
                 return DiscoveredPeer(advert: name, alias: nearbySanitizeAlias(raw: record["n"] ?? "dMsg Device"),
-                                      pkHint: record["p"] ?? "", host: "", port: 0, transport: "awdl")
+                                      pkHint: record["p"] ?? "", host: "", port: 0, transport: "awdl",
+                                      supportsPq: record["pq"] == "1")
             }
             onPeers(peers)
         }
@@ -253,8 +254,8 @@ final class NearbyAWDLConnector: @unchecked Sendable {
     private let bridge: FramedAWDLBridge
     let bridgeId: UInt64
 
-    init?(advert: String, engine: MobileEngine) {
-        guard let bridgeId = try? engine.nearbyBridgeOpen(receiveId: nil) else {
+    init?(advert: String, supportsPQ: Bool, engine: MobileEngine) {
+        guard let bridgeId = try? engine.nearbyBridgeOpen(receiveId: nil, supportsPq: supportsPQ) else {
             return nil
         }
         self.bridgeId = bridgeId

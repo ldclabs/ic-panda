@@ -539,6 +539,7 @@ impl Daemon {
                         .and_then(|p| u16::try_from(p).ok())
                         .unwrap_or(0),
                     transport: params["transport"].as_str().unwrap_or("lan").into(),
+                    supports_pq: false,
                 }]
             };
             let alias = params["peer_alias"].as_str().map(str::to_owned);
@@ -554,7 +555,7 @@ impl Daemon {
                 if route.transport == "awdl"
                     && let Ok(bridge) = nearby_awdl::connect(&route.advert)
                 {
-                    bridges.push(bridge);
+                    bridges.push(bridge.with_pq_support(route.supports_pq));
                 }
             }
             ensure(

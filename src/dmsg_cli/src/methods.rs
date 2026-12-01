@@ -116,6 +116,7 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
     match method {
         "channel/list"
         | "channel/show"
+        | "channel/pq_status"
         | "channel/messages"
         | "channel/message_page"
         | "channel/messages_around"

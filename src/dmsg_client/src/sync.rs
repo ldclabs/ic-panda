@@ -1132,10 +1132,14 @@ pub async fn sync_observed<H: Hold>(
         // Hosting and PQ key enrollment have their own retries and never
         // invalidate a completed vault sync.
         let _ = crate::agents::sync_pending_hosts(&session).await;
-        if let Ok(pq) = crate::account::sync_device_pq_keys(&session).await
-            && let Ok(report) = &mut result
-        {
-            report.pq_root_upgrade_ready = pq.root_upgrade_ready;
+        let pending_upgrade = session.with(|c| c.pq_upgrade_pending()).await;
+        if let Ok(report) = &mut result {
+            report.pq_root_upgrade_ready = match pending_upgrade {
+                Ok(true) => true,
+                _ => crate::account::sync_device_pq_keys(&session)
+                    .await
+                    .is_ok_and(|pq| pq.root_upgrade_ready),
+            };
         }
     }
     if let Ok(report) = &mut result {

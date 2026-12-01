@@ -18,6 +18,7 @@ private typealias BrowseCallback = @convention(c) (
     UnsafePointer<CChar>?,
     UnsafePointer<CChar>?,
     UnsafePointer<CChar>?,
+    Bool,
     UnsafeMutableRawPointer?
 ) -> Void
 
@@ -182,6 +183,7 @@ public func dmsg_awdl_listen_start(
     txt["v"] = "1"
     txt["n"] = aliasStr
     txt["p"] = hintStr
+    txt["pq"] = "1"
     var service = NWListener.Service(name: name, type: nearbyServiceType, domain: nil, txtRecord: txt)
     service.noAutoRename = true
     listener.service = service
@@ -271,7 +273,7 @@ public func dmsg_awdl_browse(
     let browser = NWBrowser(for: descriptor, using: p2pParameters())
     let sem = DispatchSemaphore(value: 0)
     let seenLock = NSLock()
-    var seen: [String: (String, String)] = [:]
+    var seen: [String: (alias: String, hint: String, supportsPQ: Bool)] = [:]
 
     browser.browseResultsChangedHandler = { results, _ in
         seenLock.lock()
@@ -281,7 +283,7 @@ public func dmsg_awdl_browse(
                 guard case .bonjour(let txt) = result.metadata, txt["v"] == "1" else { continue }
                 let alias = txt["n"] ?? "dMsg Device"
                 let hint = txt["p"] ?? ""
-                seen[name] = (alias, hint)
+                seen[name] = (alias, hint, txt["pq"] == "1")
             }
         }
         seenLock.unlock()
@@ -297,11 +299,11 @@ public func dmsg_awdl_browse(
     seenLock.lock()
     let snapshot = seen
     seenLock.unlock()
-    for (name, (alias, hint)) in snapshot {
+    for (name, peer) in snapshot {
         name.withCString { nPtr in
-            alias.withCString { aPtr in
-                hint.withCString { hPtr in
-                    cb(nPtr, aPtr, hPtr, ctx)
+            peer.alias.withCString { aPtr in
+                peer.hint.withCString { hPtr in
+                    cb(nPtr, aPtr, hPtr, peer.supportsPQ, ctx)
                 }
             }
         }

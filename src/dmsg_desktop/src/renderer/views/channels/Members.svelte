@@ -59,19 +59,21 @@
   let invitation = $state<any>(null)
   let removing = $state<any>(null)
   let pqStatus = $state<{ effective: boolean; total_recipients: number; pq_recipients: number } | null>(null)
-  let pqRevision = 0
 
   const members = $derived(ordered(ledger))
 
   $effect(() => {
     const channelId = channel?.id
     void ledger?.epoch
+    void ledger?.status
     void members.length
-    if (!channelId) { pqStatus = null; return }
-    const turn = ++pqRevision
+    pqStatus = null
+    if (!channelId) return
+    let active = true
     void call<{ effective: boolean; total_recipients: number; pq_recipients: number }>('channel/pq_status', { id: channelId })
-      .then((res) => { if (turn === pqRevision) pqStatus = res })
-      .catch(() => { if (turn === pqRevision) pqStatus = null })
+      .then((res) => { if (active) pqStatus = res })
+      .catch(() => {})
+    return () => { active = false }
   })
   /** Open invitations: those this device made carry their packet. */
   const open = $derived(

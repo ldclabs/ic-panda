@@ -38,7 +38,7 @@ Android 和 iOS 将系统分享中同时选中的文件作为一批近场发送�
 
 ### 后量子握手
 
-升级后的客户端还支持 `dmsg-nearby-share/2`，即 4 帧 X-Wing（ML-KEM-768 + X25519）握手。接收方继续显示旧发送方能解析的 `dmsg-nearby/1:` 邀请：`offer.pk` 是其临时 X-Wing 公钥的 X25519 部分（公钥末尾 32 字节），`qrs` 的末 4 字节为 `digest("dmsg/nearby-share/v2-mark/v1", offer.pk)[0..4]`。旧发送方用该公钥执行上面的 v1 握手；升级后的发送方识别到该标记后执行 v2，并在封装前要求 X-Wing 公钥以 `offer.pk` 结尾。`dmsg-nearby/2:` 邀请则携带 `digest("dmsg/nearby-share/pk-commit/v2", r_pk)`。接收方两种握手都接受；浏览模式的发送方先尝试 v2，失败后经 TCP 用 v1 重连一次。
+升级后的客户端还支持 `dmsg-nearby-share/2`，即 4 帧 X-Wing（ML-KEM-768 + X25519）握手。接收方继续显示旧发送方能解析的 `dmsg-nearby/1:` 邀请：`offer.pk` 是其临时 X-Wing 公钥的 X25519 部分（公钥末尾 32 字节），`qrs` 的末 4 字节为 `digest("dmsg/nearby-share/v2-mark/v1", offer.pk)[0..4]`。旧发送方用该公钥执行上面的 v1 握手；升级后的发送方识别到该标记后执行 v2，并在封装前要求 X-Wing 公钥以 `offer.pk` 结尾。`dmsg-nearby/2:` 邀请则携带 `digest("dmsg/nearby-share/pk-commit/v2", r_pk)`。接收方两种握手都接受。浏览模式经 LAN 先尝试 v2，失败后用 v1 重连一次。经 Apple AWDL 则根据接收方的 Bonjour TXT 记录选择握手，带 `pq=1` 时用 v2，其余用 v1。
 
 ## 3. 帧加密、信用窗口与载荷交付
 

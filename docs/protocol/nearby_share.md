@@ -35,7 +35,7 @@ On Android and iOS, files selected together in the system share sheet form one n
 
 ### Post-quantum handshake
 
-Upgraded clients also run `dmsg-nearby-share/2`, a 4-frame X-Wing (ML-KEM-768 + X25519) handshake. The receiver keeps the `dmsg-nearby/1:` offer that older senders parse: `offer.pk` is the X25519 half of its ephemeral X-Wing key (the key's last 32 bytes), and the last 4 bytes of `qrs` are `digest("dmsg/nearby-share/v2-mark/v1", offer.pk)[0..4]`. Older senders run the v1 handshake above with that key. Upgraded senders that find the mark run v2 and require the X-Wing key to end with `offer.pk` before encapsulating. A `dmsg-nearby/2:` offer instead carries `digest("dmsg/nearby-share/pk-commit/v2", r_pk)`. Receivers accept either handshake; browse-mode senders try v2 and reconnect once over TCP with v1.
+Upgraded clients also run `dmsg-nearby-share/2`, a 4-frame X-Wing (ML-KEM-768 + X25519) handshake. The receiver keeps the `dmsg-nearby/1:` offer that older senders parse. The offer's `pk` is the X25519 half of its ephemeral X-Wing key (the key's last 32 bytes), and the last 4 bytes of `qrs` are `digest("dmsg/nearby-share/v2-mark/v1", offer.pk)[0..4]`. Older senders run the v1 handshake above with that key. Upgraded senders that find the mark run v2 and require the X-Wing key to end with `offer.pk` before encapsulating. A `dmsg-nearby/2:` offer instead carries `digest("dmsg/nearby-share/pk-commit/v2", r_pk)`. Receivers accept either handshake. Browse-mode senders over LAN try v2 and reconnect once over TCP with v1. Over Apple AWDL, they choose v2 when the receiver advertises `pq=1` in its Bonjour TXT record and v1 otherwise.
 
 ## 3. Framing, Credit Window and Payloads
 

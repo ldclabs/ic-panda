@@ -2,6 +2,48 @@ use super::*;
 use crate::testing::{MemoryStorage, TempDir, unlocked};
 use crate::vault::{Changes, Filter};
 
+#[tokio::test]
+async fn retired_letter_approvals_preserve_history_and_stop_waiting() {
+    use crate::approval::{Action, State};
+
+    let dir = TempDir::new();
+    let mut client = unlocked(&dir.0, false, None);
+    let revoke = Action::DeviceRevoke {
+        device_id: Hash::new([1; 32]),
+    };
+    let expires = now_ms() + 60_000;
+    let mut legacy = client
+        .approval_create("gui", revoke.clone(), expires)
+        .unwrap();
+    legacy.action = Action::Letter {
+        recipient: client.account().unwrap().id.to_string(),
+        order: "ab".repeat(32),
+        digest: Hash::new([2; 32]),
+        amount: "42".into(),
+        ledger: candid::Principal::anonymous().to_text(),
+    };
+    client.save_approval(&legacy).unwrap();
+
+    let created = client.approval_create("gui", revoke, expires).unwrap();
+    let pending = client.approvals(false).unwrap();
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0]["id"], created.id);
+    let history = client.approvals(true).unwrap();
+    let retired = history.iter().find(|row| row["id"] == legacy.id).unwrap();
+    assert_eq!(retired["state"], "failed");
+    assert_eq!(retired["error"], "UNSUPPORTED_PROTOCOL");
+    assert_eq!(retired["detail"]["order"], "ab".repeat(32));
+
+    legacy.state = State::Unknown;
+    legacy.started = true;
+    client.save_approval(&legacy).unwrap();
+    assert_eq!(client.approvals_reconcile_legacy().await.unwrap(), 1);
+    assert_eq!(
+        client.approval_record(&legacy.id).unwrap().state,
+        State::Lost
+    );
+}
+
 #[test]
 fn relay_warmup_skips_precommit_evidence_and_carries_the_confirmed_version_floor() {
     let dir = TempDir::new();

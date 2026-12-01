@@ -89,6 +89,7 @@ mod tests {
             host: host.into(),
             port,
             transport: if host.is_empty() { "awdl" } else { "lan" }.into(),
+            supports_pq: false,
         };
         let name = "0123456789abcdef";
         let hint = "cfZ4aw";

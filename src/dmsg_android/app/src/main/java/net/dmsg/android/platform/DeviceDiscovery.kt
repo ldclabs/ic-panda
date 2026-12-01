@@ -174,7 +174,7 @@ class DeviceDiscovery(context: Context) {
                     val hint = resolved.attributes["p"]?.toString(Charsets.UTF_8)?.trim().orEmpty()
                     val hosts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) resolved.hostAddresses else listOfNotNull(resolved.host)
                     routes[id] = hosts.mapNotNull { addr -> addr.hostAddress?.let { host ->
-                        DiscoveredPeer(resolved.serviceName, alias, hint, host, resolved.port.toUShort(), "lan")
+                        DiscoveredPeer(resolved.serviceName, alias, hint, host, resolved.port.toUShort(), "lan", supportsPq = false)
                     } }
                 }
                 onPeers(routes.values.flatten())

@@ -229,6 +229,7 @@ mod macos {
         name: *const c_char,
         alias: *const c_char,
         hint: *const c_char,
+        supports_pq: bool,
         ctx: *mut c_void,
     ) {
         if name.is_null() || ctx.is_null() {
@@ -259,6 +260,7 @@ mod macos {
             host: String::new(),
             port: 0,
             transport: "awdl".into(),
+            supports_pq,
         });
     }
 

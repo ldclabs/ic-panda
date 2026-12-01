@@ -1287,6 +1287,15 @@ struct RootJob {
     /// True when this job abandons unreachable history via `ResetContentRoot`.
     #[serde(default)]
     reset: bool,
+    /// A silent upgrade can resume without waiting for an approval runner.
+    #[serde(default)]
+    pq_upgrade: bool,
+}
+
+enum RootChange {
+    Rotate,
+    Reset,
+    UpgradePq,
 }
 
 impl RootJob {
@@ -1708,7 +1717,7 @@ impl Client {
             job.as_ref().is_none_or(|j| j.expected_generation == 0),
             Error::IntegrityFailed,
         )?;
-        self.advance_root(state, job, false).await
+        self.advance_root(state, job, RootChange::Rotate).await
     }
 
     /// Commit a new root generation wrapped to every active device holding
@@ -1722,7 +1731,7 @@ impl Client {
     pub async fn rotate_root(&mut self) -> Result<u64> {
         let state = self.reconciled_root_state().await?;
         let job = self.workspace.private(self.keys()?, ROOT_JOB)?;
-        self.advance_root(state, job, false).await
+        self.advance_root(state, job, RootChange::Rotate).await
     }
 
     /// Commit a brand-new root generation without a `previous` link via
@@ -1735,7 +1744,20 @@ impl Client {
     pub async fn reset_content_root_after_recovery(&mut self) -> Result<u64> {
         let state = self.reconciled_root_state().await?;
         let job = self.workspace.private(self.keys()?, ROOT_JOB)?;
-        self.advance_root(state, job, true).await
+        self.advance_root(state, job, RootChange::Reset).await
+    }
+
+    pub(crate) fn pq_upgrade_pending(&self) -> Result<bool> {
+        let Some(keys) = &self.keys else {
+            return Ok(false);
+        };
+        if self.session().is_err() || self.root.is_none() {
+            return Ok(false);
+        }
+        Ok(self
+            .workspace
+            .private::<RootJob>(keys, ROOT_JOB)?
+            .is_some_and(|job| job.pq_upgrade))
     }
 
     /// Silently upgrade a classical content root to `RootBundle v4` when this
@@ -1751,12 +1773,11 @@ impl Client {
         if self.keys.is_none() || self.session().is_err() || self.root.is_none() {
             return Ok(None);
         }
-        if self.pending()?.is_some()
-            || self
-                .workspace
-                .private::<RootJob>(self.keys()?, ROOT_JOB)?
-                .is_some()
-        {
+        let job = self.workspace.private::<RootJob>(self.keys()?, ROOT_JOB)?;
+        if job.as_ref().is_some_and(|job| job.pq_upgrade) {
+            return self.rotate_root().await.map(Some);
+        }
+        if job.is_some() || self.pending()?.is_some() {
             return Ok(None);
         }
         let account = self.account()?.clone();
@@ -1776,8 +1797,9 @@ impl Client {
         if !current_matches {
             return Ok(None);
         }
-        let generation = self.rotate_root().await?;
-        Ok(Some(generation))
+        self.advance_root(state, None, RootChange::UpgradePq)
+            .await
+            .map(Some)
     }
 
     async fn reconciled_root_state(&mut self) -> Result<AccountState> {
@@ -1812,8 +1834,9 @@ impl Client {
         &mut self,
         mut state: AccountState,
         job: Option<RootJob>,
-        reset: bool,
+        change: RootChange,
     ) -> Result<u64> {
+        let reset = matches!(change, RootChange::Reset);
         let account = self.account()?.clone();
         let current = state.info.current_root.clone();
         let mut job = match job {
@@ -1846,6 +1869,7 @@ impl Client {
                     bytes: None,
                     plan: None,
                     reset,
+                    pq_upgrade: matches!(change, RootChange::UpgradePq),
                 }
             }
         };

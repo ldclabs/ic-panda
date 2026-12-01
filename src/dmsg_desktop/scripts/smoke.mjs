@@ -3028,6 +3028,10 @@ smoke: try {
   // text and ID. Pending rows belong to their channel, even during navigation.
   const realSend = methods['channel/send'], realList = methods['channel/list'], realShow = methods['channel/show']
   const otherChannel = { ...channel, id: '39'.repeat(32), name: 'Another channel' }
+  const realPqStatus = methods['channel/pq_status']
+  methods['channel/pq_status'] = p => p.id === otherChannel.id
+    ? { effective: false, total_recipients: 2, pq_recipients: 1 }
+    : realPqStatus(p)
   methods['channel/list'] = () => [...realList(), otherChannel]
   methods['channel/show'] = p => p.id === otherChannel.id ? otherChannel : realShow(p)
   methods['channel/send'] = () => { throw { code: 'UNAVAILABLE', message: 'offline before sealing' } }
@@ -3036,8 +3040,18 @@ smoke: try {
   await main.keyboard.press('Enter')
   await main.waitForSelector('[data-testid="message-outgoing"][data-state="failed"]')
   const failedId = latest('channel/send').params.message_id
+  await main.getByTestId('channel-members-toggle').press('Enter')
+  const protection = main.getByTestId('channel-pq-status')
+  await protection.getByText('Post-quantum protected').waitFor()
+  const finishProtection = hold('channel/pq_status', p => p.id === otherChannel.id)
   await main.getByTestId('channel-list').getByText('Another channel', { exact: true }).click()
   await waitFor(async () => await main.getByTestId('channel-text').getAttribute('placeholder') === 'Message Another channel')
+  assert.equal(await protection.count(), 0, 'a new channel starts without the last channel’s protection state')
+  await finishProtection()
+  await protection.getByText('Post-quantum: 1 / 2 devices').waitFor()
+  await formMatrix(app, main, shots, 'channel-pq', '[data-testid="channel-pq-status"]')
+  await main.getByTestId('channel-members-toggle').click()
+  methods['channel/pq_status'] = realPqStatus
   assert.equal(await main.getByTestId('message-outgoing').count(), 0)
   await main.getByTestId('channel-list').getByText('Smoke channel', { exact: true }).click()
   await main.waitForSelector('[data-testid="message-outgoing"][data-state="failed"]')

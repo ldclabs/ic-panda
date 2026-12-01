@@ -119,7 +119,7 @@ class WorkspaceFlowTest {
         compose.waitUntil(10_000) { client.nearby.status.value?.receive?.discoverable == true }
         val recv = requireNotNull(client.nearby.status.value?.receive)
         val addr = requireNotNull(net.dmsg.android.platform.TransferAddress.parse(recv.addrs.first()))
-        val route = net.dmsg.core.DiscoveredPeer(recv.advert, recv.alias, recv.pkHint, addr.host, addr.port, "lan")
+        val route = net.dmsg.core.DiscoveredPeer(recv.advert, recv.alias, recv.pkHint, addr.host, addr.port, "lan", supportsPq = false)
         val peer = net.dmsg.core.nearbyGroupReceivers(listOf(route)).single()
         val selection = net.dmsg.core.SecretSnapshotInput(item.id, item.revision, listOf("password"), false, emptyList(), null, null)
         compose.runOnIdle { client.nearby.sendVault(null, peer, selection, false) }

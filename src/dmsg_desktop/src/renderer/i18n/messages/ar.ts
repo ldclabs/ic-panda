@@ -3099,7 +3099,7 @@ export default {
     "hardwareUpgradeBinding": "ترقية حماية العتاد",
     "hardwareUpgradeBindingHint": "يتوفر مستوى عتاد محلي أقوى ({tier}). قم بترقية ارتباط هذا الجهاز دون إلغاء الربط.",
     "channelPqProtected": "محمي ما بعد الكمّي",
-    "channelPqPartial": "ما بعد الكمّي: {pq} / {total} أجهزة"
+    "channelPqPartial": "ما بعد الكمّي: {pq}/{total} أجهزة"
 },
   approvalStates: {
     awaiting_user: 'بانتظار التأكيد',

@@ -728,19 +728,20 @@ impl Client {
             AccountCommand::SetPqRecoveryPolicy {
                 takeover_enabled,
                 delay_ms,
+                content_recovery,
                 pq_lock,
-                ..
             } => {
                 let account = self.account()?.clone();
                 let state = self.refresh(account.home, &account.id).await?;
+                let current =
+                    crate::account::fetch_account_pq(&self.session()?.ic, &state.security).await?;
                 ensure(
-                    state.info.recovery_enabled == Some(*takeover_enabled)
-                        && state.info.recovery_delay_ms == *delay_ms
-                        && state
-                            .security
-                            .pq
-                            .as_ref()
-                            .is_some_and(|p| p.pq_lock == *pq_lock),
+                    current.is_some_and(|policy| {
+                        policy.takeover_enabled == *takeover_enabled
+                            && policy.recovery_delay_ms == *delay_ms
+                            && policy.pq_lock == *pq_lock
+                            && policy.content_recovery == *content_recovery
+                    }),
                     Error::PolicyStale,
                 )?;
                 if state.info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired

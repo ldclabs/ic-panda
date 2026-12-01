@@ -3089,7 +3089,7 @@ export default {
     "hardwareUpgradeBinding": "ہارڈویئر تحفظ اپ گریڈ کریں",
     "hardwareUpgradeBindingHint": "ایک مضبوط مقامی ہارڈویئر سطح ({tier}) دستیاب ہے۔ ان بائنڈ کیے بغیر اس ڈیوائس بائنڈنگ کو اپ گریڈ کریں۔",
     "channelPqProtected": "پوسٹ کوانٹم محفوظ",
-    "channelPqPartial": "پوسٹ کوانٹم: {pq} / {total} آلات"
+    "channelPqPartial": "پوسٹ کوانٹم: {pq}/{total} آلات"
   },
   "approvalStates": {
     "awaiting_user": "انتظار کر رہا ہے",

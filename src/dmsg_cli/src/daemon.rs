@@ -3271,6 +3271,7 @@ mod tests {
             "files/tags",
             "files/preferences",
             "channel/list",
+            "channel/pq_status",
             "secrets/ref",
             "secrets/policies/list",
             "secrets/uses/get",

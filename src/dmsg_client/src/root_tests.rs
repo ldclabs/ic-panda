@@ -17,6 +17,7 @@ fn initial_setup_reuses_only_a_live_matching_reservation() {
         bytes: None,
         plan: None,
         reset: false,
+        pq_upgrade: false,
     };
     assert!(job.reservation_current(None, 1, 100));
     let mut slot = RootReservation {
@@ -79,7 +80,33 @@ fn old_initial_job() -> RootJob {
         }),
         bytes: Some(bytes),
         reset: false,
+        pq_upgrade: false,
     }
+}
+
+#[tokio::test]
+async fn sync_can_schedule_a_saved_silent_upgrade_but_no_other_root_job() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    crate::testing::login(&mut client, 1).await;
+    assert!(!client.pq_upgrade_pending().unwrap());
+
+    let mut job = old_initial_job();
+    job.expected_generation = 1;
+    let save = |c: &Client, job: &RootJob| {
+        c.workspace
+            .put_private(c.keys().unwrap(), ROOT_JOB, job)
+            .unwrap();
+    };
+    save(&client, &job);
+    assert!(!client.pq_upgrade_pending().unwrap());
+    assert_eq!(client.upgrade_pq_root_if_ready().await, Ok(None));
+
+    job.pq_upgrade = true;
+    save(&client, &job);
+    assert!(client.pq_upgrade_pending().unwrap());
+    client.lock();
+    assert!(!client.pq_upgrade_pending().unwrap());
 }
 
 #[tokio::test]

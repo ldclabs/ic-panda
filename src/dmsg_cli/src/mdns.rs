@@ -434,6 +434,7 @@ mod macos {
                         host: host.trim_end_matches('.').to_string(),
                         port,
                         transport: "lan".into(),
+                        supports_pq: false,
                     });
                 }
             }
@@ -719,6 +720,7 @@ pub(crate) mod udp_mdns {
                         host: ip.to_string(),
                         port,
                         transport: "lan".into(),
+                        supports_pq: false,
                     })
                     .collect();
                 found.insert((source, instance.to_owned()), routes);

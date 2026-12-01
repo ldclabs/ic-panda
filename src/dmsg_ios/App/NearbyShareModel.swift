@@ -309,12 +309,13 @@ final class NearbyShareModel {
 
     private func destination(_ engine: MobileEngine, offer: String?, peer: DiscoveredReceiver?) -> NearbyDestination {
         stopConnectors()
-        var names = peer?.routes.map(\.advert) ?? []
+        var bridges = peer?.routes.map { ($0.advert, $0.supportsPq) } ?? []
         if let offer, let json = try? nearbyParseOffer(text: offer, expectedEnv: nil),
            let parsed = try? makeDecoder().decode(ParsedOffer.self, from: Data(json.utf8)), let advert = parsed.advert {
-            names = [peers.first { $0.advert == advert && $0.pkHint == parsed.pkHint }?.routes.first?.advert ?? advert]
+            let name = peers.first { $0.advert == advert && $0.pkHint == parsed.pkHint }?.routes.first?.advert ?? advert
+            bridges = [(name, false)]
         }
-        connectors = names.compactMap { NearbyAWDLConnector(advert: $0, engine: engine) }
+        connectors = bridges.compactMap { NearbyAWDLConnector(advert: $0.0, supportsPQ: $0.1, engine: engine) }
         return NearbyDestination(offer: offer, routes: peer?.routes ?? [], bridgeIds: connectors.map(\.bridgeId))
     }
 

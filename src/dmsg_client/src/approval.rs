@@ -319,6 +319,19 @@ pub enum Action {
         /// Advance the PANDA claim instead of opening it.
         fresh: bool,
     },
+    /// A retired paid-contact request kept for workspace history.
+    Letter {
+        /// The recipient.
+        recipient: String,
+        /// Order ID.
+        order: String,
+        /// The original quote's commitment.
+        digest: Hash,
+        /// The quoted amount.
+        amount: String,
+        /// The ledger.
+        ledger: String,
+    },
     /// Authorize and run a name operation.
     Handle {
         /// Operation ID.
@@ -416,7 +429,7 @@ impl Action {
             Action::Delegation { .. } | Action::Grant { .. } => "agent",
             Action::Wallet { .. } => "wallet",
             Action::Connect { .. } => "connect",
-            Action::Checkout { .. } | Action::Handle { .. } => "payment",
+            Action::Checkout { .. } | Action::Letter { .. } | Action::Handle { .. } => "payment",
         }
     }
 }
@@ -559,6 +572,7 @@ pub fn high_risk(request: &Request, detail: &Json) -> bool {
         | Action::SecretPolicy { .. }
         | Action::SecretUse { .. } => true,
         Action::Checkout { .. }
+        | Action::Letter { .. }
         | Action::DeviceTransfer { .. }
         | Action::VaultBackup { .. }
         | Action::DeviceRevoke { .. }
@@ -742,6 +756,10 @@ impl Client {
         now: u64,
         expires_at: u64,
     ) -> Result<Request> {
+        ensure(
+            !matches!(action, Action::Letter { .. }),
+            Error::UnsupportedProtocol,
+        )?;
         if self.is_local() {
             ensure(
                 matches!(
@@ -858,8 +876,16 @@ impl Client {
                     self.save_approval(&request)?;
                 }
             }
-            if row.expires_at <= now {
+            if row.class == "payment" || row.expires_at <= now {
                 let mut request = self.approval_record(&row.id)?;
+                if matches!(request.action, Action::Letter { .. }) {
+                    let _ = apply_outcome(&mut request, Err(Error::UnsupportedProtocol), now);
+                    self.save_approval(&request)?;
+                    continue;
+                }
+                if row.expires_at > now {
+                    continue;
+                }
                 request.state = State::Expired;
                 request.updated_at = now;
                 self.save_approval(&request)?;
@@ -1392,6 +1418,7 @@ impl Client {
                     .map_err(|_| Error::ExecutionUnknown)
             }
             Action::Connect { operation, .. } => self.connect_approve(&operation, request).await,
+            Action::Letter { .. } => Err(Error::UnsupportedProtocol),
             Action::Checkout { id, digest, fresh } => {
                 ensure(
                     self.plan_checkout(&id)?.digest() == digest,
@@ -1670,6 +1697,8 @@ impl Client {
                     true => self.plan_advance(&id).await.map(|_| ()),
                     false => self.plan_execute(&id).await.map(|_| ()),
                 },
+                Action::Letter { .. } if request.started => Err(Error::ResultExpired),
+                Action::Letter { .. } => Err(Error::UnsupportedProtocol),
                 Action::Handle { id, .. } => self.handle_execute(&id).await.map(|_| ()),
                 Action::Account { change } => self.account_reconcile(&change).await,
                 Action::Principal { .. }
@@ -1856,6 +1885,15 @@ impl Client {
                 view["fresh"] = (*fresh).into();
                 view
             }
+            Action::Letter {
+                recipient,
+                order,
+                amount,
+                ledger,
+                ..
+            } => {
+                json!({"recipient": recipient, "order": order, "amount": amount, "ledger": ledger})
+            }
             Action::Handle { id, .. } => self.handle_operation(id)?.view(),
             Action::Account { change } => change.view(),
             Action::Principal { change } => json!(change),
@@ -1910,6 +1948,7 @@ impl Client {
                 Action::VaultBackup { .. } => "vault_backup",
                 Action::Connect { .. } => "connect",
                 Action::Checkout { .. } => "checkout",
+                Action::Letter { .. } => "letter",
                 Action::Handle { .. } => "handle",
                 Action::Account { .. } => "account",
                 Action::Principal { .. } => "principal",

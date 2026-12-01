@@ -114,6 +114,7 @@ pub fn local_addresses(port: u16, include_loopback: bool) -> Vec<String> {
 pub struct BridgeTransport {
     tx: mpsc::Sender<Vec<u8>>,
     rx: mpsc::Receiver<Vec<u8>>,
+    supports_pq: bool,
 }
 
 /// External bridge handle held by Swift/ObjC to feed inbound frames and pull outbound frames.
@@ -133,12 +134,19 @@ impl BridgeTransport {
             Self {
                 tx: out_tx,
                 rx: in_rx,
+                supports_pq: false,
             },
             BridgeHandle {
                 inbound: in_tx,
                 outbound: out_rx,
             },
         )
+    }
+
+    /// Use the remote receiver's advertised support in browse mode.
+    pub fn with_pq_support(mut self, supports_pq: bool) -> Self {
+        self.supports_pq = supports_pq;
+        self
     }
 }
 
@@ -218,6 +226,9 @@ pub struct DiscoveredPeer {
     pub port: u16,
     /// Transport medium (`lan` or `awdl`).
     pub transport: String,
+    /// Whether the bridge peer advertises the X-Wing handshake.
+    #[serde(default)]
+    pub supports_pq: bool,
 }
 
 /// Summary of an unaccepted incoming peer waiting on the receiver.
@@ -1262,8 +1273,14 @@ async fn race_sender_connect(
                 }
             }
             for bridge in bridges {
+                let supports_pq = bridge.supports_pq;
                 let mut transport = AnyTransport::Bridge(bridge);
-                match sender_handshake_v2(&mut transport, None, None).await {
+                let handshake = if supports_pq {
+                    sender_handshake_v2(&mut transport, None, None).await
+                } else {
+                    sender_handshake(&mut transport, None, None).await
+                };
+                match handshake {
                     Ok(secrets) => return Ok((transport, secrets)),
                     Err(error) => last_error = error,
                 }
@@ -1363,6 +1380,44 @@ async fn race_sender_connect(
             Err(last_err
                 .unwrap_or_else(|| Error::Unavailable("nearby: could not reach receiver".into())))
         }
+    }
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn browse_bridge_uses_the_handshake_advertised_by_the_receiver() {
+    for supports_pq in [false, true] {
+        let (bridge, peer) = BridgeTransport::pair(4);
+        let mut receiver = BridgeTransport {
+            tx: peer.inbound,
+            rx: peer.outbound,
+            supports_pq: false,
+        };
+        let send = race_sender_connect(
+            SendTarget::Direct {
+                addresses: vec![],
+                bridges: vec![bridge.with_pq_support(supports_pq)],
+                alias: None,
+            },
+            "",
+            false,
+            false,
+            0,
+            1,
+        );
+        let receive = async {
+            let qrs = [1; 16];
+            if supports_pq {
+                let key = EphemeralXWingKey::generate();
+                super::receiver_handshake_v2(&mut receiver, &key, &qrs, false, HELLO_TIMEOUT).await
+            } else {
+                let key = EphemeralKey::generate();
+                super::session::receiver_handshake(&mut receiver, &key, &qrs, false, HELLO_TIMEOUT)
+                    .await
+            }
+        };
+        let (send, receive) = tokio::join!(send, receive);
+        assert_eq!(send.unwrap().1.sas, receive.unwrap().sas);
     }
 }
 

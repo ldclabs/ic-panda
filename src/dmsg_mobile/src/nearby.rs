@@ -46,6 +46,7 @@ pub struct DiscoveredPeer {
     pub host: String,
     pub port: u16,
     pub transport: String,
+    pub supports_pq: bool,
 }
 
 #[uniffi::remote(Record)]
@@ -322,7 +323,7 @@ impl MobileEngine {
     ///
     /// Pass the advertised receive ID for an incoming connection.
     /// Pass no ID for an outgoing candidate in a nearby send destination.
-    pub fn nearby_bridge_open(&self, receive_id: Option<u64>) -> Result<u64> {
+    pub fn nearby_bridge_open(&self, receive_id: Option<u64>, supports_pq: bool) -> Result<u64> {
         let (id, transport) = self.nearby.allocate_bridge();
         if let Some(receive_id) = receive_id {
             let noop: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
@@ -351,7 +352,7 @@ impl MobileEngine {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
             if let Some(slot) = map.get_mut(&id) {
-                slot.pending_outgoing = Some(transport);
+                slot.pending_outgoing = Some(transport.with_pq_support(supports_pq));
             }
         }
         Ok(id)
