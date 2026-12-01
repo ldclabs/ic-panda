@@ -37,9 +37,47 @@ struct Protector {
     /// For a key that takes only the fingerprints enrolled when it was
     /// made: their digest then.
     biometry: Option<Hash>,
+    /// Explicit biometry-only flag for platforms (Android) that enforce
+    /// enrollment invalidation without exposing a biometry-state digest.
+    #[serde(default)]
+    biometry_only: bool,
     /// The root, sealed under the key's secret.
     sealed: ByteBuf,
     created_at: u64,
+}
+
+impl Protector {
+    fn biometry_only(&self) -> bool {
+        self.biometry_only || self.biometry.is_some()
+    }
+}
+
+/// Discards a newly created hardware protector key unless disarmed once SQLite
+/// commits its record.
+struct OrphanKeyGuard {
+    hardware: Arc<dyn PresenceKey>,
+    handle: Option<Vec<u8>>,
+}
+
+impl OrphanKeyGuard {
+    fn new(hardware: Arc<dyn PresenceKey>, handle: Vec<u8>) -> Self {
+        Self {
+            hardware,
+            handle: Some(handle),
+        }
+    }
+
+    fn disarm(&mut self) {
+        self.handle = None;
+    }
+}
+
+impl Drop for OrphanKeyGuard {
+    fn drop(&mut self) {
+        if let Some(handle) = self.handle.take() {
+            let _ = self.hardware.discard_local_key(&handle);
+        }
+    }
 }
 
 /// A wallet's key, without its secret.
@@ -85,7 +123,9 @@ fn root_key(bytes: &[u8]) -> Result<Zeroizing<Key>> {
     ))
 }
 
-/// Seal `root` for a new hardware key; asks nothing.
+/// Seal `root` for a new hardware key. Interactive hardware (Android AES-GCM
+/// Keystore and Windows Hello) prompts here, so async callers run this outside
+/// the client lock.
 fn protect(
     hardware: &dyn PresenceKey,
     account: &AccountId,
@@ -95,14 +135,11 @@ fn protect(
     biometry_only: bool,
     root: &Key,
 ) -> Result<Protector> {
-    let biometry = match biometry_only {
-        true => Some(
-            hardware
-                .biometry_state()
-                .ok_or_else(|| Error::Unavailable("hardware: biometry unavailable".into()))?,
-        ),
-        false => None,
-    };
+    ensure(
+        !biometry_only || hardware.supports_biometry_only(),
+        Error::Unavailable("hardware: biometry unavailable".into()),
+    )?;
+    let biometry = biometry_only.then(|| hardware.biometry_state()).flatten();
     let (handle, peer, secret) = hardware.create(biometry_only)?;
     let sealed = seal_bytes(
         &wrapping(&secret, account, device, index),
@@ -114,6 +151,7 @@ fn protect(
         handle: handle.into(),
         peer: peer.into(),
         biometry,
+        biometry_only,
         sealed: sealed.into(),
         created_at: now_ms(),
     })
@@ -165,7 +203,7 @@ impl Opener {
     }
 
     fn unwrap(&self, hardware: &dyn PresenceKey, p: &Protector) -> Result<Zeroizing<Key>> {
-        let secret = match hardware.open(&p.handle, &p.peer, p.biometry.is_some()) {
+        let secret = match hardware.open(&p.handle, &p.peer, p.biometry_only()) {
             Err(Error::Forbidden) => return Err(Error::Forbidden),
             // Such a key is lost once the enrolled fingerprints change.
             Err(_)
@@ -255,28 +293,32 @@ impl Client {
             }),
             "protectors": root.as_ref().map_or(vec![], |r| r.protectors.iter().map(|p| json!({
                 "index": p.index,
-                "biometry_only": p.biometry.is_some(),
+                "biometry_only": p.biometry_only(),
+                "tier": self.presence.as_ref().and_then(|h| h.slot_tier(&p.handle, &p.peer)),
                 "created_at": p.created_at,
             })).collect()),
             "created_at": root.as_ref().map(|r| r.created_at),
-            "hardware": self.presence.as_ref().filter(|p| p.creates_without_prompt()).and_then(|p| p.presence()),
+            "hardware": self.presence.as_ref().and_then(|p| p.presence()),
+            "hardware_tier": self.presence.as_ref().and_then(|p| p.hardware_tier()),
+            "biometry_only_available": self.presence.as_ref().is_some_and(|p| p.supports_biometry_only()),
             "key": key,
         }))
     }
 
-    /// Make the root, sealed for a new hardware key that asks for the
-    /// person, or kept in software when `software`: only the caller chooses
-    /// software, never a missing keystore.
+    /// Make the root synchronously under the client lock. Only hardware that
+    /// creates without prompting is accepted here; interactive hardware
+    /// (Android AES-GCM Keystore, Windows Hello) uses [`create`].
     ///
     /// # Errors
     /// Returns `Error::IdempotencyConflict` when the root exists and
-    /// `Error::Unavailable` when this device has no such hardware.
+    /// `Error::Unavailable` when this device has no non-interactive hardware.
     pub fn wallet_native_create(&mut self, software: bool, biometry_only: bool) -> Result<Json> {
         ensure(self.native_root()?.is_none(), Error::IdempotencyConflict)?;
         let account = self.account()?.id;
         let device = self.workspace.meta.device_id;
         let root = Zeroizing::new(random_key());
         let root_id = Hash::new(random_id());
+        let mut guard = None;
         let (software, protectors) = if software {
             (Some(ByteBuf::from(root.to_vec())), vec![])
         } else {
@@ -294,6 +336,7 @@ impl Client {
                 biometry_only,
                 &root,
             )?;
+            guard = Some(OrphanKeyGuard::new(hardware, protector.handle.to_vec()));
             (None, vec![protector])
         };
         let record = NativeRoot {
@@ -303,10 +346,16 @@ impl Client {
             created_at: now_ms(),
         };
         self.workspace.put_private(self.keys()?, ROOT, &record)?;
+        if let Some(guard) = guard.as_mut() {
+            guard.disarm();
+        }
+        self.workspace.store.checkpoint()?;
         self.wallet_native_status(None)
     }
 
-    /// Remove protector `index`; at least one stays.
+    /// Remove protector `index`; at least one stays. The removed hardware key
+    /// is discarded only after SQLite commits and finishes
+    /// `wal_checkpoint(TRUNCATE)`.
     ///
     /// # Errors
     /// Returns `Error::NotFound` for an unknown protector and
@@ -314,12 +363,86 @@ impl Client {
     pub fn wallet_native_remove_protector(&mut self, index: u32) -> Result<Json> {
         let mut root = self.native_root()?.ok_or(Error::NotFound)?;
         let before = root.protectors.len();
-        root.protectors.retain(|p| p.index != index);
+        let mut removed = None;
+        root.protectors.retain(|p| {
+            if p.index == index {
+                removed = Some(p.handle.clone());
+                false
+            } else {
+                true
+            }
+        });
         ensure(root.protectors.len() < before, Error::NotFound)?;
         ensure(!root.protectors.is_empty(), Error::Forbidden)?;
         self.workspace.put_private(self.keys()?, ROOT, &root)?;
+        self.workspace.store.checkpoint()?;
+        if let (Some(handle), Some(hardware)) = (removed, &self.presence) {
+            let _ = hardware.discard_local_key(&handle);
+        }
         self.wallet_native_status(None)
     }
+}
+
+/// Make the native cosigner root outside the client lock so interactive
+/// hardware (Android AES-GCM Keystore and Windows Hello) can prompt safely.
+/// Cancelling or failing before SQLite commits discards any newly created
+/// orphan hardware key.
+///
+/// # Errors
+/// Returns `Error::IdempotencyConflict` when the root exists, `Error::Forbidden`
+/// when the person declines, and `Error::Unavailable` without usable hardware.
+pub async fn create<H: Hold>(h: &H, software: bool, biometry_only: bool) -> Result<Json> {
+    let bound = Unlocked::new(h).await?;
+    let h = &bound;
+    if software {
+        return h.with(|c| c.wallet_native_create(true, false)).await;
+    }
+    let (account, device, hardware) = h
+        .with(|c| {
+            ensure(c.native_root()?.is_none(), Error::IdempotencyConflict)?;
+            let hardware = c
+                .presence
+                .clone()
+                .filter(|p| p.presence().is_some())
+                .ok_or_else(|| Error::Unavailable("no hardware key on this device".into()))?;
+            ensure(
+                !biometry_only || hardware.supports_biometry_only(),
+                Error::Unavailable("hardware: biometry unavailable".into()),
+            )?;
+            Ok((c.account()?.id, c.workspace.meta.device_id, hardware))
+        })
+        .await?;
+    let create_hardware = hardware.clone();
+    let (root_id, protector) = asking(move || {
+        let root = Zeroizing::new(random_key());
+        let root_id = Hash::new(random_id());
+        let protector = protect(
+            create_hardware.as_ref(),
+            &account,
+            device,
+            root_id,
+            0,
+            biometry_only,
+            &root,
+        )?;
+        Ok((root_id, protector))
+    })
+    .await?;
+    let mut guard = OrphanKeyGuard::new(hardware, protector.handle.to_vec());
+    h.with(move |c| {
+        ensure(c.native_root()?.is_none(), Error::IdempotencyConflict)?;
+        let record = NativeRoot {
+            root_id,
+            software: None,
+            protectors: vec![protector],
+            created_at: now_ms(),
+        };
+        c.workspace.put_private(c.keys()?, ROOT, &record)?;
+        guard.disarm();
+        c.workspace.store.checkpoint()?;
+        c.wallet_native_status(None)
+    })
+    .await
 }
 
 /// Add a protector: the person opens the root once, then a new hardware
@@ -337,9 +460,14 @@ pub async fn add_protector<H: Hold>(h: &H, biometry_only: bool) -> Result<Json> 
     let hardware = opener
         .hardware
         .clone()
-        .filter(|p| p.creates_without_prompt() && p.presence().is_some())
+        .filter(|p| p.presence().is_some())
         .ok_or_else(|| Error::Unavailable("no hardware key on this device".into()))?;
+    ensure(
+        !biometry_only || hardware.supports_biometry_only(),
+        Error::Unavailable("hardware: biometry unavailable".into()),
+    )?;
     let root_id = opener.root.root_id;
+    let create_hardware = hardware.clone();
     let protector = asking(move || {
         let root = opener.open()?;
         let index = opener
@@ -350,7 +478,7 @@ pub async fn add_protector<H: Hold>(h: &H, biometry_only: bool) -> Result<Json> 
             .max()
             .unwrap_or(0);
         protect(
-            hardware.as_ref(),
+            create_hardware.as_ref(),
             &opener.account,
             opener.device,
             root_id,
@@ -360,7 +488,8 @@ pub async fn add_protector<H: Hold>(h: &H, biometry_only: bool) -> Result<Json> 
         )
     })
     .await?;
-    h.with(|c| {
+    let mut guard = OrphanKeyGuard::new(hardware, protector.handle.to_vec());
+    h.with(move |c| {
         let mut root = c.native_root()?.ok_or(Error::NotFound)?;
         ensure(
             root.root_id == root_id && root.protectors.iter().all(|p| p.index < protector.index),
@@ -368,6 +497,8 @@ pub async fn add_protector<H: Hold>(h: &H, biometry_only: bool) -> Result<Json> 
         )?;
         root.protectors.push(protector);
         c.workspace.put_private(c.keys()?, ROOT, &root)?;
+        guard.disarm();
+        c.workspace.store.checkpoint()?;
         c.wallet_native_status(None)
     })
     .await
@@ -496,21 +627,59 @@ mod tests {
     #[derive(Default)]
     struct Hardware {
         declines: AtomicBool,
+        interactive_create: AtomicBool,
+        no_biometry_digest: AtomicBool,
+        no_biometry_only: AtomicBool,
         made: AtomicU8,
         opened: AtomicU32,
         fingerprints: AtomicU8,
         /// Keys that stopped opening.
         lost: std::sync::Mutex<Vec<u8>>,
-        /// Holds every prompt until released.
+        /// Discarded key handles.
+        discarded: std::sync::Mutex<Vec<Vec<u8>>>,
+        /// Holds every open prompt until released.
         held: std::sync::Mutex<Option<std::sync::mpsc::Receiver<()>>>,
+        /// Holds every create prompt until released.
+        held_create: std::sync::Mutex<Option<std::sync::mpsc::Receiver<()>>>,
     }
 
     impl PresenceKey for Hardware {
+        fn discard_local_key(&self, handle: &[u8]) -> Result<()> {
+            self.discarded.lock().unwrap().push(handle.to_vec());
+            Ok(())
+        }
+
         fn presence(&self) -> Option<Presence> {
             Some(Presence::Biometrics)
         }
 
-        fn create(&self, _: bool) -> Result<(Vec<u8>, Vec<u8>, Zeroizing<Key>)> {
+        fn creates_without_prompt(&self) -> bool {
+            !self.interactive_create.load(SeqCst)
+        }
+
+        fn hardware_tier(&self) -> Option<&'static str> {
+            Some(if self.interactive_create.load(SeqCst) {
+                if self.no_biometry_only.load(SeqCst) {
+                    "windows-hello-v1"
+                } else {
+                    "aes-gcm-256-v1"
+                }
+            } else {
+                "se-hybrid-v1"
+            })
+        }
+
+        fn create(&self, biometry_only: bool) -> Result<(Vec<u8>, Vec<u8>, Zeroizing<Key>)> {
+            if biometry_only && self.no_biometry_only.load(SeqCst) {
+                return Err(Error::Unavailable("hardware: biometry unavailable".into()));
+            }
+            let held = self.held_create.lock().unwrap().take();
+            if let Some(release) = held {
+                release.recv().unwrap();
+            }
+            if self.declines.load(SeqCst) {
+                return Err(Error::Forbidden);
+            }
             let n = self.made.fetch_add(1, SeqCst) + 1;
             Ok((vec![n; 8], vec![n; 65], Zeroizing::new([n + 100; 32])))
         }
@@ -531,7 +700,12 @@ mod tests {
         }
 
         fn biometry_state(&self) -> Option<Hash> {
-            Some(Hash::new([self.fingerprints.load(SeqCst); 32]))
+            (!self.no_biometry_digest.load(SeqCst) && !self.no_biometry_only.load(SeqCst))
+                .then(|| Hash::new([self.fingerprints.load(SeqCst); 32]))
+        }
+
+        fn supports_biometry_only(&self) -> bool {
+            !self.no_biometry_only.load(SeqCst)
         }
 
         fn confirm(&self, _: &str) -> Result<()> {
@@ -785,6 +959,133 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[tokio::test]
+    async fn interactive_android_and_windows_hardware_create_and_protect_outside_lock() {
+        // Android-like hardware: prompts on create, enforces biometry-only
+        // without exposing an enrollment digest.
+        let dir = TempDir::new();
+        let (client, hardware) = with_hardware(&dir);
+        hardware.interactive_create.store(true, SeqCst);
+        hardware.no_biometry_digest.store(true, SeqCst);
+        let status = client.wallet_native_status(None).unwrap();
+        assert_eq!(status["hardware"], "biometrics");
+        assert_eq!(status["hardware_tier"], "aes-gcm-256-v1");
+        assert_eq!(status["biometry_only_available"], true);
+
+        let (release, held) = std::sync::mpsc::channel();
+        *hardware.held_create.lock().unwrap() = Some(held);
+        let shared = Arc::new(Shared(Mutex::new(client)));
+        let creating = tokio::spawn({
+            let shared = shared.clone();
+            async move { create(&*shared, false, true).await }
+        });
+        while hardware.held_create.lock().unwrap().is_some() {
+            tokio::task::yield_now().await;
+        }
+        // Client stays responsive while the initial creation prompt is shown.
+        assert_eq!(
+            shared.with(|c| c.wallet_native_status(None)).await.unwrap()["created"],
+            false
+        );
+        release.send(()).unwrap();
+        let created = creating.await.unwrap().unwrap();
+        assert_eq!(created["protection"], "hardware");
+        assert_eq!(created["protectors"][0]["biometry_only"], true);
+        assert_eq!(created["protectors"][0]["tier"], "aes-gcm-256-v1");
+
+        // Adding a second protector also works on interactive hardware.
+        let added = add_protector(&*shared, false).await.unwrap();
+        assert_eq!(added["protectors"].as_array().unwrap().len(), 2);
+        assert_eq!(added["protectors"][1]["biometry_only"], false);
+
+        // Removing protector 0 discards its hardware key after SQLite checkpoint.
+        shared
+            .with(|c| c.wallet_native_remove_protector(0))
+            .await
+            .unwrap();
+        assert_eq!(*hardware.discarded.lock().unwrap(), vec![vec![1; 8]]);
+
+        // Windows Hello-like hardware: prompts on create, no biometry-only flag.
+        let win_dir = TempDir::new();
+        let (win_client, win_hw) = with_hardware(&win_dir);
+        win_hw.interactive_create.store(true, SeqCst);
+        win_hw.no_biometry_only.store(true, SeqCst);
+        let win_status = win_client.wallet_native_status(None).unwrap();
+        assert_eq!(win_status["hardware"], "biometrics");
+        assert_eq!(win_status["hardware_tier"], "windows-hello-v1");
+        assert_eq!(win_status["biometry_only_available"], false);
+        let win_shared = Arc::new(Shared(Mutex::new(win_client)));
+        assert!(matches!(
+            create(&*win_shared, false, true).await,
+            Err(Error::Unavailable(_))
+        ));
+        let win_created = create(&*win_shared, false, false).await.unwrap();
+        assert_eq!(win_created["protection"], "hardware");
+        assert_eq!(win_created["protectors"][0]["tier"], "windows-hello-v1");
+    }
+
+    #[tokio::test]
+    async fn locking_during_interactive_create_or_add_protector_discards_orphan_key() {
+        let dir = TempDir::new();
+        let (client, hardware) = with_hardware(&dir);
+        hardware.interactive_create.store(true, SeqCst);
+        let (release, held) = std::sync::mpsc::channel();
+        *hardware.held_create.lock().unwrap() = Some(held);
+        let shared = Arc::new(Shared(Mutex::new(client)));
+        let creating = tokio::spawn({
+            let shared = shared.clone();
+            async move { create(&*shared, false, false).await }
+        });
+        while hardware.held_create.lock().unwrap().is_some() {
+            tokio::task::yield_now().await;
+        }
+        shared
+            .with(|c| {
+                c.lock();
+                Ok(())
+            })
+            .await
+            .unwrap();
+        release.send(()).unwrap();
+        assert_eq!(creating.await.unwrap(), Err(Error::Locked));
+        // Newly created key #1 was never committed and must be discarded.
+        assert_eq!(*hardware.discarded.lock().unwrap(), vec![vec![1; 8]]);
+
+        // Unlock, create root cleanly with key #2, then lock while adding protector #3.
+        shared
+            .with(|c| {
+                c.keys = Some(c.workspace.unlock(&crate::testing::SECRET)?);
+                Ok(())
+            })
+            .await
+            .unwrap();
+        create(&*shared, false, false).await.unwrap();
+        let (release, held) = std::sync::mpsc::channel();
+        *hardware.held_create.lock().unwrap() = Some(held);
+        let adding = tokio::spawn({
+            let shared = shared.clone();
+            async move { add_protector(&*shared, false).await }
+        });
+        while hardware.held_create.lock().unwrap().is_some() {
+            tokio::task::yield_now().await;
+        }
+        shared
+            .with(|c| {
+                c.lock();
+                c.keys = Some(c.workspace.unlock(&crate::testing::SECRET)?);
+                Ok(())
+            })
+            .await
+            .unwrap();
+        release.send(()).unwrap();
+        assert_eq!(adding.await.unwrap(), Err(Error::Locked));
+        // Protector #3 was discarded; protector #2 remains intact and usable.
+        assert!(hardware.discarded.lock().unwrap().contains(&vec![3; 8]));
+        assert!(!hardware.discarded.lock().unwrap().contains(&vec![2; 8]));
+        let status = shared.with(|c| c.wallet_native_status(None)).await.unwrap();
+        assert_eq!(status["protectors"].as_array().unwrap().len(), 1);
     }
 
     struct Shared(Mutex<Client>);

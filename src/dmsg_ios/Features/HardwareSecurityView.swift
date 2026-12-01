@@ -27,6 +27,8 @@ struct HardwareSecurityStatus: Decodable {
     let policy: [String]
     let devices: [Device]
     let boundBiometryOnly: Bool?
+    let hardwareTier: String?
+    let boundTier: String?
     let unprotected: Unprotected
 }
 

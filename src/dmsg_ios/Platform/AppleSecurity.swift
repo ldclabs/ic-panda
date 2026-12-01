@@ -4,9 +4,90 @@ import LocalAuthentication
 import Security
 @preconcurrency import DMsgCore
 
+/// Wire framing and hybrid combiner for Secure Enclave P-256 + ML-KEM-768 keys.
+enum SeHybridCodec {
+    static let handleMagic = Data([0x44, 0x53, 0x45, 0x02])
+    static let contextVersion: UInt8 = 2
+    static let p256PublicBytes = 65
+    static let mlkem768CiphertextBytes = 1088
+    static let hybridContextBytes = 1 + p256PublicBytes + mlkem768CiphertextBytes
+    private static let domain = Data("dmsg/se-hybrid-v1".utf8)
+
+    static func encodeHandle(p256: Data, mlkem: Data) throws -> Data {
+        guard !p256.isEmpty, p256.count <= 2048, !mlkem.isEmpty, mlkem.count <= 4096 else {
+            throw MobileError.Failure(code: "INTEGRITY_FAILED")
+        }
+        var out = Data(capacity: 8 + p256.count + mlkem.count)
+        out.append(handleMagic)
+        var pLen = UInt16(p256.count).bigEndian
+        var mLen = UInt16(mlkem.count).bigEndian
+        withUnsafeBytes(of: &pLen) { out.append(contentsOf: $0) }
+        withUnsafeBytes(of: &mLen) { out.append(contentsOf: $0) }
+        out.append(p256)
+        out.append(mlkem)
+        return out
+    }
+
+    static func decodeHandle(_ data: Data) throws -> (p256: Data, mlkem: Data) {
+        guard data.count >= 8, data.prefix(4) == handleMagic else {
+            throw MobileError.Failure(code: "INTEGRITY_FAILED")
+        }
+        let base = data.startIndex
+        let pLen = Int(UInt16(data[base + 4]) << 8 | UInt16(data[base + 5]))
+        let mLen = Int(UInt16(data[base + 6]) << 8 | UInt16(data[base + 7]))
+        guard pLen > 0, pLen <= 2048, mLen > 0, mLen <= 4096, data.count == 8 + pLen + mLen else {
+            throw MobileError.Failure(code: "INTEGRITY_FAILED")
+        }
+        let pStart = base + 8
+        let mStart = pStart + pLen
+        return (Data(data[pStart..<mStart]), Data(data[mStart..<(mStart + mLen)]))
+    }
+
+    static func encodeContext(p256Public: Data, mlkemCiphertext: Data) throws -> Data {
+        guard p256Public.count == p256PublicBytes, p256Public.first == 4,
+              mlkemCiphertext.count == mlkem768CiphertextBytes else {
+            throw MobileError.Failure(code: "INTEGRITY_FAILED")
+        }
+        var out = Data(capacity: hybridContextBytes)
+        out.append(contextVersion)
+        out.append(p256Public)
+        out.append(mlkemCiphertext)
+        return out
+    }
+
+    static func decodeContext(_ data: Data) throws -> (p256Public: Data, mlkemCiphertext: Data) {
+        guard data.count == hybridContextBytes, data.first == contextVersion else {
+            throw MobileError.Failure(code: "INTEGRITY_FAILED")
+        }
+        let pStart = data.startIndex + 1
+        let mStart = pStart + p256PublicBytes
+        let p256 = Data(data[pStart..<mStart])
+        guard p256.first == 4 else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
+        return (p256, Data(data[mStart..<(mStart + mlkem768CiphertextBytes)]))
+    }
+
+    static func combine(mlkemSecret: SymmetricKey, p256Secret: SharedSecret,
+                        p256Public: Data, mlkemCiphertext: Data) -> Data {
+        var hasher = SHA256()
+        hasher.update(data: domain)
+        mlkemSecret.withUnsafeBytes { hasher.update(bufferPointer: $0) }
+        p256Secret.withUnsafeBytes { hasher.update(bufferPointer: $0) }
+        hasher.update(data: p256Public)
+        hasher.update(data: mlkemCiphertext)
+        return Data(hasher.finalize())
+    }
+}
+
 /// Callbacks run on Rust worker queues. The mutex protects only the active
 /// prompt reference; it is never held while waiting for user interaction.
 final class AppleSecurity: Platform, @unchecked Sendable {
+    private static let hybridSupported: Bool = {
+        guard SecureEnclave.isAvailable else { return false }
+        if #available(iOS 26.0, *) {
+            return (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil
+        }
+        return false
+    }()
     private let service: String
     private let notificationWorkspace: URL?
     private let mutex = NSLock()
@@ -156,6 +237,11 @@ final class AppleSecurity: Platform, @unchecked Sendable {
         return context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) ? 1 : 0
     }
 
+    func hardwareTier() -> String? {
+        guard presence() != 0 else { return nil }
+        return Self.hybridSupported ? "se-hybrid-v1" : "se-p256-v1"
+    }
+
     func biometryState() -> Data? {
         let context = LAContext()
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil),
@@ -214,8 +300,25 @@ final class AppleSecurity: Platform, @unchecked Sendable {
 
     func createSecret(biometryOnly: Bool) throws -> HardwareSecret {
         guard SecureEnclave.isAvailable else { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
+        let control = try access(biometryOnly)
+        if #available(iOS 26.0, *), Self.hybridSupported {
+            do {
+                let mlkem = try SecureEnclave.MLKEM768.PrivateKey(accessControl: control)
+                let p256 = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: control)
+                let ephemeral = P256.KeyAgreement.PrivateKey()
+                let p256Shared = try ephemeral.sharedSecretFromKeyAgreement(with: p256.publicKey)
+                let kemResult = try mlkem.publicKey.encapsulate()
+                let p256Public = ephemeral.publicKey.x963Representation
+                let handle = try SeHybridCodec.encodeHandle(p256: p256.dataRepresentation, mlkem: mlkem.dataRepresentation)
+                let context = try SeHybridCodec.encodeContext(p256Public: p256Public, mlkemCiphertext: kemResult.encapsulated)
+                let secret = SeHybridCodec.combine(mlkemSecret: kemResult.sharedSecret, p256Secret: p256Shared, p256Public: p256Public, mlkemCiphertext: kemResult.encapsulated)
+                return HardwareSecret(handle: handle, context: context, secret: secret)
+            } catch {
+                if let error = error as? MobileError { throw error }
+            }
+        }
         do {
-            let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: access(biometryOnly))
+            let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: control)
             let peer = P256.KeyAgreement.PrivateKey()
             let shared = try peer.sharedSecretFromKeyAgreement(with: key.publicKey)
             return HardwareSecret(handle: key.dataRepresentation, context: peer.publicKey.x963Representation,
@@ -224,12 +327,27 @@ final class AppleSecurity: Platform, @unchecked Sendable {
     }
 
     func openSecret(handle: Data, context: Data, biometryOnly: Bool) throws -> Data {
+        if context.count == SeHybridCodec.hybridContextBytes && context.first == SeHybridCodec.contextVersion {
+            guard #available(iOS 26.0, *) else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
+            let (p256Handle, mlkemHandle) = try SeHybridCodec.decodeHandle(handle)
+            let (p256Public, mlkemCiphertext) = try SeHybridCodec.decodeContext(context)
+            let auth = try authenticate(reason: String(localized: "Unlock your dMsg workspace"), operation: .useKeyKeyExchange, biometryOnly: biometryOnly)
+            defer { finish(auth) }
+            do {
+                let p256Key = try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: p256Handle, authenticationContext: auth)
+                let peer = try P256.KeyAgreement.PublicKey(x963Representation: p256Public)
+                let p256Shared = try p256Key.sharedSecretFromKeyAgreement(with: peer)
+                let mlkemKey = try SecureEnclave.MLKEM768.PrivateKey(dataRepresentation: mlkemHandle, authenticationContext: auth)
+                let mlkemShared = try mlkemKey.decapsulate(mlkemCiphertext)
+                return SeHybridCodec.combine(mlkemSecret: mlkemShared, p256Secret: p256Shared, p256Public: p256Public, mlkemCiphertext: mlkemCiphertext)
+            } catch { throw mapped(error) }
+        }
         let peer = context
         guard !handle.isEmpty, peer.count == 65, peer.first == 4 else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
-        let context = try authenticate(reason: String(localized: "Unlock your dMsg workspace"), operation: .useKeyKeyExchange, biometryOnly: biometryOnly)
-        defer { finish(context) }
+        let auth = try authenticate(reason: String(localized: "Unlock your dMsg workspace"), operation: .useKeyKeyExchange, biometryOnly: biometryOnly)
+        defer { finish(auth) }
         do {
-            let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: handle, authenticationContext: context)
+            let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: handle, authenticationContext: auth)
             let peer = try P256.KeyAgreement.PublicKey(x963Representation: peer)
             return try key.sharedSecretFromKeyAgreement(with: peer).withUnsafeBytes { Data($0) }
         } catch { throw mapped(error) }

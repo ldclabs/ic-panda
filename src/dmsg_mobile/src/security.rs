@@ -268,18 +268,44 @@ impl MobileEngine {
                 })
                 .await?
         } else {
-            self.host
+            let (prepared, logged_out) = self
+                .host
                 .run_at(generation, |c| {
                     Box::pin(async {
-                        let status = c.unbind_device().await?;
-                        if status.state == "logged_out" {
-                            Ok(serde_json::json!({"device_bound": false}).to_string())
-                        } else {
-                            c.device_binding_status().map(|v| v.to_string())
-                        }
+                        let prepared = c.prepare_unbind_device().await?;
+                        let logged_out = c.status()?.state == "logged_out";
+                        Ok((prepared, logged_out))
                     })
                 })
-                .await?
+                .await?;
+            if let Some(prepared) = prepared {
+                let (prepared, key) = runtime()
+                    .spawn_blocking(move || {
+                        let key = prepared.open();
+                        (prepared, key)
+                    })
+                    .await
+                    .map_err(|_| MobileError::Failure {
+                        code: "HARDWARE_UNAVAILABLE".into(),
+                    })?;
+                ensure(generation == self.host.inner.generation(), Error::Locked)?;
+                self.host
+                    .run_at(generation, move |c| {
+                        Box::pin(async move {
+                            c.complete_optional_fast_unlock(prepared, key)?;
+                            c.device_binding_status().map(|v| v.to_string())
+                        })
+                    })
+                    .await?
+            } else if logged_out {
+                serde_json::json!({"device_bound": false}).to_string()
+            } else {
+                self.host
+                    .run_at(generation, |c| {
+                        Box::pin(async { c.device_binding_status().map(|v| v.to_string()) })
+                    })
+                    .await?
+            }
         };
         Ok(ObjectSnapshot { generation, json })
     }

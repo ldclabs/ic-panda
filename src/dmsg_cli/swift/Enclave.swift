@@ -117,6 +117,84 @@ private func write(
     return true
 }
 
+private let seHybridMagic = Data([0x44, 0x53, 0x45, 0x02])
+private let seHybridContextVersion: UInt8 = 2
+private let seHybridP256Bytes = 65
+private let seHybridKemBytes = 1088
+private let seHybridContextBytes = 1 + seHybridP256Bytes + seHybridKemBytes
+private let seHybridDomain = Data("dmsg/se-hybrid-v1".utf8)
+
+private let seHybridSupported: Bool = {
+    guard SecureEnclave.isAvailable else { return false }
+    if #available(macOS 26.0, *) {
+        return (try? SecureEnclave.MLKEM768.PrivateKey.generate()) != nil
+    }
+    return false
+}()
+
+private func encodeHybridHandle(_ p256: Data, _ mlkem: Data) -> Data? {
+    guard !p256.isEmpty, p256.count <= 2048, !mlkem.isEmpty, mlkem.count <= 4096 else {
+        return nil
+    }
+    var out = Data(capacity: 8 + p256.count + mlkem.count)
+    out.append(seHybridMagic)
+    var pLen = UInt16(p256.count).bigEndian
+    var mLen = UInt16(mlkem.count).bigEndian
+    withUnsafeBytes(of: &pLen) { out.append(contentsOf: $0) }
+    withUnsafeBytes(of: &mLen) { out.append(contentsOf: $0) }
+    out.append(p256)
+    out.append(mlkem)
+    return out
+}
+
+private func decodeHybridHandle(_ data: Data) -> (Data, Data)? {
+    guard data.count >= 8, data.prefix(4) == seHybridMagic else { return nil }
+    let base = data.startIndex
+    let pLen = Int(UInt16(data[base + 4]) << 8 | UInt16(data[base + 5]))
+    let mLen = Int(UInt16(data[base + 6]) << 8 | UInt16(data[base + 7]))
+    guard pLen > 0, pLen <= 2048, mLen > 0, mLen <= 4096, data.count == 8 + pLen + mLen else {
+        return nil
+    }
+    let pStart = base + 8
+    let mStart = pStart + pLen
+    return (Data(data[pStart..<mStart]), Data(data[mStart..<(mStart + mLen)]))
+}
+
+private func encodeHybridPeer(_ p256Public: Data, _ mlkemCiphertext: Data) -> Data? {
+    guard p256Public.count == seHybridP256Bytes, p256Public.first == 4,
+        mlkemCiphertext.count == seHybridKemBytes
+    else { return nil }
+    var out = Data(capacity: seHybridContextBytes)
+    out.append(seHybridContextVersion)
+    out.append(p256Public)
+    out.append(mlkemCiphertext)
+    return out
+}
+
+private func decodeHybridPeer(_ data: Data) -> (Data, Data)? {
+    guard data.count == seHybridContextBytes, data.first == seHybridContextVersion else {
+        return nil
+    }
+    let pStart = data.startIndex + 1
+    let mStart = pStart + seHybridP256Bytes
+    let p256 = Data(data[pStart..<mStart])
+    guard p256.first == 4 else { return nil }
+    return (p256, Data(data[mStart..<(mStart + seHybridKemBytes)]))
+}
+
+private func combineHybridSecret(
+    _ mlkemSecret: SymmetricKey, _ p256Secret: SharedSecret,
+    _ p256Public: Data, _ mlkemCiphertext: Data
+) -> Data {
+    var hasher = SHA256()
+    hasher.update(data: seHybridDomain)
+    mlkemSecret.withUnsafeBytes { hasher.update(bufferPointer: $0) }
+    p256Secret.withUnsafeBytes { hasher.update(bufferPointer: $0) }
+    hasher.update(data: p256Public)
+    hasher.update(data: mlkemCiphertext)
+    return Data(hasher.finalize())
+}
+
 /// 2 with Touch ID, 1 with the login password only, 0 without a usable enclave.
 @_cdecl("dmsg_se_presence")
 public func dmsgSePresence() -> Int32 {
@@ -126,6 +204,14 @@ public func dmsgSePresence() -> Int32 {
         return 2
     }
     return context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) ? 1 : 0
+}
+
+/// 2 for SEP ML-KEM-768 + P-256 (`se-hybrid-v1`), 1 for SEP P-256 (`se-p256-v1`),
+/// 0 when Secure Enclave presence is unavailable.
+@_cdecl("dmsg_se_presence_tier")
+public func dmsgSePresenceTier() -> Int32 {
+    guard dmsgSePresence() != 0 else { return 0 }
+    return seHybridSupported ? 2 : 1
 }
 
 /// A digest of the enrolled fingerprints (32 bytes), which changes when
@@ -140,22 +226,47 @@ public func dmsgSeBiometryState(_ state: UnsafeMutablePointer<UInt8>) -> Int32 {
 }
 
 /// A new key-agreement key and the secret it shares with a software peer
-/// key, which only the enclave key can recover: the key's handle, the
-/// peer's X9.63 public key (65 bytes) and the 32-byte secret. Asks nothing.
+/// key, which only the enclave key can recover. Uses `se-hybrid-v1`
+/// (SEP ML-KEM-768 + P-256, 1154-byte peer) on macOS 26+ hardware that
+/// supports SEP ML-KEM-768, falling back to classic P-256 (65-byte peer).
+/// Asks nothing.
 @_cdecl("dmsg_se_agreement_create")
 public func dmsgSeAgreementCreate(
     _ handle: UnsafeMutablePointer<UInt8>, _ capacity: Int, _ length: UnsafeMutablePointer<Int>,
-    _ peer: UnsafeMutablePointer<UInt8>, _ secret: UnsafeMutablePointer<UInt8>,
-    _ biometryOnly: Int32
+    _ peer: UnsafeMutablePointer<UInt8>, _ peerCapacity: Int, _ peerLength: UnsafeMutablePointer<Int>,
+    _ secret: UnsafeMutablePointer<UInt8>, _ biometryOnly: Int32
 ) -> Int32 {
     guard let access = access(biometryOnly) else { return unavailable }
+    if #available(macOS 26.0, *), seHybridSupported {
+        do {
+            let mlkem = try SecureEnclave.MLKEM768.PrivateKey(accessControl: access)
+            let p256 = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: access)
+            let ephemeral = P256.KeyAgreement.PrivateKey()
+            let p256Shared = try ephemeral.sharedSecretFromKeyAgreement(with: p256.publicKey)
+            let kemResult = try mlkem.publicKey.encapsulate()
+            let p256Pub = ephemeral.publicKey.x963Representation
+            let combined = combineHybridSecret(
+                kemResult.sharedSecret, p256Shared, p256Pub, kemResult.encapsulated)
+            guard let hybridHandle = encodeHybridHandle(p256.dataRepresentation, mlkem.dataRepresentation),
+                let hybridPeer = encodeHybridPeer(p256Pub, kemResult.encapsulated),
+                write(hybridHandle, handle, capacity, length),
+                write(hybridPeer, peer, peerCapacity, peerLength),
+                copy(combined, secret, 32)
+            else { return unavailable }
+            return done
+        } catch {
+            // Fall through to classic P-256; if the session itself is locked,
+            // P-256 surfaces the same OSStatus error.
+        }
+    }
     do {
         let key = try SecureEnclave.P256.KeyAgreement.PrivateKey(accessControl: access)
         let ephemeral = P256.KeyAgreement.PrivateKey()
         let shared = try ephemeral.sharedSecretFromKeyAgreement(with: key.publicKey)
         let bytes = shared.withUnsafeBytes { Data($0) }
         guard write(key.dataRepresentation, handle, capacity, length),
-            copy(ephemeral.publicKey.x963Representation, peer, 65), copy(bytes, secret, 32)
+            write(ephemeral.publicKey.x963Representation, peer, peerCapacity, peerLength),
+            copy(bytes, secret, 32)
         else { return unavailable }
         return done
     } catch {
@@ -164,19 +275,56 @@ public func dmsgSeAgreementCreate(
 }
 
 /// Recover the secret of `dmsg_se_agreement_create`, with the person present.
+/// Supports both `se-hybrid-v1` (reusing a single `LAContext` across P-256
+/// and ML-KEM-768) and legacy `se-p256-v1` slots.
 @_cdecl("dmsg_se_agreement_open")
 public func dmsgSeAgreementOpen(
-    _ handle: UnsafePointer<UInt8>, _ length: Int, _ peer: UnsafePointer<UInt8>,
+    _ handle: UnsafePointer<UInt8>, _ length: Int,
+    _ peer: UnsafePointer<UInt8>, _ peerLength: Int,
     _ reason: UnsafePointer<CChar>, _ secret: UnsafeMutablePointer<UInt8>, _ biometryOnly: Int32
 ) -> Int32 {
+    guard length > 0, length <= 6144, peerLength > 0, peerLength <= 2048 else { return unusable }
+    let handleData = Data(bytes: handle, count: length)
+    let peerData = Data(bytes: peer, count: peerLength)
+    if peerLength == seHybridContextBytes && peerData.first == seHybridContextVersion {
+        guard #available(macOS 26.0, *),
+            let (p256Handle, mlkemHandle) = decodeHybridHandle(handleData),
+            let (p256Public, mlkemCiphertext) = decodeHybridPeer(peerData)
+        else { return unusable }
+        let (context, outcome) = present(.useKeyKeyExchange, reason, biometryOnly)
+        guard let context else { return outcome }
+        defer { context.invalidate() }
+        let p256Key: SecureEnclave.P256.KeyAgreement.PrivateKey
+        let other: P256.KeyAgreement.PublicKey
+        let mlkemKey: SecureEnclave.MLKEM768.PrivateKey
+        do {
+            p256Key = try SecureEnclave.P256.KeyAgreement.PrivateKey(
+                dataRepresentation: p256Handle, authenticationContext: context)
+            other = try P256.KeyAgreement.PublicKey(x963Representation: p256Public)
+            mlkemKey = try SecureEnclave.MLKEM768.PrivateKey(
+                dataRepresentation: mlkemHandle, authenticationContext: context)
+        } catch {
+            return unusable
+        }
+        do {
+            let p256Shared = try p256Key.sharedSecretFromKeyAgreement(with: other)
+            let mlkemShared = try mlkemKey.decapsulate(mlkemCiphertext)
+            let combined = combineHybridSecret(mlkemShared, p256Shared, p256Public, mlkemCiphertext)
+            return copy(combined, secret, 32) ? done : unavailable
+        } catch {
+            return systemFailure(error)
+        }
+    }
+    guard peerLength == seHybridP256Bytes, peerData.first == 4 else { return unusable }
     let (context, outcome) = present(.useKeyKeyExchange, reason, biometryOnly)
     guard let context else { return outcome }
+    defer { context.invalidate() }
     let key: SecureEnclave.P256.KeyAgreement.PrivateKey
     let other: P256.KeyAgreement.PublicKey
     do {
         key = try SecureEnclave.P256.KeyAgreement.PrivateKey(
-            dataRepresentation: Data(bytes: handle, count: length), authenticationContext: context)
-        other = try P256.KeyAgreement.PublicKey(x963Representation: Data(bytes: peer, count: 65))
+            dataRepresentation: handleData, authenticationContext: context)
+        other = try P256.KeyAgreement.PublicKey(x963Representation: peerData)
     } catch {
         return unusable
     }

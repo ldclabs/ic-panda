@@ -507,6 +507,10 @@ impl PresenceKey for WindowsHardware {
         false
     }
 
+    fn hardware_tier(&self) -> Option<&'static str> {
+        self.presence().map(|_| "windows-hello-v1")
+    }
+
     fn confirm(&self, _what: &str) -> Result<()> {
         // A Windows Hello signature over nothing in particular: the system's
         // question names no request, the approval window does.

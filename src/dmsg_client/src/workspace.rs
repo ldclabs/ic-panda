@@ -91,6 +91,9 @@ pub struct Meta {
     /// This device's 1,216-byte X-Wing public key, once generated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pq_hpke_pub: Option<ByteBuf>,
+    /// Identifier of the active device-bound hardware slot committed in SQLite.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bound_slot: Option<Hash>,
 }
 
 /// A key the hardware running the workspace made for it
@@ -238,6 +241,7 @@ impl Workspace {
             anchor: None,
             platform: None,
             pq_hpke_pub: Some(ByteBuf::from(pq_pub.to_vec())),
+            bound_slot: None,
         };
         let workspace = Self { store, meta };
         let keys = Keys {
@@ -459,6 +463,7 @@ impl Workspace {
         meta.fast_unlock = (!meta.fast_declined).then_some(now);
         meta.fast_presence = meta.fast_unlock.is_some();
         meta.bound_declined = false;
+        meta.bound_slot = Some(slot);
         let fast_enabled = meta.fast_unlock.is_some();
         self.commit_key_change(meta, |store| {
             store.set_sealed(BOUND_LDK, &login)?;
@@ -468,6 +473,51 @@ impl Workspace {
                 store.delete_sealed(FAST_LDK)?;
             }
             store.delete_sealed(LDK)
+        })
+    }
+
+    /// Atomically replace the active device-bound wrapping with a newly
+    /// verified hardware slot (for example, migrating `rsa-oaep-v1` to
+    /// `aes-gcm-256-v1` or `se-p256-v1` to `se-hybrid-v1`). Commits both
+    /// SQLite records and metadata, then runs `wal_checkpoint(TRUNCATE)`.
+    ///
+    /// # Errors
+    /// Returns `Error::NotFound` for a workspace that is not bound.
+    pub fn rebind_device(
+        &mut self,
+        keys: &Keys,
+        secret: &Key,
+        device: &Key,
+        slot: Hash,
+        now: u64,
+    ) -> Result<()> {
+        ensure(self.bound()?, Error::NotFound)?;
+        let context = self.bound_context(slot)?;
+        let login = seal(
+            &*self.bound_login_key(secret, device, slot)?,
+            keys.ldk.as_slice(),
+            &("login", &context),
+        );
+        let fast = seal(
+            &*self.bound_fast_key(device, slot)?,
+            keys.ldk.as_slice(),
+            &("fast", &context),
+        );
+        let mut meta = self.meta.clone();
+        let fast_enabled = meta.fast_unlock.is_some();
+        if fast_enabled {
+            meta.fast_unlock = Some(now);
+            meta.fast_presence = true;
+        }
+        meta.bound_slot = Some(slot);
+        self.commit_key_change(meta, |store| {
+            store.set_sealed(BOUND_LDK, &login)?;
+            if fast_enabled {
+                store.set_sealed(FAST_LDK, &fast)?;
+            } else {
+                store.delete_sealed(FAST_LDK)?;
+            }
+            Ok(())
         })
     }
 
@@ -542,6 +592,7 @@ impl Workspace {
         meta.fast_unlock = None;
         meta.fast_presence = false;
         meta.bound_declined = true;
+        meta.bound_slot = None;
         self.commit_key_change(meta, |store| {
             store.set_sealed(LDK, &wrapped)?;
             store.delete_sealed(BOUND_LDK)?;

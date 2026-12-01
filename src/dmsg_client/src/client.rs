@@ -233,6 +233,34 @@ pub struct LoginUnlock {
     secret: Zeroizing<Key>,
 }
 
+/// Newly created hardware slot awaiting a same-session commit; dropping it
+/// without taking its slot discards the orphan key on the platform.
+struct PendingSlot {
+    hardware: Arc<dyn PresenceKey>,
+    made: OnceLock<(BoundSlot, Zeroizing<Key>)>,
+}
+
+impl PendingSlot {
+    fn new(hardware: Arc<dyn PresenceKey>) -> Self {
+        Self {
+            hardware,
+            made: OnceLock::new(),
+        }
+    }
+
+    fn take(&mut self) -> Option<(BoundSlot, Zeroizing<Key>)> {
+        self.made.take()
+    }
+}
+
+impl Drop for PendingSlot {
+    fn drop(&mut self) {
+        if let Some((slot, _)) = self.made.take() {
+            let _ = self.hardware.discard_local_key(&slot.handle);
+        }
+    }
+}
+
 /// The hardware key a login unlock opens.
 enum LoginKey {
     /// The workspace's device-bound slot.
@@ -242,12 +270,12 @@ enum LoginKey {
     /// workspace.
     Fast(BoundSlot),
     /// A new binding key, made with the answer outside the client, since
-    /// some hardware (Windows Hello) asks for the person to make one. It must
-    /// recover the secret it returned at creation.
-    New(OnceLock<(BoundSlot, Zeroizing<Key>)>),
+    /// some hardware (Android AES-GCM, Windows Hello) asks for the person to
+    /// make one. It must recover the secret it returned at creation.
+    New(PendingSlot),
     /// A separate fast key for an explicitly unbound workspace. Failure to
     /// enroll this optional key must not invalidate a successful login.
-    NewFast(OnceLock<(BoundSlot, Zeroizing<Key>)>),
+    NewFast(PendingSlot),
 }
 
 impl LoginUnlock {
@@ -265,11 +293,11 @@ impl LoginUnlock {
 
 impl LoginKey {
     fn open(&self, hardware: &dyn PresenceKey) -> Result<Zeroizing<Key>> {
-        let made = match self {
+        let pending = match self {
             LoginKey::Bound(slot) | LoginKey::Fast(slot) => return slot.open(hardware),
-            LoginKey::New(made) | LoginKey::NewFast(made) => made,
+            LoginKey::New(pending) | LoginKey::NewFast(pending) => pending,
         };
-        ensure(made.get().is_none(), Error::IntegrityFailed)?;
+        ensure(pending.made.get().is_none(), Error::IntegrityFailed)?;
         let created_at = now_ms();
         let (handle, peer, expected) = hardware.create(false)?;
         let slot = BoundSlot {
@@ -288,8 +316,11 @@ impl LoginKey {
             .inspect_err(|_| {
                 let _ = hardware.discard_local_key(&slot.handle);
             })?;
-        made.set((slot, expected))
-            .map_err(|_| Error::IntegrityFailed)?;
+        let handle_copy = slot.handle.clone();
+        pending.made.set((slot, expected)).map_err(|_| {
+            let _ = hardware.discard_local_key(&handle_copy);
+            Error::IntegrityFailed
+        })?;
         Ok(secret)
     }
 
@@ -297,26 +328,41 @@ impl LoginKey {
     fn slot(&self) -> Option<&BoundSlot> {
         match self {
             LoginKey::Bound(slot) | LoginKey::Fast(slot) => Some(slot),
-            LoginKey::New(made) | LoginKey::NewFast(made) => made.get().map(|(slot, _)| slot),
+            LoginKey::New(pending) | LoginKey::NewFast(pending) => {
+                pending.made.get().map(|(slot, _)| slot)
+            }
         }
     }
 }
 
-/// Hardware initialization of a new device binding, before anything depends on
-/// it. Creating and verifying the key runs without the client.
+/// Hardware initialization of a new device binding (or slot migration), before
+/// anything depends on it. Creating and verifying the key runs without the
+/// client.
 pub struct DeviceBinding {
     account: AccountId,
     generation: u64,
     hardware: Arc<dyn PresenceKey>,
     biometry_only: bool,
+    replaces: Option<Hash>,
 }
 
 /// A successfully verified binding, still awaiting a same-session commit.
+/// Dropping before commit discards the newly created hardware key.
 pub struct OpenedDeviceBinding {
     account: AccountId,
     generation: u64,
-    slot: BoundSlot,
+    hardware: Arc<dyn PresenceKey>,
+    slot: Option<BoundSlot>,
     secret: Zeroizing<Key>,
+    replaces: Option<Hash>,
+}
+
+impl Drop for OpenedDeviceBinding {
+    fn drop(&mut self) {
+        if let Some(slot) = self.slot.take() {
+            let _ = self.hardware.discard_local_key(&slot.handle);
+        }
+    }
 }
 
 impl DeviceBinding {
@@ -342,13 +388,22 @@ impl DeviceBinding {
             biometry_only: self.biometry_only,
             created_at,
         };
-        let secret = slot.open(self.hardware.as_ref())?;
-        ensure(*secret == *created, Error::IntegrityFailed)?;
+        let secret = slot
+            .open(self.hardware.as_ref())
+            .and_then(|secret| {
+                ensure(*secret == *created, Error::IntegrityFailed)?;
+                Ok(secret)
+            })
+            .inspect_err(|_| {
+                let _ = self.hardware.discard_local_key(&slot.handle);
+            })?;
         Ok(OpenedDeviceBinding {
             account: self.account,
             generation: self.generation,
-            slot,
+            hardware: self.hardware,
+            slot: Some(slot),
             secret,
+            replaces: self.replaces,
         })
     }
 }
@@ -1160,10 +1215,21 @@ impl Client {
     }
 
     fn invalidate_fast_unlock(&mut self) -> Result<()> {
-        if let (Some(secure), Ok(name)) = (&self.secure, self.fast_name()) {
+        let old_fast = if let (Some(secure), Ok(name)) = (&self.secure, self.fast_name()) {
+            let old = secure
+                .get(&name)?
+                .and_then(|bytes| decode::<FastKey>(&bytes, MAX_RECORD).ok());
             secure.delete(&name)?;
-        }
+            old
+        } else {
+            None
+        };
         self.workspace.disable_fast().inspect_err(|_| self.lock())?;
+        if let Some(FastKey::Present { handle, .. }) = old_fast
+            && let Some(hw) = &self.presence
+        {
+            let _ = hw.discard_local_key(&handle);
+        }
         self.workspace.delete_private(KEPT_LOGIN)
     }
 
@@ -1682,7 +1748,13 @@ impl Client {
                     biometry_only: false,
                     created_at: 0,
                 }),
-                _ => LoginKey::New(OnceLock::new()),
+                _ => {
+                    let hardware = self
+                        .presence
+                        .clone()
+                        .ok_or_else(|| Error::Unavailable("hardware: no hardware key".into()))?;
+                    LoginKey::New(PendingSlot::new(hardware))
+                }
             };
             return self.login_unlock(secret, key).map(Some);
         }
@@ -1738,25 +1810,40 @@ impl Client {
     ) -> Result<()> {
         self.check_login_unlock(&prepared)?;
         let LoginUnlock { secret, presence } = prepared;
-        let (slot, binding) = match presence.key {
-            LoginKey::Bound(slot) => (slot, false),
+        let (slot, binding, new_slot) = match presence.key {
+            LoginKey::Bound(slot) => (slot, false, false),
             LoginKey::Fast(slot) => {
                 // Also verify the old fast wrapping before replacing it.
                 self.workspace
                     .unlock_fast(&presence_key(device, &self.fast_name()?))?;
-                (slot, true)
+                (slot, true, false)
             }
             LoginKey::NewFast(_) => return Err(Error::IntegrityFailed),
-            LoginKey::New(made) => {
-                let (slot, expected) = made.into_inner().ok_or(Error::IntegrityFailed)?;
-                ensure(*expected == *device, Error::IntegrityFailed)?;
-                (slot, true)
+            LoginKey::New(mut pending) => {
+                let (slot, expected) = pending.take().ok_or(Error::IntegrityFailed)?;
+                if *expected != *device {
+                    if let Some(hw) = &self.presence {
+                        let _ = hw.discard_local_key(&slot.handle);
+                    }
+                    return Err(Error::IntegrityFailed);
+                }
+                (slot, true, true)
             }
         };
         let id = slot.id();
         if binding {
-            self.keys = Some(self.workspace.unlock(&secret)?);
-            let bound = self.bind_device_keys(slot, &secret, device, now);
+            let unlocked = self.workspace.unlock(&secret);
+            let unlocked = match unlocked {
+                Ok(keys) => keys,
+                Err(error) => {
+                    if new_slot && let Some(hw) = &self.presence {
+                        let _ = hw.discard_local_key(&slot.handle);
+                    }
+                    return Err(error);
+                }
+            };
+            self.keys = Some(unlocked);
+            let bound = self.bind_device_keys(slot, &secret, device, now, new_slot);
             bound.inspect_err(|_| self.lock())?;
         } else {
             self.keys = Some(self.workspace.unlock_bound(&secret, device, id)?);
@@ -1875,13 +1962,13 @@ impl Client {
         if meta.fast_unlock.is_none()
             && !meta.fast_declined
             && self.secure.is_some()
-            && self
+            && let Some(hardware) = self
                 .presence
-                .as_ref()
-                .is_some_and(|p| !p.creates_without_prompt() && p.presence().is_some())
+                .clone()
+                .filter(|p| !p.creates_without_prompt() && p.presence().is_some())
         {
             return self
-                .device_presence(LoginKey::NewFast(OnceLock::new()))
+                .device_presence(LoginKey::NewFast(PendingSlot::new(hardware)))
                 .map(Some);
         }
         Ok(None)
@@ -1934,6 +2021,12 @@ impl Client {
         Ok(format!("{}:device-bound", self.workspace.name()?))
     }
 
+    /// Staging credential-store slot used while migrating a bound slot to a
+    /// newer hardware tier so crashes before or after SQLite commit stay safe.
+    fn bound_staging_name(&self) -> Result<String> {
+        Ok(format!("{}:device-bound:staging", self.workspace.name()?))
+    }
+
     /// The slot of a device-bound workspace; `None` when it is not bound.
     ///
     /// # Errors
@@ -1944,11 +2037,25 @@ impl Client {
             return Ok(None);
         }
         let secure = self.secure.clone().ok_or(Error::IntegrityFailed)?;
-        secure
+        let primary = secure
             .get(&self.bound_name()?)?
-            .and_then(|bytes| decode::<BoundSlot>(&bytes, MAX_RECORD).ok())
-            .map(Some)
-            .ok_or(Error::IntegrityFailed)
+            .and_then(|bytes| decode::<BoundSlot>(&bytes, MAX_RECORD).ok());
+        if let Some(expected) = self.workspace.meta.bound_slot {
+            if let Some(slot) = primary
+                && slot.id() == expected
+            {
+                return Ok(Some(slot));
+            }
+            if let Some(slot) = secure
+                .get(&self.bound_staging_name()?)?
+                .and_then(|bytes| decode::<BoundSlot>(&bytes, MAX_RECORD).ok())
+                && slot.id() == expected
+            {
+                return Ok(Some(slot));
+            }
+            return Err(Error::IntegrityFailed);
+        }
+        primary.map(Some).ok_or(Error::IntegrityFailed)
     }
 
     /// The hardware secret of `slot`, with the person present. Nothing is
@@ -2006,6 +2113,8 @@ impl Client {
             "device_bound": bound,
             "bound_key_available": slot.is_some(),
             "bound_biometry_only": slot.as_ref().map(|s| s.biometry_only()),
+            "hardware_tier": self.presence.as_ref().and_then(|p| p.hardware_tier()),
+            "bound_tier": slot.as_ref().and_then(|s| self.presence.as_ref().and_then(|p| p.slot_tier(&s.handle, &s.peer))),
             "unprotected": {
                 "background_online": self.config.background_online,
                 "resident_agents": self.agents()?.list.iter().filter(|a| a.resident).count(),
@@ -2052,6 +2161,7 @@ impl Client {
             generation: self.session_generation,
             hardware,
             biometry_only,
+            replaces: None,
         })
     }
 
@@ -2059,22 +2169,140 @@ impl Client {
     ///
     /// # Errors
     /// As [`Self::bind_device`], plus `Locked` after a session change.
-    pub async fn complete_device_binding(&mut self, prepared: OpenedDeviceBinding) -> Result<Json> {
+    pub async fn complete_device_binding(
+        &mut self,
+        mut prepared: OpenedDeviceBinding,
+    ) -> Result<Json> {
         ensure(
-            self.session_generation == prepared.generation
+            prepared.replaces.is_none()
+                && self.session_generation == prepared.generation
                 && self.account()?.id == prepared.account,
             Error::Locked,
         )?;
         self.keys()?;
         ensure(!self.workspace.bound()?, Error::Forbidden)?;
         let account = self.account()?.clone();
-        let OpenedDeviceBinding {
-            slot,
-            secret: device,
-            ..
-        } = prepared;
         let secret = self.unlock_secret(account.home, &account.id).await?;
-        self.bind_device_keys(slot, &secret, &device, now_ms())
+        let slot = prepared.slot.take().ok_or(Error::IntegrityFailed)?;
+        self.bind_device_keys(slot, &secret, &prepared.secret, now_ms(), true)
+    }
+
+    /// Prepare migrating an existing device-bound slot to the platform's
+    /// current hardware tier (for example `rsa-oaep-v1` to `aes-gcm-256-v1`
+    /// or `se-p256-v1` to `se-hybrid-v1`) without unbinding the workspace.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked`, `Error::AuthRequired`, `Error::NotFound` if
+    /// unbound, or `Error::Unavailable` without presence hardware.
+    pub fn prepare_migrate_device_binding(&self) -> Result<DeviceBinding> {
+        self.keys()?;
+        self.session()?;
+        let current = self.bound_slot()?.ok_or(Error::NotFound)?;
+        ensure(
+            self.secure.is_some(),
+            Error::Unavailable("no credential store".into()),
+        )?;
+        let hardware = self
+            .presence
+            .clone()
+            .filter(|key| key.presence().is_some())
+            .ok_or_else(|| Error::Unavailable("hardware: no hardware key".into()))?;
+        Ok(DeviceBinding {
+            account: self.account()?.id,
+            generation: self.session_generation,
+            hardware,
+            biometry_only: current.biometry_only(),
+            replaces: Some(current.id()),
+        })
+    }
+
+    /// Commit a migrated hardware slot. Keeps the old slot and its platform
+    /// key intact on any failure prior to SQLite commit + `wal_checkpoint(TRUNCATE)`.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` after a session or slot change, `Error::NotFound`
+    /// when unbound, or storage/network failures.
+    pub async fn complete_migrate_device_binding(
+        &mut self,
+        prepared: OpenedDeviceBinding,
+    ) -> Result<Json> {
+        let expected_old = prepared.replaces.ok_or(Error::IntegrityFailed)?;
+        ensure(
+            self.session_generation == prepared.generation
+                && self.account()?.id == prepared.account,
+            Error::Locked,
+        )?;
+        self.keys()?;
+        let old_slot = self.bound_slot()?.ok_or(Error::NotFound)?;
+        ensure(old_slot.id() == expected_old, Error::Locked)?;
+        let account = self.account()?.clone();
+        let secret = self.unlock_secret(account.home, &account.id).await?;
+        self.migrate_device_binding_keys(prepared, &secret, now_ms())
+    }
+
+    /// Commit a staged replacement slot with full rollback protection: old slot
+    /// and platform key stay intact until both SQLite commit and
+    /// `wal_checkpoint(TRUNCATE)` succeed.
+    fn migrate_device_binding_keys(
+        &mut self,
+        mut prepared: OpenedDeviceBinding,
+        secret: &Key,
+        now: u64,
+    ) -> Result<Json> {
+        let expected_old = prepared.replaces.ok_or(Error::IntegrityFailed)?;
+        ensure(
+            self.session_generation == prepared.generation
+                && self.account()?.id == prepared.account,
+            Error::Locked,
+        )?;
+        self.keys()?;
+        let old_slot = self.bound_slot()?.ok_or(Error::NotFound)?;
+        ensure(old_slot.id() == expected_old, Error::Locked)?;
+        let secure = self
+            .secure
+            .clone()
+            .ok_or_else(|| Error::Unavailable("no credential store".into()))?;
+        let bound_name = self.bound_name()?;
+        let staging_name = self.bound_staging_name()?;
+        // If an earlier aborted migration left an unreferenced staging slot,
+        // release it before staging the replacement.
+        if let Some(bytes) = secure.get(&staging_name)?
+            && let Ok(stale) = decode::<BoundSlot>(&bytes, MAX_RECORD)
+            && stale.id() != old_slot.id()
+            && let Some(hw) = &self.presence
+        {
+            let _ = hw.discard_local_key(&stale.handle);
+        }
+        let new_slot = prepared.slot.take().ok_or(Error::IntegrityFailed)?;
+        let new_id = new_slot.id();
+        let new_bytes = Zeroizing::new(canonical(&new_slot));
+        if let Err(error) = secure.set(&staging_name, &new_bytes) {
+            let _ = prepared.hardware.discard_local_key(&new_slot.handle);
+            return Err(error);
+        }
+        let keys = self.keys.take().ok_or(Error::Locked)?;
+        let rebound = self
+            .workspace
+            .rebind_device(&keys, secret, &prepared.secret, new_id, now);
+        self.keys = Some(keys);
+        if let Err(error) = rebound {
+            self.lock();
+            if self.workspace.meta.bound_slot != Some(new_id) {
+                let _ = secure.delete(&staging_name);
+                let _ = prepared.hardware.discard_local_key(&new_slot.handle);
+            }
+            return Err(error);
+        }
+        // SQLite transaction and `wal_checkpoint(TRUNCATE)` both succeeded.
+        secure.set(&bound_name, &new_bytes)?;
+        let _ = secure.delete(&staging_name);
+        if old_slot.handle != new_slot.handle {
+            let _ = prepared.hardware.discard_local_key(&old_slot.handle);
+        }
+        self.keep_login()?;
+        let mut status = self.device_binding_status()?;
+        status["biometry_only"] = new_slot.biometry_only().into();
+        Ok(status)
     }
 
     /// Commit the local wrapping and its hardware factor together from the
@@ -2085,13 +2313,23 @@ impl Client {
         secret: &Key,
         device: &Key,
         now: u64,
+        discard_on_rollback: bool,
     ) -> Result<Json> {
         let secure = self
             .secure
             .clone()
             .ok_or_else(|| Error::Unavailable("no credential store".into()))?;
         let name = self.bound_name()?;
-        secure.set(&name, &Zeroizing::new(canonical(&slot)))?;
+        let fast_name = self.fast_name()?;
+        let old_fast = secure
+            .get(&fast_name)?
+            .and_then(|bytes| decode::<FastKey>(&bytes, MAX_RECORD).ok());
+        if let Err(error) = secure.set(&name, &Zeroizing::new(canonical(&slot))) {
+            if discard_on_rollback && let Some(hw) = &self.presence {
+                let _ = hw.discard_local_key(&slot.handle);
+            }
+            return Err(error);
+        }
         let keys = self.keys.take().ok_or(Error::Locked)?;
         let bound = self
             .workspace
@@ -2104,11 +2342,21 @@ impl Client {
             // cannot prove it is safe to discard the factor.
             if matches!(self.workspace.bound(), Ok(false)) {
                 secure.delete(&name)?;
+                if discard_on_rollback && let Some(hw) = &self.presence {
+                    let _ = hw.discard_local_key(&slot.handle);
+                }
             }
             return Err(error);
         }
-        // Fast unlock now opens with the slot alone.
-        secure.delete(&self.fast_name()?)?;
+        // Fast unlock now opens with the slot alone; discard any obsolete fast
+        // hardware key only after `bind_device` finished `wal_checkpoint(TRUNCATE)`.
+        secure.delete(&fast_name)?;
+        if let Some(FastKey::Present { handle, .. }) = old_fast
+            && handle != slot.handle
+            && let Some(hw) = &self.presence
+        {
+            let _ = hw.discard_local_key(&handle);
+        }
         self.keep_login()?;
         let mut status = self.device_binding_status()?;
         status["biometry_only"] = slot.biometry_only().into();
@@ -2135,6 +2383,7 @@ impl Client {
         self.keys()?;
         let account = self.account()?.clone();
         let secret = self.unlock_secret(account.home, &account.id).await?;
+        let old_slot = self.bound_slot().ok().flatten();
         // Only a bound workspace yields its remembered login.
         let remote = self.passkey_logout();
         let keys = self.keys.take().ok_or(Error::Locked)?;
@@ -2143,6 +2392,10 @@ impl Client {
         unbound.inspect_err(|_| self.lock())?;
         if let Some(secure) = &self.secure {
             secure.delete(&self.bound_name()?)?;
+            let _ = secure.delete(&self.bound_staging_name()?);
+        }
+        if let (Some(slot), Some(hw)) = (old_slot, &self.presence) {
+            let _ = hw.discard_local_key(&slot.handle);
         }
         if self.renewable() {
             // Unbinding signs this device out, ending its service session as
@@ -2254,7 +2507,7 @@ impl Client {
         let (stored, key) = match hardware {
             Some(hardware) if !hardware.creates_without_prompt() => {
                 return self
-                    .device_presence(LoginKey::NewFast(OnceLock::new()))
+                    .device_presence(LoginKey::NewFast(PendingSlot::new(hardware)))
                     .map(Some);
             }
             Some(hardware) => {
@@ -2277,12 +2530,38 @@ impl Client {
 
     fn store_fast_key(&mut self, name: &str, stored: &FastKey, key: &Key) -> Result<()> {
         let secure = self.secure.as_ref().ok_or(Error::NotFound)?;
+        let old = secure
+            .get(name)?
+            .and_then(|bytes| decode::<FastKey>(&bytes, MAX_RECORD).ok());
+        let new_handle = match stored {
+            FastKey::Present { handle, .. } => Some(handle.as_slice()),
+            FastKey::Plain(_) => None,
+        };
         let presence = matches!(stored, FastKey::Present { .. });
-        secure.set(name, &Zeroizing::new(canonical(stored)))?;
+        if let Err(error) = secure.set(name, &Zeroizing::new(canonical(stored))) {
+            if let (Some(handle), Some(hw)) = (new_handle, &self.presence) {
+                let _ = hw.discard_local_key(handle);
+            }
+            return Err(error);
+        }
         let keys = self.keys.take().ok_or(Error::Locked)?;
         let enabled = self.workspace.enable_fast(&keys, key, now_ms(), presence);
         self.keys = Some(keys);
-        enabled.inspect_err(|_| self.lock())?;
+        if let Err(error) = enabled {
+            self.lock();
+            if self.workspace.meta.fast_unlock.is_none()
+                && let (Some(handle), Some(hw)) = (new_handle, &self.presence)
+            {
+                let _ = hw.discard_local_key(handle);
+            }
+            return Err(error);
+        }
+        if let Some(FastKey::Present { handle, .. }) = old
+            && Some(handle.as_slice()) != new_handle
+            && let Some(hw) = &self.presence
+        {
+            let _ = hw.discard_local_key(&handle);
+        }
         self.keep_login()
     }
 
@@ -2313,11 +2592,16 @@ impl Client {
                 enabled.inspect_err(|_| self.lock())?;
                 self.keep_login()?;
             }
-            LoginKey::NewFast(made) => {
+            LoginKey::NewFast(mut pending) => {
                 ensure(!self.workspace.bound()?, Error::Locked)?;
                 let device = device?;
-                let (slot, expected) = made.into_inner().ok_or(Error::IntegrityFailed)?;
-                ensure(*expected == *device, Error::IntegrityFailed)?;
+                let (slot, expected) = pending.take().ok_or(Error::IntegrityFailed)?;
+                if *expected != *device {
+                    if let Some(hw) = &self.presence {
+                        let _ = hw.discard_local_key(&slot.handle);
+                    }
+                    return Err(Error::IntegrityFailed);
+                }
                 let name = self.fast_name()?;
                 let stored = FastKey::Present {
                     handle: slot.handle,
@@ -2336,10 +2620,21 @@ impl Client {
     /// # Errors
     /// Returns `Error::Unavailable` when storage fails.
     pub fn disable_fast_unlock(&mut self) -> Result<Status> {
-        if let (Some(secure), Ok(name)) = (&self.secure, self.fast_name()) {
+        let old_fast = if let (Some(secure), Ok(name)) = (&self.secure, self.fast_name()) {
+            let old = secure
+                .get(&name)?
+                .and_then(|bytes| decode::<FastKey>(&bytes, MAX_RECORD).ok());
             secure.delete(&name)?;
-        }
+            old
+        } else {
+            None
+        };
         self.workspace.disable_fast().inspect_err(|_| self.lock())?;
+        if let Some(FastKey::Present { handle, .. }) = old_fast
+            && let Some(hw) = &self.presence
+        {
+            let _ = hw.discard_local_key(&handle);
+        }
         self.workspace.delete_private(KEPT_LOGIN)?;
         self.workspace.meta.fast_declined = true;
         self.workspace.save_meta()?;
@@ -2432,10 +2727,21 @@ impl Client {
                 .store
                 .set_meta("notification:revoke_pending", &true)?;
         }
-        if let (Some(secure), Ok(name)) = (&self.secure, self.fast_name()) {
+        let old_fast = if let (Some(secure), Ok(name)) = (&self.secure, self.fast_name()) {
+            let old = secure
+                .get(&name)?
+                .and_then(|bytes| decode::<FastKey>(&bytes, MAX_RECORD).ok());
             secure.delete(&name)?;
-        }
+            old
+        } else {
+            None
+        };
         self.workspace.disable_fast().inspect_err(|_| self.lock())?;
+        if let Some(FastKey::Present { handle, .. }) = old_fast
+            && let Some(hw) = &self.presence
+        {
+            let _ = hw.discard_local_key(&handle);
+        }
         self.workspace.delete_private(KEPT_LOGIN)?;
         self.shutdown();
         match std::fs::remove_file(self.dir.join(CURRENT)) {

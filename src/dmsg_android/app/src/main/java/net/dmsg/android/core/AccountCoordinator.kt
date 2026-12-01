@@ -15,7 +15,7 @@ data class LoginIdentity(val principal: String, val current: Boolean)
 data class AccountSecurity(val logins: List<LoginIdentity>, val recoveryDelayMs: ULong, val recoveryEnabled: Boolean, val recoveryUpdating: Boolean)
 data class HardwareKey(val id: String, val registeredAt: ULong, val registeredBy: String, val here: Boolean, val biometryOnly: Boolean?, val changed: Boolean?)
 data class HardwareDevice(val id: String, val current: Boolean, val key: String?)
-data class HardwareSecurity(val available: Boolean, val canManage: Boolean, val bound: Boolean, val boundAvailable: Boolean?, val biometry: Boolean, val key: HardwareKey?, val waiting: List<String>, val policy: List<String>, val devices: List<HardwareDevice>, val boundBiometryOnly: Boolean?, val backgroundOnline: Boolean, val residentAgents: ULong)
+data class HardwareSecurity(val available: Boolean, val canManage: Boolean, val bound: Boolean, val boundAvailable: Boolean?, val biometry: Boolean, val key: HardwareKey?, val waiting: List<String>, val policy: List<String>, val devices: List<HardwareDevice>, val boundBiometryOnly: Boolean?, val backgroundOnline: Boolean, val residentAgents: ULong, val hardwareTier: String? = null, val boundTier: String? = null)
 data class RecoveryPending(val id: String, val executeAfter: ULong, val expiresAt: ULong, val current: Boolean, val digest: String? = null)
 data class RecoveryStatus(val account: String, val enabled: Boolean, val member: Boolean, val ready: Boolean, val delay: ULong, val pending: RecoveryPending?) {
     fun canRequest(now: ULong) = enabled && !member && (pending == null || now >= pending.expiresAt)
@@ -35,7 +35,7 @@ fun parseSecurity(value: JsonElement): AccountSecurity {
 fun parseHardware(value: JsonElement): HardwareSecurity {
     val row = value.objectValue(); val unprotected = row["unprotected"]!!.objectValue()
     val key = row["key"]?.takeIf { it != JsonNull }?.objectValue()?.let { HardwareKey(it.required("key_id"), it.requiredUnsigned("registered_at"), it.required("registered_by"), it.requiredFlag("here"), it.optionalFlag("biometry_only"), it.optionalFlag("fingerprints_changed")) }
-    return HardwareSecurity(row.requiredFlag("available"), row.requiredFlag("can_manage_policy"), row.requiredFlag("device_bound"), row.optionalFlag("bound_key_available"), row.requiredFlag("biometry"), key, row.strings("waiting"), row.strings("policy"), row.rows("devices").map { HardwareDevice(it.required("device_id"), it.requiredFlag("this_device"), it.text("key_id")) }, row.optionalFlag("bound_biometry_only"), unprotected.requiredFlag("background_online"), unprotected.requiredUnsigned("resident_agents"))
+    return HardwareSecurity(row.requiredFlag("available"), row.requiredFlag("can_manage_policy"), row.requiredFlag("device_bound"), row.optionalFlag("bound_key_available"), row.requiredFlag("biometry"), key, row.strings("waiting"), row.strings("policy"), row.rows("devices").map { HardwareDevice(it.required("device_id"), it.requiredFlag("this_device"), it.text("key_id")) }, row.optionalFlag("bound_biometry_only"), unprotected.requiredFlag("background_online"), unprotected.requiredUnsigned("resident_agents"), row.text("hardware_tier"), row.text("bound_tier"))
 }
 fun parseRecovery(value: JsonElement): RecoveryStatus {
     val row = value.objectValue()

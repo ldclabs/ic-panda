@@ -86,10 +86,23 @@ pub trait PresenceKey: Send + Sync {
         self.biometry_state().is_some()
     }
 
-    /// Whether creating a key needs no user interaction. Native wallet protectors
-    /// require this so creating a root never prompts under the client lock.
+    /// Whether creating a key needs no user interaction. Interactive providers
+    /// (Android AES-GCM Keystore and Windows Hello) return `false` so hosts run
+    /// creation outside the client lock.
     fn creates_without_prompt(&self) -> bool {
         true
+    }
+
+    /// Local hardware protection tier reported to security status views
+    /// (for example `"se-hybrid-v1"`, `"se-p256-v1"`, `"aes-gcm-256-v1"`,
+    /// `"windows-hello-v1"`).
+    fn hardware_tier(&self) -> Option<&'static str> {
+        None
+    }
+
+    /// Protection tier of an existing hardware slot `(handle, peer)`.
+    fn slot_tier(&self, _handle: &[u8], _peer: &[u8]) -> Option<&'static str> {
+        self.hardware_tier()
     }
 
     /// Ask the person to confirm approving a high-risk request of type

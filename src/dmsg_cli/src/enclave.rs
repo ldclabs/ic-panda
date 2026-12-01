@@ -20,6 +20,7 @@ use zeroize::Zeroizing;
 unsafe extern "C" {
     fn dmsg_platform_identity(output: *mut u8) -> i32;
     fn dmsg_se_presence() -> i32;
+    fn dmsg_se_presence_tier() -> i32;
     fn dmsg_se_confirm(reason: *const c_char) -> i32;
     fn dmsg_se_biometry_state(state: *mut u8) -> i32;
     fn dmsg_se_agreement_create(
@@ -27,6 +28,8 @@ unsafe extern "C" {
         capacity: isize,
         length: *mut isize,
         peer: *mut u8,
+        peer_capacity: isize,
+        peer_length: *mut isize,
         secret: *mut u8,
         biometry_only: i32,
     ) -> i32;
@@ -34,6 +37,7 @@ unsafe extern "C" {
         handle: *const u8,
         length: isize,
         peer: *const u8,
+        peer_length: isize,
         reason: *const c_char,
         secret: *mut u8,
         biometry_only: i32,
@@ -87,10 +91,14 @@ unsafe extern "C" {
     ) -> i32;
 }
 
-/// Room for a key's handle, a few hundred bytes in practice.
-const HANDLE: usize = 4096;
+/// Room for a key's handle (classic P-256 or hybrid P-256 + ML-KEM-768).
+const HANDLE: usize = 6144;
 /// An X9.63 uncompressed P-256 public key.
 const POINT: usize = 65;
+/// Hybrid SEP peer context: `0x02 || P-256 X9.63 (65 B) || ML-KEM-768 ct (1088 B)`.
+const HYBRID_PEER: usize = 1154;
+/// Buffer capacity for `dmsg_se_agreement_create` peer context output.
+const PEER_CAPACITY: usize = 2048;
 
 /// The Secure Enclave of this Mac.
 pub struct SecureEnclave;
@@ -173,8 +181,27 @@ impl PresenceKey for SecureEnclave {
         }
     }
 
+    fn hardware_tier(&self) -> Option<&'static str> {
+        match unsafe { dmsg_se_presence_tier() } {
+            2 => Some("se-hybrid-v1"),
+            1 => Some("se-p256-v1"),
+            _ => None,
+        }
+    }
+
+    fn slot_tier(&self, handle: &[u8], peer: &[u8]) -> Option<&'static str> {
+        if handle.starts_with(b"DSE\x02") && peer.len() == HYBRID_PEER && peer.first() == Some(&2) {
+            return Some("se-hybrid-v1");
+        }
+        if !handle.is_empty() && peer.len() == POINT && peer.first() == Some(&4) {
+            return Some("se-p256-v1");
+        }
+        None
+    }
+
     fn create(&self, biometry_only: bool) -> Result<(Vec<u8>, Vec<u8>, Zeroizing<Key>)> {
-        let mut peer = vec![0u8; POINT];
+        let mut peer = vec![0u8; PEER_CAPACITY];
+        let mut peer_length: isize = 0;
         let mut secret = Zeroizing::new([0u8; 32]);
         let handle = handle(|handle, capacity, length| unsafe {
             dmsg_se_agreement_create(
@@ -182,15 +209,21 @@ impl PresenceKey for SecureEnclave {
                 capacity,
                 length,
                 peer.as_mut_ptr(),
+                PEER_CAPACITY as isize,
+                &mut peer_length,
                 secret.as_mut_ptr(),
                 i32::from(biometry_only),
             )
         })?;
+        peer.truncate(usize::try_from(peer_length).map_err(|_| Error::IntegrityFailed)?);
         Ok((handle, peer, secret))
     }
 
     fn open(&self, handle: &[u8], peer: &[u8], biometry_only: bool) -> Result<Zeroizing<Key>> {
-        if peer.len() != POINT {
+        let valid_hybrid =
+            handle.starts_with(b"DSE\x02") && peer.len() == HYBRID_PEER && peer.first() == Some(&2);
+        let valid_p256 = !handle.is_empty() && peer.len() == POINT && peer.first() == Some(&4);
+        if !valid_hybrid && !valid_p256 {
             return Err(Error::IntegrityFailed);
         }
         let reason = reason(tr!("unlock dMsg", "解锁 dMsg"));
@@ -200,6 +233,7 @@ impl PresenceKey for SecureEnclave {
                 handle.as_ptr(),
                 handle.len() as isize,
                 peer.as_ptr(),
+                peer.len() as isize,
                 reason.as_ptr(),
                 secret.as_mut_ptr(),
                 i32::from(biometry_only),
@@ -406,20 +440,53 @@ mod tests {
     #[test]
     fn creates_keys_without_asking() {
         let enclave = SecureEnclave;
-        if enclave.presence().is_none() {
-            return;
-        }
-        let (handle, peer, secret) = PresenceKey::create(&enclave, false).unwrap();
-        assert!(!handle.is_empty() && handle.len() < HANDLE);
-        assert_eq!((peer.len(), peer[0]), (POINT, 0x04));
-        assert_ne!(*secret, [0; 32]);
-        let (public, handle) = CosignProvider::create(&enclave, "test").unwrap();
-        assert_eq!(public.len(), 33);
-        assert!(URL_SAFE_NO_PAD.decode(handle).is_ok());
+        assert_eq!(
+            enclave.slot_tier(
+                b"DSE\x02rest",
+                &[&[2u8][..], &[0u8; HYBRID_PEER - 1]].concat()
+            ),
+            Some("se-hybrid-v1")
+        );
+        assert_eq!(
+            enclave.slot_tier(&[1, 2, 3], &[&[4u8][..], &[0u8; POINT - 1]].concat()),
+            Some("se-p256-v1")
+        );
         assert_eq!(
             enclave.open(&[1, 2, 3], &[0; 64], false).err(),
             Some(Error::IntegrityFailed)
         );
+        assert_eq!(
+            enclave
+                .open(
+                    &[1, 2, 3],
+                    &[&[2u8][..], &[0u8; HYBRID_PEER - 1]].concat(),
+                    false
+                )
+                .err(),
+            Some(Error::IntegrityFailed)
+        );
+        if enclave.presence().is_none() {
+            return;
+        }
+        let tier = enclave.hardware_tier();
+        assert!(matches!(tier, Some("se-hybrid-v1" | "se-p256-v1")));
+        let Ok((handle, peer, secret)) = PresenceKey::create(&enclave, false) else {
+            // Non-GUI sessions may receive errSecInteractionNotAllowed (-25308)
+            // for `WhenUnlocked` access controls.
+            return;
+        };
+        assert!(!handle.is_empty() && handle.len() < HANDLE);
+        assert_eq!(enclave.slot_tier(&handle, &peer), tier);
+        if tier == Some("se-hybrid-v1") {
+            assert!(handle.starts_with(b"DSE\x02"));
+            assert_eq!((peer.len(), peer[0]), (HYBRID_PEER, 0x02));
+        } else {
+            assert_eq!((peer.len(), peer[0]), (POINT, 0x04));
+        }
+        assert_ne!(*secret, [0; 32]);
+        let (public, handle) = CosignProvider::create(&enclave, "test").unwrap();
+        assert_eq!(public.len(), 33);
+        assert!(URL_SAFE_NO_PAD.decode(handle).is_ok());
         let (public, handle) = ApprovalKeys::create(&enclave, false).unwrap();
         assert_eq!((public.len(), handle.is_empty()), (33, false));
         assert!(matches!(public[0], 2 | 3));

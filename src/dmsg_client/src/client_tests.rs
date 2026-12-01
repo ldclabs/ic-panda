@@ -574,13 +574,32 @@ struct Hardware {
     interactive_create: std::sync::atomic::AtomicBool,
     wrong_secret: std::sync::atomic::AtomicBool,
     no_presence: std::sync::atomic::AtomicBool,
+    discarded: std::sync::Mutex<Vec<Vec<u8>>>,
+    tier: std::sync::Mutex<Option<&'static str>>,
 }
 
 impl PresenceKey for Hardware {
+    fn discard_local_key(&self, handle: &[u8]) -> Result<()> {
+        self.discarded.lock().unwrap().push(handle.to_vec());
+        Ok(())
+    }
+
     fn creates_without_prompt(&self) -> bool {
         !self
             .interactive_create
             .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn hardware_tier(&self) -> Option<&'static str> {
+        *self.tier.lock().unwrap()
+    }
+
+    fn slot_tier(&self, handle: &[u8], _peer: &[u8]) -> Option<&'static str> {
+        if handle.first() == Some(&7) {
+            Some("rsa-oaep-v1")
+        } else {
+            self.hardware_tier()
+        }
     }
 
     fn presence(&self) -> Option<Presence> {
@@ -658,7 +677,13 @@ async fn interactive_fast_enrollment_is_optional_and_bound_to_its_session() {
     assert!(!status.fast_unlock);
     assert!(client.keys().is_ok());
 
-    assert!(client.wallet_native_status(None).unwrap()["hardware"].is_null());
+    // Interactive hardware (Android AES-GCM, Windows Hello) is exposed for
+    // async native-wallet creation; sync `wallet_native_create` still refuses
+    // so prompts never run under the client lock.
+    assert_eq!(
+        client.wallet_native_status(None).unwrap()["hardware"],
+        "biometrics"
+    );
     assert!(matches!(
         client.wallet_native_create(false, false),
         Err(Error::Unavailable(_))
@@ -677,6 +702,7 @@ async fn interactive_fast_enrollment_is_optional_and_bound_to_its_session() {
     let name = client.fast_name().unwrap();
     let prepared = client.prepare_enable_fast_unlock().unwrap().unwrap();
     let key = prepared.open();
+    let orphan_handle = prepared.key.slot().unwrap().handle.to_vec();
     client.lock();
     assert_eq!(
         client
@@ -685,6 +711,7 @@ async fn interactive_fast_enrollment_is_optional_and_bound_to_its_session() {
         Error::Locked
     );
     assert!(storage.get(&name).unwrap().is_none());
+    assert!(hardware.discarded.lock().unwrap().contains(&orphan_handle));
 }
 
 /// Log `client` in as the test login `seed`, which expires at `expires_at`.
@@ -1375,11 +1402,12 @@ async fn a_committed_binding_keeps_its_hardware_slot_when_wal_cleanup_is_blocked
         .execute_batch("BEGIN; SELECT value FROM sealed;")
         .unwrap();
     assert!(matches!(
-        client.bind_device_keys(slot, &crate::testing::SECRET, &secret, now_ms()),
+        client.bind_device_keys(slot, &crate::testing::SECRET, &secret, now_ms(), true),
         Err(Error::Unavailable(_))
     ));
     assert!(client.workspace.bound().unwrap());
     assert!(storage.get(&name).unwrap().is_some());
+    assert!(hardware.discarded.lock().unwrap().is_empty());
     assert!(client.keys().is_err());
     assert!(client.root.is_none());
     reader.execute_batch("ROLLBACK").unwrap();
@@ -1430,12 +1458,14 @@ fn a_rolled_back_binding_discards_only_its_unused_hardware_slot() {
     let database =
         rusqlite::Connection::open(client.slot_dir(&client.slot).join(WORKSPACE)).unwrap();
     database.execute_batch("CREATE TRIGGER reject_binding BEFORE INSERT ON sealed WHEN NEW.key = 'ldk-bound' BEGIN SELECT RAISE(ABORT, 'test failure'); END;").unwrap();
+    let handle_bytes = slot.handle.to_vec();
     assert!(matches!(
-        client.bind_device_keys(slot, &crate::testing::SECRET, &secret, now_ms()),
+        client.bind_device_keys(slot, &crate::testing::SECRET, &secret, now_ms(), true),
         Err(Error::Unavailable(_))
     ));
     assert!(!client.workspace.bound().unwrap());
     assert!(storage.get(&name).unwrap().is_none());
+    assert!(hardware.discarded.lock().unwrap().contains(&handle_bytes));
     assert!(client.keys().is_err());
     // The original login wrapping remains usable after the rollback.
     client.workspace.unlock(&crate::testing::SECRET).unwrap();
@@ -1556,10 +1586,10 @@ async fn strict_biometry_does_not_require_an_enrollment_digest() {
     log_in(&mut client, 3, now_ms() + DAY).await;
     client.set_presence_key(Arc::new(CurrentSet));
     let opened = client.prepare_device_binding(true).unwrap().open().unwrap();
-    assert_eq!(opened.slot.biometry, None);
-    assert!(opened.slot.biometry_only());
-    let saved: BoundSlot =
-        crate::codec::decode(&crate::codec::canonical(&opened.slot), 4096).unwrap();
+    let slot = opened.slot.as_ref().unwrap();
+    assert_eq!(slot.biometry, None);
+    assert!(slot.biometry_only());
+    let saved: BoundSlot = crate::codec::decode(&crate::codec::canonical(slot), 4096).unwrap();
     assert!(saved.biometry_only());
     assert_eq!(*saved.open(&CurrentSet).unwrap(), [7; 32]);
     // Existing iOS records infer their policy from the enrollment digest.
@@ -1572,4 +1602,136 @@ async fn strict_biometry_does_not_require_an_enrollment_digest() {
     };
     assert!(legacy.biometry_only());
     assert_eq!(saved.id(), legacy.id());
+}
+
+#[tokio::test]
+async fn migrating_a_bound_slot_preserves_old_key_until_checkpoint_and_recovers_staging() {
+    let dir = TempDir::new();
+    let storage = Arc::new(MemoryStorage::default());
+    let hardware = Arc::new(Hardware::default());
+    *hardware.tier.lock().unwrap() = Some("aes-gcm-256-v1");
+    let mut client = unlocked(&dir.0, false, Some(storage.clone()));
+    client.set_presence_key(hardware.clone());
+    log_in(&mut client, 3, now_ms() + DAY).await;
+
+    // Initial legacy binding (handle[0] == 7 -> reported as "rsa-oaep-v1").
+    let (h1, p1, s1) = hardware.create(false).unwrap();
+    let legacy_slot = BoundSlot {
+        handle: h1.clone().into(),
+        peer: p1.into(),
+        biometry: None,
+        biometry_only: false,
+        created_at: 100,
+    };
+    client
+        .bind_device_keys(legacy_slot, &crate::testing::SECRET, &s1, now_ms(), true)
+        .unwrap();
+    assert_eq!(
+        client.device_binding_status().unwrap()["bound_tier"],
+        "rsa-oaep-v1"
+    );
+
+    // 1. Cancelled/dropped migration before commit discards orphan and keeps legacy slot intact.
+    let opened = client
+        .prepare_migrate_device_binding()
+        .unwrap()
+        .open()
+        .unwrap();
+    let cancelled_handle = opened.slot.as_ref().unwrap().handle.to_vec();
+    drop(opened);
+    assert!(
+        hardware
+            .discarded
+            .lock()
+            .unwrap()
+            .contains(&cancelled_handle)
+    );
+    assert!(!hardware.discarded.lock().unwrap().contains(&h1));
+    assert_eq!(
+        client.device_binding_status().unwrap()["bound_tier"],
+        "rsa-oaep-v1"
+    );
+
+    // 2. SQLite rollback before commit cleans up staging and orphan key, leaving old slot intact.
+    let opened = client
+        .prepare_migrate_device_binding()
+        .unwrap()
+        .open()
+        .unwrap();
+    let rolled_back_handle = opened.slot.as_ref().unwrap().handle.to_vec();
+    let db = rusqlite::Connection::open(client.slot_dir(&client.slot).join(WORKSPACE)).unwrap();
+    db.execute_batch("CREATE TRIGGER reject_rebind BEFORE INSERT ON sealed WHEN NEW.key = 'ldk-bound' BEGIN SELECT RAISE(ABORT, 'rebind failure'); END;").unwrap();
+    assert!(matches!(
+        client.migrate_device_binding_keys(opened, &crate::testing::SECRET, now_ms()),
+        Err(Error::Unavailable(_))
+    ));
+    db.execute_batch("DROP TRIGGER reject_rebind;").unwrap();
+    assert!(
+        hardware
+            .discarded
+            .lock()
+            .unwrap()
+            .contains(&rolled_back_handle)
+    );
+    assert!(!hardware.discarded.lock().unwrap().contains(&h1));
+    assert!(
+        storage
+            .get(&client.bound_staging_name().unwrap())
+            .unwrap()
+            .is_none()
+    );
+    // Legacy slot still unlocks after rollback.
+    assert_eq!(client.unlock_fast().await.unwrap().state, "unlocked");
+    log_in(&mut client, 3, now_ms() + DAY).await;
+
+    // 3. Post-commit checkpoint failure keeps staging slot recoverable and does NOT delete old alias.
+    let opened = client
+        .prepare_migrate_device_binding()
+        .unwrap()
+        .open()
+        .unwrap();
+    let staged_handle = opened.slot.as_ref().unwrap().handle.to_vec();
+    let reader = rusqlite::Connection::open(client.slot_dir(&client.slot).join(WORKSPACE)).unwrap();
+    reader
+        .execute_batch("BEGIN; SELECT value FROM sealed;")
+        .unwrap();
+    assert!(matches!(
+        client.migrate_device_binding_keys(opened, &crate::testing::SECRET, now_ms()),
+        Err(Error::Unavailable(_))
+    ));
+    assert_eq!(
+        client.bound_slot().unwrap().unwrap().handle.as_slice(),
+        staged_handle.as_slice()
+    );
+    assert!(!hardware.discarded.lock().unwrap().contains(&h1));
+    assert!(!hardware.discarded.lock().unwrap().contains(&staged_handle));
+    reader.execute_batch("ROLLBACK").unwrap();
+    assert_eq!(client.unlock_fast().await.unwrap().state, "unlocked");
+    log_in(&mut client, 3, now_ms() + DAY).await;
+
+    // 4. Clean migration commits, runs wal_checkpoint(TRUNCATE), promotes primary, and discards old key.
+    let opened = client
+        .prepare_migrate_device_binding()
+        .unwrap()
+        .open()
+        .unwrap();
+    let final_handle = opened.slot.as_ref().unwrap().handle.to_vec();
+    let status = client
+        .migrate_device_binding_keys(opened, &crate::testing::SECRET, now_ms())
+        .unwrap();
+    assert_eq!(status["bound_tier"], "aes-gcm-256-v1");
+    assert!(
+        storage
+            .get(&client.bound_staging_name().unwrap())
+            .unwrap()
+            .is_none()
+    );
+    assert!(hardware.discarded.lock().unwrap().contains(&staged_handle));
+    assert!(!hardware.discarded.lock().unwrap().contains(&final_handle));
+    client.lock();
+    assert_eq!(client.unlock_fast().await.unwrap().state, "unlocked");
+    assert_eq!(
+        client.device_binding_status().unwrap()["bound_tier"],
+        "aes-gcm-256-v1"
+    );
 }

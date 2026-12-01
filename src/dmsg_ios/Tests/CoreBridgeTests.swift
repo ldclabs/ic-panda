@@ -11,6 +11,7 @@ final class CoreBridgeTests: XCTestCase {
         func set(name: String, secret: Data) throws { throw MobileError.Failure(code: "UNAVAILABLE") }
         func delete(name: String) throws {}
         func presence() -> UInt8 { 0 }
+        func hardwareTier() -> String? { nil }
         func createSecret(biometryOnly: Bool) throws -> HardwareSecret { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
         func openSecret(handle: Data, context: Data, biometryOnly: Bool) throws -> Data { throw MobileError.Failure(code: "HARDWARE_UNAVAILABLE") }
         func supportsBiometryOnly() -> Bool { false }
@@ -37,6 +38,7 @@ final class CoreBridgeTests: XCTestCase {
         private let anchor = P256.Signing.PrivateKey()
         private let secret = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
         override func presence() -> UInt8 { 1 }
+        override func hardwareTier() -> String? { "se-p256-v1" }
         override func get(name: String) throws -> Data? { lock.withLock { slots[name] } }
         override func set(name: String, secret: Data) throws { lock.withLock { slots[name] = secret } }
         override func delete(name: String) throws { _ = lock.withLock { slots.removeValue(forKey: name) } }
@@ -333,5 +335,67 @@ final class CoreBridgeTests: XCTestCase {
         do { _ = try await engine.profileAvatar(url: "https://assets.dmsg.net/avatar.png"); XCTFail("Stale avatar fetch") }
         catch MobileError.Failure(let code) { XCTAssertEqual(code, "LOCKED") }
         try await engine.shutdown()
+    }
+
+    func testSeHybridCodecRoundTripAndTamperRejection() throws {
+        let p256Handle = Data(repeating: 0x31, count: 427)
+        let kemHandle = Data(repeating: 0x72, count: 1592)
+        let encodedHandle = try SeHybridCodec.encodeHandle(p256: p256Handle, mlkem: kemHandle)
+        let decodedHandle = try SeHybridCodec.decodeHandle(encodedHandle)
+        XCTAssertEqual(decodedHandle.p256, p256Handle)
+        XCTAssertEqual(decodedHandle.mlkem, kemHandle)
+
+        var badHandle = encodedHandle
+        badHandle[0] ^= 0xff
+        XCTAssertThrowsError(try SeHybridCodec.decodeHandle(badHandle))
+        XCTAssertThrowsError(try SeHybridCodec.decodeHandle(encodedHandle.dropLast()))
+
+        if #available(iOS 26.0, *) {
+            let staticP256 = P256.KeyAgreement.PrivateKey()
+            let ephemeralP256 = P256.KeyAgreement.PrivateKey()
+            let staticKem = try MLKEM768.PrivateKey()
+
+            let encP256Secret = try ephemeralP256.sharedSecretFromKeyAgreement(with: staticP256.publicKey)
+            let kemResult = try staticKem.publicKey.encapsulate()
+            let peerPub = ephemeralP256.publicKey.x963Representation
+            let context = try SeHybridCodec.encodeContext(p256Public: peerPub, mlkemCiphertext: kemResult.encapsulated)
+            XCTAssertEqual(context.count, SeHybridCodec.hybridContextBytes)
+            XCTAssertEqual(context.first, 2)
+
+            let createdSecret = SeHybridCodec.combine(
+                mlkemSecret: kemResult.sharedSecret,
+                p256Secret: encP256Secret,
+                p256Public: peerPub,
+                mlkemCiphertext: kemResult.encapsulated
+            )
+
+            let parsed = try SeHybridCodec.decodeContext(context)
+            let decP256Secret = try staticP256.sharedSecretFromKeyAgreement(with: P256.KeyAgreement.PublicKey(x963Representation: parsed.p256Public))
+            let decKemSecret = try staticKem.decapsulate(parsed.mlkemCiphertext)
+            let openedSecret = SeHybridCodec.combine(
+                mlkemSecret: decKemSecret,
+                p256Secret: decP256Secret,
+                p256Public: parsed.p256Public,
+                mlkemCiphertext: parsed.mlkemCiphertext
+            )
+            XCTAssertEqual(openedSecret.count, 32)
+            XCTAssertEqual(createdSecret, openedSecret)
+
+            var tampered = context
+            tampered[tampered.count - 1] ^= 0x01
+            let parsedTampered = try SeHybridCodec.decodeContext(tampered)
+            let badKemSecret = try staticKem.decapsulate(parsedTampered.mlkemCiphertext)
+            let badOpened = SeHybridCodec.combine(
+                mlkemSecret: badKemSecret,
+                p256Secret: decP256Secret,
+                p256Public: parsedTampered.p256Public,
+                mlkemCiphertext: parsedTampered.mlkemCiphertext
+            )
+            XCTAssertNotEqual(createdSecret, badOpened)
+
+            var wrongVersion = context
+            wrongVersion[0] = 4
+            XCTAssertThrowsError(try SeHybridCodec.decodeContext(wrongVersion))
+        }
     }
 }

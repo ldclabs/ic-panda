@@ -83,9 +83,12 @@ class AndroidSecurityDeviceTest {
                 scenario.onActivity { prompts.attach(it) }
                 waitUntil { prompts.canPrompt }
                 assertTrue("A screen lock must be configured before this probe", security.presence() > 0.toUByte())
-                val wrapped = security.createSecret(false)
+                assertEquals("aes-gcm-256-v1", security.hardwareTier())
+                val wrapped = authenticate { security.createSecret(false) }
                 remember(wrapped.handle)
-                assertFalse("Public wrapping must not prompt", prompts.isAuthenticating)
+                assertEquals("aes-gcm-256-v1", JSONObject(wrapped.handle.toString(Charsets.UTF_8)).getString("kind"))
+                assertEquals(93, wrapped.context.size)
+                assertEquals(2.toByte(), wrapped.context[0])
                 val opened = authenticate { security.openSecret(wrapped.handle, wrapped.context, false) }
                 assertArrayEquals(wrapped.secret, opened)
                 opened.fill(0)

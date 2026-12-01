@@ -230,6 +230,14 @@ impl Daemon {
                 return wallets::cosign::test_key(&h, &text(params, "label")?).await;
             }
             // Asks for the person without the client.
+            "wallet/native_create" => {
+                return wallets::native::create(
+                    &h,
+                    params["software"].as_bool().unwrap_or(false),
+                    params["biometry_only"].as_bool().unwrap_or(false),
+                )
+                .await;
+            }
             "wallet/native_protector_add" => {
                 return wallets::native::add_protector(
                     &h,
@@ -326,10 +334,6 @@ impl Daemon {
                     "wallet/cosigners" => Some(client.wallet_cosigners_local()),
                     "wallet/native_status" => Some(client.wallet_native_status(
                         params["wallet"].as_str().map(parse_wallet).transpose()?,
-                    )),
-                    "wallet/native_create" => Some(client.wallet_native_create(
-                        params["software"].as_bool().unwrap_or(false),
-                        params["biometry_only"].as_bool().unwrap_or(false),
                     )),
                     "wallet/native_protector_remove" => {
                         Some(client.wallet_native_remove_protector(number(params, "index")?))

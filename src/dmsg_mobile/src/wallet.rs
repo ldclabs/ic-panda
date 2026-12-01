@@ -303,12 +303,15 @@ impl MobileEngine {
             .await
     }
 
-    /// Create the native key root behind Face ID or Touch ID; a
+    /// Create the native key root behind device hardware presence; a
     /// `biometry_only` root opens only for the faces or fingerprints
-    /// enrolled now, never the passcode. Asks nothing.
+    /// enrolled now, never the passcode. Runs outside the client lock so
+    /// Android's AES-GCM Keystore can prompt once on initial creation.
     pub async fn wallet_native_create(&self, biometry_only: bool) -> Result<ObjectSnapshot> {
-        self.object(move |c| Box::pin(async move { c.wallet_native_create(false, biometry_only) }))
-            .await
+        self.held_object(move |h| {
+            Box::pin(async move { wallet::native::create(h, false, biometry_only).await })
+        })
+        .await
     }
 
     /// Protect the native key root with another key; asks for the person.

@@ -26,7 +26,7 @@
     busy = $state(false),
     error = $state('')
   let alive = true
-  const fingerprints = $derived(native?.hardware === 'biometrics')
+  const fingerprints = $derived(native?.biometry_only_available ?? (native?.hardware === 'biometrics'))
 
   async function load() {
     try {

@@ -14,7 +14,6 @@ import java.io.File
 import java.security.*
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.MGF1ParameterSpec
-import java.security.spec.X509EncodedKeySpec
 import java.security.interfaces.ECPublicKey
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -27,6 +26,48 @@ import javax.crypto.spec.PSource
 // Some StrongBox implementations reject a valid per-use screen-lock token for RSA decryption.
 internal fun preferStrongBox(available: Boolean, rsa: Boolean, biometryOnly: Boolean): Boolean =
     available && (!rsa || biometryOnly)
+
+/** Wire framing and validation for Android PresenceKey envelopes. */
+internal object PresenceCipherCodec {
+    const val AES_KIND = "aes-gcm-256-v1"
+    const val RSA_KIND = "rsa-oaep-v1"
+    const val AES_VERSION: Byte = 2
+    const val RSA_VERSION: Byte = 1
+    const val AES_IV_BYTES = 12
+    const val AES_TAG_BITS = 128
+    const val AES_CONTEXT_BYTES = 1 + AES_IV_BYTES + 64 + 16
+
+    fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
+
+    fun buildPayload(handleBytes: ByteArray, secret: ByteArray): ByteArray {
+        require(secret.size == 32)
+        return sha256(handleBytes) + secret
+    }
+
+    fun extractSecret(handleBytes: ByteArray, payload: ByteArray): ByteArray {
+        require(payload.size == 64 && MessageDigest.isEqual(payload.copyOfRange(0, 32), sha256(handleBytes)))
+        return payload.copyOfRange(32, 64)
+    }
+
+    fun packAesContext(iv: ByteArray, ciphertext: ByteArray): ByteArray {
+        require(iv.size == AES_IV_BYTES && ciphertext.size == 80)
+        return byteArrayOf(AES_VERSION) + iv + ciphertext
+    }
+
+    fun unpackAesContext(context: ByteArray): Pair<ByteArray, ByteArray> {
+        require(context.size == AES_CONTEXT_BYTES && context[0] == AES_VERSION)
+        return context.copyOfRange(1, 1 + AES_IV_BYTES) to context.copyOfRange(1 + AES_IV_BYTES, context.size)
+    }
+
+    fun slotTier(handleBytes: ByteArray): String? = runCatching {
+        if (handleBytes.size !in 1..1024) return null
+        when (JSONObject(handleBytes.toString(Charsets.UTF_8)).optString("kind")) {
+            AES_KIND -> AES_KIND
+            RSA_KIND -> RSA_KIND
+            else -> null
+        }
+    }.getOrNull()
+}
 
 /** Authentication prepares single-use Keystore operations outside Client. */
 class AndroidSecurity(
@@ -60,6 +101,7 @@ class AndroidSecurity(
         if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL) != BiometricManager.BIOMETRIC_SUCCESS) return 0u
         return if (supportsBiometryOnly()) 2u else 1u
     }
+    override fun hardwareTier(): String? = if (presence() > 0.toUByte()) PresenceCipherCodec.AES_KIND else null
     override fun supportsBiometryOnly(): Boolean =
         context.getSystemService(BiometricManager::class.java).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
@@ -80,12 +122,63 @@ class AndroidSecurity(
         require(only == null || handle.only == only)
         return handle
     }
+    private fun decodeSecret(bytes: ByteArray, only: Boolean? = null): Handle {
+        require(bytes.size in 1..1024)
+        val kind = JSONObject(bytes.toString(Charsets.UTF_8)).getString("kind")
+        require(kind == PresenceCipherCodec.AES_KIND || kind == PresenceCipherCodec.RSA_KIND)
+        return decode(bytes, kind, only)
+    }
     private fun hardware(info: KeyInfo) {
         securityLevel = when (info.securityLevel) {
             KeyProperties.SECURITY_LEVEL_STRONGBOX -> "StrongBox"
             KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE"
             else -> throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
         }
+    }
+    private fun secretKey(handle: Handle): SecretKey {
+        val key = synchronized(store) { store.getKey(handle.alias, null) as? SecretKey }
+            ?: throw PresencePrompts.failure("INTEGRITY_FAILED")
+        val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java) as KeyInfo
+        hardware(info)
+        require(info.keySize == 256 && info.isUserAuthenticationRequired)
+        require(info.userAuthenticationValidityDurationSeconds <= 0)
+        val types = if (handle.only) KeyProperties.AUTH_BIOMETRIC_STRONG else KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+        require(info.userAuthenticationType == types)
+        return key
+    }
+    private fun createAesKey(only: Boolean): Pair<Handle, SecretKey> {
+        if (presence() == 0.toUByte() || only && !supportsBiometryOnly()) throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
+        val handle = Handle(prefix + PresenceCipherCodec.AES_KIND + "." + UUID.randomUUID(), PresenceCipherCodec.AES_KIND, only)
+        fun generate(strongBox: Boolean): SecretKey {
+            val builder = KeyGenParameterSpec.Builder(
+                handle.alias,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .setIsStrongBoxBacked(strongBox)
+                .setUserAuthenticationRequired(true)
+                .setUserAuthenticationParameters(
+                    0,
+                    if (only) KeyProperties.AUTH_BIOMETRIC_STRONG else KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
+                )
+                .setInvalidatedByBiometricEnrollment(only)
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            generator.init(builder.build())
+            return generator.generateKey()
+        }
+        try {
+            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa = false, biometryOnly = only)
+            val key = if (useStrongBox) {
+                try { generate(true) }
+                catch (_: StrongBoxUnavailableException) { generate(false) }
+                catch (_: ProviderException) { generate(false) }
+            } else generate(false)
+            secretKey(handle)
+            return handle to key
+        } catch (error: Throwable) { synchronized(store) { store.deleteEntry(handle.alias) }; throw error }
     }
     private fun privateKey(handle: Handle, authenticated: Boolean): PrivateKey {
         val key = synchronized(store) { store.getKey(handle.alias, null) as? PrivateKey }
@@ -100,23 +193,23 @@ class AndroidSecurity(
         }
         return key
     }
-    private fun pair(kind: String, only: Boolean, authentication: Boolean, rsa: Boolean = false): Pair<Handle, KeyPair> {
+    private fun pair(kind: String, only: Boolean, authentication: Boolean): Pair<Handle, KeyPair> {
         if (authentication && (presence() == 0.toUByte() || only && !supportsBiometryOnly())) throw PresencePrompts.failure("HARDWARE_UNAVAILABLE")
         val handle = Handle(prefix + kind + "." + UUID.randomUUID(), kind, only)
         fun create(strongBox: Boolean): KeyPair {
-            val builder = KeyGenParameterSpec.Builder(handle.alias, if (rsa) KeyProperties.PURPOSE_DECRYPT else KeyProperties.PURPOSE_SIGN)
+            val builder = KeyGenParameterSpec.Builder(handle.alias, KeyProperties.PURPOSE_SIGN)
                 .setIsStrongBoxBacked(strongBox)
-            if (rsa) builder.setKeySize(2048).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_OAEP).setDigests(KeyProperties.DIGEST_SHA256)
-            else builder.setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1")).setDigests(KeyProperties.DIGEST_SHA256)
+                .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                .setDigests(KeyProperties.DIGEST_SHA256)
             if (authentication) builder.setUserAuthenticationRequired(true)
                 .setUserAuthenticationParameters(0, if (only) KeyProperties.AUTH_BIOMETRIC_STRONG else KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
                 .setInvalidatedByBiometricEnrollment(only)
-            val generator = KeyPairGenerator.getInstance(if (rsa) "RSA" else "EC", "AndroidKeyStore")
+            val generator = KeyPairGenerator.getInstance("EC", "AndroidKeyStore")
             generator.initialize(builder.build())
             return generator.generateKeyPair()
         }
         try {
-            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa, only)
+            val useStrongBox = preferStrongBox(context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore"), rsa = false, biometryOnly = only)
             val value = if (useStrongBox) {
                 try { create(true) } catch (_: StrongBoxUnavailableException) { create(false) }
             } else create(false)
@@ -153,33 +246,50 @@ class AndroidSecurity(
         if (file.exists() && !file.delete()) throw PresencePrompts.failure("PLATFORM_UNAVAILABLE")
     }
 
-    // Public wrapping asks nothing. Private unwrap is auth-per-use. Both OAEP
-    // digests are explicit, matching Android Keystore's MGF1 SHA-1 support.
+    // 256-bit AES-GCM in AndroidKeyStore (StrongBox preferred, TEE fallback).
+    // Both encrypt (create) and decrypt (open) are auth-per-use; cancelling or
+    // failing creation deletes the newly generated alias immediately.
     override fun createSecret(biometryOnly: Boolean): HardwareSecret = guarded {
-        val (handle, pair) = pair("rsa-oaep-v1", biometryOnly, true, rsa = true)
+        val epoch = cancellation.get()
+        val (handle, key) = createAesKey(biometryOnly)
         val bytes = encoded(handle)
         val secret = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val payload = digest(bytes) + secret
+        val payload = PresenceCipherCodec.buildPayload(bytes, secret)
         try {
-            val publicKey = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(pair.public.encoded))
-            val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, publicKey, oaep)
-            HardwareSecret(bytes, byteArrayOf(1) + cipher.doFinal(payload), secret.copyOf())
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+            val authorized = prompts.cipher(str(net.dmsg.android.R.string.security_unlock), str(net.dmsg.android.R.string.security_workspace), cipher, biometryOnly) { epoch == cancellation.get() }
+            authorized.updateAAD(bytes)
+            val ciphertext = authorized.doFinal(payload)
+            if (epoch != cancellation.get()) throw PresencePrompts.failure("CANCELLED")
+            val contextBytes = PresenceCipherCodec.packAesContext(authorized.iv, ciphertext)
+            HardwareSecret(bytes, contextBytes, secret.copyOf())
         } catch (error: Throwable) { synchronized(store) { store.deleteEntry(handle.alias) }; throw error }
         finally { secret.fill(0); payload.fill(0) }
     }
     override fun openSecret(handle: ByteArray, context: ByteArray, biometryOnly: Boolean): ByteArray = guarded {
         val epoch = cancellation.get()
-        val parsed = decode(handle, "rsa-oaep-v1", biometryOnly)
-        require(context.size == 257 && context[0] == 1.toByte())
+        val parsed = decodeSecret(handle, biometryOnly)
+        if (parsed.kind == PresenceCipherCodec.AES_KIND) {
+            val (iv, ciphertext) = PresenceCipherCodec.unpackAesContext(context)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(parsed), GCMParameterSpec(PresenceCipherCodec.AES_TAG_BITS, iv))
+            val authorized = prompts.cipher(str(net.dmsg.android.R.string.security_unlock), str(net.dmsg.android.R.string.security_workspace), cipher, biometryOnly) { epoch == cancellation.get() }
+            authorized.updateAAD(handle)
+            val payload = authorized.doFinal(ciphertext)
+            return@guarded try {
+                if (epoch != cancellation.get()) throw PresencePrompts.failure("CANCELLED")
+                PresenceCipherCodec.extractSecret(handle, payload)
+            } finally { payload.fill(0) }
+        }
+        // Legacy rsa-oaep-v1 slots remain read-only decodable.
+        require(context.size == 257 && context[0] == PresenceCipherCodec.RSA_VERSION)
         val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
         cipher.init(Cipher.DECRYPT_MODE, privateKey(parsed, true), oaep)
         val authorized = prompts.cipher(str(net.dmsg.android.R.string.security_unlock), str(net.dmsg.android.R.string.security_workspace), cipher, biometryOnly) { epoch == cancellation.get() }
         val payload = authorized.doFinal(context, 1, context.size - 1)
         try {
             if (epoch != cancellation.get()) throw PresencePrompts.failure("CANCELLED")
-            require(payload.size == 64 && MessageDigest.isEqual(payload.copyOfRange(0, 32), digest(handle)))
-            payload.copyOfRange(32, 64)
+            PresenceCipherCodec.extractSecret(handle, payload)
         } finally { payload.fill(0) }
     }
     private fun publicBytes(key: PublicKey, compressed: Boolean): ByteArray {
@@ -193,7 +303,7 @@ class AndroidSecurity(
     override fun deleteSigning(handle: ByteArray) = guarded {
         require(handle.size in 1..1024)
         val kind = JSONObject(handle.toString(Charsets.UTF_8)).getString("kind")
-        require(kind in setOf("approval-p256-v1", "rsa-oaep-v1", "anchor-p256-v1"))
+        require(kind in setOf("approval-p256-v1", PresenceCipherCodec.AES_KIND, PresenceCipherCodec.RSA_KIND, "anchor-p256-v1"))
         val key = decode(handle, kind)
         synchronized(store) { store.deleteEntry(key.alias) }
     }

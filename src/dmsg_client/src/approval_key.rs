@@ -798,6 +798,7 @@ impl Client {
             "device_binding_available": self.secure().is_some() && self.presence.as_ref().and_then(|p| p.presence()).is_some(),
             "device_bound": self.workspace.bound()?,
             "biometry": self.presence.as_ref().is_some_and(|p| p.supports_biometry_only()),
+            "hardware_tier": self.presence.as_ref().and_then(|p| p.hardware_tier()),
             "key": registered.map(|k| json!({
                 "key_id": hex::encode(*k.key_id),
                 "registered_at": k.registered_at,
@@ -1013,7 +1014,12 @@ pub async fn owner_security_status<H: Hold>(h: &H) -> Result<Json> {
     h.with(|c| {
         let mut view = c.approval_key_view(&state.info)?;
         let binding = c.device_binding_status()?;
-        for name in ["bound_biometry_only", "bound_key_available", "unprotected"] {
+        for name in [
+            "bound_biometry_only",
+            "bound_key_available",
+            "bound_tier",
+            "unprotected",
+        ] {
             view[name] = binding[name].clone();
         }
         view["can_manage_policy"] = state

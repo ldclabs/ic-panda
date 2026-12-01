@@ -34,6 +34,7 @@ class OfflineAccountTest {
         override fun set(name: String, secret: ByteArray) { storage[name] = secret.copyOf() }
         override fun delete(name: String) { storage.remove(name) }
         override fun presence(): UByte = 1u
+        override fun hardwareTier(): String = "aes-gcm-256-v1"
         override fun createSecret(biometryOnly: Boolean) = HardwareSecret(byteArrayOf(1), byteArrayOf(2), secret.copyOf())
         override fun openSecret(handle: ByteArray, context: ByteArray, biometryOnly: Boolean): ByteArray {
             check(handle.contentEquals(byteArrayOf(1)) && context.contentEquals(byteArrayOf(2)))

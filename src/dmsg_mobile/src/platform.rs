@@ -28,6 +28,9 @@ pub trait Platform: Send + Sync {
     fn delete(&self, name: String) -> std::result::Result<(), MobileError>;
     /// 0 unavailable, 1 device passcode, 2 biometrics with passcode fallback.
     fn presence(&self) -> u8;
+    /// Local hardware protection tier (for example `"se-hybrid-v1"`,
+    /// `"se-p256-v1"`, or `"aes-gcm-256-v1"`), or `None` when unavailable.
+    fn hardware_tier(&self) -> Option<String>;
     fn biometry_state(&self) -> Option<Vec<u8>>;
     fn supports_biometry_only(&self) -> bool;
     fn create_secret(
@@ -226,6 +229,37 @@ impl PresenceKey for Adapter {
 
     fn biometry_state(&self) -> Option<Hash> {
         self.0.biometry_state()?.try_into().ok().map(Hash::new)
+    }
+
+    fn creates_without_prompt(&self) -> bool {
+        !cfg!(target_os = "android")
+    }
+
+    fn hardware_tier(&self) -> Option<&'static str> {
+        match self.0.hardware_tier().as_deref() {
+            Some("se-hybrid-v1") => Some("se-hybrid-v1"),
+            Some("se-p256-v1") => Some("se-p256-v1"),
+            Some("aes-gcm-256-v1") => Some("aes-gcm-256-v1"),
+            Some("rsa-oaep-v1") => Some("rsa-oaep-v1"),
+            _ => None,
+        }
+    }
+
+    fn slot_tier(&self, handle: &[u8], peer: &[u8]) -> Option<&'static str> {
+        if handle.starts_with(b"DSE\x02") && peer.len() == 1154 && peer.first() == Some(&2) {
+            return Some("se-hybrid-v1");
+        }
+        if peer.len() == 65 && peer.first() == Some(&4) && !handle.is_empty() {
+            return Some("se-p256-v1");
+        }
+        if let Ok(obj) = serde_json::from_slice::<serde_json::Value>(handle) {
+            match obj.get("kind").and_then(|v| v.as_str()) {
+                Some("aes-gcm-256-v1") => return Some("aes-gcm-256-v1"),
+                Some("rsa-oaep-v1") => return Some("rsa-oaep-v1"),
+                _ => {}
+            }
+        }
+        self.hardware_tier()
     }
 
     fn confirm(&self, _what: &str) -> Result<()> {
@@ -527,6 +561,10 @@ pub(crate) mod tests {
 
         fn presence(&self) -> u8 {
             2
+        }
+
+        fn hardware_tier(&self) -> Option<String> {
+            Some("se-p256-v1".into())
         }
 
         fn biometry_state(&self) -> Option<Vec<u8>> {
