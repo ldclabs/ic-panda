@@ -7,17 +7,17 @@ const INTENT: &str = "file-request-intent:";
 const MAX_PENDING: usize = 200;
 
 #[derive(Clone, Serialize, Deserialize)]
-struct Publication {
+pub(super) struct Publication {
     request_id: String,
     expires_at: u64,
     max_total_bytes: u64,
     token_hash: String,
-    descriptor: String,
-    management: ManagementEnvelope,
+    pub(super) descriptor: String,
+    pub(super) management: ManagementEnvelope,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-struct Intent {
+pub(super) struct Intent {
     id: String,
     batch: String,
     position: u32,
@@ -27,7 +27,7 @@ struct Intent {
     expires_in_ms: u64,
     max_total_bytes: Option<u64>,
     command: Hash,
-    publication: Option<Publication>,
+    pub(super) publication: Option<Publication>,
     complete: bool,
     created_at: u64,
     updated_at: u64,
@@ -175,7 +175,7 @@ impl Client {
         self.workspace.delete_private(&format!("{INTENT}{id}"))
     }
 
-    fn prepare_request_publication(&mut self, id: &str, total: u64) -> Result<Intent> {
+    pub(super) fn prepare_request_publication(&mut self, id: &str, total: u64) -> Result<Intent> {
         let mut intent = self.request_intent(id)?;
         ensure(intent.publication.is_none(), Error::ExecutionUnknown)?;
         self.root_now()?;
@@ -183,10 +183,14 @@ impl Client {
         let account = self.account()?.id.to_string();
         let page_key = Zeroizing::new(random_key());
         let seed = Zeroizing::new(random_key());
-        let pq_seed = Zeroizing::new(random_key());
+        let all_vault_pq = self
+            .security
+            .as_ref()
+            .is_some_and(crate::account::Security::all_vault_devices_pq);
+        let pq_seed = all_vault_pq.then(|| Zeroizing::new(random_key()));
         let secrets = RequestSecrets {
             hpke_seed: b64(&seed[..]),
-            pq_seed: Some(b64(&pq_seed[..])),
+            pq_seed: pq_seed.as_ref().map(|s| b64(&s[..])),
             page_key: b64(&page_key[..]),
             label: intent.label.clone(),
             title: intent.title.clone(),
@@ -195,11 +199,18 @@ impl Client {
         let descriptor = seal_descriptor(
             &page_key,
             &RequestDescriptor {
-                format: REQUEST_FORMAT_V2.into(),
+                format: if pq_seed.is_some() {
+                    REQUEST_FORMAT_V2
+                } else {
+                    REQUEST_FORMAT
+                }
+                .into(),
                 account: account.clone(),
                 request_id: id.into(),
                 hpke_pub: b64(&hpke_public(&seed)),
-                pq_pub: Some(serde_bytes::ByteBuf::from(xwing_public(&pq_seed).to_vec())),
+                pq_pub: pq_seed
+                    .as_ref()
+                    .map(|s| serde_bytes::ByteBuf::from(xwing_public(s).to_vec())),
                 title: intent.title.clone(),
                 instructions: intent.instructions.clone(),
             },

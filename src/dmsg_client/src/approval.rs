@@ -1398,12 +1398,12 @@ impl Client {
                 };
                 ensure(pairing.device == device, Error::IntegrityFailed)?;
                 self.approve_pairing(&pairing).await?;
-                // A new root the new device opens.
+                // Register the joining device's PQ key (if present), then rotate
+                // the root so it joins seamlessly without breaking pq_lock.
                 request.started = true;
                 self.save_approval(request)?;
-                self.rotate_root()
+                self.finish_device_pair(&token, &device, succession)
                     .await
-                    .map(|_| ())
                     .map_err(|_| Error::ExecutionUnknown)
             }
             Action::Connect { operation, .. } => self.connect_approve(&operation, request).await,
@@ -1665,18 +1665,31 @@ impl Client {
                 // Account changes reconcile through the account journal.
                 Action::DeviceCapabilities { .. } => self.resume().await.map(|_| ()),
                 Action::DevicePair {
-                    moved: Some(id), ..
-                } => Box::pin(self.moved_resume(&id)).await,
-                Action::DeviceRevoke { .. } | Action::DevicePair { .. } => {
-                    match self.resume().await {
-                        Ok(_) => self
-                            .rotate_root()
-                            .await
-                            .map(|_| ())
-                            .map_err(|_| Error::ExecutionUnknown),
-                        Err(error) => Err(error),
-                    }
-                }
+                    token,
+                    device,
+                    moved: Some(id),
+                    ..
+                } => Box::pin(self.moved_resume(&id, &token, &device)).await,
+                Action::DevicePair {
+                    token,
+                    device,
+                    succession,
+                    moved: None,
+                } => match self.resume().await {
+                    Ok(_) => self
+                        .finish_device_pair(&token, &device, succession)
+                        .await
+                        .map_err(|_| Error::ExecutionUnknown),
+                    Err(error) => Err(error),
+                },
+                Action::DeviceRevoke { .. } => match self.resume().await {
+                    Ok(_) => self
+                        .rotate_root()
+                        .await
+                        .map(|_| ())
+                        .map_err(|_| Error::ExecutionUnknown),
+                    Err(error) => Err(error),
+                },
                 Action::Connect { operation, .. } => {
                     if !self.connect_needs_serial_reconcile(&operation)? {
                         continue;
@@ -2179,6 +2192,7 @@ pub async fn add_device_request<H: Hold>(
             Error::Forbidden,
         )?;
         let pairing = c.inspect_pairing(token)?;
+        crate::account::check_pairing_pq_lock(&security, &pairing)?;
         ensure(
             hex::encode(*pairing.device.device_id) == device,
             Error::InvalidInput("device does not match the request".into()),

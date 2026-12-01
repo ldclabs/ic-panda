@@ -241,13 +241,35 @@ fn verify_recipient_policy(security: &Security, policy: &Json) -> Result<()> {
             && policy["root_generation"].as_u64() == Some(descriptor.root_generation),
         Error::IntegrityFailed,
     )?;
-    match (&descriptor.inbox_pq_pub, policy.get("inbox_pq_pub")) {
-        (Some(expected_pq), Some(Json::String(actual_pq))) => {
-            ensure(actual_pq == expected_pq, Error::IntegrityFailed)?;
+    match (policy.get("inbox_pq_pub"), policy.get("pq_key_descriptor")) {
+        (Some(Json::String(actual_pq)), Some(pq_ref)) => {
+            let pq_cose = pq_ref["cose_sign1"]
+                .as_str()
+                .ok_or(Error::IntegrityFailed)?;
+            let pq_cmd = crate::cloud::SignedCommand::parse(pq_cose)?;
+            ensure(
+                pq_cmd.issuer == security.snapshot.issuer,
+                Error::IntegrityFailed,
+            )?;
+            let pq_device = security.device(&pq_cmd.kid).ok_or(Error::IntegrityFailed)?;
+            let pq_body =
+                pq_cmd.verify::<PqKeyDescriptor>(&pq_device.input.signing_pub, Some(PQ_KEY))?;
+            ensure(
+                pq_device.revoked_at.is_none()
+                    && pq_body.security_epoch == security.snapshot.security_epoch,
+                Error::RekeyRequired,
+            )?;
+            let pq_descriptor = pq_body.payload;
+            ensure(
+                pq_descriptor.inbox_key_version == descriptor.inbox_key_version
+                    && pq_descriptor.root_generation == descriptor.root_generation
+                    && pq_descriptor.inbox_pq_pub == actual_pq.as_str(),
+                Error::IntegrityFailed,
+            )?;
             let raw = unb64(actual_pq)?;
             xwing_validate_public(&raw)?;
         }
-        (None, None | Some(Json::Null)) => {}
+        (None | Some(Json::Null), None | Some(Json::Null)) => {}
         _ => return Err(Error::IntegrityFailed),
     }
     if !policy["offer"].is_null() {
@@ -495,6 +517,7 @@ pub(super) async fn configure_observed<H: Hold>(
                     matches_policy(old, input, payee, price, now_ms())
                         && old["security_epoch"].as_u64() == Some(state.snapshot.security_epoch)
                         && old["root_generation"].as_u64() == Some(generation)
+                        && old["inbox_pq_pub"].is_string() == state.all_vault_devices_pq()
                 })
                 .cloned())
         })
@@ -616,7 +639,8 @@ fn prepare_policy(
         .and_then(|o| o["inbox_key_version"].as_u64())
         .unwrap_or(0)
         + 1;
-    let (public, pq_public) = c.inbox_key(version)?;
+    let with_pq = state.all_vault_devices_pq();
+    let (public, pq_public) = c.inbox_key(version, with_pq)?;
     let inbox_pq_pub = pq_public.as_ref().map(|pk| b64(pk));
     let signer = c.signer(state)?;
     let deadline = signer.deadline(now)?;
@@ -626,12 +650,24 @@ fn prepare_policy(
         &KeyDescriptor {
             inbox_key_version: version,
             inbox_hpke_pub: hex::encode(public),
-            inbox_pq_pub: inbox_pq_pub.clone(),
             root_generation: generation,
         },
         &random_hex(),
         deadline,
     );
+    let pq_key_descriptor = inbox_pq_pub.as_ref().map(|pq_pub| CoseRef {
+        cose_sign1: sign_command(
+            &signer,
+            PQ_KEY,
+            &PqKeyDescriptor {
+                inbox_key_version: version,
+                inbox_pq_pub: pq_pub.clone(),
+                root_generation: generation,
+            },
+            &random_hex(),
+            deadline,
+        ),
+    });
     let offer = match price {
         Some(net) => {
             ensure(
@@ -701,6 +737,7 @@ fn prepare_policy(
         key_descriptor: CoseRef {
             cose_sign1: descriptor,
         },
+        pq_key_descriptor,
         offer,
     };
 
@@ -814,7 +851,6 @@ mod tests {
         let descriptor = KeyDescriptor {
             inbox_key_version: 1,
             inbox_hpke_pub: "ab".repeat(32),
-            inbox_pq_pub: None,
             root_generation: 1,
         };
         let cose = sign_command(
@@ -850,6 +886,74 @@ mod tests {
         assert_eq!(
             verify_recipient_policy(&security, &policy),
             Err(Error::RekeyRequired)
+        );
+    }
+
+    #[test]
+    fn pq_recipient_policy_uses_companion_descriptor_and_keeps_v1_key_descriptor_clean() {
+        let (id, device) = crate::testing::device(1, None);
+        let security =
+            crate::testing::security(3, std::collections::BTreeMap::from([(id, device)]));
+        let signer = crate::cloud::Signer {
+            issuer: &security.snapshot.issuer,
+            device_id: id,
+            security_epoch: 3,
+            seed: &[1; 32],
+            expires_at: now_ms() + 60_000,
+        };
+        let pq_pub = b64(&xwing_public(&[9; 32]));
+        let descriptor = KeyDescriptor {
+            inbox_key_version: 2,
+            inbox_hpke_pub: "ab".repeat(32),
+            root_generation: 1,
+        };
+        let pq_descriptor = PqKeyDescriptor {
+            inbox_key_version: 2,
+            inbox_pq_pub: pq_pub.clone(),
+            root_generation: 1,
+        };
+        let key_cose = sign_command(
+            &signer,
+            "dmsg/inbox/key/v1",
+            &descriptor,
+            &random_hex(),
+            now_ms() + 40_000,
+        );
+        let pq_cose = sign_command(
+            &signer,
+            PQ_KEY,
+            &pq_descriptor,
+            &random_hex(),
+            now_ms() + 40_000,
+        );
+        let mut policy = json!({
+            "key_descriptor": { "cose_sign1": key_cose },
+            "pq_key_descriptor": { "cose_sign1": pq_cose },
+            "inbox_key_version": 2,
+            "inbox_hpke_pub": descriptor.inbox_hpke_pub,
+            "inbox_pq_pub": pq_pub,
+            "root_generation": 1,
+            "security_epoch": 3,
+            "offer": null,
+        });
+        verify_recipient_policy(&security, &policy).unwrap();
+
+        // Missing companion pq_key_descriptor must reject.
+        let mut missing_desc = policy.clone();
+        missing_desc
+            .as_object_mut()
+            .unwrap()
+            .remove("pq_key_descriptor");
+        assert_eq!(
+            verify_recipient_policy(&security, &missing_desc),
+            Err(Error::IntegrityFailed)
+        );
+
+        // Tampered inbox_pq_pub vs signed companion descriptor must reject.
+        policy["inbox_pq_pub"] = json!(b64(&xwing_public(&[10; 32])));
+        assert_eq!(
+            verify_recipient_policy(&security, &policy),
+            Err(Error::IntegrityFailed)
         );
     }
 }

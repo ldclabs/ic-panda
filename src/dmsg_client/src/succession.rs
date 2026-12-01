@@ -6,7 +6,10 @@
 //! of the steps it saw done, sealed under its LDK, so either stops and
 //! continues; cancelling keeps what was already committed.
 
-use crate::account::{APPROVAL_MS, PairingRequest, read_account};
+use crate::account::{
+    APPROVAL_MS, PairingPqKem, PairingRequest, check_pairing_pq_lock, pairing_pq_kem_message,
+    read_account, verify_pairing_pq_kem,
+};
 use crate::approval::{Action, HIGH_RISK_TTL_MS};
 use crate::client::Client;
 use crate::codec::{b64, canonical, decode, unb64};
@@ -50,6 +53,10 @@ pub(crate) struct Token {
     /// The successor's new cosigner key, for the predecessor's keys to
     /// rotate to.
     cosigner: Option<SuccessorKey>,
+    /// The successor's X-Wing KEM public key and possession proof, so the
+    /// predecessor can register it before rotating the content root.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pq_kem: Option<PairingPqKem>,
 }
 
 /// A step of a succession, in order.
@@ -370,12 +377,47 @@ impl Client {
         if let Some(cosigner) = &token.cosigner {
             cosigner.check(&MemberId::Account(request.account_id))?;
         }
+        let pq_kem = verify_pairing_pq_kem(
+            token.home,
+            &request.account_id,
+            device,
+            token.pq_kem.as_ref(),
+        )?;
         let pairing = PairingRequest {
             account: request.account_id,
             device: device.clone(),
             mutation: request.clone(),
+            pq_kem,
         };
         Ok((pairing, token))
+    }
+
+    /// Extract and verify only the optional PQ KEM key from a succession token
+    /// during post-commit follow-up/reconciliation without failing on expiry.
+    pub(crate) fn extract_succession_pq_kem(
+        &self,
+        token: &str,
+        expected_device: &dmsg_types::user::DeviceInput,
+    ) -> Result<Option<(String, Vec<u8>)>> {
+        ensure(token.len() <= MAX_TOKEN, Error::QuotaExceeded)?;
+        let token: Token = decode(&unb64(token)?, MAX_TOKEN)?;
+        let account = self.account()?;
+        ensure(
+            token.format == FORMAT
+                && token.home == account.home
+                && token.pairing.account_id == account.id,
+            Error::IntegrityFailed,
+        )?;
+        let AccountCommand::AddSuccessor { device, .. } = &token.pairing.command else {
+            return Err(Error::IntegrityFailed);
+        };
+        ensure(device == expected_device, Error::IntegrityFailed)?;
+        verify_pairing_pq_kem(
+            token.home,
+            &token.pairing.account_id,
+            device,
+            token.pq_kem.as_ref(),
+        )
     }
 }
 
@@ -428,10 +470,27 @@ pub(crate) async fn request_moved<H: Hold>(
         Error::Forbidden,
     )?;
     let request_id = Hash::new(random_id());
-    let pairing = h
+    let (pairing, pq_kem) = h
         .with(|c| {
             let mut device = c.workspace.device_input(old.role.clone());
             device.capabilities = old.capabilities.clone();
+            let pq_pub = c.ensure_local_pq_key()?;
+            let pq_proof = Ed25519Signature::new(sign(
+                &c.keys()?.signing,
+                pairing_pq_kem_message(
+                    home,
+                    &account,
+                    device_id,
+                    dmsg_types::user::XWING_SUITE,
+                    &pq_pub,
+                )
+                .as_slice(),
+            ));
+            let pq_kem = Some(PairingPqKem {
+                suite: dmsg_types::user::XWING_SUITE.into(),
+                public_key: pq_pub.to_vec(),
+                proof: pq_proof,
+            });
             let message = successor_device_message(
                 home,
                 &account,
@@ -441,20 +500,23 @@ pub(crate) async fn request_moved<H: Hold>(
                 predecessor,
             );
             let proof = Ed25519Signature::new(sign(&c.keys()?.signing, message.as_slice()));
-            Ok(AccountMutation {
-                account_id: account,
-                expected_version: state.info.account_version,
-                command: AccountCommand::AddSuccessor { device, proof },
-                approval: Approval {
-                    device_id,
-                    security_epoch: state.info.security_epoch,
-                    sequence: 0,
-                    request_id,
-                    expires_at: now_ms() + APPROVAL_MS,
-                    signature: Ed25519Signature::new([0; 64]),
-                    hardware: None,
+            Ok((
+                AccountMutation {
+                    account_id: account,
+                    expected_version: state.info.account_version,
+                    command: AccountCommand::AddSuccessor { device, proof },
+                    approval: Approval {
+                        device_id,
+                        security_epoch: state.info.security_epoch,
+                        sequence: 0,
+                        request_id,
+                        expires_at: now_ms() + APPROVAL_MS,
+                        signature: Ed25519Signature::new([0; 64]),
+                        hardware: None,
+                    },
                 },
-            })
+                pq_kem,
+            ))
         })
         .await?;
     let reference = AccountRef {
@@ -475,6 +537,7 @@ pub(crate) async fn request_moved<H: Hold>(
         pairing,
         approval_key,
         cosigner,
+        pq_kem,
     };
     let text = b64(&canonical(&token));
     ensure(text.len() <= MAX_TOKEN, Error::QuotaExceeded)?;
@@ -614,6 +677,7 @@ async fn accept_pairing<H: Hold>(
             Error::Forbidden,
         )?;
         let (pairing, parsed) = c.inspect_succession(token)?;
+        check_pairing_pq_lock(security, &pairing)?;
         ensure(
             pairing.mutation.expected_version == security.snapshot.account_version,
             Error::VersionConflict,

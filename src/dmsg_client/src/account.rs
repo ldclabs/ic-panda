@@ -230,6 +230,30 @@ impl Security {
             .filter(|d| d.revoked_at.is_none())
             .ok_or(Error::DeviceNotApproved)
     }
+
+    /// Whether every active `VaultUnlock` device currently carries a certified
+    /// X-Wing KEM commitment under `pq/<account>`.
+    pub(crate) fn all_vault_devices_pq(&self) -> bool {
+        let mut has_vault = false;
+        for (id, device) in &self.devices {
+            if device.revoked_at.is_none()
+                && device
+                    .input
+                    .capabilities
+                    .contains(&dmsg_types::user::Capability::VaultUnlock)
+            {
+                has_vault = true;
+                if !self
+                    .pq_commitments
+                    .get(id)
+                    .is_some_and(|c| c.kem_suite == XWING_SUITE)
+                {
+                    return false;
+                }
+            }
+        }
+        has_vault
+    }
 }
 
 pub(crate) fn observed_security_key(account: &AccountId) -> String {
@@ -632,11 +656,68 @@ fn receipt_matches(mutation: &AccountMutation, receipt: &OperationReceipt) -> bo
         && mutation.expected_version.checked_add(1) == Some(receipt.account_version)
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PairingPqKem {
+    pub(crate) suite: String,
+    #[serde(with = "serde_bytes")]
+    pub(crate) public_key: Vec<u8>,
+    pub(crate) proof: Ed25519Signature,
+}
+
+pub(crate) fn pairing_pq_kem_message(
+    home: Principal,
+    account: &AccountId,
+    device_id: Hash,
+    suite: &str,
+    public_key: &[u8],
+) -> Hash {
+    digest(
+        "dmsg/pairing-pq-kem/v1",
+        &(
+            home,
+            account,
+            device_id,
+            suite,
+            serde_bytes::Bytes::new(public_key),
+        ),
+    )
+}
+
+pub(crate) fn verify_pairing_pq_kem(
+    home: Principal,
+    account: &AccountId,
+    device: &dmsg_types::user::DeviceInput,
+    kem: Option<&PairingPqKem>,
+) -> Result<Option<(String, Vec<u8>)>> {
+    let Some(kem) = kem else {
+        return Ok(None);
+    };
+    validate_pq_kem_public(&kem.suite, &kem.public_key)?;
+    let msg = pairing_pq_kem_message(home, account, device.device_id, &kem.suite, &kem.public_key);
+    verify(&device.signing_pub, msg.as_slice(), kem.proof.as_slice())?;
+    Ok(Some((kem.suite.clone(), kem.public_key.clone())))
+}
+
+pub(crate) fn check_pairing_pq_lock(security: &Security, pairing: &PairingRequest) -> Result<()> {
+    if security.pq.as_ref().is_some_and(|p| p.pq_lock)
+        && pairing
+            .device
+            .capabilities
+            .contains(&dmsg_types::user::Capability::VaultUnlock)
+        && pairing.pq_kem.is_none()
+    {
+        return Err(Error::Forbidden);
+    }
+    Ok(())
+}
+
 #[derive(Serialize, Deserialize)]
 struct Pairing {
     format: String,
     home: Principal,
     request: AccountMutation,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pq_kem: Option<PairingPqKem>,
 }
 
 /// A provisional device's request and metadata from the same session.
@@ -662,6 +743,8 @@ pub struct PairingRequest {
     pub device: dmsg_types::user::DeviceInput,
     /// The signed `AddDevice` mutation the administrator approves.
     pub mutation: AccountMutation,
+    /// Optional verified PQ KEM public key carried by upgraded joining devices.
+    pub pq_kem: Option<(String, Vec<u8>)>,
 }
 
 /// What the client reads of the registry's `get_handle_config`. The other
@@ -1153,6 +1236,15 @@ impl Client {
         let key = observed_security_key(account);
         security.check_version(self.workspace.store.meta(&key)?)?;
         self.workspace.store.set_meta(&key, &security.version())?;
+        if security
+            .evidence
+            .entries
+            .iter()
+            .any(|e| e.pq_witness.is_some())
+        {
+            self.pq_unsupported
+                .remove(&(security.snapshot.home_user, security.snapshot.account_id));
+        }
         self.observe_recovery(security)?;
         crate::vault::backup::remember_permissions(self, security)?;
         if self.verified_account.as_ref().is_some_and(|cached| {
@@ -1812,12 +1904,30 @@ impl Client {
                 hardware: None,
             },
         };
+        let pq_pub = self.ensure_local_pq_key()?;
+        let pq_proof = Ed25519Signature::new(sign(
+            &self.keys()?.signing,
+            pairing_pq_kem_message(
+                home,
+                &account,
+                self.workspace.meta.device_id,
+                XWING_SUITE,
+                &pq_pub,
+            )
+            .as_slice(),
+        ));
+        let pq_kem = Some(PairingPqKem {
+            suite: XWING_SUITE.into(),
+            public_key: pq_pub.to_vec(),
+            proof: pq_proof,
+        });
         self.located = Some((home, account));
         Ok(PairingToken {
             token: b64(&canonical(&Pairing {
                 format: PAIRING.into(),
                 home,
                 request: mutation,
+                pq_kem,
             })),
             device_id: self.workspace.meta.device_id,
             home,
@@ -1860,15 +1970,56 @@ impl Client {
             ),
         );
         verify(&device.signing_pub, message.as_slice(), proof.as_slice())?;
+        let pq_kem = verify_pairing_pq_kem(
+            packet.home,
+            &request.account_id,
+            device,
+            packet.pq_kem.as_ref(),
+        )?;
         Ok(PairingRequest {
             account: request.account_id,
             device: device.clone(),
             mutation: request,
+            pq_kem,
         })
     }
 
+    /// Extract and verify only the optional PQ KEM key carried in a pairing or
+    /// succession token, without failing if the token's enrollment deadline
+    /// has elapsed during post-commit follow-up or reconciliation.
+    pub(crate) fn extract_pairing_pq_kem(
+        &self,
+        token: &str,
+        succession: bool,
+        expected_device: &dmsg_types::user::DeviceInput,
+    ) -> Result<Option<(String, Vec<u8>)>> {
+        if succession {
+            return self.extract_succession_pq_kem(token, expected_device);
+        }
+        ensure(token.len() <= 4096, Error::QuotaExceeded)?;
+        let packet: Pairing = decode(&unb64(token)?, 4096)?;
+        let account = self.account()?;
+        ensure(
+            packet.format == PAIRING
+                && packet.home == account.home
+                && packet.request.account_id == account.id,
+            Error::IntegrityFailed,
+        )?;
+        let AccountCommand::AddDevice { device, .. } = &packet.request.command else {
+            return Err(Error::IntegrityFailed);
+        };
+        ensure(device == expected_device, Error::IntegrityFailed)?;
+        verify_pairing_pq_kem(
+            packet.home,
+            &packet.request.account_id,
+            device,
+            packet.pq_kem.as_ref(),
+        )
+    }
+
     /// Approve a pairing request: enroll the device with the request ID and
-    /// version it signed. The caller then rotates the root to include it.
+    /// version it signed. The caller then registers its PQ key (if present) and
+    /// rotates the root to include it.
     ///
     /// # Errors
     /// As [`Self::mutate`]; a changed account returns `Error::VersionConflict`
@@ -1877,7 +2028,11 @@ impl Client {
         &mut self,
         request: &PairingRequest,
     ) -> Result<AccountState> {
-        self.mutate(
+        let account = self.account()?.clone();
+        let state = self.refresh(account.home, &account.id).await?;
+        check_pairing_pq_lock(&state.security, request)?;
+        self.mutate_with_state(
+            &state,
             request.mutation.command.clone(),
             Some((
                 request.mutation.approval.request_id,
@@ -1885,6 +2040,58 @@ impl Client {
             )),
         )
         .await
+    }
+
+    /// Post-commit follow-up for a paired device or successor: register its
+    /// verified PQ KEM key (when provided by an upgraded device) before rotating
+    /// the content root so `pq_lock` and `pq_root_strict` remain unbroken.
+    pub(crate) async fn finish_device_pair(
+        &mut self,
+        token: &str,
+        device: &dmsg_types::user::DeviceInput,
+        succession: bool,
+    ) -> Result<()> {
+        let pq_kem = self.extract_pairing_pq_kem(token, succession, device)?;
+        let account = self.account()?.clone();
+        let state = self.refresh(account.home, &account.id).await?;
+        let pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
+        if !state
+            .security
+            .pq_commitments
+            .contains_key(&device.device_id)
+        {
+            if let Some((suite, public_key)) = pq_kem {
+                if self.pq_unsupported.contains(&(account.home, account.id)) {
+                    ensure(!pq_lock, Error::Forbidden)?;
+                } else {
+                    match self
+                        .mutate_with_state(
+                            &state,
+                            AccountCommand::SetDevicePqKey {
+                                device_id: device.device_id,
+                                suite,
+                                public_key: serde_bytes::ByteBuf::from(public_key),
+                            },
+                            None,
+                        )
+                        .await
+                    {
+                        Ok(_) => {}
+                        Err(error) if !pq_lock && is_pq_unsupported_error(&error) => {
+                            self.pq_unsupported.insert((account.home, account.id));
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
+            } else if pq_lock
+                && device
+                    .capabilities
+                    .contains(&dmsg_types::user::Capability::VaultUnlock)
+            {
+                return Err(Error::Forbidden);
+            }
+        }
+        self.rotate_root().await.map(|_| ())
     }
 
     /// Ensure this unlocked workspace holds an X-Wing device key sealed under
@@ -2065,6 +2272,10 @@ pub(crate) fn is_pq_unsupported_error(error: &Error) -> bool {
                 || lower.contains("canister error")
                 || lower.contains("unknown variant")
                 || lower.contains("cannot parse")
+                || lower.contains("fail to decode")
+                || lower.contains("method not found")
+                || lower.contains("ic0302")
+                || lower.contains("ic0503")
                 || lower.contains("has no update method")
                 || lower.contains("has no query method")
         }

@@ -164,4 +164,11 @@ test("random PQ Recovery Kit round-trip", async () => {
   const sealed = await xwingSeal(pk, msg, info);
   const opened = await xwingOpen(parsed.seed, sealed, info);
   assert.deepEqual(opened, msg);
+
+  // Reject an all-zero X25519 public key tail [1184..1216].
+  const badTail = pk.slice();
+  badTail.fill(0, 1184);
+  assert.throws(() => xwingValidatePublic(badTail), {
+    code: "INTEGRITY_FAILED",
+  });
 });

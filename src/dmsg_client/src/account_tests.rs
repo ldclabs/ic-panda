@@ -839,3 +839,92 @@ fn verify_security_and_trust_evidence_with_certified_pq_leaf() {
     assert!(via_absent.evidence.entries[0].pq_witness.is_some());
     assert!(via_absent.evidence.entries[0].pq_value.is_none());
 }
+
+#[test]
+fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
+    let dir_admin = crate::testing::TempDir::new();
+    let dir_new = crate::testing::TempDir::new();
+    let admin = crate::testing::unlocked(&dir_admin.0, false, None);
+    let mut joining = Client::open(crate::testing::config(false), &dir_new.0, None).unwrap();
+    joining.keys = Some(joining.workspace.unlock_provisional().unwrap());
+    let account = admin.account().unwrap().clone();
+    let now = now_ms();
+
+    let (_, mut admin_dev) = crate::testing::device(1, None);
+    admin_dev.input.device_id = admin.workspace.meta.device_id;
+    let mut security = crate::testing::security(
+        1,
+        BTreeMap::from([(admin.workspace.meta.device_id, admin_dev.clone())]),
+    );
+    let state = AccountState {
+        info: AccountInfo {
+            account_id: account.id,
+            issuer: account.issuer.clone(),
+            home_user: account.home,
+            home_cose: Principal::anonymous(),
+            auth_bindings: vec![],
+            account_version: 2,
+            security_epoch: 1,
+            devices: security.devices.clone(),
+            recovery_delay_ms: 3 * dmsg_types::DAY,
+            recovery_enabled: Some(false),
+            pending_recovery: None,
+            recovered_device: None,
+            current_root: None,
+            root_slot: None,
+            vault_write_state: dmsg_types::user::VaultWriteState::Ready,
+            sensitive_policy: Default::default(),
+            approval_keys: Default::default(),
+            hardware_policy: vec![],
+            created_at_ms: 1000,
+        },
+        security: security.clone(),
+    };
+
+    // Upgraded provisional device emits a pairing token with signed X-Wing KEM key
+    // well under the 4,096-byte token limit so legacy admins can also decode it.
+    let token = joining
+        .pair_request_for(account.home, account.id, &state, ControllerRole::Member)
+        .unwrap();
+    assert!(token.token.len() <= 4096);
+    let parsed = admin.inspect_pairing_at(&token.token, now).unwrap();
+    let (suite, pq_pub) = parsed
+        .pq_kem
+        .as_ref()
+        .expect("upgraded pairing includes PQ KEM");
+    assert_eq!(suite, XWING_SUITE);
+    assert_eq!(pq_pub.len(), XWING_PUBLIC_LEN);
+
+    // Under pq_lock == true, upgraded pairing with pq_kem is accepted, while a
+    // legacy VaultUnlock pairing without pq_kem is rejected upfront.
+    security.pq = Some(PqSnapshot {
+        schema: dmsg_types::user::PQ_SNAPSHOT_SCHEMA,
+        account_id: account.id,
+        home_user: account.home,
+        security_epoch: 1,
+        content_root_generation: 1,
+        pq_keys_root: Hash::new([1; 32]),
+        pq_lock: true,
+        pq_root_strict: true,
+        pq_since_generation: Some(1),
+        offline_recovery_digest: None,
+        content_root_reset_generation: None,
+    });
+    check_pairing_pq_lock(&security, &parsed).unwrap();
+
+    let mut legacy_packet: Pairing = decode(&unb64(&token.token).unwrap(), 4096).unwrap();
+    legacy_packet.pq_kem = None;
+    let legacy_token = b64(&canonical(&legacy_packet));
+    let legacy_parsed = admin.inspect_pairing_at(&legacy_token, now).unwrap();
+    assert!(legacy_parsed.pq_kem.is_none());
+    assert_eq!(
+        check_pairing_pq_lock(&security, &legacy_parsed),
+        Err(Error::Forbidden)
+    );
+
+    // Tampered PQ KEM possession proof must reject.
+    let mut bad_packet: Pairing = decode(&unb64(&token.token).unwrap(), 4096).unwrap();
+    bad_packet.pq_kem.as_mut().unwrap().public_key[0] ^= 1;
+    let bad_token = b64(&canonical(&bad_packet));
+    assert!(admin.inspect_pairing_at(&bad_token, now).is_err());
+}

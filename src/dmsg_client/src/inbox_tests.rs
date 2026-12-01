@@ -162,7 +162,6 @@ fn missing_inbox_key_preserves_the_page_for_retry_after_sync() {
         version: 1,
         root_generation: 1,
         seed: b64(&seed),
-        pq_seed: None,
     };
     c.write(
         INBOX_KEY,
@@ -193,7 +192,7 @@ fn tampered_visible_letters_do_not_commit_a_page_or_skip_valid_letters() {
     let dir = crate::testing::TempDir::new();
     let mut c = crate::testing::unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
-    let (public, _) = c.inbox_key(1).unwrap();
+    let (public, _) = c.inbox_key(1, false).unwrap();
     let (trust, mut row) = incoming(&me, &public);
     row["cursor"] = json!(2);
     let original = row.clone();
@@ -216,7 +215,7 @@ async fn read_archive_and_restore_acknowledgements_update_the_cached_letter() {
     let dir = crate::testing::TempDir::new();
     let mut c = crate::testing::unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
-    let (public, _) = c.inbox_key(1).unwrap();
+    let (public, _) = c.inbox_key(1, false).unwrap();
     let (trust, row) = incoming(&me, &public);
     c.inbox_page_settle(0, &json!({"entries":[row],"next_cursor":1}), &trust)
         .unwrap();
@@ -509,8 +508,20 @@ fn inbox_v2_max_length_letter_fits_8192_cbor_and_opens_through_page_settle() {
     let dir = crate::testing::TempDir::new();
     let mut c = crate::testing::unlocked(&dir.0, false, None);
     let me = c.account().unwrap().id.to_string();
-    let (_hpke_pub, pq_pub) = c.inbox_key(1).unwrap();
-    let pq_pub = pq_pub.expect("new inbox key includes X-Wing seed");
+    let (_hpke_pub, pq_pub) = c.inbox_key(1, true).unwrap();
+    let pq_pub = pq_pub.expect("PQ inbox key creates companion X-Wing seed");
+    // Classical InboxKey stays strictly 4-field v1 while InboxPqKey sits under INBOX_PQ_KEY.
+    let (_, classic_rec) = c.current(&key_object(&me, 1)).unwrap();
+    let classic: InboxKey = decode(
+        &classic_rec
+            .open(c.environment(), c.roots().unwrap())
+            .unwrap(),
+        MAX_RECORD,
+    )
+    .unwrap();
+    assert_eq!(classic.format, "dmsg-inbox-key/1");
+    let (_, pq_rec) = c.current(&pq_key_object(&me, 1)).unwrap();
+    assert_eq!(pq_rec.kind, INBOX_PQ_KEY);
     let max_text = "a".repeat(MAX_LETTER);
     let sender_id = AccountId([9; 12]).to_string();
     let order_id = "ab".repeat(32);

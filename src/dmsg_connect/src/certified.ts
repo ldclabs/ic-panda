@@ -69,7 +69,9 @@ const SecuritySnapshot = IDL.Record({
 })
 const DevicePqCommitment = IDL.Record({
   kem_suite: IDL.Text,
-  kem_digest: IDL.Vec(IDL.Nat8)
+  kem_digest: IDL.Vec(IDL.Nat8),
+  sig_suite: IDL.Opt(IDL.Text),
+  sig_digest: IDL.Opt(IDL.Vec(IDL.Nat8))
 })
 const DevicePqKeyEntry = IDL.Record({
   device_id: IDL.Vec(IDL.Nat8),
@@ -77,7 +79,10 @@ const DevicePqKeyEntry = IDL.Record({
   kem_pub: IDL.Vec(IDL.Nat8),
   kem_digest: IDL.Vec(IDL.Nat8),
   registered_at: IDL.Nat64,
-  registered_by: IDL.Vec(IDL.Nat8)
+  registered_by: IDL.Vec(IDL.Nat8),
+  sig_suite: IDL.Opt(IDL.Text),
+  sig_pub: IDL.Opt(IDL.Vec(IDL.Nat8)),
+  sig_digest: IDL.Opt(IDL.Vec(IDL.Nat8))
 })
 const PqSnapshot = IDL.Record({
   schema: IDL.Nat16,
@@ -203,6 +208,36 @@ export interface IcConfig {
 
 export type { AppRegistration }
 
+export type CandidPqCommitment = {
+  kem_suite: string
+  kem_digest: Uint8Array | number[]
+  sig_suite?: [] | [string]
+  sig_digest?: [] | [Uint8Array | number[]]
+}
+
+export type WirePqCommitment = {
+  kem_suite: string
+  kem_digest: Uint8Array
+  sig_suite?: string
+  sig_digest?: Uint8Array
+}
+
+export function buildPqCommitmentMap(
+  commitments: [Uint8Array | number[], CandidPqCommitment][]
+): Map<Uint8Array, WirePqCommitment> {
+  return new Map(
+    commitments.map(([id, c]) => {
+      const entry: WirePqCommitment = {
+        kem_suite: c.kem_suite,
+        kem_digest: bytes(c.kem_digest)
+      }
+      if (c.sig_suite?.[0] !== undefined) entry.sig_suite = c.sig_suite[0]
+      if (c.sig_digest?.[0] !== undefined) entry.sig_digest = bytes(c.sig_digest[0])
+      return [bytes(id), entry]
+    })
+  )
+}
+
 export class Certified {
   readonly config: IcConfig
   private agent: Promise<HttpAgent>
@@ -290,15 +325,13 @@ export class Certified {
       )
       const pqBundle = ok(
         (await user.get_device_pq_keys(account, [])) as Answer<{
-          commitments: [Uint8Array | number[], { kem_suite: string; kem_digest: Uint8Array | number[] }][]
+          commitments: [Uint8Array | number[], CandidPqCommitment][]
           keys: { device_id: Uint8Array | number[]; kem_suite: string; kem_pub: Uint8Array | number[]; kem_digest: Uint8Array | number[] }[]
         }>
       )
-      const commitmentMap = new Map<Uint8Array, { kem_suite: string; kem_digest: Uint8Array }>(
-        pqBundle.commitments.map(([id, c]) => [bytes(id), { kem_suite: c.kem_suite, kem_digest: bytes(c.kem_digest) }])
-      )
+      const commitmentMap = buildPqCommitmentMap(pqBundle.commitments)
       ensure(equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', commitmentMap)), 'INTEGRITY_FAILED')
-      const commitmentHex = new Map<string, { kem_suite: string; kem_digest: Uint8Array }>()
+      const commitmentHex = new Map<string, WirePqCommitment>()
       for (const [id, c] of commitmentMap) {
         commitmentHex.set(Array.from(id, (b) => b.toString(16).padStart(2, '0')).join(''), c)
       }

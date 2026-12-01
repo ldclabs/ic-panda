@@ -49,6 +49,9 @@ use zeroize::Zeroizing;
 
 /// Content kind of an inbox key.
 pub const INBOX_KEY: &str = "inbox";
+/// Content kind of the companion post-quantum inbox key, stored separately so
+/// older devices decoding `InboxKey` with `deny_unknown_fields` stay unaffected.
+pub const INBOX_PQ_KEY: &str = "inbox_pq";
 /// Largest letter text in bytes.
 pub const MAX_LETTER: usize = 6000;
 const JOURNAL: &str = "inbox-job:";
@@ -57,9 +60,10 @@ const CURSOR: &str = "inbox-cursor";
 const UNREAD: &str = "inbox-unread";
 
 const POLICY: &str = "dmsg/inbox/policy/v1";
+const PQ_KEY: &str = "dmsg/inbox/pq-key/v1";
 const CONTACT: &str = "dmsg/inbox/contact/v1";
 
-/// An inbox key as the account syncs it.
+/// An inbox key as the account syncs it (v1 schema preserved unchanged for old devices).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct InboxKey {
@@ -68,9 +72,17 @@ pub(crate) struct InboxKey {
     #[serde(rename = "rootGeneration")]
     pub(crate) root_generation: u64,
     pub(crate) seed: String,
-    /// Independent 32-byte X-Wing seed (base64url) for PQ Inbox v2 letters.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) pq_seed: Option<String>,
+}
+
+/// Companion post-quantum X-Wing inbox key stored in its own `INBOX_PQ_KEY` object.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct InboxPqKey {
+    pub(crate) format: String,
+    pub(crate) version: u64,
+    #[serde(rename = "rootGeneration")]
+    pub(crate) root_generation: u64,
+    pub(crate) seed: String,
 }
 
 /// Single-layer binary CBOR post-quantum inbox envelope (`v == 2`).
@@ -93,6 +105,15 @@ pub struct InboxPqEnvelope {
 /// The object ID of an inbox key version, hex.
 pub fn key_object(account: &str, version: u64) -> String {
     hex::encode(*sha256(&canonical(&("dmsg/inbox-key/1", account, version))))
+}
+
+/// The object ID of a companion post-quantum inbox key version, hex.
+pub fn pq_key_object(account: &str, version: u64) -> String {
+    hex::encode(*sha256(&canonical(&(
+        "dmsg/inbox-pq-key/1",
+        account,
+        version,
+    ))))
 }
 
 /// The classical v1 HPKE context of a letter.
@@ -239,6 +260,8 @@ struct PolicyPayload {
     inbox_pq_pub: Option<String>,
     root_generation: u64,
     key_descriptor: CoseRef,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pq_key_descriptor: Option<CoseRef>,
     offer: Option<WireSignedOffer>,
 }
 
@@ -253,8 +276,14 @@ struct CoseRef {
 struct KeyDescriptor {
     inbox_key_version: u64,
     inbox_hpke_pub: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    inbox_pq_pub: Option<String>,
+    root_generation: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PqKeyDescriptor {
+    inbox_key_version: u64,
+    inbox_pq_pub: String,
     root_generation: u64,
 }
 
@@ -379,9 +408,14 @@ impl Client {
         operations::post(&self.hold(), key, path, action, payload, repeat).await
     }
 
-    /// The inbox key of `version`, created on first use under the current
-    /// root; returns its classical X25519 public key and optional X-Wing public key.
-    fn inbox_key(&mut self, version: u64) -> Result<([u8; 32], Option<[u8; XWING_PUBLIC_LEN]>)> {
+    /// The inbox key of `version`, created on first use under the current root;
+    /// returns its classical X25519 public key and, when `with_pq` is true, its
+    /// companion X-Wing public key stored in a separate `INBOX_PQ_KEY` object.
+    fn inbox_key(
+        &mut self,
+        version: u64,
+        with_pq: bool,
+    ) -> Result<([u8; 32], Option<[u8; XWING_PUBLIC_LEN]>)> {
         let account = self.account()?.id.to_string();
         let generation = self.roots()?.generation;
         let id = key_object(&account, version);
@@ -397,7 +431,6 @@ impl Client {
                     version,
                     root_generation: generation,
                     seed: b64(&Zeroizing::new(random_key())[..]),
-                    pq_seed: Some(b64(&Zeroizing::new(random_key())[..])),
                 };
                 let payload = Zeroizing::new(canonical(&key));
                 self.write(INBOX_KEY, id, None, false, &payload, None)?;
@@ -413,14 +446,38 @@ impl Client {
         let seed: [u8; 32] = unb64(&key.seed)?
             .try_into()
             .map_err(|_| Error::IntegrityFailed)?;
-        let pq_pub = match &key.pq_seed {
-            Some(encoded) => {
-                let pq_seed: [u8; 32] = unb64(encoded)?
-                    .try_into()
-                    .map_err(|_| Error::IntegrityFailed)?;
-                Some(xwing_public(&Zeroizing::new(pq_seed)))
-            }
-            None => None,
+        let pq_pub = if with_pq {
+            let pq_id = pq_key_object(&account, version);
+            let pq_key = match self.current(&pq_id) {
+                Ok((_, record)) => {
+                    let key: InboxPqKey =
+                        decode(&record.open(self.environment(), self.roots()?)?, MAX_RECORD)?;
+                    key
+                }
+                Err(Error::NotFound) => {
+                    let key = InboxPqKey {
+                        format: "dmsg-inbox-pq-key/1".into(),
+                        version,
+                        root_generation: generation,
+                        seed: b64(&Zeroizing::new(random_key())[..]),
+                    };
+                    let payload = Zeroizing::new(canonical(&key));
+                    self.write(INBOX_PQ_KEY, pq_id, None, false, &payload, None)?;
+                    key
+                }
+                Err(error) => return Err(error),
+            };
+            ensure(
+                pq_key.format == "dmsg-inbox-pq-key/1" && pq_key.version == version,
+                Error::IntegrityFailed,
+            )?;
+            ensure(pq_key.root_generation == generation, Error::RekeyRequired)?;
+            let pq_seed: [u8; 32] = unb64(&pq_key.seed)?
+                .try_into()
+                .map_err(|_| Error::IntegrityFailed)?;
+            Some(xwing_public(&Zeroizing::new(pq_seed)))
+        } else {
+            None
         };
         Ok((hpke_public(&Zeroizing::new(seed)), pq_pub))
     }
@@ -455,10 +512,10 @@ impl Client {
             .collect()
     }
 
-    /// The inbox post-quantum X-Wing seeds of `version`: synced key and conflict copies.
+    /// The inbox post-quantum X-Wing seeds of `version`: synced companion key and conflict copies.
     fn inbox_pq_seeds(&self, version: u64) -> Result<Vec<Zeroizing<[u8; 32]>>> {
         let account = self.account()?.id.to_string();
-        let id = key_object(&account, version);
+        let id = pq_key_object(&account, version);
         let mut records = vec![
             self.current(&id)
                 .map_err(|error| match error {
@@ -467,23 +524,26 @@ impl Client {
                 })?
                 .1,
         ];
-        for copy in self.workspace.store.conflicts(INBOX_KEY)? {
+        for copy in self.workspace.store.conflicts(INBOX_PQ_KEY)? {
             if copy.item == id {
                 records.push(crate::content::record(&copy)?);
             }
         }
-        let mut out = Vec::new();
-        for record in &records {
-            let key: InboxKey =
-                decode(&record.open(self.environment(), self.roots()?)?, MAX_RECORD)?;
-            if let Some(encoded) = &key.pq_seed {
-                let seed: [u8; 32] = unb64(encoded)?
+        records
+            .iter()
+            .map(|record| {
+                let key: InboxPqKey =
+                    decode(&record.open(self.environment(), self.roots()?)?, MAX_RECORD)?;
+                ensure(
+                    key.format == "dmsg-inbox-pq-key/1" && key.version == version,
+                    Error::IntegrityFailed,
+                )?;
+                let seed: [u8; 32] = unb64(&key.seed)?
                     .try_into()
                     .map_err(|_| Error::IntegrityFailed)?;
-                out.push(Zeroizing::new(seed));
-            }
-        }
-        Ok(out)
+                Ok(Zeroizing::new(seed))
+            })
+            .collect()
     }
 
     /// The payment canister of this account's home and its certified terms.

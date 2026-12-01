@@ -275,11 +275,6 @@ impl Client {
         let info = &state.info;
         let principal = self.session()?.principal;
         let recovery_enabled = info.recovery_enabled.unwrap_or(true);
-        let recovery_updating = info
-            .current_root
-            .as_ref()
-            .is_some_and(|root| root.recovery_enabled.unwrap_or(true) != recovery_enabled)
-            || info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired;
         let mut vault_devices = 0usize;
         let mut devices_without_pq = 0usize;
         for (id, device) in &info.devices {
@@ -333,6 +328,19 @@ impl Client {
             .pq
             .as_ref()
             .and_then(|pq| pq.offline_recovery_digest);
+        let expected_root_vetkd = content_recovery == "vetkd_classic";
+        let vetkd_mismatch = info
+            .current_root
+            .as_ref()
+            .is_some_and(|root| root.recovery_enabled.unwrap_or(true) != expected_root_vetkd);
+        let offline_root_pending = offline_digest.is_some()
+            && info
+                .current_root
+                .as_ref()
+                .is_none_or(|root| root.suite != crate::pqc::ROOT_SUITE_V4);
+        let recovery_updating = vetkd_mismatch
+            || offline_root_pending
+            || info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired;
         let pq_view = json!({
             "leaf_present": state.security.pq.is_some(),
             "pq_lock": state.security.pq.as_ref().is_some_and(|pq| pq.pq_lock),
@@ -821,13 +829,31 @@ pub async fn pq_recovery_policy_request<H: Hold>(
 ) -> Result<Json> {
     let h = Unlocked::new(h).await?;
     let state = crate::account::refreshed(&h).await?;
-    let previous_pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
-    let change = AccountChange::PqRecoveryPolicy {
-        takeover_enabled,
-        delay_ms,
-        content_recovery,
-        pq_lock,
-        previous_pq_lock,
+    let pq_supported = state
+        .security
+        .evidence
+        .entries
+        .iter()
+        .any(|e| e.pq_witness.is_some());
+    let change = if !pq_supported {
+        let legacy_compatible = !pq_lock
+            && ((takeover_enabled
+                && matches!(content_recovery, ContentRecoveryMode::VetKdClassic))
+                || (!takeover_enabled && matches!(content_recovery, ContentRecoveryMode::None)));
+        ensure(legacy_compatible, Error::UnsupportedProtocol)?;
+        AccountChange::RecoveryPolicy {
+            enabled: takeover_enabled,
+            delay_ms,
+        }
+    } else {
+        let previous_pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
+        AccountChange::PqRecoveryPolicy {
+            takeover_enabled,
+            delay_ms,
+            content_recovery,
+            pq_lock,
+            previous_pq_lock,
+        }
     };
     let command = change.command()?;
     h.with(|c| c.account_change_request(source, change, &command, &state))

@@ -232,6 +232,7 @@ fn token(predecessor: Hash, expires_at: u64, cosigner: Option<SuccessorKey>) -> 
             proof: dmsg_types::P256Signature::new(signature.normalize_s().to_bytes().into()),
         }),
         cosigner,
+        pq_kem: None,
     }
 }
 

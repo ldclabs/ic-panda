@@ -130,17 +130,22 @@ impl Client {
         ensure(pairing.device == *device, Error::IntegrityFailed)?;
         copy.approve_pairing(&pairing).await?;
         *started = true;
-        copy.rotate_root().await.map(|_| ())
+        copy.finish_device_pair(token, device, true).await
     }
 
     /// Settle an approval [`Self::moved_approve`] left unfinished.
     ///
     /// # Errors
     /// As [`Self::moved_approve`].
-    pub(crate) async fn moved_resume(&self, id: &str) -> Result<()> {
+    pub(crate) async fn moved_resume(
+        &self,
+        id: &str,
+        token: &str,
+        device: &DeviceInput,
+    ) -> Result<()> {
         let mut copy = self.moved_signer(id).await?;
         copy.resume().await?;
-        copy.rotate_root().await.map(|_| ())
+        copy.finish_device_pair(token, device, true).await
     }
 }
 

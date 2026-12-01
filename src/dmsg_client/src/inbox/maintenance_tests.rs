@@ -11,7 +11,8 @@ fn policy_fixture(c: &mut Client) -> Json {
         .unwrap()
         .devices
         .insert(device.input.device_id, device);
-    let (public, pq_public) = c.inbox_key(1).unwrap();
+    let with_pq = c.fresh().unwrap().all_vault_devices_pq();
+    let (public, pq_public) = c.inbox_key(1, with_pq).unwrap();
     let inbox_pq_pub = pq_public.as_ref().map(|pk| b64(pk));
     let state = c.fresh().unwrap();
     let signer = c.signer(&state).unwrap();
@@ -21,12 +22,24 @@ fn policy_fixture(c: &mut Client) -> Json {
         &KeyDescriptor {
             inbox_key_version: 1,
             inbox_hpke_pub: hex::encode(public),
-            inbox_pq_pub: inbox_pq_pub.clone(),
             root_generation: 1,
         },
         &random_hex(),
         now_ms() + 40_000,
     );
+    let pq_key_descriptor = inbox_pq_pub.as_ref().map(|pq_pub| CoseRef {
+        cose_sign1: sign_command(
+            &signer,
+            PQ_KEY,
+            &PqKeyDescriptor {
+                inbox_key_version: 1,
+                inbox_pq_pub: pq_pub.clone(),
+                root_generation: 1,
+            },
+            &random_hex(),
+            now_ms() + 40_000,
+        ),
+    });
     let payload = PolicyPayload {
         expected_version: 0,
         prev_hash: None,
@@ -46,6 +59,7 @@ fn policy_fixture(c: &mut Client) -> Json {
         key_descriptor: CoseRef {
             cose_sign1: descriptor,
         },
+        pq_key_descriptor,
         offer: None,
     };
     let cose = sign_command(&signer, POLICY, &payload, &random_hex(), now_ms() + 40_000);
@@ -198,7 +212,7 @@ async fn renewal_uploads_first_preserves_rules_and_reconciles_a_lost_reply() {
         // committed policy instead of creating or publishing key version 3.
         if failure == Some("VERSION_CONFLICT") {
             assert_eq!(
-                h.with(|c| c.workspace.store.meta::<(u64, u64)>(CHECKED))
+                h.with(|c| c.workspace.store.meta::<(u64, u64, bool)>(CHECKED))
                     .await
                     .unwrap(),
                 None

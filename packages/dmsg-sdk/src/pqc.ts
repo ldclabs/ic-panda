@@ -170,6 +170,12 @@ export function xwingValidatePublic(publicKey: Uint8Array): void {
     const c1 = (b1 >> 4) | (b2 << 4);
     ensure(c0 < MLKEM768_Q && c1 < MLKEM768_Q, "INTEGRITY_FAILED");
   }
+  // X25519 public key tail [1184..1216] must not be the all-zero low-order point.
+  let nonzero = 0;
+  for (let i = 1184; i < XWING_PUBLIC_LEN; i++) {
+    nonzero |= publicKey[i]!;
+  }
+  ensure(nonzero !== 0, "INTEGRITY_FAILED");
 }
 
 /** Commitment digest for a device PQ KEM public key (`dmsg/pq-kem-key/1`). */

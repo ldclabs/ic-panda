@@ -1068,4 +1068,264 @@ mod tests {
             execution
         );
     }
+
+    #[test]
+    fn smooth_rollout_first_enrollment_preserves_epoch_and_enforces_lock_guards() {
+        let admin_key = SigningKey::from_bytes(&[9; 32]);
+        let admin_id = Hash::new([1; 32]);
+        let admin = Actor {
+            caller: p(1),
+            device_id: admin_id,
+            key: &admin_key,
+        };
+        let mut s = create_account_state(&admin_key);
+        let mut pq = PqContext::default();
+        let initial_epoch = s.security_epoch;
+        let initial_version = s.account_version;
+
+        // First-time KEM enrollment preserves security_epoch and VaultWriteState::Ready,
+        // while still bumping account_version.
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: admin_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(41)),
+            },
+            100,
+            2_000,
+        )
+        .unwrap();
+        assert_eq!(s.security_epoch, initial_epoch);
+        assert_eq!(s.account_version, initial_version + 1);
+        assert_eq!(s.vault_write_state, VaultWriteState::Uninitialized);
+
+        // First-time ML-DSA-65 signing key enrollment also preserves security_epoch.
+        let pq_signer =
+            cose2::ml_dsa::MlDsaSigner::from_seed(cose2::iana::AlgorithmML_DSA_65, &[42; 32], None)
+                .unwrap();
+        let pq_sig_pub = pq_signer.public_key();
+        let pop = pq_signer
+            .sign_deterministic(
+                pq_signing_key_message(
+                    s.home_user,
+                    &s.account_id,
+                    admin_id,
+                    MLDSA65_SUITE,
+                    &pq_sig_pub,
+                )
+                .as_slice(),
+            )
+            .unwrap();
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqSigningKey {
+                device_id: admin_id,
+                suite: MLDSA65_SUITE.into(),
+                public_key: ByteBuf::from(pq_sig_pub),
+                proof: ByteBuf::from(pop),
+            },
+            101,
+            2_100,
+        )
+        .unwrap();
+        assert_eq!(s.security_epoch, initial_epoch);
+        assert_eq!(s.account_version, initial_version + 2);
+
+        // Commit a strict v4 root.
+        let g1 = reserve_and_commit_v4(&mut s, &mut pq, &admin, 110, 2_200, false).unwrap();
+        assert_eq!(g1, 1);
+
+        // Add a non-VaultUnlock member device without a PQ key, then enable pq_lock.
+        let member_key = SigningKey::from_bytes(&[10; 32]);
+        let member_id = Hash::new([10; 32]);
+        let member_input = DeviceInput {
+            device_id: member_id,
+            signing_pub: Hash::new(member_key.verifying_key().to_bytes()),
+            hpke_pub: Hash::new([10; 32]),
+            role: ControllerRole::Member,
+            capabilities: vec![Capability::ContentSign],
+        };
+        let add_req_id = Hash::new([120; 32]);
+        let member_proof = sign(
+            &member_key,
+            digest(
+                "dmsg/add-device/v1",
+                &(
+                    s.home_user,
+                    &s.account_id,
+                    &member_input,
+                    s.account_version,
+                    add_req_id,
+                ),
+            )
+            .as_slice(),
+        );
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::AddDevice {
+                device: member_input,
+                proof: member_proof,
+            },
+            120,
+            2_300,
+        )
+        .unwrap();
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetPqRecoveryPolicy {
+                takeover_enabled: true,
+                delay_ms: 3 * DAY,
+                content_recovery: ContentRecoveryMode::OfflinePqKit {
+                    kit_id: serde_bytes::ByteArray::new([0x55; 16]),
+                    suite: XWING_SUITE.into(),
+                    rk_pub: ByteBuf::from(synthetic_xwing_pub(43)),
+                },
+                pq_lock: true,
+            },
+            121,
+            2_400,
+        )
+        .unwrap();
+
+        // Legacy SetRecoveryPolicy MUST NOT overwrite OfflinePqKit!
+        assert_eq!(
+            mutate(
+                &mut s,
+                &mut pq,
+                &admin,
+                AccountCommand::SetRecoveryPolicy {
+                    enabled: false,
+                    delay_ms: 3 * DAY,
+                },
+                122,
+                2_500,
+            ),
+            Err(Error::Forbidden)
+        );
+        // SetRecoveryDelay still works safely on an OfflinePqKit account.
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetRecoveryDelay { delay_ms: 4 * DAY },
+            123,
+            2_600,
+        )
+        .unwrap();
+        assert_eq!(s.recovery_delay_ms, 4 * DAY);
+
+        // Under pq_lock == true, granting VaultUnlock to a device lacking a PQ key MUST fail.
+        assert_eq!(
+            mutate(
+                &mut s,
+                &mut pq,
+                &admin,
+                AccountCommand::SetDeviceCapabilities {
+                    device_id: member_id,
+                    capabilities: vec![Capability::ContentSign, Capability::VaultUnlock],
+                },
+                124,
+                2_700,
+            ),
+            Err(Error::Forbidden)
+        );
+
+        // Recommit v4 root so vault_write_state is Ready before testing key rotation.
+        let _g2 = reserve_and_commit_v4(&mut s, &mut pq, &admin, 130, 2_800, false).unwrap();
+        assert_eq!(s.vault_write_state, VaultWriteState::Ready);
+
+        // First-time PQ enrollment for the member device keeps security_epoch & Ready intact!
+        let epoch_before_member_pq = s.security_epoch;
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: member_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(44)),
+            },
+            140,
+            2_900,
+        )
+        .unwrap();
+        assert_eq!(s.security_epoch, epoch_before_member_pq);
+        assert_eq!(s.vault_write_state, VaultWriteState::Ready);
+
+        // Now granting VaultUnlock to member succeeds under pq_lock == true!
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDeviceCapabilities {
+                device_id: member_id,
+                capabilities: vec![Capability::ContentSign, Capability::VaultUnlock],
+            },
+            141,
+            3_000,
+        )
+        .unwrap();
+
+        // Rotating an existing PQ KEM key MUST bump security_epoch and require rekey.
+        let _g3 = reserve_and_commit_v4(&mut s, &mut pq, &admin, 150, 3_100, false).unwrap();
+        let epoch_before_rotate = s.security_epoch;
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqKey {
+                device_id: admin_id,
+                suite: XWING_SUITE.into(),
+                public_key: ByteBuf::from(synthetic_xwing_pub(45)),
+            },
+            160,
+            3_200,
+        )
+        .unwrap();
+        assert_eq!(s.security_epoch, epoch_before_rotate + 1);
+        assert_eq!(s.vault_write_state, VaultWriteState::RekeyRequired);
+
+        // Rotating an existing ML-DSA-65 signing key MUST bump security_epoch.
+        let pq_signer2 =
+            cose2::ml_dsa::MlDsaSigner::from_seed(cose2::iana::AlgorithmML_DSA_65, &[46; 32], None)
+                .unwrap();
+        let pq_sig_pub2 = pq_signer2.public_key();
+        let pop2 = pq_signer2
+            .sign_deterministic(
+                pq_signing_key_message(
+                    s.home_user,
+                    &s.account_id,
+                    admin_id,
+                    MLDSA65_SUITE,
+                    &pq_sig_pub2,
+                )
+                .as_slice(),
+            )
+            .unwrap();
+        let epoch_before_sig_rotate = s.security_epoch;
+        mutate(
+            &mut s,
+            &mut pq,
+            &admin,
+            AccountCommand::SetDevicePqSigningKey {
+                device_id: admin_id,
+                suite: MLDSA65_SUITE.into(),
+                public_key: ByteBuf::from(pq_sig_pub2),
+                proof: ByteBuf::from(pop2),
+            },
+            161,
+            3_300,
+        )
+        .unwrap();
+        assert_eq!(s.security_epoch, epoch_before_sig_rotate + 1);
+    }
 }

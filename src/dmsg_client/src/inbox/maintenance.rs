@@ -4,21 +4,22 @@
 use super::*;
 use crate::account::Security;
 
-const CHECKED: &str = "inbox-key-security";
+const CHECKED: &str = "inbox-key-security-v2";
 
 #[derive(Clone)]
 pub(crate) struct Refresh {
     old: Json,
     input: PolicyInput,
-    security: (u64, u64),
+    security: (u64, u64, bool),
     version: u64,
     public: ([u8; 32], Option<[u8; XWING_PUBLIC_LEN]>),
 }
 
-fn stamp(security: &Security) -> (u64, u64) {
+fn stamp(security: &Security) -> (u64, u64, bool) {
     (
         security.snapshot.security_epoch,
         security.snapshot.content_root_generation,
+        security.all_vault_devices_pq(),
     )
 }
 
@@ -66,7 +67,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<Refresh>> {
             if security.snapshot.vault_write_state != dmsg_types::user::VaultWriteState::Ready
                 || c.roots()?.generation != security.snapshot.content_root_generation
                 || c.workspace.store.objects_of_kind(INBOX_KEY)?.is_empty()
-                || c.workspace.store.meta::<(u64, u64)>(CHECKED)? == Some(stamp(&security))
+                || c.workspace.store.meta::<(u64, u64, bool)>(CHECKED)? == Some(stamp(&security))
             {
                 return Ok(None);
             }
@@ -81,6 +82,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<Refresh>> {
     let Some(old) = old.filter(|p| {
         p["security_epoch"].as_u64() != Some(observed.0)
             || p["root_generation"].as_u64() != Some(observed.1)
+            || p["inbox_pq_pub"].is_string() != observed.2
     }) else {
         h.with(|c| c.workspace.store.set_meta(CHECKED, &observed))
             .await?;
@@ -94,7 +96,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<Refresh>> {
         .as_u64()
         .and_then(|v| v.checked_add(1))
         .ok_or(Error::IntegrityFailed)?;
-    let public = h.with(|c| c.inbox_key(version)).await?;
+    let public = h.with(|c| c.inbox_key(version, observed.2)).await?;
     Ok(Some(Refresh {
         old,
         input,
@@ -113,11 +115,17 @@ pub(crate) async fn finish<H: Hold>(h: &H, refresh: Refresh) -> Result<()> {
             if stamp(&c.fresh()?) != refresh.security {
                 return Ok(false);
             }
-            let (row, _) = c.current(&key_object(&h.account.to_string(), refresh.version))?;
-            Ok(
-                row.state == crate::store::SYNCED
-                    && c.inbox_key(refresh.version)? == refresh.public,
-            )
+            let account = h.account.to_string();
+            let (row, _) = c.current(&key_object(&account, refresh.version))?;
+            let pq_synced = if refresh.public.1.is_some() {
+                let (pq_row, _) = c.current(&pq_key_object(&account, refresh.version))?;
+                pq_row.state == crate::store::SYNCED
+            } else {
+                true
+            };
+            Ok(row.state == crate::store::SYNCED
+                && pq_synced
+                && c.inbox_key(refresh.version, refresh.security.2)? == refresh.public)
         })
         .await?;
     if !ready {

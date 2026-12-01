@@ -162,6 +162,11 @@ function contract<T>(check: () => T): T {
   }
 }
 
+/** Use Connect v2 only when every active approving device supports X-Wing. */
+export function useConnectV2(recipients: ReadonlyArray<{ pq_pub?: Uint8Array }>): boolean {
+  return recipients.length > 0 && recipients.every((d) => d.pq_pub !== undefined)
+}
+
 export class Bridge {
   readonly config: BridgeConfig
   readonly relay: Relay
@@ -551,7 +556,7 @@ export class Bridge {
     const resultKey = await resultPair()
     const requestId = randomId()
     const now = Date.now()
-    const useV2 = recipients.some((d) => d.pq_pub !== undefined)
+    const useV2 = useConnectV2(recipients)
     let resultSecret: Uint8Array | undefined
     let resultSecretKey: CryptoKey | undefined
     if (useV2) {

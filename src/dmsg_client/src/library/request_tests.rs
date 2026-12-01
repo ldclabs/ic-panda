@@ -866,3 +866,86 @@ fn request_v2_xwing_descriptor_and_wire_manifest_round_trip() {
     // Without pq_seed, v2 wire format does not silently decrypt.
     assert!(open_request_file(&hpke_seed, account, &request_id, &plan, &wire).is_err());
 }
+
+#[test]
+fn request_publication_uses_v1_on_mixed_accounts_and_v2_when_all_vault_devices_are_pq() {
+    let dir = crate::testing::TempDir::new();
+    let mut c = crate::testing::unlocked(&dir.0, false, None);
+    crate::testing::warm(&mut c);
+    let own_id = c.workspace.meta.device_id;
+    let (_, mut own_dev) = crate::testing::device(1, None);
+    own_dev.input.device_id = own_id;
+    let (old_id, old_dev) = crate::testing::device(2, None);
+
+    // Mixed account (one PQ device + one legacy VaultUnlock device) -> v1 format, no pq_seed.
+    let sec = c.security.as_mut().unwrap();
+    sec.devices.insert(own_id, own_dev.clone());
+    sec.devices.insert(old_id, old_dev);
+    sec.pq_commitments.insert(
+        own_id,
+        dmsg_types::user::DevicePqCommitment {
+            kem_suite: dmsg_types::user::XWING_SUITE.into(),
+            kem_digest: dmsg_types::Hash::new([1; 32]),
+            sig_suite: None,
+            sig_digest: None,
+        },
+    );
+    let account = c.account().unwrap().id.to_string();
+    let created = c
+        .prepare_file_request_intents(
+            "title",
+            "notes",
+            &["mixed".into()],
+            RequestTerms {
+                expires_in_ms: Some(7 * dmsg_types::DAY),
+                max_total_bytes: Some(1024 * 1024),
+            },
+        )
+        .unwrap();
+    let id_v1 = created[0]["id"].as_str().unwrap().to_string();
+    let intent_v1 = c.prepare_request_publication(&id_v1, 1024 * 1024).unwrap();
+    let pub_v1 = intent_v1.publication.as_ref().unwrap();
+    let secrets_v1 = c
+        .open_request_secrets(&id_v1, &pub_v1.management)
+        .unwrap()
+        .unwrap();
+    assert!(secrets_v1.pq_seed.is_none());
+    let page_key_v1 = key_from_text(&secrets_v1.page_key).unwrap();
+    let desc_v1 = open_descriptor(&page_key_v1, &account, &id_v1, &pub_v1.descriptor).unwrap();
+    assert_eq!(desc_v1.format, REQUEST_FORMAT);
+    assert!(desc_v1.pq_pub.is_none());
+
+    // Once all active VaultUnlock devices have PQ commitments -> v2 format with pq_seed.
+    c.security.as_mut().unwrap().pq_commitments.insert(
+        old_id,
+        dmsg_types::user::DevicePqCommitment {
+            kem_suite: dmsg_types::user::XWING_SUITE.into(),
+            kem_digest: dmsg_types::Hash::new([2; 32]),
+            sig_suite: None,
+            sig_digest: None,
+        },
+    );
+    let created2 = c
+        .prepare_file_request_intents(
+            "title",
+            "notes",
+            &["all-pq".into()],
+            RequestTerms {
+                expires_in_ms: Some(7 * dmsg_types::DAY),
+                max_total_bytes: Some(1024 * 1024),
+            },
+        )
+        .unwrap();
+    let id_v2 = created2[0]["id"].as_str().unwrap().to_string();
+    let intent_v2 = c.prepare_request_publication(&id_v2, 1024 * 1024).unwrap();
+    let pub_v2 = intent_v2.publication.as_ref().unwrap();
+    let secrets_v2 = c
+        .open_request_secrets(&id_v2, &pub_v2.management)
+        .unwrap()
+        .unwrap();
+    assert!(secrets_v2.pq_seed.is_some());
+    let page_key_v2 = key_from_text(&secrets_v2.page_key).unwrap();
+    let desc_v2 = open_descriptor(&page_key_v2, &account, &id_v2, &pub_v2.descriptor).unwrap();
+    assert_eq!(desc_v2.format, REQUEST_FORMAT_V2);
+    assert!(desc_v2.pq_pub.is_some());
+}

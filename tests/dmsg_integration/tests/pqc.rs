@@ -1175,3 +1175,239 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
         Some(pq_sig_pub.as_slice())
     );
 }
+
+#[test]
+fn pocket_ic_smooth_rollout_epoch_preservation_and_locked_pairing() {
+    let env = UserEnv::new();
+    let dev1_hpke_seed = [0x61; 32];
+    let dev1 = device_input(1, dev1_hpke_seed);
+    let dev1_id = dev1.device_id;
+    let id = env.create_account(1, dev1.clone(), 1);
+
+    let before = env.account(1, &id);
+    let initial_epoch = before.security_epoch;
+    let initial_version = before.account_version;
+
+    // 1. First-time X-Wing KEM + ML-DSA-65 signing enrollment must NOT bump security_epoch!
+    let dev1_pq_seed = [0x62; 32];
+    let dev1_pq_pub = xwing_public(&dev1_pq_seed);
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev1_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(dev1_pq_pub.to_vec()),
+        },
+    )
+    .unwrap();
+    let after_kem = env.account(1, &id);
+    assert_eq!(after_kem.security_epoch, initial_epoch);
+    assert_eq!(after_kem.account_version, initial_version + 1);
+
+    let dev1_sig_seed = [0x63; 32];
+    let dev1_sig_pub = dmsg_client::pqc::mldsa65_public(&dev1_sig_seed);
+    let pop = dmsg_client::pqc::mldsa65_sign_deterministic(
+        &dev1_sig_seed,
+        pq_signing_key_message(env.user, &id, dev1_id, MLDSA65_SUITE, &dev1_sig_pub).as_slice(),
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqSigningKey {
+            device_id: dev1_id,
+            suite: MLDSA65_SUITE.into(),
+            public_key: ByteBuf::from(dev1_sig_pub.to_vec()),
+            proof: ByteBuf::from(pop),
+        },
+    )
+    .unwrap();
+    let after_sig = env.account(1, &id);
+    assert_eq!(after_sig.security_epoch, initial_epoch);
+    assert_eq!(after_sig.account_version, initial_version + 2);
+
+    // 2. Commit strict v4 root and enable OfflinePqKit + pq_lock = true.
+    let (exp1, g1, op1, ctx1) = env.reserve_root(1, 1, &id, 61);
+    let v4_g1 = wrap_root_v4(
+        &ctx1,
+        &[0x64; 32],
+        &[RecipientV4 {
+            device: dev1_id,
+            key: RecipientKeyV4::XWing(dev1_pq_pub.to_vec()),
+        }],
+        None,
+        None,
+        (&dev1_id, &[1u8; 32]),
+        None,
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp1,
+            op_id: op1,
+            root: root_ref_from_bundle(&v4_g1, ROOT_SUITE_V4, false),
+        },
+    )
+    .unwrap();
+
+    let kit = PqRecoveryKit {
+        kit_id: [0x65; 16],
+        seed: [0x66; 32].into(),
+    };
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetPqRecoveryPolicy {
+            takeover_enabled: true,
+            delay_ms: 3 * DAY,
+            content_recovery: ContentRecoveryMode::OfflinePqKit {
+                kit_id: ByteArray::new(kit.kit_id),
+                suite: XWING_SUITE.into(),
+                rk_pub: ByteBuf::from(kit.public_key().to_vec()),
+            },
+            pq_lock: true,
+        },
+    )
+    .unwrap();
+    let offline_target = OfflineRecoveryTarget {
+        kit_id: kit.kit_id,
+        suite: XWING_SUITE.into(),
+        public_key: kit.public_key().to_vec(),
+    };
+    let (exp2, g2, op2, ctx2) = env.reserve_root(1, 1, &id, 62);
+    let v4_g2 = wrap_root_v4(
+        &ctx2,
+        &[0x67; 32],
+        &[RecipientV4 {
+            device: dev1_id,
+            key: RecipientKeyV4::XWing(dev1_pq_pub.to_vec()),
+        }],
+        None,
+        Some(&offline_target),
+        (&dev1_id, &[1u8; 32]),
+        None,
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp2,
+            op_id: op2,
+            root: root_ref_from_bundle(&v4_g2, ROOT_SUITE_V4, false),
+        },
+    )
+    .unwrap();
+    assert_eq!(g2, g1 + 1);
+
+    // 3. Legacy SetRecoveryPolicy MUST be rejected under OfflinePqKit.
+    assert_eq!(
+        env.mutate(
+            1,
+            1,
+            &id,
+            AccountCommand::SetRecoveryPolicy {
+                enabled: false,
+                delay_ms: 3 * DAY,
+            },
+        ),
+        Err(Error::Forbidden)
+    );
+
+    // 4. Pair a new PQ device under pq_lock == true: AddDevice -> SetDevicePqKey -> CommitRoot v4
+    // keeps pq_root_strict == true and preserves pq_since_generation!
+    let dev2_hpke_seed = [0x71; 32];
+    let dev2 = device_input(2, dev2_hpke_seed);
+    let dev2_id = dev2.device_id;
+    let dev2_pq_seed = [0x72; 32];
+    let dev2_pq_pub = xwing_public(&dev2_pq_seed);
+    let info_before_add = env.account(1, &id);
+    let add_req_id = digest(
+        "pqc-test-op",
+        &(id, info_before_add.account_version, dev1_id),
+    );
+    let add_proof: Ed25519Signature = sign_key(2)
+        .sign(
+            digest(
+                "dmsg/add-device/v1",
+                &(
+                    env.user,
+                    &id,
+                    &dev2,
+                    info_before_add.account_version,
+                    add_req_id,
+                ),
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::AddDevice {
+            device: dev2,
+            proof: add_proof,
+        },
+    )
+    .unwrap();
+    let epoch_after_add = env.account(1, &id).security_epoch;
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev2_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(dev2_pq_pub.to_vec()),
+        },
+    )
+    .unwrap();
+    // Admin registering the joining device's first PQ key does not bump security_epoch again.
+    assert_eq!(env.account(1, &id).security_epoch, epoch_after_add);
+    let (exp3, g3, op3, ctx3) = env.reserve_root(1, 1, &id, 63);
+    let v4_g3 = wrap_root_v4(
+        &ctx3,
+        &[0x73; 32],
+        &[
+            RecipientV4 {
+                device: dev1_id,
+                key: RecipientKeyV4::XWing(dev1_pq_pub.to_vec()),
+            },
+            RecipientV4 {
+                device: dev2_id,
+                key: RecipientKeyV4::XWing(dev2_pq_pub.to_vec()),
+            },
+        ],
+        None,
+        Some(&offline_target),
+        (&dev1_id, &[1u8; 32]),
+        None,
+    )
+    .unwrap();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::CommitRoot {
+            expected_generation: exp3,
+            op_id: op3,
+            root: root_ref_from_bundle(&v4_g3, ROOT_SUITE_V4, false),
+        },
+    )
+    .unwrap();
+    assert_eq!(g3, g2 + 1);
+    let pq_snap = env.pq_keys_bundle(&id).snapshot.unwrap();
+    assert!(pq_snap.pq_lock);
+    assert!(pq_snap.pq_root_strict);
+    assert_eq!(pq_snap.pq_since_generation, Some(g1));
+}

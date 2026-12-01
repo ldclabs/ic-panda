@@ -1947,20 +1947,11 @@ impl Client {
                 })
                 .map(|(id, d)| (*id, d.input.hpke_pub))
                 .collect();
-            let all_vault_pq = !vault_devices.is_empty()
-                && vault_devices
-                    .iter()
-                    .all(|(id, _)| state.security.pq_commitments.contains_key(id));
-            let current_is_v4 = state
-                .info
-                .current_root
-                .as_ref()
-                .is_some_and(|r| r.suite == ROOT_SUITE_V4);
+            let all_vault_pq = state.security.all_vault_devices_pq();
             let use_v4 = state.info.recovery_enabled.is_some()
                 && (matches!(content_recovery, ContentRecoveryMode::OfflinePqKit { .. })
                     || pq_lock
-                    || all_vault_pq
-                    || current_is_v4);
+                    || all_vault_pq);
             let recovery = if matches!(content_recovery, ContentRecoveryMode::VetKdClassic) {
                 Some(
                     self.recovery_key(&account.id, context.generation, state.info.home_cose)

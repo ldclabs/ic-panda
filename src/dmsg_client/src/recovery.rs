@@ -158,11 +158,24 @@ impl Client {
             let key = prepared.open();
             self.complete_login_unlock(prepared, key).await?;
         }
-        if self.root.is_none() {
-            self.recover_root().await?;
-        }
         let account = self.account()?.clone();
         let _ = self.ensure_device_pq_keys_best_effort().await;
+        if self.root.is_none() {
+            let state = self.refresh(account.home, &account.id).await?;
+            let device = self.workspace.meta.device_id;
+            let can_derive_vetkd = state
+                .info
+                .recovered_device
+                .is_some_and(|(d, _)| d == device);
+            if !can_derive_vetkd {
+                // Takeover succeeded on a `ContentRecoveryMode::None` or
+                // `OfflinePqKit` account where vetKD root derivation is disabled:
+                // return cleanly with `state == "root_required"` so the user can
+                // supply a PQ Recovery Kit card or explicitly run ResetContentRoot.
+                return self.status();
+            }
+            self.recover_root().await?;
+        }
         let state = self.refresh(account.home, &account.id).await?;
         // The recovered root is known to the replaced devices.
         if state.info.recovered_device.is_some() {

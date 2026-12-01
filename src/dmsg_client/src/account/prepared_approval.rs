@@ -109,9 +109,13 @@ impl Client {
             return self.approval_view(&request);
         }
         let result = match &request.action {
-            Action::DeviceRevoke { .. } | Action::DevicePair { moved: None, .. } => {
-                self.rotate_root().await.map(|_| ())
-            }
+            Action::DeviceRevoke { .. } => self.rotate_root().await.map(|_| ()),
+            Action::DevicePair {
+                token,
+                device,
+                succession,
+                moved: None,
+            } => self.finish_device_pair(token, device, *succession).await,
             Action::Account { change } => self.finish_account_change(&change.command()?).await,
             Action::Principal { .. } => {
                 let _ = self.principal_settled().await;
@@ -279,6 +283,7 @@ fn command(
                 client.inspect_pairing(token)?
             };
             ensure(pairing.device == *device, Error::IntegrityFailed)?;
+            crate::account::check_pairing_pq_lock(&state.security, &pairing)?;
             return Ok((
                 pairing.mutation.command,
                 Some((

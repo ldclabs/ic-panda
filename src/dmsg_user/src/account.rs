@@ -564,6 +564,14 @@ pub(crate) fn apply_with_pq(
         } => {
             let device = next.devices.get_mut(device_id).ok_or(Error::NotFound)?;
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
+            let was_vault_unlock = device.input.capabilities.contains(&Capability::VaultUnlock);
+            let now_vault_unlock = capabilities.contains(&Capability::VaultUnlock);
+            if !was_vault_unlock && now_vault_unlock && next_pq.effective(s).pq_lock {
+                ensure(
+                    next_pq.device_keys.contains_key(device_id),
+                    Error::Forbidden,
+                )?;
+            }
             let mut input = device.input.clone();
             input.capabilities = capabilities.clone();
             input.validate()?;
@@ -618,6 +626,13 @@ pub(crate) fn apply_with_pq(
         AccountCommand::SetRecoveryPolicy { enabled, delay_ms } => {
             ensure_valid((DAY..=7 * DAY).contains(delay_ms), "recovery delay")?;
             let mut pq = next_pq.effective(s);
+            ensure(
+                !matches!(
+                    pq.content_recovery,
+                    ContentRecoveryMode::OfflinePqKit { .. }
+                ),
+                Error::Forbidden,
+            )?;
             if *enabled {
                 ensure(!pq.pq_lock, Error::Forbidden)?;
             }
@@ -864,14 +879,18 @@ pub(crate) fn apply_with_pq(
                 .as_ref()
                 .is_some_and(|e| e.kem_suite == *suite && e.kem_pub == *public_key);
             let is_root_recipient = device.input.capabilities.contains(&Capability::VaultUnlock);
-            if !unchanged
-                && is_root_recipient
-                && let Some(root) = &next.current_root
-                && (prev.is_some() || root.suite == ROOT_SUITE_V4)
-            {
-                next.vault_write_state = VaultWriteState::RekeyRequired;
+            if !unchanged {
+                if prev.is_some() {
+                    if is_root_recipient && next.current_root.is_some() {
+                        next.vault_write_state = VaultWriteState::RekeyRequired;
+                    }
+                    invalidate_approvals(&mut next);
+                } else if is_root_recipient {
+                    // First-time enrollment preserves `security_epoch` so active offers,
+                    // grants, and inboxes remain valid; cancel any stale root reservation.
+                    next.root_slot = None;
+                }
             }
-            invalidate_approvals(&mut next);
         }
         AccountCommand::SetDevicePqSigningKey {
             device_id,
@@ -894,6 +913,14 @@ pub(crate) fn apply_with_pq(
                 .device_keys
                 .get_mut(device_id)
                 .ok_or(Error::Forbidden)?;
+            let prev_sig = entry
+                .sig_suite
+                .as_ref()
+                .zip(entry.sig_pub.as_ref())
+                .map(|(s, p)| (s.clone(), p.clone()));
+            let unchanged = prev_sig
+                .as_ref()
+                .is_some_and(|(s, p)| s == suite && p == public_key);
             entry.sig_suite = Some(suite.clone());
             entry.sig_pub = Some(public_key.clone());
             entry.sig_digest = Some(pq_sig_key_digest(suite, public_key.as_slice()));
@@ -902,7 +929,9 @@ pub(crate) fn apply_with_pq(
             if next_pq.state.is_none() {
                 next_pq.state = Some(AccountPqState::default_for(&next));
             }
-            invalidate_approvals(&mut next);
+            if prev_sig.is_some() && !unchanged {
+                invalidate_approvals(&mut next);
+            }
         }
         AccountCommand::SetPqRecoveryPolicy {
             takeover_enabled,

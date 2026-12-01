@@ -3724,7 +3724,10 @@ fn account_setup_compatibility_matrix() {
     let after = candid::decode_one::<dmsg_types::Result<AccountInfo>>(&after_reply)
         .unwrap()
         .unwrap();
-    assert_eq!(after.account_version, 2);
+    // ReserveRoot + CommitRoot (=2) plus background SetDevicePqKey + SetDevicePqSigningKey (=4)
+    // during sync, while first-time PQ enrollment preserves security_epoch (=0).
+    assert_eq!(after.account_version, 4);
+    assert_eq!(after.security_epoch, 0);
 }
 
 #[test]

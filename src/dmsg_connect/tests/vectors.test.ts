@@ -178,3 +178,51 @@ test('connect-v2 X-Wing request wrap and non-extractable HKDF AES-GCM + Ed25519 
   const wrongPub = ed25519.getPublicKey(new Uint8Array(32).fill(0x69))
   await assert.rejects(openResponseV2(hkdfKey, wrongPub, device, nonce, ciphertext, keyInfo, aesAad, sigAad))
 })
+
+test('PQ commitment map includes optional ML-DSA-65 sig fields and mixed approvers fall back to v1', async () => {
+  const { buildPqCommitmentMap } = await import('../src/certified.ts')
+  const { useConnectV2 } = await import('../src/bridge.ts')
+  const { XWING_SUITE } = await import('dmsg-sdk/pqc')
+  const { digest } = await import('../src/codec.ts')
+
+  const devA = new Uint8Array(32).fill(0x11)
+  const devB = new Uint8Array(32).fill(0x22)
+  const kemDigest = new Uint8Array(32).fill(0x33)
+  const sigDigest = new Uint8Array(32).fill(0x44)
+
+  const withSig = buildPqCommitmentMap([
+    [
+      devA,
+      {
+        kem_suite: XWING_SUITE,
+        kem_digest: kemDigest,
+        sig_suite: ['ml-dsa-65'],
+        sig_digest: [sigDigest]
+      }
+    ],
+    [
+      devB,
+      {
+        kem_suite: XWING_SUITE,
+        kem_digest: kemDigest,
+        sig_suite: [],
+        sig_digest: []
+      }
+    ]
+  ])
+  const entries = [...withSig.values()]
+  assert.equal(entries[0]?.sig_suite, 'ml-dsa-65')
+  assert.deepEqual(entries[0]?.sig_digest, sigDigest)
+  assert.equal('sig_suite' in (entries[1] ?? {}), false)
+
+  const expected = new Map<Uint8Array, Record<string, unknown>>([
+    [devA, { kem_suite: XWING_SUITE, kem_digest: kemDigest, sig_suite: 'ml-dsa-65', sig_digest: sigDigest }],
+    [devB, { kem_suite: XWING_SUITE, kem_digest: kemDigest }]
+  ])
+  assert.deepEqual(digest('dmsg/pq-keys/v1', withSig), digest('dmsg/pq-keys/v1', expected))
+
+  const pqPub = new Uint8Array(1216).fill(1)
+  assert.equal(useConnectV2([{ pq_pub: pqPub }, { pq_pub: pqPub }]), true)
+  assert.equal(useConnectV2([{ pq_pub: pqPub }, { pq_pub: undefined }]), false)
+  assert.equal(useConnectV2([]), false)
+})
