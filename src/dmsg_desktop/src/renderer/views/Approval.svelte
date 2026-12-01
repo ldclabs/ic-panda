@@ -502,6 +502,13 @@
         return [[t('afterCapabilityGrant'), false]]
       case 'account': {
         if (d.change === 'recovery_policy') return [[t(d.enabled ? 'recoveryOnHint' : 'recoveryOffHint'), true], [t('recoveryUpdating'), false]]
+        if (d.change === 'pq_recovery_policy') {
+          const notes: [string, boolean][] = []
+          if (d.takeover_authority_warning) notes.push([t('pqTakeoverAuthorityWarning'), true])
+          if (d.pq_unlock_history_exposure_warning) notes.push([t('pqUnlockWarning'), true])
+          notes.push([t('recoveryUpdating'), false])
+          return notes
+        }
         const line = ({
           bind_login: t('afterBindLogin'),
           remove_login: t('afterRemoveLogin'),
@@ -837,7 +844,13 @@
                 {@render row(t('purposes'), `${was ? `${purposes(was.allowed_purposes)} → ` : ''}${purposes(d.allowed_purposes)}`)}
               {/if}
               {#if d.change === 'recovery_policy'}{@render row(t('onChainRecovery'), t(d.enabled ? 'on' : 'off'))}{/if}
-              {#if d.delay_ms && d.enabled !== false}{@render row(t('recoveryDelay'), t('daysCount', { n: Math.round(d.delay_ms / 86_400_000) }))}{/if}
+              {#if d.change === 'pq_recovery_policy'}
+                {@render row(t('pqTakeoverEnabled'), t(d.takeover_enabled ? 'on' : 'off'))}
+                {@render row(t('pqContentRecovery'), d.content_recovery === 'offline_pq_kit' ? t('pqRecoveryKit') : d.content_recovery === 'vetkd_classic' ? t('pqRecoveryClassic') : t('pqRecoveryNone'))}
+                {#if d.offline_kit_id}{@render row('Kit ID', d.offline_kit_id, { mono: true })}{/if}
+                {@render row(t('pqLock'), t(d.pq_lock ? 'on' : 'off'))}
+              {/if}
+              {#if d.delay_ms && d.enabled !== false && d.takeover_enabled !== false}{@render row(t('recoveryDelay'), t('daysCount', { n: Math.round(d.delay_ms / 86_400_000) }))}{/if}
               {#if d.op_id}{@render row(t('recovery'), d.op_id, { mono: true })}{/if}
             {:else if request.type === 'delegation'}
               {#if d.kind?.type === 'grant'}

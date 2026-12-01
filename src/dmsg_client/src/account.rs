@@ -1997,6 +1997,357 @@ impl Client {
         .await?;
         Ok(true)
     }
+
+    /// Best-effort variant of [`Self::ensure_device_pq_key`] +
+    /// [`Self::ensure_device_pq_signing_key`] that gracefully degrades when
+    /// talking to a pre-upgrade `dmsg_user` canister.
+    pub(crate) async fn ensure_device_pq_keys_best_effort(&mut self) -> bool {
+        let Ok(account) = self.account().cloned() else {
+            return false;
+        };
+        if self.pq_unsupported.contains(&(account.home, account.id)) {
+            return false;
+        }
+        let mut changed = false;
+        match self.ensure_device_pq_key().await {
+            Ok(registered) => changed |= registered,
+            Err(error) => {
+                if is_pq_unsupported_error(&error) {
+                    self.pq_unsupported.insert((account.home, account.id));
+                }
+                return false;
+            }
+        }
+        changed |= self.ensure_device_pq_signing_key_best_effort().await;
+        changed
+    }
+
+    /// Best-effort variant of [`Self::ensure_device_pq_signing_key`] that
+    /// degrades silently when a pre-upgrade canister rejects `SetDevicePqSigningKey`.
+    pub(crate) async fn ensure_device_pq_signing_key_best_effort(&mut self) -> bool {
+        let Ok(account) = self.account().cloned() else {
+            return false;
+        };
+        if self.pq_unsupported.contains(&(account.home, account.id)) {
+            return false;
+        }
+        match self.ensure_device_pq_signing_key().await {
+            Ok(registered) => registered,
+            Err(error) => {
+                if is_pq_unsupported_error(&error) {
+                    self.pq_unsupported.insert((account.home, account.id));
+                }
+                false
+            }
+        }
+    }
+}
+
+/// Outcome of a background or on-demand device PQ key enrollment pass.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SyncPqOutcome {
+    /// Whether this pass committed a new X-Wing KEM public key for this device.
+    pub registered_kem: bool,
+    /// Whether this pass committed a new ML-DSA-65 signing key for this device.
+    pub registered_sig: bool,
+    /// Whether this administrator device can now silently upgrade the account's
+    /// content root to `RootBundle v4` (all active `VaultUnlock` devices have PQ keys).
+    pub root_upgrade_ready: bool,
+}
+
+pub(crate) fn is_pq_unsupported_error(error: &Error) -> bool {
+    match error {
+        Error::UnsupportedProtocol => true,
+        Error::Unavailable(message) => {
+            let lower = message.to_ascii_lowercase();
+            lower.contains("candid")
+                || lower.contains("canister_error")
+                || lower.contains("canister error")
+                || lower.contains("unknown variant")
+                || lower.contains("cannot parse")
+                || lower.contains("has no update method")
+                || lower.contains("has no query method")
+        }
+        _ => false,
+    }
+}
+
+pub(crate) fn is_pq_root_upgrade_ready(state: &AccountState, device_id: &Hash) -> bool {
+    let Some(root) = &state.info.current_root else {
+        return false;
+    };
+    if root.suite == crate::pqc::ROOT_SUITE_V4
+        || state.info.vault_write_state != dmsg_types::user::VaultWriteState::Ready
+        || state.info.recovery_enabled.is_none()
+    {
+        return false;
+    }
+    let Ok(own) = state.active(device_id) else {
+        return false;
+    };
+    if own.input.role != ControllerRole::Administrator
+        || !own
+            .input
+            .capabilities
+            .contains(&dmsg_types::user::Capability::RootManage)
+        || !own
+            .input
+            .capabilities
+            .contains(&dmsg_types::user::Capability::VaultUnlock)
+    {
+        return false;
+    }
+    let mut has_vault_device = false;
+    for (id, device) in &state.info.devices {
+        if device.revoked_at.is_none()
+            && device
+                .input
+                .capabilities
+                .contains(&dmsg_types::user::Capability::VaultUnlock)
+        {
+            has_vault_device = true;
+            if !state
+                .security
+                .pq_commitments
+                .get(id)
+                .is_some_and(|c| c.kem_suite == XWING_SUITE)
+            {
+                return false;
+            }
+        }
+    }
+    has_vault_device
+}
+
+/// Ensure this unlocked device's X-Wing KEM and ML-DSA-65 signing keys are
+/// registered under `pq/<account>`, waiting on the user home without holding
+/// the client lock.
+///
+/// Fast-paths with zero network calls once both keys are already committed in
+/// cached certified security (unless an administrator sees all `VaultUnlock`
+/// devices are ready to upgrade from a classical root to `RootBundle v4`).
+/// Degrades silently against pre-upgrade canisters.
+///
+/// # Errors
+/// Returns `Error::Locked` if locked mid-pass or IC transport errors on
+/// unexpected failures.
+pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
+    let prep = h
+        .with(|c| {
+            if c.keys.is_none() || c.session().is_err() || c.pending()?.is_some() {
+                return Ok(None);
+            }
+            let Ok(account) = c.account().cloned() else {
+                return Ok(None);
+            };
+            if c.pq_unsupported.contains(&(account.home, account.id)) {
+                return Ok(None);
+            }
+            let pq_pub = c.ensure_local_pq_key()?;
+            let pq_sig_pub = c.ensure_local_pq_signing_key()?;
+            let kem_digest = pq_kem_key_digest(XWING_SUITE, &pq_pub);
+            let sig_digest = crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &pq_sig_pub);
+            let device_id = c.workspace.meta.device_id;
+            if let Some(sec) = &c.security
+                && sec.snapshot.account_id == account.id
+                && sec.pq_commitments.get(&device_id).is_some_and(|entry| {
+                    entry.kem_suite == XWING_SUITE
+                        && entry.kem_digest == kem_digest
+                        && entry.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
+                        && entry.sig_digest == Some(sig_digest)
+                })
+            {
+                let maybe_upgrade = sec.snapshot.recovery_enabled == Some(false)
+                    && sec.pq.as_ref().is_some_and(|p| !p.pq_root_strict)
+                    && sec.active(&device_id).is_ok_and(|own| {
+                        own.input.role == ControllerRole::Administrator
+                            && own
+                                .input
+                                .capabilities
+                                .contains(&dmsg_types::user::Capability::RootManage)
+                            && own
+                                .input
+                                .capabilities
+                                .contains(&dmsg_types::user::Capability::VaultUnlock)
+                    })
+                    && sec.devices.iter().all(|(id, d)| {
+                        d.revoked_at.is_some()
+                            || !d
+                                .input
+                                .capabilities
+                                .contains(&dmsg_types::user::Capability::VaultUnlock)
+                            || sec
+                                .pq_commitments
+                                .get(id)
+                                .is_some_and(|entry| entry.kem_suite == XWING_SUITE)
+                    });
+                if !maybe_upgrade {
+                    return Ok(None);
+                }
+            }
+            Ok(Some((
+                account,
+                device_id,
+                c.session_generation,
+                c.session()?.ic.clone(),
+                pq_pub,
+                pq_sig_pub,
+                kem_digest,
+                sig_digest,
+            )))
+        })
+        .await?;
+    let Some((account, device_id, generation, ic, pq_pub, pq_sig_pub, kem_digest, sig_digest)) =
+        prep
+    else {
+        return Ok(SyncPqOutcome::default());
+    };
+
+    let mut state = read_account(&ic, account.home, &account.id).await?;
+    h.with(|c| {
+        ensure(c.session_generation == generation, Error::Locked)?;
+        c.observe(&account.id, &state.security)?;
+        c.observe_hardware(&state.info);
+        Ok(())
+    })
+    .await?;
+    if state.active(&device_id).is_err() {
+        return Ok(SyncPqOutcome::default());
+    }
+
+    let mut outcome = SyncPqOutcome::default();
+
+    let need_kem = !state
+        .security
+        .pq_commitments
+        .get(&device_id)
+        .is_some_and(|entry| entry.kem_suite == XWING_SUITE && entry.kem_digest == kem_digest);
+    if need_kem {
+        let mutation = h
+            .with(|c| {
+                ensure(c.session_generation == generation, Error::Locked)?;
+                if c.pending()?.is_some() {
+                    return Ok(None);
+                }
+                let mutation = c.prepare_mutation(
+                    &state,
+                    AccountCommand::SetDevicePqKey {
+                        device_id,
+                        suite: XWING_SUITE.into(),
+                        public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
+                    },
+                    None,
+                )?;
+                Ok(Some(mutation))
+            })
+            .await?;
+        let Some(mutation) = mutation else {
+            return Ok(outcome);
+        };
+        let reply: Result<Result<OperationReceipt>> = ic
+            .update(account.home, "mutate_account", (&mutation,))
+            .await;
+        match reply {
+            Ok(Ok(_)) => {
+                outcome.registered_kem = true;
+                state = read_account(&ic, account.home, &account.id).await?;
+                h.with(|c| {
+                    ensure(c.session_generation == generation, Error::Locked)?;
+                    c.observe(&account.id, &state.security)?;
+                    Ok(())
+                })
+                .await?;
+            }
+            Ok(Err(error)) | Err(error) => {
+                if is_pq_unsupported_error(&error) {
+                    let _ = h
+                        .with(|c| {
+                            c.pq_unsupported.insert((account.home, account.id));
+                            Ok(())
+                        })
+                        .await;
+                    return Ok(SyncPqOutcome::default());
+                }
+                return Err(error);
+            }
+        }
+    }
+
+    let need_sig = !state
+        .security
+        .pq_commitments
+        .get(&device_id)
+        .is_some_and(|entry| {
+            entry.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
+                && entry.sig_digest == Some(sig_digest)
+        });
+    if need_sig {
+        let mutation = h
+            .with(|c| {
+                ensure(c.session_generation == generation, Error::Locked)?;
+                if c.pending()?.is_some() {
+                    return Ok(None);
+                }
+                let pop_msg = crate::pqc::pq_signing_key_message(
+                    account.home,
+                    &account.id,
+                    device_id,
+                    crate::pqc::MLDSA65_SUITE,
+                    &pq_sig_pub,
+                );
+                let seed = c
+                    .keys()?
+                    .pq_signing
+                    .as_deref()
+                    .ok_or(Error::IntegrityFailed)?;
+                let proof = crate::pqc::mldsa65_sign(seed, pop_msg.as_slice())?;
+                let mutation = c.prepare_mutation(
+                    &state,
+                    AccountCommand::SetDevicePqSigningKey {
+                        device_id,
+                        suite: crate::pqc::MLDSA65_SUITE.into(),
+                        public_key: serde_bytes::ByteBuf::from(pq_sig_pub.to_vec()),
+                        proof: serde_bytes::ByteBuf::from(proof),
+                    },
+                    None,
+                )?;
+                Ok(Some(mutation))
+            })
+            .await?;
+        let Some(mutation) = mutation else {
+            return Ok(outcome);
+        };
+        let reply: Result<Result<OperationReceipt>> = ic
+            .update(account.home, "mutate_account", (&mutation,))
+            .await;
+        match reply {
+            Ok(Ok(_)) => {
+                outcome.registered_sig = true;
+                state = read_account(&ic, account.home, &account.id).await?;
+                h.with(|c| {
+                    ensure(c.session_generation == generation, Error::Locked)?;
+                    c.observe(&account.id, &state.security)?;
+                    Ok(())
+                })
+                .await?;
+            }
+            Ok(Err(error)) | Err(error) => {
+                if is_pq_unsupported_error(&error) {
+                    let _ = h
+                        .with(|c| {
+                            c.pq_unsupported.insert((account.home, account.id));
+                            Ok(())
+                        })
+                        .await;
+                    return Ok(outcome);
+                }
+                return Err(error);
+            }
+        }
+    }
+
+    outcome.root_upgrade_ready = is_pq_root_upgrade_ready(&state, &device_id);
+    Ok(outcome)
 }
 
 async fn fetch_unlock_secret_once(

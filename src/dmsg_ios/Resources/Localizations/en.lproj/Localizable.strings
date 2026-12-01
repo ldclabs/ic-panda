@@ -3770,5 +3770,73 @@
 	<string>This version of dMsg is no longer supported. Update to version %@ on the App Store.</string>
 	<key>Update to %@</key>
 	<string>Update to %@</string>
+	<key>Post-quantum protection</key>
+	<string>Post-quantum protection</string>
+	<key>Strict post-quantum active</key>
+	<string>Strict post-quantum active</string>
+	<key>Standard mode</key>
+	<string>Standard mode</string>
+	<key>Protected since root generation %lld</key>
+	<string>Protected since root generation %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</string>
+	<key>Post-quantum lock</key>
+	<string>Post-quantum lock</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Post-quantum recovery policy</string>
+	<key>Allow delayed login takeover</key>
+	<string>Allow delayed login takeover</string>
+	<key>Content recovery</key>
+	<string>Content recovery</string>
+	<key>None</key>
+	<string>None</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (paper card)</string>
+	<key>Classic on-chain</key>
+	<string>Classic on-chain</string>
+	<key>Paper card recovery active</key>
+	<string>Paper card recovery active</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Setup incomplete — waiting for root update</string>
+	<key>Generate paper card</key>
+	<string>Generate paper card</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Write down or print this card and store it offline. The secret seed is never saved on this device.</string>
+	<key>Confirm paper card</key>
+	<string>Confirm paper card</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</string>
+	<key>Verify card</key>
+	<string>Verify card</string>
+	<key>Paper card verified</key>
+	<string>Paper card verified</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Recovery Kit card (optional)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</string>
+	<key>Reset content root</key>
+	<string>Reset content root</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>I understand previously encrypted history will be permanently lost</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Upgrade content root to post-quantum</string>
+	<key>Protection tier</key>
+	<string>Protection tier</string>
+	<key>Upgrade hardware protection</key>
+	<string>Upgrade hardware protection</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</string>
+	<key>Post-quantum protected</key>
+	<string>Post-quantum protected</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Post-quantum: %1$lld / %2$lld devices</string>
 </dict>
 </plist>

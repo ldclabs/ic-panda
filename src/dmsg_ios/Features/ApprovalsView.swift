@@ -138,12 +138,23 @@ struct ApprovalDetailView: View {
 
     private var recoveryNotice: String? {
         guard request.type == "account", let payload, case .object(let fields) = payload,
-              case .object(let detail)? = fields["detail"],
-              case .string("recovery_policy")? = detail["change"],
-              case .boolean(let enabled)? = detail["enabled"] else { return nil }
-        return String(localized: enabled
-            ? "If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time."
-            : "Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.")
+              case .object(let detail)? = fields["detail"] else { return nil }
+        if case .string("recovery_policy")? = detail["change"], case .boolean(let enabled)? = detail["enabled"] {
+            return String(localized: enabled
+                ? "If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time."
+                : "Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content.")
+        }
+        if case .string("pq_recovery_policy")? = detail["change"] {
+            var notes: [String] = []
+            if case .boolean(true)? = detail["takeover_authority_warning"] {
+                notes.append(String(localized: "After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy."))
+            }
+            if case .boolean(true)? = detail["pq_unlock_history_exposure_warning"] {
+                notes.append(String(localized: "Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys."))
+            }
+            return notes.isEmpty ? nil : notes.joined(separator: "\n")
+        }
+        return nil
     }
 
     /// The action itself, every field of it, in the terms of the request.

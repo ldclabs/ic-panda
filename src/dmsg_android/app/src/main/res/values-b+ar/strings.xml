@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"الحجم الإجمالي"</string>
     <string name="browse_filters" formatted="false">"عوامل تصفية الخزنة"</string>
     <string name="browse_passwords" formatted="false">"كلمات المرور"</string>
+    <string name="channel_pq_partial" formatted="true">"ما بعد الكمّي: %1$d / %2$d أجهزة"</string>
+    <string name="channel_pq_protected" formatted="false">"محمي ما بعد الكمّي"</string>
     <string name="choose_permission" formatted="false">"اختيار إذن"</string>
     <string name="cipher_transfer_running" formatted="false">"جارٍ نقل الكتل المشفّرة"</string>
     <string name="cipher_transfer_title" formatted="false">"عمليات النقل المشفّرة"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"المجلد الأصلي"</string>
     <string name="file_restored" formatted="false">"تمت الاستعادة"</string>
     <string name="follow_system_language" formatted="false">"اتباع لغة النظام"</string>
+    <string name="hardware_tier" formatted="false">"مستوى الحماية"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"ترقية حماية العتاد"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"يتوفر مستوى عتاد محلي أقوى (%1$s). قم بترقية ارتباط هذا الجهاز دون إلغاء الربط."</string>
     <string name="history_device" formatted="false">"الجهاز"</string>
     <string name="history_fields" formatted="false">"الحقول"</string>
     <string name="hosted_agent_ids" formatted="false">"معرّفات الوكلاء المستضافة"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"طلب إجراء"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"استخدام سر وفق سياسة الجهاز"</string>
     <string name="permission_write" formatted="false">"كتابة"</string>
+    <string name="pq_content_recovery" formatted="false">"استرداد المحتوى"</string>
+    <string name="pq_devices_need_update" formatted="true">"لم تسجّل %1$d أجهزة مفوّضة مفتاحًا ما بعد كمّي بعد. حدّثها قبل تفعيل القفل ما بعد الكمّي."</string>
+    <string name="pq_lock" formatted="false">"القفل ما بعد الكمّي"</string>
+    <string name="pq_lock_hint" formatted="false">"يمنع الاسترداد الكلاسيكي على السلسلة وأي رجوع مستقبلي إلى جذر كلاسيكي. إيقافه لاحقًا يتطلب موافقة عالية الخطورة."</string>
+    <string name="pq_protection" formatted="false">"الحماية ما بعد الكمّية"</string>
+    <string name="pq_recovery_classic" formatted="false">"كلاسيكي على السلسلة"</string>
+    <string name="pq_recovery_kit" formatted="false">"حزمة الاسترداد PQ (بطاقة ورقية)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"إنشاء البطاقة الورقية"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"اكتب هذه البطاقة أو اطبعها واحفظها دون اتصال. لا يُحفظ البذر السري أبدًا على هذا الجهاز."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"بطاقة PQ Recovery Kit (اختياري)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"أدخل بطاقتك الورقية DMSG-PQK1-... إذا كان هذا الحساب يستخدم الاسترداد ما بعد الكمّي دون اتصال."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"الإعداد غير مكتمل — بانتظار تحديث الجذر"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"الاسترداد بالبطاقة الورقية مفعّل"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"تم التحقق من البطاقة الورقية"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"التحقق من البطاقة"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"أعد إدخال نص البطاقة أو لصقه (DMSG-PQK1-...) للتحقق من نسختك قبل الإرسال."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"تأكيد البطاقة الورقية"</string>
+    <string name="pq_recovery_none" formatted="false">"بدون"</string>
+    <string name="pq_recovery_policy" formatted="false">"سياسة الاسترداد ما بعد الكمّي"</string>
+    <string name="pq_reset_content_root" formatted="false">"إعادة تعيين جذر المحتوى"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"أفهم أن السجل المشفّر السابق سيُفقد نهائيًا"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"إذا فُقدت بطاقتك الورقية أو لم يُضبط استرداد المحتوى، يمكنك التخلي نهائيًا عن السجل المشفّر السابق والبدء بجذر محتوى جديد مع الاحتفاظ بمعرّف حسابك وهويتك."</string>
+    <string name="pq_since_generation" formatted="true">"محمي منذ الجيل الجذري %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"الوضع القياسي"</string>
+    <string name="pq_strict_active" formatted="false">"الحماية ما بعد الكمّية الصارمة مفعّلة"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"بعد فترة الانتظار، سيستبدل تسجيل الدخول المرتبط جميع الأجهزة، ويزيل تسجيلات الدخول المرتبطة الأخرى، ويمسح سياسة موافقة العتاد."</string>
+    <string name="pq_takeover_enabled" formatted="false">"السماح بالاستحواذ المؤجّل عبر تسجيل الدخول"</string>
+    <string name="pq_unlock_warning" formatted="false">"إيقاف القفل ما بعد الكمّي يسمح بجذور كلاسيكية مستقبلًا، ما قد يعرّض السجل ما بعد الكمّي ومفاتيح القنوات المتزامنة."</string>
+    <string name="pq_upgrade_root" formatted="false">"ترقية جذر المحتوى إلى ما بعد الكمّي"</string>
     <string name="preview_cloud_only" formatted="false">"هذا الملف محفوظ في السحابة فقط. نزّله أولاً للمعاينة."</string>
     <string name="preview_decode_failed" formatted="false">"تعذر فك ترميز هذا الملف للمعاينة."</string>
     <string name="preview_external_image_blocked" formatted="false">"تم حظر صورة خارجية"</string>

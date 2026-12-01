@@ -1240,5 +1240,9 @@
   "update_required_play": "Cette version de dMsg n’est plus prise en charge. Passez à la version %1$s sur Google Play.",
   "update_available_direct": "dMsg %1$s est disponible.",
   "update_required_direct": "Cette version de dMsg n’est plus prise en charge. Passez à la version %1$s.",
-  "update_to_version": "Mettre à jour vers %1$s"
+  "update_to_version": "Mettre à jour vers %1$s",
+  "pq_since_generation": "Protégé depuis la génération racine %1$d",
+  "pq_devices_need_update": "%1$d appareil(s) autorisé(s) n’ont pas encore enregistré de clé post-quantique. Mettez-les à jour avant d’activer le verrouillage post-quantique.",
+  "hardware_upgrade_binding_hint": "Un niveau matériel local plus fort (%1$s) est disponible. Mettez à niveau cette liaison sans dissocier l’appareil.",
+  "channel_pq_partial": "Post-quantique : %1$d / %2$d appareils"
 }

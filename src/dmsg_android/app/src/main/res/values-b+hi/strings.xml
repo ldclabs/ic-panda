@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"कुल आकार"</string>
     <string name="browse_filters" formatted="false">"वॉल्ट फ़िल्टर"</string>
     <string name="browse_passwords" formatted="false">"पासवर्ड"</string>
+    <string name="channel_pq_partial" formatted="true">"पोस्ट-क्वांटम: %1$d / %2$d डिवाइस"</string>
+    <string name="channel_pq_protected" formatted="false">"पोस्ट-क्वांटम सुरक्षित"</string>
     <string name="choose_permission" formatted="false">"अनुमति चुनें"</string>
     <string name="cipher_transfer_running" formatted="false">"एन्क्रिप्ट किए गए ब्लॉक भेजे जा रहे हैं"</string>
     <string name="cipher_transfer_title" formatted="false">"एन्क्रिप्टेड ट्रांसफ़र"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"मूल फ़ोल्डर"</string>
     <string name="file_restored" formatted="false">"बहाल किया गया"</string>
     <string name="follow_system_language" formatted="false">"सिस्टम की भाषा अपनाएँ"</string>
+    <string name="hardware_tier" formatted="false">"सुरक्षा स्तर"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"हार्डवेयर सुरक्षा अपग्रेड करें"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"एक अधिक मज़बूत स्थानीय हार्डवेयर स्तर (%1$s) उपलब्ध है। अनबाइंड किए बिना इस डिवाइस बाइंडिंग को अपग्रेड करें।"</string>
     <string name="history_device" formatted="false">"युक्ति"</string>
     <string name="history_fields" formatted="false">"खेत"</string>
     <string name="hosted_agent_ids" formatted="false">"होस्ट किए गए एजेंट आईडी"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"कार्रवाई का अनुरोध करें"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"डिवाइस नीति के माध्यम से एक रहस्य का प्रयोग करें"</string>
     <string name="permission_write" formatted="false">"लिखें"</string>
+    <string name="pq_content_recovery" formatted="false">"सामग्री पुनर्प्राप्ति"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d अधिकृत डिवाइस ने अभी तक पोस्ट-क्वांटम कुंजी पंजीकृत नहीं की है। पोस्ट-क्वांटम लॉक चालू करने से पहले उन्हें अपडेट करें।"</string>
+    <string name="pq_lock" formatted="false">"पोस्ट-क्वांटम लॉक"</string>
+    <string name="pq_lock_hint" formatted="false">"क्लासिक ऑन-चेन रिकवरी और भविष्य के क्लासिकल रूट डाउनग्रेड को रोकता है। इसे बाद में बंद करने के लिए उच्च-जोखिम स्वीकृति आवश्यक है।"</string>
+    <string name="pq_protection" formatted="false">"पोस्ट-क्वांटम सुरक्षा"</string>
+    <string name="pq_recovery_classic" formatted="false">"क्लासिक ऑन-चेन"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ रिकवरी किट (पेपर कार्ड)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"पेपर कार्ड जनरेट करें"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"इस कार्ड को लिख लें या प्रिंट करें और ऑफ़लाइन सुरक्षित रखें। गुप्त सीड कभी भी इस डिवाइस पर सहेजा नहीं जाता।"</string>
+    <string name="pq_recovery_kit_input" formatted="false">"PQ रिकवरी किट कार्ड (वैकल्पिक)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"यदि यह खाता ऑफ़लाइन पोस्ट-क्वांटम रिकवरी का उपयोग करता है, तो अपना DMSG-PQK1-... पेपर कार्ड दर्ज करें।"</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"सेटअप अधूरा है — रूट अपडेट की प्रतीक्षा है"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"पेपर कार्ड पुनर्प्राप्ति सक्रिय"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"पेपर कार्ड सत्यापित"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"कार्ड सत्यापित करें"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"सबमिट करने से पहले अपनी प्रति सत्यापित करने के लिए कार्ड टेक्स्ट (DMSG-PQK1-...) फिर से दर्ज करें या पेस्ट करें।"</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"पेपर कार्ड की पुष्टि करें"</string>
+    <string name="pq_recovery_none" formatted="false">"कोई नहीं"</string>
+    <string name="pq_recovery_policy" formatted="false">"पोस्ट-क्वांटम पुनर्प्राप्ति नीति"</string>
+    <string name="pq_reset_content_root" formatted="false">"सामग्री रूट रीसेट करें"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"मैं समझता हूँ कि पहले का एन्क्रिप्टेड इतिहास स्थायी रूप से खो जाएगा"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"यदि आपका पेपर कार्ड खो गया है या कोई सामग्री पुनर्प्राप्ति कॉन्फ़िगर नहीं की गई थी, तो आप अपना खाता आईडी और पहचान रखते हुए पहले का एन्क्रिप्टेड इतिहास स्थायी रूप से छोड़कर नया सामग्री रूट शुरू कर सकते हैं।"</string>
+    <string name="pq_since_generation" formatted="true">"रूट पीढ़ी %1$d से सुरक्षित"</string>
+    <string name="pq_standard_mode" formatted="false">"मानक मोड"</string>
+    <string name="pq_strict_active" formatted="false">"सख्त पोस्ट-क्वांटम सुरक्षा सक्रिय"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"प्रतीक्षा अवधि के बाद, एक बंधा हुआ लॉगिन सभी डिवाइस बदल देगा, अन्य बंधे लॉगिन हटा देगा और हार्डवेयर स्वीकृति नीति साफ़ कर देगा।"</string>
+    <string name="pq_takeover_enabled" formatted="false">"विलंबित लॉगिन अधिग्रहण की अनुमति दें"</string>
+    <string name="pq_unlock_warning" formatted="false">"पोस्ट-क्वांटम लॉक बंद करने से भविष्य में क्लासिकल रूट की अनुमति मिलती है, जिससे पोस्ट-क्वांटम इतिहास और सिंक की गई चैनल कुंजियाँ उजागर हो सकती हैं।"</string>
+    <string name="pq_upgrade_root" formatted="false">"सामग्री रूट को पोस्ट-क्वांटम में अपग्रेड करें"</string>
     <string name="preview_cloud_only" formatted="false">"यह फ़ाइल केवल क्लाउड में सहेजी गई है। पूर्वावलोकन के लिए पहले इसे डाउनलोड करें।"</string>
     <string name="preview_decode_failed" formatted="false">"पूर्वावलोकन के लिए इस फ़ाइल को डिकोड नहीं किया जा सका।"</string>
     <string name="preview_external_image_blocked" formatted="false">"बाहरी चित्र अवरुद्ध"</string>

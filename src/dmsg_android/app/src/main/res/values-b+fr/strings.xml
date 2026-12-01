@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Taille totale"</string>
     <string name="browse_filters" formatted="false">"Filtres du coffre"</string>
     <string name="browse_passwords" formatted="false">"Mots de passe"</string>
+    <string name="channel_pq_partial" formatted="true">"Post-quantique : %1$d / %2$d appareils"</string>
+    <string name="channel_pq_protected" formatted="false">"Protégé post-quantique"</string>
     <string name="choose_permission" formatted="false">"Choisir une autorisation"</string>
     <string name="cipher_transfer_running" formatted="false">"Transfert des blocs chiffrés"</string>
     <string name="cipher_transfer_title" formatted="false">"Transferts chiffrés"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Dossier d’origine"</string>
     <string name="file_restored" formatted="false">"Restauré"</string>
     <string name="follow_system_language" formatted="false">"Suivre la langue du système"</string>
+    <string name="hardware_tier" formatted="false">"Niveau de protection"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Mettre à niveau la protection matérielle"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"Un niveau matériel local plus fort (%1$s) est disponible. Mettez à niveau cette liaison sans dissocier l’appareil."</string>
     <string name="history_device" formatted="false">"Appareil"</string>
     <string name="history_fields" formatted="false">"Champs"</string>
     <string name="hosted_agent_ids" formatted="false">"Identifiants d’agents hébergés"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Demander une action"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Utiliser un secret selon une politique de l’appareil"</string>
     <string name="permission_write" formatted="false">"Écrire"</string>
+    <string name="pq_content_recovery" formatted="false">"Récupération du contenu"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d appareil(s) autorisé(s) n’ont pas encore enregistré de clé post-quantique. Mettez-les à jour avant d’activer le verrouillage post-quantique."</string>
+    <string name="pq_lock" formatted="false">"Verrouillage post-quantique"</string>
+    <string name="pq_lock_hint" formatted="false">"Bloque la récupération classique sur la chaîne et tout retour à une racine classique. La désactivation exige une approbation à haut risque."</string>
+    <string name="pq_protection" formatted="false">"Protection post-quantique"</string>
+    <string name="pq_recovery_classic" formatted="false">"Classique sur la chaîne"</string>
+    <string name="pq_recovery_kit" formatted="false">"Kit de récupération PQ (carte papier)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Générer la carte papier"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Notez ou imprimez cette carte et conservez-la hors ligne. La graine secrète n’est jamais enregistrée sur cet appareil."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"Carte PQ Recovery Kit (facultatif)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Saisissez votre carte papier DMSG-PQK1-... si ce compte utilise la récupération post-quantique hors ligne."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Configuration incomplète — en attente de la mise à jour de la racine"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Récupération par carte papier active"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Carte papier vérifiée"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Vérifier la carte"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Saisissez ou collez de nouveau le texte de la carte (DMSG-PQK1-...) pour vérifier votre copie avant d’envoyer."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Confirmer la carte papier"</string>
+    <string name="pq_recovery_none" formatted="false">"Aucune"</string>
+    <string name="pq_recovery_policy" formatted="false">"Politique de récupération post-quantique"</string>
+    <string name="pq_reset_content_root" formatted="false">"Réinitialiser la racine de contenu"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Je comprends que l’historique chiffré précédent sera définitivement perdu"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Si votre carte papier est perdue ou qu’aucune récupération de contenu n’a été configurée, vous pouvez abandonner définitivement l’historique chiffré précédent et créer une nouvelle racine tout en conservant votre identifiant de compte et votre identité."</string>
+    <string name="pq_since_generation" formatted="true">"Protégé depuis la génération racine %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Mode standard"</string>
+    <string name="pq_strict_active" formatted="false">"Mode post-quantique strict actif"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Après le délai d’attente, une connexion liée remplacera tous les appareils, supprimera les autres connexions liées et effacera la politique d’approbation matérielle."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Autoriser la reprise différée par connexion"</string>
+    <string name="pq_unlock_warning" formatted="false">"Désactiver le verrouillage post-quantique autorise de futures racines classiques, exposant potentiellement l’historique post-quantique et les clés de canaux synchronisés."</string>
+    <string name="pq_upgrade_root" formatted="false">"Mettre à niveau la racine vers le post-quantique"</string>
     <string name="preview_cloud_only" formatted="false">"Ce fichier est uniquement dans le cloud. Téléchargez-le d’abord pour l’afficher."</string>
     <string name="preview_decode_failed" formatted="false">"Impossible de décoder ce fichier pour l’aperçu."</string>
     <string name="preview_external_image_blocked" formatted="false">"Image externe bloquée"</string>

@@ -289,6 +289,14 @@ impl MobileEngine {
             .await
     }
 
+    /// Live certified post-quantum protection status of `channel`'s members.
+    pub async fn channel_pq_status(&self, channel: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { channel::channel_pq_status(h, &channel).await })
+        })
+        .await
+    }
+
     pub async fn channel_settings(
         &self,
         channel: String,

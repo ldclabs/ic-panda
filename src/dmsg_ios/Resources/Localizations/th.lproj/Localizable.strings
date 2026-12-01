@@ -3770,5 +3770,73 @@
 	<string>dMsg เวอร์ชันนี้ไม่ได้รับการรองรับอีกต่อไป โปรดอัปเดตเป็นเวอร์ชัน %@ บน App Store</string>
 	<key>Update to %@</key>
 	<string>อัปเดตเป็น %@</string>
+	<key>Post-quantum protection</key>
+	<string>การป้องกันหลังควอนตัม</string>
+	<key>Strict post-quantum active</key>
+	<string>เปิดใช้การป้องกันหลังควอนตัมแบบเข้มงวดแล้ว</string>
+	<key>Standard mode</key>
+	<string>โหมดมาตรฐาน</string>
+	<key>Protected since root generation %lld</key>
+	<string>ได้รับการป้องกันตั้งแต่รุ่นรากที่ %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>อุปกรณ์ที่ได้รับอนุญาต %lld เครื่องยังไม่ได้ลงทะเบียนคีย์หลังควอนตัม โปรดอัปเดตก่อนเปิดล็อกหลังควอนตัม</string>
+	<key>Post-quantum lock</key>
+	<string>ล็อกหลังควอนตัม</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>บล็อกการกู้คืนบนเชนแบบคลาสสิกและการลดรุ่นรากแบบคลาสสิกในอนาคต การปิดภายหลังต้องได้รับการอนุมัติความเสี่ยงสูง</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>การปิดล็อกหลังควอนตัมจะอนุญาตให้ใช้รากแบบคลาสสิกในอนาคต ซึ่งอาจเปิดเผยประวัติช่วงหลังควอนตัมและคีย์ช่องที่ซิงค์ไว้</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>เมื่อพ้นระยะเวลารอคอย การเข้าสู่ระบบที่ผูกไว้จะแทนที่อุปกรณ์ทั้งหมด ลบการเข้าสู่ระบบอื่นที่ผูกไว้ และล้างนโยบายการอนุมัติด้วยฮาร์ดแวร์</string>
+	<key>Post-quantum recovery policy</key>
+	<string>นโยบายการกู้คืนหลังควอนตัม</string>
+	<key>Allow delayed login takeover</key>
+	<string>อนุญาตให้เข้าควบคุมแทนผ่านการเข้าสู่ระบบแบบมีระยะเวลารอ</string>
+	<key>Content recovery</key>
+	<string>การกู้คืนเนื้อหา</string>
+	<key>None</key>
+	<string>ไม่มี</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>ชุดกู้คืน PQ (การ์ดกระดาษ)</string>
+	<key>Classic on-chain</key>
+	<string>บนเชนแบบคลาสสิก</string>
+	<key>Paper card recovery active</key>
+	<string>เปิดใช้การกู้คืนด้วยการ์ดกระดาษแล้ว</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>ตั้งค่าไม่เสร็จสมบูรณ์ — กำลังรอการอัปเดตราก</string>
+	<key>Generate paper card</key>
+	<string>สร้างการ์ดกระดาษ</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>จดหรือพิมพ์การ์ดนี้แล้วเก็บไว้แบบออฟไลน์ ซีดลับจะไม่ถูกบันทึกไว้บนอุปกรณ์นี้</string>
+	<key>Confirm paper card</key>
+	<string>ยืนยันการ์ดกระดาษ</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>กรอกหรือวางข้อความบนการ์ด (DMSG-PQK1-...) อีกครั้งเพื่อตรวจสอบสำเนาของคุณก่อนส่ง</string>
+	<key>Verify card</key>
+	<string>ตรวจสอบการ์ด</string>
+	<key>Paper card verified</key>
+	<string>ตรวจสอบการ์ดกระดาษแล้ว</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>การ์ดชุดกู้คืน PQ (ไม่บังคับ)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>กรอกรหัสการ์ดกระดาษ DMSG-PQK1-... หากบัญชีนี้ใช้การกู้คืนหลังควอนตัมแบบออฟไลน์</string>
+	<key>Reset content root</key>
+	<string>รีเซ็ตรากเนื้อหา</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>หากการ์ดกระดาษสูญหายหรือไม่ได้ตั้งค่าการกู้คืนเนื้อหา คุณสามารถละทิ้งประวัติที่เข้ารหัสไว้ก่อนหน้าอย่างถาวรและเริ่มรากเนื้อหาใหม่โดยยังคงรหัสบัญชีและตัวตนเดิมไว้</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>ฉันเข้าใจว่าประวัติที่เข้ารหัสไว้ก่อนหน้าจะสูญหายอย่างถาวร</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>อัปเกรดรากเนื้อหาเป็นหลังควอนตัม</string>
+	<key>Protection tier</key>
+	<string>ระดับการป้องกัน</string>
+	<key>Upgrade hardware protection</key>
+	<string>อัปเกรดการป้องกันด้วยฮาร์ดแวร์</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>มีระดับฮาร์ดแวร์ในเครื่องที่แข็งแกร่งกว่า (%@) สามารถอัปเกรดการผูกอุปกรณ์นี้ได้โดยไม่ต้องยกเลิกการผูก</string>
+	<key>Post-quantum protected</key>
+	<string>ป้องกันหลังควอนตัมแล้ว</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>หลังควอนตัม: %1$lld / %2$lld อุปกรณ์</string>
 </dict>
 </plist>

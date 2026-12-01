@@ -1243,5 +1243,9 @@
   "update_required_play": "Diese Version von dMsg wird nicht mehr unterstützt. Aktualisieren Sie bei Google Play auf Version %1$s.",
   "update_available_direct": "dMsg %1$s ist verfügbar.",
   "update_required_direct": "Diese Version von dMsg wird nicht mehr unterstützt. Aktualisieren Sie auf Version %1$s.",
-  "update_to_version": "Auf %1$s aktualisieren"
+  "update_to_version": "Auf %1$s aktualisieren",
+  "pq_since_generation": "Geschützt seit Stammgeneration %1$d",
+  "pq_devices_need_update": "%1$d autorisierte(s) Gerät(e) haben noch keinen Post-Quanten-Schlüssel registriert. Aktualisieren Sie sie, bevor Sie die Post-Quanten-Sperre aktivieren.",
+  "hardware_upgrade_binding_hint": "Eine stärkere lokale Hardware-Schutzstufe (%1$s) ist verfügbar. Aktualisieren Sie diese Gerätebindung ohne Aufheben der Bindung.",
+  "channel_pq_partial": "Post-Quanten: %1$d / %2$d Geräte"
 }

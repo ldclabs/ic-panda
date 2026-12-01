@@ -523,6 +523,51 @@ fn random_kit_and_debug_redaction() {
 }
 
 #[test]
+fn generate_and_verify_pq_recovery_kit_card_roundtrip() {
+    let generated = generate_pq_recovery_kit_card().unwrap();
+    let card_text = generated["card_text"].as_str().unwrap();
+    let kit_id = generated["kit_id"].as_str().unwrap();
+    let rk_pub = generated["rk_pub"].as_str().unwrap();
+    assert_eq!(generated["suite"], XWING_SUITE);
+    assert!(card_text.starts_with("DMSG-PQK1-"));
+    assert!(
+        generated["qr"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/png;base64,")
+    );
+
+    // Readback verification accepts exact and case-insensitive card text.
+    verify_pq_recovery_kit_readback(card_text, kit_id, rk_pub).unwrap();
+    verify_pq_recovery_kit_readback(&card_text.to_ascii_lowercase(), kit_id, rk_pub).unwrap();
+
+    // Another generated card fails readback against the first kit's public commitment.
+    let other = generate_pq_recovery_kit_card().unwrap();
+    assert_eq!(
+        verify_pq_recovery_kit_readback(other["card_text"].as_str().unwrap(), kit_id, rk_pub),
+        Err(Error::IntegrityFailed)
+    );
+
+    // ContentRecoveryMode parser covers all three states and rejects bad kit params.
+    assert_eq!(
+        parse_content_recovery_mode("none", None, None).unwrap(),
+        dmsg_types::user::ContentRecoveryMode::None
+    );
+    assert_eq!(
+        parse_content_recovery_mode("vetkd_classic", None, None).unwrap(),
+        dmsg_types::user::ContentRecoveryMode::VetKdClassic
+    );
+    let parsed_mode =
+        parse_content_recovery_mode("offline_pq_kit", Some(kit_id), Some(rk_pub)).unwrap();
+    assert!(matches!(
+        parsed_mode,
+        dmsg_types::user::ContentRecoveryMode::OfflinePqKit { .. }
+    ));
+    assert!(parse_content_recovery_mode("offline_pq_kit", None, Some(rk_pub)).is_err());
+    assert!(parse_content_recovery_mode("unknown", None, None).is_err());
+}
+
+#[test]
 #[ignore = "manual Phase 0 latency benchmark: run with --profile mobile -- --ignored --nocapture"]
 fn bench_600_recipient_xwing_seal() {
     let recipients: Vec<[u8; XWING_PUBLIC_LEN]> = (0..600u32)

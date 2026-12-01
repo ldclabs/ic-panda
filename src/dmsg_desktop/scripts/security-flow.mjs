@@ -22,7 +22,40 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
     if (failPolicy) throw { code: 'INVALID_INPUT', message: 'Fixture policy failure' }
     return make('account', { change: 'policy', ...security.policy, ...p, previous: security.policy })
   }
-  methods['account/recovery_policy'] = p => make('account', { change: 'recovery_policy', enabled: p.enabled, delay_ms: p.days * 86400000 })
+  const fixtureKit = {
+    kit_id: 'a1'.repeat(32),
+    suite: 'dmsg-pq-kit-v1',
+    rk_pub: 'b2'.repeat(32),
+    digest: 'c3'.repeat(32),
+    card_text: 'DMSG-PQK1-AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-1111-2222-3333-4444',
+    qr: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  }
+  methods['account/pq_recovery_policy'] = p => make('account', {
+    change: 'pq_recovery_policy',
+    takeover_enabled: p.takeover_enabled,
+    delay_ms: p.days * 86400000,
+    content_recovery: p.content_recovery,
+    offline_kit_id: p.kit_id ?? null,
+    pq_lock: p.pq_lock,
+    takeover_authority_warning: p.takeover_enabled,
+    pq_unlock_history_exposure_warning: !!security.pq?.pq_lock && !p.pq_lock
+  })
+  methods['recovery/generate_pq_kit'] = () => structuredClone(fixtureKit)
+  methods['recovery/verify_pq_kit'] = p => {
+    if (p.card_text !== fixtureKit.card_text || p.kit_id !== fixtureKit.kit_id || p.rk_pub !== fixtureKit.rk_pub) {
+      throw { code: 'INVALID_INPUT', message: 'Card text does not match generated recovery kit' }
+    }
+    return { verified: true, kit_id: p.kit_id }
+  }
+  methods['account/upgrade_pq_root'] = () => {
+    security.pq = { ...security.pq, root_suite: 'dmsg-root-v4', pq_root_strict: true, pq_since_generation: 3 }
+    return { root_generation: 3, root_suite: 'dmsg-root-v4' }
+  }
+  methods['session/migrate_device_bound'] = () => {
+    keys.bound_tier = keys.hardware_tier
+    keys.binding_upgrade_available = false
+    return { bound_tier: keys.bound_tier }
+  }
   methods['recovery/dispute'] = () => make('account', { change: 'dispute_recovery', op_id: security.pending_recovery.op_id })
   methods['account/hardware_policy'] = p => make('hardware_policy', { purposes: p.purposes, previous: keys.policy, missing_devices: [] })
   methods['device/pair_inspect'] = p => {
@@ -114,6 +147,13 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
   assert.equal(await main.getByTestId('pending-recovery').count(), 0)
   await main.getByTestId('security-recovery-link').click()
   await main.getByTestId('security-recovery-edit').waitFor()
+  await main.getByTestId('security-pq').waitFor()
+
+  // Post-quantum root upgrade transitions the root suite to strict v4.
+  const upgrades = count('account/upgrade_pq_root')
+  await main.getByTestId('pq-upgrade-root').click()
+  await waitFor(() => count('account/upgrade_pq_root') === upgrades + 1)
+  await main.getByTestId('pq-upgrade-root').waitFor({ state: 'detached' })
 
   // Cancellation opens an approval; creating or reopening it does not cancel the recovery.
   security.pending_recovery = { op_id: 'ee'.repeat(32), new_auth: 'rdmx6-jaaaa-aaaaa-aaadq-cai', execute_after: Date.now() + 259200000, expires_at: Date.now() + 864000000 }
@@ -144,7 +184,13 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
   await submit.click()
   await main.getByTestId('security-editor').waitFor({ state: 'detached' })
   await main.getByTestId('security-pending-recovery').waitFor()
-  assert.deepEqual(last('account/recovery_policy').params, { enabled: true, days: 4, source: 'gui' })
+  assert.deepEqual(last('account/pq_recovery_policy').params, {
+    takeover_enabled: true,
+    days: 4,
+    content_recovery: 'vetkd_classic',
+    pq_lock: false,
+    source: 'gui'
+  })
   security.recovery_delay_ms = 4 * 86400000
   await dismissRequest('recovery', 'done')
   await main.getByTestId('security-recovery-edit').click()
@@ -158,18 +204,147 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
   await main.keyboard.press('Space')
   assert.equal(await main.getByTestId('recovery-enabled').getAttribute('aria-checked'), 'false')
   assert.equal(await main.getByTestId('recovery-days').count(), 0)
+  assert.equal(await main.getByTestId('recovery-mode-classic').isDisabled(), true)
   await main.screenshot({ path: join(shots, 'security-recovery-off-review.png'), animations: 'disabled' })
   await submit.click()
   await main.getByTestId('security-editor').waitFor({ state: 'detached' })
   await main.getByTestId('security-pending-recovery').waitFor()
-  assert.deepEqual(last('account/recovery_policy').params, { enabled: false, days: 4, source: 'gui' })
+  assert.deepEqual(last('account/pq_recovery_policy').params, {
+    takeover_enabled: false,
+    days: 4,
+    content_recovery: 'none',
+    pq_lock: false,
+    source: 'gui'
+  })
   security.recovery_enabled = false
+  security.pq.content_recovery = 'none'
   await dismissRequest('recovery', 'done')
   await main.getByTestId('security-recovery-edit').click()
   assert.equal(await submit.isDisabled(), true)
   await main.getByTestId('recovery-enabled').click()
   assert.equal(await main.getByTestId('recovery-days').count(), 1)
   await closeEditor()
+
+  // Offline PQ Recovery Kit disables submit until card generation and readback verification pass.
+  await main.getByTestId('security-recovery-edit').click()
+  await main.getByTestId('recovery-mode-kit').click()
+  await main.getByTestId('pq-kit-generate').waitFor()
+  assert.equal(await submit.isDisabled(), true, 'offline_pq_kit disables submit before generating card')
+  await main.getByTestId('pq-kit-generate').click()
+  await main.getByTestId('pq-kit-card').waitFor()
+  assert.equal(await main.getByTestId('pq-kit-card').inputValue(), fixtureKit.card_text)
+  assert.equal(await main.getByTestId('pq-kit-card').evaluate(el => el.readOnly && el.labels.length === 1), true)
+  assert.equal(await submit.isDisabled(), true, 'offline_pq_kit disables submit before readback verification')
+  assert.equal(await main.getByTestId('pq-kit-verify').isDisabled(), true)
+  await main.getByTestId('pq-kit-verify-input').fill('DMSG-PQK1-WRONG')
+  await main.getByTestId('pq-kit-verify').click()
+  await main.getByTestId('pq-kit-error').waitFor()
+  assert.equal(await main.getByTestId('pq-kit-verified').count(), 0)
+  assert.equal(await submit.isDisabled(), true, 'failed card readback keeps submit disabled')
+  await main.getByTestId('pq-kit-verify-input').fill(fixtureKit.card_text)
+  await main.getByTestId('pq-kit-error').waitFor({ state: 'detached' })
+  await main.getByTestId('pq-kit-verify').click()
+  await main.getByTestId('pq-kit-verified').waitFor()
+  assert.deepEqual(last('recovery/verify_pq_kit').params, {
+    card_text: fixtureKit.card_text,
+    kit_id: fixtureKit.kit_id,
+    rk_pub: fixtureKit.rk_pub
+  })
+  assert.equal(await submit.isEnabled(), true, 'verified card enables submit')
+  await main.getByTestId('pq-kit-verify-input').fill(`${fixtureKit.card_text}-X`)
+  await main.getByTestId('pq-kit-verified').waitFor({ state: 'detached' })
+  assert.equal(await submit.isDisabled(), true, 'editing verify input invalidates verification')
+  await main.getByTestId('pq-kit-verify-input').fill(fixtureKit.card_text)
+  await main.getByTestId('pq-kit-verify').click()
+  await main.getByTestId('pq-kit-verified').waitFor()
+  assert.equal(await submit.isEnabled(), true)
+  await submit.click()
+  await main.getByTestId('security-editor').waitFor({ state: 'detached' })
+  await main.getByTestId('security-pending-recovery').waitFor()
+  assert.deepEqual(last('account/pq_recovery_policy').params, {
+    takeover_enabled: false,
+    days: 4,
+    content_recovery: 'offline_pq_kit',
+    kit_id: fixtureKit.kit_id,
+    rk_pub: fixtureKit.rk_pub,
+    pq_lock: false,
+    source: 'gui'
+  })
+  const approvalWindow = app.windows().find(page => page !== main)
+  if (approvalWindow) {
+    await approvalWindow.getByTestId('approval-change').waitFor()
+    await approvalWindow.waitForFunction(kitId => document.body.textContent?.includes(kitId), fixtureKit.kit_id)
+    await approvalWindow.screenshot({ path: join(shots, 'approval-pq-recovery-kit.png'), animations: 'disabled' })
+  }
+  security.pq.content_recovery = 'offline_pq_kit'
+  security.pq.offline_kit_id = fixtureKit.kit_id
+  security.pq.offline_rk_pub = fixtureKit.rk_pub
+  security.pq.offline_recovery_ready = true
+  await dismissRequest('recovery', 'done')
+
+  // Devices without PQ keys block pq_lock; enabling and unlocking an active lock warn explicitly.
+  security.pq.all_vault_devices_pq = false
+  security.pq.devices_without_pq = 1
+  await refresh()
+  await main.getByTestId('pq-devices-need-update').waitFor()
+  await main.getByTestId('security-recovery-edit').click()
+  assert.equal(await main.getByTestId('recovery-pq-lock').isDisabled(), true)
+  await closeEditor()
+  security.pq.all_vault_devices_pq = true
+  security.pq.devices_without_pq = 0
+  await refresh()
+  await main.getByTestId('pq-devices-need-update').waitFor({ state: 'detached' })
+
+  await main.getByTestId('security-recovery-edit').click()
+  assert.equal(await submit.isDisabled(), true)
+  assert.equal(await main.getByTestId('pq-unlock-warning').count(), 0)
+  await main.getByTestId('recovery-pq-lock').click()
+  assert.equal(await main.getByTestId('recovery-pq-lock').getAttribute('aria-checked'), 'true')
+  assert.equal(await main.getByTestId('recovery-mode-classic').isDisabled(), true)
+  assert.equal(await submit.isEnabled(), true)
+  await submit.click()
+  await main.getByTestId('security-editor').waitFor({ state: 'detached' })
+  await main.getByTestId('security-pending-recovery').waitFor()
+  assert.deepEqual(last('account/pq_recovery_policy').params, {
+    takeover_enabled: false,
+    days: 4,
+    content_recovery: 'offline_pq_kit',
+    kit_id: fixtureKit.kit_id,
+    rk_pub: fixtureKit.rk_pub,
+    pq_lock: true,
+    source: 'gui'
+  })
+  security.pq.pq_lock = true
+  await dismissRequest('recovery', 'done')
+
+  await main.getByTestId('security-recovery-edit').click()
+  assert.equal(await main.getByTestId('recovery-pq-lock').getAttribute('aria-checked'), 'true')
+  assert.equal(await main.getByTestId('pq-unlock-warning').count(), 0)
+  assert.equal(await submit.isDisabled(), true)
+  await main.getByTestId('recovery-pq-lock').click()
+  assert.equal(await main.getByTestId('recovery-pq-lock').getAttribute('aria-checked'), 'false')
+  await main.getByTestId('pq-unlock-warning').waitFor()
+  assert.equal(await submit.isEnabled(), true)
+  await main.screenshot({ path: join(shots, 'security-pq-unlock-warning.png'), animations: 'disabled' })
+  await submit.click()
+  await main.getByTestId('security-editor').waitFor({ state: 'detached' })
+  await main.getByTestId('security-pending-recovery').waitFor()
+  assert.deepEqual(last('account/pq_recovery_policy').params, {
+    takeover_enabled: false,
+    days: 4,
+    content_recovery: 'offline_pq_kit',
+    kit_id: fixtureKit.kit_id,
+    rk_pub: fixtureKit.rk_pub,
+    pq_lock: false,
+    source: 'gui'
+  })
+  if (approvalWindow) {
+    await approvalWindow.waitForFunction(() => document.body.innerText.includes('classical roots'))
+    await approvalWindow.getByText('classical roots', { exact: false }).scrollIntoViewIfNeeded()
+    await approvalWindow.screenshot({ path: join(shots, 'approval-pq-unlock.png'), animations: 'disabled' })
+  }
+  security.pq.pq_lock = false
+  await dismissRequest('recovery', 'done')
 
   await main.evaluate(() => location.hash = '/settings/security')
   await main.getByTestId('security-policy-edit').waitFor()
@@ -222,9 +397,32 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
   await waitFor(() => keys.device_bound)
   await binding.click()
   await waitFor(() => !keys.device_bound)
-  Object.assign(keys, { available: true, device_binding_available: true, biometry: true })
+  // Hardware tier upgrade migrates an active binding without unbinding.
+  Object.assign(keys, {
+    available: true,
+    device_binding_available: true,
+    biometry: true,
+    device_bound: true,
+    hardware_tier: 'secure_enclave',
+    bound_tier: 'keychain_fallback',
+    binding_upgrade_available: true
+  })
   await refresh()
   await main.getByTestId('approval-keys-unavailable').waitFor({ state: 'detached' })
+  await main.getByTestId('device-bound-upgrade').waitFor()
+  assert.equal((await main.getByTestId('device-bound-tier').innerText()).trim(), 'keychain_fallback')
+  await main.getByTestId('device-bound-upgrade').scrollIntoViewIfNeeded()
+  await main.screenshot({ path: join(shots, 'security-device-bound-upgrade.png'), animations: 'disabled' })
+  const migrations = count('session/migrate_device_bound')
+  await main.getByTestId('device-bound-upgrade-action').click()
+  await waitFor(() => count('session/migrate_device_bound') === migrations + 1)
+  await main.getByTestId('device-bound-upgrade').waitFor({ state: 'detached' })
+  assert.equal((await main.getByTestId('device-bound-tier').innerText()).trim(), 'secure_enclave')
+  assert.equal(keys.device_bound, true, 'hardware migration preserves active device binding')
+  await binding.click()
+  await waitFor(() => !keys.device_bound)
+  keys.bound_tier = null
+  await refresh()
   await main.getByTestId('security-key-transfer').getByRole('button').click()
   await main.getByTestId('security-key-approve').click()
   await main.getByTestId('device-pair-request').fill('wrong-kind-handoff')
@@ -301,11 +499,23 @@ export async function securityFlow({ app, main, shots, methods, requests, emit, 
         await main.getByTestId('recovery-days').waitFor()
         assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `enabled recovery fits ${locale}`)
         await main.screenshot({ path: join(shots, `security-recovery-on-${locale}-${appearance}-${width}.png`), animations: 'disabled' })
+        await main.getByTestId('pq-kit-generate').click()
+        await main.getByTestId('pq-kit-card').waitFor()
+        await main.getByTestId('pq-kit-verify-input').fill(fixtureKit.card_text)
+        await main.getByTestId('pq-kit-verify').click()
+        await main.getByTestId('pq-kit-verified').waitFor()
+        await main.getByTestId('pq-kit-verified').scrollIntoViewIfNeeded()
+        assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `pq kit fits ${locale}`)
+        await main.screenshot({ path: join(shots, `security-recovery-pq-kit-${locale}-${appearance}-${width}.png`), animations: 'disabled' })
       }
       if (name === 'key-approve') { await dialog.getByTestId('dialog-close').click(); await dialog.waitFor({ state: 'detached' }) }
       else await closeEditor()
     }
     await main.evaluate(() => location.hash = '/settings/recovery')
+    await main.getByTestId('security-pq').waitFor()
+    await main.getByTestId('security-pq').scrollIntoViewIfNeeded()
+    assert.ok(await main.getByTestId('security-pq').evaluate(el => el.scrollWidth <= el.clientWidth + 1), `pq section fits ${locale}`)
+    await main.screenshot({ path: join(shots, `security-pq-${locale}-${appearance}-${width}.png`), animations: 'disabled' })
     security.pending_recovery = { op_id: 'ef'.repeat(32), new_auth: 'a-long-login-identity-'.repeat(6), execute_after: Date.now() + 259200000, expires_at: Date.now() + 864000000 }
     await refresh()
     await main.getByTestId('pending-recovery').waitFor()

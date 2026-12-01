@@ -3770,5 +3770,73 @@
 	<string>Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %@ sa App Store.</string>
 	<key>Update to %@</key>
 	<string>Mag-update sa %@</string>
+	<key>Post-quantum protection</key>
+	<string>Proteksyong post-quantum</string>
+	<key>Strict post-quantum active</key>
+	<string>Aktibo ang mahigpit na post-quantum</string>
+	<key>Standard mode</key>
+	<string>Karaniwang mode</string>
+	<key>Protected since root generation %lld</key>
+	<string>Protektado mula sa root generation %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld awtorisadong device ang hindi pa nakapagrehistro ng post-quantum key. I-update muna ang mga ito bago i-on ang post-quantum lock.</string>
+	<key>Post-quantum lock</key>
+	<string>Post-quantum lock</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Hinaharang ang klasikong on-chain recovery at mga pag-downgrade sa klasikong root. Kailangan ng high-risk approval upang i-off ito sa hinaharap.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Ang pag-off ng post-quantum lock ay magpapahintulot ng mga klasikong root sa hinaharap, na maaaring maglantad sa post-quantum history at mga naka-sync na channel key.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Pagkatapos ng panahon ng paghihintay, papalitan ng nakataling pag-login ang lahat ng device, aalisin ang iba pang nakataling pag-login, at lilinisin ang patakaran sa hardware approval.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Patakaran sa post-quantum recovery</string>
+	<key>Allow delayed login takeover</key>
+	<string>Payagan ang naantalang pag-takeover sa pag-login</string>
+	<key>Content recovery</key>
+	<string>Pagbawi ng nilalaman</string>
+	<key>None</key>
+	<string>Wala</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (papel na card)</string>
+	<key>Classic on-chain</key>
+	<string>Klasikong on-chain</string>
+	<key>Paper card recovery active</key>
+	<string>Aktibo ang pagbawi gamit ang papel na card</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Hindi pa tapos ang setup — naghihintay ng pag-update ng root</string>
+	<key>Generate paper card</key>
+	<string>Bumuo ng papel na card</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Isulat o i-print ang card na ito at itago nang offline. Hindi kailanman ise-save ang lihim na seed sa device na ito.</string>
+	<key>Confirm paper card</key>
+	<string>Kumpirmahin ang papel na card</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Ilagay muli o i-paste ang teksto ng card (DMSG-PQK1-...) upang beripikahin ang iyong kopya bago isumite.</string>
+	<key>Verify card</key>
+	<string>Beripikahin ang card</string>
+	<key>Paper card verified</key>
+	<string>Bineripika ang papel na card</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Recovery Kit card (opsyonal)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Ilagay ang iyong papel na card na DMSG-PQK1-... kung gumagamit ang account na ito ng offline post-quantum recovery.</string>
+	<key>Reset content root</key>
+	<string>I-reset ang content root</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Kung nawala ang iyong papel na card o walang naka-set na pagbawi ng nilalaman, maaari mong permanenteng talikuran ang naunang naka-encrypt na history at magsimula ng bagong content root habang pinapanatili ang iyong account ID at pagkakakilanlan.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Nauunawaan kong permanenteng mawawala ang naunang naka-encrypt na history</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>I-upgrade ang content root sa post-quantum</string>
+	<key>Protection tier</key>
+	<string>Antas ng proteksyon</string>
+	<key>Upgrade hardware protection</key>
+	<string>I-upgrade ang hardware protection</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>May mas malakas na lokal na antas ng hardware (%@) na magagamit. I-upgrade ang pagkakatali ng device na ito nang hindi tinatanggal ang pagkakatali.</string>
+	<key>Post-quantum protected</key>
+	<string>Protektado ng post-quantum</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Post-quantum: %1$lld / %2$lld na device</string>
 </dict>
 </plist>

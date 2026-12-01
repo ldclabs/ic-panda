@@ -7,11 +7,12 @@
   import { copyText } from '../../components/clipboard'
   import Dialog from '../../components/Dialog.svelte'
   import Icon from '../../components/Icon.svelte'
+  import Pill from '../../components/page/Pill.svelte'
   import Segmented from '../../components/Segmented.svelte'
   import Tooltip from '../../components/Tooltip.svelte'
   import { iconButtonClass, buttonClass, cn, menuContentClass, menuItemClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { when } from '../../rpc'
+  import { call, when } from '../../rpc'
   import { shortId } from '../../shell/session'
   import { invitationLink, mayRotate, ordered, roleLabel, roles } from './channels'
   import { label } from './names.svelte'
@@ -57,8 +58,21 @@
   let rekey = $state(false)
   let invitation = $state<any>(null)
   let removing = $state<any>(null)
+  let pqStatus = $state<{ effective: boolean; total_recipients: number; pq_recipients: number } | null>(null)
+  let pqRevision = 0
 
   const members = $derived(ordered(ledger))
+
+  $effect(() => {
+    const channelId = channel?.id
+    void ledger?.epoch
+    void members.length
+    if (!channelId) { pqStatus = null; return }
+    const turn = ++pqRevision
+    void call<{ effective: boolean; total_recipients: number; pq_recipients: number }>('channel/pq_status', { id: channelId })
+      .then((res) => { if (turn === pqRevision) pqStatus = res })
+      .catch(() => { if (turn === pqRevision) pqStatus = null })
+  })
   /** Open invitations: those this device made carry their packet. */
   const open = $derived(
     Object.entries(ledger.invitations ?? {})
@@ -98,6 +112,13 @@
     <span class="inline-flex shrink-0 items-center gap-1 text-caption text-faint" data-testid="channel-epoch"><Icon name="epoch" class="size-3" />{t('epochN', { n: ledger.epoch })}</span>
     <button class={iconButtonClass('ghost', 'lg')} aria-label={t('close')} onclick={onClose}><Icon name="close" /></button>
   </header>
+  {#if pqStatus}
+    <div class="border-b border-line px-3 py-2" data-testid="channel-pq-status">
+      <Pill tone={pqStatus.effective ? 'ok' : 'neutral'}>
+        {pqStatus.effective ? t('channelPqProtected') : t('channelPqPartial', { pq: pqStatus.pq_recipients, total: pqStatus.total_recipients })}
+      </Pill>
+    </div>
+  {/if}
   <ul class="min-h-0 flex-1 overflow-y-auto p-2">
     {#each members as member (member.account)}
       {@const editable = member.account !== me && member.role !== 'owner' && (owner || removable(member) || (manages && member.joined_epoch > 1))}

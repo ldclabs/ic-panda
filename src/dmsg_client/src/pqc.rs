@@ -506,5 +506,86 @@ pub fn mldsa65_sign_deterministic(seed: &Key, message: &[u8]) -> Result<Vec<u8>>
         .map_err(|_| Error::IntegrityFailed)
 }
 
+/// Generate a fresh ephemeral PQ Recovery Kit paper card for user backup.
+///
+/// The 32-byte seed is never persisted; it exists only in the returned
+/// `card_text` and QR image so the user can record it offline and confirm via
+/// [`verify_pq_recovery_kit_readback`] before registering `(kit_id, rk_pub)`.
+///
+/// # Errors
+/// Returns `Error::Unavailable` if QR generation fails.
+pub fn generate_pq_recovery_kit_card() -> Result<serde_json::Value> {
+    let kit = PqRecoveryKit::generate();
+    let card_text = kit.to_card_text();
+    let rk_pub = kit.public_key();
+    let qr = crate::qr::png_data(&card_text).ok();
+    Ok(serde_json::json!({
+        "kit_id": hex::encode(kit.kit_id),
+        "suite": XWING_SUITE,
+        "rk_pub": crate::codec::b64(&rk_pub),
+        "digest": hex::encode(*kit.public_digest()),
+        "card_text": card_text.as_str(),
+        "qr": qr,
+    }))
+}
+
+/// Verify that a re-entered or scanned paper card string matches the expected
+/// `(kit_id, rk_pub)` pair before allowing `SetPqRecoveryPolicy` submission.
+///
+/// The decoded seed is zeroized on drop and never leaves this function.
+///
+/// # Errors
+/// Returns `Error::InvalidInput`, `Error::UnsupportedProtocol`, or
+/// `Error::IntegrityFailed` if the card text is malformed or does not match.
+pub fn verify_pq_recovery_kit_readback(
+    card_text: &str,
+    expected_kit_id_hex: &str,
+    expected_rk_pub_b64: &str,
+) -> Result<()> {
+    let expected_kit_id: [u8; PQ_RECOVERY_KIT_ID_LEN] = hex::decode(expected_kit_id_hex.trim())
+        .ok()
+        .and_then(|bytes| bytes.try_into().ok())
+        .ok_or_else(|| dmsg_types::invalid("kit_id"))?;
+    let expected_rk_pub = crate::codec::unb64(expected_rk_pub_b64.trim())?;
+    xwing_validate_public(&expected_rk_pub)?;
+    let parsed = PqRecoveryKit::parse_card_text(card_text)?;
+    let actual_rk_pub = parsed.public_key();
+    ensure(
+        ct_eq(&parsed.kit_id, &expected_kit_id) && ct_eq(&actual_rk_pub, &expected_rk_pub),
+        Error::IntegrityFailed,
+    )
+}
+
+/// Parse an [`dmsg_types::user::ContentRecoveryMode`] from RPC/FFI strings.
+///
+/// # Errors
+/// Returns `Error::InvalidInput` for unknown modes or malformed kit parameters.
+pub fn parse_content_recovery_mode(
+    mode: &str,
+    kit_id_hex: Option<&str>,
+    rk_pub_b64: Option<&str>,
+) -> Result<dmsg_types::user::ContentRecoveryMode> {
+    match mode {
+        "none" => Ok(dmsg_types::user::ContentRecoveryMode::None),
+        "vetkd_classic" => Ok(dmsg_types::user::ContentRecoveryMode::VetKdClassic),
+        "offline_pq_kit" => {
+            let kit_id_hex = kit_id_hex.ok_or_else(|| dmsg_types::invalid("kit_id"))?;
+            let rk_pub_b64 = rk_pub_b64.ok_or_else(|| dmsg_types::invalid("rk_pub"))?;
+            let kit_id: [u8; PQ_RECOVERY_KIT_ID_LEN] = hex::decode(kit_id_hex.trim())
+                .ok()
+                .and_then(|bytes| bytes.try_into().ok())
+                .ok_or_else(|| dmsg_types::invalid("kit_id"))?;
+            let rk_pub = crate::codec::unb64(rk_pub_b64.trim())?;
+            xwing_validate_public(&rk_pub)?;
+            Ok(dmsg_types::user::ContentRecoveryMode::OfflinePqKit {
+                kit_id: serde_bytes::ByteArray::new(kit_id),
+                suite: XWING_SUITE.into(),
+                rk_pub: serde_bytes::ByteBuf::from(rk_pub),
+            })
+        }
+        _ => Err(dmsg_types::invalid("content_recovery")),
+    }
+}
+
 #[cfg(test)]
 mod tests;

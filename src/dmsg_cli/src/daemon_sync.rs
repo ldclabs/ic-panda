@@ -261,6 +261,18 @@ impl Daemon {
             &[("stage", &stage), ("ms", &started.elapsed().as_millis())],
             &result,
         );
+        if result.as_ref().is_ok_and(|r| r.pq_root_upgrade_ready) {
+            // Serialize silent RootBundle v4 upgrade with other account mutations;
+            // runs at most once once every active VaultUnlock device has a PQ key.
+            let _ = self
+                .under_lock(async |client| {
+                    if client.session_generation() != generation {
+                        return Ok(None);
+                    }
+                    client.upgrade_pq_root_if_ready().await
+                })
+                .await;
+        }
         let after = self.client.lock().await.session_state();
         if before.state != after.state || before.account != after.account {
             self.emit("session/changed", Value::Null);

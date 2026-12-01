@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"총 크기"</string>
     <string name="browse_filters" formatted="false">"볼트 필터"</string>
     <string name="browse_passwords" formatted="false">"비밀번호"</string>
+    <string name="channel_pq_partial" formatted="true">"양자 내성: %1$d / %2$d대 기기"</string>
+    <string name="channel_pq_protected" formatted="false">"양자 내성 보호됨"</string>
     <string name="choose_permission" formatted="false">"권한 선택"</string>
     <string name="cipher_transfer_running" formatted="false">"암호화된 블록 전송 중"</string>
     <string name="cipher_transfer_title" formatted="false">"암호화 전송"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"원래 폴더"</string>
     <string name="file_restored" formatted="false">"복원됨"</string>
     <string name="follow_system_language" formatted="false">"시스템 언어 따르기"</string>
+    <string name="hardware_tier" formatted="false">"보호 수준"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"하드웨어 보호 업그레이드"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"더 강력한 로컬 하드웨어 보호 수준(%1$s)을 사용할 수 있습니다. 연결을 해제하지 않고 기기 바인딩을 업그레이드하세요."</string>
     <string name="history_device" formatted="false">"장치"</string>
     <string name="history_fields" formatted="false">"필드"</string>
     <string name="hosted_agent_ids" formatted="false">"호스팅된 에이전트 ID"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"작업 요청"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"장치 정책을 통해 비밀 사용"</string>
     <string name="permission_write" formatted="false">"쓰기"</string>
+    <string name="pq_content_recovery" formatted="false">"콘텐츠 복구 방식"</string>
+    <string name="pq_devices_need_update" formatted="true">"승인된 기기 %1$d대가 아직 양자 내성 키를 등록하지 않았습니다. 양자 내성 잠금을 켜기 전에 해당 기기를 업데이트하세요."</string>
+    <string name="pq_lock" formatted="false">"양자 내성 잠금"</string>
+    <string name="pq_lock_hint" formatted="false">"기존 온체인 복구와 향후 클래식 루트 다운그레이드를 차단합니다. 나중에 해제하려면 고위험 승인이 필요합니다."</string>
+    <string name="pq_protection" formatted="false">"양자 내성 보호"</string>
+    <string name="pq_recovery_classic" formatted="false">"기존 온체인"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ 복구 키트(종이 카드)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"종이 카드 생성"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"이 카드를 적거나 인쇄하여 오프라인으로 보관하세요. 비밀 시드는 이 기기에 절대 저장되지 않습니다."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"PQ 복구 키트 카드(선택 사항)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"이 계정이 오프라인 양자 내성 복구를 사용 중이라면 DMSG-PQK1-... 종이 카드를 입력하세요."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"설정 미완료 — 루트 업데이트 대기 중"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"종이 카드 복구 활성"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"종이 카드 검증 완료"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"카드 검증"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"제출 전에 사본을 확인하려면 카드 텍스트(DMSG-PQK1-...)를 다시 입력하거나 붙여넣으세요."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"종이 카드 확인"</string>
+    <string name="pq_recovery_none" formatted="false">"없음"</string>
+    <string name="pq_recovery_policy" formatted="false">"양자 내성 복구 정책"</string>
+    <string name="pq_reset_content_root" formatted="false">"콘텐츠 루트 재설정"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"이전 암호화 기록이 영구적으로 손실됨을 이해했습니다"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"종이 카드를 분실했거나 콘텐츠 복구를 설정하지 않은 경우, 계정 ID와 신원을 유지한 채 이전 암호화 기록을 영구적으로 포기하고 새 콘텐츠 루트를 시작할 수 있습니다."</string>
+    <string name="pq_since_generation" formatted="true">"루트 세대 %1$d부터 보호됨"</string>
+    <string name="pq_standard_mode" formatted="false">"표준 모드"</string>
+    <string name="pq_strict_active" formatted="false">"엄격한 양자 내성 보호 활성"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"대기 기간이 지나면 연결된 로그인이 모든 기기를 교체하고 다른 연결된 로그인을 제거하며 하드웨어 승인 정책을 초기화합니다."</string>
+    <string name="pq_takeover_enabled" formatted="false">"지연된 로그인 인계 허용"</string>
+    <string name="pq_unlock_warning" formatted="false">"양자 내성 잠금을 해제하면 향후 클래식 루트 교체가 가능해져 양자 내성 기간의 기록과 동기화된 채널 키가 노출될 수 있습니다."</string>
+    <string name="pq_upgrade_root" formatted="false">"콘텐츠 루트를 양자 내성으로 업그레이드"</string>
     <string name="preview_cloud_only" formatted="false">"이 파일은 클라우드에만 저장되어 있습니다. 미리보려면 먼저 다운로드하세요."</string>
     <string name="preview_decode_failed" formatted="false">"미리보기를 위해 이 파일을 해석할 수 없습니다."</string>
     <string name="preview_external_image_blocked" formatted="false">"외부 이미지 차단됨"</string>

@@ -10144,5 +10144,171 @@
   "update_to_version": {
     "en": "Update to %1$s",
     "zh-Hans": "更新至 %1$s"
+  },
+  "pq_protection": {
+    "en": "Post-quantum protection",
+    "zh-Hans": "后量子保护",
+    "ios": "Post-quantum protection"
+  },
+  "pq_strict_active": {
+    "en": "Strict post-quantum active",
+    "zh-Hans": "严格抗量子已生效",
+    "ios": "Strict post-quantum active"
+  },
+  "pq_standard_mode": {
+    "en": "Standard mode",
+    "zh-Hans": "标准模式",
+    "ios": "Standard mode"
+  },
+  "pq_since_generation": {
+    "en": "Protected since root generation %1$d",
+    "zh-Hans": "自内容根第 %1$d 代起生效"
+  },
+  "pq_devices_need_update": {
+    "en": "%1$d authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.",
+    "zh-Hans": "还有 %1$d 台授权设备尚未登记后量子密钥。请先更新这些设备，再开启防降级锁。"
+  },
+  "pq_lock": {
+    "en": "Post-quantum lock",
+    "zh-Hans": "后量子防降级锁",
+    "ios": "Post-quantum lock"
+  },
+  "pq_lock_hint": {
+    "en": "Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.",
+    "zh-Hans": "开启后将拒绝经典链上恢复与未来的经典换根；后续解除需要高风险审批。",
+    "ios": "Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval."
+  },
+  "pq_unlock_warning": {
+    "en": "Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.",
+    "zh-Hans": "解除防降级锁后若执行经典换根，此前后量子期历史内容与同步频道密钥将重新暴露于经典路径。",
+    "ios": "Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys."
+  },
+  "pq_takeover_authority_warning": {
+    "en": "After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.",
+    "zh-Hans": "等待期满且未被取消后，绑定登录将替换全部设备、移除其他登录绑定并清除现有硬件批准策略。",
+    "ios": "After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy."
+  },
+  "pq_recovery_policy": {
+    "en": "Post-quantum recovery policy",
+    "zh-Hans": "后量子恢复策略",
+    "ios": "Post-quantum recovery policy"
+  },
+  "pq_takeover_enabled": {
+    "en": "Allow delayed login takeover",
+    "zh-Hans": "允许绑定登录延时接管",
+    "ios": "Allow delayed login takeover"
+  },
+  "pq_content_recovery": {
+    "en": "Content recovery",
+    "zh-Hans": "内容恢复方式",
+    "ios": "Content recovery"
+  },
+  "pq_recovery_none": {
+    "en": "None",
+    "zh-Hans": "不启用",
+    "ios": "None"
+  },
+  "pq_recovery_kit": {
+    "en": "PQ Recovery Kit (paper card)",
+    "zh-Hans": "后量子纸卡恢复包",
+    "ios": "PQ Recovery Kit (paper card)"
+  },
+  "pq_recovery_classic": {
+    "en": "Classic on-chain",
+    "zh-Hans": "经典链上恢复",
+    "ios": "Classic on-chain"
+  },
+  "pq_recovery_kit_ready": {
+    "en": "Paper card recovery active",
+    "zh-Hans": "纸卡恢复已生效",
+    "ios": "Paper card recovery active"
+  },
+  "pq_recovery_kit_pending": {
+    "en": "Setup incomplete — waiting for root update",
+    "zh-Hans": "设置未完成——等待内容根更新",
+    "ios": "Setup incomplete — waiting for root update"
+  },
+  "pq_recovery_kit_generate": {
+    "en": "Generate paper card",
+    "zh-Hans": "生成纸卡",
+    "ios": "Generate paper card"
+  },
+  "pq_recovery_kit_hint": {
+    "en": "Write down or print this card and store it offline. The secret seed is never saved on this device.",
+    "zh-Hans": "请抄写或打印此纸卡并离线保管。私钥种子绝不会保存在本设备中。",
+    "ios": "Write down or print this card and store it offline. The secret seed is never saved on this device."
+  },
+  "pq_recovery_kit_verify_label": {
+    "en": "Confirm paper card",
+    "zh-Hans": "回读校验纸卡",
+    "ios": "Confirm paper card"
+  },
+  "pq_recovery_kit_verify_hint": {
+    "en": "Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.",
+    "zh-Hans": "请重新输入或粘贴纸卡文本（DMSG-PQK1-...），校验无误后再提交。",
+    "ios": "Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting."
+  },
+  "pq_recovery_kit_verify_action": {
+    "en": "Verify card",
+    "zh-Hans": "校验纸卡",
+    "ios": "Verify card"
+  },
+  "pq_recovery_kit_verified": {
+    "en": "Paper card verified",
+    "zh-Hans": "纸卡校验通过",
+    "ios": "Paper card verified"
+  },
+  "pq_recovery_kit_input": {
+    "en": "PQ Recovery Kit card (optional)",
+    "zh-Hans": "后量子恢复纸卡（选填）",
+    "ios": "PQ Recovery Kit card (optional)"
+  },
+  "pq_recovery_kit_input_hint": {
+    "en": "Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.",
+    "zh-Hans": "若账户启用了离线纸卡恢复，请在此输入 DMSG-PQK1-... 纸卡文本。",
+    "ios": "Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery."
+  },
+  "pq_reset_content_root": {
+    "en": "Reset content root",
+    "zh-Hans": "重置内容根（放弃旧历史）",
+    "ios": "Reset content root"
+  },
+  "pq_reset_content_root_hint": {
+    "en": "If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.",
+    "zh-Hans": "若纸卡遗失或未配置内容恢复，可永久放弃此前已加密的历史数据并建立全新内容根，同时保留账户 ID 与身份控制权。",
+    "ios": "If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity."
+  },
+  "pq_reset_content_root_confirm": {
+    "en": "I understand previously encrypted history will be permanently lost",
+    "zh-Hans": "我已确认此前已加密的历史内容将永久丢失",
+    "ios": "I understand previously encrypted history will be permanently lost"
+  },
+  "pq_upgrade_root": {
+    "en": "Upgrade content root to post-quantum",
+    "zh-Hans": "升级内容根至后量子",
+    "ios": "Upgrade content root to post-quantum"
+  },
+  "hardware_tier": {
+    "en": "Protection tier",
+    "zh-Hans": "硬件保护层级",
+    "ios": "Protection tier"
+  },
+  "hardware_upgrade_binding": {
+    "en": "Upgrade hardware protection",
+    "zh-Hans": "升级硬件保护",
+    "ios": "Upgrade hardware protection"
+  },
+  "hardware_upgrade_binding_hint": {
+    "en": "A stronger local hardware tier (%1$s) is available. Upgrade this device binding without unbinding.",
+    "zh-Hans": "本机支持更强的硬件保护层级（%1$s），可无感升级且无需解除绑定。"
+  },
+  "channel_pq_protected": {
+    "en": "Post-quantum protected",
+    "zh-Hans": "后量子保护已生效",
+    "ios": "Post-quantum protected"
+  },
+  "channel_pq_partial": {
+    "en": "Post-quantum: %1$d / %2$d devices",
+    "zh-Hans": "后量子：%1$d / %2$d 台设备"
   }
 }

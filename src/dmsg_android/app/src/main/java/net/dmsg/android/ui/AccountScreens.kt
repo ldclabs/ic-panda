@@ -249,6 +249,12 @@ private fun approvalSource(source: String): String = when {
                         value.kind == "account" && body?.text("change") == "recovery_policy" ->
                             if (body.flag("enabled")) R.string.text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_31381f9
                             else R.string.text_keep_an_authorized_device_you_can_unlock_recovering_a_login_alone_11b8c07
+                        value.kind == "account" && body?.text("change") == "pq_recovery_policy" ->
+                            when {
+                                body.flag("pq_unlock_history_exposure_warning") -> R.string.pq_unlock_warning
+                                body.flag("takeover_authority_warning") -> R.string.pq_takeover_authority_warning
+                                else -> null
+                            }
                         else -> null
                     }
                     val banner = when {

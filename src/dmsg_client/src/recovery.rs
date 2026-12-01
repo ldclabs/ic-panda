@@ -162,6 +162,7 @@ impl Client {
             self.recover_root().await?;
         }
         let account = self.account()?.clone();
+        let _ = self.ensure_device_pq_keys_best_effort().await;
         let state = self.refresh(account.home, &account.id).await?;
         // The recovered root is known to the replaced devices.
         if state.info.recovered_device.is_some() {
@@ -216,6 +217,7 @@ impl Client {
             )?;
         }
         self.ensure_device_pq_key().await?;
+        let _ = self.ensure_device_pq_signing_key_best_effort().await;
         let account = self.account()?.clone();
         let state = self.refresh(account.home, &account.id).await?;
         if state.info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired
@@ -241,6 +243,7 @@ impl Client {
             self.complete_login_unlock(prepared, key).await?;
         }
         self.ensure_device_pq_key().await?;
+        let _ = self.ensure_device_pq_signing_key_best_effort().await;
         crate::sync::require_full(self)?;
         self.reset_content_root_after_recovery().await?;
         let _ = self.sync().await;
@@ -495,6 +498,14 @@ pub async fn status<H: crate::hold::Hold>(h: &H) -> Result<Json> {
         ic.query(home, "get_recovery_request", (account,)).await?;
     let pending = pending?;
     let security = crate::account::fetch_security(&ic, home, &account).await?;
+    let pq_info = if security.pq.is_some() {
+        crate::account::fetch_account_pq(&ic, home, &account)
+            .await
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
     h.with(|c| {
         let now = now_ms();
         ensure(c.recovery_target()? == (home, account)
@@ -503,13 +514,40 @@ pub async fn status<H: crate::hold::Hold>(h: &H) -> Result<Json> {
             && c.session()?.principal == principal, Error::Locked)?;
         c.observe(&account, &security)?;
         ensure(security.snapshot.pending_recovery_digest == pending.as_ref().map(|p| dmsg_protocol::digest("dmsg/pending-recovery/v1", p)), Error::PolicyStale)?;
+        let enabled = security.snapshot.recovery_enabled.unwrap_or(true);
+        let (content_recovery, offline_kit_id) = match pq_info.as_ref().map(|p| &p.content_recovery) {
+            Some(dmsg_types::user::ContentRecoveryMode::None) => ("none", None),
+            Some(dmsg_types::user::ContentRecoveryMode::VetKdClassic) => ("vetkd_classic", None),
+            Some(dmsg_types::user::ContentRecoveryMode::OfflinePqKit { kit_id, .. }) => (
+                "offline_pq_kit",
+                Some(hex::encode(kit_id.as_slice())),
+            ),
+            None => {
+                if security.pq.as_ref().is_some_and(|p| p.offline_recovery_digest.is_some()) {
+                    ("offline_pq_kit", None)
+                } else if enabled {
+                    ("vetkd_classic", None)
+                } else {
+                    ("none", None)
+                }
+            }
+        };
+        let member = security.active(&device).is_ok();
+        let can_reset_content_root = member
+            && pq_info
+                .as_ref()
+                .is_some_and(|p| p.post_recovery_reset_generation.is_some());
         Ok(json!({
             "account": account.to_string(),
             "recovery_delay_ms": security.snapshot.recovery_delay_ms,
-            "enabled": security.snapshot.recovery_enabled.unwrap_or(true),
-            "offline_recovery_enabled": security.pq.as_ref().is_some_and(|p| p.offline_recovery_digest.is_some()),
+            "enabled": enabled,
+            "content_recovery": content_recovery,
+            "offline_kit_id": offline_kit_id,
+            "offline_recovery_enabled": content_recovery == "offline_pq_kit"
+                || security.pq.as_ref().is_some_and(|p| p.offline_recovery_digest.is_some()),
             "pq_lock": security.pq.as_ref().is_some_and(|p| p.pq_lock),
-            "member": security.active(&device).is_ok(),
+            "can_reset_content_root": can_reset_content_root,
+            "member": member,
             "pending": pending.as_ref().map(|p| crate::security::recovery_view(p, &device)),
             "ready": pending.as_ref().is_some_and(|p| p.request.device.device_id == device && now >= p.execute_after),
         }))

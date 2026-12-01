@@ -1240,5 +1240,9 @@
   "update_required_play": "このバージョンの dMsg はサポートが終了しました。Google Play でバージョン %1$s にアップデートしてください。",
   "update_available_direct": "dMsg %1$s が利用可能です。",
   "update_required_direct": "このバージョンの dMsg はサポートが終了しました。バージョン %1$s にアップデートしてください。",
-  "update_to_version": "%1$s にアップデート"
+  "update_to_version": "%1$s にアップデート",
+  "pq_since_generation": "ルート世代 %1$d から保護中",
+  "pq_devices_need_update": "まだ %1$d 台の認可済みデバイスが耐量子鍵を登録していません。耐量子ロックを有効にする前に更新してください。",
+  "hardware_upgrade_binding_hint": "より強力なローカルハードウェア保護レベル（%1$s）を利用できます。紐づけを解除せずにアップグレードできます。",
+  "channel_pq_partial": "耐量子: %1$d / %2$d 台のデバイス"
 }

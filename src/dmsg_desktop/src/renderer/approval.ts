@@ -104,6 +104,7 @@ export const changeLabels: Record<string, Label> = {
   policy: 'signingPolicy',
   recovery_delay: 'recoveryDelay',
   recovery_policy: 'onChainRecovery',
+  pq_recovery_policy: 'pqRecoveryPolicy',
   dispute_recovery: 'disputeRecovery'
 }
 

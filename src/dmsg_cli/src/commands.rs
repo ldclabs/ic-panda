@@ -24,6 +24,11 @@ pub enum ChannelCommand {
         /// Channel ID.
         id: String,
     },
+    /// Live certified post-quantum protection status of a channel's members.
+    PqStatus {
+        /// Channel ID.
+        id: String,
+    },
     /// Create a channel this account owns; its first epoch follows.
     Create {
         /// Name, as this account calls it.
@@ -544,6 +549,7 @@ pub async fn channel(remote: &Remote, json: bool, command: ChannelCommand) -> Re
         ChannelCommand::Show { id } | ChannelCommand::Members { id } => {
             ("channel/show", json!({"id": id}))
         }
+        ChannelCommand::PqStatus { id } => ("channel/pq_status", json!({"id": id})),
         ChannelCommand::Create { name, kind } => {
             ("channel/create", json!({"name": name, "type": kind}))
         }

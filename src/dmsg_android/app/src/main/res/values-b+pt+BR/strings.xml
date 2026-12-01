@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Tamanho total"</string>
     <string name="browse_filters" formatted="false">"Filtros do cofre"</string>
     <string name="browse_passwords" formatted="false">"Senhas"</string>
+    <string name="channel_pq_partial" formatted="true">"Pós-quântico: %1$d / %2$d dispositivos"</string>
+    <string name="channel_pq_protected" formatted="false">"Protegido pós-quântico"</string>
     <string name="choose_permission" formatted="false">"Escolher uma permissão"</string>
     <string name="cipher_transfer_running" formatted="false">"Transferindo blocos criptografados"</string>
     <string name="cipher_transfer_title" formatted="false">"Transferências criptografadas"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Pasta original"</string>
     <string name="file_restored" formatted="false">"Restaurado"</string>
     <string name="follow_system_language" formatted="false">"Seguir o idioma do sistema"</string>
+    <string name="hardware_tier" formatted="false">"Nível de proteção"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Atualizar proteção por hardware"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"Um nível de hardware local mais forte (%1$s) está disponível. Atualize o vínculo deste dispositivo sem desvincular."</string>
     <string name="history_device" formatted="false">"Dispositivo"</string>
     <string name="history_fields" formatted="false">"Campos"</string>
     <string name="hosted_agent_ids" formatted="false">"IDs de agentes hospedados"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Solicitar uma ação"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Use um segredo por meio de uma política de dispositivo"</string>
     <string name="permission_write" formatted="false">"Gravar"</string>
+    <string name="pq_content_recovery" formatted="false">"Recuperação de conteúdo"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d dispositivo(s) autorizado(s) ainda não registraram uma chave pós-quântica. Atualize-os antes de ativar o bloqueio pós-quântico."</string>
+    <string name="pq_lock" formatted="false">"Bloqueio pós-quântico"</string>
+    <string name="pq_lock_hint" formatted="false">"Bloqueia a recuperação clássica na cadeia e futuros rebaixamentos de raiz clássica. Desativar depois exige aprovação de alto risco."</string>
+    <string name="pq_protection" formatted="false">"Proteção pós-quântica"</string>
+    <string name="pq_recovery_classic" formatted="false">"Clássica na cadeia"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ Recovery Kit (cartão em papel)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Gerar cartão em papel"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Anote ou imprima este cartão e guarde-o offline. A semente secreta nunca é salva neste dispositivo."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"Cartão PQ Recovery Kit (opcional)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Informe seu cartão em papel DMSG-PQK1-... se esta conta usar recuperação pós-quântica offline."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Configuração incompleta — aguardando atualização da raiz"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Recuperação por cartão em papel ativa"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Cartão em papel verificado"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Verificar cartão"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Digite novamente ou cole o texto do cartão (DMSG-PQK1-...) para verificar sua cópia antes de enviar."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Confirmar cartão em papel"</string>
+    <string name="pq_recovery_none" formatted="false">"Nenhuma"</string>
+    <string name="pq_recovery_policy" formatted="false">"Política de recuperação pós-quântica"</string>
+    <string name="pq_reset_content_root" formatted="false">"Redefinir raiz de conteúdo"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Entendo que o histórico criptografado anterior será perdido permanentemente"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Se seu cartão em papel foi perdido ou nenhuma recuperação de conteúdo foi configurada, você pode abandonar permanentemente o histórico criptografado anterior e iniciar uma nova raiz mantendo o ID da conta e a identidade."</string>
+    <string name="pq_since_generation" formatted="true">"Protegido desde a geração raiz %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Modo padrão"</string>
+    <string name="pq_strict_active" formatted="false">"Modo pós-quântico estrito ativo"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Após o período de espera, um login vinculado substituirá todos os dispositivos, removerá outros logins vinculados e limpará a política de aprovação por hardware."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Permitir retomada atrasada por login"</string>
+    <string name="pq_unlock_warning" formatted="false">"Desativar o bloqueio pós-quântico permite raízes clássicas no futuro, podendo expor o histórico pós-quântico e chaves de canais sincronizados."</string>
+    <string name="pq_upgrade_root" formatted="false">"Atualizar raiz de conteúdo para pós-quântica"</string>
     <string name="preview_cloud_only" formatted="false">"Este arquivo está salvo apenas na nuvem. Baixe-o primeiro para pré-visualizar."</string>
     <string name="preview_decode_failed" formatted="false">"Não foi possível decodificar este arquivo para pré-visualização."</string>
     <string name="preview_external_image_blocked" formatted="false">"Imagem externa bloqueada"</string>

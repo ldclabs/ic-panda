@@ -3770,5 +3770,73 @@
 	<string>目前版本的 dMsg 已不再支援，請前往 App Store 更新至 %@。</string>
 	<key>Update to %@</key>
 	<string>更新至 %@</string>
+	<key>Post-quantum protection</key>
+	<string>後量子保護</string>
+	<key>Strict post-quantum active</key>
+	<string>嚴格抗量子已生效</string>
+	<key>Standard mode</key>
+	<string>標準模式</string>
+	<key>Protected since root generation %lld</key>
+	<string>自內容根第 %lld 代起生效</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>還有 %lld 台授權裝置尚未登記後量子金鑰。請先更新這些裝置，再開啟防降級鎖。</string>
+	<key>Post-quantum lock</key>
+	<string>後量子防降級鎖</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>開啟後將拒絕經典鏈上恢復與未來的經典換根；後續解除需要高風險審批。</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>解除防降級鎖後若執行經典換根，此前後量子期歷史內容與同步頻道金鑰將重新暴露於經典路徑。</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>等待期滿且未被取消後，綁定登入將替換全部裝置、移除其他登入綁定並清除現有硬體批准策略。</string>
+	<key>Post-quantum recovery policy</key>
+	<string>後量子恢復策略</string>
+	<key>Allow delayed login takeover</key>
+	<string>允許綁定登入延時接管</string>
+	<key>Content recovery</key>
+	<string>內容恢復方式</string>
+	<key>None</key>
+	<string>不啟用</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>後量子紙卡恢復包</string>
+	<key>Classic on-chain</key>
+	<string>經典鏈上恢復</string>
+	<key>Paper card recovery active</key>
+	<string>紙卡恢復已生效</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>設定未完成——等待內容根更新</string>
+	<key>Generate paper card</key>
+	<string>產生紙卡</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>請抄寫或列印此紙卡並離線保管。私鑰種子絕不會儲存在本裝置中。</string>
+	<key>Confirm paper card</key>
+	<string>回讀校驗紙卡</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>請重新輸入或貼上紙卡文字（DMSG-PQK1-...），校驗無誤後再提交。</string>
+	<key>Verify card</key>
+	<string>校驗紙卡</string>
+	<key>Paper card verified</key>
+	<string>紙卡校驗通過</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>後量子恢復紙卡（選填）</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>若帳戶啟用了離線紙卡恢復，請在此輸入 DMSG-PQK1-... 紙卡文字。</string>
+	<key>Reset content root</key>
+	<string>重設內容根（放棄舊歷史）</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>若紙卡遺失或未設定內容恢復，可永久放棄此前已加密的歷史資料並建立全新內容根，同時保留帳戶 ID 與身分控制權。</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>我已確認此前已加密的歷史內容將永久遺失</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>升級內容根至後量子</string>
+	<key>Protection tier</key>
+	<string>硬體保護層級</string>
+	<key>Upgrade hardware protection</key>
+	<string>升級硬體保護</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>本機支援更強的硬體保護層級（%@），可無感升級且無須解除綁定。</string>
+	<key>Post-quantum protected</key>
+	<string>後量子保護已生效</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>後量子：%1$lld / %2$lld 台裝置</string>
 </dict>
 </plist>

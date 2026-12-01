@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Tamaño total"</string>
     <string name="browse_filters" formatted="false">"Filtros de la bóveda"</string>
     <string name="browse_passwords" formatted="false">"Contraseñas"</string>
+    <string name="channel_pq_partial" formatted="true">"Poscuántico: %1$d / %2$d dispositivos"</string>
+    <string name="channel_pq_protected" formatted="false">"Protegido poscuántico"</string>
     <string name="choose_permission" formatted="false">"Elegir un permiso"</string>
     <string name="cipher_transfer_running" formatted="false">"Transfiriendo bloques cifrados"</string>
     <string name="cipher_transfer_title" formatted="false">"Transferencias cifradas"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Carpeta original"</string>
     <string name="file_restored" formatted="false">"Restaurado"</string>
     <string name="follow_system_language" formatted="false">"Usar el idioma del sistema"</string>
+    <string name="hardware_tier" formatted="false">"Nivel de protección"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Actualizar protección por hardware"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"Hay disponible un nivel de hardware local más fuerte (%1$s). Actualiza este vínculo sin desvincular el dispositivo."</string>
     <string name="history_device" formatted="false">"Dispositivo"</string>
     <string name="history_fields" formatted="false">"Campos"</string>
     <string name="hosted_agent_ids" formatted="false">"ID de agentes alojados"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Solicitar una acción"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Usar un secreto mediante una política del dispositivo"</string>
     <string name="permission_write" formatted="false">"Escribir"</string>
+    <string name="pq_content_recovery" formatted="false">"Recuperación de contenido"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d dispositivo(s) autorizado(s) aún no han registrado una clave poscuántica. Actualízalos antes de activar el bloqueo poscuántico."</string>
+    <string name="pq_lock" formatted="false">"Bloqueo poscuántico"</string>
+    <string name="pq_lock_hint" formatted="false">"Bloquea la recuperación clásica en cadena y futuras degradaciones de raíz clásica. Desactivarlo después requiere aprobación de alto riesgo."</string>
+    <string name="pq_protection" formatted="false">"Protección poscuántica"</string>
+    <string name="pq_recovery_classic" formatted="false">"Clásica en cadena"</string>
+    <string name="pq_recovery_kit" formatted="false">"Kit de recuperación PQ (tarjeta de papel)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Generar tarjeta de papel"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Anota o imprime esta tarjeta y guárdala sin conexión. La semilla secreta nunca se guarda en este dispositivo."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"Tarjeta PQ Recovery Kit (opcional)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Introduce tu tarjeta de papel DMSG-PQK1-... si esta cuenta usa recuperación poscuántica sin conexión."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Configuración incompleta: esperando la actualización de la raíz"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Recuperación con tarjeta de papel activa"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Tarjeta de papel verificada"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Verificar tarjeta"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Vuelve a escribir o pegar el texto de la tarjeta (DMSG-PQK1-...) para verificar tu copia antes de enviar."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Confirmar tarjeta de papel"</string>
+    <string name="pq_recovery_none" formatted="false">"Ninguna"</string>
+    <string name="pq_recovery_policy" formatted="false">"Política de recuperación poscuántica"</string>
+    <string name="pq_reset_content_root" formatted="false">"Restablecer raíz de contenido"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Entiendo que el historial cifrado anterior se perderá permanentemente"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Si perdiste tu tarjeta de papel o no configuraste recuperación de contenido, puedes abandonar permanentemente el historial cifrado anterior e iniciar una raíz nueva manteniendo tu ID de cuenta e identidad."</string>
+    <string name="pq_since_generation" formatted="true">"Protegido desde la generación raíz %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Modo estándar"</string>
+    <string name="pq_strict_active" formatted="false">"Modo poscuántico estricto activo"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Tras el período de espera, un inicio de sesión vinculado reemplazará todos los dispositivos, eliminará los demás inicios vinculados y borrará la política de aprobación por hardware."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Permitir toma de control diferida por inicio de sesión"</string>
+    <string name="pq_unlock_warning" formatted="false">"Desactivar el bloqueo poscuántico permite futuras raíces clásicas, lo que puede exponer el historial poscuántico y las claves de canales sincronizados."</string>
+    <string name="pq_upgrade_root" formatted="false">"Actualizar raíz de contenido a poscuántica"</string>
     <string name="preview_cloud_only" formatted="false">"Este archivo solo está en la nube. Descárgalo primero para previsualizarlo."</string>
     <string name="preview_decode_failed" formatted="false">"No se pudo decodificar este archivo para la vista previa."</string>
     <string name="preview_external_image_blocked" formatted="false">"Imagen externa bloqueada"</string>

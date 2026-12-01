@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"ขนาดรวม"</string>
     <string name="browse_filters" formatted="false">"ตัวกรองห้องนิรภัย"</string>
     <string name="browse_passwords" formatted="false">"รหัสผ่าน"</string>
+    <string name="channel_pq_partial" formatted="true">"หลังควอนตัม: %1$d / %2$d อุปกรณ์"</string>
+    <string name="channel_pq_protected" formatted="false">"ป้องกันหลังควอนตัมแล้ว"</string>
     <string name="choose_permission" formatted="false">"เลือกสิทธิ์"</string>
     <string name="cipher_transfer_running" formatted="false">"กำลังโอนบล็อกที่เข้ารหัส"</string>
     <string name="cipher_transfer_title" formatted="false">"การโอนข้อมูลที่เข้ารหัส"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"โฟลเดอร์เดิม"</string>
     <string name="file_restored" formatted="false">"คืนค่า"</string>
     <string name="follow_system_language" formatted="false">"ใช้ภาษาของระบบ"</string>
+    <string name="hardware_tier" formatted="false">"ระดับการป้องกัน"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"อัปเกรดการป้องกันด้วยฮาร์ดแวร์"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"มีระดับฮาร์ดแวร์ในเครื่องที่แข็งแกร่งกว่า (%1$s) สามารถอัปเกรดการผูกอุปกรณ์นี้ได้โดยไม่ต้องยกเลิกการผูก"</string>
     <string name="history_device" formatted="false">"อุปกรณ์"</string>
     <string name="history_fields" formatted="false">"เขตข้อมูล"</string>
     <string name="hosted_agent_ids" formatted="false">"รหัสเอเจนต์ที่โฮสต์"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"ขอให้ดำเนินการ"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"ใช้ข้อมูลลับผ่านนโยบายด้านอุปกรณ์"</string>
     <string name="permission_write" formatted="false">"เขียน"</string>
+    <string name="pq_content_recovery" formatted="false">"การกู้คืนเนื้อหา"</string>
+    <string name="pq_devices_need_update" formatted="true">"อุปกรณ์ที่ได้รับอนุญาต %1$d เครื่องยังไม่ได้ลงทะเบียนคีย์หลังควอนตัม โปรดอัปเดตก่อนเปิดล็อกหลังควอนตัม"</string>
+    <string name="pq_lock" formatted="false">"ล็อกหลังควอนตัม"</string>
+    <string name="pq_lock_hint" formatted="false">"บล็อกการกู้คืนบนเชนแบบคลาสสิกและการลดรุ่นรากแบบคลาสสิกในอนาคต การปิดภายหลังต้องได้รับการอนุมัติความเสี่ยงสูง"</string>
+    <string name="pq_protection" formatted="false">"การป้องกันหลังควอนตัม"</string>
+    <string name="pq_recovery_classic" formatted="false">"บนเชนแบบคลาสสิก"</string>
+    <string name="pq_recovery_kit" formatted="false">"ชุดกู้คืน PQ (การ์ดกระดาษ)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"สร้างการ์ดกระดาษ"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"จดหรือพิมพ์การ์ดนี้แล้วเก็บไว้แบบออฟไลน์ ซีดลับจะไม่ถูกบันทึกไว้บนอุปกรณ์นี้"</string>
+    <string name="pq_recovery_kit_input" formatted="false">"การ์ดชุดกู้คืน PQ (ไม่บังคับ)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"กรอกรหัสการ์ดกระดาษ DMSG-PQK1-... หากบัญชีนี้ใช้การกู้คืนหลังควอนตัมแบบออฟไลน์"</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"ตั้งค่าไม่เสร็จสมบูรณ์ — กำลังรอการอัปเดตราก"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"เปิดใช้การกู้คืนด้วยการ์ดกระดาษแล้ว"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"ตรวจสอบการ์ดกระดาษแล้ว"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"ตรวจสอบการ์ด"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"กรอกหรือวางข้อความบนการ์ด (DMSG-PQK1-...) อีกครั้งเพื่อตรวจสอบสำเนาของคุณก่อนส่ง"</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"ยืนยันการ์ดกระดาษ"</string>
+    <string name="pq_recovery_none" formatted="false">"ไม่มี"</string>
+    <string name="pq_recovery_policy" formatted="false">"นโยบายการกู้คืนหลังควอนตัม"</string>
+    <string name="pq_reset_content_root" formatted="false">"รีเซ็ตรากเนื้อหา"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"ฉันเข้าใจว่าประวัติที่เข้ารหัสไว้ก่อนหน้าจะสูญหายอย่างถาวร"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"หากการ์ดกระดาษสูญหายหรือไม่ได้ตั้งค่าการกู้คืนเนื้อหา คุณสามารถละทิ้งประวัติที่เข้ารหัสไว้ก่อนหน้าอย่างถาวรและเริ่มรากเนื้อหาใหม่โดยยังคงรหัสบัญชีและตัวตนเดิมไว้"</string>
+    <string name="pq_since_generation" formatted="true">"ได้รับการป้องกันตั้งแต่รุ่นรากที่ %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"โหมดมาตรฐาน"</string>
+    <string name="pq_strict_active" formatted="false">"เปิดใช้การป้องกันหลังควอนตัมแบบเข้มงวดแล้ว"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"เมื่อพ้นระยะเวลารอคอย การเข้าสู่ระบบที่ผูกไว้จะแทนที่อุปกรณ์ทั้งหมด ลบการเข้าสู่ระบบอื่นที่ผูกไว้ และล้างนโยบายการอนุมัติด้วยฮาร์ดแวร์"</string>
+    <string name="pq_takeover_enabled" formatted="false">"อนุญาตให้เข้าควบคุมแทนผ่านการเข้าสู่ระบบแบบมีระยะเวลารอ"</string>
+    <string name="pq_unlock_warning" formatted="false">"การปิดล็อกหลังควอนตัมจะอนุญาตให้ใช้รากแบบคลาสสิกในอนาคต ซึ่งอาจเปิดเผยประวัติช่วงหลังควอนตัมและคีย์ช่องที่ซิงค์ไว้"</string>
+    <string name="pq_upgrade_root" formatted="false">"อัปเกรดรากเนื้อหาเป็นหลังควอนตัม"</string>
     <string name="preview_cloud_only" formatted="false">"ไฟล์นี้เก็บไว้บนคลาวด์เท่านั้น กรุณาดาวน์โหลดก่อนเพื่อดูตัวอย่าง"</string>
     <string name="preview_decode_failed" formatted="false">"ไม่สามารถถอดรหัสไฟล์นี้เพื่อดูตัวอย่างได้"</string>
     <string name="preview_external_image_blocked" formatted="false">"บล็อกรูปภาพภายนอกแล้ว"</string>

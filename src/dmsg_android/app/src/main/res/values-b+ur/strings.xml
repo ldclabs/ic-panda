@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"کل سائز"</string>
     <string name="browse_filters" formatted="false">"والٹ فلٹرز"</string>
     <string name="browse_passwords" formatted="false">"پاس ورڈز"</string>
+    <string name="channel_pq_partial" formatted="true">"پوسٹ کوانٹم: %1$d / %2$d آلات"</string>
+    <string name="channel_pq_protected" formatted="false">"پوسٹ کوانٹم محفوظ"</string>
     <string name="choose_permission" formatted="false">"ایک اجازت منتخب کریں"</string>
     <string name="cipher_transfer_running" formatted="false">"رمز شدہ بلاکس منتقل ہو رہے ہیں"</string>
     <string name="cipher_transfer_title" formatted="false">"رمز شدہ منتقلیاں"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"اصل فولڈر"</string>
     <string name="file_restored" formatted="false">"بحال"</string>
     <string name="follow_system_language" formatted="false">"سسٹم کی زبان استعمال کریں"</string>
+    <string name="hardware_tier" formatted="false">"تحفظ کی سطح"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"ہارڈویئر تحفظ اپ گریڈ کریں"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"ایک مضبوط مقامی ہارڈویئر سطح (%1$s) دستیاب ہے۔ ان بائنڈ کیے بغیر اس ڈیوائس بائنڈنگ کو اپ گریڈ کریں۔"</string>
     <string name="history_device" formatted="false">"آلہ"</string>
     <string name="history_fields" formatted="false">"فیلڈز"</string>
     <string name="hosted_agent_ids" formatted="false">"میزبانی کردہ ایجنٹ آئی ڈیز"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"کارروائی کی درخواست کریں"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"ڈیوائس پالیسی کے ذریعے خفیہ استعمال کریں"</string>
     <string name="permission_write" formatted="false">"لکھیں"</string>
+    <string name="pq_content_recovery" formatted="false">"مواد کی بحالی"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d مجاز آلات نے ابھی تک پوسٹ کوانٹم کلید رجسٹر نہیں کی ہے۔ پوسٹ کوانٹم لاک آن کرنے سے پہلے انہیں اپ ڈیٹ کریں۔"</string>
+    <string name="pq_lock" formatted="false">"پوسٹ کوانٹم لاک"</string>
+    <string name="pq_lock_hint" formatted="false">"کلاسک آن چین بحالی اور مستقبل کے کلاسیکی روٹ ڈاؤن گریڈ کو روکتا ہے۔ بعد میں بند کرنے کے لیے زیادہ خطرے والی منظوری درکار ہوگی۔"</string>
+    <string name="pq_protection" formatted="false">"پوسٹ کوانٹم تحفظ"</string>
+    <string name="pq_recovery_classic" formatted="false">"کلاسک آن چین"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ ریکوری کٹ (کاغذی کارڈ)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"کاغذی کارڈ بنائیں"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"اس کارڈ کو لکھ لیں یا پرنٹ کر کے آف لائن محفوظ رکھیں۔ خفیہ سیڈ اس آلے پر کبھی محفوظ نہیں کیا جاتا۔"</string>
+    <string name="pq_recovery_kit_input" formatted="false">"PQ ریکوری کٹ کارڈ (اختیاری)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"اگر یہ اکاؤنٹ آف لائن پوسٹ کوانٹم بحالی استعمال کرتا ہے تو اپنا DMSG-PQK1-... کاغذی کارڈ درج کریں۔"</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"سیٹ اپ نامکمل ہے — روٹ اپ ڈیٹ کا انتظار ہے"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"کاغذی کارڈ بحالی فعال ہے"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"کاغذی کارڈ کی تصدیق ہو گئی"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"کارڈ کی تصدیق کریں"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"جمع کرانے سے پہلے اپنی نقل کی تصدیق کے لیے کارڈ کا متن (DMSG-PQK1-...) دوبارہ درج کریں یا پیسٹ کریں۔"</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"کاغذی کارڈ کی تصدیق کریں"</string>
+    <string name="pq_recovery_none" formatted="false">"کوئی نہیں"</string>
+    <string name="pq_recovery_policy" formatted="false">"پوسٹ کوانٹم بحالی کی پالیسی"</string>
+    <string name="pq_reset_content_root" formatted="false">"مواد کا روٹ ری سیٹ کریں"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"میں سمجھتا ہوں کہ پچھلی خفیہ تاریخ مستقل طور پر ضائع ہو جائے گی"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"اگر آپ کا کاغذی کارڈ گم ہو گیا ہو یا مواد کی بحالی ترتیب نہ دی گئی ہو، تو آپ اپنے اکاؤنٹ آئی ڈی اور شناخت کو برقرار رکھتے ہوئے پچھلی خفیہ تاریخ کو مستقل طور پر ترک کر کے نیا مواد روٹ شروع کر سکتے ہیں۔"</string>
+    <string name="pq_since_generation" formatted="true">"روٹ جنریشن %1$d سے محفوظ"</string>
+    <string name="pq_standard_mode" formatted="false">"معیاری موڈ"</string>
+    <string name="pq_strict_active" formatted="false">"سخت پوسٹ کوانٹم تحفظ فعال ہے"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"انتظار کی مدت کے بعد، منسلک لاگ ان تمام آلات بدل دے گا، دیگر منسلک لاگ ان ہٹا دے گا اور ہارڈویئر منظوری کی پالیسی صاف کر دے گا۔"</string>
+    <string name="pq_takeover_enabled" formatted="false">"تاخیر سے لاگ ان ٹیک اوور کی اجازت دیں"</string>
+    <string name="pq_unlock_warning" formatted="false">"پوسٹ کوانٹم لاک بند کرنے سے مستقبل میں کلاسیکی روٹس کی اجازت مل جاتی ہے، جس سے پوسٹ کوانٹم تاریخ اور مطابقت پذیر چینل کلیدیں ظاہر ہو سکتی ہیں۔"</string>
+    <string name="pq_upgrade_root" formatted="false">"مواد کے روٹ کو پوسٹ کوانٹم میں اپ گریڈ کریں"</string>
     <string name="preview_cloud_only" formatted="false">"یہ فائل صرف کلاؤڈ میں محفوظ ہے۔ پیش منظر کے لیے پہلے اسے ڈاؤن لوڈ کریں۔"</string>
     <string name="preview_decode_failed" formatted="false">"پیش منظر کے لیے اس فائل کو ڈی کوڈ نہیں کیا جا سکا۔"</string>
     <string name="preview_external_image_blocked" formatted="false">"بیرونی تصویر بلاک کی گئی"</string>

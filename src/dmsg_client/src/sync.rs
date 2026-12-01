@@ -169,6 +169,10 @@ pub struct SyncReport {
     pub revisions: usize,
     /// Snapshot position.
     pub through: u64,
+    /// Whether this administrator device can silently upgrade the content root
+    /// to `RootBundle v4` now that every active `VaultUnlock` device has PQ keys.
+    #[serde(default)]
+    pub pq_root_upgrade_ready: bool,
     /// Local versions still waiting.
     pub pending: u64,
     /// Conflict copies waiting for a decision.
@@ -1091,8 +1095,14 @@ pub async fn sync_observed<H: Hold>(
         session.with(|c| c.check_revoked(&security)).await?;
     }
     if result.is_ok() && !receive_only {
-        // Hosting has its own admission and retry. It cannot invalidate a completed vault sync.
+        // Hosting and PQ key enrollment have their own retries and never
+        // invalidate a completed vault sync.
         let _ = crate::agents::sync_pending_hosts(&session).await;
+        if let Ok(pq) = crate::account::sync_device_pq_keys(&session).await
+            && let Ok(report) = &mut result
+        {
+            report.pq_root_upgrade_ready = pq.root_upgrade_ready;
+        }
     }
     if let Ok(report) = &mut result {
         report.elapsed_ms = started.elapsed().as_millis() as u64;

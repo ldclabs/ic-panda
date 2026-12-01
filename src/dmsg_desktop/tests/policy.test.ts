@@ -74,9 +74,23 @@ test('windows never decide or grant, and never send human', () => {
     'transfer/cancel',
     'files/local_only',
     'wallet/native_status',
-    'wallet/nc_migrate_start'
+    'wallet/nc_migrate_start',
+    'session/migrate_device_bound',
+    'account/pq_recovery_policy',
+    'account/upgrade_pq_root',
+    'device/ensure_pq_keys',
+    'recovery/generate_pq_kit',
+    'recovery/verify_pq_kit',
+    'recovery/reset_content_root',
+    'channel/pq_status'
   ])
     assert.equal(WINDOW_METHODS.has(method), true, method)
+  assert.equal(isRead('channel/pq_status'), true)
+  assert.equal(isRead('recovery/verify_pq_kit'), true)
+  assert.equal(isRead('account/pq_recovery_policy'), false)
+  assert.equal(isRead('recovery/reset_content_root'), false)
+  assert.equal(isRead('session/migrate_device_bound'), false)
+  assert.deepEqual(windowParams('account/pq_recovery_policy', { source: 'cli', pq_lock: true }), { source: 'gui', pq_lock: true })
   for (const method of [
     'inbox/pay',
     'plan/checkout',

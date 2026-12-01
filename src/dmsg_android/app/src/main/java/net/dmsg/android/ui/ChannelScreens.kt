@@ -64,6 +64,13 @@ import net.dmsg.android.core.*
                             Text(channelType(info.kind), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                     }
+                    review?.pq?.let { pq ->
+                        LabelValue(
+                            str(R.string.pq_protection),
+                            if (pq.effective) str(R.string.channel_pq_protected)
+                            else str(R.string.channel_pq_partial, pq.pqRecipients.toInt(), pq.totalRecipients.toInt()),
+                        )
+                    }
                     OutlinedTextField(name, { client.channels.editName(channel, it) }, Modifier.fillMaxWidth().revealFocusedInput(),
                         label = { Text(str(R.string.text_conversation_name_428c56e)) }, singleLine = true, enabled = detail != null && !working,
                         supportingText = { Text(localizedNumber(name.codePointCount(0, name.length)) + " / " + localizedNumber(100)) },

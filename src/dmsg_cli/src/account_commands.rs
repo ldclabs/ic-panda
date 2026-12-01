@@ -83,6 +83,10 @@ pub enum DeviceCommand {
         /// Device ID.
         device: String,
     },
+    /// Register this device's X-Wing and ML-DSA-65 post-quantum keys on chain.
+    EnsurePqKeys,
+    /// Migrate this device's hardware workspace binding to the latest local tier.
+    MigrateBinding,
     /// This device's approval key and which approvals need one.
     #[command(subcommand)]
     Key(KeyCommand),
@@ -333,6 +337,32 @@ pub enum SecurityCommand {
         #[arg(long, default_value_t = 3)]
         days: u64,
     },
+    /// Configure unified post-quantum recovery policy (`takeover`, waiting
+    /// period, `content_recovery`, and one-way `pq_lock`); goes through the
+    /// approval center.
+    PqRecovery {
+        /// Allow bound login delayed takeover (`on` or `off`).
+        #[arg(long, value_parser = ["on", "off"])]
+        takeover: String,
+        /// Waiting period in days (1-7).
+        #[arg(long, default_value_t = 3)]
+        days: u64,
+        /// Content recovery mode: none, vetkd_classic, or offline_pq_kit.
+        #[arg(long, value_parser = ["none", "vetkd_classic", "offline_pq_kit"])]
+        mode: String,
+        /// Hex kit ID for `offline_pq_kit` (from `dmsg recovery generate-pq-kit`).
+        #[arg(long)]
+        kit_id: Option<String>,
+        /// Base64url X-Wing public key for `offline_pq_kit`.
+        #[arg(long)]
+        rk_pub: Option<String>,
+        /// One-way post-quantum anti-downgrade lock (`on` or `off`).
+        #[arg(long, default_value = "off", value_parser = ["on", "off"])]
+        pq_lock: String,
+    },
+    /// Upgrade a classical content root to RootBundle v4 once every active
+    /// VaultUnlock device has registered its X-Wing key.
+    UpgradePqRoot,
     /// Require approval keys for account, device and Agent principal
     /// changes, and optionally payments and attestations, or no longer
     /// (`off`); goes through the approval center. Devices without a key
@@ -358,9 +388,25 @@ pub enum RecoveryCommand {
     /// On a new device logged in with a bound login: ask to take the
     /// account over after its recovery delay.
     Request,
+    /// Generate an ephemeral PQ Recovery Kit paper card (`DMSG-PQK1-...`).
+    /// The seed is never saved to disk; write it down offline before enabling
+    /// `offline_pq_kit` via `dmsg account pq-recovery`.
+    GeneratePqKit,
     /// After the delay: take the account over, open the content root and
-    /// rotate to a new one.
-    Complete,
+    /// rotate to a new one. Pass `--pq-kit` with the `DMSG-PQK1-...` paper card
+    /// when recovering an offline PQ kit account.
+    Complete {
+        /// Offline PQ Recovery Kit paper card (`DMSG-PQK1-...`).
+        #[arg(long)]
+        pq_kit: Option<String>,
+    },
+    /// After delayed takeover, explicitly abandon unreachable encrypted history
+    /// and commit a fresh content root (`ResetContentRoot`).
+    ResetContentRoot {
+        /// Confirm permanently abandoning previous encrypted history.
+        #[arg(long)]
+        confirm: bool,
+    },
     /// Cancel a pending recovery from a device of the account; goes
     /// through the approval center.
     Dispute,
@@ -575,6 +621,30 @@ pub async fn security(
             )
             .await;
         }
+        SecurityCommand::PqRecovery {
+            takeover,
+            days,
+            mode,
+            kit_id,
+            rk_pub,
+            pq_lock,
+        } => {
+            return request(
+                remote,
+                json,
+                "account/pq_recovery_policy",
+                json!({
+                    "takeover_enabled": takeover == "on",
+                    "days": days,
+                    "content_recovery": mode,
+                    "kit_id": kit_id,
+                    "rk_pub": rk_pub,
+                    "pq_lock": pq_lock == "on",
+                }),
+            )
+            .await;
+        }
+        SecurityCommand::UpgradePqRoot => ("account/upgrade_pq_root", Value::Null),
     };
     let value = remote.call(method, params).await?;
     print(json, &value, pretty);
@@ -589,8 +659,20 @@ pub async fn recovery(
     let method = match command {
         RecoveryCommand::Status => "recovery/status",
         RecoveryCommand::Request => "recovery/request",
-        RecoveryCommand::Complete => {
-            let status = remote.call("recovery/complete", Value::Null).await?;
+        RecoveryCommand::GeneratePqKit => "recovery/generate_pq_kit",
+        RecoveryCommand::Complete { pq_kit } => {
+            let params = match pq_kit {
+                Some(card) => json!({"pq_kit": card}),
+                None => Value::Null,
+            };
+            let status = remote.call("recovery/complete", params).await?;
+            print(json, &status, summary);
+            return Ok(());
+        }
+        RecoveryCommand::ResetContentRoot { confirm } => {
+            let status = remote
+                .call("recovery/reset_content_root", json!({"confirm": confirm}))
+                .await?;
             print(json, &status, summary);
             return Ok(());
         }
@@ -797,6 +879,16 @@ pub async fn device(remote: &Remote, json: bool, command: DeviceCommand) -> Resu
         }
         DeviceCommand::Revoke { device } => {
             request(remote, json, "device/revoke", json!({"device": device})).await?
+        }
+        DeviceCommand::EnsurePqKeys => {
+            let result = remote.call("device/ensure_pq_keys", Value::Null).await?;
+            print(json, &result, pretty);
+        }
+        DeviceCommand::MigrateBinding => {
+            let result = remote
+                .call("session/migrate_device_bound", Value::Null)
+                .await?;
+            print(json, &result, pretty);
         }
         DeviceCommand::Key(command) => key(remote, json, command).await?,
         DeviceCommand::Succession(command) => succession(remote, json, command).await?,

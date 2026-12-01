@@ -1241,5 +1241,9 @@
   "update_required_play": "目前版本的 dMsg 已不再支援，請前往 Google Play 更新至 %1$s。",
   "update_available_direct": "已有新版 dMsg %1$s。",
   "update_required_direct": "目前版本的 dMsg 已不再支援，請更新至 %1$s。",
-  "update_to_version": "更新至 %1$s"
+  "update_to_version": "更新至 %1$s",
+  "pq_since_generation": "自內容根第 %1$d 代起生效",
+  "pq_devices_need_update": "還有 %1$d 台授權裝置尚未登記後量子金鑰。請先更新這些裝置，再開啟防降級鎖。",
+  "hardware_upgrade_binding_hint": "本機支援更強的硬體保護層級（%1$s），可無感升級且無須解除綁定。",
+  "channel_pq_partial": "後量子：%1$d / %2$d 台裝置"
 }

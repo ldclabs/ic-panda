@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Ukuran total"</string>
     <string name="browse_filters" formatted="false">"Filter brankas"</string>
     <string name="browse_passwords" formatted="false">"Kata sandi"</string>
+    <string name="channel_pq_partial" formatted="true">"Pascakuantum: %1$d / %2$d perangkat"</string>
+    <string name="channel_pq_protected" formatted="false">"Dilindungi pascakuantum"</string>
     <string name="choose_permission" formatted="false">"Pilih izin"</string>
     <string name="cipher_transfer_running" formatted="false">"Mentransfer blok terenkripsi"</string>
     <string name="cipher_transfer_title" formatted="false">"Transfer terenkripsi"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Folder asal"</string>
     <string name="file_restored" formatted="false">"Dipulihkan"</string>
     <string name="follow_system_language" formatted="false">"Ikuti bahasa sistem"</string>
+    <string name="hardware_tier" formatted="false">"Tingkat perlindungan"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Tingkatkan perlindungan perangkat keras"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"Tingkat perangkat keras lokal yang lebih kuat (%1$s) tersedia. Tingkatkan pengikatan perangkat ini tanpa melepas ikatan."</string>
     <string name="history_device" formatted="false">"Perangkat"</string>
     <string name="history_fields" formatted="false">"Bidang"</string>
     <string name="hosted_agent_ids" formatted="false">"ID agen yang dihosting"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Minta tindakan"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Gunakan rahasia melalui kebijakan perangkat"</string>
     <string name="permission_write" formatted="false">"Tulis"</string>
+    <string name="pq_content_recovery" formatted="false">"Pemulihan konten"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d perangkat resmi belum mendaftarkan kunci pascakuantum. Perbarui perangkat tersebut sebelum mengaktifkan kunci pascakuantum."</string>
+    <string name="pq_lock" formatted="false">"Kunci pascakuantum"</string>
+    <string name="pq_lock_hint" formatted="false">"Memblokir pemulihan on-chain klasik dan penurunan versi root klasik di masa mendatang. Mematikannya memerlukan persetujuan berisiko tinggi."</string>
+    <string name="pq_protection" formatted="false">"Perlindungan pascakuantum"</string>
+    <string name="pq_recovery_classic" formatted="false">"On-chain klasik"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ Recovery Kit (kartu kertas)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Buat kartu kertas"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Catat atau cetak kartu ini dan simpan secara luring. Benih rahasia tidak pernah disimpan di perangkat ini."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"Kartu PQ Recovery Kit (opsional)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Masukkan kartu kertas DMSG-PQK1-... Anda jika akun ini menggunakan pemulihan pascakuantum luring."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Pengaturan belum selesai — menunggu pembaruan root"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Pemulihan kartu kertas aktif"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Kartu kertas terverifikasi"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Verifikasi kartu"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Masukkan ulang atau tempel teks kartu (DMSG-PQK1-...) untuk memverifikasi salinan Anda sebelum mengirim."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Konfirmasi kartu kertas"</string>
+    <string name="pq_recovery_none" formatted="false">"Tidak ada"</string>
+    <string name="pq_recovery_policy" formatted="false">"Kebijakan pemulihan pascakuantum"</string>
+    <string name="pq_reset_content_root" formatted="false">"Setel ulang root konten"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Saya memahami bahwa riwayat terenkripsi sebelumnya akan hilang secara permanen"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Jika kartu kertas Anda hilang atau pemulihan konten tidak dikonfigurasi, Anda dapat meninggalkan riwayat terenkripsi sebelumnya secara permanen dan memulai root konten baru sambil mempertahankan ID akun dan identitas Anda."</string>
+    <string name="pq_since_generation" formatted="true">"Dilindungi sejak generasi root %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Mode standar"</string>
+    <string name="pq_strict_active" formatted="false">"Mode pascakuantum ketat aktif"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Setelah masa tunggu berakhir, login terikat akan mengganti semua perangkat, menghapus login terikat lainnya, dan menghapus kebijakan persetujuan perangkat keras."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Izinkan pengambilalihan login tertunda"</string>
+    <string name="pq_unlock_warning" formatted="false">"Mematikan kunci pascakuantum mengizinkan root klasik di masa mendatang, yang dapat memaparkan riwayat pascakuantum dan kunci kanal yang disinkronkan."</string>
+    <string name="pq_upgrade_root" formatted="false">"Tingkatkan root konten ke pascakuantum"</string>
     <string name="preview_cloud_only" formatted="false">"File ini hanya tersimpan di cloud. Unduh terlebih dahulu untuk melihat pratinjau."</string>
     <string name="preview_decode_failed" formatted="false">"Tidak dapat mendekode file ini untuk pratinjau."</string>
     <string name="preview_external_image_blocked" formatted="false">"Gambar eksternal diblokir"</string>

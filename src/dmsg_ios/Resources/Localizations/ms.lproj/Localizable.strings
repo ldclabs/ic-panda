@@ -3770,5 +3770,73 @@
 	<string>Versi dMsg ini tidak lagi disokong. Kemas kini ke versi %@ di App Store.</string>
 	<key>Update to %@</key>
 	<string>Kemas kini ke %@</string>
+	<key>Post-quantum protection</key>
+	<string>Perlindungan pascakuantum</string>
+	<key>Strict post-quantum active</key>
+	<string>Mod pascakuantum ketat aktif</string>
+	<key>Standard mode</key>
+	<string>Mod standard</string>
+	<key>Protected since root generation %lld</key>
+	<string>Dilindungi sejak generasi akar %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld peranti dibenarkan belum mendaftar kunci pascakuantum. Kemas kini peranti tersebut sebelum mengaktifkan kunci pascakuantum.</string>
+	<key>Post-quantum lock</key>
+	<string>Kunci pascakuantum</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Menghalang pemulihan on-chain klasik dan penurunan taraf akar klasik pada masa hadapan. Mematikannya memerlukan kelulusan berisiko tinggi.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Mematikan kunci pascakuantum membolehkan akar klasik pada masa hadapan, yang boleh mendedahkan sejarah pascakuantum dan kunci saluran yang disegerakkan.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Selepas tempoh menunggu, log masuk terikat akan menggantikan semua peranti, membuang log masuk terikat lain dan mengosongkan dasar kelulusan perkakasan.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Dasar pemulihan pascakuantum</string>
+	<key>Allow delayed login takeover</key>
+	<string>Benarkan pengambilalihan log masuk tertunda</string>
+	<key>Content recovery</key>
+	<string>Pemulihan kandungan</string>
+	<key>None</key>
+	<string>Tiada</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>Kit Pemulihan PQ (kad kertas)</string>
+	<key>Classic on-chain</key>
+	<string>On-chain klasik</string>
+	<key>Paper card recovery active</key>
+	<string>Pemulihan kad kertas aktif</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Persediaan belum selesai — menunggu kemas kini akar</string>
+	<key>Generate paper card</key>
+	<string>Jana kad kertas</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Catat atau cetak kad ini dan simpan secara luar talian. Benih rahsia tidak pernah disimpan pada peranti ini.</string>
+	<key>Confirm paper card</key>
+	<string>Sahkan kad kertas</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Masukkan semula atau tampal teks kad (DMSG-PQK1-...) untuk mengesahkan salinan anda sebelum menghantar.</string>
+	<key>Verify card</key>
+	<string>Sahkan kad</string>
+	<key>Paper card verified</key>
+	<string>Kad kertas disahkan</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Kad Kit Pemulihan PQ (pilihan)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Masukkan kad kertas DMSG-PQK1-... anda jika akaun ini menggunakan pemulihan pascakuantum luar talian.</string>
+	<key>Reset content root</key>
+	<string>Tetapkan semula akar kandungan</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Jika kad kertas anda hilang atau tiada pemulihan kandungan ditetapkan, anda boleh meninggalkan sejarah disulitkan terdahulu secara kekal dan memulakan akar kandungan baharu sambil mengekalkan ID akaun dan identiti anda.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Saya faham bahawa sejarah disulitkan terdahulu akan hilang secara kekal</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Naik taraf akar kandungan kepada pascakuantum</string>
+	<key>Protection tier</key>
+	<string>Tahap perlindungan</string>
+	<key>Upgrade hardware protection</key>
+	<string>Naik taraf perlindungan perkakasan</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Tahap perkakasan tempatan yang lebih kuat (%@) tersedia. Naik taraf ikatan peranti ini tanpa menyahikat.</string>
+	<key>Post-quantum protected</key>
+	<string>Dilindungi pascakuantum</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Pascakuantum: %1$lld / %2$lld peranti</string>
 </dict>
 </plist>

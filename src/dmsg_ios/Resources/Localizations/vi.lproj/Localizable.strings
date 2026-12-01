@@ -3770,5 +3770,73 @@
 	<string>Phiên bản dMsg này không còn được hỗ trợ. Hãy cập nhật lên phiên bản %@ trên App Store.</string>
 	<key>Update to %@</key>
 	<string>Cập nhật lên %@</string>
+	<key>Post-quantum protection</key>
+	<string>Bảo vệ hậu lượng tử</string>
+	<key>Strict post-quantum active</key>
+	<string>Bảo vệ hậu lượng tử nghiêm ngặt đang bật</string>
+	<key>Standard mode</key>
+	<string>Chế độ tiêu chuẩn</string>
+	<key>Protected since root generation %lld</key>
+	<string>Được bảo vệ từ thế hệ gốc %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld thiết bị được ủy quyền chưa đăng ký khóa hậu lượng tử. Hãy cập nhật chúng trước khi bật khóa hậu lượng tử.</string>
+	<key>Post-quantum lock</key>
+	<string>Khóa hậu lượng tử</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Chặn khôi phục trên chuỗi cổ điển và hạ cấp gốc cổ điển trong tương lai. Tắt sau này cần phê duyệt rủi ro cao.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Tắt khóa hậu lượng tử cho phép tạo gốc cổ điển về sau, có thể làm lộ lịch sử hậu lượng tử và khóa kênh đã đồng bộ.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Sau thời gian chờ, thông tin đăng nhập đã liên kết sẽ thay thế mọi thiết bị, gỡ các đăng nhập liên kết khác và xóa chính sách phê duyệt phần cứng.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Chính sách khôi phục hậu lượng tử</string>
+	<key>Allow delayed login takeover</key>
+	<string>Cho phép tiếp quản đăng nhập có độ trễ</string>
+	<key>Content recovery</key>
+	<string>Khôi phục nội dung</string>
+	<key>None</key>
+	<string>Không</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>Bộ khôi phục PQ (thẻ giấy)</string>
+	<key>Classic on-chain</key>
+	<string>Cổ điển trên chuỗi</string>
+	<key>Paper card recovery active</key>
+	<string>Khôi phục bằng thẻ giấy đang bật</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Thiết lập chưa hoàn tất — đang chờ cập nhật gốc</string>
+	<key>Generate paper card</key>
+	<string>Tạo thẻ giấy</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Ghi lại hoặc in thẻ này và cất giữ ngoại tuyến. Hạt giống bí mật không bao giờ được lưu trên thiết bị này.</string>
+	<key>Confirm paper card</key>
+	<string>Xác nhận thẻ giấy</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Nhập lại hoặc dán nội dung thẻ (DMSG-PQK1-...) để xác minh bản sao trước khi gửi.</string>
+	<key>Verify card</key>
+	<string>Xác minh thẻ</string>
+	<key>Paper card verified</key>
+	<string>Đã xác minh thẻ giấy</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Thẻ PQ Recovery Kit (tùy chọn)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Nhập thẻ giấy DMSG-PQK1-... nếu tài khoản này dùng khôi phục hậu lượng tử ngoại tuyến.</string>
+	<key>Reset content root</key>
+	<string>Đặt lại gốc nội dung</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Nếu mất thẻ giấy hoặc chưa bật khôi phục nội dung, bạn có thể từ bỏ vĩnh viễn lịch sử đã mã hóa trước đó và tạo gốc nội dung mới trong khi vẫn giữ ID tài khoản và danh tính.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Tôi hiểu rằng lịch sử đã mã hóa trước đó sẽ bị mất vĩnh viễn</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Nâng cấp gốc nội dung lên hậu lượng tử</string>
+	<key>Protection tier</key>
+	<string>Mức bảo vệ</string>
+	<key>Upgrade hardware protection</key>
+	<string>Nâng cấp bảo vệ phần cứng</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Có sẵn mức phần cứng cục bộ mạnh hơn (%@). Nâng cấp liên kết thiết bị này mà không cần hủy liên kết.</string>
+	<key>Post-quantum protected</key>
+	<string>Đã bảo vệ hậu lượng tử</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Hậu lượng tử: %1$lld / %2$lld thiết bị</string>
 </dict>
 </plist>

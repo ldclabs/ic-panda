@@ -18,7 +18,7 @@ use dmsg_types::{Error, Result, integration::SettlementMethod};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 92] = [
+pub(crate) const METHODS: [&str; 93] = [
     "search/global",
     "feedback/get",
     "feedback/save",
@@ -28,6 +28,7 @@ pub(crate) const METHODS: [&str; 92] = [
     "channel/avatar",
     "channel/list",
     "channel/show",
+    "channel/pq_status",
     "channel/delete_legacy_draft",
     "channel/create",
     "channel/invite",
@@ -210,6 +211,9 @@ impl Daemon {
             };
         }
         match method {
+            "channel/pq_status" => {
+                return channel::channel_pq_status(&h, &id()?).await;
+            }
             "channel/avatar" => {
                 let url = text(params, "avatar_url")?;
                 let bound = Unlocked::new(&h).await?;

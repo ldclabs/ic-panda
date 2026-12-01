@@ -1240,5 +1240,9 @@
   "update_required_play": "Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %1$s sa Google Play.",
   "update_available_direct": "Available na ang dMsg %1$s.",
   "update_required_direct": "Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %1$s.",
-  "update_to_version": "Mag-update sa %1$s"
+  "update_to_version": "Mag-update sa %1$s",
+  "pq_since_generation": "Protektado mula sa root generation %1$d",
+  "pq_devices_need_update": "%1$d awtorisadong device ang hindi pa nakapagrehistro ng post-quantum key. I-update muna ang mga ito bago i-on ang post-quantum lock.",
+  "hardware_upgrade_binding_hint": "May mas malakas na lokal na antas ng hardware (%1$s) na magagamit. I-upgrade ang pagkakatali ng device na ito nang hindi tinatanggal ang pagkakatali.",
+  "channel_pq_partial": "Post-quantum: %1$d / %2$d na device"
 }

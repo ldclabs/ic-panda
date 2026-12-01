@@ -1240,5 +1240,9 @@
   "update_required_play": "dMsg’nin bu sürümü artık desteklenmiyor. Google Play üzerinden %1$s sürümüne güncelleyin.",
   "update_available_direct": "dMsg %1$s mevcut.",
   "update_required_direct": "dMsg’nin bu sürümü artık desteklenmiyor. %1$s sürümüne güncelleyin.",
-  "update_to_version": "%1$s sürümüne güncelle"
+  "update_to_version": "%1$s sürümüne güncelle",
+  "pq_since_generation": "Kök nesil %1$d itibarıyla korunuyor",
+  "pq_devices_need_update": "%1$d yetkili cihaz henüz kuantum sonrası anahtar kaydetmedi. Kuantum sonrası kilidi açmadan önce bu cihazları güncelleyin.",
+  "hardware_upgrade_binding_hint": "Daha güçlü bir yerel donanım düzeyi (%1$s) kullanılabilir. Bağlantıyı kaldırmadan bu cihaz bağlamasını yükseltin.",
+  "channel_pq_partial": "Kuantum sonrası: %1$d / %2$d cihaz"
 }

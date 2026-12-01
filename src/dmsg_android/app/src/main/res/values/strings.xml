@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Total size"</string>
     <string name="browse_filters" formatted="false">"Filters"</string>
     <string name="browse_passwords" formatted="false">"Passwords"</string>
+    <string name="channel_pq_partial" formatted="true">"Post-quantum: %1$d / %2$d devices"</string>
+    <string name="channel_pq_protected" formatted="false">"Post-quantum protected"</string>
     <string name="choose_permission" formatted="false">"Choose a permission"</string>
     <string name="cipher_transfer_running" formatted="false">"Transferring encrypted blocks"</string>
     <string name="cipher_transfer_title" formatted="false">"Encrypted transfers"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Original folder"</string>
     <string name="file_restored" formatted="false">"Restored"</string>
     <string name="follow_system_language" formatted="false">"Follow system language"</string>
+    <string name="hardware_tier" formatted="false">"Protection tier"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Upgrade hardware protection"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"A stronger local hardware tier (%1$s) is available. Upgrade this device binding without unbinding."</string>
     <string name="history_device" formatted="false">"Device"</string>
     <string name="history_fields" formatted="false">"Fields"</string>
     <string name="hosted_agent_ids" formatted="false">"Hosted Agent IDs"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Request an action"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Use a secret through a device policy"</string>
     <string name="permission_write" formatted="false">"Write"</string>
+    <string name="pq_content_recovery" formatted="false">"Content recovery"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock."</string>
+    <string name="pq_lock" formatted="false">"Post-quantum lock"</string>
+    <string name="pq_lock_hint" formatted="false">"Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval."</string>
+    <string name="pq_protection" formatted="false">"Post-quantum protection"</string>
+    <string name="pq_recovery_classic" formatted="false">"Classic on-chain"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ Recovery Kit (paper card)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Generate paper card"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Write down or print this card and store it offline. The secret seed is never saved on this device."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"PQ Recovery Kit card (optional)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Setup incomplete — waiting for root update"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Paper card recovery active"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Paper card verified"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Verify card"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Confirm paper card"</string>
+    <string name="pq_recovery_none" formatted="false">"None"</string>
+    <string name="pq_recovery_policy" formatted="false">"Post-quantum recovery policy"</string>
+    <string name="pq_reset_content_root" formatted="false">"Reset content root"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"I understand previously encrypted history will be permanently lost"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity."</string>
+    <string name="pq_since_generation" formatted="true">"Protected since root generation %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Standard mode"</string>
+    <string name="pq_strict_active" formatted="false">"Strict post-quantum active"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Allow delayed login takeover"</string>
+    <string name="pq_unlock_warning" formatted="false">"Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys."</string>
+    <string name="pq_upgrade_root" formatted="false">"Upgrade content root to post-quantum"</string>
     <string name="preview_cloud_only" formatted="false">"This file is stored in the cloud only. Download it first to preview."</string>
     <string name="preview_decode_failed" formatted="false">"Could not decode this file for preview."</string>
     <string name="preview_external_image_blocked" formatted="false">"External image blocked"</string>

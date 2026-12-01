@@ -52,9 +52,9 @@
     autocomplete="off"
     autocapitalize="off"
     spellcheck="false"
-    wrap={multiline ? 'off' : 'soft'}
+    wrap="soft"
     class={cn(
-      'min-h-8 resize-none py-[5px] font-mono text-code leading-[1.55] placeholder:font-sans placeholder:text-body',
+      'min-h-8 resize-none py-[5px] font-mono text-code leading-[1.55] [overflow-wrap:anywhere] placeholder:font-sans placeholder:text-body',
       !shown && 'concealed',
       localeDir(locale()) === 'rtl' ? (generate ? 'ps-[112px] pe-2.5' : 'ps-9 pe-2.5') : (generate ? 'pe-[112px]' : 'pe-9')
     )}
@@ -63,7 +63,7 @@
     data-shown={shown}
     use:develop={shown}
   ></textarea>
-  <div class="absolute end-1 top-1 flex items-center gap-0.5">
+  <div class="absolute end-1 top-1 flex items-center gap-0.5 rounded-md bg-surface">
     {#if generate}
       <Generator {pin} onUse={(secret) => ((value = secret), (shown = true))} testid={testid ? `${testid}-generate` : undefined} />
     {/if}

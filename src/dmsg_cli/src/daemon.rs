@@ -93,7 +93,7 @@ const APP_PROTOCOL: &str = "dmsg-app/1";
 const MAX_REQUEST: usize = 16 * 1024 * 1024;
 
 /// The JSON-RPC methods of `/app/v1` and `/ws/app/v1`.
-const METHODS: [&str; 78] = [
+const METHODS: [&str; 79] = [
     "session/status",
     "session/login",
     "session/login_result",
@@ -113,6 +113,7 @@ const METHODS: [&str; 78] = [
     "session/logout",
     "session/fast_unlock",
     "session/device_bound",
+    "session/migrate_device_bound",
     "account/create",
     "account/show",
     "device/pair_request",
@@ -1917,6 +1918,16 @@ impl Daemon {
                     None => Err(Error::InvalidInput("missing enable".into())),
                 }
             }
+            "session/migrate_device_bound" => {
+                self.hold().ensure_login().await?;
+                let prepared = self
+                    .hold()
+                    .with(|client| client.prepare_migrate_device_binding())
+                    .await?;
+                let opened = blocking(move || prepared.open()).await?;
+                self.under_lock(async |client| client.complete_migrate_device_binding(opened).await)
+                    .await
+            }
             "account/create" => self.initialize_account().await,
             "account/show" => {
                 let state = self
@@ -2427,7 +2438,9 @@ fn events_of(module: Module, method: &str) -> &'static [&'static str] {
             "device/moved_import" => &["files/changed"],
             "local_import/commit" => &["vault/changed", "files/changed"],
             "connect/grant" | "connect/revoke" => &["connect/changed"],
-            "session/fast_unlock" | "session/device_bound" => &["session/changed"],
+            "session/fast_unlock" | "session/device_bound" | "session/migrate_device_bound" => {
+                &["session/changed"]
+            }
             _ => &[],
         },
         Module::More => crate::methods::events_of(method),

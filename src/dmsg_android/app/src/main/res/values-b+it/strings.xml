@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Dimensione totale"</string>
     <string name="browse_filters" formatted="false">"Filtri della cassaforte"</string>
     <string name="browse_passwords" formatted="false">"Password"</string>
+    <string name="channel_pq_partial" formatted="true">"Post-quantistico: %1$d / %2$d dispositivi"</string>
+    <string name="channel_pq_protected" formatted="false">"Protetto post-quantistico"</string>
     <string name="choose_permission" formatted="false">"Scegli un permesso"</string>
     <string name="cipher_transfer_running" formatted="false">"Trasferimento dei blocchi cifrati"</string>
     <string name="cipher_transfer_title" formatted="false">"Trasferimenti cifrati"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Cartella originale"</string>
     <string name="file_restored" formatted="false">"Restaurato"</string>
     <string name="follow_system_language" formatted="false">"Segui la lingua del sistema"</string>
+    <string name="hardware_tier" formatted="false">"Livello di protezione"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Aggiorna protezione hardware"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"È disponibile un livello hardware locale più sicuro (%1$s). Aggiorna il vincolo del dispositivo senza scollegarlo."</string>
     <string name="history_device" formatted="false">"Dispositivo"</string>
     <string name="history_fields" formatted="false">"Campi"</string>
     <string name="hosted_agent_ids" formatted="false">"ID degli agenti ospitati"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Richiedi un’azione"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Utilizzare un segreto tramite una policy del dispositivo"</string>
     <string name="permission_write" formatted="false">"Scrivi"</string>
+    <string name="pq_content_recovery" formatted="false">"Recupero dei contenuti"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d dispositivi autorizzati non hanno ancora registrato una chiave post-quantistica. Aggiornali prima di attivare il blocco post-quantistico."</string>
+    <string name="pq_lock" formatted="false">"Blocco post-quantistico"</string>
+    <string name="pq_lock_hint" formatted="false">"Blocca il recupero on-chain classico e i futuri downgrade a radici classiche. Disattivarlo in seguito richiede un’approvazione ad alto rischio."</string>
+    <string name="pq_protection" formatted="false">"Protezione post-quantistica"</string>
+    <string name="pq_recovery_classic" formatted="false">"Classica on-chain"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ Recovery Kit (scheda cartacea)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Genera scheda cartacea"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Trascrivi o stampa questa scheda e conservala offline. Il seed segreto non viene mai salvato su questo dispositivo."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"Scheda PQ Recovery Kit (facoltativa)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Inserisci la scheda cartacea DMSG-PQK1-... se questo account utilizza il recupero post-quantistico offline."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Configurazione incompleta: in attesa dell’aggiornamento della radice"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Recupero con scheda cartacea attivo"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Scheda cartacea verificata"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Verifica scheda"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Reinserisci o incolla il testo della scheda (DMSG-PQK1-...) per verificare la tua copia prima di inviare."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Conferma scheda cartacea"</string>
+    <string name="pq_recovery_none" formatted="false">"Nessuna"</string>
+    <string name="pq_recovery_policy" formatted="false">"Politica di recupero post-quantistico"</string>
+    <string name="pq_reset_content_root" formatted="false">"Reimposta radice dei contenuti"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Comprendo che la cronologia cifrata precedente andrà persa definitivamente"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Se hai perso la scheda cartacea o non hai configurato il recupero dei contenuti, puoi abbandonare definitivamente la cronologia cifrata precedente e avviare una nuova radice mantenendo ID account e identità."</string>
+    <string name="pq_since_generation" formatted="true">"Protetto dalla generazione radice %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Modalità standard"</string>
+    <string name="pq_strict_active" formatted="false">"Protezione post-quantistica rigorosa attiva"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Al termine del periodo di attesa, un accesso collegato sostituirà tutti i dispositivi, rimuoverà gli altri accessi collegati e azzererà la politica di approvazione hardware."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Consenti subentro ritardato tramite accesso"</string>
+    <string name="pq_unlock_warning" formatted="false">"Disattivare il blocco post-quantistico consente future radici classiche, esponendo la cronologia post-quantistica e le chiavi dei canali sincronizzati."</string>
+    <string name="pq_upgrade_root" formatted="false">"Aggiorna radice a post-quantistica"</string>
     <string name="preview_cloud_only" formatted="false">"Questo file è salvato solo nel cloud. Scaricalo prima per l’anteprima."</string>
     <string name="preview_decode_failed" formatted="false">"Impossibile decodificare questo file per l’anteprima."</string>
     <string name="preview_external_image_blocked" formatted="false">"Immagine esterna bloccata"</string>

@@ -2392,6 +2392,95 @@ impl MobileEngine {
         .await
     }
 
+    /// Generate an ephemeral PQ Recovery Kit paper card (`DMSG-PQK1-...`).
+    /// The seed is never stored on device.
+    pub async fn generate_pq_recovery_kit(&self) -> Result<ObjectSnapshot> {
+        self.held_object(|h| {
+            Box::pin(async move {
+                let _ = dmsg_client::hold::Unlocked::new(h).await?;
+                dmsg_client::pqc::generate_pq_recovery_kit_card()
+            })
+        })
+        .await
+    }
+
+    /// Verify a re-entered or scanned PQ Recovery Kit paper card against the
+    /// expected `(kit_id, rk_pub)` pair before submitting a policy change.
+    pub fn verify_pq_recovery_kit(
+        &self,
+        card_text: String,
+        kit_id: String,
+        rk_pub: String,
+    ) -> Result<bool> {
+        dmsg_client::pqc::verify_pq_recovery_kit_readback(&card_text, &kit_id, &rk_pub)?;
+        Ok(true)
+    }
+
+    /// Ask the person to update the unified post-quantum recovery policy
+    /// (`takeover_enabled`, `days`, `content_recovery`, and one-way `pq_lock`).
+    pub async fn change_pq_recovery_policy(
+        &self,
+        takeover_enabled: bool,
+        days: u32,
+        content_recovery: String,
+        kit_id: Option<String>,
+        rk_pub: Option<String>,
+        pq_lock: bool,
+    ) -> Result<ObjectSnapshot> {
+        self.held(|h| Box::pin(async { h.ensure_login().await }))
+            .await?;
+        ensure_valid((1..=7).contains(&days), "recovery delay")?;
+        let mode = dmsg_client::pqc::parse_content_recovery_mode(
+            &content_recovery,
+            kit_id.as_deref(),
+            rk_pub.as_deref(),
+        )?;
+        self.held_object(move |h| {
+            Box::pin(async move {
+                dmsg_client::security::pq_recovery_policy_request(
+                    h,
+                    "gui",
+                    takeover_enabled,
+                    u64::from(days) * dmsg_types::DAY,
+                    mode,
+                    pq_lock,
+                )
+                .await
+            })
+        })
+        .await
+    }
+
+    /// Ensure this device's X-Wing KEM and ML-DSA-65 signing keys are registered.
+    pub async fn ensure_device_pq_keys(&self) -> Result<ObjectSnapshot> {
+        self.held(|h| Box::pin(async { h.ensure_login().await }))
+            .await?;
+        self.held_object(|h| {
+            Box::pin(async move {
+                let outcome = dmsg_client::account::sync_device_pq_keys(h).await?;
+                serde_json::to_value(outcome).map_err(|_| Error::IntegrityFailed)
+            })
+        })
+        .await
+    }
+
+    /// Silently upgrade a classical content root to `RootBundle v4` when all
+    /// active `VaultUnlock` devices have certified PQ keys.
+    pub async fn upgrade_pq_root_if_ready(&self) -> Result<ObjectSnapshot> {
+        self.held(|h| Box::pin(async { h.ensure_login().await }))
+            .await?;
+        self.object(|c| {
+            Box::pin(async move {
+                let generation = c.upgrade_pq_root_if_ready().await?;
+                Ok(serde_json::json!({
+                    "upgraded": generation.is_some(),
+                    "root_generation": generation,
+                }))
+            })
+        })
+        .await
+    }
+
     pub async fn dispute_recovery(&self, operation: String) -> Result<ObjectSnapshot> {
         self.held(|h| Box::pin(async { h.ensure_login().await }))
             .await?;
@@ -2435,6 +2524,42 @@ impl MobileEngine {
         self.finish_login_unlock(generation, prepared).await?;
         transition
             .run(|c| Box::pin(async { c.recovery_complete().await }))
+            .await?;
+        transition.finish()?;
+        self.session_state().await
+    }
+
+    /// Complete delayed takeover using an offline PQ Recovery Kit paper card
+    /// (`DMSG-PQK1-...`).
+    pub async fn complete_recovery_with_pq_kit(
+        &self,
+        card_text: String,
+    ) -> Result<SessionSnapshot> {
+        let kit = dmsg_client::pqc::PqRecoveryKit::parse_card_text(&card_text)?;
+        let transition = self.transition_with_login().await?;
+        let generation = transition.generation();
+        let prepared = transition
+            .run(|c| Box::pin(async { c.prepare_recovery_complete().await }))
+            .await?;
+        self.finish_login_unlock(generation, prepared).await?;
+        transition
+            .run(move |c| Box::pin(async move { c.recovery_complete_with_pq_kit(&kit).await }))
+            .await?;
+        transition.finish()?;
+        self.session_state().await
+    }
+
+    /// After delayed takeover, explicitly abandon unreachable encrypted history
+    /// and commit a fresh content root (`ResetContentRoot`).
+    pub async fn reset_content_root_after_recovery(&self) -> Result<SessionSnapshot> {
+        let transition = self.transition_with_login().await?;
+        let generation = transition.generation();
+        let prepared = transition
+            .run(|c| Box::pin(async { c.prepare_recovery_complete().await }))
+            .await?;
+        self.finish_login_unlock(generation, prepared).await?;
+        transition
+            .run(|c| Box::pin(async { c.recovery_reset_content_root().await }))
             .await?;
         transition.finish()?;
         self.session_state().await

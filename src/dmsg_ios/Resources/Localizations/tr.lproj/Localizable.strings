@@ -3770,5 +3770,73 @@
 	<string>dMsg’nin bu sürümü artık desteklenmiyor. App Store üzerinden %@ sürümüne güncelleyin.</string>
 	<key>Update to %@</key>
 	<string>%@ sürümüne güncelle</string>
+	<key>Post-quantum protection</key>
+	<string>Kuantum sonrası koruma</string>
+	<key>Strict post-quantum active</key>
+	<string>Katı kuantum sonrası koruma etkin</string>
+	<key>Standard mode</key>
+	<string>Standart mod</string>
+	<key>Protected since root generation %lld</key>
+	<string>Kök nesil %lld itibarıyla korunuyor</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld yetkili cihaz henüz kuantum sonrası anahtar kaydetmedi. Kuantum sonrası kilidi açmadan önce bu cihazları güncelleyin.</string>
+	<key>Post-quantum lock</key>
+	<string>Kuantum sonrası kilit</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Klasik zincir üstü kurtarmayı ve gelecekteki klasik kök düşürmelerini engeller. Sonradan kapatmak yüksek riskli onay gerektirir.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Kuantum sonrası kilidi kapatmak gelecekte klasik köklere izin verir ve kuantum sonrası geçmiş ile eşzamanlı kanal anahtarlarını açığa çıkarabilir.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Bekleme süresinden sonra bağlı bir giriş tüm cihazları değiştirir, diğer bağlı girişleri kaldırır ve donanım onay politikasını temizler.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Kuantum sonrası kurtarma politikası</string>
+	<key>Allow delayed login takeover</key>
+	<string>Gecikmeli giriş devralmasına izin ver</string>
+	<key>Content recovery</key>
+	<string>İçerik kurtarma</string>
+	<key>None</key>
+	<string>Yok</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Kurtarma Kiti (kağıt kart)</string>
+	<key>Classic on-chain</key>
+	<string>Klasik zincir üstü</string>
+	<key>Paper card recovery active</key>
+	<string>Kağıt kart kurtarma etkin</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Kurulum tamamlanmadı — kök güncellemesi bekleniyor</string>
+	<key>Generate paper card</key>
+	<string>Kağıt kart oluştur</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Bu kartı yazın veya yazdırın ve çevrimdışı saklayın. Gizli tohum bu cihazda asla saklanmaz.</string>
+	<key>Confirm paper card</key>
+	<string>Kağıt kartı doğrula</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Göndermeden önce kopyanızı doğrulamak için kart metnini (DMSG-PQK1-...) yeniden girin veya yapıştırın.</string>
+	<key>Verify card</key>
+	<string>Kartı doğrula</string>
+	<key>Paper card verified</key>
+	<string>Kağıt kart doğrulandı</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Kurtarma Kiti kartı (isteğe bağlı)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Bu hesap çevrimdışı kuantum sonrası kurtarma kullanıyorsa DMSG-PQK1-... kağıt kartınızı girin.</string>
+	<key>Reset content root</key>
+	<string>İçerik kökünü sıfırla</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Kağıt kartınız kaybolduysa veya içerik kurtarma ayarlanmadıysa, hesap kimliğinizi ve kimlik bilginizi koruyarak önceki şifreli geçmişten kalıcı olarak vazgeçip yeni bir içerik kökü başlatabilirsiniz.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Önceki şifreli geçmişin kalıcı olarak kaybolacağını anlıyorum</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>İçerik kökünü kuantum sonrasına yükselt</string>
+	<key>Protection tier</key>
+	<string>Koruma düzeyi</string>
+	<key>Upgrade hardware protection</key>
+	<string>Donanım korumasını yükselt</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Daha güçlü bir yerel donanım düzeyi (%@) kullanılabilir. Bağlantıyı kaldırmadan bu cihaz bağlamasını yükseltin.</string>
+	<key>Post-quantum protected</key>
+	<string>Kuantum sonrası korumalı</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Kuantum sonrası: %1$lld / %2$lld cihaz</string>
 </dict>
 </plist>

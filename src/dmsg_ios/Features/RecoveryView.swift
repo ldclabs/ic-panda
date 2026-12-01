@@ -4,6 +4,8 @@ struct RecoveryView: View {
     @Environment(SessionModel.self) private var model
     @State private var display = DisplayLoad()
     @State private var confirming = false
+    @State private var confirmingResetRoot = false
+    @State private var pqKitCard = ""
     @State private var recovery: RecoveryState?
     @State private var working = false
     @State private var failed = false
@@ -17,6 +19,10 @@ struct RecoveryView: View {
         struct Pending: Decodable { let opId: String; let executeAfter: UInt64; let expiresAt: UInt64; let thisDevice: Bool }
         var pending: Pending? = nil
         var recoveryDelayMs: UInt64? = nil
+        var contentRecovery: String? = nil
+        var offlineRecoveryEnabled: Bool? = nil
+        var pqLock: Bool? = nil
+        var canResetContentRoot: Bool? = nil
 
         func canRequest(at now: Date) -> Bool {
             guard enabled, !member else { return false }
@@ -68,8 +74,18 @@ struct RecoveryView: View {
                             .accessibilityIdentifier("recovery.request")
                     }
                     if recovery.canComplete(at: timeline.date) && (!recovery.member || model.session?.state == "root_required") {
+                        if recovery.offlineRecoveryEnabled == true || recovery.contentRecovery == "offline_pq_kit" {
+                            SettingsField("PQ Recovery Kit card (optional)") {
+                                TextField("Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.", text: $pqKitCard, axis: .vertical)
+                                    .lineLimit(2...4).textInputAutocapitalization(.characters).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
+                            }
+                        }
                         SettingsAction("Complete recovery after waiting period", prominent: true) { Task { await complete() } }.disabled(working)
                             .accessibilityIdentifier("recovery.complete")
+                    }
+                    if recovery.canResetContentRoot == true {
+                        SettingsAction("Reset content root", role: .destructive) { confirmingResetRoot = true }.disabled(working)
+                            .accessibilityIdentifier("recovery.reset-root")
                     }
                 }
                 if model.unlocked {
@@ -89,6 +105,11 @@ struct RecoveryView: View {
                     do { _ = try await model.engine?.requestRecovery(); if epoch == model.epoch { await refresh(force: true) } }
                     catch { if epoch == model.epoch { model.report(error) } }
                 } }
+            }
+            .confirmationDialog("Reset content root", isPresented: $confirmingResetRoot, titleVisibility: .visible) {
+                Button("Reset content root", role: .destructive) { Task { await resetContentRoot() } }
+            } message: {
+                Text("If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.")
             }
     }
     private func refresh(force: Bool = false) async {
@@ -135,7 +156,21 @@ struct RecoveryView: View {
     private func complete() async {
         guard !working else { return }; working = true; defer { working = false }
         let epoch = model.epoch
-        do { _ = try await model.engine?.completeRecovery(); if epoch == model.epoch { await model.updateSession(); await refresh(force: true) } }
+        let trimmed = pqKitCard.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            if !trimmed.isEmpty { _ = try await model.engine?.completeRecoveryWithPqKit(cardText: trimmed) }
+            else { _ = try await model.engine?.completeRecovery() }
+            if epoch == model.epoch { pqKitCard = ""; await model.updateSession(); await refresh(force: true) }
+        }
         catch { if epoch == model.epoch { model.report(error) } }
+    }
+
+    private func resetContentRoot() async {
+        guard !working else { return }; working = true; defer { working = false }
+        let epoch = model.epoch
+        do {
+            _ = try await model.engine?.resetContentRootAfterRecovery()
+            if epoch == model.epoch { await model.updateSession(); await refresh(force: true) }
+        } catch { if epoch == model.epoch { model.report(error) } }
     }
 }

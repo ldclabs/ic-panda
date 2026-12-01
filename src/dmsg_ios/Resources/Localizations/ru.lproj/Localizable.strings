@@ -3770,5 +3770,73 @@
 	<string>Эта версия dMsg больше не поддерживается. Обновитесь до версии %@ в App Store.</string>
 	<key>Update to %@</key>
 	<string>Обновить до %@</string>
+	<key>Post-quantum protection</key>
+	<string>Постквантовая защита</string>
+	<key>Strict post-quantum active</key>
+	<string>Строгий постквантовый режим активен</string>
+	<key>Standard mode</key>
+	<string>Стандартный режим</string>
+	<key>Protected since root generation %lld</key>
+	<string>Защита с поколения корня %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>У %lld авторизованных устройств ещё нет постквантового ключа. Обновите их перед включением постквантовой блокировки.</string>
+	<key>Post-quantum lock</key>
+	<string>Постквантовая блокировка</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Блокирует классическое восстановление в сети и откат корня к классическому шифрованию. Отключение требует одобрения высокого риска.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Отключение постквантовой блокировки допускает классический корень в будущем, что может раскрыть постквантовую историю и синхронизированные ключи каналов.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>По истечении периода ожидания привязанный вход заменит все устройства, удалит остальные привязанные входы и сбросит политику аппаратного одобрения.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Постквантовая политика восстановления</string>
+	<key>Allow delayed login takeover</key>
+	<string>Разрешить отложенный перехват по входу</string>
+	<key>Content recovery</key>
+	<string>Восстановление содержимого</string>
+	<key>None</key>
+	<string>Нет</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>Набор PQ Recovery Kit (бумажная карта)</string>
+	<key>Classic on-chain</key>
+	<string>Классическая в сети</string>
+	<key>Paper card recovery active</key>
+	<string>Восстановление по бумажной карте активно</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Настройка не завершена — ожидание обновления корня</string>
+	<key>Generate paper card</key>
+	<string>Создать бумажную карту</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Запишите или распечатайте эту карту и храните её офлайн. Секретное семя никогда не сохраняется на этом устройстве.</string>
+	<key>Confirm paper card</key>
+	<string>Подтвердить бумажную карту</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Повторно введите или вставьте текст карты (DMSG-PQK1-...), чтобы проверить копию перед отправкой.</string>
+	<key>Verify card</key>
+	<string>Проверить карту</string>
+	<key>Paper card verified</key>
+	<string>Бумажная карта проверена</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Карта PQ Recovery Kit (необязательно)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Введите текст бумажной карты DMSG-PQK1-..., если для этой учётной записи используется офлайн-восстановление PQ.</string>
+	<key>Reset content root</key>
+	<string>Сбросить корень содержимого</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Если бумажная карта утеряна или восстановление содержимого не настраивалось, можно навсегда отказаться от прежней зашифрованной истории и создать новый корень, сохранив ID аккаунта и личность.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Я понимаю, что прежняя зашифрованная история будет безвозвратно утеряна</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Обновить корень до постквантового</string>
+	<key>Protection tier</key>
+	<string>Уровень защиты</string>
+	<key>Upgrade hardware protection</key>
+	<string>Обновить аппаратную защиту</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Доступен более надёжный локальный уровень аппаратной защиты (%@). Обновите привязку без отвязки устройства.</string>
+	<key>Post-quantum protected</key>
+	<string>Постквантовая защита активна</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Постквантовая защита: %1$lld / %2$lld устройств</string>
 </dict>
 </plist>

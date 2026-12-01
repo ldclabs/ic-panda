@@ -1716,6 +1716,48 @@ impl Client {
         self.advance_root(state, job, true).await
     }
 
+    /// Silently upgrade a classical content root to `RootBundle v4` when this
+    /// unlocked administrator device holds the current root and every active
+    /// `VaultUnlock` device has registered a certified X-Wing key.
+    ///
+    /// Returns `Ok(Some(generation))` when a new v4 root was committed and
+    /// `Ok(None)` when already upgraded or not eligible.
+    ///
+    /// # Errors
+    /// Returns root rotation errors on network or conflict failures.
+    pub async fn upgrade_pq_root_if_ready(&mut self) -> Result<Option<u64>> {
+        if self.keys.is_none() || self.session().is_err() || self.root.is_none() {
+            return Ok(None);
+        }
+        if self.pending()?.is_some()
+            || self
+                .workspace
+                .private::<RootJob>(self.keys()?, ROOT_JOB)?
+                .is_some()
+        {
+            return Ok(None);
+        }
+        let account = self.account()?.clone();
+        let state = self.refresh(account.home, &account.id).await?;
+        if !crate::account::is_pq_root_upgrade_ready(&state, &self.workspace.meta.device_id) {
+            return Ok(None);
+        }
+        let current_matches = state
+            .info
+            .current_root
+            .as_ref()
+            .map(|c| (c.generation, c.bundle_digest))
+            == self
+                .root
+                .as_ref()
+                .and_then(|r| Some((r.generation, r.committed_digest()?)));
+        if !current_matches {
+            return Ok(None);
+        }
+        let generation = self.rotate_root().await?;
+        Ok(Some(generation))
+    }
+
     async fn reconciled_root_state(&mut self) -> Result<AccountState> {
         let resumed = match self.resume().await {
             Ok(journal) => journal.is_some(),

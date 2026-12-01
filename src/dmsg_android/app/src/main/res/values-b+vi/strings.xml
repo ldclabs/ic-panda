@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Tổng dung lượng"</string>
     <string name="browse_filters" formatted="false">"Bộ lọc vault"</string>
     <string name="browse_passwords" formatted="false">"Mật khẩu"</string>
+    <string name="channel_pq_partial" formatted="true">"Hậu lượng tử: %1$d / %2$d thiết bị"</string>
+    <string name="channel_pq_protected" formatted="false">"Đã bảo vệ hậu lượng tử"</string>
     <string name="choose_permission" formatted="false">"Chọn quyền"</string>
     <string name="cipher_transfer_running" formatted="false">"Đang truyền các khối đã mã hóa"</string>
     <string name="cipher_transfer_title" formatted="false">"Truyền dữ liệu mã hóa"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Thư mục gốc"</string>
     <string name="file_restored" formatted="false">"Đã khôi phục"</string>
     <string name="follow_system_language" formatted="false">"Theo ngôn ngữ hệ thống"</string>
+    <string name="hardware_tier" formatted="false">"Mức bảo vệ"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Nâng cấp bảo vệ phần cứng"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"Có sẵn mức phần cứng cục bộ mạnh hơn (%1$s). Nâng cấp liên kết thiết bị này mà không cần hủy liên kết."</string>
     <string name="history_device" formatted="false">"Thiết bị"</string>
     <string name="history_fields" formatted="false">"Trường"</string>
     <string name="hosted_agent_ids" formatted="false">"ID tác tử được lưu trữ"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Yêu cầu thao tác"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Sử dụng bí mật thông qua chính sách thiết bị"</string>
     <string name="permission_write" formatted="false">"Ghi"</string>
+    <string name="pq_content_recovery" formatted="false">"Khôi phục nội dung"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d thiết bị được ủy quyền chưa đăng ký khóa hậu lượng tử. Hãy cập nhật chúng trước khi bật khóa hậu lượng tử."</string>
+    <string name="pq_lock" formatted="false">"Khóa hậu lượng tử"</string>
+    <string name="pq_lock_hint" formatted="false">"Chặn khôi phục trên chuỗi cổ điển và hạ cấp gốc cổ điển trong tương lai. Tắt sau này cần phê duyệt rủi ro cao."</string>
+    <string name="pq_protection" formatted="false">"Bảo vệ hậu lượng tử"</string>
+    <string name="pq_recovery_classic" formatted="false">"Cổ điển trên chuỗi"</string>
+    <string name="pq_recovery_kit" formatted="false">"Bộ khôi phục PQ (thẻ giấy)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Tạo thẻ giấy"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Ghi lại hoặc in thẻ này và cất giữ ngoại tuyến. Hạt giống bí mật không bao giờ được lưu trên thiết bị này."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"Thẻ PQ Recovery Kit (tùy chọn)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Nhập thẻ giấy DMSG-PQK1-... nếu tài khoản này dùng khôi phục hậu lượng tử ngoại tuyến."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Thiết lập chưa hoàn tất — đang chờ cập nhật gốc"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Khôi phục bằng thẻ giấy đang bật"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Đã xác minh thẻ giấy"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Xác minh thẻ"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Nhập lại hoặc dán nội dung thẻ (DMSG-PQK1-...) để xác minh bản sao trước khi gửi."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Xác nhận thẻ giấy"</string>
+    <string name="pq_recovery_none" formatted="false">"Không"</string>
+    <string name="pq_recovery_policy" formatted="false">"Chính sách khôi phục hậu lượng tử"</string>
+    <string name="pq_reset_content_root" formatted="false">"Đặt lại gốc nội dung"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Tôi hiểu rằng lịch sử đã mã hóa trước đó sẽ bị mất vĩnh viễn"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Nếu mất thẻ giấy hoặc chưa bật khôi phục nội dung, bạn có thể từ bỏ vĩnh viễn lịch sử đã mã hóa trước đó và tạo gốc nội dung mới trong khi vẫn giữ ID tài khoản và danh tính."</string>
+    <string name="pq_since_generation" formatted="true">"Được bảo vệ từ thế hệ gốc %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Chế độ tiêu chuẩn"</string>
+    <string name="pq_strict_active" formatted="false">"Bảo vệ hậu lượng tử nghiêm ngặt đang bật"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Sau thời gian chờ, thông tin đăng nhập đã liên kết sẽ thay thế mọi thiết bị, gỡ các đăng nhập liên kết khác và xóa chính sách phê duyệt phần cứng."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Cho phép tiếp quản đăng nhập có độ trễ"</string>
+    <string name="pq_unlock_warning" formatted="false">"Tắt khóa hậu lượng tử cho phép tạo gốc cổ điển về sau, có thể làm lộ lịch sử hậu lượng tử và khóa kênh đã đồng bộ."</string>
+    <string name="pq_upgrade_root" formatted="false">"Nâng cấp gốc nội dung lên hậu lượng tử"</string>
     <string name="preview_cloud_only" formatted="false">"Tệp này chỉ được lưu trên đám mây. Hãy tải xuống trước để xem trước."</string>
     <string name="preview_decode_failed" formatted="false">"Không thể giải mã tệp này để xem trước."</string>
     <string name="preview_external_image_blocked" formatted="false">"Đã chặn hình ảnh ngoài"</string>

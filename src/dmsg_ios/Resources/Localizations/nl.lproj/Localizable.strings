@@ -3770,5 +3770,73 @@
 	<string>Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %@ in de App Store.</string>
 	<key>Update to %@</key>
 	<string>Bijwerken naar %@</string>
+	<key>Post-quantum protection</key>
+	<string>Post-kwantumbescherming</string>
+	<key>Strict post-quantum active</key>
+	<string>Strikte post-kwantumbescherming actief</string>
+	<key>Standard mode</key>
+	<string>Standaardmodus</string>
+	<key>Protected since root generation %lld</key>
+	<string>Beschermd sinds hoofdgeneratie %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld geautoriseerde apparaten hebben nog geen post-kwantumsleutel geregistreerd. Werk ze bij voordat u het post-kwantumslot inschakelt.</string>
+	<key>Post-quantum lock</key>
+	<string>Post-kwantumslot</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Blokkeert klassiek on-chain herstel en toekomstige klassieke root-downgrades. Later uitschakelen vereist goedkeuring met hoog risico.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Het uitschakelen van het post-kwantumslot staat toekomstige klassieke roots toe, waardoor post-kwantumgeschiedenis en gesynchroniseerde kanaalsleutels bloot kunnen komen.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Na de wachttijd vervangt een gekoppelde aanmelding alle apparaten, verwijdert andere gekoppelde aanmeldingen en wist het beleid voor hardwaregoedkeuring.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Post-kwantumherstelbeleid</string>
+	<key>Allow delayed login takeover</key>
+	<string>Vertraagde overname via aanmelding toestaan</string>
+	<key>Content recovery</key>
+	<string>Inhoudsherstel</string>
+	<key>None</key>
+	<string>Geen</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (papieren kaart)</string>
+	<key>Classic on-chain</key>
+	<string>Klassiek on-chain</string>
+	<key>Paper card recovery active</key>
+	<string>Herstel met papieren kaart actief</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Instelling onvolledig — wacht op root-update</string>
+	<key>Generate paper card</key>
+	<string>Papieren kaart genereren</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Schrijf deze kaart op of druk hem af en bewaar hem offline. De geheime seed wordt nooit op dit apparaat opgeslagen.</string>
+	<key>Confirm paper card</key>
+	<string>Papieren kaart bevestigen</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Voer de kaarttekst (DMSG-PQK1-...) opnieuw in of plak deze om uw kopie te controleren vóór verzending.</string>
+	<key>Verify card</key>
+	<string>Kaart controleren</string>
+	<key>Paper card verified</key>
+	<string>Papieren kaart gecontroleerd</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Recovery Kit-kaart (optioneel)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Voer uw papieren kaart DMSG-PQK1-... in als dit account offline post-kwantumherstel gebruikt.</string>
+	<key>Reset content root</key>
+	<string>Inhoudsroot opnieuw instellen</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Als uw papieren kaart verloren is of er geen inhoudsherstel was ingesteld, kunt u de eerder versleutelde geschiedenis definitief opgeven en een nieuwe inhoudsroot starten met behoud van uw account-ID en identiteit.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Ik begrijp dat de eerder versleutelde geschiedenis definitief verloren gaat</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Inhoudsroot upgraden naar post-kwantum</string>
+	<key>Protection tier</key>
+	<string>Beschermingsniveau</string>
+	<key>Upgrade hardware protection</key>
+	<string>Hardwarebescherming upgraden</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Er is een sterker lokaal hardwareniveau (%@) beschikbaar. Upgrade deze apparaatbinding zonder te ontkoppelen.</string>
+	<key>Post-quantum protected</key>
+	<string>Post-kwantumbeschermd</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Post-kwantum: %1$lld / %2$lld apparaten</string>
 </dict>
 </plist>

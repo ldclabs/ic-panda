@@ -37,4 +37,10 @@ class ChannelModelsTest {
         assertEquals(2, names.size)
         assertEquals(9007199254740993uL, names.getValue("040g2081040g2081040g").updatedAt)
     }
+    @Test fun parsesChannelPqStatus() {
+        val status = parseChannelPqStatus(Json.parseToJsonElement("""{"effective":false,"total_recipients":3,"pq_recipients":2}"""))
+        assertFalse(status.effective)
+        assertEquals(3uL, status.totalRecipients)
+        assertEquals(2uL, status.pqRecipients)
+    }
 }

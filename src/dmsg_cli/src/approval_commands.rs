@@ -712,6 +712,29 @@ fn render(request: &Value) -> String {
                         )
                     }
                 }
+                Some("pq_recovery_policy") => {
+                    let days = d["delay_ms"].as_u64().unwrap_or(0) / 86_400_000;
+                    let takeover = d["takeover_enabled"] == true;
+                    let mode = d["content_recovery"].as_str().unwrap_or("none");
+                    let pq_lock = d["pq_lock"] == true;
+                    let mut summary = tr!(
+                        "post-quantum recovery policy: takeover={takeover}, delay={days}d, content_recovery={mode}, pq_lock={pq_lock}",
+                        "后量子恢复策略：登录接管={takeover}，等待期={days} 天，内容恢复={mode}，防降级锁={pq_lock}"
+                    );
+                    if d["takeover_authority_warning"] == true {
+                        summary.push_str(&tr!(
+                            " (WARNING: after the waiting period a bound login replaces all devices, removes other logins and clears hardware approval policy)",
+                            "（警告：等待期满后绑定登录将替换全部设备、移除其他登录绑定并清除硬件批准策略）"
+                        ));
+                    }
+                    if d["pq_unlock_history_exposure_warning"] == true {
+                        summary.push_str(&tr!(
+                            " (WARNING: disabling pq_lock allows future classical roots that can expose post-quantum history)",
+                            "（警告：解除防降级锁后若执行经典换根，此前后量子期历史内容与同步频道密钥将重新暴露于经典路径）"
+                        ));
+                    }
+                    summary
+                }
                 Some("dispute_recovery") => {
                     let op = field(&d["op_id"]);
                     tr!("cancel the pending recovery {op}", "取消待生效的恢复 {op}")

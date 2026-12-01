@@ -1240,5 +1240,9 @@
   "update_required_play": "Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %1$s op Google Play.",
   "update_available_direct": "dMsg %1$s is beschikbaar.",
   "update_required_direct": "Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %1$s.",
-  "update_to_version": "Bijwerken naar %1$s"
+  "update_to_version": "Bijwerken naar %1$s",
+  "pq_since_generation": "Beschermd sinds hoofdgeneratie %1$d",
+  "pq_devices_need_update": "%1$d geautoriseerde apparaten hebben nog geen post-kwantumsleutel geregistreerd. Werk ze bij voordat u het post-kwantumslot inschakelt.",
+  "hardware_upgrade_binding_hint": "Er is een sterker lokaal hardwareniveau (%1$s) beschikbaar. Upgrade deze apparaatbinding zonder te ontkoppelen.",
+  "channel_pq_partial": "Post-kwantum: %1$d / %2$d apparaten"
 }

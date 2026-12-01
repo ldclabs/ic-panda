@@ -55,7 +55,7 @@ impl Daemon {
 }
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 45] = [
+pub(crate) const METHODS: [&str; 51] = [
     "account/security",
     "account/hardware_policy",
     "device/key",
@@ -63,6 +63,7 @@ pub(crate) const METHODS: [&str; 45] = [
     "device/key_request",
     "device/key_approve",
     "device/key_retire",
+    "device/ensure_pq_keys",
     "device/succession_request",
     "device/succession_review",
     "device/succession_approve",
@@ -78,9 +79,14 @@ pub(crate) const METHODS: [&str; 45] = [
     "account/policy",
     "account/recovery_delay",
     "account/recovery_policy",
+    "account/pq_recovery_policy",
+    "account/upgrade_pq_root",
     "recovery/status",
     "recovery/request",
     "recovery/complete",
+    "recovery/generate_pq_kit",
+    "recovery/verify_pq_kit",
+    "recovery/reset_content_root",
     "recovery/dispute",
     "handle/transfer",
     "handle/transfer_commit",
@@ -106,9 +112,11 @@ pub(crate) const METHODS: [&str; 45] = [
 /// The events a method's success announces.
 pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
     match method {
-        "account/bind_accept" | "recovery/request" | "recovery/complete" => {
-            &["session/changed", "approval/changed"]
-        }
+        "account/bind_accept"
+        | "recovery/request"
+        | "recovery/complete"
+        | "recovery/reset_content_root" => &["session/changed", "approval/changed"],
+        "account/upgrade_pq_root" | "device/ensure_pq_keys" => &["session/changed"],
         "account/bind_approve"
         | "account/unbind"
         | "account/hardware_policy"
@@ -118,6 +126,7 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "account/policy"
         | "account/recovery_delay"
         | "account/recovery_policy"
+        | "account/pq_recovery_policy"
         | "recovery/dispute"
         | "handle/transfer_commit"
         | "handle/accept"
@@ -222,6 +231,11 @@ impl Daemon {
             "device/key_retire" => {
                 let device = optional(params, "device", hash)?;
                 return approval_key::retire_request(&self.hold(), source(params)?, device).await;
+            }
+            "device/ensure_pq_keys" => {
+                self.hold().ensure_login().await?;
+                let outcome = dmsg_client::account::sync_device_pq_keys(&self.hold()).await?;
+                return Ok(to_json(&outcome));
             }
             // The new device's keys prove themselves here, so the person is
             // asked on this device, without the client.
@@ -400,6 +414,53 @@ impl Daemon {
                 )
                 .await;
             }
+            "account/pq_recovery_policy" => {
+                let takeover_enabled = params["takeover_enabled"]
+                    .as_bool()
+                    .ok_or_else(|| dmsg_types::invalid("takeover_enabled"))?;
+                let days = number::<u64>(params, "days")?;
+                let mode = text(params, "content_recovery")?;
+                let kit_id = params["kit_id"].as_str();
+                let rk_pub = params["rk_pub"].as_str();
+                let content_recovery =
+                    dmsg_client::pqc::parse_content_recovery_mode(&mode, kit_id, rk_pub)?;
+                let pq_lock = params["pq_lock"]
+                    .as_bool()
+                    .ok_or_else(|| dmsg_types::invalid("pq_lock"))?;
+                return dmsg_client::security::pq_recovery_policy_request(
+                    &self.hold(),
+                    source(params)?,
+                    takeover_enabled,
+                    days.saturating_mul(DAY),
+                    content_recovery,
+                    pq_lock,
+                )
+                .await;
+            }
+            "account/upgrade_pq_root" => {
+                self.hold().ensure_login().await?;
+                // Serialize root rotation with other account mutations.
+                let generation = self
+                    .under_lock(async |client| client.upgrade_pq_root_if_ready().await)
+                    .await?;
+                return Ok(json!({
+                    "upgraded": generation.is_some(),
+                    "root_generation": generation,
+                }));
+            }
+            "recovery/generate_pq_kit" => {
+                let shared = self.hold();
+                let _ = Unlocked::new(&shared).await?;
+                return dmsg_client::pqc::generate_pq_recovery_kit_card();
+            }
+            "recovery/verify_pq_kit" => {
+                dmsg_client::pqc::verify_pq_recovery_kit_readback(
+                    &text(params, "card_text")?,
+                    &text(params, "kit_id")?,
+                    &text(params, "rk_pub")?,
+                )?;
+                return Ok(json!({"verified": true}));
+            }
             "account/bind_accept" => {
                 let account = account(params, "account")?;
                 self.hold().ensure_login().await?;
@@ -411,6 +472,12 @@ impl Daemon {
                 return Ok(to_json(&self.finish_login_unlock(prepared).await?));
             }
             "recovery/complete" => {
+                let pq_kit = match params["pq_kit"].as_str().map(str::trim) {
+                    Some(card) if !card.is_empty() => {
+                        Some(dmsg_client::pqc::PqRecoveryKit::parse_card_text(card)?)
+                    }
+                    _ => None,
+                };
                 self.hold().ensure_login().await?;
                 // The takeover journal is serialized; its local hardware
                 // confirmation must not hold Client while waiting for a person.
@@ -426,7 +493,32 @@ impl Daemon {
                         if client.session_generation() != session {
                             return Err(Error::Locked);
                         }
-                        Ok(to_json(&client.recovery_complete().await?))
+                        let status = match &pq_kit {
+                            Some(kit) => client.recovery_complete_with_pq_kit(kit).await?,
+                            None => client.recovery_complete().await?,
+                        };
+                        Ok(to_json(&status))
+                    })
+                    .await;
+            }
+            "recovery/reset_content_root" => {
+                if params["confirm"].as_bool() != Some(true) {
+                    return Err(dmsg_types::invalid("confirm"));
+                }
+                self.hold().ensure_login().await?;
+                let (prepared, session) = self
+                    .under_lock(async |client| {
+                        let prepared = client.prepare_recovery_complete().await?;
+                        Ok((prepared, client.session_generation()))
+                    })
+                    .await?;
+                self.finish_login_unlock(prepared).await?;
+                return self
+                    .under_lock(async |client| {
+                        if client.session_generation() != session {
+                            return Err(Error::Locked);
+                        }
+                        Ok(to_json(&client.recovery_reset_content_root().await?))
                     })
                     .await;
             }

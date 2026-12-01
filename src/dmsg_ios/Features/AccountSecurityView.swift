@@ -16,6 +16,11 @@ struct AccountSecurityView: View {
     @State private var token = ""
     @State private var delay = 3
     @State private var recoveryEnabled = false
+    @State private var contentRecovery = "none"
+    @State private var pqLock = false
+    @State private var generatedKit: GeneratedPqKit?
+    @State private var kitVerifyInput = ""
+    @State private var kitVerified = false
     @State private var actionBusy = false
     @State private var bindingInternetIdentity = false
     @State private var resettingPasskey = false
@@ -29,10 +34,42 @@ struct AccountSecurityView: View {
     @State private var canManage: Bool?
     @State private var permissionFailed = false
     @State private var scope: UInt64 = 0
-    struct Draft: Codable { let token: String; let delay: Int; let enabled: Bool }
-    private var dirty: Bool { !token.isEmpty || (security != nil && (recoveryEnabled != security?.recoveryEnabled || delay != Int((security?.recoveryDelayMs ?? 0) / 86_400_000))) }
+    struct Draft: Codable { let token: String; let delay: Int; let enabled: Bool; var contentRecovery: String = "none"; var pqLock: Bool = false }
+    struct GeneratedPqKit: Decodable { let kitId: String; let suite: String; let rkPub: String; let digest: String; let cardText: String }
+    struct PqInfo: Decodable {
+        let pqLock: Bool
+        let pqRootStrict: Bool
+        let pqSinceGeneration: UInt64?
+        let contentRecovery: String
+        let offlineKitId: String?
+        let offlineRkPub: String?
+        let offlineRecoveryReady: Bool
+        let rootSuite: String?
+        let allVaultDevicesPq: Bool
+        let devicesWithoutPq: UInt64
+    }
+    private var currentContentRecovery: String {
+        security?.pq?.contentRecovery ?? (security?.recoveryEnabled == true ? "vetkd_classic" : "none")
+    }
+    private var currentPqLock: Bool { security?.pq?.pqLock ?? false }
+    private var keepingExistingKit: Bool {
+        contentRecovery == "offline_pq_kit" && generatedKit == nil && currentContentRecovery == "offline_pq_kit"
+            && security?.pq?.offlineKitId != nil && security?.pq?.offlineRkPub != nil
+    }
+    private var kitReady: Bool {
+        contentRecovery != "offline_pq_kit" || keepingExistingKit || (generatedKit != nil && kitVerified)
+    }
+    private var recoveryDirty: Bool {
+        guard let security else { return false }
+        return recoveryEnabled != security.recoveryEnabled
+            || (recoveryEnabled && delay != Int(security.recoveryDelayMs / 86_400_000))
+            || contentRecovery != currentContentRecovery
+            || pqLock != currentPqLock
+            || (contentRecovery == "offline_pq_kit" && generatedKit != nil)
+    }
+    private var dirty: Bool { !token.isEmpty || recoveryDirty }
     struct Login: Decodable, Identifiable { let principal: String; let current: Bool; var id: String { principal } }
-    struct SecurityInfo: Decodable { let logins: [Login]; let recoveryDelayMs: UInt64; let recoveryEnabled: Bool; let recoveryUpdating: Bool }
+    struct SecurityInfo: Decodable { let logins: [Login]; let recoveryDelayMs: UInt64; let recoveryEnabled: Bool; let recoveryUpdating: Bool; var pq: PqInfo? = nil }
     var body: some View {
         Form {
             if page == .overview { overview }
@@ -53,7 +90,7 @@ struct AccountSecurityView: View {
             if actionBusy && !bindingInternetIdentity && !resettingPasskey { ProgressView() }
         }.privateScreen().onAppear { visible = true }.onDisappear { visible = false }.navigationTitle(title).confirmLeavingDraft(dirty)
             .task(id: model.contentRevision) { scope = model.viewGeneration; await load(force: true) }
-            .onDisappear { if dirty { model.keepFormDraft("security", value: Draft(token: token, delay: delay, enabled: recoveryEnabled), generation: scope) } }
+            .onDisappear { if dirty { model.keepFormDraft("security", value: Draft(token: token, delay: delay, enabled: recoveryEnabled, contentRecovery: contentRecovery, pqLock: pqLock), generation: scope) } }
             .refreshable { await load(force: true) }
             .approvalDestination($request, receipts: receipts, model: model)
             .navigationDestination(isPresented: $settingUp) { NotificationSettingsView() }
@@ -151,17 +188,93 @@ struct AccountSecurityView: View {
         .disabled(busy || canManage != true)
     }
 
+    private func contentRecoveryLabel(_ mode: String) -> String {
+        switch mode {
+        case "offline_pq_kit": String(localized: "PQ Recovery Kit (paper card)")
+        case "vetkd_classic": String(localized: "Classic on-chain")
+        default: String(localized: "None")
+        }
+    }
+
     @ViewBuilder private var recoveryPolicy: some View {
         let submitted = receipts["recovery.policy"] != nil
+        if let pq = security?.pq {
+            Section("Post-quantum protection") {
+                LabeledContent("Post-quantum protection", value: String(localized: pq.pqRootStrict ? "Strict post-quantum active" : "Standard mode"))
+                if let gen = pq.pqSinceGeneration {
+                    Text(String(localized: "Protected since root generation \(Int64(gen))")).font(.footnote).foregroundStyle(.secondary)
+                }
+                LabeledContent("Post-quantum lock", value: String(localized: pq.pqLock ? "Enabled" : "Disabled"))
+                LabeledContent("Content recovery", value: contentRecoveryLabel(pq.contentRecovery))
+                if pq.contentRecovery == "offline_pq_kit" {
+                    Text(String(localized: pq.offlineRecoveryReady ? "Paper card recovery active" : "Setup incomplete — waiting for root update"))
+                        .font(.footnote).foregroundStyle(pq.offlineRecoveryReady ? Theme.forest : .secondary)
+                }
+                if pq.devicesWithoutPq > 0 {
+                    NoticeBar(text: String(localized: "\(Int64(pq.devicesWithoutPq)) authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock."))
+                }
+                if pq.allVaultDevicesPq, let suite = pq.rootSuite, suite != "dmsg-root-v4", security?.recoveryUpdating != true {
+                    SettingsAction("Upgrade content root to post-quantum") { Task { await upgradePqRoot() } }.disabled(busy || canManage != true)
+                }
+            }
+        }
         Section {
-            Toggle("On-chain recovery", isOn: $recoveryEnabled).disabled(busy || security == nil || submitted)
-            NoticeBar(text: String(localized: recoveryEnabled ? "If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time." : "Keep an authorized device you can unlock to move to a new device. If all authorized devices are lost, recovering your login will not recover cloud content."))
-            if recoveryEnabled { Stepper("\(delay) days", value: $delay, in: 1...7).disabled(busy || submitted) }
+            Toggle("Allow delayed login takeover", isOn: Binding(
+                get: { recoveryEnabled },
+                set: { next in
+                    recoveryEnabled = next
+                    if !next && contentRecovery == "vetkd_classic" { contentRecovery = "none" }
+                }
+            )).disabled(busy || security == nil || submitted)
+            if recoveryEnabled {
+                NoticeBar(text: String(localized: "After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy."))
+                Stepper("\(delay) days", value: $delay, in: 1...7).disabled(busy || submitted)
+            }
+            Picker("Content recovery", selection: Binding(
+                get: { contentRecovery },
+                set: { next in
+                    contentRecovery = next
+                    if next == "vetkd_classic" { pqLock = false }
+                    if next != "offline_pq_kit" { generatedKit = nil; kitVerifyInput = ""; kitVerified = false }
+                }
+            )) {
+                Text("None").tag("none")
+                Text("PQ Recovery Kit (paper card)").tag("offline_pq_kit")
+                if recoveryEnabled && !pqLock { Text("Classic on-chain").tag("vetkd_classic") }
+            }.disabled(busy || security == nil || submitted)
+            if contentRecovery == "offline_pq_kit" {
+                SettingsAction("Generate paper card") { Task { await generatePqKit() } }.disabled(busy || submitted)
+                if let kit = generatedKit {
+                    NoticeBar(text: String(localized: "Write down or print this card and store it offline. The secret seed is never saved on this device."))
+                    FingerprintRow(title: "PQ Recovery Kit (paper card)", value: kit.cardText)
+                    CopyButton("Copy", value: kit.cardText, centered: true)
+                    SettingsField("Confirm paper card") {
+                        TextField("Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.", text: Binding(
+                            get: { kitVerifyInput },
+                            set: { kitVerifyInput = $0; kitVerified = false }
+                        ), axis: .vertical).lineLimit(2...4).textInputAutocapitalization(.characters).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
+                    }
+                    SettingsAction("Verify card") { verifyPqKit() }.disabled(busy || submitted || kitVerifyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if kitVerified { Text("Paper card verified").font(.footnote).foregroundStyle(Theme.forest) }
+                }
+            }
+            Toggle("Post-quantum lock", isOn: Binding(
+                get: { pqLock },
+                set: { next in
+                    pqLock = next
+                    if next && contentRecovery == "vetkd_classic" { contentRecovery = "none" }
+                }
+            )).disabled(busy || security == nil || submitted || security?.pq?.allVaultDevicesPq != true || contentRecovery == "vetkd_classic")
+            Text("Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.")
+                .font(.footnote).foregroundStyle(.secondary)
+            if currentPqLock && !pqLock {
+                NoticeBar(text: String(localized: "Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys."))
+            }
             if security?.recoveryUpdating == true { Text("Finishing the security update. New content waits until it completes.").font(.footnote) }
             SettingsAction("Review request") { Task { await reviewRecovery() } }
-                .disabled(busy || security == nil || submitted || (recoveryEnabled == security?.recoveryEnabled && (!recoveryEnabled || delay == Int((security?.recoveryDelayMs ?? 0) / 86_400_000))))
+                .disabled(busy || security == nil || submitted || !recoveryDirty || !kitReady)
             ApprovalReceiptRow(receipts: receipts, key: "recovery.policy") { request = $0 }
-        } footer: {
+        } header: { Text("Post-quantum recovery policy") } footer: {
             Text("Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.")
                 .accessibilityIdentifier("recovery.preparation")
         }
@@ -181,15 +294,21 @@ struct AccountSecurityView: View {
         #endif
         let epoch = model.epoch
         await display.load(model, kind: "account", force: force) { (next: SecurityInfo) in
-            let editing = security != nil && (recoveryEnabled != security?.recoveryEnabled || delay != Int((security?.recoveryDelayMs ?? 0) / 86_400_000))
+            let editing = recoveryDirty
             if let previous = security, next.logins.count > previous.logins.count, let account = model.session?.account {
                 model.setNotificationSetupDismissed(false, account: account)
             }
             security = next
-            if !editing { delay = Int(next.recoveryDelayMs / 86_400_000); recoveryEnabled = next.recoveryEnabled }
+            if !editing {
+                delay = Int(next.recoveryDelayMs / 86_400_000)
+                recoveryEnabled = next.recoveryEnabled
+                contentRecovery = next.pq?.contentRecovery ?? (next.recoveryEnabled ? "vetkd_classic" : "none")
+                pqLock = next.pq?.pqLock ?? false
+            }
         }
         if page != .overview, let restored = model.formDraft("security", as: Draft.self) {
             token = restored.token; delay = restored.delay; recoveryEnabled = restored.enabled
+            contentRecovery = restored.contentRecovery; pqLock = restored.pqLock
             model.settingsDrafts.removeValue(forKey: "security")
         }
         permissionFailed = false
@@ -201,17 +320,59 @@ struct AccountSecurityView: View {
         } catch { if epoch == model.epoch && visible, !Task.isCancelled { permissionFailed = true } }
         await receipts.settle(model)
     }
+    private func generatePqKit() async {
+        guard let engine = model.engine, !busy else { return }
+        actionBusy = true; let epoch = model.epoch; defer { actionBusy = false }
+        do {
+            let value = try await engine.generatePqRecoveryKit()
+            guard epoch == model.epoch && visible else { return }
+            generatedKit = try model.decode(value)
+            kitVerifyInput = ""; kitVerified = false
+        } catch { if epoch == model.epoch && visible { model.report(error) } }
+    }
+
+    private func verifyPqKit() {
+        guard let engine = model.engine, let kit = generatedKit else { return }
+        do {
+            kitVerified = try engine.verifyPqRecoveryKit(
+                cardText: kitVerifyInput.trimmingCharacters(in: .whitespacesAndNewlines),
+                kitId: kit.kitId,
+                rkPub: kit.rkPub
+            )
+        } catch { kitVerified = false; model.report(error) }
+    }
+
+    private func upgradePqRoot() async {
+        guard let engine = model.engine, !busy else { return }
+        actionBusy = true; let epoch = model.epoch; defer { actionBusy = false }
+        do {
+            _ = try await engine.upgradePqRootIfReady()
+            guard epoch == model.epoch && visible else { return }
+            await load(force: true)
+        } catch { if epoch == model.epoch && visible { model.report(error) } }
+    }
+
     private func reviewRecovery() async {
-        guard !busy, let security else { return }
+        guard !busy, let security, kitReady else { return }
         actionBusy = true
         let epoch = model.epoch
         defer { actionBusy = false }
         do {
             let days = recoveryEnabled ? delay : Int(security.recoveryDelayMs / 86_400_000)
+            let kitId = contentRecovery == "offline_pq_kit" ? (generatedKit?.kitId ?? security.pq?.offlineKitId) : nil
+            let rkPub = contentRecovery == "offline_pq_kit" ? (generatedKit?.rkPub ?? security.pq?.offlineRkPub) : nil
             let value = try await receipts.request("recovery.policy", model: model) {
-                try await $0.changeRecoveryPolicy(enabled: recoveryEnabled, days: UInt32(days))
+                try await $0.changePqRecoveryPolicy(
+                    takeoverEnabled: recoveryEnabled,
+                    days: UInt32(days),
+                    contentRecovery: contentRecovery,
+                    kitId: kitId,
+                    rkPub: rkPub,
+                    pqLock: pqLock
+                )
             }
             guard let value, epoch == model.epoch && visible, !Task.isCancelled else { return }
+            generatedKit = nil; kitVerifyInput = ""; kitVerified = false
             request = value
         } catch { if epoch == model.epoch && visible { model.report(error) } }
     }

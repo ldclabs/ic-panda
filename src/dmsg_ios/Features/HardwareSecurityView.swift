@@ -29,6 +29,7 @@ struct HardwareSecurityStatus: Decodable {
     let boundBiometryOnly: Bool?
     let hardwareTier: String?
     let boundTier: String?
+    let bindingUpgradeAvailable: Bool?
     let unprotected: Unprotected
 }
 
@@ -90,8 +91,21 @@ struct HardwareSecurityView: View {
                     LocalOnlyWarning(value: local)
                     if status.deviceBound {
                         LabeledContent("Unlock policy", value: status.boundBiometryOnly == true ? String(localized: "Biometrics only") : String(localized: "System authentication"))
+                        if let tier = status.boundTier ?? status.hardwareTier {
+                            LabeledContent("Protection tier") {
+                                Text(tier).font(.footnote.monospaced()).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
+                            }
+                        }
+                        if status.bindingUpgradeAvailable == true, let tier = status.hardwareTier {
+                            NoticeBar(text: String(localized: "A stronger local hardware tier (\(tier)) is available. Upgrade this device binding without unbinding."))
+                            SettingsAction("Upgrade hardware protection") { Task { await upgradeBinding() } }.disabled(busy)
+                        }
                         if status.boundKeyAvailable == false {
                             NoticeBar(text: String(localized: "The local binding key is unavailable. Keep this workspace and review your recovery options before locking it."))
+                        }
+                    } else if let tier = status.hardwareTier {
+                        LabeledContent("Protection tier") {
+                            Text(tier).font(.footnote.monospaced()).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
                         }
                     }
                     if status.unprotected.backgroundOnline || status.unprotected.residentAgents > 0 {
@@ -206,6 +220,18 @@ struct HardwareSecurityView: View {
         do {
             model.invalidateSystemExports()
             _ = try await engine.setDeviceBound(enabled: enabled, biometryOnly: enabled && biometryOnly)
+            guard epoch == model.epoch && visible else { return }; await model.updateSession()
+            if model.session?.state == "unlocked" { await load() }
+        } catch { if epoch == model.epoch && visible { model.report(error) } }
+    }
+
+    private func upgradeBinding() async {
+        guard let engine = model.engine, !busy else { return }
+        let epoch = model.epoch; busy = true; model.activity()
+        defer { busy = false }
+        do {
+            model.invalidateSystemExports()
+            _ = try await engine.migrateDeviceBound()
             guard epoch == model.epoch && visible else { return }; await model.updateSession()
             if model.session?.state == "unlocked" { await load() }
         } catch { if epoch == model.epoch && visible { model.report(error) } }

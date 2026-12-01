@@ -1240,5 +1240,9 @@
   "update_required_play": "dMsg کا یہ ورژن اب سپورٹ نہیں کیا جاتا۔ Google Play پر ورژن %1$s پر اپ ڈیٹ کریں۔",
   "update_available_direct": "dMsg %1$s دستیاب ہے۔",
   "update_required_direct": "dMsg کا یہ ورژن اب سپورٹ نہیں کیا جاتا۔ ورژن %1$s پر اپ ڈیٹ کریں۔",
-  "update_to_version": "%1$s پر اپ ڈیٹ کریں"
+  "update_to_version": "%1$s پر اپ ڈیٹ کریں",
+  "pq_since_generation": "روٹ جنریشن %1$d سے محفوظ",
+  "pq_devices_need_update": "%1$d مجاز آلات نے ابھی تک پوسٹ کوانٹم کلید رجسٹر نہیں کی ہے۔ پوسٹ کوانٹم لاک آن کرنے سے پہلے انہیں اپ ڈیٹ کریں۔",
+  "hardware_upgrade_binding_hint": "ایک مضبوط مقامی ہارڈویئر سطح (%1$s) دستیاب ہے۔ ان بائنڈ کیے بغیر اس ڈیوائس بائنڈنگ کو اپ گریڈ کریں۔",
+  "channel_pq_partial": "پوسٹ کوانٹم: %1$d / %2$d آلات"
 }

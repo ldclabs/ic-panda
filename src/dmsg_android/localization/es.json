@@ -1240,5 +1240,9 @@
   "update_required_play": "Esta versión de dMsg ya no es compatible. Actualiza a la versión %1$s en Google Play.",
   "update_available_direct": "dMsg %1$s está disponible.",
   "update_required_direct": "Esta versión de dMsg ya no es compatible. Actualiza a la versión %1$s.",
-  "update_to_version": "Actualizar a %1$s"
+  "update_to_version": "Actualizar a %1$s",
+  "pq_since_generation": "Protegido desde la generación raíz %1$d",
+  "pq_devices_need_update": "%1$d dispositivo(s) autorizado(s) aún no han registrado una clave poscuántica. Actualízalos antes de activar el bloqueo poscuántico.",
+  "hardware_upgrade_binding_hint": "Hay disponible un nivel de hardware local más fuerte (%1$s). Actualiza este vínculo sin desvincular el dispositivo.",
+  "channel_pq_partial": "Poscuántico: %1$d / %2$d dispositivos"
 }

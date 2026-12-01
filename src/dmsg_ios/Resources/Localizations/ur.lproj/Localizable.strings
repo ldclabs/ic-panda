@@ -3770,5 +3770,73 @@
 	<string>dMsg کا یہ ورژن اب سپورٹ نہیں کیا جاتا۔ App Store پر ورژن %@ پر اپ ڈیٹ کریں۔</string>
 	<key>Update to %@</key>
 	<string>%@ پر اپ ڈیٹ کریں</string>
+	<key>Post-quantum protection</key>
+	<string>پوسٹ کوانٹم تحفظ</string>
+	<key>Strict post-quantum active</key>
+	<string>سخت پوسٹ کوانٹم تحفظ فعال ہے</string>
+	<key>Standard mode</key>
+	<string>معیاری موڈ</string>
+	<key>Protected since root generation %lld</key>
+	<string>روٹ جنریشن %lld سے محفوظ</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld مجاز آلات نے ابھی تک پوسٹ کوانٹم کلید رجسٹر نہیں کی ہے۔ پوسٹ کوانٹم لاک آن کرنے سے پہلے انہیں اپ ڈیٹ کریں۔</string>
+	<key>Post-quantum lock</key>
+	<string>پوسٹ کوانٹم لاک</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>کلاسک آن چین بحالی اور مستقبل کے کلاسیکی روٹ ڈاؤن گریڈ کو روکتا ہے۔ بعد میں بند کرنے کے لیے زیادہ خطرے والی منظوری درکار ہوگی۔</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>پوسٹ کوانٹم لاک بند کرنے سے مستقبل میں کلاسیکی روٹس کی اجازت مل جاتی ہے، جس سے پوسٹ کوانٹم تاریخ اور مطابقت پذیر چینل کلیدیں ظاہر ہو سکتی ہیں۔</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>انتظار کی مدت کے بعد، منسلک لاگ ان تمام آلات بدل دے گا، دیگر منسلک لاگ ان ہٹا دے گا اور ہارڈویئر منظوری کی پالیسی صاف کر دے گا۔</string>
+	<key>Post-quantum recovery policy</key>
+	<string>پوسٹ کوانٹم بحالی کی پالیسی</string>
+	<key>Allow delayed login takeover</key>
+	<string>تاخیر سے لاگ ان ٹیک اوور کی اجازت دیں</string>
+	<key>Content recovery</key>
+	<string>مواد کی بحالی</string>
+	<key>None</key>
+	<string>کوئی نہیں</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ ریکوری کٹ (کاغذی کارڈ)</string>
+	<key>Classic on-chain</key>
+	<string>کلاسک آن چین</string>
+	<key>Paper card recovery active</key>
+	<string>کاغذی کارڈ بحالی فعال ہے</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>سیٹ اپ نامکمل ہے — روٹ اپ ڈیٹ کا انتظار ہے</string>
+	<key>Generate paper card</key>
+	<string>کاغذی کارڈ بنائیں</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>اس کارڈ کو لکھ لیں یا پرنٹ کر کے آف لائن محفوظ رکھیں۔ خفیہ سیڈ اس آلے پر کبھی محفوظ نہیں کیا جاتا۔</string>
+	<key>Confirm paper card</key>
+	<string>کاغذی کارڈ کی تصدیق کریں</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>جمع کرانے سے پہلے اپنی نقل کی تصدیق کے لیے کارڈ کا متن (DMSG-PQK1-...) دوبارہ درج کریں یا پیسٹ کریں۔</string>
+	<key>Verify card</key>
+	<string>کارڈ کی تصدیق کریں</string>
+	<key>Paper card verified</key>
+	<string>کاغذی کارڈ کی تصدیق ہو گئی</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ ریکوری کٹ کارڈ (اختیاری)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>اگر یہ اکاؤنٹ آف لائن پوسٹ کوانٹم بحالی استعمال کرتا ہے تو اپنا DMSG-PQK1-... کاغذی کارڈ درج کریں۔</string>
+	<key>Reset content root</key>
+	<string>مواد کا روٹ ری سیٹ کریں</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>اگر آپ کا کاغذی کارڈ گم ہو گیا ہو یا مواد کی بحالی ترتیب نہ دی گئی ہو، تو آپ اپنے اکاؤنٹ آئی ڈی اور شناخت کو برقرار رکھتے ہوئے پچھلی خفیہ تاریخ کو مستقل طور پر ترک کر کے نیا مواد روٹ شروع کر سکتے ہیں۔</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>میں سمجھتا ہوں کہ پچھلی خفیہ تاریخ مستقل طور پر ضائع ہو جائے گی</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>مواد کے روٹ کو پوسٹ کوانٹم میں اپ گریڈ کریں</string>
+	<key>Protection tier</key>
+	<string>تحفظ کی سطح</string>
+	<key>Upgrade hardware protection</key>
+	<string>ہارڈویئر تحفظ اپ گریڈ کریں</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>ایک مضبوط مقامی ہارڈویئر سطح (%@) دستیاب ہے۔ ان بائنڈ کیے بغیر اس ڈیوائس بائنڈنگ کو اپ گریڈ کریں۔</string>
+	<key>Post-quantum protected</key>
+	<string>پوسٹ کوانٹم محفوظ</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>پوسٹ کوانٹم: %1$lld / %2$lld آلات</string>
 </dict>
 </plist>

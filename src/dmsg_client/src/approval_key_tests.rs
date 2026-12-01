@@ -812,6 +812,9 @@ fn a_fingerprint_only_key_is_lost_once_the_fingerprints_change() {
             "device_bound": false,
             "device_binding_available": false,
             "biometry": true,
+            "hardware_tier": null,
+            "bound_tier": null,
+            "binding_upgrade_available": false,
             "key": {
                 "key_id": hex::encode(*key.key_id),
                 "registered_at": 1,

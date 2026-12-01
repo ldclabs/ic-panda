@@ -637,6 +637,9 @@ pub struct Client {
     pub(crate) library_maintained_at: Option<u64>,
     /// When the library's unreferenced chunks were last collected.
     pub(crate) library_collected_at: Option<u64>,
+    /// Accounts whose user home rejected PQ commands in this session so
+    /// background enrollment does not retry on every sync pass.
+    pub(crate) pq_unsupported: BTreeSet<(Principal, AccountId)>,
     /// Set from outside the client to stop the imports under way; checked
     /// only while one is given.
     pub(crate) import_cancel: Option<Arc<AtomicBool>>,
@@ -1046,6 +1049,7 @@ impl Client {
             read_only_previews: false,
             library_maintained_at: None,
             library_collected_at: None,
+            pq_unsupported: BTreeSet::new(),
             import_cancel: None,
         })
     }
@@ -2058,6 +2062,13 @@ impl Client {
         primary.map(Some).ok_or(Error::IntegrityFailed)
     }
 
+    pub(crate) fn bound_slot_tier(&self) -> Option<&'static str> {
+        let slot = self.bound_slot().ok().flatten()?;
+        self.presence
+            .as_ref()
+            .and_then(|p| p.slot_tier(&slot.handle, &slot.peer))
+    }
+
     /// The hardware secret of `slot`, with the person present. Nothing is
     /// deleted on a failure: a fingerprint-only key whose fingerprints
     /// changed returns `Error::IntegrityFailed`, a key that cannot ask now
@@ -2109,12 +2120,21 @@ impl Client {
             Err(Error::IntegrityFailed) => None,
             Err(error) => return Err(error),
         };
+        let hardware_tier = self.presence.as_ref().and_then(|p| p.hardware_tier());
+        let bound_tier = slot.as_ref().and_then(|s| {
+            self.presence
+                .as_ref()
+                .and_then(|p| p.slot_tier(&s.handle, &s.peer))
+        });
+        let binding_upgrade_available =
+            bound && hardware_tier.is_some() && bound_tier.is_some() && hardware_tier != bound_tier;
         Ok(serde_json::json!({
             "device_bound": bound,
             "bound_key_available": slot.is_some(),
             "bound_biometry_only": slot.as_ref().map(|s| s.biometry_only()),
-            "hardware_tier": self.presence.as_ref().and_then(|p| p.hardware_tier()),
-            "bound_tier": slot.as_ref().and_then(|s| self.presence.as_ref().and_then(|p| p.slot_tier(&s.handle, &s.peer))),
+            "hardware_tier": hardware_tier,
+            "bound_tier": bound_tier,
+            "binding_upgrade_available": binding_upgrade_available,
             "unprotected": {
                 "background_online": self.config.background_online,
                 "resident_agents": self.agents()?.list.iter().filter(|a| a.resident).count(),

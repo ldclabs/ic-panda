@@ -17,7 +17,8 @@ data class ChannelDetails(val id: String, val name: String, val muted: Boolean, 
 }
 data class ChannelPending(val key: String, val action: String, val request: String, val deadline: ULong)
 data class ChannelCreation(val request: String, val channel: String, val name: String, val kind: String, val createdAt: ULong)
-data class ChannelReview(val details: ChannelDetails, val pending: List<ChannelPending>)
+data class ChannelPqStatus(val effective: Boolean, val totalRecipients: ULong, val pqRecipients: ULong)
+data class ChannelReview(val details: ChannelDetails, val pending: List<ChannelPending>, val pq: ChannelPqStatus? = null)
 data class ChannelAction(val action: String, val account: String? = null, val role: String? = null, val canRotate: Boolean = false)
 data class PendingChannelChange(val action: ChannelAction, val request: String = freshChannelRequest())
 data class ChannelSetup(val joining: Boolean = false, val name: String = "", val kind: String = "collaboration", val invitation: String = "", val request: String? = null, val error: String? = null, val invitee: String? = null)
@@ -39,6 +40,10 @@ fun parseChannelDetails(value: JsonElement): ChannelDetails {
         (row["readable_epochs"] as? JsonArray ?: error("INTEGRITY_FAILED")).map { it.u64() }, row.requiredFlag("left"))
 }
 fun parseChannelPending(value: JsonElement) = value.arrayRows().map { ChannelPending(it.required("key"), it.required("action"), it.required("request_id"), it.requiredUnsigned("deadline")) }
+fun parseChannelPqStatus(value: JsonElement): ChannelPqStatus {
+    val row = value.objectValue()
+    return ChannelPqStatus(row.requiredFlag("effective"), row.requiredUnsigned("total_recipients"), row.requiredUnsigned("pq_recipients"))
+}
 fun parseChannelCreations(value: JsonElement) = value.arrayRows().map { ChannelCreation(it.required("request"), it.required("channel"), it.required("name"), it.required("kind"), it.requiredUnsigned("created_at")) }
 
 /** These are link claims, never a verified membership or an authorization. */
@@ -80,7 +85,12 @@ class ChannelCoordinator(private val client: ClientController) {
     fun load(channel: String) {
         val same = selected == channel; selected = channel
         val request = review.begin(same)
-        client.perform({ core -> ChannelReview(parseChannelDetails(core.channelDetails(channel).decode()), parseChannelPending(core.pendingChannelOperations(channel).decode())) },
+        client.perform({ core ->
+            val details = parseChannelDetails(core.channelDetails(channel).decode())
+            val pending = parseChannelPending(core.pendingChannelOperations(channel).decode())
+            val pq = runCatching { parseChannelPqStatus(core.channelPqStatus(channel).decode()) }.getOrNull()
+            ChannelReview(details, pending, pq)
+        },
             key = "channel:review", replace = true, quiet = true, onError = { review.fail(request, it) }) {
             review.accept(request, it); if (channel !in namesValue.value) namesValue.value += channel to it.details.name
         }

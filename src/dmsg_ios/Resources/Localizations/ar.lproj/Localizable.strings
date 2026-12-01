@@ -3770,5 +3770,73 @@
 	<string>لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %@ على App Store.</string>
 	<key>Update to %@</key>
 	<string>التحديث إلى %@</string>
+	<key>Post-quantum protection</key>
+	<string>الحماية ما بعد الكمّية</string>
+	<key>Strict post-quantum active</key>
+	<string>الحماية ما بعد الكمّية الصارمة مفعّلة</string>
+	<key>Standard mode</key>
+	<string>الوضع القياسي</string>
+	<key>Protected since root generation %lld</key>
+	<string>محمي منذ الجيل الجذري %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>لم تسجّل %lld أجهزة مفوّضة مفتاحًا ما بعد كمّي بعد. حدّثها قبل تفعيل القفل ما بعد الكمّي.</string>
+	<key>Post-quantum lock</key>
+	<string>القفل ما بعد الكمّي</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>يمنع الاسترداد الكلاسيكي على السلسلة وأي رجوع مستقبلي إلى جذر كلاسيكي. إيقافه لاحقًا يتطلب موافقة عالية الخطورة.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>إيقاف القفل ما بعد الكمّي يسمح بجذور كلاسيكية مستقبلًا، ما قد يعرّض السجل ما بعد الكمّي ومفاتيح القنوات المتزامنة.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>بعد فترة الانتظار، سيستبدل تسجيل الدخول المرتبط جميع الأجهزة، ويزيل تسجيلات الدخول المرتبطة الأخرى، ويمسح سياسة موافقة العتاد.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>سياسة الاسترداد ما بعد الكمّي</string>
+	<key>Allow delayed login takeover</key>
+	<string>السماح بالاستحواذ المؤجّل عبر تسجيل الدخول</string>
+	<key>Content recovery</key>
+	<string>استرداد المحتوى</string>
+	<key>None</key>
+	<string>بدون</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>حزمة الاسترداد PQ (بطاقة ورقية)</string>
+	<key>Classic on-chain</key>
+	<string>كلاسيكي على السلسلة</string>
+	<key>Paper card recovery active</key>
+	<string>الاسترداد بالبطاقة الورقية مفعّل</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>الإعداد غير مكتمل — بانتظار تحديث الجذر</string>
+	<key>Generate paper card</key>
+	<string>إنشاء البطاقة الورقية</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>اكتب هذه البطاقة أو اطبعها واحفظها دون اتصال. لا يُحفظ البذر السري أبدًا على هذا الجهاز.</string>
+	<key>Confirm paper card</key>
+	<string>تأكيد البطاقة الورقية</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>أعد إدخال نص البطاقة أو لصقه (DMSG-PQK1-...) للتحقق من نسختك قبل الإرسال.</string>
+	<key>Verify card</key>
+	<string>التحقق من البطاقة</string>
+	<key>Paper card verified</key>
+	<string>تم التحقق من البطاقة الورقية</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>بطاقة PQ Recovery Kit (اختياري)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>أدخل بطاقتك الورقية DMSG-PQK1-... إذا كان هذا الحساب يستخدم الاسترداد ما بعد الكمّي دون اتصال.</string>
+	<key>Reset content root</key>
+	<string>إعادة تعيين جذر المحتوى</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>إذا فُقدت بطاقتك الورقية أو لم يُضبط استرداد المحتوى، يمكنك التخلي نهائيًا عن السجل المشفّر السابق والبدء بجذر محتوى جديد مع الاحتفاظ بمعرّف حسابك وهويتك.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>أفهم أن السجل المشفّر السابق سيُفقد نهائيًا</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>ترقية جذر المحتوى إلى ما بعد الكمّي</string>
+	<key>Protection tier</key>
+	<string>مستوى الحماية</string>
+	<key>Upgrade hardware protection</key>
+	<string>ترقية حماية العتاد</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>يتوفر مستوى عتاد محلي أقوى (%@). قم بترقية ارتباط هذا الجهاز دون إلغاء الربط.</string>
+	<key>Post-quantum protected</key>
+	<string>محمي ما بعد الكمّي</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>ما بعد الكمّي: %1$lld / %2$lld أجهزة</string>
 </dict>
 </plist>

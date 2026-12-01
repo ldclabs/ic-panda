@@ -7,7 +7,9 @@
 
   import { accountJoinRequested, deviceRequestQr } from '../shell/session'
   import Checkbox from '../components/Checkbox.svelte'
+  import Dialog from '../components/Dialog.svelte'
   import Icon from '../components/Icon.svelte'
+  import SecretInput from '../components/SecretInput.svelte'
   import Id from '../components/page/Id.svelte'
   import Notice from '../components/page/Notice.svelte'
   import Pill from '../components/page/Pill.svelte'
@@ -27,6 +29,9 @@
   let predecessor = $state('')
   let succession = $state<any>(null)
   let recovery = $state<any>(null)
+  let pqKit = $state('')
+  let resetOpen = $state(false)
+  let resetConfirm = $state(false)
   let error = $state('')
   let busy = $state(false)
   let alive = true
@@ -92,8 +97,16 @@
     attempt(async () => {
       if (method === 'recovery/complete' && !canComplete) return
       if (method === 'recovery/request' && (!recovery || recovery.enabled === false || recovery.pending)) return
-      const value = await call(method)
+      const params = method === 'recovery/complete' && pqKit.trim() ? { pq_kit: pqKit.trim() } : undefined
+      const value = await call(method, params)
       if (alive && method !== 'recovery/complete') recovery = value
+    })
+
+  const resetContentRoot = () =>
+    attempt(async () => {
+      if (!resetConfirm) return
+      await call('recovery/reset_content_root', { confirm: true })
+      if (alive) { resetOpen = false; resetConfirm = false }
     })
 
   $effect(() => {
@@ -219,7 +232,13 @@
           <button class={buttonClass('secondary')} disabled={busy || !recovery || recovery.enabled === false || !!recovery.pending} data-testid="recovery-request" onclick={() => recoveryCall('recovery/request')}>{t('requestRecovery')}</button>
         {/if}
         <button class={buttonClass('primary')} disabled={busy || !canComplete} onclick={() => recoveryCall('recovery/complete')} data-testid="recovery-complete">{t('completeRecovery')}</button>
+        {#if recovery?.can_reset_content_root}
+          <button class={buttonClass('danger')} disabled={busy} onclick={() => { resetConfirm = false; resetOpen = true }} data-testid="recovery-reset-root">{t('pqResetContentRoot')}</button>
+        {/if}
       </div>
+      {#if recovery?.offline_recovery_enabled || recovery?.content_recovery === 'offline_pq_kit'}
+        <SecretInput label={t('pqRecoveryKitInput')} hint={t('pqRecoveryKitInputHint')} multiline bind:value={pqKit} disabled={busy} testid="recovery-pq-kit" />
+      {/if}
       {#if recovery}
         {#if recovery.enabled === false}<Notice>{t('recoveryOffHint')}</Notice>{/if}
         {#if recovery.pending}
@@ -235,3 +254,15 @@
     </div>
   </Section>
 {/if}
+
+<Dialog bind:open={() => resetOpen, (v) => { resetOpen = v; if (!v) resetConfirm = false }} title={t('pqResetContentRoot')} icon="recovery" dismissible={!busy} testid="recovery-reset-dialog">
+  <div class="grid gap-4">
+    <Notice tone="danger">{t('pqResetContentRootHint')}</Notice>
+    <Checkbox bind:checked={resetConfirm} disabled={busy} testid="recovery-reset-confirm">{t('pqResetContentRootConfirm')}</Checkbox>
+  </div>
+  {#snippet footer()}
+    <span class="flex-1"></span>
+    <button class={buttonClass('secondary')} disabled={busy} onclick={() => { resetOpen = false; resetConfirm = false }}>{t('cancel')}</button>
+    <button class={buttonClass('danger')} disabled={busy || !resetConfirm} data-testid="recovery-reset-submit" onclick={resetContentRoot}>{t('pqResetContentRoot')}</button>
+  {/snippet}
+</Dialog>

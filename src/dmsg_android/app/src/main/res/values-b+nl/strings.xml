@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Totale grootte"</string>
     <string name="browse_filters" formatted="false">"Kluisfilters"</string>
     <string name="browse_passwords" formatted="false">"Wachtwoorden"</string>
+    <string name="channel_pq_partial" formatted="true">"Post-kwantum: %1$d / %2$d apparaten"</string>
+    <string name="channel_pq_protected" formatted="false">"Post-kwantumbeschermd"</string>
     <string name="choose_permission" formatted="false">"Kies een bevoegdheid"</string>
     <string name="cipher_transfer_running" formatted="false">"Versleutelde blokken overdragen"</string>
     <string name="cipher_transfer_title" formatted="false">"Versleutelde overdrachten"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Oorspronkelijke map"</string>
     <string name="file_restored" formatted="false">"Hersteld"</string>
     <string name="follow_system_language" formatted="false">"Systeemtaal volgen"</string>
+    <string name="hardware_tier" formatted="false">"Beschermingsniveau"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Hardwarebescherming upgraden"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"Er is een sterker lokaal hardwareniveau (%1$s) beschikbaar. Upgrade deze apparaatbinding zonder te ontkoppelen."</string>
     <string name="history_device" formatted="false">"Apparaat"</string>
     <string name="history_fields" formatted="false">"Velden"</string>
     <string name="hosted_agent_ids" formatted="false">"Gehoste agent-ID’s"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Actie aanvragen"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Gebruik een geheim via een apparaatbeleid"</string>
     <string name="permission_write" formatted="false">"Schrijven"</string>
+    <string name="pq_content_recovery" formatted="false">"Inhoudsherstel"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d geautoriseerde apparaten hebben nog geen post-kwantumsleutel geregistreerd. Werk ze bij voordat u het post-kwantumslot inschakelt."</string>
+    <string name="pq_lock" formatted="false">"Post-kwantumslot"</string>
+    <string name="pq_lock_hint" formatted="false">"Blokkeert klassiek on-chain herstel en toekomstige klassieke root-downgrades. Later uitschakelen vereist goedkeuring met hoog risico."</string>
+    <string name="pq_protection" formatted="false">"Post-kwantumbescherming"</string>
+    <string name="pq_recovery_classic" formatted="false">"Klassiek on-chain"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ Recovery Kit (papieren kaart)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Papieren kaart genereren"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Schrijf deze kaart op of druk hem af en bewaar hem offline. De geheime seed wordt nooit op dit apparaat opgeslagen."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"PQ Recovery Kit-kaart (optioneel)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Voer uw papieren kaart DMSG-PQK1-... in als dit account offline post-kwantumherstel gebruikt."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Instelling onvolledig — wacht op root-update"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Herstel met papieren kaart actief"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Papieren kaart gecontroleerd"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Kaart controleren"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Voer de kaarttekst (DMSG-PQK1-...) opnieuw in of plak deze om uw kopie te controleren vóór verzending."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Papieren kaart bevestigen"</string>
+    <string name="pq_recovery_none" formatted="false">"Geen"</string>
+    <string name="pq_recovery_policy" formatted="false">"Post-kwantumherstelbeleid"</string>
+    <string name="pq_reset_content_root" formatted="false">"Inhoudsroot opnieuw instellen"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Ik begrijp dat de eerder versleutelde geschiedenis definitief verloren gaat"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Als uw papieren kaart verloren is of er geen inhoudsherstel was ingesteld, kunt u de eerder versleutelde geschiedenis definitief opgeven en een nieuwe inhoudsroot starten met behoud van uw account-ID en identiteit."</string>
+    <string name="pq_since_generation" formatted="true">"Beschermd sinds hoofdgeneratie %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Standaardmodus"</string>
+    <string name="pq_strict_active" formatted="false">"Strikte post-kwantumbescherming actief"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Na de wachttijd vervangt een gekoppelde aanmelding alle apparaten, verwijdert andere gekoppelde aanmeldingen en wist het beleid voor hardwaregoedkeuring."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Vertraagde overname via aanmelding toestaan"</string>
+    <string name="pq_unlock_warning" formatted="false">"Het uitschakelen van het post-kwantumslot staat toekomstige klassieke roots toe, waardoor post-kwantumgeschiedenis en gesynchroniseerde kanaalsleutels bloot kunnen komen."</string>
+    <string name="pq_upgrade_root" formatted="false">"Inhoudsroot upgraden naar post-kwantum"</string>
     <string name="preview_cloud_only" formatted="false">"Dit bestand staat alleen in de cloud. Download het eerst om een voorbeeld te bekijken."</string>
     <string name="preview_decode_failed" formatted="false">"Dit bestand kon niet worden gedecodeerd voor voorbeeldweergave."</string>
     <string name="preview_external_image_blocked" formatted="false">"Externe afbeelding geblokkeerd"</string>

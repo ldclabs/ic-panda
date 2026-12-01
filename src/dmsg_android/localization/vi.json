@@ -1240,5 +1240,9 @@
   "update_required_play": "Phiên bản dMsg này không còn được hỗ trợ. Hãy cập nhật lên phiên bản %1$s trên Google Play.",
   "update_available_direct": "Đã có phiên bản dMsg %1$s.",
   "update_required_direct": "Phiên bản dMsg này không còn được hỗ trợ. Hãy cập nhật lên phiên bản %1$s.",
-  "update_to_version": "Cập nhật lên %1$s"
+  "update_to_version": "Cập nhật lên %1$s",
+  "pq_since_generation": "Được bảo vệ từ thế hệ gốc %1$d",
+  "pq_devices_need_update": "%1$d thiết bị được ủy quyền chưa đăng ký khóa hậu lượng tử. Hãy cập nhật chúng trước khi bật khóa hậu lượng tử.",
+  "hardware_upgrade_binding_hint": "Có sẵn mức phần cứng cục bộ mạnh hơn (%1$s). Nâng cấp liên kết thiết bị này mà không cần hủy liên kết.",
+  "channel_pq_partial": "Hậu lượng tử: %1$d / %2$d thiết bị"
 }

@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"总大小"</string>
     <string name="browse_filters" formatted="false">"筛选"</string>
     <string name="browse_passwords" formatted="false">"密码"</string>
+    <string name="channel_pq_partial" formatted="true">"后量子：%1$d / %2$d 台设备"</string>
+    <string name="channel_pq_protected" formatted="false">"后量子保护已生效"</string>
     <string name="choose_permission" formatted="false">"选择一项权限"</string>
     <string name="cipher_transfer_running" formatted="false">"正在传输加密分块"</string>
     <string name="cipher_transfer_title" formatted="false">"加密传输"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"原文件夹"</string>
     <string name="file_restored" formatted="false">"已恢复"</string>
     <string name="follow_system_language" formatted="false">"跟随系统语言"</string>
+    <string name="hardware_tier" formatted="false">"硬件保护层级"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"升级硬件保护"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"本机支持更强的硬件保护层级（%1$s），可无感升级且无需解除绑定。"</string>
     <string name="history_device" formatted="false">"设备"</string>
     <string name="history_fields" formatted="false">"字段"</string>
     <string name="hosted_agent_ids" formatted="false">"托管的智能体 ID"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"请求执行操作"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"按设备策略使用秘密"</string>
     <string name="permission_write" formatted="false">"写入"</string>
+    <string name="pq_content_recovery" formatted="false">"内容恢复方式"</string>
+    <string name="pq_devices_need_update" formatted="true">"还有 %1$d 台授权设备尚未登记后量子密钥。请先更新这些设备，再开启防降级锁。"</string>
+    <string name="pq_lock" formatted="false">"后量子防降级锁"</string>
+    <string name="pq_lock_hint" formatted="false">"开启后将拒绝经典链上恢复与未来的经典换根；后续解除需要高风险审批。"</string>
+    <string name="pq_protection" formatted="false">"后量子保护"</string>
+    <string name="pq_recovery_classic" formatted="false">"经典链上恢复"</string>
+    <string name="pq_recovery_kit" formatted="false">"后量子纸卡恢复包"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"生成纸卡"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"请抄写或打印此纸卡并离线保管。私钥种子绝不会保存在本设备中。"</string>
+    <string name="pq_recovery_kit_input" formatted="false">"后量子恢复纸卡（选填）"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"若账户启用了离线纸卡恢复，请在此输入 DMSG-PQK1-... 纸卡文本。"</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"设置未完成——等待内容根更新"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"纸卡恢复已生效"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"纸卡校验通过"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"校验纸卡"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"请重新输入或粘贴纸卡文本（DMSG-PQK1-...），校验无误后再提交。"</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"回读校验纸卡"</string>
+    <string name="pq_recovery_none" formatted="false">"不启用"</string>
+    <string name="pq_recovery_policy" formatted="false">"后量子恢复策略"</string>
+    <string name="pq_reset_content_root" formatted="false">"重置内容根（放弃旧历史）"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"我已确认此前已加密的历史内容将永久丢失"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"若纸卡遗失或未配置内容恢复，可永久放弃此前已加密的历史数据并建立全新内容根，同时保留账户 ID 与身份控制权。"</string>
+    <string name="pq_since_generation" formatted="true">"自内容根第 %1$d 代起生效"</string>
+    <string name="pq_standard_mode" formatted="false">"标准模式"</string>
+    <string name="pq_strict_active" formatted="false">"严格抗量子已生效"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"等待期满且未被取消后，绑定登录将替换全部设备、移除其他登录绑定并清除现有硬件批准策略。"</string>
+    <string name="pq_takeover_enabled" formatted="false">"允许绑定登录延时接管"</string>
+    <string name="pq_unlock_warning" formatted="false">"解除防降级锁后若执行经典换根，此前后量子期历史内容与同步频道密钥将重新暴露于经典路径。"</string>
+    <string name="pq_upgrade_root" formatted="false">"升级内容根至后量子"</string>
     <string name="preview_cloud_only" formatted="false">"此文件仅保存在云端，请先下载到本地后再预览。"</string>
     <string name="preview_decode_failed" formatted="false">"无法解析此文件内容。"</string>
     <string name="preview_external_image_blocked" formatted="false">"已拦截外链图片"</string>

@@ -190,6 +190,13 @@
     })
   }
 
+  function migrateBinding() {
+    return guard(async () => {
+      await call('session/migrate_device_bound')
+      if (alive) await reload('fresh')
+    })
+  }
+
   onMount(() => {
     void reload()
     const off = onChange(['approval/changed', 'session/changed', 'recovery/changed'], reload)
@@ -316,8 +323,21 @@
           <Pill tone={keys.device_bound ? 'forest' : 'neutral'}>{keys.device_bound ? t('on') : t('off')}</Pill>
           <button class={buttonClass('secondary', 'sm')} disabled={blocked || !!keyError} data-testid="device-bound-toggle" onclick={() => keys.device_bound ? bind(false) : begin('bound')}>{keys.device_bound ? t('deviceBoundOff') : t('deviceBoundOn')}</button>
         </div>
+        {#if keys.bound_tier || keys.hardware_tier}
+          <Group class="mt-3">
+            <Fact label={t('hardwareTier')} testid="device-bound-tier"><span class="font-mono text-code">{keys.bound_tier ?? keys.hardware_tier}</span></Fact>
+          </Group>
+        {/if}
+        {#if keys.binding_upgrade_available && keys.hardware_tier}
+          <Notice tone="info" class="mt-3" testid="device-bound-upgrade">
+            {t('hardwareUpgradeBindingHint', { tier: keys.hardware_tier })}
+            {#snippet action()}
+              <button class={buttonClass('primary', 'xs')} disabled={blocked || !!keyError} data-testid="device-bound-upgrade-action" onclick={migrateBinding}>{t('hardwareUpgradeBinding')}</button>
+            {/snippet}
+          </Notice>
+        {/if}
         {#if unprotected && (unprotected.background_online || unprotected.resident_agents)}
-          <Notice tone="warn" testid="device-bound-unprotected">{t('deviceBoundUncovered')}{#if unprotected.background_online}{t('uncoveredResident')}{/if}{#if unprotected.resident_agents}{t('uncoveredAgents', { n: unprotected.resident_agents })}{/if}</Notice>
+          <Notice tone="warn" class="mt-3" testid="device-bound-unprotected">{t('deviceBoundUncovered')}{#if unprotected.background_online}{t('uncoveredResident')}{/if}{#if unprotected.resident_agents}{t('uncoveredAgents', { n: unprotected.resident_agents })}{/if}</Notice>
         {/if}
       </Section>
     {/if}

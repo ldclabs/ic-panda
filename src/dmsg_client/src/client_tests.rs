@@ -1720,6 +1720,7 @@ async fn migrating_a_bound_slot_preserves_old_key_until_checkpoint_and_recovers_
         .migrate_device_binding_keys(opened, &crate::testing::SECRET, now_ms())
         .unwrap();
     assert_eq!(status["bound_tier"], "aes-gcm-256-v1");
+    assert_eq!(status["binding_upgrade_available"], false);
     assert!(
         storage
             .get(&client.bound_staging_name().unwrap())

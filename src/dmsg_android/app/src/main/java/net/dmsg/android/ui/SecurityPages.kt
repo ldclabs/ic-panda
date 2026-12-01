@@ -91,6 +91,9 @@ import net.dmsg.core.PasskeyOperation
     val recovery by client.account.recovery.state.collectAsStateWithLifecycle()
     var now by remember { mutableStateOf(System.currentTimeMillis().toULong()) }
     var confirm by remember { mutableStateOf(false) }
+    var confirmResetRoot by remember { mutableStateOf(false) }
+    var resetRootAcknowledged by remember { mutableStateOf(false) }
+    var pqKitCard by remember { mutableStateOf("") }
     val value = recovery.valueOrNull()
     LaunchedEffect(session.epoch) { client.account.recovery() }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis().toULong() } }
@@ -128,8 +131,43 @@ import net.dmsg.core.PasskeyOperation
             if (it.canRequest(now)) Button(onClick = { confirm = true }, enabled = !session.working("recovery:request"), modifier = Modifier.fillMaxWidth()) {
                 Text(str(R.string.text_request_account_recovery_c8c08bd))
             }
-            if (it.canComplete(now) && (!it.member || session.session?.state == "root_required")) Button(onClick = { client.perform({ core -> core.completeRecovery() }, transition = true) { client.account.recovery() } }, enabled = !session.busy, modifier = Modifier.fillMaxWidth()) {
-                Text(str(R.string.text_complete_recovery_7f77126))
+            if (it.canComplete(now) && (!it.member || session.session?.state == "root_required")) {
+                if (it.offlineRecoveryEnabled || it.contentRecovery == "offline_pq_kit") {
+                    OutlinedTextField(
+                        value = pqKitCard,
+                        onValueChange = { text -> pqKitCard = text },
+                        label = { Text(str(R.string.pq_recovery_kit_input)) },
+                        supportingText = { Text(str(R.string.pq_recovery_kit_input_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        textStyle = MaterialTheme.typography.bodyMedium.code(),
+                    )
+                }
+                Button(
+                    onClick = {
+                        val trimmed = pqKitCard.trim()
+                        client.perform(
+                            { core ->
+                                if (trimmed.isNotEmpty()) core.completeRecoveryWithPqKit(trimmed)
+                                else core.completeRecovery()
+                            },
+                            transition = true,
+                        ) { pqKitCard = ""; client.account.recovery() }
+                    },
+                    enabled = !session.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(str(R.string.text_complete_recovery_7f77126))
+                }
+            }
+            if (it.canResetContentRoot) {
+                OutlinedButton(
+                    onClick = { resetRootAcknowledged = false; confirmResetRoot = true },
+                    enabled = !session.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(str(R.string.pq_reset_content_root), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
         if (session.unlocked) Section {
@@ -137,6 +175,29 @@ import net.dmsg.core.PasskeyOperation
         }
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(str(R.string.text_start_account_recovery_0b7ddb1)) }, text = { Text(str(R.string.text_authorized_devices_can_cancel_the_request_during_the_waiting_peri_7e54d5f)) }, confirmButton = { TextButton(onClick = { confirm = false; client.perform({ it.requestRecovery() }, key = "recovery:request") { client.account.recovery() } }) { Text(str(R.string.text_request_recovery_9ec2322)) } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    if (confirmResetRoot) AlertDialog(
+        onDismissRequest = { confirmResetRoot = false; resetRootAcknowledged = false },
+        title = { Text(str(R.string.pq_reset_content_root)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(str(R.string.pq_reset_content_root_hint))
+                OnCard {
+                    SelectionRow(str(R.string.pq_reset_content_root_confirm), resetRootAcknowledged) { resetRootAcknowledged = it }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    confirmResetRoot = false
+                    resetRootAcknowledged = false
+                    client.perform({ core -> core.resetContentRootAfterRecovery() }, transition = true) { client.account.recovery() }
+                },
+                enabled = resetRootAcknowledged,
+            ) { Text(str(R.string.pq_reset_content_root), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = { confirmResetRoot = false; resetRootAcknowledged = false }) { Text(str(R.string.text_cancel_998b9c4)) } },
+    )
 }
 
 @Composable internal fun ApprovalReceipt(client: ClientController, key: String) {
@@ -206,6 +267,17 @@ import net.dmsg.core.PasskeyOperation
                     description = if (value.bound) str(if (value.boundBiometryOnly == true) R.string.text_biometrics_only_2dc6cc9 else R.string.text_system_authentication_0802d32) else null,
                     icon = Icons.Outlined.Security,
                 )
+                (value.boundTier ?: value.hardwareTier)?.let { tier ->
+                    InfoRow(str(R.string.hardware_tier), tier)
+                }
+            }
+            if (value.bindingUpgradeAvailable && value.hardwareTier != null) {
+                Notice(str(R.string.hardware_upgrade_binding_hint, value.hardwareTier))
+                Button(
+                    onClick = { client.perform({ it.migrateDeviceBound() }, key = "hardware:binding") { client.account.hardware() } },
+                    enabled = !session.working("hardware:binding"),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(str(R.string.hardware_upgrade_binding)) }
             }
             Section(title = str(R.string.text_require_hardware_approval_cdb4c98)) {
                 SettingToggle(str(R.string.text_account_devices_and_identities_84f8f44), form.policy.any { it in controls }, { enabled -> client.account.editHardware(form.copy(policy = if (enabled) form.policy + controls else emptySet())) }, enabled = value.canManage)
@@ -247,14 +319,74 @@ import net.dmsg.core.PasskeyOperation
     val security by client.account.security.state.collectAsStateWithLifecycle()
     val devices by client.account.devices.state.collectAsStateWithLifecycle()
     val form by client.account.recoveryDraft.collectAsStateWithLifecycle()
+    val sec = security.valueOrNull()
+    val pq = sec?.pq
     val manage = devices is ReadState.Ready && devices.valueOrNull()?.canManage == true
+    val currentMode = pq?.contentRecovery ?: if (sec?.recoveryEnabled == true) "vetkd_classic" else "none"
+    val currentLock = pq?.pqLock ?: false
+    val allVaultPq = pq?.allVaultDevicesPq ?: false
+    val keepingExistingKit = form.contentRecovery == "offline_pq_kit" && form.generatedCardText == null && currentMode == "offline_pq_kit" && pq?.offlineKitId != null && pq.offlineRkPub != null
+    val kitReady = form.contentRecovery != "offline_pq_kit" || keepingExistingKit || (form.generatedCardText != null && form.kitVerified)
+    val dirty = sec != null && (
+        form.enabled != sec.recoveryEnabled ||
+            (form.enabled && form.days.toULong() * 86_400_000uL != sec.recoveryDelayMs) ||
+            form.contentRecovery != currentMode ||
+            form.pqLock != currentLock ||
+            (form.contentRecovery == "offline_pq_kit" && form.generatedCardText != null)
+    )
     LaunchedEffect(Unit) { client.account.security(); client.approvals.settle() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ReadFeedback(security, devices, client.account::security, client.account::devices)
-        if (security.valueOrNull()?.recoveryUpdating == true) Notice(str(R.string.text_security_update_in_progress_new_content_waits_for_root_rotation_t_ca75cef))
+        if (sec?.recoveryUpdating == true) Notice(str(R.string.text_security_update_in_progress_new_content_waits_for_root_rotation_t_ca75cef))
         else Notice(str(R.string.text_on_chain_recovery_is_off_by_default_for_new_accounts_configure_it_ebbc51d))
-        Section(footer = if (form.enabled) str(R.string.text_a_bound_login_can_recover_uploaded_content_after_the_waiting_peri_491ba41) else str(R.string.text_if_all_authorized_devices_are_lost_recovering_your_login_does_not_01fe5e2)) {
-            SettingToggle(str(R.string.text_on_chain_recovery_dcf7d3f), form.enabled, { client.account.editRecovery(form.copy(enabled = it)) }, enabled = manage, icon = Icons.Outlined.Restore)
+        if (pq != null) {
+            DetailCard {
+                Text(str(R.string.pq_protection), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                LabelValue(str(R.string.pq_protection), str(if (pq.pqRootStrict) R.string.pq_strict_active else R.string.pq_standard_mode))
+                pq.pqSinceGeneration?.let { gen ->
+                    Text(str(R.string.pq_since_generation, gen.toInt()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                LabelValue(
+                    str(R.string.pq_content_recovery),
+                    when (pq.contentRecovery) {
+                        "offline_pq_kit" -> str(R.string.pq_recovery_kit)
+                        "vetkd_classic" -> str(R.string.pq_recovery_classic)
+                        else -> str(R.string.pq_recovery_none)
+                    },
+                )
+                if (pq.contentRecovery == "offline_pq_kit") {
+                    Text(
+                        str(if (pq.offlineRecoveryReady) R.string.pq_recovery_kit_ready else R.string.pq_recovery_kit_pending),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (pq.offlineRecoveryReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (pq.devicesWithoutPq > 0uL) {
+                    Notice(str(R.string.pq_devices_need_update, pq.devicesWithoutPq.toInt()), warning = true)
+                }
+                if (pq.allVaultDevicesPq && pq.rootSuite != null && pq.rootSuite != "dmsg-root-v4" && sec.recoveryUpdating != true) {
+                    OutlinedButton(
+                        onClick = { client.perform({ it.upgradePqRootIfReady() }, key = "recovery:upgrade") { client.account.security() } },
+                        enabled = manage,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(str(R.string.pq_upgrade_root)) }
+                }
+            }
+        }
+        Section(
+            title = str(R.string.pq_recovery_policy),
+            footer = if (form.enabled) str(R.string.pq_takeover_authority_warning) else str(R.string.text_if_all_authorized_devices_are_lost_recovering_your_login_does_not_01fe5e2),
+        ) {
+            SettingToggle(
+                str(R.string.pq_takeover_enabled),
+                form.enabled,
+                { enabled ->
+                    val nextMode = if (!enabled && form.contentRecovery == "vetkd_classic") "none" else form.contentRecovery
+                    client.account.editRecovery(form.copy(enabled = enabled, contentRecovery = nextMode))
+                },
+                enabled = manage,
+                icon = Icons.Outlined.Restore,
+            )
         }
         if (form.enabled) {
             DetailCard {
@@ -262,9 +394,98 @@ import net.dmsg.core.PasskeyOperation
                 Slider(form.days.toFloat(), { client.account.editRecovery(form.copy(days = it.toInt().coerceIn(1, 7))) }, valueRange = 1f..7f, steps = 5, enabled = manage)
             }
         }
+        Section(title = str(R.string.pq_content_recovery)) {
+            listOf(
+                Triple("none", str(R.string.pq_recovery_none), manage),
+                Triple("offline_pq_kit", str(R.string.pq_recovery_kit), manage),
+                Triple("vetkd_classic", str(R.string.pq_recovery_classic), manage && form.enabled && !form.pqLock),
+            ).forEach { (mode, label, allowed) ->
+                RadioChoiceRow(label, form.contentRecovery == mode, enabled = allowed) {
+                    val clearKit = mode != "offline_pq_kit"
+                    client.account.editRecovery(
+                        form.copy(
+                            contentRecovery = mode,
+                            pqLock = if (mode == "vetkd_classic") false else form.pqLock,
+                            generatedKitId = if (clearKit) null else form.generatedKitId,
+                            generatedRkPub = if (clearKit) null else form.generatedRkPub,
+                            generatedCardText = if (clearKit) null else form.generatedCardText,
+                            verifyInput = if (clearKit) "" else form.verifyInput,
+                            kitVerified = if (clearKit) false else form.kitVerified,
+                        ),
+                    )
+                }
+            }
+        }
+        if (form.contentRecovery == "offline_pq_kit") {
+            DetailCard {
+                OutlinedButton(
+                    onClick = {
+                        client.perform({ it.generatePqRecoveryKit().decode().objectValue() }, key = "recovery:gen-kit") { made ->
+                            client.account.editRecovery(
+                                form.copy(
+                                    generatedKitId = made.required("kit_id"),
+                                    generatedRkPub = made.required("rk_pub"),
+                                    generatedCardText = made.required("card_text"),
+                                    verifyInput = "",
+                                    kitVerified = false,
+                                ),
+                            )
+                        }
+                    },
+                    enabled = manage,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(str(R.string.pq_recovery_kit_generate)) }
+                form.generatedCardText?.let { cardText ->
+                    Notice(str(R.string.pq_recovery_kit_hint), warning = true)
+                    CodeRow(str(R.string.pq_recovery_kit), cardText) { client.clipboard.copy(cardText) }
+                    OutlinedTextField(
+                        value = form.verifyInput,
+                        onValueChange = { text -> client.account.editRecovery(form.copy(verifyInput = text, kitVerified = false)) },
+                        label = { Text(str(R.string.pq_recovery_kit_verify_label)) },
+                        supportingText = { Text(str(R.string.pq_recovery_kit_verify_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        textStyle = MaterialTheme.typography.bodyMedium.code(),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val kitId = form.generatedKitId ?: return@OutlinedButton
+                            val rkPub = form.generatedRkPub ?: return@OutlinedButton
+                            client.perform({ it.verifyPqRecoveryKit(form.verifyInput.trim(), kitId, rkPub) }, key = "recovery:verify-kit") { ok ->
+                                client.account.editRecovery(form.copy(kitVerified = ok))
+                            }
+                        },
+                        enabled = manage && form.verifyInput.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(str(R.string.pq_recovery_kit_verify_action)) }
+                    if (form.kitVerified) {
+                        Text(str(R.string.pq_recovery_kit_verified), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+        Section(footer = str(R.string.pq_lock_hint)) {
+            SettingToggle(
+                str(R.string.pq_lock),
+                form.pqLock,
+                { locked ->
+                    val nextMode = if (locked && form.contentRecovery == "vetkd_classic") "none" else form.contentRecovery
+                    client.account.editRecovery(form.copy(pqLock = locked, contentRecovery = nextMode))
+                },
+                enabled = manage && allVaultPq && form.contentRecovery != "vetkd_classic",
+                icon = Icons.Outlined.Lock,
+            )
+        }
+        if (currentLock && !form.pqLock) Notice(str(R.string.pq_unlock_warning), warning = true)
         Button(
-            onClick = { client.approvals.request("recovery:policy") { it.changeRecoveryPolicy(form.enabled, form.days.toUInt()) } },
-            enabled = manage && security.valueOrNull()?.let { form.enabled != it.recoveryEnabled || form.days.toULong() * 86_400_000uL != it.recoveryDelayMs } == true,
+            onClick = {
+                val kitId = if (form.contentRecovery == "offline_pq_kit") form.generatedKitId ?: pq?.offlineKitId else null
+                val rkPub = if (form.contentRecovery == "offline_pq_kit") form.generatedRkPub ?: pq?.offlineRkPub else null
+                client.approvals.request("recovery:policy") {
+                    it.changePqRecoveryPolicy(form.enabled, form.days.toUInt(), form.contentRecovery, kitId, rkPub, form.pqLock)
+                }
+            },
+            enabled = manage && dirty && kitReady,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(str(R.string.text_review_request_cb6fb73)) }
         ApprovalReceipt(client, "recovery:policy")

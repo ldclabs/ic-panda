@@ -277,7 +277,7 @@ impl MobileEngine {
             .run(self.held_object(move |h| {
                 Box::pin(async move {
                     let _turn = turn.lock().await;
-                    content_pass(
+                    let value = content_pass(
                         h,
                         &tracker,
                         generation,
@@ -288,7 +288,13 @@ impl MobileEngine {
                             Trigger::Manual
                         },
                     )
-                    .await
+                    .await?;
+                    if value["pq_root_upgrade_ready"] == true {
+                        let _ = h
+                            .run(|c| Box::pin(async { c.upgrade_pq_root_if_ready().await }))
+                            .await;
+                    }
+                    Ok(value)
                 })
             }))
             .await
@@ -407,6 +413,14 @@ impl MobileEngine {
                                 },
                             }
                         };
+                        if result
+                            .as_ref()
+                            .is_ok_and(|report| report["pq_root_upgrade_ready"] == true)
+                        {
+                            let _ = h
+                                .run(|c| Box::pin(async { c.upgrade_pq_root_if_ready().await }))
+                                .await;
+                        }
                         let moved = h.with(|c| position(c)).await? != before;
                         schedule.finished(result.as_ref().ok().and_then(|report| {
                             let sent = report["sent"].as_u64().unwrap_or(0);

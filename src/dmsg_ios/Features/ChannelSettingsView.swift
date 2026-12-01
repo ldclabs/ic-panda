@@ -5,6 +5,7 @@ struct ChannelSettingsView: View {
     let channel: String
     @Environment(SessionModel.self) private var model
     @State private var details: Details?
+    @State private var pqStatus: PqStatus?
     @State private var name = ""
     @State private var muted = false
     @State private var selectedAction: Change?
@@ -24,6 +25,7 @@ struct ChannelSettingsView: View {
         let name: String; let muted: Bool; let hidden: Bool; let ledger: Ledger?
         let mutedUntil: UInt64?; let notificationPending: Bool?; let notificationConflict: Bool?
     }
+    struct PqStatus: Decodable { let effective: Bool; let totalRecipients: UInt64; let pqRecipients: UInt64 }
     struct Pending: Decodable, Identifiable { let key: String; let action: String; var id: String { key } }
     struct Change: Equatable { let action: String; let account: String?; let role: String?; var canRotate: Bool = false }
     private var myRole: String? { details?.ledger?.members[model.session?.account ?? ""]?.role }
@@ -51,6 +53,11 @@ struct ChannelSettingsView: View {
                 }
                 if dirty {
                     SettingsAction("Save name", prominent: true) { Task { await save() } }.disabled(!channelName.valid || working)
+                }
+                if let pq = pqStatus {
+                    LabeledContent("Post-quantum protection", value: pq.effective
+                        ? String(localized: "Post-quantum protected")
+                        : String(localized: "Post-quantum: \(Int64(pq.pqRecipients)) / \(Int64(pq.totalRecipients)) devices"))
                 }
             }.disabled(details == nil || working)
             Section("Members") {
@@ -124,6 +131,7 @@ struct ChannelSettingsView: View {
                 if !keepInput { name = next.name }
                 muted = next.muted
                 if let jobs = try await model.engine?.pendingChannelOperations(channel: channel), epoch == model.epoch, !Task.isCancelled { pending = try model.decode(jobs) }
+                if let pq = try? await model.engine?.channelPqStatus(channel: channel), epoch == model.epoch, !Task.isCancelled { pqStatus = try? model.decode(pq) }
             }
         } catch { if epoch == model.epoch, !Task.isCancelled { failed = true } }
     }

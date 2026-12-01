@@ -1240,5 +1240,9 @@
   "update_required_play": "Ta wersja dMsg nie jest już obsługiwana. Zaktualizuj do wersji %1$s w Google Play.",
   "update_available_direct": "Wersja dMsg %1$s jest dostępna.",
   "update_required_direct": "Ta wersja dMsg nie jest już obsługiwana. Zaktualizuj do wersji %1$s.",
-  "update_to_version": "Zaktualizuj do %1$s"
+  "update_to_version": "Zaktualizuj do %1$s",
+  "pq_since_generation": "Chronione od generacji korzenia %1$d",
+  "pq_devices_need_update": "%1$d autoryzowanych urządzeń nie zarejestrowało jeszcze klucza postkwantowego. Zaktualizuj je przed włączeniem blokady postkwantowej.",
+  "hardware_upgrade_binding_hint": "Dostępny jest silniejszy lokalny poziom ochrony sprzętowej (%1$s). Zaktualizuj powiązanie urządzenia bez jego rozłączania.",
+  "channel_pq_partial": "Postkwantowo: %1$d / %2$d urządzeń"
 }

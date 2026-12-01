@@ -843,6 +843,9 @@ const methods = {
     available: true,
     device_bound: false,
     biometry: true,
+    hardware_tier: 'secure_enclave',
+    bound_tier: null,
+    binding_upgrade_available: false,
     key: null,
     waiting: [],
     policy: [],
@@ -936,6 +939,18 @@ const methods = {
       recovery_delay_ms: 3 * 86_400_000,
       recovery_enabled: true,
       recovery_updating: false,
+      pq: {
+        root_suite: 'dmsg-root-v3',
+        pq_root_strict: false,
+        pq_since_generation: null,
+        pq_lock: false,
+        content_recovery: 'vetkd_classic',
+        offline_kit_id: null,
+        offline_rk_pub: null,
+        offline_recovery_ready: false,
+        all_vault_devices_pq: true,
+        devices_without_pq: 0
+      },
       pending_recovery: pendingRecovery,
       notification: recoveryWarning?.pending ? notificationModel.ref({kind:'recovery',id:recoveryWarning.digest}) : null,
       recovered_device: null
@@ -1098,6 +1113,7 @@ const methods = {
   'connect/sync': () => ({ fetched: 0 }),
   'channel/list': () => [channel, ...legacyDrafts],
   'channel/show': (p) => legacyDrafts.find((d) => d.id === p.id) ?? channel,
+  'channel/pq_status': () => ({ effective: true, total_recipients: 2, pq_recipients: 2 }),
   'channel/sync': () => ({ through: channel.message_cursor, received: 0 }),
   'channel/queue': p => ({ message_id: p.message_id }),
   'channel/delete_legacy_draft': (p) => {

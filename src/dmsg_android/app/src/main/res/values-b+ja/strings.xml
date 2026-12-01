@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"合計サイズ"</string>
     <string name="browse_filters" formatted="false">"ボールトフィルター"</string>
     <string name="browse_passwords" formatted="false">"パスワード"</string>
+    <string name="channel_pq_partial" formatted="true">"耐量子: %1$d / %2$d 台のデバイス"</string>
+    <string name="channel_pq_protected" formatted="false">"耐量子保護済み"</string>
     <string name="choose_permission" formatted="false">"権限を選択"</string>
     <string name="cipher_transfer_running" formatted="false">"暗号化ブロックを転送中"</string>
     <string name="cipher_transfer_title" formatted="false">"暗号化転送"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"元のフォルダ"</string>
     <string name="file_restored" formatted="false">"復元されました"</string>
     <string name="follow_system_language" formatted="false">"システムの言語に合わせる"</string>
+    <string name="hardware_tier" formatted="false">"保護レベル"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"ハードウェア保護をアップグレード"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"より強力なローカルハードウェア保護レベル（%1$s）を利用できます。紐づけを解除せずにアップグレードできます。"</string>
     <string name="history_device" formatted="false">"デバイス"</string>
     <string name="history_fields" formatted="false">"フィールド"</string>
     <string name="hosted_agent_ids" formatted="false">"ホストするエージェント ID"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"操作をリクエスト"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"デバイスポリシーを通じてシークレットを使用する"</string>
     <string name="permission_write" formatted="false">"書き込み"</string>
+    <string name="pq_content_recovery" formatted="false">"コンテンツ復旧方式"</string>
+    <string name="pq_devices_need_update" formatted="true">"まだ %1$d 台の認可済みデバイスが耐量子鍵を登録していません。耐量子ロックを有効にする前に更新してください。"</string>
+    <string name="pq_lock" formatted="false">"耐量子ロック"</string>
+    <string name="pq_lock_hint" formatted="false">"従来のオンチェーン復旧やクラシックルートへのダウングレードを拒否します。後から解除するには高リスク承認が必要です。"</string>
+    <string name="pq_protection" formatted="false">"耐量子保護"</string>
+    <string name="pq_recovery_classic" formatted="false">"従来のオンチェーン"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQリカバリキット（紙カード）"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"紙カードを生成"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"このカードを書き留めるか印刷し、オフラインで保管してください。秘密シードはこのデバイスに保存されません。"</string>
+    <string name="pq_recovery_kit_input" formatted="false">"PQリカバリキットカード（任意）"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"このアカウントがオフライン耐量子復旧を使っている場合は、DMSG-PQK1-... の紙カードを入力してください。"</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"設定未完了 — ルート更新待ち"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"紙カード復旧が有効"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"紙カードを確認しました"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"カードを確認"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"送信前に控えを確認するため、カード文字列（DMSG-PQK1-...）を再入力または貼り付けてください。"</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"紙カードを確認"</string>
+    <string name="pq_recovery_none" formatted="false">"なし"</string>
+    <string name="pq_recovery_policy" formatted="false">"耐量子リカバリポリシー"</string>
+    <string name="pq_reset_content_root" formatted="false">"コンテンツルートをリセット"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"過去の暗号化履歴が永久に失われることを理解しました"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"紙カードを紛失した場合やコンテンツ復旧が未設定の場合、アカウントIDと身元を保ったまま過去の暗号化履歴を永久に放棄して新しいコンテンツルートを作成できます。"</string>
+    <string name="pq_since_generation" formatted="true">"ルート世代 %1$d から保護中"</string>
+    <string name="pq_standard_mode" formatted="false">"標準モード"</string>
+    <string name="pq_strict_active" formatted="false">"厳格な耐量子保護が有効"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"待機期間の満了後、紐づけられたログインにより全デバイスが置換され、他のログイン紐づけとハードウェア承認ポリシーが解除されます。"</string>
+    <string name="pq_takeover_enabled" formatted="false">"ログインによる遅延引き継ぎを許可"</string>
+    <string name="pq_unlock_warning" formatted="false">"耐量子ロックを解除すると今後のクラシックルート更新が可能になり、耐量子期間の履歴や同期済みチャンネル鍵がクラシック経路に露出する恐れがあります。"</string>
+    <string name="pq_upgrade_root" formatted="false">"コンテンツルートを耐量子へアップグレード"</string>
     <string name="preview_cloud_only" formatted="false">"このファイルはクラウドにのみ保存されています。プレビューするには先にダウンロードしてください。"</string>
     <string name="preview_decode_failed" formatted="false">"このファイルをプレビュー用に解析できませんでした。"</string>
     <string name="preview_external_image_blocked" formatted="false">"外部画像をブロックしました"</string>

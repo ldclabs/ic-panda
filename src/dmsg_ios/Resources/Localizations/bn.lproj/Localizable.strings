@@ -3770,5 +3770,73 @@
 	<string>dMsg-এর এই সংস্করণটি আর সমর্থিত নয়। App Store থেকে %@ সংস্করণে আপডেট করুন।</string>
 	<key>Update to %@</key>
 	<string>%@-এ আপডেট করুন</string>
+	<key>Post-quantum protection</key>
+	<string>পোস্ট-কোয়ান্টাম সুরক্ষা</string>
+	<key>Strict post-quantum active</key>
+	<string>কঠোর পোস্ট-কোয়ান্টাম সুরক্ষা সক্রিয়</string>
+	<key>Standard mode</key>
+	<string>স্ট্যান্ডার্ড মোড</string>
+	<key>Protected since root generation %lld</key>
+	<string>রুট প্রজন্ম %lld থেকে সুরক্ষিত</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lldটি অনুমোদিত ডিভাইস এখনো পোস্ট-কোয়ান্টাম কী নিবন্ধন করেনি। পোস্ট-কোয়ান্টাম লক চালু করার আগে এগুলো আপডেট করুন।</string>
+	<key>Post-quantum lock</key>
+	<string>পোস্ট-কোয়ান্টাম লক</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>ক্লাসিক অন-চেইন পুনরুদ্ধার এবং ভবিষ্যতের ক্লাসিক্যাল রুট ডাউনগ্রেড আটকে দেয়। পরে বন্ধ করতে উচ্চ-ঝুঁকির অনুমোদন প্রয়োজন।</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>পোস্ট-কোয়ান্টাম লক বন্ধ করলে ভবিষ্যতে ক্লাসিক্যাল রুট অনুমোদিত হবে, যা পোস্ট-কোয়ান্টাম ইতিহাস ও সিঙ্ক করা চ্যানেল কী প্রকাশ করতে পারে।</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>অপেক্ষার সময় শেষে একটি সংযুক্ত লগইন সব ডিভাইস প্রতিস্থাপন করবে, অন্যান্য সংযুক্ত লগইন সরাবে এবং হার্ডওয়্যার অনুমোদন নীতি মুছে ফেলবে।</string>
+	<key>Post-quantum recovery policy</key>
+	<string>পোস্ট-কোয়ান্টাম পুনরুদ্ধার নীতি</string>
+	<key>Allow delayed login takeover</key>
+	<string>বিলম্বিত লগইন টেকওভার অনুমোদন করুন</string>
+	<key>Content recovery</key>
+	<string>বিষয়বস্তু পুনরুদ্ধার</string>
+	<key>None</key>
+	<string>কোনোটিই নয়</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ রিকভারি কিট (কাগজের কার্ড)</string>
+	<key>Classic on-chain</key>
+	<string>ক্লাসিক অন-চেইন</string>
+	<key>Paper card recovery active</key>
+	<string>কাগজের কার্ড পুনরুদ্ধার সক্রিয়</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>সেটআপ অসম্পূর্ণ — রুট আপডেটের জন্য অপেক্ষা করা হচ্ছে</string>
+	<key>Generate paper card</key>
+	<string>কাগজের কার্ড তৈরি করুন</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>এই কার্ডটি লিখে রাখুন বা প্রিন্ট করে অফলাইনে সংরক্ষণ করুন। গোপন সিড কখনোই এই ডিভাইসে সংরক্ষিত হয় না।</string>
+	<key>Confirm paper card</key>
+	<string>কাগজের কার্ড নিশ্চিত করুন</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>জমা দেওয়ার আগে আপনার কপি যাচাই করতে কার্ডের টেক্সট (DMSG-PQK1-...) পুনরায় লিখুন বা পেস্ট করুন।</string>
+	<key>Verify card</key>
+	<string>কার্ড যাচাই করুন</string>
+	<key>Paper card verified</key>
+	<string>কাগজের কার্ড যাচাই হয়েছে</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ রিকভারি কিট কার্ড (ঐচ্ছিক)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>এই অ্যাকাউন্টটি অফলাইন পোস্ট-কোয়ান্টাম পুনরুদ্ধার ব্যবহার করলে আপনার DMSG-PQK1-... কাগজের কার্ড লিখুন।</string>
+	<key>Reset content root</key>
+	<string>বিষয়বস্তু রুট রিসেট করুন</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>আপনার কাগজের কার্ড হারিয়ে গেলে বা কোনো বিষয়বস্তু পুনরুদ্ধার সেট করা না থাকলে, আপনি অ্যাকাউন্ট আইডি ও পরিচয় অক্ষুণ্ণ রেখে আগের এনক্রিপ্ট করা ইতিহাস স্থায়ীভাবে ত্যাগ করে নতুন বিষয়বস্তু রুট শুরু করতে পারেন।</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>আমি বুঝি যে আগের এনক্রিপ্ট করা ইতিহাস স্থায়ীভাবে হারিয়ে যাবে</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>বিষয়বস্তু রুট পোস্ট-কোয়ান্টামে আপগ্রেড করুন</string>
+	<key>Protection tier</key>
+	<string>সুরক্ষা স্তর</string>
+	<key>Upgrade hardware protection</key>
+	<string>হার্ডওয়্যার সুরক্ষা আপগ্রেড করুন</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>আরো শক্তিশালী স্থানীয় হার্ডওয়্যার স্তর (%@) উপলব্ধ। আনবাইন্ড না করেই এই ডিভাইস বাইন্ডিং আপগ্রেড করুন।</string>
+	<key>Post-quantum protected</key>
+	<string>পোস্ট-কোয়ান্টাম সুরক্ষিত</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>পোস্ট-কোয়ান্টাম: %1$lld / %2$lld ডিভাইস</string>
 </dict>
 </plist>

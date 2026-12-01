@@ -123,6 +123,7 @@ impl HardwareAttestation {
     pub async fn prepare<H: Hold>(self, h: &H) -> Result<PreparedAttestation> {
         let h = Unlocked::new(h).await?;
         h.with(|c| c.attest_waiting(&self.run, now_ms())).await?;
+        let _ = crate::account::sync_device_pq_keys(&h).await;
         let file = match self.run.file.as_ref().and_then(|file| file.path.as_ref()) {
             Some(path) => {
                 let path = std::path::PathBuf::from(path);
@@ -301,6 +302,7 @@ impl AttestRun {
             Some(path) => Some(file_reader(path.into()).await),
             None => None,
         };
+        let _ = crate::account::sync_device_pq_keys(&h).await;
         let mut read = self.read(file).await;
         // An account that protects attestations needs the approval key; ask
         // the person now, without the client, unless the decision brought
@@ -2027,7 +2029,7 @@ pub async fn attest_readiness<H: Hold>(h: &H, id: Option<&str>) -> Result<Json> 
     let formal = |capabilities: &[Capability]| capabilities.contains(&Capability::FormalApprove);
     // An answer the home could not give, or an older one than this device
     // has seen, leaves both unknown.
-    let (formal_approve, policy) = match &ic {
+    let (formal_approve, policy, pq_signing_ready) = match &ic {
         Some(ic) => {
             let state = match crate::account::read_account(ic, account.home, &account.id).await {
                 Ok(state) => {
@@ -2043,8 +2045,16 @@ pub async fn attest_readiness<H: Hold>(h: &H, id: Option<&str>) -> Result<Json> 
                         .ok()
                         .map(|d| formal(&d.input.capabilities)),
                     Some(state.info.sensitive_policy.clone()),
+                    state
+                        .security
+                        .pq_commitments
+                        .get(&device_id)
+                        .is_some_and(|c| {
+                            c.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
+                                && c.sig_digest.is_some()
+                        }),
                 ),
-                Err(_) => (None, None),
+                Err(_) => (None, None, false),
             }
         }
         None => {
@@ -2064,8 +2074,12 @@ pub async fn attest_readiness<H: Hold>(h: &H, id: Option<&str>) -> Result<Json> 
                         .ok()
                         .map(|d| formal(&d.input.capabilities)),
                     None,
+                    security.pq_commitments.get(&device_id).is_some_and(|c| {
+                        c.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
+                            && c.sig_digest.is_some()
+                    }),
                 ),
-                Err(_) => (None, None),
+                Err(_) => (None, None, false),
             }
         }
     };
@@ -2108,6 +2122,7 @@ pub async fn attest_readiness<H: Hold>(h: &H, id: Option<&str>) -> Result<Json> 
         "warnings": warnings,
         "login": login,
         "formal_approve": formal_approve,
+        "pq_signing_ready": pq_signing_ready,
         "purpose": purpose.map(|p| format!("{p:?}")),
         "policy": policy.map(|p| json!({
             "frozen": p.frozen,

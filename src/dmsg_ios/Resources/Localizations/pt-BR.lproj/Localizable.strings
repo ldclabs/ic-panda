@@ -3770,5 +3770,73 @@
 	<string>Esta versão do dMsg não é mais compatível. Atualize para a versão %@ na App Store.</string>
 	<key>Update to %@</key>
 	<string>Atualizar para %@</string>
+	<key>Post-quantum protection</key>
+	<string>Proteção pós-quântica</string>
+	<key>Strict post-quantum active</key>
+	<string>Modo pós-quântico estrito ativo</string>
+	<key>Standard mode</key>
+	<string>Modo padrão</string>
+	<key>Protected since root generation %lld</key>
+	<string>Protegido desde a geração raiz %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld dispositivo(s) autorizado(s) ainda não registraram uma chave pós-quântica. Atualize-os antes de ativar o bloqueio pós-quântico.</string>
+	<key>Post-quantum lock</key>
+	<string>Bloqueio pós-quântico</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Bloqueia a recuperação clássica na cadeia e futuros rebaixamentos de raiz clássica. Desativar depois exige aprovação de alto risco.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Desativar o bloqueio pós-quântico permite raízes clássicas no futuro, podendo expor o histórico pós-quântico e chaves de canais sincronizados.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Após o período de espera, um login vinculado substituirá todos os dispositivos, removerá outros logins vinculados e limpará a política de aprovação por hardware.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Política de recuperação pós-quântica</string>
+	<key>Allow delayed login takeover</key>
+	<string>Permitir retomada atrasada por login</string>
+	<key>Content recovery</key>
+	<string>Recuperação de conteúdo</string>
+	<key>None</key>
+	<string>Nenhuma</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (cartão em papel)</string>
+	<key>Classic on-chain</key>
+	<string>Clássica na cadeia</string>
+	<key>Paper card recovery active</key>
+	<string>Recuperação por cartão em papel ativa</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Configuração incompleta — aguardando atualização da raiz</string>
+	<key>Generate paper card</key>
+	<string>Gerar cartão em papel</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Anote ou imprima este cartão e guarde-o offline. A semente secreta nunca é salva neste dispositivo.</string>
+	<key>Confirm paper card</key>
+	<string>Confirmar cartão em papel</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Digite novamente ou cole o texto do cartão (DMSG-PQK1-...) para verificar sua cópia antes de enviar.</string>
+	<key>Verify card</key>
+	<string>Verificar cartão</string>
+	<key>Paper card verified</key>
+	<string>Cartão em papel verificado</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Cartão PQ Recovery Kit (opcional)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Informe seu cartão em papel DMSG-PQK1-... se esta conta usar recuperação pós-quântica offline.</string>
+	<key>Reset content root</key>
+	<string>Redefinir raiz de conteúdo</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Se seu cartão em papel foi perdido ou nenhuma recuperação de conteúdo foi configurada, você pode abandonar permanentemente o histórico criptografado anterior e iniciar uma nova raiz mantendo o ID da conta e a identidade.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Entendo que o histórico criptografado anterior será perdido permanentemente</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Atualizar raiz de conteúdo para pós-quântica</string>
+	<key>Protection tier</key>
+	<string>Nível de proteção</string>
+	<key>Upgrade hardware protection</key>
+	<string>Atualizar proteção por hardware</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Um nível de hardware local mais forte (%@) está disponível. Atualize o vínculo deste dispositivo sem desvincular.</string>
+	<key>Post-quantum protected</key>
+	<string>Protegido pós-quântico</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Pós-quântico: %1$lld / %2$lld dispositivos</string>
 </dict>
 </plist>

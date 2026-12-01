@@ -309,4 +309,44 @@ impl MobileEngine {
         };
         Ok(ObjectSnapshot { generation, json })
     }
+
+    /// Migrate this workspace's device-bound hardware slot to the platform's
+    /// current hardware tier (e.g., `rsa-oaep-v1` to `aes-gcm-256-v1`, or
+    /// `se-p256-v1` to `se-hybrid-v1`) without unbinding.
+    pub async fn migrate_device_bound(&self) -> Result<ObjectSnapshot> {
+        self.held(|h| {
+            Box::pin(async {
+                use dmsg_client::hold::Hold;
+                h.with(|c| c.display_session().map(|_| ())).await?;
+                h.ensure_login().await
+            })
+        })
+        .await?;
+        let generation = self.host.generation();
+        let prepared = self
+            .host
+            .run_at(generation, |c| {
+                Box::pin(async { c.prepare_migrate_device_binding() })
+            })
+            .await?;
+        let opened = runtime()
+            .spawn_blocking(move || prepared.open())
+            .await
+            .map_err(|_| MobileError::Failure {
+                code: "HARDWARE_UNAVAILABLE".into(),
+            })?;
+        ensure(generation == self.host.inner.generation(), Error::Locked)?;
+        let opened = opened.map_err(hardware_failure)?;
+        let json = self
+            .host
+            .run_at(generation, move |c| {
+                Box::pin(async move {
+                    c.complete_migrate_device_binding(opened)
+                        .await
+                        .map(|v| v.to_string())
+                })
+            })
+            .await?;
+        Ok(ObjectSnapshot { generation, json })
+    }
 }

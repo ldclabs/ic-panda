@@ -12,12 +12,35 @@ data class AccountDevices(val account: String, val home: String, val version: UL
     val canManage: Boolean get() = devices.any { it.current && it.managesAccount }
 }
 data class LoginIdentity(val principal: String, val current: Boolean)
-data class AccountSecurity(val logins: List<LoginIdentity>, val recoveryDelayMs: ULong, val recoveryEnabled: Boolean, val recoveryUpdating: Boolean)
+data class PqSecurityStatus(
+    val pqLock: Boolean,
+    val pqRootStrict: Boolean,
+    val pqSinceGeneration: ULong?,
+    val contentRecovery: String,
+    val offlineKitId: String?,
+    val offlineRkPub: String?,
+    val offlineRecoveryReady: Boolean,
+    val rootSuite: String?,
+    val allVaultDevicesPq: Boolean,
+    val devicesWithoutPq: ULong,
+)
+data class AccountSecurity(val logins: List<LoginIdentity>, val recoveryDelayMs: ULong, val recoveryEnabled: Boolean, val recoveryUpdating: Boolean, val pq: PqSecurityStatus? = null)
 data class HardwareKey(val id: String, val registeredAt: ULong, val registeredBy: String, val here: Boolean, val biometryOnly: Boolean?, val changed: Boolean?)
 data class HardwareDevice(val id: String, val current: Boolean, val key: String?)
-data class HardwareSecurity(val available: Boolean, val canManage: Boolean, val bound: Boolean, val boundAvailable: Boolean?, val biometry: Boolean, val key: HardwareKey?, val waiting: List<String>, val policy: List<String>, val devices: List<HardwareDevice>, val boundBiometryOnly: Boolean?, val backgroundOnline: Boolean, val residentAgents: ULong, val hardwareTier: String? = null, val boundTier: String? = null)
+data class HardwareSecurity(val available: Boolean, val canManage: Boolean, val bound: Boolean, val boundAvailable: Boolean?, val biometry: Boolean, val key: HardwareKey?, val waiting: List<String>, val policy: List<String>, val devices: List<HardwareDevice>, val boundBiometryOnly: Boolean?, val backgroundOnline: Boolean, val residentAgents: ULong, val hardwareTier: String? = null, val boundTier: String? = null, val bindingUpgradeAvailable: Boolean = false)
 data class RecoveryPending(val id: String, val executeAfter: ULong, val expiresAt: ULong, val current: Boolean, val digest: String? = null)
-data class RecoveryStatus(val account: String, val enabled: Boolean, val member: Boolean, val ready: Boolean, val delay: ULong, val pending: RecoveryPending?) {
+data class RecoveryStatus(
+    val account: String,
+    val enabled: Boolean,
+    val member: Boolean,
+    val ready: Boolean,
+    val delay: ULong,
+    val pending: RecoveryPending?,
+    val contentRecovery: String = if (enabled) "vetkd_classic" else "none",
+    val offlineRecoveryEnabled: Boolean = false,
+    val pqLock: Boolean = false,
+    val canResetContentRoot: Boolean = false,
+) {
     fun canRequest(now: ULong) = enabled && !member && (pending == null || now >= pending.expiresAt)
     fun canComplete(now: ULong) = enabled && (member || pending?.let { it.current && now >= it.executeAfter && now < it.expiresAt } == true)
 }
@@ -30,20 +53,57 @@ fun parseDevices(value: JsonElement): AccountDevices {
 }
 fun parseSecurity(value: JsonElement): AccountSecurity {
     val row = value.objectValue()
-    return AccountSecurity(row.rows("logins").map { LoginIdentity(it.required("principal"), it.requiredFlag("current")) }, row.requiredUnsigned("recovery_delay_ms"), row.requiredFlag("recovery_enabled"), row.requiredFlag("recovery_updating"))
+    val recoveryEnabled = row.requiredFlag("recovery_enabled")
+    val pq = row["pq"]?.takeIf { it != JsonNull }?.objectValue()?.let {
+        PqSecurityStatus(
+            pqLock = it.optionalFlag("pq_lock") ?: false,
+            pqRootStrict = it.optionalFlag("pq_root_strict") ?: false,
+            pqSinceGeneration = it.unsigned("pq_since_generation"),
+            contentRecovery = it.text("content_recovery") ?: if (recoveryEnabled) "vetkd_classic" else "none",
+            offlineKitId = it.text("offline_kit_id"),
+            offlineRkPub = it.text("offline_rk_pub"),
+            offlineRecoveryReady = it.optionalFlag("offline_recovery_ready") ?: false,
+            rootSuite = it.text("root_suite"),
+            allVaultDevicesPq = it.optionalFlag("all_vault_devices_pq") ?: false,
+            devicesWithoutPq = it.unsigned("devices_without_pq") ?: 0uL,
+        )
+    }
+    return AccountSecurity(row.rows("logins").map { LoginIdentity(it.required("principal"), it.requiredFlag("current")) }, row.requiredUnsigned("recovery_delay_ms"), recoveryEnabled, row.requiredFlag("recovery_updating"), pq)
 }
 fun parseHardware(value: JsonElement): HardwareSecurity {
     val row = value.objectValue(); val unprotected = row["unprotected"]!!.objectValue()
     val key = row["key"]?.takeIf { it != JsonNull }?.objectValue()?.let { HardwareKey(it.required("key_id"), it.requiredUnsigned("registered_at"), it.required("registered_by"), it.requiredFlag("here"), it.optionalFlag("biometry_only"), it.optionalFlag("fingerprints_changed")) }
-    return HardwareSecurity(row.requiredFlag("available"), row.requiredFlag("can_manage_policy"), row.requiredFlag("device_bound"), row.optionalFlag("bound_key_available"), row.requiredFlag("biometry"), key, row.strings("waiting"), row.strings("policy"), row.rows("devices").map { HardwareDevice(it.required("device_id"), it.requiredFlag("this_device"), it.text("key_id")) }, row.optionalFlag("bound_biometry_only"), unprotected.requiredFlag("background_online"), unprotected.requiredUnsigned("resident_agents"), row.text("hardware_tier"), row.text("bound_tier"))
+    return HardwareSecurity(row.requiredFlag("available"), row.requiredFlag("can_manage_policy"), row.requiredFlag("device_bound"), row.optionalFlag("bound_key_available"), row.requiredFlag("biometry"), key, row.strings("waiting"), row.strings("policy"), row.rows("devices").map { HardwareDevice(it.required("device_id"), it.requiredFlag("this_device"), it.text("key_id")) }, row.optionalFlag("bound_biometry_only"), unprotected.requiredFlag("background_online"), unprotected.requiredUnsigned("resident_agents"), row.text("hardware_tier"), row.text("bound_tier"), row.optionalFlag("binding_upgrade_available") ?: false)
 }
 fun parseRecovery(value: JsonElement): RecoveryStatus {
     val row = value.objectValue()
-    return RecoveryStatus(row.required("account"), row.requiredFlag("enabled"), row.requiredFlag("member"), row.requiredFlag("ready"), row.requiredUnsigned("recovery_delay_ms"), row["pending"]?.takeIf { it != JsonNull }?.objectValue()?.let { RecoveryPending(it.required("op_id"), it.requiredUnsigned("execute_after"), it.requiredUnsigned("expires_at"), it.requiredFlag("this_device"), it.required("digest").also { digest -> check(digest.matches(Regex("[a-f0-9]{64}"))) { "INTEGRITY_FAILED" } }) })
+    val enabled = row.requiredFlag("enabled")
+    return RecoveryStatus(
+        account = row.required("account"),
+        enabled = enabled,
+        member = row.requiredFlag("member"),
+        ready = row.requiredFlag("ready"),
+        delay = row.requiredUnsigned("recovery_delay_ms"),
+        pending = row["pending"]?.takeIf { it != JsonNull }?.objectValue()?.let { RecoveryPending(it.required("op_id"), it.requiredUnsigned("execute_after"), it.requiredUnsigned("expires_at"), it.requiredFlag("this_device"), it.required("digest").also { digest -> check(digest.matches(Regex("[a-f0-9]{64}"))) { "INTEGRITY_FAILED" } }) },
+        contentRecovery = row.text("content_recovery") ?: if (enabled) "vetkd_classic" else "none",
+        offlineRecoveryEnabled = row.optionalFlag("offline_recovery_enabled") ?: false,
+        pqLock = row.optionalFlag("pq_lock") ?: false,
+        canResetContentRoot = row.optionalFlag("can_reset_content_root") ?: false,
+    )
 }
 
 data class HardwareDraft(val policy: Set<String> = emptySet(), val biometryOnly: Boolean = false)
-data class RecoveryDraft(val enabled: Boolean = false, val days: Int = 3)
+data class RecoveryDraft(
+    val enabled: Boolean = false,
+    val days: Int = 3,
+    val contentRecovery: String = "none",
+    val pqLock: Boolean = false,
+    val generatedKitId: String? = null,
+    val generatedRkPub: String? = null,
+    val generatedCardText: String? = null,
+    val verifyInput: String = "",
+    val kitVerified: Boolean = false,
+)
 
 class AccountCoordinator(private val client: ClientController) {
     val devices = ReadStore<AccountDevices>()
@@ -64,7 +124,17 @@ class AccountCoordinator(private val client: ClientController) {
     }
     fun security() {
         val request = security.begin()
-        client.perform({ parseSecurity(it.security().decode()) }, key = "account:security", replace = true, quiet = true, onError = { security.fail(request, it) }) { security.accept(request, it); if (!recoveryDirty) mutableRecovery.value = RecoveryDraft(it.recoveryEnabled, (it.recoveryDelayMs / 86_400_000uL).toInt().coerceIn(1, 7)) }
+        client.perform({ parseSecurity(it.security().decode()) }, key = "account:security", replace = true, quiet = true, onError = { security.fail(request, it) }) {
+            security.accept(request, it)
+            if (!recoveryDirty) {
+                mutableRecovery.value = RecoveryDraft(
+                    enabled = it.recoveryEnabled,
+                    days = (it.recoveryDelayMs / 86_400_000uL).toInt().coerceIn(1, 7),
+                    contentRecovery = it.pq?.contentRecovery ?: if (it.recoveryEnabled) "vetkd_classic" else "none",
+                    pqLock = it.pq?.pqLock ?: false,
+                )
+            }
+        }
         devices()
     }
     fun hardware() {

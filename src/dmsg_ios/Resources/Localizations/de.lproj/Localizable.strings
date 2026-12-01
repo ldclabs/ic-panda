@@ -3770,5 +3770,73 @@
 	<string>Diese Version von dMsg wird nicht mehr unterstützt. Aktualisieren Sie im App Store auf Version %@.</string>
 	<key>Update to %@</key>
 	<string>Auf %@ aktualisieren</string>
+	<key>Post-quantum protection</key>
+	<string>Post-Quanten-Schutz</string>
+	<key>Strict post-quantum active</key>
+	<string>Strikter Post-Quanten-Schutz aktiv</string>
+	<key>Standard mode</key>
+	<string>Standardmodus</string>
+	<key>Protected since root generation %lld</key>
+	<string>Geschützt seit Stammgeneration %lld</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld autorisierte(s) Gerät(e) haben noch keinen Post-Quanten-Schlüssel registriert. Aktualisieren Sie sie, bevor Sie die Post-Quanten-Sperre aktivieren.</string>
+	<key>Post-quantum lock</key>
+	<string>Post-Quanten-Sperre</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Blockiert die klassische On-Chain-Wiederherstellung und künftige klassische Stamm-Downgrades. Das Deaktivieren erfordert eine Hochrisiko-Freigabe.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Das Deaktivieren der Post-Quanten-Sperre erlaubt künftige klassische Stämme, wodurch Post-Quanten-Verlauf und synchronisierte Kanalschlüssel offengelegt werden können.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Nach der Wartezeit ersetzt eine verknüpfte Anmeldung alle Geräte, entfernt andere verknüpfte Anmeldungen und setzt die Hardware-Freigaberichtlinie zurück.</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Post-Quanten-Wiederherstellungsrichtlinie</string>
+	<key>Allow delayed login takeover</key>
+	<string>Verzögerte Übernahme per Anmeldung erlauben</string>
+	<key>Content recovery</key>
+	<string>Inhaltswiederherstellung</string>
+	<key>None</key>
+	<string>Keine</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ-Wiederherstellungskit (Papierkarte)</string>
+	<key>Classic on-chain</key>
+	<string>Klassisch On-Chain</string>
+	<key>Paper card recovery active</key>
+	<string>Wiederherstellung per Papierkarte aktiv</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Einrichtung unvollständig – Warten auf Stamm-Aktualisierung</string>
+	<key>Generate paper card</key>
+	<string>Papierkarte erstellen</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Notieren oder drucken Sie diese Karte und bewahren Sie sie offline auf. Der geheime Seed wird niemals auf diesem Gerät gespeichert.</string>
+	<key>Confirm paper card</key>
+	<string>Papierkarte bestätigen</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Geben Sie den Kartentext (DMSG-PQK1-...) erneut ein oder fügen Sie ihn ein, um Ihre Kopie vor dem Absenden zu prüfen.</string>
+	<key>Verify card</key>
+	<string>Karte prüfen</string>
+	<key>Paper card verified</key>
+	<string>Papierkarte bestätigt</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ-Wiederherstellungskarte (optional)</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Geben Sie Ihre Papierkarte DMSG-PQK1-... ein, wenn dieses Konto die Offline-Post-Quanten-Wiederherstellung nutzt.</string>
+	<key>Reset content root</key>
+	<string>Inhaltsstamm zurücksetzen</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Wenn Ihre Papierkarte verloren gegangen ist oder keine Inhaltswiederherstellung eingerichtet wurde, können Sie den bisherigen verschlüsselten Verlauf dauerhaft aufgeben und einen neuen Inhaltsstamm starten, während Konto-ID und Identität erhalten bleiben.</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Ich verstehe, dass der bisherige verschlüsselte Verlauf dauerhaft verloren geht</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Inhaltsstamm auf Post-Quanten aktualisieren</string>
+	<key>Protection tier</key>
+	<string>Schutzstufe</string>
+	<key>Upgrade hardware protection</key>
+	<string>Hardwareschutz aktualisieren</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Eine stärkere lokale Hardware-Schutzstufe (%@) ist verfügbar. Aktualisieren Sie diese Gerätebindung ohne Aufheben der Bindung.</string>
+	<key>Post-quantum protected</key>
+	<string>Post-Quanten-geschützt</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Post-Quanten: %1$lld / %2$lld Geräte</string>
 </dict>
 </plist>

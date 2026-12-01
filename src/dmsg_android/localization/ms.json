@@ -1240,5 +1240,9 @@
   "update_required_play": "Versi dMsg ini tidak lagi disokong. Kemas kini ke versi %1$s di Google Play.",
   "update_available_direct": "dMsg %1$s tersedia.",
   "update_required_direct": "Versi dMsg ini tidak lagi disokong. Kemas kini ke versi %1$s.",
-  "update_to_version": "Kemas kini ke %1$s"
+  "update_to_version": "Kemas kini ke %1$s",
+  "pq_since_generation": "Dilindungi sejak generasi akar %1$d",
+  "pq_devices_need_update": "%1$d peranti dibenarkan belum mendaftar kunci pascakuantum. Kemas kini peranti tersebut sebelum mengaktifkan kunci pascakuantum.",
+  "hardware_upgrade_binding_hint": "Tahap perkakasan tempatan yang lebih kuat (%1$s) tersedia. Naik taraf ikatan peranti ini tanpa menyahikat.",
+  "channel_pq_partial": "Pascakuantum: %1$d / %2$d peranti"
 }

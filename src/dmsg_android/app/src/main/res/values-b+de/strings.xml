@@ -34,6 +34,8 @@
     <string name="backup_total_size" formatted="false">"Gesamtgröße"</string>
     <string name="browse_filters" formatted="false">"Tresorfilter"</string>
     <string name="browse_passwords" formatted="false">"Passwörter"</string>
+    <string name="channel_pq_partial" formatted="true">"Post-Quanten: %1$d / %2$d Geräte"</string>
+    <string name="channel_pq_protected" formatted="false">"Post-Quanten-geschützt"</string>
     <string name="choose_permission" formatted="false">"Berechtigung auswählen"</string>
     <string name="cipher_transfer_running" formatted="false">"Verschlüsselte Datenblöcke werden übertragen"</string>
     <string name="cipher_transfer_title" formatted="false">"Verschlüsselte Übertragungen"</string>
@@ -54,6 +56,9 @@
     <string name="file_original_folder" formatted="false">"Ursprünglicher Ordner"</string>
     <string name="file_restored" formatted="false">"Restauriert"</string>
     <string name="follow_system_language" formatted="false">"Systemsprache verwenden"</string>
+    <string name="hardware_tier" formatted="false">"Schutzstufe"</string>
+    <string name="hardware_upgrade_binding" formatted="false">"Hardwareschutz aktualisieren"</string>
+    <string name="hardware_upgrade_binding_hint" formatted="true">"Eine stärkere lokale Hardware-Schutzstufe (%1$s) ist verfügbar. Aktualisieren Sie diese Gerätebindung ohne Aufheben der Bindung."</string>
     <string name="history_device" formatted="false">"Gerät"</string>
     <string name="history_fields" formatted="false">"Felder"</string>
     <string name="hosted_agent_ids" formatted="false">"Gehostete Agenten-IDs"</string>
@@ -147,6 +152,35 @@
     <string name="permission_request_an_action" formatted="false">"Aktion anfordern"</string>
     <string name="permission_use_a_secret_through_a_device_policy" formatted="false">"Verwenden Sie ein Geheimnis über eine Geräterichtlinie"</string>
     <string name="permission_write" formatted="false">"Schreiben"</string>
+    <string name="pq_content_recovery" formatted="false">"Inhaltswiederherstellung"</string>
+    <string name="pq_devices_need_update" formatted="true">"%1$d autorisierte(s) Gerät(e) haben noch keinen Post-Quanten-Schlüssel registriert. Aktualisieren Sie sie, bevor Sie die Post-Quanten-Sperre aktivieren."</string>
+    <string name="pq_lock" formatted="false">"Post-Quanten-Sperre"</string>
+    <string name="pq_lock_hint" formatted="false">"Blockiert die klassische On-Chain-Wiederherstellung und künftige klassische Stamm-Downgrades. Das Deaktivieren erfordert eine Hochrisiko-Freigabe."</string>
+    <string name="pq_protection" formatted="false">"Post-Quanten-Schutz"</string>
+    <string name="pq_recovery_classic" formatted="false">"Klassisch On-Chain"</string>
+    <string name="pq_recovery_kit" formatted="false">"PQ-Wiederherstellungskit (Papierkarte)"</string>
+    <string name="pq_recovery_kit_generate" formatted="false">"Papierkarte erstellen"</string>
+    <string name="pq_recovery_kit_hint" formatted="false">"Notieren oder drucken Sie diese Karte und bewahren Sie sie offline auf. Der geheime Seed wird niemals auf diesem Gerät gespeichert."</string>
+    <string name="pq_recovery_kit_input" formatted="false">"PQ-Wiederherstellungskarte (optional)"</string>
+    <string name="pq_recovery_kit_input_hint" formatted="false">"Geben Sie Ihre Papierkarte DMSG-PQK1-... ein, wenn dieses Konto die Offline-Post-Quanten-Wiederherstellung nutzt."</string>
+    <string name="pq_recovery_kit_pending" formatted="false">"Einrichtung unvollständig – Warten auf Stamm-Aktualisierung"</string>
+    <string name="pq_recovery_kit_ready" formatted="false">"Wiederherstellung per Papierkarte aktiv"</string>
+    <string name="pq_recovery_kit_verified" formatted="false">"Papierkarte bestätigt"</string>
+    <string name="pq_recovery_kit_verify_action" formatted="false">"Karte prüfen"</string>
+    <string name="pq_recovery_kit_verify_hint" formatted="false">"Geben Sie den Kartentext (DMSG-PQK1-...) erneut ein oder fügen Sie ihn ein, um Ihre Kopie vor dem Absenden zu prüfen."</string>
+    <string name="pq_recovery_kit_verify_label" formatted="false">"Papierkarte bestätigen"</string>
+    <string name="pq_recovery_none" formatted="false">"Keine"</string>
+    <string name="pq_recovery_policy" formatted="false">"Post-Quanten-Wiederherstellungsrichtlinie"</string>
+    <string name="pq_reset_content_root" formatted="false">"Inhaltsstamm zurücksetzen"</string>
+    <string name="pq_reset_content_root_confirm" formatted="false">"Ich verstehe, dass der bisherige verschlüsselte Verlauf dauerhaft verloren geht"</string>
+    <string name="pq_reset_content_root_hint" formatted="false">"Wenn Ihre Papierkarte verloren gegangen ist oder keine Inhaltswiederherstellung eingerichtet wurde, können Sie den bisherigen verschlüsselten Verlauf dauerhaft aufgeben und einen neuen Inhaltsstamm starten, während Konto-ID und Identität erhalten bleiben."</string>
+    <string name="pq_since_generation" formatted="true">"Geschützt seit Stammgeneration %1$d"</string>
+    <string name="pq_standard_mode" formatted="false">"Standardmodus"</string>
+    <string name="pq_strict_active" formatted="false">"Strikter Post-Quanten-Schutz aktiv"</string>
+    <string name="pq_takeover_authority_warning" formatted="false">"Nach der Wartezeit ersetzt eine verknüpfte Anmeldung alle Geräte, entfernt andere verknüpfte Anmeldungen und setzt die Hardware-Freigaberichtlinie zurück."</string>
+    <string name="pq_takeover_enabled" formatted="false">"Verzögerte Übernahme per Anmeldung erlauben"</string>
+    <string name="pq_unlock_warning" formatted="false">"Das Deaktivieren der Post-Quanten-Sperre erlaubt künftige klassische Stämme, wodurch Post-Quanten-Verlauf und synchronisierte Kanalschlüssel offengelegt werden können."</string>
+    <string name="pq_upgrade_root" formatted="false">"Inhaltsstamm auf Post-Quanten aktualisieren"</string>
     <string name="preview_cloud_only" formatted="false">"Diese Datei ist nur in der Cloud gespeichert. Laden Sie sie zuerst herunter."</string>
     <string name="preview_decode_failed" formatted="false">"Diese Datei konnte für die Vorschau nicht dekodiert werden."</string>
     <string name="preview_external_image_blocked" formatted="false">"Externes Bild blockiert"</string>

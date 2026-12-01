@@ -793,12 +793,19 @@ impl Client {
         let local = self.local_approval_keys()?;
         let registered = info.approval_keys.get(&device_id);
         let own = registered.and_then(|r| local.iter().find(|k| k.key_id == r.key_id));
+        let bound = self.workspace.bound()?;
+        let hardware_tier = self.presence.as_ref().and_then(|p| p.hardware_tier());
+        let bound_tier = self.bound_slot_tier();
+        let binding_upgrade_available =
+            bound && hardware_tier.is_some() && bound_tier.is_some() && hardware_tier != bound_tier;
         Ok(json!({
             "available": self.approval_keys.as_ref().is_some_and(|hardware| hardware.available()),
             "device_binding_available": self.secure().is_some() && self.presence.as_ref().and_then(|p| p.presence()).is_some(),
-            "device_bound": self.workspace.bound()?,
+            "device_bound": bound,
             "biometry": self.presence.as_ref().is_some_and(|p| p.supports_biometry_only()),
-            "hardware_tier": self.presence.as_ref().and_then(|p| p.hardware_tier()),
+            "hardware_tier": hardware_tier,
+            "bound_tier": bound_tier,
+            "binding_upgrade_available": binding_upgrade_available,
             "key": registered.map(|k| json!({
                 "key_id": hex::encode(*k.key_id),
                 "registered_at": k.registered_at,
@@ -1018,6 +1025,7 @@ pub async fn owner_security_status<H: Hold>(h: &H) -> Result<Json> {
             "bound_biometry_only",
             "bound_key_available",
             "bound_tier",
+            "binding_upgrade_available",
             "unprotected",
         ] {
             view[name] = binding[name].clone();

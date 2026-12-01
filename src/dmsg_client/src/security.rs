@@ -267,17 +267,90 @@ impl AccountChange {
 
 impl Client {
     /// The view [`account_security`] returns of `state`.
-    fn security_view(&self, state: &AccountState) -> Result<Json> {
+    fn security_view(
+        &self,
+        state: &AccountState,
+        pq_info: Option<&dmsg_types::user::AccountPqInfo>,
+    ) -> Result<Json> {
         let info = &state.info;
         let principal = self.session()?.principal;
-        let pq_view = state.security.pq.as_ref().map(|pq| {
-            json!({
-                "pq_lock": pq.pq_lock,
-                "pq_root_strict": pq.pq_root_strict,
-                "pq_since_generation": pq.pq_since_generation,
-                "offline_recovery_digest": pq.offline_recovery_digest.map(|h| hex::encode(*h)),
-                "content_root_reset_generation": pq.content_root_reset_generation,
-            })
+        let recovery_enabled = info.recovery_enabled.unwrap_or(true);
+        let recovery_updating = info
+            .current_root
+            .as_ref()
+            .is_some_and(|root| root.recovery_enabled.unwrap_or(true) != recovery_enabled)
+            || info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired;
+        let mut vault_devices = 0usize;
+        let mut devices_without_pq = 0usize;
+        for (id, device) in &info.devices {
+            if device.revoked_at.is_none()
+                && device
+                    .input
+                    .capabilities
+                    .contains(&dmsg_types::user::Capability::VaultUnlock)
+            {
+                vault_devices += 1;
+                if !state
+                    .security
+                    .pq_commitments
+                    .get(id)
+                    .is_some_and(|c| c.kem_suite == crate::pqc::XWING_SUITE)
+                {
+                    devices_without_pq += 1;
+                }
+            }
+        }
+        let own_pq = state
+            .security
+            .pq_commitments
+            .get(&self.workspace.meta.device_id);
+        let (content_recovery, offline_kit_id, offline_rk_pub) =
+            match pq_info.map(|p| &p.content_recovery) {
+                Some(ContentRecoveryMode::None) => ("none", None, None),
+                Some(ContentRecoveryMode::VetKdClassic) => ("vetkd_classic", None, None),
+                Some(ContentRecoveryMode::OfflinePqKit { kit_id, rk_pub, .. }) => (
+                    "offline_pq_kit",
+                    Some(hex::encode(kit_id.as_slice())),
+                    Some(b64(rk_pub.as_slice())),
+                ),
+                None => {
+                    if state
+                        .security
+                        .pq
+                        .as_ref()
+                        .is_some_and(|p| p.offline_recovery_digest.is_some())
+                    {
+                        ("offline_pq_kit", None, None)
+                    } else if recovery_enabled {
+                        ("vetkd_classic", None, None)
+                    } else {
+                        ("none", None, None)
+                    }
+                }
+            };
+        let offline_digest = state
+            .security
+            .pq
+            .as_ref()
+            .and_then(|pq| pq.offline_recovery_digest);
+        let pq_view = json!({
+            "leaf_present": state.security.pq.is_some(),
+            "pq_lock": state.security.pq.as_ref().is_some_and(|pq| pq.pq_lock),
+            "pq_root_strict": state.security.pq.as_ref().is_some_and(|pq| pq.pq_root_strict),
+            "pq_since_generation": state.security.pq.as_ref().and_then(|pq| pq.pq_since_generation),
+            "content_recovery": content_recovery,
+            "offline_kit_id": offline_kit_id,
+            "offline_rk_pub": offline_rk_pub,
+            "offline_recovery_digest": offline_digest.map(|h| hex::encode(*h)),
+            // Only report offline recovery as ready once both the policy
+            // commitment and the rotated RootBundle v4 have committed.
+            "offline_recovery_ready": offline_digest.is_some() && !recovery_updating,
+            "content_root_reset_generation": state.security.pq.as_ref().and_then(|pq| pq.content_root_reset_generation),
+            "root_suite": info.current_root.as_ref().map(|r| r.suite.as_str()),
+            "all_vault_devices_pq": vault_devices > 0 && devices_without_pq == 0,
+            "devices_without_pq": devices_without_pq,
+            "this_device_pq_kem": own_pq.is_some_and(|c| c.kem_suite == crate::pqc::XWING_SUITE),
+            "this_device_pq_signing": own_pq.is_some_and(|c| c.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE) && c.sig_digest.is_some()),
         });
         Ok(json!({
             "logins": info.auth_bindings.iter().map(|p| json!({
@@ -290,10 +363,8 @@ impl Client {
                 "daily_executions": info.sensitive_policy.daily_executions,
             },
             "recovery_delay_ms": info.recovery_delay_ms,
-            "recovery_enabled": info.recovery_enabled.unwrap_or(true),
-            "recovery_updating": info.current_root.as_ref().is_some_and(|root|
-                root.recovery_enabled.unwrap_or(true) != info.recovery_enabled.unwrap_or(true))
-                || info.vault_write_state == dmsg_types::user::VaultWriteState::RekeyRequired,
+            "recovery_enabled": recovery_enabled,
+            "recovery_updating": recovery_updating,
             "pq": pq_view,
             "pending_recovery": info.pending_recovery.as_ref().map(|p| recovery_view(p, &self.workspace.meta.device_id)),
             "notification": state.security.snapshot.pending_recovery_digest.map(|hash| json!({
@@ -723,7 +794,44 @@ fn check_policy(policy: &SensitivePolicy) -> Result<()> {
 pub async fn account_security<H: Hold>(h: &H) -> Result<Json> {
     let h = Unlocked::new(h).await?;
     let state = crate::account::refreshed(&h).await?;
-    h.with(|c| c.security_view(&state)).await
+    let pq_info = if state.security.pq.is_some() {
+        let ic = h.with(|c| Ok(c.session()?.ic.clone())).await?;
+        crate::account::fetch_account_pq(&ic, state.info.home_user, &state.info.account_id)
+            .await
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
+    h.with(|c| c.security_view(&state, pq_info.as_ref())).await
+}
+
+/// Prepare a unified post-quantum recovery policy change from a fresh account
+/// read so the approval ticket accurately captures `previous_pq_lock`.
+///
+/// # Errors
+/// As [`account_request`].
+pub async fn pq_recovery_policy_request<H: Hold>(
+    h: &H,
+    source: &str,
+    takeover_enabled: bool,
+    delay_ms: u64,
+    content_recovery: ContentRecoveryMode,
+    pq_lock: bool,
+) -> Result<Json> {
+    let h = Unlocked::new(h).await?;
+    let state = crate::account::refreshed(&h).await?;
+    let previous_pq_lock = state.security.pq.as_ref().is_some_and(|p| p.pq_lock);
+    let change = AccountChange::PqRecoveryPolicy {
+        takeover_enabled,
+        delay_ms,
+        content_recovery,
+        pq_lock,
+        previous_pq_lock,
+    };
+    let command = change.command()?;
+    h.with(|c| c.account_change_request(source, change, &command, &state))
+        .await
 }
 
 /// Prepare a policy edit from one fresh account read, retaining its previous

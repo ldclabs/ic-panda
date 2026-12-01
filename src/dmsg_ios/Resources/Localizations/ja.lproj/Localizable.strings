@@ -3770,5 +3770,73 @@
 	<string>このバージョンの dMsg はサポートが終了しました。App Store でバージョン %@ にアップデートしてください。</string>
 	<key>Update to %@</key>
 	<string>%@ にアップデート</string>
+	<key>Post-quantum protection</key>
+	<string>耐量子保護</string>
+	<key>Strict post-quantum active</key>
+	<string>厳格な耐量子保護が有効</string>
+	<key>Standard mode</key>
+	<string>標準モード</string>
+	<key>Protected since root generation %lld</key>
+	<string>ルート世代 %lld から保護中</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>まだ %lld 台の認可済みデバイスが耐量子鍵を登録していません。耐量子ロックを有効にする前に更新してください。</string>
+	<key>Post-quantum lock</key>
+	<string>耐量子ロック</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>従来のオンチェーン復旧やクラシックルートへのダウングレードを拒否します。後から解除するには高リスク承認が必要です。</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>耐量子ロックを解除すると今後のクラシックルート更新が可能になり、耐量子期間の履歴や同期済みチャンネル鍵がクラシック経路に露出する恐れがあります。</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>待機期間の満了後、紐づけられたログインにより全デバイスが置換され、他のログイン紐づけとハードウェア承認ポリシーが解除されます。</string>
+	<key>Post-quantum recovery policy</key>
+	<string>耐量子リカバリポリシー</string>
+	<key>Allow delayed login takeover</key>
+	<string>ログインによる遅延引き継ぎを許可</string>
+	<key>Content recovery</key>
+	<string>コンテンツ復旧方式</string>
+	<key>None</key>
+	<string>なし</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQリカバリキット（紙カード）</string>
+	<key>Classic on-chain</key>
+	<string>従来のオンチェーン</string>
+	<key>Paper card recovery active</key>
+	<string>紙カード復旧が有効</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>設定未完了 — ルート更新待ち</string>
+	<key>Generate paper card</key>
+	<string>紙カードを生成</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>このカードを書き留めるか印刷し、オフラインで保管してください。秘密シードはこのデバイスに保存されません。</string>
+	<key>Confirm paper card</key>
+	<string>紙カードを確認</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>送信前に控えを確認するため、カード文字列（DMSG-PQK1-...）を再入力または貼り付けてください。</string>
+	<key>Verify card</key>
+	<string>カードを確認</string>
+	<key>Paper card verified</key>
+	<string>紙カードを確認しました</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQリカバリキットカード（任意）</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>このアカウントがオフライン耐量子復旧を使っている場合は、DMSG-PQK1-... の紙カードを入力してください。</string>
+	<key>Reset content root</key>
+	<string>コンテンツルートをリセット</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>紙カードを紛失した場合やコンテンツ復旧が未設定の場合、アカウントIDと身元を保ったまま過去の暗号化履歴を永久に放棄して新しいコンテンツルートを作成できます。</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>過去の暗号化履歴が永久に失われることを理解しました</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>コンテンツルートを耐量子へアップグレード</string>
+	<key>Protection tier</key>
+	<string>保護レベル</string>
+	<key>Upgrade hardware protection</key>
+	<string>ハードウェア保護をアップグレード</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>より強力なローカルハードウェア保護レベル（%@）を利用できます。紐づけを解除せずにアップグレードできます。</string>
+	<key>Post-quantum protected</key>
+	<string>耐量子保護済み</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>耐量子: %1$lld / %2$lld 台のデバイス</string>
 </dict>
 </plist>
