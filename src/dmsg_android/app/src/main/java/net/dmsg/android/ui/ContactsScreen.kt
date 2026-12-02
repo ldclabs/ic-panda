@@ -171,8 +171,8 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
             if (hitsState is ReadState.Empty || (hitsState is ReadState.Ready && rows.isEmpty())) {
                 item(key = "empty") {
                     EmptyState(
-                        title = str(if (query.isBlank()) R.string.contacts_empty else R.string.contacts_no_results),
-                        body = str(if (query.isBlank()) R.string.contacts_empty_hint else R.string.contacts_search_empty_hint),
+                        text = str(if (query.isBlank()) R.string.contacts_empty else R.string.contacts_no_results),
+                        detail = str(if (query.isBlank()) R.string.contacts_empty_hint else R.string.contacts_search_empty_hint),
                         glyph = R.drawable.glyph_profile,
                     )
                 }
@@ -331,8 +331,8 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
     val entry = detailState.valueOrNull()
     val pageBar = LocalPageBar.current
     LaunchedEffect(entry?.record?.effectiveName) {
-        pageBar.title = entry?.record?.effectiveName ?: str(R.string.contacts_title)
-        pageBar.actions = if (entry != null) {
+        pageBar?.title = entry?.record?.effectiveName ?: str(R.string.contacts_title)
+        pageBar?.actions = if (entry != null) {
             {
                 IconButton(onClick = { editing = true }) {
                     Icon(Icons.Outlined.Edit, str(R.string.contacts_edit))
@@ -342,8 +342,8 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
     }
     DisposableEffect(Unit) {
         onDispose {
-            pageBar.title = null
-            pageBar.actions = null
+            pageBar?.title = null
+            pageBar?.actions = null
         }
     }
 
@@ -351,7 +351,7 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .pageMargin(),
+            .padding(pagePadding()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ReadFeedback(detailState) { client.contacts.loadDetail(contactId) }

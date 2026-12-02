@@ -8,9 +8,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
@@ -31,7 +29,6 @@ private fun generateRandomAliasName(): String {
 @Composable
 fun EmailSettingsScreen(client: ClientController, state: UiState) {
     val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
-    val clipboard = LocalClipboardManager.current
     var showAddDomain by remember { mutableStateOf(false) }
     var showAddAlias by remember { mutableStateOf(false) }
     var showOutboundDialog by remember { mutableStateOf(false) }
@@ -109,7 +106,7 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                     CodeRow(
                         label = str(if (alias.status == "active") R.string.text_active_45e5d33 else R.string.email_paused),
                         value = address,
-                        onCopy = { clipboard.setText(AnnotatedString(address)) },
+                        onCopy = { client.clipboard.copy(address) },
                     )
                     SettingToggle(
                         title = str(if (alias.status == "active") R.string.text_active_45e5d33 else R.string.email_paused),
@@ -160,7 +157,7 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
     if (showAddDomain) {
         AddDomainWizardDialog(
             client = client,
-            onCopy = { clipboard.setText(AnnotatedString(it)) },
+            onCopy = { client.clipboard.copy(it) },
             onDismiss = { showAddDomain = false },
         )
     }

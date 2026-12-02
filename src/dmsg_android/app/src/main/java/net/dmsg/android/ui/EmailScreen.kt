@@ -153,7 +153,7 @@ fun EmailScreen(
             if (items.isEmpty() && emailsState !is ReadState.Loading) {
                 item(key = "empty") {
                     EmptyState(
-                        title = str(R.string.email_empty_folder),
+                        text = str(R.string.email_empty_folder),
                         detail = str(R.string.email_empty_folder_body),
                         icon = Icons.Outlined.MailOutline,
                     )
@@ -389,7 +389,7 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
             DetailCard {
                 if (summary.legacyBodyUnrecoverable) {
                     EmptyState(
-                        title = str(R.string.email_legacy_unrecoverable_title),
+                        text = str(R.string.email_legacy_unrecoverable_title),
                         detail = str(R.string.email_legacy_unrecoverable_body),
                         icon = Icons.Outlined.MailOutline,
                     )

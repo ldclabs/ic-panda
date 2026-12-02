@@ -167,6 +167,7 @@ fun stripBasicEmailHtml(html: String): String {
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&quot;", "\"")
+        .replace(Regex("\\s+"), " ")
         .trim()
 }
 
@@ -354,7 +355,7 @@ class EmailCoordinator(private val client: ClientController) {
         }, key = "email:browse:$folder", replace = true, quiet = true, onError = { emails.fail(request, it) }) { (list, counts, pool) ->
             countsValue.value = counts
             if (pool != null) screenerValue.value = pool
-            emails.accept(request, list, list.isEmpty())
+            emails.accept(request, list)
         }
     }
 
