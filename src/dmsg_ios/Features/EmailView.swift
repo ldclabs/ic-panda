@@ -408,15 +408,18 @@ struct EmailRowView: View {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.caption2)
                             .foregroundStyle(.orange)
-                    } else if item.securityTier == "external_plain" {
-                        Label("SMTP · Unencrypted connection", systemImage: "exclamationmark.triangle")
-                            .font(.footnote)
-                            .foregroundStyle(.orange)
                     } else if item.securityTier == "external_tls" || item.securityTier == "external_tls_pq" {
                         Image(systemName: "globe")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
+                }
+                if item.securityTier == "external_plain" {
+                    Label("SMTP · Unencrypted connection", systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

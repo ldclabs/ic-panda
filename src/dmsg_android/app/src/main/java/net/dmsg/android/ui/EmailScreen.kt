@@ -185,6 +185,9 @@ fun EmailScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                if (item.securityTier == "external_plain") {
+                                    Text(str(R.string.email_security_plain), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                                }
                             }
                         },
                         trailing = {
@@ -201,8 +204,6 @@ fun EmailScreen(
                                     if (item.starred) Icon(Icons.Outlined.Star, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                                     if (item.securityTier == "dmsg_e2ee_classic") {
                                         Icon(Icons.Outlined.WarningAmber, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error)
-                                    } else if (item.securityTier == "external_plain") {
-                                        Text(str(R.string.email_security_plain), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                                     } else if (item.securityTier == "external_tls" || item.securityTier == "external_tls_pq") {
                                         Icon(Icons.Outlined.Public, null, Modifier.size(14.dp))
                                     }
