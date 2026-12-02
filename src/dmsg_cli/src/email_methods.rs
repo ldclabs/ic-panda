@@ -1,0 +1,153 @@
+//! Daemon RPC methods for post-quantum end-to-end encrypted email (`email/*`),
+//! Screener decisions, encrypted email search, privacy aliases, and BYOD custom domains.
+//!
+//! Strictly uses [`Hold::with`] for synchronous `Client` reads/writes and never
+//! holds the client lock across `.await`.
+
+use crate::daemon::Daemon;
+use crate::params::{number, optional, parse, text, to_json};
+use dmsg_client::email::{
+    ComposeEmailInput, decide_screener, email_settings, empty_trash, get_email,
+    manage_email_alias, manage_email_domain, mark_email, publish_email_key, screener_status,
+    send_email, sync_emails, update_email_settings,
+};
+use dmsg_client::hold::Hold;
+use dmsg_types::{Error, Result};
+use serde_json::Value;
+
+/// The RPC methods this module serves.
+pub(crate) const METHODS: [&str; 15] = [
+    "email/list",
+    "email/counts",
+    "email/get",
+    "email/search",
+    "email/sync",
+    "email/send",
+    "email/mark",
+    "email/screener_decide",
+    "email/screener_status",
+    "email/empty_trash",
+    "email/publish_key",
+    "email/settings_get",
+    "email/settings_update",
+    "email/alias",
+    "email/domain",
+];
+
+/// The events a method's success announces to connected desktop windows.
+pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
+    match method {
+        "email/sync"
+        | "email/send"
+        | "email/mark"
+        | "email/screener_decide"
+        | "email/empty_trash" => &["email/changed"],
+        "email/settings_update" | "email/alias" | "email/domain" | "email/publish_key" => {
+            &["email/settings_changed"]
+        }
+        _ => &[],
+    }
+}
+
+fn optional_string_vec(params: &Value, key: &str) -> Result<Option<Vec<String>>> {
+    if params[key].is_null() {
+        return Ok(None);
+    }
+    let arr = params[key]
+        .as_array()
+        .ok_or_else(|| Error::InvalidInput(format!("{key} must be an array")))?;
+    let mut out = Vec::with_capacity(arr.len());
+    for item in arr {
+        let s = item
+            .as_str()
+            .ok_or_else(|| Error::InvalidInput(format!("{key} items must be strings")))?;
+        out.push(s.to_string());
+    }
+    Ok(Some(out))
+}
+
+impl Daemon {
+    /// Serve one of [`METHODS`].
+    pub(crate) async fn call_email(&self, method: &str, params: &Value) -> Result<Value> {
+        let hold = self.hold();
+        match method {
+            "email/list" => {
+                let folder = optional(params, "folder", text)?;
+                hold.with(|c| Ok(to_json(&c.emails_list(folder.as_deref())?)))
+                    .await
+            }
+            "email/counts" => hold.with(|c| Ok(to_json(&c.email_counts()?))).await,
+            "email/get" => {
+                let email_id = text(params, "email_id")?;
+                let allow_remote_images = params["allow_remote_images"].as_bool().unwrap_or(false);
+                let detail = get_email(&hold, &email_id, allow_remote_images).await?;
+                Ok(to_json(&detail))
+            }
+            "email/search" => {
+                let query = optional(params, "query", text)?.unwrap_or_default();
+                let folder = optional(params, "folder", text)?;
+                let limit = optional(params, "limit", number::<usize>)?.unwrap_or(100);
+                hold.with(|c| Ok(to_json(&c.search_emails(&query, folder.as_deref(), limit)?)))
+                    .await
+            }
+            "email/sync" => sync_emails(&hold).await,
+            "email/send" => {
+                let input: ComposeEmailInput = parse(params, "input")?;
+                send_email(&hold, input).await
+            }
+            "email/mark" => {
+                let email_id = text(params, "email_id")?;
+                let folder = optional(params, "folder", text)?;
+                let read = params["read"].as_bool();
+                let starred = params["starred"].as_bool();
+                mark_email(&hold, &email_id, folder.as_deref(), read, starred).await
+            }
+            "email/screener_decide" => {
+                let email_id = text(params, "email_id")?;
+                let decision = text(params, "decision")?;
+                let allow_sender = params["allow_sender"].as_bool();
+                decide_screener(&hold, &email_id, &decision, allow_sender).await
+            }
+            "email/screener_status" => screener_status(&hold).await,
+            "email/empty_trash" => {
+                let before_ms = optional(params, "before_ms", number::<u64>)?;
+                empty_trash(&hold, before_ms).await
+            }
+            "email/publish_key" => {
+                let rotate = params["rotate"].as_bool().unwrap_or(false);
+                hold.with(|c| {
+                    c.ensure_email_key_ring(rotate)?;
+                    Ok(())
+                })
+                .await?;
+                publish_email_key(&hold, None, None).await
+            }
+            "email/settings_get" => email_settings(&hold).await,
+            "email/settings_update" => {
+                let external_policy = optional(params, "external_policy", text)?;
+                let outbound_aliases = optional_string_vec(params, "outbound_aliases")?;
+                let outbound_domains = optional_string_vec(params, "outbound_domains")?;
+                update_email_settings(
+                    &hold,
+                    external_policy.as_deref(),
+                    outbound_aliases,
+                    outbound_domains,
+                )
+                .await
+            }
+            "email/alias" => {
+                let action = text(params, "action")?;
+                let alias = text(params, "alias")?;
+                manage_email_alias(&hold, &action, &alias).await
+            }
+            "email/domain" => {
+                let action = text(params, "action")?;
+                let domain = text(params, "domain")?;
+                let catch_all = params["catch_all"].as_bool();
+                let senders = optional_string_vec(params, "senders")?;
+                manage_email_domain(&hold, &action, &domain, catch_all, senders).await
+            }
+            _ => Err(Error::NotFound),
+        }
+    }
+}

@@ -29,6 +29,7 @@ pub mod display;
 mod display_tests;
 mod downloads;
 mod draft_checkpoint;
+pub mod email;
 pub mod evidence;
 pub mod feedback;
 pub mod files;

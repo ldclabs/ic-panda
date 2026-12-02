@@ -1,0 +1,1344 @@
+//! Post-quantum end-to-end encrypted email (`dmsg-email/1`) and external MIME email client core.
+//!
+//! - Manages the synced `EmailKeyRecord` (`kind = "email_key"`, `gen >= 1`) with read-only
+//!   preservation of legacy `INBOX_KEY` / `INBOX_PQ_KEY` seeds (`legacy_inbox_keys[]`).
+//! - Performs `dmsg-email/1` payload encryption (AES-256-GCM under random 32-byte `MEK`),
+//!   per-recipient X-Wing `MEK` wrapping bound to `email_envelope_info`, daily `dmsg/email-sig/1`
+//!   hybrid Ed25519 + ML-DSA-65 signing/verification, and per-message weakest-link PQ reporting.
+//! - Encrypts `EmailHeaderIndex` and `SentMeta` under `VRK_g` for fast multi-device sync and
+//!   PQ Recovery Kit recovery, while projecting legacy private letters seamlessly.
+
+pub mod maintenance;
+pub mod mime;
+pub mod operations;
+
+pub use mime::{
+    EmailSpoofWarning, ParsedMimeAttachment, ParsedMimeEmail, SanitizedHtml, detect_spoof_warnings,
+    parse_from_header, parse_mime_email, sanitize_email_html,
+};
+pub use operations::{
+    decide_screener, email_settings, empty_trash, get_email, manage_email_alias,
+    manage_email_domain, mark_email, publish_email_key, screener_status, send_email, sync_emails,
+    update_email_settings,
+};
+
+use crate::client::Client;
+use crate::codec::{MAX_RECORD, b64, canonical, decode, sha256, unb64};
+use crate::crypto::{Key, open, open_bytes, random_key, seal, seal_bytes};
+use crate::inbox::{INBOX_KEY, INBOX_PQ_KEY};
+use crate::now_ms;
+use crate::pqc::{
+    MLDSA65_PUBLIC_LEN, XWING_PUBLIC_LEN, XWingEnvelope, mldsa65_public, xwing_open, xwing_public,
+    xwing_seal, xwing_validate_public,
+};
+use crate::search::HighlightSpan;
+use dmsg_protocol::email::{
+    EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims, MAX_EMAIL_NATIVE_BYTES, SentMeta,
+    email_attachments_merkle_root, email_envelope_info, sign_email_key_descriptor, sign_email_sig,
+};
+use dmsg_types::{AccountId, Error, Hash, Result, ensure, ensure_valid};
+use ed25519_dalek::SigningKey;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_bytes::ByteBuf;
+use std::collections::{BTreeMap, BTreeSet};
+use zeroize::Zeroizing;
+
+/// Synced vault/content kind for an account's `EmailKeyRecord` key ring.
+pub const EMAIL_KEY_KIND: &str = "email_key";
+
+/// Local LDK-sealed metadata prefixes for email cache and cursors.
+pub(crate) const EMAIL_ITEM_PREFIX: &str = "email-item:";
+pub(crate) const EMAIL_BODY_PREFIX: &str = "email-body:";
+pub(crate) const EMAIL_CURSOR_KEY: &str = "email-cursor";
+pub(crate) const EMAIL_INDEX_CURSOR_KEY: &str = "email-index-cursor";
+pub(crate) const EMAIL_SENT_CURSOR_KEY: &str = "email-sent-cursor";
+pub(crate) const EMAIL_SETTINGS_CACHE_KEY: &str = "email-settings-cache";
+pub(crate) const EMAIL_SCREENER_CACHE_KEY: &str = "email-screener-cache";
+
+/// Maximum inline attachment total before automatically upgrading to `ShareDO` cloud attachments (25 MiB).
+pub const EMAIL_CLOUD_ATTACHMENT_THRESHOLD: usize = MAX_EMAIL_NATIVE_BYTES;
+
+/// Deterministic content object ID for the account's synced `EmailKeyRecord`.
+pub fn email_key_object(account: &str) -> String {
+    hex::encode(*sha256(&canonical(&("dmsg/email-key-ring/1", account))))
+}
+
+/// One X-Wing key generation inside an account's synced `EmailKeyRecord`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EmailKeyEntry {
+    /// Strictly monotonic email key generation (`>= 1`).
+    pub r#gen: u64,
+    /// Account `content_root_generation` when this key generation was created.
+    pub created_root_generation: u64,
+    /// Base64url-encoded 32-byte raw X-Wing seed.
+    pub xwing_seed: String,
+    /// Creation timestamp in Unix ms.
+    pub created_at: u64,
+    /// Optional retirement timestamp in Unix ms when rotated out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retired_at: Option<u64>,
+}
+
+/// Read-only legacy inbox key archived during migration from private letters (`INBOX_KEY`/`INBOX_PQ_KEY`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LegacyInboxKeyEntry {
+    /// Historical inbox key version.
+    pub version: u64,
+    /// Optional base64url classical X25519 seed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classic_seed: Option<String>,
+    /// Optional base64url companion X-Wing seed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_seed: Option<String>,
+}
+
+/// Synced account email encryption key ring (`kind = "email_key"`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EmailKeyRecord {
+    /// Wire format (`"dmsg-email-key-ring/1"`).
+    pub format: String,
+    /// Active email key generation (`>= 1`).
+    pub current_gen: u64,
+    /// All generated X-Wing keys (current + retired for reading historical mail).
+    pub keys: Vec<EmailKeyEntry>,
+    /// Read-only archive of legacy private-letter inbox keys.
+    #[serde(default)]
+    pub legacy_inbox_keys: Vec<LegacyInboxKeyEntry>,
+    /// Optional M2 OpenPGP certificate SHA-256 hex digest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pgp_cert_digest: Option<String>,
+}
+
+/// Attachment embedded natively inside a `dmsg-email/1` payload (`<= 25 MiB` total).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailAttachment {
+    /// Display filename.
+    pub filename: String,
+    /// MIME type.
+    pub content_type: String,
+    /// Size in bytes.
+    pub size: u64,
+    /// SHA-256 hex digest of raw bytes.
+    pub sha256: String,
+    /// Base64url-encoded raw bytes (omitted in summary views).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_b64: Option<String>,
+}
+
+/// Encrypted `ShareDO` cloud attachment reference for attachments exceeding 25 MiB.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudAttachmentRef {
+    /// Display filename.
+    pub filename: String,
+    /// MIME type.
+    pub content_type: String,
+    /// Size in bytes.
+    pub size: u64,
+    /// SHA-256 hex digest of original plaintext file.
+    pub sha256: String,
+    /// Encrypted `ShareDO` download URL (carrying key in fragment or password-protected).
+    pub share_url: String,
+    /// Expiry timestamp in Unix ms.
+    pub expires_at: u64,
+}
+
+/// Canonical CBOR plaintext payload of a native `dmsg-email/1` message (encrypted under random `MEK`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailPayload {
+    /// Format version (`1`).
+    pub v: u8,
+    /// 64-hex email identifier.
+    pub email_id: String,
+    /// Sender display / address string (`@handle`, `AccountId`, or email address).
+    pub from: String,
+    /// Primary recipients.
+    pub to: Vec<String>,
+    /// Carbon-copy recipients.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cc: Vec<String>,
+    /// Subject line.
+    pub subject: String,
+    /// Plain-text message body.
+    pub text: String,
+    /// Optional HTML body (sanitized before display).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    /// Compose timestamp in Unix ms.
+    pub date_ms: u64,
+    /// Optional `In-Reply-To` email ID or RFC 5322 `Message-ID`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_reply_to: Option<String>,
+    /// Optional conversation thread ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thread_id: Option<String>,
+    /// Native attachments (`<= 25 MiB`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<EmailAttachment>,
+    /// `ShareDO` cloud attachments (`> 25 MiB`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cloud_attachments: Vec<CloudAttachmentRef>,
+    /// Base64url Tag 98 `COSE_Sign` (`dmsg/email-sig/1`) over canonical body + attachment root.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email_sig: Option<String>,
+    /// Base64url ML-DSA-65 public key of the sender device when hybrid-signed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_sig_pub: Option<String>,
+}
+
+/// Security tier displayed on every email card and detail view (EMAIL-D02).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EmailSecurityTier {
+    /// Native `dmsg-email/1` with verified post-quantum X-Wing + strict PQ root history.
+    DmsgE2eePq,
+    /// Native `dmsg-email/1` where any recipient or key history is classical / non-strict PQ.
+    DmsgE2eeClassic,
+    /// External OpenPGP RFC 9580 / 9980 end-to-end encrypted email (M2).
+    PgpE2ee,
+    /// Standard external SMTP/TLS email (transport-encrypted, stored at rest under recipient's X-Wing key).
+    ExternalTls,
+    /// Read-only historical private letter migrated from legacy `InboxDO` contact orders.
+    LegacyLetter,
+}
+
+impl EmailSecurityTier {
+    /// Wire string representation shared across `SentMeta`, `EmailHeaderIndex`, and UI layers.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::DmsgE2eePq => "dmsg_e2ee_pq",
+            Self::DmsgE2eeClassic => "dmsg_e2ee_classic",
+            Self::PgpE2ee => "pgp_e2ee",
+            Self::ExternalTls => "external_tls",
+            Self::LegacyLetter => "legacy_letter",
+        }
+    }
+}
+
+/// Summary record displayed in email lists (`Inbox`, `Screener`, `Sent`, `Archive`, `Trash`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailMessageSummary {
+    /// Unique email ID (or `legacy:<order_id>` for migrated private letters).
+    pub email_id: String,
+    /// Logical folder: `"inbox"`, `"screener"`, `"sent"`, `"archive"`, `"trash"`.
+    pub folder: String,
+    /// Source transport: `"dmsg_internal"`, `"smtp_inbound"`, `"sent"`, `"legacy_letter"`.
+    pub source: String,
+    /// Sender display label or address.
+    pub from: String,
+    /// Sender dMsg `AccountId`, if native dMsg email.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sender_account: Option<String>,
+    /// Envelope `MAIL FROM` for external SMTP mail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mail_from: Option<String>,
+    /// Envelope `RCPT TO` (which handle, privacy alias, or BYOD domain received this message).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rcpt_to: Option<String>,
+    /// Recipients summary.
+    #[serde(default)]
+    pub to: Vec<String>,
+    /// Subject line.
+    pub subject: String,
+    /// Short preview snippet.
+    pub snippet: String,
+    /// Message timestamp in Unix ms.
+    pub date_ms: u64,
+    /// Server storage / delivery timestamp in Unix ms.
+    pub stored_at: u64,
+    /// Read flag.
+    pub read: bool,
+    /// Starred flag.
+    pub starred: bool,
+    /// Whether the email has native or cloud attachments.
+    pub has_attachments: bool,
+    /// Total encrypted byte size.
+    pub bytes: u64,
+    /// Security badge tier.
+    pub security_tier: EmailSecurityTier,
+    /// Per-message post-quantum status (weakest-link across recipients).
+    pub pq_effective: bool,
+    /// Whether daily `dmsg/email-sig/1` verified cleanly against sender certified evidence.
+    pub signature_verified: bool,
+    /// Whether the signature included ML-DSA-65.
+    pub post_quantum_signed: bool,
+    /// External DMARC verification result (`Some(true)` / `Some(false)` / `None` for internal).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dmarc_pass: Option<bool>,
+    /// Screener expiration timestamp in Unix ms, if currently in Screener.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<u64>,
+    /// Optional thread identifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thread_id: Option<String>,
+    /// True if migrated from a legacy outgoing private letter whose text was not retained locally.
+    #[serde(default)]
+    pub legacy_body_unrecoverable: bool,
+    /// Spoofing / phishing warnings computed from headers and DMARC.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spoof_warnings: Vec<EmailSpoofWarning>,
+}
+
+/// Full decrypted email view including sanitized HTML, attachments, and security audit details.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailMessageDetail {
+    /// Summary metadata.
+    pub summary: EmailMessageSummary,
+    /// Carbon-copy recipients.
+    #[serde(default)]
+    pub cc: Vec<String>,
+    /// Blind carbon-copy recipients (populated for Sent items only).
+    #[serde(default)]
+    pub bcc: Vec<String>,
+    /// Plain-text body.
+    pub text: String,
+    /// Sanitized HTML body ready for display (empty/None if plain-text only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sanitized_html: Option<String>,
+    /// Number of remote images blocked in `sanitized_html` when remote loading is off.
+    pub blocked_remote_images: usize,
+    /// Native attachments.
+    #[serde(default)]
+    pub attachments: Vec<EmailAttachment>,
+    /// `ShareDO` encrypted cloud attachments (`> 25 MiB`).
+    #[serde(default)]
+    pub cloud_attachments: Vec<CloudAttachmentRef>,
+    /// Optional `In-Reply-To` reference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_reply_to: Option<String>,
+    /// Optional `Message-ID`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message_id: Option<String>,
+    /// Authentication-Results detail from trusted edge `dmsg-mx`, if external.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auth_results: Option<serde_json::Value>,
+    /// Email key generation used to wrap this message's `MEK`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email_key_gen: Option<u64>,
+}
+
+/// Unread & folder counts for the email sidebar / tab badges.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailFolderCounts {
+    /// Total messages in `inbox`.
+    pub inbox: usize,
+    /// Unread messages in `inbox`.
+    pub inbox_unread: usize,
+    /// Pending messages in `screener`.
+    pub screener: usize,
+    /// Messages in `sent`.
+    pub sent: usize,
+    /// Messages in `archive`.
+    pub archive: usize,
+    /// Messages in `trash`.
+    pub trash: usize,
+}
+
+/// Search hit returned by [`Client::search_emails`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailSearchHit {
+    /// Matched email summary.
+    pub summary: EmailMessageSummary,
+    /// Highlighted spans over `subject`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subject_spans: Vec<HighlightSpan>,
+    /// Matched secondary field (`from`, `to`, `snippet`, `rcpt_to`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_field: Option<String>,
+    /// Preview of matched secondary field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_value: Option<String>,
+    /// Relevance score.
+    pub score: u32,
+}
+
+/// Attachment input passed when composing a new email.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComposeAttachmentInput {
+    /// Filename.
+    pub filename: String,
+    /// MIME content type.
+    pub content_type: String,
+    /// Base64url-encoded bytes.
+    pub data_b64: String,
+}
+
+/// Input to [`operations::send_email`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComposeEmailInput {
+    /// Primary recipients (dMsg `AccountId`, `@handle`, or external email address).
+    pub to: Vec<String>,
+    /// Optional CC recipients.
+    #[serde(default)]
+    pub cc: Vec<String>,
+    /// Optional BCC recipients.
+    #[serde(default)]
+    pub bcc: Vec<String>,
+    /// Subject line.
+    pub subject: String,
+    /// Plain-text body.
+    pub text: String,
+    /// Optional HTML body.
+    #[serde(default)]
+    pub html: Option<String>,
+    /// Optional `In-Reply-To`.
+    #[serde(default)]
+    pub in_reply_to: Option<String>,
+    /// Optional thread ID.
+    #[serde(default)]
+    pub thread_id: Option<String>,
+    /// Optional invitation token for a recipient in contacts-only mode.
+    #[serde(default)]
+    pub invitation: Option<String>,
+    /// Attachments to include (automatically routed to `ShareDO` if total > 25 MiB).
+    #[serde(default)]
+    pub attachments: Vec<ComposeAttachmentInput>,
+    /// Pre-attached `ShareDO` cloud attachments.
+    #[serde(default)]
+    pub cloud_attachments: Vec<CloudAttachmentRef>,
+    /// Explicitly acknowledge hard-block contact safety warnings (handle transfer / root reset).
+    #[serde(default)]
+    pub confirm_safety_warnings: bool,
+}
+
+/// Locally cached sealed email record stored under LDK encryption (`email-item:<id>`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct CachedEmailItem {
+    pub(crate) summary: EmailMessageSummary,
+    pub(crate) upload_id: Option<String>,
+    pub(crate) email_key_gen: Option<u64>,
+    pub(crate) wrapped_mek: Option<String>,
+    pub(crate) mek_b64: Option<String>,
+    pub(crate) inline_ciphertext: Option<String>,
+    pub(crate) auth_results: Option<serde_json::Value>,
+    pub(crate) cc: Vec<String>,
+    pub(crate) bcc: Vec<String>,
+    pub(crate) in_reply_to: Option<String>,
+    pub(crate) message_id: Option<String>,
+    pub(crate) body_cached: bool,
+}
+
+/// Locally cached decrypted email body (`email-body:<id>`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct CachedEmailBody {
+    pub(crate) text: String,
+    pub(crate) html: Option<String>,
+    pub(crate) attachments: Vec<EmailAttachment>,
+    pub(crate) cloud_attachments: Vec<CloudAttachmentRef>,
+}
+
+/// Build a canonical SHA-256 digest of the email payload's signable content (excluding `email_sig`/`pq_sig_pub`).
+pub fn payload_canonical_sha256(payload: &EmailPayload) -> Hash {
+    sha256(&canonical(&(
+        payload.v,
+        &payload.email_id,
+        &payload.from,
+        &payload.to,
+        &payload.cc,
+        &payload.subject,
+        &payload.text,
+        &payload.html,
+        payload.date_ms,
+        &payload.in_reply_to,
+        &payload.thread_id,
+    )))
+}
+
+/// Compute the deterministic Merkle/commitment root over an email's native and cloud attachments.
+pub fn compute_attachments_root(
+    attachments: &[EmailAttachment],
+    cloud_attachments: &[CloudAttachmentRef],
+) -> Hash {
+    let mut digests = Vec::with_capacity(attachments.len() + cloud_attachments.len());
+    for a in attachments {
+        if let Ok(bytes) = hex::decode(&a.sha256)
+            && let Ok(arr) = <[u8; 32]>::try_from(bytes.as_slice())
+        {
+            digests.push(Hash::new(arr));
+        }
+    }
+    for c in cloud_attachments {
+        if let Ok(bytes) = hex::decode(&c.sha256)
+            && let Ok(arr) = <[u8; 32]>::try_from(bytes.as_slice())
+        {
+            digests.push(Hash::new(arr));
+        }
+    }
+    email_attachments_merkle_root(&digests)
+}
+
+/// Build a concise plain-text preview snippet (at most 160 chars, single line).
+pub fn make_snippet(text: &str) -> String {
+    let collapsed: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    collapsed.chars().take(160).collect()
+}
+
+impl Client {
+    /// Load the account's synced `EmailKeyRecord`, if initialized.
+    ///
+    /// # Errors
+    /// Returns vault/decryption errors if unlocked workspace state is unavailable or corrupted.
+    pub fn email_key_record(&self) -> Result<Option<EmailKeyRecord>> {
+        let account = self.account()?.id.to_string();
+        let id = email_key_object(&account);
+        match self.current(&id) {
+            Ok((_, record)) => {
+                let rec: EmailKeyRecord =
+                    decode(&record.open(self.environment(), self.roots()?)?, MAX_RECORD)?;
+                ensure(
+                    rec.format == "dmsg-email-key-ring/1" && rec.current_gen >= 1,
+                    Error::IntegrityFailed,
+                )?;
+                Ok(Some(rec))
+            }
+            Err(Error::NotFound) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Ensure the account has a synced `EmailKeyRecord` (`gen >= 1`), migrating any existing
+    /// legacy `INBOX_KEY`/`INBOX_PQ_KEY` records into `legacy_inbox_keys[]` as read-only entries.
+    /// When `rotate == true`, appends a fresh X-Wing key at `current_gen + 1`.
+    pub fn ensure_email_key_ring(
+        &mut self,
+        rotate: bool,
+    ) -> Result<(EmailKeyRecord, [u8; XWING_PUBLIC_LEN])> {
+        let account = self.account()?.id.to_string();
+        let generation = self.roots()?.generation;
+        let now = now_ms();
+        let id = email_key_object(&account);
+
+        let mut record = match self.email_key_record()? {
+            Some(existing) if !rotate => {
+                let active = existing
+                    .keys
+                    .iter()
+                    .find(|k| k.r#gen == existing.current_gen)
+                    .ok_or(Error::IntegrityFailed)?;
+                let seed: [u8; 32] = unb64(&active.xwing_seed)?
+                    .try_into()
+                    .map_err(|_| Error::IntegrityFailed)?;
+                return Ok((existing, xwing_public(&Zeroizing::new(seed))));
+            }
+            Some(mut existing) => {
+                for entry in &mut existing.keys {
+                    if entry.r#gen == existing.current_gen && entry.retired_at.is_none() {
+                        entry.retired_at = Some(now);
+                    }
+                }
+                let next_gen = existing
+                    .current_gen
+                    .checked_add(1)
+                    .ok_or(Error::IntegrityFailed)?;
+                let seed = Zeroizing::new(random_key());
+                existing.current_gen = next_gen;
+                existing.keys.push(EmailKeyEntry {
+                    r#gen: next_gen,
+                    created_root_generation: generation,
+                    xwing_seed: b64(&seed[..]),
+                    created_at: now,
+                    retired_at: None,
+                });
+                existing
+            }
+            None => {
+                let legacy = self.collect_legacy_inbox_keys()?;
+                let seed = Zeroizing::new(random_key());
+                EmailKeyRecord {
+                    format: "dmsg-email-key-ring/1".into(),
+                    current_gen: 1,
+                    keys: vec![EmailKeyEntry {
+                        r#gen: 1,
+                        created_root_generation: generation,
+                        xwing_seed: b64(&seed[..]),
+                        created_at: now,
+                        retired_at: None,
+                    }],
+                    legacy_inbox_keys: legacy,
+                    pgp_cert_digest: None,
+                }
+            }
+        };
+
+        let active = record
+            .keys
+            .iter()
+            .find(|k| k.r#gen == record.current_gen)
+            .ok_or(Error::IntegrityFailed)?;
+        let seed: [u8; 32] = unb64(&active.xwing_seed)?
+            .try_into()
+            .map_err(|_| Error::IntegrityFailed)?;
+        let pub_key = xwing_public(&Zeroizing::new(seed));
+
+        let parent_rev = self.current(&id).ok().map(|(row, _)| row.revision);
+        let payload = Zeroizing::new(canonical(&record));
+        self.write(EMAIL_KEY_KIND, id, parent_rev, false, &payload, None)?;
+        record.keys.sort_by_key(|k| k.r#gen);
+        Ok((record, pub_key))
+    }
+
+    fn collect_legacy_inbox_keys(&self) -> Result<Vec<LegacyInboxKeyEntry>> {
+        let mut by_version: BTreeMap<u64, LegacyInboxKeyEntry> = BTreeMap::new();
+        for row in self.workspace.store.objects_of_kind(INBOX_KEY)? {
+            if let Ok(rec) = crate::content::record(&row)
+                && let Ok(plain) = rec.open(self.environment(), self.roots()?)
+                && let Ok(key) = decode::<crate::inbox::InboxKey>(&plain, MAX_RECORD)
+            {
+                let entry =
+                    by_version
+                        .entry(key.version)
+                        .or_insert_with(|| LegacyInboxKeyEntry {
+                            version: key.version,
+                            classic_seed: None,
+                            pq_seed: None,
+                        });
+                entry.classic_seed = Some(key.seed);
+            }
+        }
+        for row in self.workspace.store.objects_of_kind(INBOX_PQ_KEY)? {
+            if let Ok(rec) = crate::content::record(&row)
+                && let Ok(plain) = rec.open(self.environment(), self.roots()?)
+                && let Ok(key) = decode::<crate::inbox::InboxPqKey>(&plain, MAX_RECORD)
+            {
+                let entry =
+                    by_version
+                        .entry(key.version)
+                        .or_insert_with(|| LegacyInboxKeyEntry {
+                            version: key.version,
+                            classic_seed: None,
+                            pq_seed: None,
+                        });
+                entry.pq_seed = Some(key.seed);
+            }
+        }
+        Ok(by_version.into_values().collect())
+    }
+
+    /// Collect all X-Wing seeds matching `email_key_gen` across the active record and any sync conflict copies.
+    pub(crate) fn email_xwing_seeds(&self, email_key_gen: u64) -> Result<Vec<Zeroizing<[u8; 32]>>> {
+        let account = self.account()?.id.to_string();
+        let id = email_key_object(&account);
+        let mut records = Vec::new();
+        if let Ok((_, rec)) = self.current(&id) {
+            records.push(rec);
+        }
+        for copy in self.workspace.store.conflicts(EMAIL_KEY_KIND)? {
+            if copy.item == id {
+                records.push(crate::content::record(&copy)?);
+            }
+        }
+        let mut seeds = Vec::new();
+        for record in records {
+            if let Ok(plain) = record.open(self.environment(), self.roots()?)
+                && let Ok(ring) = decode::<EmailKeyRecord>(&plain, MAX_RECORD)
+            {
+                for entry in ring.keys {
+                    if entry.r#gen == email_key_gen
+                        && let Ok(raw) = unb64(&entry.xwing_seed)
+                        && let Ok(arr) = <[u8; 32]>::try_from(raw.as_slice())
+                    {
+                        seeds.push(Zeroizing::new(arr));
+                    }
+                }
+            }
+        }
+        ensure(!seeds.is_empty(), Error::RecoveryIncomplete)?;
+        Ok(seeds)
+    }
+
+    /// Sign a Tag 98 `COSE_Sign` `EmailKeyDescriptor` for the current active `EmailKeyRecord` entry.
+    ///
+    /// Returns `(cose_sign_b64, optional_pq_sig_pub_b64)`.
+    pub fn sign_current_email_key_descriptor(
+        &self,
+        grace_prev_gen: Option<u64>,
+        grace_until_ms: Option<u64>,
+    ) -> Result<(String, Option<String>)> {
+        let account = self.account()?;
+        let ring = self.email_key_record()?.ok_or(Error::NotFound)?;
+        let active = ring
+            .keys
+            .iter()
+            .find(|k| k.r#gen == ring.current_gen)
+            .ok_or(Error::IntegrityFailed)?;
+        let seed: [u8; 32] = unb64(&active.xwing_seed)?
+            .try_into()
+            .map_err(|_| Error::IntegrityFailed)?;
+        let xwing_pub = xwing_public(&Zeroizing::new(seed));
+
+        let bound_root_generation = self.roots()?.generation;
+        let pgp_cert_digest = match ring.pgp_cert_digest {
+            Some(ref hex_str) => Some(ByteBuf::from(
+                hex::decode(hex_str).map_err(|_| Error::IntegrityFailed)?,
+            )),
+            None => None,
+        };
+        let payload = EmailKeyDescriptorPayload {
+            v: 1,
+            account_id: account.id.to_string(),
+            email_key_gen: active.r#gen,
+            created_root_generation: active.created_root_generation,
+            bound_root_generation,
+            email_xwing_pub: ByteBuf::from(xwing_pub.to_vec()),
+            pgp_cert_digest,
+            grace_prev_gen,
+            grace_until_ms,
+            issued_at_ms: now_ms(),
+        };
+
+        let device_id = self.device_id()?;
+        let keys = self.keys()?;
+        let ed_key = SigningKey::from_bytes(&keys.signing);
+        let pq_seed = keys.pq_signing.as_deref();
+        let pq_pub_b64 = pq_seed.map(|s| b64(&mldsa65_public(s)));
+        let cose = sign_email_key_descriptor(
+            &account.issuer,
+            &device_id,
+            &payload,
+            &ed_key,
+            pq_seed,
+        )?;
+        Ok((b64(&cose), pq_pub_b64))
+    }
+
+    /// Sign daily sender claims (`dmsg/email-sig/1`, Tag 98 `COSE_Sign`) using this device's keys.
+    pub fn sign_email_payload(
+        &self,
+        payload: &EmailPayload,
+    ) -> Result<(String, Option<String>)> {
+        let account = self.account()?;
+        let device_id = self.device_id()?;
+        let claims = EmailSigClaims {
+            email_id: payload.email_id.clone(),
+            sender_account: account.id.to_string(),
+            sender_device_id: device_id,
+            payload_canonical_sha256: payload_canonical_sha256(payload),
+            attachments_merkle_root: compute_attachments_root(
+                &payload.attachments,
+                &payload.cloud_attachments,
+            ),
+            date_ms: payload.date_ms,
+        };
+        let keys = self.keys()?;
+        let ed_key = SigningKey::from_bytes(&keys.signing);
+        let pq_seed = keys.pq_signing.as_deref();
+        let pq_pub_b64 = pq_seed.map(|s| b64(&mldsa65_public(s)));
+        let cose = sign_email_sig(&account.issuer, &claims, &ed_key, pq_seed)?;
+        Ok((b64(&cose), pq_pub_b64))
+    }
+
+    /// Encrypt a canonical CBOR `EmailPayload` under a fresh 32-byte random `MEK` (AES-256-GCM).
+    pub fn encrypt_email_payload(&self, payload: &EmailPayload) -> Result<(Zeroizing<Key>, Vec<u8>)> {
+        let mek = Zeroizing::new(random_key());
+        let plain = canonical(payload);
+        let aad = ("dmsg-email/1", payload.email_id.as_str());
+        let ct = seal_bytes(&mek, &plain, &aad);
+        Ok((mek, ct))
+    }
+
+    /// Decrypt an encrypted `dmsg-email/1` payload using its 32-byte `MEK`.
+    pub fn decrypt_email_payload(
+        &self,
+        email_id: &str,
+        mek: &Key,
+        ciphertext: &[u8],
+    ) -> Result<EmailPayload> {
+        let aad = ("dmsg-email/1", email_id);
+        let plain = open_bytes(mek, ciphertext, &aad)?;
+        decode(&plain, MAX_EMAIL_NATIVE_BYTES + 1024 * 1024)
+    }
+
+    /// Wrap a 32-byte `MEK` for a recipient's X-Wing public key, bound to `(recipient, email_id, email_key_gen)`.
+    pub fn wrap_email_mek(
+        recipient_xwing_pub: &[u8],
+        recipient: &str,
+        email_id: &str,
+        email_key_gen: u64,
+        mek: &Key,
+    ) -> Result<String> {
+        xwing_validate_public(recipient_xwing_pub)?;
+        let info = email_envelope_info(recipient, email_id, email_key_gen);
+        let env = xwing_seal(recipient_xwing_pub, mek, &info)?;
+        Ok(b64(&canonical(&env)))
+    }
+
+    /// Unwrap a 32-byte `MEK` from a recipient `wrapped_mek` using our account's synced `EmailKeyRecord`.
+    pub fn unwrap_email_mek(
+        &self,
+        email_id: &str,
+        email_key_gen: u64,
+        wrapped_mek_b64: &str,
+    ) -> Result<Zeroizing<Key>> {
+        let recipient = self.account()?.id.to_string();
+        let env: XWingEnvelope = decode(&unb64(wrapped_mek_b64)?, 4096)?;
+        let info = email_envelope_info(&recipient, email_id, email_key_gen);
+        for seed in self.email_xwing_seeds(email_key_gen)? {
+            if let Ok(plain) = xwing_open(&seed, &env, &info)
+                && let Ok(arr) = <[u8; 32]>::try_from(plain.as_slice())
+            {
+                return Ok(Zeroizing::new(arr));
+            }
+        }
+        Err(Error::IntegrityFailed)
+    }
+
+    /// Encrypt a `VRK_g`-scoped metadata record (`EmailHeaderIndex` or `SentMeta`) under the current root key.
+    pub(crate) fn seal_vrk_email_record<T: Serialize>(
+        &self,
+        domain: &str,
+        value: &T,
+    ) -> Result<(u64, String)> {
+        let roots = self.roots()?;
+        let root_gen = roots.generation;
+        let root_key = roots.key(root_gen).ok_or(Error::RecoveryIncomplete)?;
+        let plain = canonical(value);
+        Ok((root_gen, seal(root_key, &plain, &(domain, root_gen))))
+    }
+
+    /// Decrypt a `VRK_g`-scoped metadata record (`EmailHeaderIndex` or `SentMeta`) under generation `root_gen`.
+    pub(crate) fn open_vrk_email_record<T: DeserializeOwned + Serialize>(
+        &self,
+        domain: &str,
+        root_gen: u64,
+        ciphertext_b64: &str,
+    ) -> Result<T> {
+        let roots = self.roots()?;
+        let root_key = roots.key(root_gen).ok_or(Error::RecoveryIncomplete)?;
+        let plain = open(root_key, ciphertext_b64, &(domain, root_gen))?;
+        decode(&plain, 64 * 1024)
+    }
+
+    pub(crate) fn save_cached_email(&self, item: &CachedEmailItem) -> Result<()> {
+        let key = format!("{EMAIL_ITEM_PREFIX}{}", item.summary.email_id);
+        self.workspace.put_private(self.keys()?, &key, item)?;
+        self.search_cache.invalidate_emails();
+        Ok(())
+    }
+
+    pub(crate) fn load_cached_email(&self, email_id: &str) -> Result<Option<CachedEmailItem>> {
+        let key = format!("{EMAIL_ITEM_PREFIX}{email_id}");
+        self.workspace.private(self.keys()?, &key)
+    }
+
+    pub(crate) fn delete_cached_email(&self, email_id: &str) -> Result<()> {
+        let item_key = format!("{EMAIL_ITEM_PREFIX}{email_id}");
+        let body_key = format!("{EMAIL_BODY_PREFIX}{email_id}");
+        self.workspace.store.delete_sealed(&item_key)?;
+        self.workspace.store.delete_sealed(&body_key)?;
+        self.search_cache.invalidate_emails();
+        Ok(())
+    }
+
+    pub(crate) fn save_cached_email_body(&self, email_id: &str, body: &CachedEmailBody) -> Result<()> {
+        let key = format!("{EMAIL_BODY_PREFIX}{email_id}");
+        self.workspace.put_private(self.keys()?, &key, body)?;
+        Ok(())
+    }
+
+    pub(crate) fn load_cached_email_body(&self, email_id: &str) -> Result<Option<CachedEmailBody>> {
+        let key = format!("{EMAIL_BODY_PREFIX}{email_id}");
+        self.workspace.private(self.keys()?, &key)
+    }
+
+    /// List all locally cached emails (plus migrated read-only legacy private letters),
+    /// optionally filtered by folder, sorted newest-first.
+    pub fn emails_list(&self, folder: Option<&str>) -> Result<Vec<EmailMessageSummary>> {
+        let mut out = Vec::new();
+        let mut seen = BTreeSet::new();
+        let keys = self.keys()?;
+
+        for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
+            if let Ok(Some(cached)) = self.workspace.private::<CachedEmailItem>(keys, &key)
+                && seen.insert(cached.summary.email_id.clone())
+                && folder.is_none_or(|f| cached.summary.folder == f)
+            {
+                out.push(cached.summary);
+            }
+        }
+
+        // Smoothly project legacy private letters into Inbox/Archive/Sent (read-only historical letters).
+        for legacy in self.projected_legacy_letters()? {
+            if seen.insert(legacy.email_id.clone())
+                && folder.is_none_or(|f| legacy.folder == f)
+            {
+                out.push(legacy);
+            }
+        }
+
+        out.sort_by(|a, b| b.date_ms.cmp(&a.date_ms).then_with(|| a.email_id.cmp(&b.email_id)));
+        Ok(out)
+    }
+
+    /// Return folder and unread counts across all local and migrated emails.
+    pub fn email_counts(&self) -> Result<EmailFolderCounts> {
+        let mut counts = EmailFolderCounts::default();
+        for item in self.emails_list(None)? {
+            match item.folder.as_str() {
+                "inbox" => {
+                    counts.inbox += 1;
+                    if !item.read {
+                        counts.inbox_unread += 1;
+                    }
+                }
+                "screener" => counts.screener += 1,
+                "sent" => counts.sent += 1,
+                "archive" => counts.archive += 1,
+                "trash" => counts.trash += 1,
+                _ => {}
+            }
+        }
+        Ok(counts)
+    }
+
+    /// Project legacy `inbox-letter:*` and `inbox-job:outgoing:*` records as read-only historical emails.
+    /// Outgoing legacy letters with empty `text` are explicitly marked `legacy_body_unrecoverable = true`.
+    pub(crate) fn projected_legacy_letters(&self) -> Result<Vec<EmailMessageSummary>> {
+        let mut out = Vec::new();
+        let keys = self.keys()?;
+        let me = self.account()?.id.to_string();
+
+        for key in self.workspace.store.sealed_keys("inbox-letter:")? {
+            if let Ok(Some(letter)) = self.workspace.private::<serde_json::Value>(keys, &key) {
+                let Some(order_id) = letter["order_id"].as_str() else {
+                    continue;
+                };
+                let sender = letter["sender"].as_str().unwrap_or("").to_string();
+                let text = letter["text"].as_str().unwrap_or("");
+                let archived = letter["archived"].as_bool().unwrap_or(false);
+                let read = letter["read"].as_bool().unwrap_or(false);
+                let created_at = letter["created_at"].as_u64().unwrap_or(0);
+                out.push(EmailMessageSummary {
+                    email_id: format!("legacy:{order_id}"),
+                    folder: if archived { "archive" } else { "inbox" }.into(),
+                    source: "legacy_letter".into(),
+                    from: sender.clone(),
+                    sender_account: Some(sender),
+                    mail_from: None,
+                    rcpt_to: Some(me.clone()),
+                    to: vec![me.clone()],
+                    subject: String::new(),
+                    snippet: make_snippet(text),
+                    date_ms: created_at,
+                    stored_at: created_at,
+                    read,
+                    starred: false,
+                    has_attachments: false,
+                    bytes: text.len() as u64,
+                    security_tier: EmailSecurityTier::LegacyLetter,
+                    pq_effective: false,
+                    signature_verified: true,
+                    post_quantum_signed: false,
+                    dmarc_pass: None,
+                    expires_at: None,
+                    thread_id: None,
+                    legacy_body_unrecoverable: false,
+                    spoof_warnings: Vec::new(),
+                });
+            }
+        }
+
+        for key in self.workspace.store.sealed_keys("inbox-job:outgoing:")? {
+            if let Ok(Some(job)) = self.workspace.private::<serde_json::Value>(keys, &key) {
+                let order_id = key
+                    .strip_prefix("inbox-job:outgoing:")
+                    .unwrap_or_default()
+                    .to_string();
+                if order_id.is_empty() {
+                    continue;
+                }
+                let recipient = job["recipient"].as_str().unwrap_or("").to_string();
+                let text = job["text"].as_str().unwrap_or("");
+                let created_at = job["created_at"].as_u64().unwrap_or(0);
+                let unrecoverable = text.is_empty();
+                out.push(EmailMessageSummary {
+                    email_id: format!("legacy-sent:{order_id}"),
+                    folder: "sent".into(),
+                    source: "legacy_letter".into(),
+                    from: me.clone(),
+                    sender_account: Some(me.clone()),
+                    mail_from: None,
+                    rcpt_to: None,
+                    to: vec![recipient],
+                    subject: String::new(),
+                    snippet: if unrecoverable {
+                        String::new()
+                    } else {
+                        make_snippet(text)
+                    },
+                    date_ms: created_at,
+                    stored_at: created_at,
+                    read: true,
+                    starred: false,
+                    has_attachments: false,
+                    bytes: text.len() as u64,
+                    security_tier: EmailSecurityTier::LegacyLetter,
+                    pq_effective: false,
+                    signature_verified: true,
+                    post_quantum_signed: false,
+                    dmarc_pass: None,
+                    expires_at: None,
+                    thread_id: None,
+                    legacy_body_unrecoverable: unrecoverable,
+                    spoof_warnings: Vec::new(),
+                });
+            }
+        }
+
+        Ok(out)
+    }
+
+    /// Read a locally cached email (or migrated legacy private letter) with sanitized HTML and spoof warnings.
+    pub fn email_get_local(
+        &self,
+        email_id: &str,
+        allow_remote_images: bool,
+    ) -> Result<EmailMessageDetail> {
+        let keys = self.keys()?;
+        if let Some(order_id) = email_id.strip_prefix("legacy:") {
+            let key = format!("inbox-letter:{order_id}");
+            let letter = self
+                .workspace
+                .private::<serde_json::Value>(keys, &key)?
+                .ok_or(Error::NotFound)?;
+            let text = letter["text"].as_str().unwrap_or("").to_string();
+            let summary = self
+                .projected_legacy_letters()?
+                .into_iter()
+                .find(|s| s.email_id == email_id)
+                .ok_or(Error::NotFound)?;
+            return Ok(EmailMessageDetail {
+                summary,
+                cc: Vec::new(),
+                bcc: Vec::new(),
+                text,
+                sanitized_html: None,
+                blocked_remote_images: 0,
+                attachments: Vec::new(),
+                cloud_attachments: Vec::new(),
+                in_reply_to: None,
+                message_id: None,
+                auth_results: None,
+                email_key_gen: None,
+            });
+        }
+        if let Some(order_id) = email_id.strip_prefix("legacy-sent:") {
+            let key = format!("inbox-job:outgoing:{order_id}");
+            let job = self
+                .workspace
+                .private::<serde_json::Value>(keys, &key)?
+                .ok_or(Error::NotFound)?;
+            let text = job["text"].as_str().unwrap_or("").to_string();
+            let summary = self
+                .projected_legacy_letters()?
+                .into_iter()
+                .find(|s| s.email_id == email_id)
+                .ok_or(Error::NotFound)?;
+            return Ok(EmailMessageDetail {
+                summary,
+                cc: Vec::new(),
+                bcc: Vec::new(),
+                text,
+                sanitized_html: None,
+                blocked_remote_images: 0,
+                attachments: Vec::new(),
+                cloud_attachments: Vec::new(),
+                in_reply_to: None,
+                message_id: None,
+                auth_results: None,
+                email_key_gen: None,
+            });
+        }
+
+        let cached = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
+        let body = self.load_cached_email_body(email_id)?.unwrap_or(CachedEmailBody {
+            text: cached.summary.snippet.clone(),
+            html: None,
+            attachments: Vec::new(),
+            cloud_attachments: Vec::new(),
+        });
+        let (sanitized_html, blocked_remote_images) = match body.html.as_deref() {
+            Some(raw_html) => {
+                let san = sanitize_email_html(raw_html, allow_remote_images);
+                (Some(san.html), san.blocked_remote_images)
+            }
+            None => (None, 0),
+        };
+        Ok(EmailMessageDetail {
+            summary: cached.summary,
+            cc: cached.cc,
+            bcc: cached.bcc,
+            text: body.text,
+            sanitized_html,
+            blocked_remote_images,
+            attachments: body.attachments,
+            cloud_attachments: body.cloud_attachments,
+            in_reply_to: cached.in_reply_to,
+            message_id: cached.message_id,
+            auth_results: cached.auth_results,
+            email_key_gen: cached.email_key_gen,
+        })
+    }
+
+    /// Build a `VRK_g`-encrypted `EmailHeaderIndex` from a summary for multi-device sync.
+    pub(crate) fn build_header_index(summary: &EmailMessageSummary) -> EmailHeaderIndex {
+        EmailHeaderIndex {
+            v: 1,
+            email_id: summary.email_id.clone(),
+            folder: summary.folder.clone(),
+            date_ms: summary.date_ms,
+            from: summary.from.clone(),
+            to: summary.to.clone(),
+            subject: summary.subject.clone(),
+            snippet: summary.snippet.clone(),
+            has_attachments: summary.has_attachments,
+            security_tier: summary.security_tier.as_str().into(),
+            pq_effective: summary.pq_effective,
+            thread_id: summary.thread_id.clone(),
+        }
+    }
+
+    /// Build a `VRK_g`-encrypted `SentMeta` for cross-device Sent sync and PQ Recovery.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn build_sent_meta(
+        payload: &EmailPayload,
+        bcc: Vec<String>,
+        mek: &Key,
+        upload_id: Option<String>,
+        bytes: u64,
+        security_tier: EmailSecurityTier,
+        pq_effective: bool,
+        message_id: Option<String>,
+    ) -> SentMeta {
+        SentMeta {
+            v: 1,
+            email_id: payload.email_id.clone(),
+            date_ms: payload.date_ms,
+            from: payload.from.clone(),
+            to: payload.to.clone(),
+            cc: payload.cc.clone(),
+            bcc,
+            subject: payload.subject.clone(),
+            snippet: make_snippet(&payload.text),
+            mek: ByteBuf::from(mek.to_vec()),
+            upload_id,
+            bytes,
+            security_tier: security_tier.as_str().into(),
+            pq_effective,
+            message_id,
+            in_reply_to: payload.in_reply_to.clone(),
+            thread_id: payload.thread_id.clone(),
+        }
+    }
+}
+
+/// Validate a 64-character lowercase non-zero hex email ID.
+pub fn validate_email_id(id: &str) -> Result<()> {
+    ensure_valid(
+        id.len() == 64
+            && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            && id.bytes().any(|b| b != b'0'),
+        "email_id",
+    )
+}
+
+/// Parse an account ID recipient (`AccountId` directly, or normalized from contacts).
+pub fn parse_account_recipient(raw: &str) -> Option<AccountId> {
+    raw.trim().parse::<AccountId>().ok()
+}
+
+/// Helper to normalize an email security tier string back into [`EmailSecurityTier`].
+pub fn parse_security_tier(raw: &str) -> EmailSecurityTier {
+    match raw {
+        "dmsg_e2ee_pq" => EmailSecurityTier::DmsgE2eePq,
+        "dmsg_e2ee_classic" => EmailSecurityTier::DmsgE2eeClassic,
+        "pgp_e2ee" => EmailSecurityTier::PgpE2ee,
+        "legacy_letter" => EmailSecurityTier::LegacyLetter,
+        _ => EmailSecurityTier::ExternalTls,
+    }
+}
+
+/// Verify that a decoded ML-DSA-65 public key has exact length `MLDSA65_PUBLIC_LEN`.
+pub(crate) fn decode_optional_pq_sig_pub(b64_str: Option<&str>) -> Result<Option<Vec<u8>>> {
+    let Some(s) = b64_str else {
+        return Ok(None);
+    };
+    let bytes = unb64(s)?;
+    ensure(bytes.len() == MLDSA65_PUBLIC_LEN, Error::IntegrityFailed)?;
+    Ok(Some(bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn email_key_ring_init_rotation_and_payload_roundtrip() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+
+        // 1. Initialize EmailKeyRecord at gen=1, then rotate to gen=2.
+        let (ring1, pub1) = c.ensure_email_key_ring(false).unwrap();
+        assert_eq!(ring1.current_gen, 1);
+        assert_eq!(ring1.keys.len(), 1);
+        assert!(xwing_validate_public(&pub1).is_ok());
+
+        let (ring2, pub2) = c.ensure_email_key_ring(true).unwrap();
+        assert_eq!(ring2.current_gen, 2);
+        assert_eq!(ring2.keys.len(), 2);
+        assert!(ring2.keys[0].retired_at.is_some());
+        assert_ne!(pub1, pub2);
+
+        // 2. Sign EmailKeyDescriptor for current gen=2 (with grace window for gen=1).
+        let (desc_b64, _pq_pub) = c
+            .sign_current_email_key_descriptor(Some(1), Some(now_ms() + 86_400_000))
+            .unwrap();
+        assert!(!desc_b64.is_empty());
+
+        // 3. Encrypt payload, wrap MEK to gen=1 (historical!) AND gen=2 (active), unwrap both!
+        let email_id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".to_string();
+        let mut payload = EmailPayload {
+            v: 1,
+            email_id: email_id.clone(),
+            from: me.clone(),
+            to: vec![me.clone()],
+            cc: Vec::new(),
+            subject: "后量子加密邮件测试".into(),
+            text: "Hello from dmsg-email/1!".into(),
+            html: Some("<p>Hi <script>evil()</script><img src=\"https://tracker.test/p.gif\"></p>".into()),
+            date_ms: 1_800_000_000_000,
+            in_reply_to: None,
+            thread_id: Some("thread-1".into()),
+            attachments: Vec::new(),
+            cloud_attachments: Vec::new(),
+            email_sig: None,
+            pq_sig_pub: None,
+        };
+        let (sig_b64, pq_pub_b64) = c.sign_email_payload(&payload).unwrap();
+        payload.email_sig = Some(sig_b64);
+        payload.pq_sig_pub = pq_pub_b64;
+
+        let (mek, ciphertext) = c.encrypt_email_payload(&payload).unwrap();
+        let wrapped_gen1 = Client::wrap_email_mek(&pub1, &me, &email_id, 1, &mek).unwrap();
+        let wrapped_gen2 = Client::wrap_email_mek(&pub2, &me, &email_id, 2, &mek).unwrap();
+
+        let unwrapped1 = c.unwrap_email_mek(&email_id, 1, &wrapped_gen1).unwrap();
+        let unwrapped2 = c.unwrap_email_mek(&email_id, 2, &wrapped_gen2).unwrap();
+        assert_eq!(*unwrapped1, *mek);
+        assert_eq!(*unwrapped2, *mek);
+
+        let opened = c
+            .decrypt_email_payload(&email_id, &unwrapped2, &ciphertext)
+            .unwrap();
+        assert_eq!(opened.subject, payload.subject);
+        assert_eq!(opened.text, payload.text);
+
+        // 4. VRK_g SentMeta & EmailHeaderIndex round-trip.
+        let sent_meta = Client::build_sent_meta(
+            &payload,
+            vec!["secret@example.com".into()],
+            &mek,
+            None,
+            ciphertext.len() as u64,
+            EmailSecurityTier::DmsgE2eePq,
+            true,
+            None,
+        );
+        let (rg, sealed_sent) = c
+            .seal_vrk_email_record("dmsg/email-sent-meta/1", &sent_meta)
+            .unwrap();
+        let opened_sent: SentMeta = c
+            .open_vrk_email_record("dmsg/email-sent-meta/1", rg, &sealed_sent)
+            .unwrap();
+        assert_eq!(opened_sent.bcc, vec!["secret@example.com".to_string()]);
+        assert_eq!(opened_sent.mek.as_slice(), mek.as_slice());
+
+        // 5. Save cached email + body, verify SearchCache finds Chinese pinyin & lock clears cache (SEC01).
+        let summary = EmailMessageSummary {
+            email_id: email_id.clone(),
+            folder: "inbox".into(),
+            source: "dmsg_internal".into(),
+            from: me.clone(),
+            sender_account: Some(me.clone()),
+            mail_from: None,
+            rcpt_to: Some(me.clone()),
+            to: vec![me.clone()],
+            subject: payload.subject.clone(),
+            snippet: make_snippet(&payload.text),
+            date_ms: payload.date_ms,
+            stored_at: payload.date_ms,
+            read: false,
+            starred: false,
+            has_attachments: false,
+            bytes: ciphertext.len() as u64,
+            security_tier: EmailSecurityTier::DmsgE2eePq,
+            pq_effective: true,
+            signature_verified: true,
+            post_quantum_signed: true,
+            dmarc_pass: None,
+            expires_at: None,
+            thread_id: payload.thread_id.clone(),
+            legacy_body_unrecoverable: false,
+            spoof_warnings: Vec::new(),
+        };
+        c.save_cached_email(&CachedEmailItem {
+            summary,
+            upload_id: None,
+            email_key_gen: Some(2),
+            wrapped_mek: Some(wrapped_gen2),
+            mek_b64: Some(b64(&mek[..])),
+            inline_ciphertext: None,
+            auth_results: None,
+            cc: Vec::new(),
+            bcc: Vec::new(),
+            in_reply_to: None,
+            message_id: None,
+            body_cached: true,
+        })
+        .unwrap();
+        c.save_cached_email_body(
+            &email_id,
+            &CachedEmailBody {
+                text: payload.text.clone(),
+                html: payload.html.clone(),
+                attachments: Vec::new(),
+                cloud_attachments: Vec::new(),
+            },
+        )
+        .unwrap();
+
+        let hits = c.search_emails("houliangzi", Some("inbox"), 10).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].summary.email_id, email_id);
+
+        // Detail sanitizes HTML and blocks remote tracker by default.
+        let detail = c.email_get_local(&email_id, false).unwrap();
+        assert_eq!(detail.blocked_remote_images, 1);
+        assert!(!detail.sanitized_html.as_deref().unwrap().contains("script"));
+        assert!(!detail.sanitized_html.as_deref().unwrap().contains("tracker.test"));
+
+        // 6. Legacy outgoing letter with empty text projects as legacy_body_unrecoverable = true.
+        let keys = c.keys().unwrap();
+        c.workspace
+            .put_private(
+                keys,
+                "inbox-job:outgoing:oldorder1",
+                &json!({
+                    "recipient": me,
+                    "text": "",
+                    "created_at": 1_700_000_000_000u64,
+                }),
+            )
+            .unwrap();
+        let sent_list = c.emails_list(Some("sent")).unwrap();
+        let legacy_sent = sent_list
+            .iter()
+            .find(|s| s.email_id == "legacy-sent:oldorder1")
+            .unwrap();
+        assert!(legacy_sent.legacy_body_unrecoverable);
+        assert_eq!(legacy_sent.security_tier, EmailSecurityTier::LegacyLetter);
+    }
+}

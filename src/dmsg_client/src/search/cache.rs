@@ -10,6 +10,7 @@ use crate::{
     channel::{INBOX, Message},
     contacts::{CONTACT_KIND, ContactEntry},
     content::VAULT,
+    email::{EmailMessageSummary, EmailSearchHit},
     hold::Hold,
     vault::{Item, VaultEntry, reading},
 };
@@ -33,6 +34,7 @@ struct SearchCacheInner {
     vault: HashMap<String, Arc<CachedVaultDoc>>,
     messages: HashMap<String, ChannelMessageCache>,
     contacts: HashMap<String, Arc<CachedContactDoc>>,
+    emails: Option<Vec<Arc<CachedEmailDoc>>>,
 }
 
 impl SearchCache {
@@ -42,6 +44,7 @@ impl SearchCache {
             guard.vault.clear();
             guard.messages.clear();
             guard.contacts.clear();
+            guard.emails = None;
         }
     }
 
@@ -50,6 +53,72 @@ impl SearchCache {
         if let Ok(mut guard) = self.inner.lock() {
             guard.contacts.clear();
         }
+    }
+
+    /// Drop cached email projections after an email sync, send, mark, or delete.
+    pub(crate) fn invalidate_emails(&self) {
+        if let Ok(mut guard) = self.inner.lock() {
+            guard.emails = None;
+        }
+    }
+}
+
+/// Cached searchable projection of one decrypted email summary (SEC01: cleared on lock).
+pub(crate) struct CachedEmailDoc {
+    pub(crate) summary: EmailMessageSummary,
+    subject: PreparedText,
+    from: PreparedText,
+    to: PreparedText,
+    snippet: PreparedText,
+    rcpt_to: PreparedText,
+}
+
+impl CachedEmailDoc {
+    fn from_summary(summary: EmailMessageSummary) -> Self {
+        let subject = PreparedText::new(&summary.subject);
+        let from = PreparedText::new(&summary.from);
+        let to_joined = summary.to.join(", ");
+        let to = PreparedText::new(&to_joined);
+        let snippet = PreparedText::new(&summary.snippet);
+        let rcpt_to = PreparedText::new(summary.rcpt_to.as_deref().unwrap_or(""));
+        Self {
+            summary,
+            subject,
+            from,
+            to,
+            snippet,
+            rcpt_to,
+        }
+    }
+
+    fn matches(&self, query: &Query) -> Option<EmailSearchHit> {
+        let weighted: [(&'static str, u32, &PreparedText); 5] = [
+            ("subject", 100, &self.subject),
+            ("from", 92, &self.from),
+            ("rcpt_to", 85, &self.rcpt_to),
+            ("to", 80, &self.to),
+            ("snippet", 60, &self.snippet),
+        ];
+        let doc_match = query.match_prepared_fields(&weighted)?;
+        let subject_spans = if doc_match.field_ranges[0].is_empty() {
+            Vec::new()
+        } else {
+            highlight_spans(&self.summary.subject, &doc_match.field_ranges[0])
+        };
+        let (match_field, match_value) = match doc_match.matched_field {
+            Some("from") => (Some("from".into()), Some(self.summary.from.clone())),
+            Some("rcpt_to") => (Some("rcpt_to".into()), self.summary.rcpt_to.clone()),
+            Some("to") => (Some("to".into()), Some(self.summary.to.join(", "))),
+            Some("snippet") => (Some("snippet".into()), Some(self.summary.snippet.clone())),
+            _ => (None, None),
+        };
+        Some(EmailSearchHit {
+            summary: self.summary.clone(),
+            subject_spans,
+            match_field,
+            match_value,
+            score: doc_match.score,
+        })
     }
 }
 
@@ -801,5 +870,68 @@ impl Client {
             .filter(|m| m.entry.searchable)
             .cloned()
             .collect())
+    }
+
+    /// Pure-Rust in-memory search across unlocked emails (cleared immediately on lock per SEC01).
+    pub fn search_emails(
+        &self,
+        raw_query: &str,
+        folder: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<EmailSearchHit>> {
+        let query = Query::parse(raw_query);
+        if query.is_empty() {
+            let items = self.emails_list(folder)?;
+            return Ok(items
+                .into_iter()
+                .take(limit.max(1))
+                .map(|summary| EmailSearchHit {
+                    summary,
+                    subject_spans: Vec::new(),
+                    match_field: None,
+                    match_value: None,
+                    score: 1,
+                })
+                .collect());
+        }
+
+        let docs: Vec<Arc<CachedEmailDoc>> = {
+            let cached = self
+                .search_cache
+                .inner
+                .lock()
+                .map_err(|_| Error::Unavailable("search cache".into()))?
+                .emails
+                .clone();
+            match cached {
+                Some(list) => list,
+                None => {
+                    let list: Vec<Arc<CachedEmailDoc>> = self
+                        .emails_list(None)?
+                        .into_iter()
+                        .map(|s| Arc::new(CachedEmailDoc::from_summary(s)))
+                        .collect();
+                    self.search_cache
+                        .inner
+                        .lock()
+                        .map_err(|_| Error::Unavailable("search cache".into()))?
+                        .emails = Some(list.clone());
+                    list
+                }
+            }
+        };
+
+        let mut hits: Vec<EmailSearchHit> = docs
+            .iter()
+            .filter(|d| folder.is_none_or(|f| d.summary.folder == f))
+            .filter_map(|d| d.matches(&query))
+            .collect();
+        hits.sort_by(|a, b| {
+            b.score
+                .cmp(&a.score)
+                .then_with(|| b.summary.date_ms.cmp(&a.summary.date_ms))
+        });
+        hits.truncate(limit.max(1));
+        Ok(hits)
     }
 }

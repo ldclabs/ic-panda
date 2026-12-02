@@ -12,6 +12,7 @@ pub use google::{
 };
 mod connect;
 mod contacts;
+mod email;
 mod content;
 pub use content::ChannelMemberChange;
 mod diagnostics;

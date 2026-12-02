@@ -191,6 +191,7 @@ enum Module {
     Wallet,
     Vault,
     Contacts,
+    Email,
     Secrets,
     Notifications,
     Transfer,
@@ -199,7 +200,7 @@ enum Module {
 
 /// The module that serves `method`; `None` for an unknown method.
 fn route(method: &str) -> Option<Module> {
-    let modules: [(Module, &[&str]); 16] = [
+    let modules: [(Module, &[&str]); 17] = [
         (Module::Daemon, &METHODS),
         (Module::More, &crate::methods::METHODS),
         (Module::Account, &crate::account_methods::METHODS),
@@ -212,6 +213,7 @@ fn route(method: &str) -> Option<Module> {
         (Module::Wallet, &crate::wallet_methods::METHODS),
         (Module::Vault, &crate::vault_methods::METHODS),
         (Module::Contacts, &crate::contacts_methods::METHODS),
+        (Module::Email, &crate::email_methods::METHODS),
         (Module::Secrets, &crate::secret_methods::METHODS),
         (Module::Notifications, &crate::notifications::METHODS),
         (Module::Transfer, &crate::transfer::METHODS),
@@ -1533,6 +1535,7 @@ impl Daemon {
             Module::Wallet => Box::pin(self.call_wallet(method, params)),
             Module::Vault => Box::pin(self.call_vault(method, params)),
             Module::Contacts => Box::pin(self.call_contacts(method, params)),
+            Module::Email => Box::pin(self.call_email(method, params)),
             Module::Secrets => Box::pin(self.call_secrets(method, params)),
             Module::Notifications => Box::pin(self.call_notifications(method, params)),
             Module::Transfer => Box::pin(self.call_transfer(method, params)),
@@ -2458,6 +2461,7 @@ fn events_of(module: Module, method: &str) -> &'static [&'static str] {
         Module::Wallet => crate::wallet_methods::events_of(method),
         Module::Vault => crate::vault_methods::events_of(method),
         Module::Contacts => crate::contacts_methods::events_of(method),
+        Module::Email => crate::email_methods::events_of(method),
         Module::Secrets => match method {
             "secrets/packages/import" => &["vault/changed", "files/changed"],
             "secrets/shares/publish" | "secrets/shares/revoke" | "secrets/shares/reconcile" => {
@@ -3253,6 +3257,7 @@ mod tests {
             &crate::wallet_methods::METHODS,
             &crate::vault_methods::METHODS,
             &crate::contacts_methods::METHODS,
+            &crate::email_methods::METHODS,
             &crate::secret_methods::METHODS,
             &crate::transfer::METHODS,
         ];

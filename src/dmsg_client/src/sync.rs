@@ -1295,6 +1295,11 @@ async fn sync_once<H: Hold>(
     } else {
         None
     };
+    let email_key_refresh = if unlocked && !receive_only && paused.is_none() {
+        crate::email::maintenance::prepare(h).await.ok().flatten()
+    } else {
+        None
+    };
     let (sent, blocked) = if receive_only || paused.is_some() {
         report.upload_error = paused;
         (0, 0)
@@ -1308,6 +1313,9 @@ async fn sync_once<H: Hold>(
     }
     if let Some(inbox) = inbox {
         crate::inbox::maintenance::finish(h, inbox).await?;
+    }
+    if let Some(email_refresh) = email_key_refresh {
+        let _ = crate::email::maintenance::finish(h, email_refresh).await;
     }
     stage.stage(SyncStage::Finish);
     if unlocked {

@@ -1,0 +1,180 @@
+//! UniFFI bindings for post-quantum end-to-end encrypted email (`dmsg-email/1`),
+//! Screener management, encrypted search, privacy aliases, and BYOD custom domains.
+
+use super::*;
+use dmsg_client::email::{
+    ComposeEmailInput, decide_screener, email_settings, empty_trash, get_email,
+    manage_email_alias, manage_email_domain, mark_email, publish_email_key, screener_status,
+    send_email, sync_emails, update_email_settings,
+};
+
+#[uniffi::export]
+impl MobileEngine {
+    /// List locally cached emails (plus migrated historical private letters), optionally filtered by folder.
+    pub async fn emails_list(&self, folder: Option<String>) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.emails_list(folder.as_deref())).await })
+        })
+        .await
+    }
+
+    /// Return folder and unread counts across Inbox, Screener, Sent, Archive, and Trash.
+    pub async fn email_counts(&self) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { h.with(|c| c.email_counts()).await }))
+            .await
+    }
+
+    /// Fetch a full decrypted email detail (lazily downloading R2 chunks when needed) with sanitized HTML.
+    pub async fn email_get(
+        &self,
+        email_id: String,
+        allow_remote_images: bool,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { get_email(h, &email_id, allow_remote_images).await })
+        })
+        .await
+    }
+
+    /// Search unlocked emails via the in-memory SearchCache (cleared immediately on lock).
+    pub async fn emails_search(
+        &self,
+        query: String,
+        folder: Option<String>,
+        limit: u32,
+    ) -> Result<ObjectSnapshot> {
+        let cap = (limit as usize).clamp(1, 500);
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| c.search_emails(&query, folder.as_deref(), cap))
+                    .await
+            })
+        })
+        .await
+    }
+
+    /// Incrementally sync incoming emails, `EmailHeaderIndex`, and `SentMeta` from `InboxDO`.
+    pub async fn emails_sync(&self) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { sync_emails(h).await }))
+            .await
+    }
+
+    /// Compose and send a post-quantum end-to-end encrypted email from a JSON [`ComposeEmailInput`].
+    pub async fn email_send_json(&self, input_json: String) -> Result<ObjectSnapshot> {
+        let input: ComposeEmailInput = serde_json::from_str(&input_json)
+            .map_err(|_| dmsg_types::invalid("email input"))?;
+        self.held_object(move |h| Box::pin(async move { send_email(h, input).await }))
+            .await
+    }
+
+    /// Update folder (`inbox`/`archive`/`trash`), `read`, or `starred` state on an email.
+    pub async fn email_mark(
+        &self,
+        email_id: String,
+        folder: Option<String>,
+        read: Option<bool>,
+        starred: Option<bool>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                mark_email(h, &email_id, folder.as_deref(), read, starred).await
+            })
+        })
+        .await
+    }
+
+    /// Decide on an email in the Screener isolation pool (`allow`, `block`, or `delete`).
+    pub async fn email_screener_decide(
+        &self,
+        email_id: String,
+        decision: String,
+        allow_sender: Option<bool>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { decide_screener(h, &email_id, &decision, allow_sender).await })
+        })
+        .await
+    }
+
+    /// Inspect Screener pool usage and plan limits.
+    pub async fn email_screener_status(&self) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { screener_status(h).await }))
+            .await
+    }
+
+    /// Permanently purge trashed emails.
+    pub async fn email_empty_trash(&self, before_ms: Option<u64>) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { empty_trash(h, before_ms).await }))
+            .await
+    }
+
+    /// Ensure/rotate the synced `EmailKeyRecord` and publish its signed `EmailKeyDescriptor`.
+    pub async fn email_publish_key(&self, rotate: bool) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| {
+                    c.ensure_email_key_ring(rotate)?;
+                    Ok(())
+                })
+                .await?;
+                publish_email_key(h, None, None).await
+            })
+        })
+        .await
+    }
+
+    /// Fetch external receive policy, privacy aliases, BYOD custom domains, and downgrade status.
+    pub async fn email_settings_get(&self) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { email_settings(h).await }))
+            .await
+    }
+
+    /// Update external receive policy or self-select outbound aliases/domains during downgrade.
+    pub async fn email_settings_update(
+        &self,
+        external_policy: Option<String>,
+        outbound_aliases: Option<Vec<String>>,
+        outbound_domains: Option<Vec<String>>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                update_email_settings(
+                    h,
+                    external_policy.as_deref(),
+                    outbound_aliases,
+                    outbound_domains,
+                )
+                .await
+            })
+        })
+        .await
+    }
+
+    /// Create, pause, resume, or permanently destroy a privacy alias.
+    pub async fn email_alias_manage(
+        &self,
+        action: String,
+        alias: String,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { manage_email_alias(h, &action, &alias).await })
+        })
+        .await
+    }
+
+    /// Claim, verify, update, or unbind a BYOD custom domain.
+    pub async fn email_domain_manage(
+        &self,
+        action: String,
+        domain: String,
+        catch_all: Option<bool>,
+        senders: Option<Vec<String>>,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                manage_email_domain(h, &action, &domain, catch_all, senders).await
+            })
+        })
+        .await
+    }
+}
