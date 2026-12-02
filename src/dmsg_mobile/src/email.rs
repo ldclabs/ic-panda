@@ -140,11 +140,22 @@ impl MobileEngine {
                 update_email_settings(
                     h,
                     external_policy.as_deref(),
+                    None,
                     outbound_aliases,
                     outbound_domains,
                 )
                 .await
             })
+        })
+        .await
+    }
+
+    /// Require a minimum inbound SMTP transport level for the account.
+    pub async fn email_inbound_tls_update(&self, inbound_tls: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(
+                async move { update_email_settings(h, None, Some(&inbound_tls), None, None).await },
+            )
         })
         .await
     }

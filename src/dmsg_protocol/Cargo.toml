@@ -11,6 +11,9 @@ categories = ["cryptography", "encoding"]
 publish = true
 
 [dependencies]
+aes-gcm.workspace = true
+hkdf.workspace = true
+zeroize.workspace = true
 agent-protocols.workspace = true
 base64.workspace = true
 hmac.workspace = true

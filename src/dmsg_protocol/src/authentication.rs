@@ -121,6 +121,47 @@ fn verify_entry(
     now_ns: u128,
     max_offset_ns: u128,
 ) -> Result<(Option<Vec<u8>>, u64)> {
+    verify_entry_path(
+        batch,
+        key,
+        &[key],
+        trusted_home,
+        trusted_ic_root_der,
+        now_ns,
+        max_offset_ns,
+    )
+}
+
+/// Verify membership or certified absence at an application-defined path.
+/// The caller derives both the entry key and path independently of the proof.
+pub fn verify_certified_path(
+    batch: &CertifiedBatch,
+    key: &[u8],
+    path: &[&[u8]],
+    trusted_home: Principal,
+    trusted_ic_root_der: &[u8],
+    now_ms: u64,
+) -> Result<(Option<Vec<u8>>, u64)> {
+    verify_entry_path(
+        batch,
+        key,
+        path,
+        trusted_home,
+        trusted_ic_root_der,
+        u128::from(now_ms) * 1_000_000,
+        60_000_000_000,
+    )
+}
+
+fn verify_entry_path(
+    batch: &CertifiedBatch,
+    key: &[u8],
+    path: &[&[u8]],
+    trusted_home: Principal,
+    trusted_ic_root_der: &[u8],
+    now_ns: u128,
+    max_offset_ns: u128,
+) -> Result<(Option<Vec<u8>>, u64)> {
     ensure(
         batch.schema == 1
             && batch.canister == trusted_home
@@ -159,14 +200,17 @@ fn verify_entry(
     match &entry.value {
         Some(value) => {
             ensure(
-                matches!(witness.lookup_path([key]), LookupResult::Found(bytes) if bytes == value.as_ref()),
+                matches!(witness.lookup_path(path.iter().copied()), LookupResult::Found(bytes) if bytes == value.as_ref()),
                 Error::IntegrityFailed,
             )?;
             Ok((Some(value.to_vec()), at_ms))
         }
         None => {
             ensure(
-                matches!(witness.lookup_path([key]), LookupResult::Absent),
+                matches!(
+                    witness.lookup_path(path.iter().copied()),
+                    LookupResult::Absent
+                ),
                 Error::IntegrityFailed,
             )?;
             Ok((None, at_ms))

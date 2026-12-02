@@ -2,6 +2,8 @@
 //! root-administrator hybrid-signed `EmailKeyDescriptor`, daily sender
 //! `dmsg/email-sig/1` signatures, and deterministic CBOR commitments.
 
+pub mod inbound;
+
 use crate::{
     canonical, decode_canonical, digest, pq_sig_key_digest, validate_xwing_public_key, verify,
     verify_mldsa65,

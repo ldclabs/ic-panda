@@ -128,11 +128,13 @@ impl Daemon {
             "email/settings_get" => email_settings(&hold).await,
             "email/settings_update" => {
                 let external_policy = optional(params, "external_policy", text)?;
+                let inbound_tls = optional(params, "inbound_tls", text)?;
                 let outbound_aliases = optional_string_vec(params, "outbound_aliases")?;
                 let outbound_domains = optional_string_vec(params, "outbound_domains")?;
                 update_email_settings(
                     &hold,
                     external_policy.as_deref(),
+                    inbound_tls.as_deref(),
                     outbound_aliases,
                     outbound_domains,
                 )

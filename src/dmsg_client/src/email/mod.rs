@@ -32,10 +32,7 @@ use crate::pqc::{
     xwing_open_info, xwing_public, xwing_seal_info, xwing_validate_public,
 };
 use crate::search::HighlightSpan;
-use aes_gcm::{
-    Aes256Gcm, Nonce,
-    aead::{Aead, KeyInit, Payload},
-};
+use dmsg_protocol::email::inbound::{self, InboundContext, InboundKeys};
 use dmsg_protocol::email::{
     EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims, MAX_EMAIL_NATIVE_BYTES, SentMeta,
     email_attachments_merkle_root, email_envelope_info, sign_email_key_descriptor, sign_email_sig,
@@ -212,6 +209,10 @@ pub enum EmailSecurityTier {
     PgpE2ee,
     /// Standard external SMTP/TLS email (transport-encrypted, stored at rest under recipient's X-Wing key).
     ExternalTls,
+    /// External mail received over cleartext SMTP.
+    ExternalPlain,
+    /// External mail received over verified hybrid TLS.
+    ExternalTlsPq,
     /// Read-only historical private letter migrated from legacy `InboxDO` contact orders.
     LegacyLetter,
 }
@@ -224,6 +225,8 @@ impl EmailSecurityTier {
             Self::DmsgE2eeClassic => "dmsg_e2ee_classic",
             Self::PgpE2ee => "pgp_e2ee",
             Self::ExternalTls => "external_tls",
+            Self::ExternalPlain => "external_plain",
+            Self::ExternalTlsPq => "external_tls_pq",
             Self::LegacyLetter => "legacy_letter",
         }
     }
@@ -956,32 +959,19 @@ impl Client {
         Err(Error::IntegrityFailed)
     }
 
-    /// Unwrap an external SMTP inbound 40-byte `(MEK[32], nonce_prefix[8])` X-Wing envelope
-    /// bound to `(recipient, upload_id, email_key_gen)`.
-    pub fn unwrap_inbound_email_mek(
-        &self,
-        upload_id: &str,
-        email_key_gen: u64,
-        wrapped_mek_b64: &str,
-    ) -> Result<(Zeroizing<Key>, [u8; 8])> {
-        let recipient = self.account()?.id.to_string();
-        let raw = unb64(wrapped_mek_b64)?;
-        ensure(raw.len() > XWING_ENC_LEN + 16, Error::IntegrityFailed)?;
+    /// Open the recipient envelope of an external SMTP copy.
+    fn inbound_keys(&self, ctx: &InboundContext<'_>, wrapped: &str) -> Result<InboundKeys> {
+        let raw = unb64(wrapped)?;
+        ensure(raw.len() == inbound::WRAPPED_SIZE, Error::IntegrityFailed)?;
         let env = XWingEnvelope {
             enc: raw[..XWING_ENC_LEN].to_vec(),
             ciphertext: raw[XWING_ENC_LEN..].to_vec(),
         };
-        let gen_u32 = u32::try_from(email_key_gen).map_err(|_| Error::IntegrityFailed)?;
-        let info = inbound_email_mek_info(&recipient, upload_id, gen_u32);
-        for (seed, _) in self.email_xwing_seeds(email_key_gen)? {
-            if let Ok(plain) = xwing_open_info(&seed, &env, &info)
-                && plain.len() == 40
+        for (seed, _) in self.email_xwing_seeds(ctx.generation)? {
+            if let Ok(plain) = xwing_open_info(&seed, &env, &ctx.kem_info())
+                && let Ok(secret) = <&[u8; 32]>::try_from(plain.as_slice())
             {
-                let mut mek = Zeroizing::new([0u8; 32]);
-                let mut nonce_prefix = [0u8; 8];
-                mek.copy_from_slice(&plain[..32]);
-                nonce_prefix.copy_from_slice(&plain[32..40]);
-                return Ok((mek, nonce_prefix));
+                return Ok(InboundKeys::derive(secret));
             }
         }
         Err(Error::IntegrityFailed)
@@ -1411,74 +1401,36 @@ pub fn parse_security_tier(raw: &str) -> EmailSecurityTier {
     match raw {
         "dmsg_e2ee_pq" => EmailSecurityTier::DmsgE2eePq,
         "dmsg_e2ee_classic" => EmailSecurityTier::DmsgE2eeClassic,
+        "external_plain" => EmailSecurityTier::ExternalPlain,
+        "external_tls_pq" => EmailSecurityTier::ExternalTlsPq,
         "pgp_e2ee" => EmailSecurityTier::PgpE2ee,
         "legacy_letter" => EmailSecurityTier::LegacyLetter,
         _ => EmailSecurityTier::ExternalTls,
     }
 }
 
-/// Build the HPKE `info`/AAD binding an external SMTP inbound MEK to `(recipient, upload_id, email_key_gen)`.
-pub fn inbound_email_mek_info(recipient_id: &str, upload_id: &str, email_key_gen: u32) -> Vec<u8> {
-    let prefix = b"dmsg/email-inbound-mek/v1";
-    let mut info = Vec::with_capacity(prefix.len() + recipient_id.len() + upload_id.len() + 8);
-    info.extend_from_slice(prefix);
-    info.push(0);
-    info.extend_from_slice(recipient_id.as_bytes());
-    info.push(0);
-    info.extend_from_slice(upload_id.as_bytes());
-    info.push(0);
-    info.extend_from_slice(&email_key_gen.to_be_bytes());
-    info
-}
-
-/// Decrypt ordered 1 MiB AES-256-GCM chunks written by the inbound SMTP edge into raw RFC 5322 bytes.
-pub fn decrypt_inbound_chunks(
-    mek: &Key,
-    nonce_prefix: &[u8; 8],
-    upload_id: &str,
+/// Verify the final-block marker and size for every part before exposing MIME bytes.
+fn decrypt_inbound_chunks(
+    keys: &InboundKeys,
+    ctx: &InboundContext<'_>,
     chunks: &[Vec<u8>],
 ) -> Result<Vec<u8>> {
     ensure(
         !chunks.is_empty() && chunks.len() <= EMAIL_MAX_CHUNKS,
         Error::IntegrityFailed,
     )?;
-    let max_chunk_cipher = crate::files::CHUNK + 16;
-    let cipher = Aes256Gcm::new(mek.into());
-    let mut out = Vec::new();
-    let last_idx = chunks.len() - 1;
-    for (idx, chunk) in chunks.iter().enumerate() {
-        ensure(
-            chunk.len() > 16 && chunk.len() <= max_chunk_cipher,
-            Error::IntegrityFailed,
-        )?;
-        let chunk_index = u32::try_from(idx).map_err(|_| Error::IntegrityFailed)?;
-        let is_final = idx == last_idx;
-        let mut nonce_bytes = [0u8; 12];
-        nonce_bytes[..8].copy_from_slice(nonce_prefix);
-        nonce_bytes[8..12].copy_from_slice(&chunk_index.to_be_bytes());
-        let nonce = Nonce::from(nonce_bytes);
-        let mut aad = Vec::with_capacity(upload_id.len() + 26);
-        aad.extend_from_slice(b"dmsg/email-chunk/v1\0");
-        aad.extend_from_slice(upload_id.as_bytes());
-        aad.push(0);
-        aad.extend_from_slice(&chunk_index.to_be_bytes());
-        aad.push(u8::from(is_final));
-        let plain = cipher
-            .decrypt(
-                &nonce,
-                Payload {
-                    msg: chunk.as_slice(),
-                    aad: &aad,
-                },
-            )
+    let mut raw = Vec::new();
+    for (index, part) in chunks.iter().enumerate() {
+        let plain = keys
+            .open_chunk(ctx, index as u32, index + 1 == chunks.len(), part)
             .map_err(|_| Error::IntegrityFailed)?;
         ensure(
-            out.len().saturating_add(plain.len()) <= MAX_EMAIL_NATIVE_BYTES,
+            raw.len() + plain.len() <= MAX_EMAIL_NATIVE_BYTES,
             Error::IntegrityFailed,
         )?;
-        out.extend_from_slice(&plain);
+        raw.extend_from_slice(&plain);
     }
-    Ok(out)
+    Ok(raw)
 }
 
 /// Verify that a decoded ML-DSA-65 public key has exact length `MLDSA65_PUBLIC_LEN`.
@@ -1947,80 +1899,85 @@ mod tests {
     }
 
     #[test]
+    fn smtp_inbound_v2_vector() {
+        use crate::crypto::tests::Replay;
+        let seed = [0x39; 32];
+        let secret = [0x4c; 32];
+        let ctx = InboundContext {
+            recipient: "0s3ge1o70s3ge1o70s3g",
+            email_id: &"a1".repeat(32),
+            generation: 0x100000001,
+        };
+        let info = ctx.kem_info();
+        let env = crate::pqc::xwing_seal_with(
+            &xwing_public(&seed),
+            &secret,
+            &info,
+            &info,
+            &mut Replay((0..128).collect()),
+        )
+        .unwrap();
+        let keys = InboundKeys::derive(&secret);
+        let metadata = br#"{"v":1,"tls":{"active":true,"pq":false},"dmarc_pass":false}"#;
+        let full = vec![0xa5; inbound::CHUNK_SIZE];
+        let vector = json!({
+            "suite":inbound::SUITE,"recipient":ctx.recipient,"email_id":ctx.email_id,"email_key_gen":ctx.generation,
+            "seed_hex":hex::encode(seed),"secret_hex":hex::encode(secret),"public_key":b64(&xwing_public(&seed)),
+            "kem_info_hex":hex::encode(info),"wrapped_mek":b64(&[env.enc,env.ciphertext].concat()),
+            "sealed_meta":b64(&keys.seal_meta(&ctx,metadata).unwrap()),"metadata_utf8":std::str::from_utf8(metadata).unwrap(),
+            "inline_ciphertext":b64(&keys.seal_chunk(&ctx,0,true,b"hello").unwrap()),
+            "empty":b64(&keys.seal_chunk(&ctx,0,true,&[]).unwrap()),
+            "first_full_sha256":hex::encode(*sha256(&keys.seal_chunk(&ctx,0,false,&full).unwrap())),
+            "last_chunk":b64(&keys.seal_chunk(&ctx,1,true,b"z").unwrap()),
+        });
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/vectors/client/smtp-inbound-v2.json");
+        if std::env::var_os("DMSG_WRITE_SMTP_VECTOR").is_some() {
+            std::fs::write(
+                &path,
+                format!("{}\n", serde_json::to_string_pretty(&vector).unwrap()),
+            )
+            .unwrap();
+        }
+        assert_eq!(
+            vector,
+            serde_json::from_slice::<serde_json::Value>(&std::fs::read(path).unwrap()).unwrap()
+        );
+    }
+
+    #[test]
     fn external_smtp_chunked_inbound_unwrap_and_decrypt_roundtrip() {
         let dir = crate::testing::TempDir::new();
         let mut c = crate::testing::unlocked(&dir.0, false, None);
         let me = c.account().unwrap().id.to_string();
         let (_, xwing_pub) = c.ensure_email_key_ring(false).unwrap();
 
-        let upload_id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-        let mek = random_key();
-        let nonce_prefix = [0x11u8, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
-        let mut sealed_plain = [0u8; 40];
-        sealed_plain[..32].copy_from_slice(&mek);
-        sealed_plain[32..40].copy_from_slice(&nonce_prefix);
-        let info = inbound_email_mek_info(&me, upload_id, 1);
-        let env = crate::pqc::xwing_seal_info(&xwing_pub, &sealed_plain, &info).unwrap();
-        let mut raw_wrapped = env.enc;
-        raw_wrapped.extend_from_slice(&env.ciphertext);
-        let wrapped_b64 = b64(&raw_wrapped);
-
-        let raw_mime = b"From: External Sender <ext@example.com>\r\nTo: alice@dmsg.net\r\nSubject: External PQ Test\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello across two chunks!";
-        let mid = raw_mime.len() / 2;
-        let cipher = Aes256Gcm::new((&mek).into());
-        let mut encrypted_chunks = Vec::new();
-        for (idx, part) in [raw_mime[..mid].to_vec(), raw_mime[mid..].to_vec()]
-            .into_iter()
-            .enumerate()
-        {
-            let mut nonce_bytes = [0u8; 12];
-            nonce_bytes[..8].copy_from_slice(&nonce_prefix);
-            nonce_bytes[8..12].copy_from_slice(&(idx as u32).to_be_bytes());
-            let mut aad = Vec::new();
-            aad.extend_from_slice(b"dmsg/email-chunk/v1\0");
-            aad.extend_from_slice(upload_id.as_bytes());
-            aad.push(0);
-            aad.extend_from_slice(&(idx as u32).to_be_bytes());
-            aad.push(u8::from(idx == 1));
-            let ct = cipher
-                .encrypt(
-                    &Nonce::from(nonce_bytes),
-                    Payload {
-                        msg: &part,
-                        aad: &aad,
-                    },
-                )
-                .unwrap();
-            encrypted_chunks.push(ct);
-        }
-
-        let (opened_mek, opened_prefix) = c
-            .unwrap_inbound_email_mek(upload_id, 1, &wrapped_b64)
+        let ctx = InboundContext {
+            recipient: &me,
+            email_id: &"12".repeat(32),
+            generation: 1,
+        };
+        let secret = random_key();
+        let env = xwing_seal_info(&xwing_pub, secret.as_slice(), &ctx.kem_info()).unwrap();
+        let keys = c
+            .inbound_keys(&ctx, &b64(&[env.enc, env.ciphertext].concat()))
             .unwrap();
-        assert_eq!(*opened_mek, mek);
-        assert_eq!(opened_prefix, nonce_prefix);
-
-        let plaintext =
-            decrypt_inbound_chunks(&opened_mek, &opened_prefix, upload_id, &encrypted_chunks)
-                .unwrap();
-        assert_eq!(plaintext.as_slice(), raw_mime.as_slice());
-        let parsed = parse_mime_email(&plaintext);
-        assert_eq!(parsed.subject, "External PQ Test");
+        let writer = InboundKeys::derive(&secret);
+        let body = vec![b'x'; inbound::CHUNK_SIZE];
+        let parts = vec![
+            writer.seal_chunk(&ctx, 0, false, &body).unwrap(),
+            writer.seal_chunk(&ctx, 1, true, b"end").unwrap(),
+        ];
         assert_eq!(
-            parsed.text_body.as_deref(),
-            Some("Hello across two chunks!")
+            decrypt_inbound_chunks(&keys, &ctx, &parts).unwrap().len(),
+            body.len() + 3
         );
-
-        // Chunks larger than 1 MiB + 16 B tag or more than 25 chunks are rejected.
-        let oversized = vec![vec![0u8; crate::files::CHUNK + 17]];
-        assert_eq!(
-            decrypt_inbound_chunks(&opened_mek, &opened_prefix, upload_id, &oversized),
-            Err(Error::IntegrityFailed)
-        );
-        let too_many = vec![vec![0u8; 32]; EMAIL_MAX_CHUNKS + 1];
-        assert_eq!(
-            decrypt_inbound_chunks(&opened_mek, &opened_prefix, upload_id, &too_many),
-            Err(Error::IntegrityFailed)
+        assert!(decrypt_inbound_chunks(&keys, &ctx, &parts[..1]).is_err());
+        let empty = writer.seal_chunk(&ctx, 0, true, &[]).unwrap();
+        assert!(
+            decrypt_inbound_chunks(&keys, &ctx, &[empty])
+                .unwrap()
+                .is_empty()
         );
     }
 

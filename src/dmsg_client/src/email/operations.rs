@@ -1312,8 +1312,8 @@ async fn apply_incoming_page<H: Hold>(
         let sender_account = val["sender_account"].as_str().map(str::to_string);
         let mail_from = val["mail_from"].as_str().map(str::to_string);
         let rcpt_to = val["rcpt_to"].as_str().map(str::to_string);
-        let dmarc_pass = val["dmarc_pass"].as_bool();
-        let auth_results = if val["auth_results"].is_null() {
+        let mut dmarc_pass = val["dmarc_pass"].as_bool();
+        let mut auth_results = if val["auth_results"].is_null() {
             None
         } else {
             Some(val["auth_results"].clone())
@@ -1363,20 +1363,51 @@ async fn apply_incoming_page<H: Hold>(
                 let mut decrypted: Option<EmailPayload> = None;
                 let mut parsed_external: Option<ParsedMimeEmail> = None;
 
+                let mut transport = EmailSecurityTier::ExternalPlain;
                 if source == "smtp_inbound" {
-                    if let (Some(up_id), Some(wrapped), Some(chunks)) = (
-                        upload_id.as_deref(),
-                        wrapped_mek.as_deref(),
-                        maybe_chunks.as_deref(),
-                    ) && let Ok((k, nonce_prefix)) =
-                        c.unwrap_inbound_email_mek(up_id, email_key_gen, wrapped)
+                    validate_email_id(email_id)?;
+                    ensure(
+                        val["suite"] == inbound::SUITE && val["email_key_gen"].as_u64().is_some(),
+                        Error::UnsupportedProtocol,
+                    )?;
+                    ensure(
+                        inline_ciphertext.is_some() != upload_id.is_some(),
+                        Error::IntegrityFailed,
+                    )?;
+                    let ctx = InboundContext {
+                        recipient: &h.account.to_string(),
+                        email_id,
+                        generation: email_key_gen,
+                    };
+                    let keys = c.inbound_keys(
+                        &ctx,
+                        wrapped_mek.as_deref().ok_or(Error::IntegrityFailed)?,
+                    )?;
+                    let sealed = unb64(val["sealed_meta"].as_str().ok_or(Error::IntegrityFailed)?)?;
+                    let json = keys
+                        .open_meta(&ctx, &sealed)
+                        .map_err(|_| Error::IntegrityFailed)?;
+                    let meta: Json =
+                        serde_json::from_slice(&json).map_err(|_| Error::IntegrityFailed)?;
+                    ensure(meta["v"] == 1, Error::UnsupportedProtocol)?;
+                    transport = match (meta["tls"]["active"].as_bool(), meta["tls"]["pq"].as_bool())
                     {
-                        if let Ok(raw_mime) =
-                            decrypt_inbound_chunks(&k, &nonce_prefix, up_id, chunks)
-                        {
-                            parsed_external = Some(parse_mime_email(&raw_mime));
-                        }
-                        mek = Some(k);
+                        (Some(false), Some(false)) => EmailSecurityTier::ExternalPlain,
+                        (Some(true), Some(false)) => EmailSecurityTier::ExternalTls,
+                        (Some(true), Some(true)) => EmailSecurityTier::ExternalTlsPq,
+                        _ => return Err(Error::IntegrityFailed),
+                    };
+                    dmarc_pass = Some(meta["dmarc_pass"].as_bool().ok_or(Error::IntegrityFailed)?);
+                    auth_results = Some(meta);
+                    if let Some(inline) = &inline_ciphertext {
+                        let bytes = unb64(inline)?;
+                        ensure(bytes.len() <= inbound::INLINE_LIMIT, Error::IntegrityFailed)?;
+                        let raw =
+                            decrypt_inbound_chunks(&keys, &ctx, std::slice::from_ref(&bytes))?;
+                        parsed_external = Some(parse_mime_email(&raw));
+                    } else if let Some(parts) = &maybe_chunks {
+                        let raw = decrypt_inbound_chunks(&keys, &ctx, parts)?;
+                        parsed_external = Some(parse_mime_email(&raw));
                     }
                 } else {
                     if let Some(wrapped) = wrapped_mek.as_deref()
@@ -1532,7 +1563,7 @@ async fn apply_incoming_page<H: Hold>(
                 let pq_effective =
                     source == "dmsg_internal" && sig_verified && pq_signed && recipient_pq;
                 let security_tier = if source == "smtp_inbound" {
-                    EmailSecurityTier::ExternalTls
+                    transport
                 } else if pq_effective {
                     EmailSecurityTier::DmsgE2eePq
                 } else {
@@ -1711,12 +1742,10 @@ pub async fn get_email<H: Hold>(
             if email_id.starts_with("legacy:") || email_id.starts_with("legacy-sent:") {
                 return Ok(None);
             }
-            // Inbound SMTP mail always arrives as an upload; other mail may be inline.
+            // The same encrypted copy may be stored inline or as an upload.
             Ok(c.load_cached_email(email_id)?.filter(|cached| {
                 !cached.body_cached
-                    && (cached.upload_id.is_some()
-                        || (cached.inline_ciphertext.is_some()
-                            && cached.summary.source != "smtp_inbound"))
+                    && (cached.upload_id.is_some() || cached.inline_ciphertext.is_some())
             }))
         })
         .await?;
@@ -1724,7 +1753,7 @@ pub async fn get_email<H: Hold>(
     if let Some(cached) = maybe_need_fetch {
         let smtp = cached.summary.source == "smtp_inbound";
         let inline = match cached.inline_ciphertext.as_deref() {
-            Some(ct) if !smtp => Some(unb64(ct)?),
+            Some(ct) => Some(unb64(ct)?),
             _ => None,
         };
         let chunks = match (&inline, cached.upload_id.as_deref()) {
@@ -1742,17 +1771,20 @@ pub async fn get_email<H: Hold>(
                 // A mark, move or deletion may have completed during the download.
                 let mut cached = c.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
                 let body = if smtp {
-                    let upload_id = cached.upload_id.clone().ok_or(Error::IntegrityFailed)?;
-                    let (gen_num, wrapped) =
-                        match (cached.email_key_gen, cached.wrapped_mek.as_deref()) {
-                            (Some(g), Some(w)) => (g, w),
-                            _ => return Err(Error::IntegrityFailed),
-                        };
-                    let (mek, nonce_prefix) =
-                        c.unwrap_inbound_email_mek(&upload_id, gen_num, wrapped)?;
-                    cached.mek_b64 = Some(b64(&mek[..]));
-                    let raw_mime =
-                        decrypt_inbound_chunks(&mek, &nonce_prefix, &upload_id, &chunks)?;
+                    let ctx = InboundContext {
+                        recipient: &h.account.to_string(),
+                        email_id,
+                        generation: cached.email_key_gen.ok_or(Error::IntegrityFailed)?,
+                    };
+                    let keys = c.inbound_keys(
+                        &ctx,
+                        cached
+                            .wrapped_mek
+                            .as_deref()
+                            .ok_or(Error::IntegrityFailed)?,
+                    )?;
+                    let parts = inline.as_ref().map(std::slice::from_ref).unwrap_or(&chunks);
+                    let raw_mime = decrypt_inbound_chunks(&keys, &ctx, parts)?;
                     let parsed = parse_mime_email(&raw_mime);
                     let text = parsed.text_body.unwrap_or_default();
                     cached.summary.subject = parsed.subject;
@@ -2021,6 +2053,7 @@ pub async fn email_settings<H: Hold>(h: &H) -> Result<Json> {
 pub async fn update_email_settings<H: Hold>(
     h: &H,
     external_policy: Option<&str>,
+    inbound_tls: Option<&str>,
     outbound_aliases: Option<Vec<String>>,
     outbound_domains: Option<Vec<String>>,
 ) -> Result<Json> {
@@ -2032,6 +2065,10 @@ pub async fn update_email_settings<H: Hold>(
             "external_policy",
         )?;
         payload["external_policy"] = Json::String(pol.into());
+    }
+    if let Some(tls) = inbound_tls {
+        ensure_valid(matches!(tls, "any" | "tls" | "pq_tls"), "inbound_tls")?;
+        payload["inbound_tls"] = Json::String(tls.into());
     }
     if let Some(aliases) = outbound_aliases {
         payload["outbound_aliases"] = Json::from(aliases);
