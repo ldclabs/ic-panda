@@ -15,17 +15,18 @@ export const views = {
   files: { path: '/files', label: 'files', icon: 'folder', key: '2' },
   vault: { path: '/vault', label: 'vault', icon: 'vault', key: '3' },
   inbox: { path: '/inbox', label: 'inbox', icon: 'inbox', key: '4' },
-  approvals: { path: '/approvals', label: 'approvals', icon: 'approvals', key: '5' },
-  agents: { path: '/agents', label: 'agents', icon: 'agents', key: '6' },
-  plan: { path: '/plan', label: 'planAndNames', icon: 'plan', key: '7' },
-  wallet: { path: '/wallet', label: 'twNav', icon: 'coins', key: '8' },
+  contacts: { path: '/contacts', label: 'contacts', icon: 'profile', key: '5' },
+  approvals: { path: '/approvals', label: 'approvals', icon: 'approvals', key: '6' },
+  agents: { path: '/agents', label: 'agents', icon: 'agents', key: '7' },
+  plan: { path: '/plan', label: 'planAndNames', icon: 'plan', key: '8' },
+  wallet: { path: '/wallet', label: 'twNav', icon: 'coins', key: '9' },
   settings: { path: '/settings', label: 'settings', icon: 'settings', key: ',' },
   legacy: { path: '/settings/legacy', label: 'legacy', icon: 'legacy' }
 } satisfies Record<string, View>
 
 /** The sidebar's groups (PRD §4); devices, recovery and migration live in Settings. */
 export const groups: { label: Label; views: View[] }[] = [
-  { label: 'navWork', views: [views.channels, views.files, views.vault, views.inbox] },
+  { label: 'navWork', views: [views.channels, views.files, views.vault, views.inbox, views.contacts] },
   { label: 'navAuthorization', views: [views.approvals, views.agents] },
   { label: 'navAccount', views: [views.plan, views.wallet] }
 ]

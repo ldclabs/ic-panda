@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>لم تسجّل %lld أجهزة مفوّضة مفتاحًا ما بعد كمّي بعد. حدّثها قبل تفعيل القفل ما بعد الكمّي.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>لا تزال %lld من الأجهزة الملغاة أو التي لم تعد في حسابك مرتبطة بهذه المحفظة.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>لقطة تحتوي على بيانات اعتماد قديمة</string>
 	<key>A snapshot link is still active</key>
 	<string>ما زال رابط لقطة نشطًا</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>يتوفر مستوى عتاد محلي أقوى (%@). قم بترقية ارتباط هذا الجهاز دون إلغاء الربط.</string>
 	<key>API credential</key>
 	<string>بيانات اعتماد API</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>النشاط</string>
 	<key>Activity on this device</key>
 	<string>النشاط على هذا الجهاز</string>
+	<key>Add</key>
+	<string>إضافة</string>
 	<key>Add a device and keep using this one.</key>
 	<string>أضف جهازًا واستمر في استخدام هذا الجهاز.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>إضافة عنوان استلام</string>
 	<key>Add the new address</key>
 	<string>إضافة العنوان الجديد</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>أضف حسابات dMsg الموثوقة وجهات اتصال البريد الخارجي.</string>
 	<key>Added</key>
 	<string>أُضيف في</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>بعد الموافقة على طلبات المحافظ، أنشئ طلب استبدال جديدًا على الجهاز الجديد.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>بعد تسجيل المفتاح، حدّث الطلب على الجهاز المراد إضافته ثم امسحه ضوئيًا مرة أخرى.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>بعد فترة الانتظار، سيستبدل تسجيل الدخول المرتبط جميع الأجهزة، ويزيل تسجيلات الدخول المرتبطة الأخرى، ويمسح سياسة موافقة العتاد.</string>
 	<key>Agent ID</key>
 	<string>معرّف الوكيل</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>هل فقدت جميع الأجهزة؟</string>
 	<key>All files</key>
 	<string>كل الملفات</string>
+	<key>All groups</key>
+	<string>كل المجموعات</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>اسمح بالتنبيهات في إعدادات iOS لتلقي إشعارات النظام.</string>
 	<key>Allow another letter</key>
 	<string>السماح برسالة أخرى</string>
+	<key>Allow delayed login takeover</key>
+	<string>السماح بالاستحواذ المؤجّل عبر تسجيل الدخول</string>
+	<key>Allow direct inbox contact</key>
+	<string>السماح بالمراسلة المباشرة</string>
 	<key>Allow key rotation</key>
 	<string>السماح بتدوير المفاتيح</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>جهاز مخوّل</string>
 	<key>Authorized devices</key>
 	<string>الأجهزة المفوّضة</string>
+	<key>Auto-load remote images</key>
+	<string>تحميل الصور البعيدة تلقائياً</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>لا يتلقى الملء التلقائي سوى عناصر تسجيل الدخول التي تحددها، ويتطلب مصادقة النظام بشكل مستقل عن مساحة العمل. قد تظهر أسماء المستخدمين وأسماء المواقع في اقتراحات النظام.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>تاريخ الميلاد</string>
 	<key>Bitcoin</key>
 	<string>بيتكوين</string>
+	<key>Block</key>
+	<string>حظر</string>
+	<key>Block contact</key>
+	<string>حظر جهة الاتصال</string>
 	<key>Block this account</key>
 	<string>حظر هذا الحساب</string>
+	<key>Blocked</key>
+	<string>محظور</string>
 	<key>Blocked accounts</key>
 	<string>الحسابات المحظورة</string>
+	<key>Blocked email rules</key>
+	<string>قواعد البريد المحظور</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>يُخفى المرسلون المحظورون على هذا الجهاز. ويمنع الحظر عبر الخدمة التواصل المباشر والدعوات الجديدة، دون سحب النسخ المشتركة سابقًا.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>يحظر الحظر البريد والفرز ودعوات القنوات عبر جميع الأجهزة، ويزيل إلغاء الحظر كل مصادر الحظر السحابية.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>يمنع الاسترداد الكلاسيكي على السلسلة وأي رجوع مستقبلي إلى جذر كلاسيكي. إيقافه لاحقًا يتطلب موافقة عالية الخطورة.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>بث المعاملة الأصلية الموقّعة</string>
 	<key>Browser request</key>
 	<string>طلب المتصفح</string>
+	<key>Bypass Screener</key>
+	<string>تجاوز الفرز</string>
 	<key>Cached data</key>
 	<string>البيانات المخزنة مؤقتًا</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>التحقق من التسليم</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>تحقق من طول الحقول واستخدم روابط HTTPS مسمّاة.</string>
+	<key>Check for updates</key>
+	<string>التحقق من التحديثات</string>
 	<key>Check original result</key>
 	<string>التحقق من النتيجة الأصلية</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>تحقق من الاسم ومجلد الوجهة ثم أعد المحاولة.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>راجع نشاط هذا الجهاز قبل تحديد ما إذا كان الوصول لا يزال ضروريًا.</string>
+	<key>Checking for updates…</key>
+	<string>جارٍ التحقق من التحديثات…</string>
 	<key>Checking permission…</key>
 	<string>جارٍ التحقق من الإذن…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>اختر النسخة التي تريد الاحتفاظ بها. يبقى السجل محفوظًا، ولا تُستبدل الأسرار دون قرار منك.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>اختر من يمكنه مراسلتك مجانًا. تبقى الحسابات المحظورة كذلك حتى تلغي حظرها.</string>
+	<key>Classic on-chain</key>
+	<string>كلاسيكي على السلسلة</string>
 	<key>Clear</key>
 	<string>مسح</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>النسخ السحابية</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>تبقى النسخ السحابية محفوظة. يتغير فقط النسخ الموجود على هذا الجهاز.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>قواعد جهات الاتصال السحابية بانتظار المزامنة.</string>
 	<key>Cloud deletion completed</key>
 	<string>اكتمل الحذف من السحابة</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>تأكيد كلمة المرور المحلية</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>أكّد فقط العمل الذي أنجزته فعليًا. يسجّل هذا إفادتك ولا ينفّذ الإجراء لدى المزود.</string>
+	<key>Confirm paper card</key>
+	<string>تأكيد البطاقة الورقية</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>تأكد من أن جهاز الاستقبال يعرض هذا الرمز المكون من 6 أرقام بالضبط قبل إرسال أي تفاصيل.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>دعوة التواصل، إن وُجدت</string>
 	<key>Contact support</key>
 	<string>التواصل مع الدعم</string>
+	<key>Contacts</key>
+	<string>جهات الاتصال</string>
+	<key>Content recovery</key>
+	<string>استرداد المحتوى</string>
 	<key>Content signing</key>
 	<string>توقيع المحتوى</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>مفاتيح التوقيع المشترك</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>المشاركون في توقيع سياسة العنوان المقترحة</string>
+	<key>Could not check for updates.</key>
+	<string>تعذّر التحقق من التحديثات.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>تعذر فك ترميز هذا الملف للمعاينة.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>أيام الاحتفاظ</string>
 	<key>Delegations</key>
 	<string>التفويضات</string>
+	<key>Delete</key>
+	<string>حذف</string>
 	<key>Delete account</key>
 	<string>حذف الحساب</string>
 	<key>Delete cloud backup</key>
 	<string>حذف النسخة السحابية</string>
 	<key>Delete cloud copy</key>
 	<string>حذف النسخة السحابية</string>
+	<key>Delete contact</key>
+	<string>حذف جهة الاتصال</string>
 	<key>Delete copy</key>
 	<string>حذف النسخة</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>استبعاد هذه الملاحظة</string>
 	<key>Dismiss this observation?</key>
 	<string>استبعاد هذه الملاحظة؟</string>
+	<key>Display name</key>
+	<string>اسم العرض</string>
 	<key>Documents</key>
 	<string>المستندات</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>ينشئ كل مفتاح مرور جديد هوية دخول مستقلة. لإضافته إلى حسابك الحالي، استخدم إضافة تسجيل دخول بمفتاح مرور في أمان الحساب.</string>
 	<key>Edit</key>
 	<string>تعديل</string>
+	<key>Edit contact</key>
+	<string>تعديل جهة الاتصال</string>
 	<key>Edit draft</key>
 	<string>تعديل</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>جارٍ تشفير نسخة جديدة ورفعها…</string>
 	<key>Encrypting on this device…</key>
 	<string>جارٍ التشفير على هذا الجهاز…</string>
+	<key>Encryption identity changed</key>
+	<string>تغيّرت هوية التشفير</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>مساحة عمل خاصة مشفّرة من طرف إلى طرف</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>أدخل رمز الجلسة الذي يعرضه الجهاز المستلم.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>أدخل معرّفات حسابات صالحة، واحدًا في كل سطر.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>أدخل بطاقتك الورقية DMSG-PQK1-... إذا كان هذا الحساب يستخدم الاسترداد ما بعد الكمّي دون اتصال.</string>
 	<key>Error details</key>
 	<string>تفاصيل الخطأ</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>تصدير نسخة احتياطية مشفّرة</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>تصدير بيانات الدخول المختارة إلى الملء التلقائي لكلمات المرور</string>
+	<key>External</key>
+	<string>خارجي</string>
+	<key>External email</key>
+	<string>البريد الخارجي</string>
 	<key>External image blocked</key>
 	<string>تم حظر صورة خارجية</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>يتجاوز المرسلون الخارجيون الفرز فقط عند اجتياز DMARC.</string>
 	<key>Failed</key>
 	<string>فشل</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>من الكتلة %llu</string>
 	<key>Full</key>
 	<string>ممتلئ</string>
+	<key>Generate paper card</key>
+	<string>إنشاء البطاقة الورقية</string>
 	<key>Generate password</key>
 	<string>إنشاء كلمة مرور</string>
 	<key>Get started</key>
 	<string>ابدأ الآن</string>
 	<key>Grant delegation</key>
 	<string>منح تفويض</string>
+	<key>Groups</key>
+	<string>المجموعات</string>
+	<key>Handle</key>
+	<string>المعرّف</string>
+	<key>Handle ownership changed</key>
+	<string>تغيّرت ملكية المعرّف</string>
 	<key>Handled on another device</key>
 	<string>تمت المعالجة على جهاز آخر</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>أكملت هذه الخطوة</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>لقد أمّنت الوصول إلى محافظي وبيانات الاعتماد الخارجية</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>أفهم أن السجل المشفّر السابق سيُفقد نهائيًا</string>
+	<key>I verified this contact out-of-band</key>
+	<string>تحققت من هوية جهة الاتصال عبر قناة أخرى</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>هوية</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>إذا فُقدت كل الأجهزة، يمكن لهوية دخول مرتبطة استرداد المحتوى المرفوع بعد فترة الانتظار. ويمكن لمن يسرق هوية الدخول فعل ذلك ما لم يلغِ جهاز معتمد الطلب في الوقت المناسب.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>إذا فُقدت بطاقتك الورقية أو لم يُضبط استرداد المحتوى، يمكنك التخلي نهائيًا عن السجل المشفّر السابق والبدء بجذر محتوى جديد مع الاحتفاظ بمعرّف حسابك وهويتك.</string>
 	<key>Illegal content</key>
 	<string>محتوى غير قانوني</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>عمليات الشراء داخل التطبيق معطلة في هذا الإصدار. تظل خطتك الحالية ومعلومات الاستخدام متاحة.</string>
 	<key>Inbox</key>
 	<string>صندوق الوارد</string>
+	<key>Inbox policy</key>
+	<string>سياسة البريد</string>
 	<key>Inbox settings</key>
 	<string>إعدادات البريد الوارد</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>آخر تحديث</string>
 	<key>Last successful sync</key>
 	<string>آخر مزامنة ناجحة</string>
+	<key>Later</key>
+	<string>لاحقًا</string>
 	<key>Latest messages</key>
 	<string>أحدث الرسائل</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>وضع علامة كمقروءة</string>
 	<key>Mark as unread</key>
 	<string>وضع علامة كغير مقروءة</string>
+	<key>Mark as verified</key>
+	<string>وضع علامة كموثّق</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>وضع علامة مقروء على تذكيرات جميع الحسابات</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>أبدًا</string>
 	<key>New address</key>
 	<string>العنوان الجديد</string>
+	<key>New contact</key>
+	<string>جهة اتصال جديدة</string>
 	<key>New controller</key>
 	<string>متحكم جديد</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>لا توجد نسخ سحابية</string>
 	<key>No connected browsers</key>
 	<string>لا توجد متصفحات مرتبطة</string>
+	<key>No contacts</key>
+	<string>لا توجد جهات اتصال</string>
 	<key>No conversations yet</key>
 	<string>لا توجد محادثات بعد</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>لا توجد تذكيرات بعد</string>
 	<key>No reports</key>
 	<string>لا سجلات بعد</string>
+	<key>No results</key>
+	<string>لا توجد نتائج</string>
 	<key>No section</key>
 	<string>بلا قسم</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>لم تبدأ أي عملية نقل.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>لن يتمكن أحد من إرسال ملفات أخرى عبره. تبقى الملفات المستلمة.</string>
+	<key>None</key>
+	<string>بدون</string>
 	<key>Not delivered</key>
 	<string>لم تُسلَّم</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>حسنًا</string>
 	<key>Observed on this device</key>
 	<string>لوحظ على هذا الجهاز</string>
+	<key>Off</key>
+	<string>متوقف</string>
 	<key>Old address</key>
 	<string>العنوان القديم</string>
 	<key>Omitted attachments</key>
 	<string>المرفقات المستثناة</string>
+	<key>On</key>
+	<string>مفعّل</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>افتح الموافقات على الجهاز المفوّض، وراجع بصمة هذا الجهاز كاملةً ودوره وأذوناته. المسح لا يمنح الموافقة تلقائيًا.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>فتح الإعدادات</string>
 	<key>Open an existing account</key>
 	<string>فتح حساب موجود</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>افتح dMsg وألغِ قفله لاستيراد هذه العناصر أو مشاركتها مع جهاز قريب.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>افتح dMsg وألغِ قفله لتحميل حساباتك.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>فتح سجل الموافقة</string>
 	<key>Open approvals</key>
 	<string>فتح الموافقات</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>افتح dMsg وألغِ قفله لاستيراد هذه العناصر أو مشاركتها مع جهاز قريب.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>فتح dMsg دون إظهار محتوى خاص على الشاشة الرئيسية.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>المخرجات المنقولة</string>
 	<key>Owner</key>
 	<string>المالك</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>حزمة الاسترداد PQ (بطاقة ورقية)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>بطاقة PQ Recovery Kit (اختياري)</string>
 	<key>Package size</key>
 	<string>حجم الحزمة</string>
+	<key>Paper card recovery active</key>
+	<string>الاسترداد بالبطاقة الورقية مفعّل</string>
+	<key>Paper card verified</key>
+	<string>تم التحقق من البطاقة الورقية</string>
 	<key>Parent folder</key>
 	<string>المجلد الأصل</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>السياسة تشير إلى حقل غير متاح</string>
 	<key>Port</key>
 	<string>المنفذ</string>
+	<key>Post-quantum lock</key>
+	<string>القفل ما بعد الكمّي</string>
+	<key>Post-quantum protected</key>
+	<string>محمي ما بعد الكمّي</string>
+	<key>Post-quantum protection</key>
+	<string>الحماية ما بعد الكمّية</string>
+	<key>Post-quantum recovery policy</key>
+	<string>سياسة الاسترداد ما بعد الكمّي</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>ما بعد الكمّي: %1$lld / %2$lld أجهزة</string>
 	<key>Prepare selected snapshot</key>
 	<string>إعداد اللقطة المحددة</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>سياسة الخصوصية</string>
 	<key>Private Key</key>
 	<string>المفتاح الخاص</string>
+	<key>Private nickname</key>
+	<string>لقب خاص</string>
 	<key>Private workspace hidden</key>
 	<string>مساحة العمل الخاصة مخفية</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>اقتراح إلغاء التجميد</string>
 	<key>Proposer</key>
 	<string>مقدّم اقتراح</string>
+	<key>Protected since root generation %lld</key>
+	<string>محمي منذ الجيل الجذري %lld</string>
 	<key>Protection</key>
 	<string>الحماية</string>
+	<key>Protection tier</key>
+	<string>مستوى الحماية</string>
 	<key>Protector %lld</key>
 	<string>مفتاح الحماية %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>فتح سريع باستخدام %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>فتح سريع بمصادقة النظام</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>أعد إدخال نص البطاقة أو لصقه (DMSG-PQK1-...) للتحقق من نسختك قبل الإرسال.</string>
 	<key>Read</key>
 	<string>قراءة</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>معرّف الجهاز المستلم</string>
 	<key>Receiving policy</key>
 	<string>سياسة الاستلام</string>
+	<key>Recent accounts</key>
+	<string>الحسابات الأخيرة</string>
 	<key>Recently updated</key>
 	<string>المعدلة مؤخرًا</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>التوقيعات المشتركة المطلوبة: %u</string>
 	<key>Reserved for uploads</key>
 	<string>محجوز للرفع</string>
+	<key>Reset content root</key>
+	<string>إعادة تعيين جذر المحتوى</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>عالج عملية الحساب المعلّقة قبل حذفه.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>إعادة محاولة النشر</string>
 	<key>Retry registration</key>
 	<string>إعادة محاولة التسجيل</string>
+	<key>Retry sync</key>
+	<string>إعادة المزامنة</string>
 	<key>Retry this report</key>
 	<string>إعادة محاولة هذا البلاغ</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>ربط SSH يحتاج إلى مراجعة</string>
 	<key>SSH key</key>
 	<string>مفتاح SSH</string>
+	<key>Safety</key>
+	<string>الأمان</string>
 	<key>Save</key>
 	<string>حفظ</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>بحث</string>
 	<key>Search cloud backups</key>
 	<string>البحث في النسخ الاحتياطية السحابية</string>
+	<key>Search contacts</key>
+	<string>بحث في جهات الاتصال</string>
 	<key>Search conversations</key>
 	<string>البحث في المحادثات</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave غير متاح على هذا الجهاز.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>تغيّرت متطلبات الأمان. راجع الطلب مجددًا قبل الموافقة عليه.</string>
+	<key>Security warning</key>
+	<string>تحذير أمني</string>
 	<key>See how dMsg works</key>
 	<string>تعرّف على dMsg</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>جارٍ إعداد مساحة عملك المشفرة. يُرجى إبقاء dMsg مفتوحًا.</string>
 	<key>Settings</key>
 	<string>الإعدادات</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>الإعداد غير مكتمل — بانتظار تحديث الجذر</string>
 	<key>Share</key>
 	<string>مشاركة</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>موافقات الإنفاق: %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>جهّز الملفات المختارة ثم اختر حسابًا واستوردها في dMsg.</string>
+	<key>Standard mode</key>
+	<string>الوضع القياسي</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>ابدأ قائمة من صفحة مرجع الحقل.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>باقات التخزين</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>تتطلب مشتريات التخزين اشتراكًا نشطًا في App Store.</string>
+	<key>Strict post-quantum active</key>
+	<string>الحماية ما بعد الكمّية الصارمة مفعّلة</string>
 	<key>Subject Agent ID</key>
 	<string>معرّف الوكيل المستفيد</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>وسوم مفصولة بفواصل</string>
 	<key>Take photo or video</key>
 	<string>التقاط صورة أو فيديو</string>
+	<key>Team, Family</key>
+	<string>فريق، عائلة</string>
 	<key>Technical details</key>
 	<string>التفاصيل التقنية</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>يتطلب هذا الحساب مفتاح موافقة مسجّلًا. أعدّ هذا الجهاز في أمان العتاد، أو اطلب المعالجة من جهاز مخوّل آخر.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>هذا الإجراء غير مدعوم على هذا الجهاز. يجب استخدام مسار الاستيراد المخصص للقطات الأسرار.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>سيؤدي هذا إلى حظر البريد والفرز ودعوات القنوات من جهة الاتصال هذه عبر جميع الأجهزة.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>لا يمكن التراجع عن ذلك. تسجيل الخروج وحده لا يحذف الحساب.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>يغيّر هذا حماية فك القفل المحلي وقد يتطلب مصادقة النظام. لا يغيّر استرداد الحساب أو أي جهاز آخر.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>يغيّر هذا إجراءات الحساب التي تتطلب توقيعًا عتاديًا. تعطيل الحماية يسمح بهذه الإجراءات دون ذلك الإثبات العتادي.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>أعادت جهة الاتصال هذه تعيين مفاتيح الجذر. تحقق عبر قناة أخرى قبل الوثوق بالمفاتيح الجديدة.</string>
 	<key>This conversation is archived.</key>
 	<string>القناة مؤرشفة؛ لا رسائل جديدة.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>هذا الملف كبير جداً للمعاينة داخل التطبيق.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>يحرر هذا مساحة التخزين. تبقى النسخة المحفوظة في مكتبتك.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>يشير هذا المعرّف الآن إلى حساب dMsg مختلف. تحقق عبر قناة أخرى قبل إرسال رسائل حساسة.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>هذا السجل خاص بهذا الجهاز. ولا يعكس موافقات CLI أو SSH أو تركيب الملفات المحلية على حاسوب آخر.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>لم يعد بإمكان هذا التذكير فتح العنصر الأصلي.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>يُحذف فقط النسخ السحابي المحدد. تبقى الملفات المحلية على أجهزتها.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>سيؤدي هذا إلى إزالة جهة الاتصال من جميع مصادر الحظر والسماح بوصول الرسائل مجدداً.</string>
 	<key>This request has expired</key>
 	<string>انتهت صلاحية هذا الطلب</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>توجد عملية نقل جارية لهذا الإصدار بالفعل.</string>
 	<key>This version is already backed up.</key>
 	<string>تم نسخ هذا الإصدار احتياطياً بالفعل.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %@ على App Store.</string>
 	<key>This wallet's key</key>
 	<string>مفتاح هذه المحفظة</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>المهملات</string>
 	<key>Trash is empty</key>
 	<string>سلة المهملات فارغة</string>
+	<key>Try another name, handle or email.</key>
+	<string>جرّب اسماً أو معرّفاً أو بريداً آخر.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>إيقاف القفل ما بعد الكمّي يسمح بجذور كلاسيكية مستقبلًا، ما قد يعرّض السجل ما بعد الكمّي ومفاتيح القنوات المتزامنة.</string>
 	<key>Two versions need your decision</key>
 	<string>نسختان بانتظار قرارك</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>إلغاء الربط</string>
 	<key>Unblock</key>
 	<string>إلغاء الحظر</string>
+	<key>Unblock contact</key>
+	<string>إلغاء حظر جهة الاتصال</string>
 	<key>Unconfirmed</key>
 	<string>غير مؤكد</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>تذكير غير مقروء</string>
 	<key>Unrestricted delegation authority</key>
 	<string>صلاحيات تفويض غير مقيّدة</string>
+	<key>Unverified</key>
+	<string>غير موثّق</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>اكتشاف غير موثق · قارن هذا الرمز المكون من 6 أرقام وجهاً لوجه قبل القبول.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>حتى 3 صور PNG أو JPEG أو WebP أو GIF، بحجم 10 MiB لكل صورة. أزل الأسرار أولاً. تبقى النسخ في الملفات؛ ينشئ الإرسال روابط مشفرة صالحة لمدة 30 يوماً ويستهلك حصة التخزين. يمكن لأي شخص يملك الرابط الكامل فتحه.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>حتى 8 نطاقات و4 جهات مستهدفة. استخدم أصول HTTPS أو معرّفات الوكلاء؛ لا تُسمح أحرف البدل.</string>
+	<key>Update</key>
+	<string>تحديث</string>
 	<key>Update AutoFill</key>
 	<string>تحديث الملء التلقائي</string>
 	<key>Update Files app copies</key>
 	<string>تحديث نسخ تطبيق الملفات</string>
+	<key>Update available</key>
+	<string>يتوفر تحديث</string>
 	<key>Update conversation keys</key>
 	<string>تحديث مفاتيح المحادثة</string>
+	<key>Update pinned identity</key>
+	<string>تحديث الهوية المثبتة</string>
+	<key>Update required</key>
+	<string>التحديث مطلوب</string>
+	<key>Update to %@</key>
+	<string>التحديث إلى %@</string>
 	<key>Updated</key>
 	<string>آخر تحديث</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>ترقية جذر المحتوى إلى ما بعد الكمّي</string>
+	<key>Upgrade hardware protection</key>
+	<string>ترقية حماية العتاد</string>
 	<key>Upgrade to %@</key>
 	<string>الترقية إلى %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>بصمة الحزمة المتحقق منها</string>
 	<key>Verify and finish</key>
 	<string>التحقق والإتمام</string>
+	<key>Verify card</key>
+	<string>التحقق من البطاقة</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>تحقّق من بصمتي الجهاز والمفتاح كاملتين. سيثبت هذا المفتاح الموافقة العتادية على الإجراءات المحمية لهذا الحساب.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>كتابة رسالة</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>اكتب مباشرة إلى حساب. يقرر المستلم ما إذا كان سيرد. الإرسال من هنا مجاني.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>اكتب هذه البطاقة أو اطبعها واحفظها دون اتصال. لا يُحفظ البذر السري أبدًا على هذا الجهاز.</string>
 	<key>Yes</key>
 	<string>نعم</string>
+	<key>You are using the latest version.</key>
+	<string>أنت تستخدم أحدث إصدار.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>أنت تعرض نسخة تاريخية ثابتة.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>تعذّر تجهيز مفاتيحك المحفوظة. افتح قفل هذا الـ iPhone وحاول مرة أخرى. لم يتم مسح مساحة عملك.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>تتم مزامنة خزنتك تلقائيًا أثناء فتح dMsg.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>الإصدار dMsg %@ متوفر على App Store.</string>
 	<key>dMsg workspace</key>
 	<string>مساحة عمل dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>مُنشأ</string>
 	<key>not available</key>
 	<string>غير متاح</string>
-	<key>Check for updates</key>
-	<string>التحقق من التحديثات</string>
-	<key>Checking for updates…</key>
-	<string>جارٍ التحقق من التحديثات…</string>
-	<key>Update available</key>
-	<string>يتوفر تحديث</string>
-	<key>Update required</key>
-	<string>التحديث مطلوب</string>
-	<key>Update</key>
-	<string>تحديث</string>
-	<key>Later</key>
-	<string>لاحقًا</string>
-	<key>You are using the latest version.</key>
-	<string>أنت تستخدم أحدث إصدار.</string>
-	<key>Could not check for updates.</key>
-	<string>تعذّر التحقق من التحديثات.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>الإصدار dMsg %@ متوفر على App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>لم يعد هذا الإصدار من dMsg مدعومًا. حدّث إلى الإصدار %@ على App Store.</string>
-	<key>Update to %@</key>
-	<string>التحديث إلى %@</string>
-	<key>Post-quantum protection</key>
-	<string>الحماية ما بعد الكمّية</string>
-	<key>Strict post-quantum active</key>
-	<string>الحماية ما بعد الكمّية الصارمة مفعّلة</string>
-	<key>Standard mode</key>
-	<string>الوضع القياسي</string>
-	<key>Protected since root generation %lld</key>
-	<string>محمي منذ الجيل الجذري %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>لم تسجّل %lld أجهزة مفوّضة مفتاحًا ما بعد كمّي بعد. حدّثها قبل تفعيل القفل ما بعد الكمّي.</string>
-	<key>Post-quantum lock</key>
-	<string>القفل ما بعد الكمّي</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>يمنع الاسترداد الكلاسيكي على السلسلة وأي رجوع مستقبلي إلى جذر كلاسيكي. إيقافه لاحقًا يتطلب موافقة عالية الخطورة.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>إيقاف القفل ما بعد الكمّي يسمح بجذور كلاسيكية مستقبلًا، ما قد يعرّض السجل ما بعد الكمّي ومفاتيح القنوات المتزامنة.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>بعد فترة الانتظار، سيستبدل تسجيل الدخول المرتبط جميع الأجهزة، ويزيل تسجيلات الدخول المرتبطة الأخرى، ويمسح سياسة موافقة العتاد.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>سياسة الاسترداد ما بعد الكمّي</string>
-	<key>Allow delayed login takeover</key>
-	<string>السماح بالاستحواذ المؤجّل عبر تسجيل الدخول</string>
-	<key>Content recovery</key>
-	<string>استرداد المحتوى</string>
-	<key>None</key>
-	<string>بدون</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>حزمة الاسترداد PQ (بطاقة ورقية)</string>
-	<key>Classic on-chain</key>
-	<string>كلاسيكي على السلسلة</string>
-	<key>Paper card recovery active</key>
-	<string>الاسترداد بالبطاقة الورقية مفعّل</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>الإعداد غير مكتمل — بانتظار تحديث الجذر</string>
-	<key>Generate paper card</key>
-	<string>إنشاء البطاقة الورقية</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>اكتب هذه البطاقة أو اطبعها واحفظها دون اتصال. لا يُحفظ البذر السري أبدًا على هذا الجهاز.</string>
-	<key>Confirm paper card</key>
-	<string>تأكيد البطاقة الورقية</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>أعد إدخال نص البطاقة أو لصقه (DMSG-PQK1-...) للتحقق من نسختك قبل الإرسال.</string>
-	<key>Verify card</key>
-	<string>التحقق من البطاقة</string>
-	<key>Paper card verified</key>
-	<string>تم التحقق من البطاقة الورقية</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>بطاقة PQ Recovery Kit (اختياري)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>أدخل بطاقتك الورقية DMSG-PQK1-... إذا كان هذا الحساب يستخدم الاسترداد ما بعد الكمّي دون اتصال.</string>
-	<key>Reset content root</key>
-	<string>إعادة تعيين جذر المحتوى</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>إذا فُقدت بطاقتك الورقية أو لم يُضبط استرداد المحتوى، يمكنك التخلي نهائيًا عن السجل المشفّر السابق والبدء بجذر محتوى جديد مع الاحتفاظ بمعرّف حسابك وهويتك.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>أفهم أن السجل المشفّر السابق سيُفقد نهائيًا</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>ترقية جذر المحتوى إلى ما بعد الكمّي</string>
-	<key>Protection tier</key>
-	<string>مستوى الحماية</string>
-	<key>Upgrade hardware protection</key>
-	<string>ترقية حماية العتاد</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>يتوفر مستوى عتاد محلي أقوى (%@). قم بترقية ارتباط هذا الجهاز دون إلغاء الربط.</string>
-	<key>Post-quantum protected</key>
-	<string>محمي ما بعد الكمّي</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>ما بعد الكمّي: %1$lld / %2$lld أجهزة</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com أو @domain.com</string>
 </dict>
 </plist>

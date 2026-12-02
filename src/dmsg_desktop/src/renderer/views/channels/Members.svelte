@@ -3,6 +3,7 @@
   import { localeDir } from '../../../shared/locales'
   import ParticipantAvatar from './ParticipantAvatar.svelte'
   import CopyButton from '../../components/CopyButton.svelte'
+  import ContactPicker from '../../components/ContactPicker.svelte'
   import Checkbox from '../../components/Checkbox.svelte'
   import { copyText } from '../../components/clipboard'
   import Dialog from '../../components/Dialog.svelte'
@@ -54,6 +55,7 @@
   } = $props()
 
   let target = $state('')
+  let pickerOpen = $state(false)
   let role = $state('member')
   let rekey = $state(false)
   let invitation = $state<any>(null)
@@ -244,6 +246,21 @@
     <div class="grid gap-2 border-t border-line p-3">
       <div class="flex gap-1.5">
         <input bind:value={target} placeholder={t('accountOrName')} class="min-w-0 font-mono text-code placeholder:font-sans" spellcheck="false" data-testid="invite-account" />
+        <Tooltip content={t('contactsPickerLabel')}>
+          {#snippet children(props)}
+            <button
+              {...props}
+              type="button"
+              class={iconButtonClass('secondary', 'md')}
+              aria-label={t('contactsPickerLabel')}
+              disabled={busy}
+              onclick={() => (pickerOpen = true)}
+              data-testid="invite-contact-picker"
+            >
+              <Icon name="profile" />
+            </button>
+          {/snippet}
+        </Tooltip>
         <button class={buttonClass('secondary')} disabled={busy || !target.trim()} onclick={invite} data-testid="invite-submit">{t('invite')}</button>
       </div>
       <Segmented
@@ -291,3 +308,11 @@
     {/snippet}
   </Dialog>
 {/if}
+
+<ContactPicker
+  bind:open={pickerOpen}
+  mode="dmsg"
+  onPick={(picked) => {
+    target = picked.accountId ?? (picked.handle ? `@${picked.handle}` : '')
+  }}
+/>

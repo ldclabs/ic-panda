@@ -39,6 +39,59 @@
     <string name="choose_permission" formatted="false">"選擇一項權限"</string>
     <string name="cipher_transfer_running" formatted="false">"正在傳輸加密分塊"</string>
     <string name="cipher_transfer_title" formatted="false">"加密傳輸"</string>
+    <string name="contacts_add" formatted="false">"新增"</string>
+    <string name="contacts_all" formatted="false">"全部"</string>
+    <string name="contacts_all_groups" formatted="false">"所有群組"</string>
+    <string name="contacts_allow_inbox" formatted="false">"允許直接寄信"</string>
+    <string name="contacts_auto_images" formatted="false">"自動載入遠端圖片"</string>
+    <string name="contacts_block" formatted="false">"封鎖"</string>
+    <string name="contacts_block_action" formatted="false">"封鎖聯絡人"</string>
+    <string name="contacts_block_confirm" formatted="false">"將在所有裝置上封鎖此聯絡人的郵件、篩信匣投遞與頻道邀請。"</string>
+    <string name="contacts_block_footer" formatted="false">"封鎖後將在所有裝置上同時拒收郵件、篩信匣投遞與頻道邀請；解除封鎖會清空所有雲端封鎖來源。"</string>
+    <string name="contacts_block_rule_placeholder" formatted="false">"user@example.com 或 @domain.com"</string>
+    <string name="contacts_blocked" formatted="false">"已封鎖"</string>
+    <string name="contacts_blocked_email_rules" formatted="false">"外部封鎖規則"</string>
+    <string name="contacts_bypass_screener" formatted="false">"免入篩信匣"</string>
+    <string name="contacts_delete" formatted="false">"刪除"</string>
+    <string name="contacts_delete_action" formatted="false">"刪除聯絡人"</string>
+    <string name="contacts_display_name" formatted="false">"顯示名稱"</string>
+    <string name="contacts_dmarc_hint" formatted="false">"僅當外部寄件人通過 DMARC 驗證時才略過篩信匣。"</string>
+    <string name="contacts_dmsg" formatted="false">"dMsg 端密"</string>
+    <string name="contacts_edit" formatted="false">"編輯聯絡人"</string>
+    <string name="contacts_empty" formatted="false">"尚無聯絡人"</string>
+    <string name="contacts_empty_hint" formatted="false">"新增受信任的 dMsg 帳戶或外部信箱聯絡人。"</string>
+    <string name="contacts_external" formatted="false">"外部信箱"</string>
+    <string name="contacts_external_email" formatted="false">"外部信箱"</string>
+    <string name="contacts_groups" formatted="false">"群組"</string>
+    <string name="contacts_groups_placeholder" formatted="false">"團隊, 家人"</string>
+    <string name="contacts_handle" formatted="false">"Handle"</string>
+    <string name="contacts_handle_changed" formatted="false">"Handle 擁有權已變更"</string>
+    <string name="contacts_handle_changed_body" formatted="false">"此 Handle 目前指向另一個 dMsg 帳戶。傳送敏感訊息前請先透過其他管道核驗。"</string>
+    <string name="contacts_mark_verified" formatted="false">"標記為已驗證"</string>
+    <string name="contacts_new" formatted="false">"新增聯絡人"</string>
+    <string name="contacts_no_results" formatted="false">"無符合結果"</string>
+    <string name="contacts_notes" formatted="false">"備註"</string>
+    <string name="contacts_off" formatted="false">"關閉"</string>
+    <string name="contacts_on" formatted="false">"開啟"</string>
+    <string name="contacts_private_nickname" formatted="false">"私密備註"</string>
+    <string name="contacts_projection_pending" formatted="false">"雲端聯絡人規則正在等待同步。"</string>
+    <string name="contacts_recent_accounts" formatted="false">"最近聯絡帳戶"</string>
+    <string name="contacts_retry_sync" formatted="false">"重試同步"</string>
+    <string name="contacts_root_reset" formatted="false">"加密身分已變更"</string>
+    <string name="contacts_root_reset_body" formatted="false">"此聯絡人已重設內容根金鑰。信任新金鑰前請透過其他管道核驗。"</string>
+    <string name="contacts_search" formatted="false">"搜尋聯絡人"</string>
+    <string name="contacts_search_empty_hint" formatted="false">"請嘗試其他備註、Handle 或信箱。"</string>
+    <string name="contacts_security_warning" formatted="false">"安全警告"</string>
+    <string name="contacts_source_policy" formatted="false">"收件原則"</string>
+    <string name="contacts_source_safety" formatted="false">"安全封鎖"</string>
+    <string name="contacts_title" formatted="false">"聯絡人"</string>
+    <string name="contacts_unblock" formatted="false">"取消封鎖"</string>
+    <string name="contacts_unblock_action" formatted="false">"解除封鎖"</string>
+    <string name="contacts_unblock_confirm" formatted="false">"將從所有封鎖來源移除此聯絡人，重新允許訊息送達。"</string>
+    <string name="contacts_unverified" formatted="false">"未驗證"</string>
+    <string name="contacts_update_pin" formatted="false">"更新固定身分"</string>
+    <string name="contacts_verified" formatted="false">"已校驗"</string>
+    <string name="contacts_verified_oob" formatted="false">"我已透過其他管道核驗此聯絡人身分"</string>
     <string name="customize_fields" formatted="false">"自訂欄位"</string>
     <string name="delete_account_web" formatted="false">"在網頁申請刪除帳號"</string>
     <string name="delete_account_web_hint" formatted="false">"即使您已解除安裝 dMsg 或無法使用此裝置，仍可透過上方公開網頁申請刪除帳號。"</string>

@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>อุปกรณ์ที่ได้รับอนุญาต %lld เครื่องยังไม่ได้ลงทะเบียนคีย์หลังควอนตัม โปรดอัปเดตก่อนเปิดล็อกหลังควอนตัม</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>อุปกรณ์ %lld เครื่องที่ถูกเพิกถอนหรือไม่อยู่ในบัญชีของคุณแล้วยังผูกอยู่กับกระเป๋าเงินนี้</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>สแนปชอตมีข้อมูลประจำตัวที่เก่ากว่า</string>
 	<key>A snapshot link is still active</key>
 	<string>ลิงก์สแน็ปช็อตยังคงทำงานอยู่</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>มีระดับฮาร์ดแวร์ในเครื่องที่แข็งแกร่งกว่า (%@) สามารถอัปเกรดการผูกอุปกรณ์นี้ได้โดยไม่ต้องยกเลิกการผูก</string>
 	<key>API credential</key>
 	<string>หนังสือรับรอง API</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>กิจกรรม</string>
 	<key>Activity on this device</key>
 	<string>กิจกรรมบนอุปกรณ์นี้</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>เพิ่มอุปกรณ์และใช้อุปกรณ์เครื่องนี้ต่อไป</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>เพิ่มที่อยู่รับ</string>
 	<key>Add the new address</key>
 	<string>เพิ่มที่อยู่ใหม่</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>เพิ่มแล้ว</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>หลังจากอนุมัติคำขอกระเป๋าเงินแล้ว ให้สร้างคำขอเปลี่ยนอุปกรณ์ใหม่บนอุปกรณ์เครื่องใหม่</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>หลังจากลงทะเบียนกุญแจแล้ว ให้รีเฟรชคำขอบนอุปกรณ์ที่จะเพิ่ม แล้วสแกนอีกครั้ง</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>เมื่อพ้นระยะเวลารอคอย การเข้าสู่ระบบที่ผูกไว้จะแทนที่อุปกรณ์ทั้งหมด ลบการเข้าสู่ระบบอื่นที่ผูกไว้ และล้างนโยบายการอนุมัติด้วยฮาร์ดแวร์</string>
 	<key>Agent ID</key>
 	<string>รหัสเอเจนต์</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>อุปกรณ์ทั้งหมดสูญหาย?</string>
 	<key>All files</key>
 	<string>ไฟล์ทั้งหมด</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>อนุญาตการแจ้งเตือนในการตั้งค่า iOS เพื่อรับการแจ้งเตือนจากระบบ</string>
 	<key>Allow another letter</key>
 	<string>อนุญาตจดหมายอีกฉบับ</string>
+	<key>Allow delayed login takeover</key>
+	<string>อนุญาตให้เข้าควบคุมแทนผ่านการเข้าสู่ระบบแบบมีระยะเวลารอ</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>อนุญาตการหมุนเวียนคีย์</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>อุปกรณ์ที่ได้รับอนุญาต</string>
 	<key>Authorized devices</key>
 	<string>อุปกรณ์ที่ได้รับอนุญาต</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>การป้อนอัตโนมัติจะได้รับเฉพาะรายการเข้าสู่ระบบที่คุณเลือก และต้องยืนยันตัวตนกับระบบแยกจากพื้นที่ทำงาน ชื่อผู้ใช้และชื่อเว็บไซต์อาจปรากฏในคำแนะนำของระบบ</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>วันเกิด</string>
 	<key>Bitcoin</key>
 	<string>บิทคอยน์</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>บล็อกบัญชีนี้</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>บัญชีที่ถูกบล็อก</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>ผู้ส่งที่ถูกบล็อกถูกซ่อนอยู่ในอุปกรณ์นี้ การบล็อกออนไลน์ยังป้องกันการติดต่อและการเชิญโดยตรงใหม่ สำเนาที่แชร์ที่มีอยู่จะไม่ถูกเรียกคืน</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>บล็อกการกู้คืนบนเชนแบบคลาสสิกและการลดรุ่นรากแบบคลาสสิกในอนาคต การปิดภายหลังต้องได้รับการอนุมัติความเสี่ยงสูง</string>
 	<key>Broadcast original signed transaction</key>
 	<string>ออกอากาศธุรกรรมที่ลงนามต้นฉบับ</string>
 	<key>Browser request</key>
 	<string>คำขอเบราว์เซอร์</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>ข้อมูลแคช</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>ตรวจสอบการส่ง</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>ตรวจสอบความยาวของช่องและตั้งชื่อให้ลิงก์ HTTPS</string>
+	<key>Check for updates</key>
+	<string>ตรวจสอบการอัปเดต</string>
 	<key>Check original result</key>
 	<string>ตรวจสอบผลลัพธ์เดิม</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>ตรวจสอบชื่อและโฟลเดอร์ปลายทาง แล้วลองอีกครั้ง</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>ตรวจสอบกิจกรรมของอุปกรณ์นี้ก่อนที่จะตัดสินใจว่ายังจำเป็นต้องเข้าถึงหรือไม่</string>
+	<key>Checking for updates…</key>
+	<string>กำลังตรวจสอบการอัปเดต…</string>
 	<key>Checking permission…</key>
 	<string>กำลังตรวจสอบสิทธิ์…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>เลือกเวอร์ชันที่จะเก็บไว้ ประวัติศาสตร์ที่มีอยู่จะถูกเก็บรักษาไว้ ความลับไม่เคยถูกเขียนทับอย่างเงียบๆ</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>เลือกผู้ที่อาจส่งจดหมายถึงคุณฟรี บัญชีที่ถูกบล็อกจะยังคงถูกบล็อกจนกว่าคุณจะปลดบล็อก</string>
+	<key>Classic on-chain</key>
+	<string>บนเชนแบบคลาสสิก</string>
 	<key>Clear</key>
 	<string>ล้าง</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>การสำรองข้อมูลบนคลาวด์</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>การสำรองข้อมูลบนคลาวด์จะถูกเก็บไว้ การดำเนินการนี้จะเปลี่ยนสำเนาบนอุปกรณ์นี้เท่านั้น</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>การลบคลาวด์เสร็จสมบูรณ์</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>ยืนยันรหัสผ่านในเครื่อง</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>ยืนยันเฉพาะงานที่คุณทำเสร็จจริงเท่านั้น ระบบจะบันทึกคำชี้แจงของคุณโดยไม่ได้ดำเนินการฝั่งผู้ให้บริการ</string>
+	<key>Confirm paper card</key>
+	<string>ยืนยันการ์ดกระดาษ</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>ยืนยันว่าอุปกรณ์ผู้รับแสดงรหัส 6 หลักนี้ตรงกันก่อนส่งรายละเอียดใดๆ</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>คำเชิญให้ติดต่อ หากมีให้</string>
 	<key>Contact support</key>
 	<string>ติดต่อฝ่ายสนับสนุน</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>การกู้คืนเนื้อหา</string>
 	<key>Content signing</key>
 	<string>การลงนามเนื้อหา</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>คีย์ผู้ลงนามร่วม</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Cosigners สำหรับนโยบายที่อยู่ที่นำเสนอ</string>
+	<key>Could not check for updates.</key>
+	<string>ไม่สามารถตรวจสอบการอัปเดตได้</string>
 	<key>Could not decode this file for preview.</key>
 	<string>ไม่สามารถถอดรหัสไฟล์นี้เพื่อดูตัวอย่างได้</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>จำนวนวันที่เก็บไว้</string>
 	<key>Delegations</key>
 	<string>การมอบหมาย</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>ลบบัญชี</string>
 	<key>Delete cloud backup</key>
 	<string>ลบข้อมูลสำรองบนคลาวด์</string>
 	<key>Delete cloud copy</key>
 	<string>ลบสำเนาบนคลาวด์</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>ลบสำเนา</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>ยกเลิกข้อสังเกตนี้</string>
 	<key>Dismiss this observation?</key>
 	<string>ยกเลิกข้อสังเกตนี้ใช่ไหม</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>เอกสาร</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>พาสคีย์ใหม่แต่ละรายการจะสร้างข้อมูลระบุตัวตนสำหรับเข้าสู่ระบบแยกกัน หากต้องการเพิ่มให้บัญชีปัจจุบัน ให้ใช้เพิ่มการเข้าสู่ระบบด้วยพาสคีย์ในการรักษาความปลอดภัยของบัญชี</string>
 	<key>Edit</key>
 	<string>แก้ไข</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>แก้ไข</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>กำลังเข้ารหัสและอัปโหลดสำเนาใหม่…</string>
 	<key>Encrypting on this device…</key>
 	<string>กำลังเข้ารหัสบนอุปกรณ์นี้…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>พื้นที่ทำงานส่วนตัวที่เข้ารหัสจากต้นทางถึงปลายทาง</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>ป้อนรหัสเซสชันที่อุปกรณ์ผู้รับแสดง</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>ป้อนรหัสบัญชีที่ถูกต้อง หนึ่งรายการต่อบรรทัด</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>กรอกรหัสการ์ดกระดาษ DMSG-PQK1-... หากบัญชีนี้ใช้การกู้คืนหลังควอนตัมแบบออฟไลน์</string>
 	<key>Error details</key>
 	<string>รายละเอียดข้อผิดพลาด</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>ส่งออกข้อมูลสำรองที่เข้ารหัส</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>ส่งออกรายการเข้าสู่ระบบที่เลือกไปยังการป้อนรหัสผ่านอัตโนมัติ</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>บล็อกรูปภาพภายนอกแล้ว</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>ไม่สำเร็จ</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>ตั้งแต่บล็อก %llu</string>
 	<key>Full</key>
 	<string>เต็ม</string>
+	<key>Generate paper card</key>
+	<string>สร้างการ์ดกระดาษ</string>
 	<key>Generate password</key>
 	<string>สร้างรหัสผ่าน</string>
 	<key>Get started</key>
 	<string>เริ่มต้นใช้งาน</string>
 	<key>Grant delegation</key>
 	<string>อนุมัติการมอบหมาย</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>จัดการบนอุปกรณ์อื่น</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>ฉันทำขั้นตอนนี้เสร็จแล้ว</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>ฉันได้รักษาความปลอดภัยการเข้าถึงกระเป๋าเงินและข้อมูลรับรองภายนอกแล้ว</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>ฉันเข้าใจว่าประวัติที่เข้ารหัสไว้ก่อนหน้าจะสูญหายอย่างถาวร</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>อัตลักษณ์</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>หากอุปกรณ์ทั้งหมดสูญหาย การเข้าสู่ระบบที่ผูกไว้จะกู้คืนเนื้อหาที่อัปโหลดได้หลังระยะรอ ผู้ที่ขโมยข้อมูลเข้าสู่ระบบก็ทำได้หากอุปกรณ์ที่ได้รับอนุญาตไม่ยกเลิกทันเวลา</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>หากการ์ดกระดาษสูญหายหรือไม่ได้ตั้งค่าการกู้คืนเนื้อหา คุณสามารถละทิ้งประวัติที่เข้ารหัสไว้ก่อนหน้าอย่างถาวรและเริ่มรากเนื้อหาใหม่โดยยังคงรหัสบัญชีและตัวตนเดิมไว้</string>
 	<key>Illegal content</key>
 	<string>เนื้อหาที่ผิดกฎหมาย</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>การซื้อในแอปถูกปิดใช้งานในโครงสร้างนี้ แผนปัจจุบันและการใช้งานของคุณยังคงใช้งานได้</string>
 	<key>Inbox</key>
 	<string>กล่องจดหมาย</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>การตั้งค่ากล่องจดหมาย</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>รีเฟรชล่าสุด</string>
 	<key>Last successful sync</key>
 	<string>การซิงค์ที่สำเร็จครั้งล่าสุด</string>
+	<key>Later</key>
+	<string>ภายหลัง</string>
 	<key>Latest messages</key>
 	<string>ข้อความล่าสุด</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>ทำเครื่องหมายว่าอ่านแล้ว</string>
 	<key>Mark as unread</key>
 	<string>ทำเครื่องหมายว่ายังไม่ได้อ่าน</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>ทำเครื่องหมายการเตือนของทุกบัญชีว่าอ่านแล้ว</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>ไม่เคย</string>
 	<key>New address</key>
 	<string>ที่อยู่ใหม่</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>ใหม่ Controller</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>ไม่มีการสำรองข้อมูลบนคลาวด์</string>
 	<key>No connected browsers</key>
 	<string>ไม่มีเบราว์เซอร์ที่เชื่อมต่อ</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>ยังไม่มีการสนทนา</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>ยังไม่มีการเตือน</string>
 	<key>No reports</key>
 	<string>ยังไม่มีบันทึก</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>ไม่มีส่วน</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>ไม่ได้เริ่มการถ่ายโอน</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>จะไม่มีใครส่งไฟล์ผ่านลิงก์นี้ได้อีก ไฟล์ที่ได้รับแล้วยังคงอยู่</string>
+	<key>None</key>
+	<string>ไม่มี</string>
 	<key>Not delivered</key>
 	<string>ไม่ได้จัดส่ง</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>ตกลง</string>
 	<key>Observed on this device</key>
 	<string>สังเกตได้จากอุปกรณ์นี้</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>ที่อยู่เก่า</string>
 	<key>Omitted attachments</key>
 	<string>ไฟล์แนบที่ข้าม</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>บนอุปกรณ์ที่ได้รับอนุญาต ให้เปิดการอนุมัติและตรวจสอบลายนิ้วมือ บทบาท และสิทธิ์ทั้งหมดของอุปกรณ์นี้ การสแกนจะไม่อนุมัติโดยอัตโนมัติ</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>เปิดการตั้งค่า</string>
 	<key>Open an existing account</key>
 	<string>เปิดบัญชีที่มีอยู่</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>เปิดและปลดล็อก dMsg เพื่อนำเข้ารายการเหล่านี้หรือแชร์ไปยังอุปกรณ์ใกล้เคียง</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>เปิดและปลดล็อก dMsg เพื่อโหลดรายการเข้าสู่ระบบ</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>เปิดบันทึกการอนุมัติ</string>
 	<key>Open approvals</key>
 	<string>เปิดการอนุมัติ</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>เปิดและปลดล็อก dMsg เพื่อนำเข้ารายการเหล่านี้หรือแชร์ไปยังอุปกรณ์ใกล้เคียง</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>เปิด dMsg โดยไม่เปิดเผยเนื้อหาส่วนตัวบนหน้าจอหลัก</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>เอาต์พุตที่กวาด</string>
 	<key>Owner</key>
 	<string>เจ้าของ</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>ชุดกู้คืน PQ (การ์ดกระดาษ)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>การ์ดชุดกู้คืน PQ (ไม่บังคับ)</string>
 	<key>Package size</key>
 	<string>ขนาดบรรจุภัณฑ์</string>
+	<key>Paper card recovery active</key>
+	<string>เปิดใช้การกู้คืนด้วยการ์ดกระดาษแล้ว</string>
+	<key>Paper card verified</key>
+	<string>ตรวจสอบการ์ดกระดาษแล้ว</string>
 	<key>Parent folder</key>
 	<string>โฟลเดอร์หลัก</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>นโยบายชี้ไปที่ช่องที่ไม่พร้อมใช้งาน</string>
 	<key>Port</key>
 	<string>พอร์ต</string>
+	<key>Post-quantum lock</key>
+	<string>ล็อกหลังควอนตัม</string>
+	<key>Post-quantum protected</key>
+	<string>ป้องกันหลังควอนตัมแล้ว</string>
+	<key>Post-quantum protection</key>
+	<string>การป้องกันหลังควอนตัม</string>
+	<key>Post-quantum recovery policy</key>
+	<string>นโยบายการกู้คืนหลังควอนตัม</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>หลังควอนตัม: %1$lld / %2$lld อุปกรณ์</string>
 	<key>Prepare selected snapshot</key>
 	<string>เตรียมสแนปชอตที่เลือก</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>นโยบายความเป็นส่วนตัว</string>
 	<key>Private Key</key>
 	<string>คีย์ส่วนตัว</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>พื้นที่ทำงานส่วนตัวถูกซ่อนไว้</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>เสนอให้เลิกแช่แข็ง</string>
 	<key>Proposer</key>
 	<string>ผู้เสนอ</string>
+	<key>Protected since root generation %lld</key>
+	<string>ได้รับการป้องกันตั้งแต่รุ่นรากที่ %lld</string>
 	<key>Protection</key>
 	<string>การป้องกัน</string>
+	<key>Protection tier</key>
+	<string>ระดับการป้องกัน</string>
 	<key>Protector %lld</key>
 	<string>คีย์ป้องกัน %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>ปลดล็อกอย่างรวดเร็วด้วย %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>ปลดล็อคอย่างรวดเร็วด้วยการรับรองความถูกต้องของระบบ</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>กรอกหรือวางข้อความบนการ์ด (DMSG-PQK1-...) อีกครั้งเพื่อตรวจสอบสำเนาของคุณก่อนส่ง</string>
 	<key>Read</key>
 	<string>อ่าน</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>ID อุปกรณ์ผู้รับ</string>
 	<key>Receiving policy</key>
 	<string>นโยบายการรับ</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>แก้ไขล่าสุด</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>ลายเซ็นร่วมที่จำเป็น %u</string>
 	<key>Reserved for uploads</key>
 	<string>สำรองสำหรับการอัปโหลด</string>
+	<key>Reset content root</key>
+	<string>รีเซ็ตรากเนื้อหา</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>แก้ไขการดำเนินการบัญชีที่รอดำเนินการก่อนที่จะลบบัญชีนี้</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>ลองเผยแพร่อีกครั้ง</string>
 	<key>Retry registration</key>
 	<string>ลองลงทะเบียนอีกครั้ง</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>ลองรายงานนี้อีกครั้ง</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>การเชื่อมโยง SSH จำเป็นต้องตรวจสอบ</string>
 	<key>SSH key</key>
 	<string>คีย์ SSH</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>บันทึก</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>ค้นหา</string>
 	<key>Search cloud backups</key>
 	<string>ค้นหาข้อมูลสำรองบนคลาวด์</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>ค้นหาการสนทนา</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave ไม่พร้อมใช้งานบนอุปกรณ์นี้</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>ข้อกำหนดด้านความปลอดภัยมีการเปลี่ยนแปลง ตรวจสอบคำขออีกครั้งก่อนที่จะอนุมัติ</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>ดูว่า dMsg ทำงานอย่างไร</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>กำลังตั้งค่าพื้นที่ทำงานที่เข้ารหัสของคุณ โปรดเปิด dMsg ค้างไว้</string>
 	<key>Settings</key>
 	<string>การตั้งค่า</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>ตั้งค่าไม่เสร็จสมบูรณ์ — กำลังรอการอัปเดตราก</string>
 	<key>Share</key>
 	<string>แชร์</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>การอนุมัติการใช้จ่าย %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>เตรียมไฟล์ที่เลือก จากนั้นเลือกบัญชีแล้วนำเข้าใน dMsg</string>
+	<key>Standard mode</key>
+	<string>โหมดมาตรฐาน</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>เริ่มรายการตรวจสอบจากหน้าอ้างอิงของฟิลด์</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>ชุดจัดเก็บข้อมูล</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>การซื้อพื้นที่เก็บข้อมูลจำเป็นต้องมีการสมัครสมาชิก App Store ที่ใช้งานได้</string>
+	<key>Strict post-quantum active</key>
+	<string>เปิดใช้การป้องกันหลังควอนตัมแบบเข้มงวดแล้ว</string>
 	<key>Subject Agent ID</key>
 	<string>รหัสเอเจนต์เรื่อง</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>แท็ก คั่นด้วยเครื่องหมายจุลภาค</string>
 	<key>Take photo or video</key>
 	<string>ถ่ายรูปหรือวิดีโอ</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>รายละเอียดทางเทคนิค</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>บัญชีนี้ต้องมีรหัสอนุมัติที่ลงทะเบียนไว้ ตั้งค่าอุปกรณ์นี้ในความปลอดภัยของฮาร์ดแวร์ หรือสอบถามอุปกรณ์อื่นที่ได้รับอนุญาต</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>อุปกรณ์นี้ไม่รองรับการดำเนินการนี้ สแน็ปช็อตลับต้องใช้ขั้นตอนการนำเข้าเฉพาะ</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>สิ่งนี้ไม่สามารถยกเลิกได้ การออกจากระบบเพียงอย่างเดียวไม่ได้เป็นการลบบัญชี</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>สิ่งนี้จะเปลี่ยนการป้องกันการปลดล็อคในเครื่อง อาจจำเป็นต้องมีการรับรองความถูกต้องของระบบ ไม่มีการกู้คืนบัญชีหรืออุปกรณ์อื่นใดเปลี่ยนแปลง</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>สิ่งนี้จะเปลี่ยนการดำเนินการของบัญชีที่จำเป็นต้องมีลายเซ็นฮาร์ดแวร์ การปิดใช้งานการป้องกันจะทำให้สามารถดำเนินการได้โดยไม่ต้องมีหลักฐานฮาร์ดแวร์ดังกล่าว</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>ช่องถูกเก็บถาวรแล้ว ไม่มีข้อความใหม่</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>ไฟล์นี้ใหญ่เกินไปที่จะดูตัวอย่างในแอป</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>การลบจะเพิ่มพื้นที่ว่าง สำเนาที่บันทึกในคลังยังคงอยู่</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>ประวัตินี้เป็นของอุปกรณ์นี้ ไม่จำลอง CLI, SSH ภายในเดสก์ท็อป หรือการอนุมัติการติดตั้งไฟล์จากอุปกรณ์อื่น</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>การเตือนนี้ไม่สามารถเปิดรายการเดิมได้อีกต่อไป</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>วิธีนี้จะลบเฉพาะสำเนาบนคลาวด์ที่เลือกเท่านั้น ไฟล์ในเครื่องจะยังคงอยู่ในอุปกรณ์ของพวกเขา</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>คำขอนี้หมดอายุแล้ว</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>เวอร์ชันนี้มีการถ่ายโอนที่กำลังดำเนินการอยู่แล้ว</string>
 	<key>This version is already backed up.</key>
 	<string>เวอร์ชันนี้สำรองข้อมูลไว้แล้ว</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg เวอร์ชันนี้ไม่ได้รับการรองรับอีกต่อไป โปรดอัปเดตเป็นเวอร์ชัน %@ บน App Store</string>
 	<key>This wallet's key</key>
 	<string>คีย์ของกระเป๋าเงินนี้</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>ถังขยะ</string>
 	<key>Trash is empty</key>
 	<string>ถังขยะว่างเปล่า</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>การปิดล็อกหลังควอนตัมจะอนุญาตให้ใช้รากแบบคลาสสิกในอนาคต ซึ่งอาจเปิดเผยประวัติช่วงหลังควอนตัมและคีย์ช่องที่ซิงค์ไว้</string>
 	<key>Two versions need your decision</key>
 	<string>สองเวอร์ชันต้องการการตัดสินใจของคุณ</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>ยกเลิกการผูก</string>
 	<key>Unblock</key>
 	<string>เลิกบล็อก</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>ยังไม่ยืนยัน</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>การเตือนที่ยังไม่ได้อ่าน</string>
 	<key>Unrestricted delegation authority</key>
 	<string>อำนาจการมอบหมายไม่ จำกัด</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>การค้นพบที่ยังไม่ยืนยัน · เปรียบเทียบรหัส 6 หลักนี้ต่อหน้าก่อนยอมรับ</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>สูงสุด 3 ภาพในรูปแบบ PNG, JPEG, WebP หรือ GIF ภาพละ 10 MiB ลบข้อมูลลับก่อน สำเนายังคงอยู่ในไฟล์ การส่งจะสร้างลิงก์เข้ารหัสที่ใช้ได้ 30 วันและใช้โควตาพื้นที่จัดเก็บ ผู้ที่มีลิงก์ครบถ้วนสามารถเปิดได้</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>สูงสุด 8 ขอบเขตและ 4 กลุ่มเป้าหมาย ใช้ต้นทาง HTTPS หรือ Agent ID ไม่อนุญาตอักขระตัวแทน</string>
+	<key>Update</key>
+	<string>อัปเดต</string>
 	<key>Update AutoFill</key>
 	<string>อัปเดตการป้อนอัตโนมัติ</string>
 	<key>Update Files app copies</key>
 	<string>อัปเดตสำเนาในแอปไฟล์</string>
+	<key>Update available</key>
+	<string>มีอัปเดตใหม่</string>
 	<key>Update conversation keys</key>
 	<string>อัปเดตคีย์การสนทนา</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>จำเป็นต้องอัปเดต</string>
+	<key>Update to %@</key>
+	<string>อัปเดตเป็น %@</string>
 	<key>Updated</key>
 	<string>อัปเดตแล้ว</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>อัปเกรดรากเนื้อหาเป็นหลังควอนตัม</string>
+	<key>Upgrade hardware protection</key>
+	<string>อัปเกรดการป้องกันด้วยฮาร์ดแวร์</string>
 	<key>Upgrade to %@</key>
 	<string>อัปเกรดเป็น %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>ลายนิ้วมือบรรจุภัณฑ์ที่ตรวจสอบแล้ว</string>
 	<key>Verify and finish</key>
 	<string>ตรวจสอบและเสร็จสิ้น</string>
+	<key>Verify card</key>
+	<string>ตรวจสอบการ์ด</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>ตรวจสอบอุปกรณ์ทั้งหมดและลายนิ้วมือที่สำคัญ รหัสนี้จะพิสูจน์การอนุมัติฮาร์ดแวร์สำหรับการดำเนินการที่ได้รับการป้องกันของบัญชีนี้</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>เขียนข้อความ</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>เขียนถึงบัญชีโดยตรง ผู้รับเป็นผู้ตัดสินใจว่าจะตอบหรือไม่ การส่งจากที่นี่ไม่มีค่าใช้จ่าย</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>จดหรือพิมพ์การ์ดนี้แล้วเก็บไว้แบบออฟไลน์ ซีดลับจะไม่ถูกบันทึกไว้บนอุปกรณ์นี้</string>
 	<key>Yes</key>
 	<string>ใช่</string>
+	<key>You are using the latest version.</key>
+	<string>คุณกำลังใช้งานเวอร์ชันล่าสุดแล้ว</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>คุณกำลังดูเวอร์ชันทางประวัติศาสตร์ที่ไม่เปลี่ยนรูป</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>ไม่สามารถเตรียมคีย์ที่บันทึกไว้ได้ โปรดปลดล็อก iPhone เครื่องนี้แล้วลองอีกครั้ง พื้นที่ทำงานของคุณยังไม่ถูกลบ</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>ห้องนิรภัยของคุณซิงค์อัตโนมัติขณะเปิด dMsg</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ พร้อมให้ดาวน์โหลดบน App Store แล้ว</string>
 	<key>dMsg workspace</key>
 	<string>พื้นที่ทำงาน dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>สร้างแล้ว</string>
 	<key>not available</key>
 	<string>ไม่พร้อมใช้งาน</string>
-	<key>Check for updates</key>
-	<string>ตรวจสอบการอัปเดต</string>
-	<key>Checking for updates…</key>
-	<string>กำลังตรวจสอบการอัปเดต…</string>
-	<key>Update available</key>
-	<string>มีอัปเดตใหม่</string>
-	<key>Update required</key>
-	<string>จำเป็นต้องอัปเดต</string>
-	<key>Update</key>
-	<string>อัปเดต</string>
-	<key>Later</key>
-	<string>ภายหลัง</string>
-	<key>You are using the latest version.</key>
-	<string>คุณกำลังใช้งานเวอร์ชันล่าสุดแล้ว</string>
-	<key>Could not check for updates.</key>
-	<string>ไม่สามารถตรวจสอบการอัปเดตได้</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ พร้อมให้ดาวน์โหลดบน App Store แล้ว</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>dMsg เวอร์ชันนี้ไม่ได้รับการรองรับอีกต่อไป โปรดอัปเดตเป็นเวอร์ชัน %@ บน App Store</string>
-	<key>Update to %@</key>
-	<string>อัปเดตเป็น %@</string>
-	<key>Post-quantum protection</key>
-	<string>การป้องกันหลังควอนตัม</string>
-	<key>Strict post-quantum active</key>
-	<string>เปิดใช้การป้องกันหลังควอนตัมแบบเข้มงวดแล้ว</string>
-	<key>Standard mode</key>
-	<string>โหมดมาตรฐาน</string>
-	<key>Protected since root generation %lld</key>
-	<string>ได้รับการป้องกันตั้งแต่รุ่นรากที่ %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>อุปกรณ์ที่ได้รับอนุญาต %lld เครื่องยังไม่ได้ลงทะเบียนคีย์หลังควอนตัม โปรดอัปเดตก่อนเปิดล็อกหลังควอนตัม</string>
-	<key>Post-quantum lock</key>
-	<string>ล็อกหลังควอนตัม</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>บล็อกการกู้คืนบนเชนแบบคลาสสิกและการลดรุ่นรากแบบคลาสสิกในอนาคต การปิดภายหลังต้องได้รับการอนุมัติความเสี่ยงสูง</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>การปิดล็อกหลังควอนตัมจะอนุญาตให้ใช้รากแบบคลาสสิกในอนาคต ซึ่งอาจเปิดเผยประวัติช่วงหลังควอนตัมและคีย์ช่องที่ซิงค์ไว้</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>เมื่อพ้นระยะเวลารอคอย การเข้าสู่ระบบที่ผูกไว้จะแทนที่อุปกรณ์ทั้งหมด ลบการเข้าสู่ระบบอื่นที่ผูกไว้ และล้างนโยบายการอนุมัติด้วยฮาร์ดแวร์</string>
-	<key>Post-quantum recovery policy</key>
-	<string>นโยบายการกู้คืนหลังควอนตัม</string>
-	<key>Allow delayed login takeover</key>
-	<string>อนุญาตให้เข้าควบคุมแทนผ่านการเข้าสู่ระบบแบบมีระยะเวลารอ</string>
-	<key>Content recovery</key>
-	<string>การกู้คืนเนื้อหา</string>
-	<key>None</key>
-	<string>ไม่มี</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>ชุดกู้คืน PQ (การ์ดกระดาษ)</string>
-	<key>Classic on-chain</key>
-	<string>บนเชนแบบคลาสสิก</string>
-	<key>Paper card recovery active</key>
-	<string>เปิดใช้การกู้คืนด้วยการ์ดกระดาษแล้ว</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>ตั้งค่าไม่เสร็จสมบูรณ์ — กำลังรอการอัปเดตราก</string>
-	<key>Generate paper card</key>
-	<string>สร้างการ์ดกระดาษ</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>จดหรือพิมพ์การ์ดนี้แล้วเก็บไว้แบบออฟไลน์ ซีดลับจะไม่ถูกบันทึกไว้บนอุปกรณ์นี้</string>
-	<key>Confirm paper card</key>
-	<string>ยืนยันการ์ดกระดาษ</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>กรอกหรือวางข้อความบนการ์ด (DMSG-PQK1-...) อีกครั้งเพื่อตรวจสอบสำเนาของคุณก่อนส่ง</string>
-	<key>Verify card</key>
-	<string>ตรวจสอบการ์ด</string>
-	<key>Paper card verified</key>
-	<string>ตรวจสอบการ์ดกระดาษแล้ว</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>การ์ดชุดกู้คืน PQ (ไม่บังคับ)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>กรอกรหัสการ์ดกระดาษ DMSG-PQK1-... หากบัญชีนี้ใช้การกู้คืนหลังควอนตัมแบบออฟไลน์</string>
-	<key>Reset content root</key>
-	<string>รีเซ็ตรากเนื้อหา</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>หากการ์ดกระดาษสูญหายหรือไม่ได้ตั้งค่าการกู้คืนเนื้อหา คุณสามารถละทิ้งประวัติที่เข้ารหัสไว้ก่อนหน้าอย่างถาวรและเริ่มรากเนื้อหาใหม่โดยยังคงรหัสบัญชีและตัวตนเดิมไว้</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>ฉันเข้าใจว่าประวัติที่เข้ารหัสไว้ก่อนหน้าจะสูญหายอย่างถาวร</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>อัปเกรดรากเนื้อหาเป็นหลังควอนตัม</string>
-	<key>Protection tier</key>
-	<string>ระดับการป้องกัน</string>
-	<key>Upgrade hardware protection</key>
-	<string>อัปเกรดการป้องกันด้วยฮาร์ดแวร์</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>มีระดับฮาร์ดแวร์ในเครื่องที่แข็งแกร่งกว่า (%@) สามารถอัปเกรดการผูกอุปกรณ์นี้ได้โดยไม่ต้องยกเลิกการผูก</string>
-	<key>Post-quantum protected</key>
-	<string>ป้องกันหลังควอนตัมแล้ว</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>หลังควอนตัม: %1$lld / %2$lld อุปกรณ์</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

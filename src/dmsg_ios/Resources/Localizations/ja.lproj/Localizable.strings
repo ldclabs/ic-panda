@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>まだ %lld 台の認可済みデバイスが耐量子鍵を登録していません。耐量子ロックを有効にする前に更新してください。</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>取り消された、またはアカウントにもう存在しない %lld 台のデバイスが、まだこのウォレットにバインドされています。</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>スナップショットには古い認証情報が含まれています</string>
 	<key>A snapshot link is still active</key>
 	<string>スナップショット リンクはまだアクティブです</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>より強力なローカルハードウェア保護レベル（%@）を利用できます。紐づけを解除せずにアップグレードできます。</string>
 	<key>API credential</key>
 	<string>API 資格情報</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>アクティビティ</string>
 	<key>Activity on this device</key>
 	<string>このデバイスでのアクティビティ</string>
+	<key>Add</key>
+	<string>追加</string>
 	<key>Add a device and keep using this one.</key>
 	<string>このデバイスを使い続けながら、別のデバイスを追加します。</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>受信アドレスを追加</string>
 	<key>Add the new address</key>
 	<string>新しいアドレスを追加</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>信頼できる dMsg アカウントや外部メール連絡先を追加します。</string>
 	<key>Added</key>
 	<string>追加されました</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>ウォレットのリクエストを承認した後、新しいデバイスで置き換えリクエストを再作成してください。</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>鍵の登録後、追加するデバイスでリクエストを更新し、もう一度スキャンしてください。</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>待機期間の満了後、紐づけられたログインにより全デバイスが置換され、他のログイン紐づけとハードウェア承認ポリシーが解除されます。</string>
 	<key>Agent ID</key>
 	<string>エージェントID</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>すべてのデバイスを紛失しましたか?</string>
 	<key>All files</key>
 	<string>すべてのファイル</string>
+	<key>All groups</key>
+	<string>すべてのグループ</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>システム通知を受け取るには、iOSの設定で通知を許可してください。</string>
 	<key>Allow another letter</key>
 	<string>次の手紙を許可</string>
+	<key>Allow delayed login takeover</key>
+	<string>ログインによる遅延引き継ぎを許可</string>
+	<key>Allow direct inbox contact</key>
+	<string>直接受信を許可</string>
 	<key>Allow key rotation</key>
 	<string>キーのローテーションを許可する</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>認可されたデバイス</string>
 	<key>Authorized devices</key>
 	<string>認可されたデバイス</string>
+	<key>Auto-load remote images</key>
+	<string>リモート画像を自動読み込み</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>自動入力には選択したログイン項目のみが渡され、ワークスペースとは別にシステム認証が必要です。ユーザー名とウェブサイト名がシステムの候補に表示されることがあります。</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>誕生日</string>
 	<key>Bitcoin</key>
 	<string>ビットコイン</string>
+	<key>Block</key>
+	<string>ブロック</string>
+	<key>Block contact</key>
+	<string>連絡先をブロック</string>
 	<key>Block this account</key>
 	<string>このアカウントをブロックする</string>
+	<key>Blocked</key>
+	<string>ブロック済み</string>
 	<key>Blocked accounts</key>
 	<string>ブロックされたアカウント</string>
+	<key>Blocked email rules</key>
+	<string>ブロック中のメールルール</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>ブロックされた送信者はこのデバイス上に表示されません。オンライン ブロックは、新たな直接の連絡や招待も防ぎます。既存の共有コピーはリコールされません。</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>ブロックすると全デバイスでメール・スクリーナー・チャンネル招待が遮断されます。解除するとすべてのクラウドブロック元がクリアされます。</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>従来のオンチェーン復旧やクラシックルートへのダウングレードを拒否します。後から解除するには高リスク承認が必要です。</string>
 	<key>Broadcast original signed transaction</key>
 	<string>オリジナルの署名済みトランザクションをブロードキャストする</string>
 	<key>Browser request</key>
 	<string>ブラウザリクエスト</string>
+	<key>Bypass Screener</key>
+	<string>スクリーナーをスキップ</string>
 	<key>Cached data</key>
 	<string>キャッシュデータ</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>配信状況を確認</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>入力の長さを確認し、HTTPSリンクに名前を付けてください。</string>
+	<key>Check for updates</key>
+	<string>アップデートを確認</string>
 	<key>Check original result</key>
 	<string>元の結果を確認</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>名前と保存先フォルダを確認して、もう一度お試しください。</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>アクセスがまだ必要かどうかを判断する前に、このデバイスのアクティビティを確認してください。</string>
+	<key>Checking for updates…</key>
+	<string>アップデートを確認中…</string>
 	<key>Checking permission…</key>
 	<string>許可を確認しています…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>保持するバージョンを選択します。既存の履歴は保持されます。シークレットがサイレントに上書きされることはありません。</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>無料の手紙を送ってくれる相手を選択してください。ブロックされたアカウントは、ブロックを解除するまでブロックされたままになります。</string>
+	<key>Classic on-chain</key>
+	<string>従来のオンチェーン</string>
 	<key>Clear</key>
 	<string>クリア</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>クラウドバックアップ</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>クラウドバックアップは保存されます。これにより、このデバイス上のコピーのみが変更されます。</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>クラウド連絡先ルールの同期を待っています。</string>
 	<key>Cloud deletion completed</key>
 	<string>クラウドの削除が完了しました</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>ローカルパスワードを確認</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>実際に完了した作業のみを確認してください。これはあなたの発言を記録します。プロバイダーのアクションは実行されません。</string>
+	<key>Confirm paper card</key>
+	<string>紙カードを確認</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>詳細を送信する前に、受信側にもこの6桁コードが一致して表示されていることを確認してください。</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>連絡先の招待状 (提供されている場合)</string>
 	<key>Contact support</key>
 	<string>サポートに連絡する</string>
+	<key>Contacts</key>
+	<string>連絡先</string>
+	<key>Content recovery</key>
+	<string>コンテンツ復旧方式</string>
 	<key>Content signing</key>
 	<string>コンテンツの署名</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>連署キー</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>提案されたアドレスポリシーの連帯保証人</string>
+	<key>Could not check for updates.</key>
+	<string>アップデートを確認できませんでした。</string>
 	<key>Could not decode this file for preview.</key>
 	<string>このファイルをプレビュー用に解析できませんでした。</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>保持日数</string>
 	<key>Delegations</key>
 	<string>代表団</string>
+	<key>Delete</key>
+	<string>削除</string>
 	<key>Delete account</key>
 	<string>アカウントを削除する</string>
 	<key>Delete cloud backup</key>
 	<string>クラウドバックアップを削除する</string>
 	<key>Delete cloud copy</key>
 	<string>クラウドのコピーを削除</string>
+	<key>Delete contact</key>
+	<string>連絡先を削除</string>
 	<key>Delete copy</key>
 	<string>コピーを削除</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>この観察を却下する</string>
 	<key>Dismiss this observation?</key>
 	<string>この観察を無視しますか?</string>
+	<key>Display name</key>
+	<string>表示名</string>
 	<key>Documents</key>
 	<string>ドキュメント</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>新しいパスキーを作成するたびに、別のログインIDが作られます。現在のアカウントに追加するには、アカウントのセキュリティ設定でパスキーログインを追加してください。</string>
 	<key>Edit</key>
 	<string>編集</string>
+	<key>Edit contact</key>
+	<string>連絡先を編集</string>
 	<key>Edit draft</key>
 	<string>編集</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>新しいコピーを暗号化してアップロードしています…</string>
 	<key>Encrypting on this device…</key>
 	<string>このデバイスで暗号化中…</string>
+	<key>Encryption identity changed</key>
+	<string>暗号化 ID が変更されました</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>エンドツーエンド暗号化されたプライベートワークスペース</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>受信側デバイスに表示されたセッションコードを入力します。</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>有効なアカウント ID を 1 行に 1 つずつ入力します。</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>このアカウントがオフライン耐量子復旧を使っている場合は、DMSG-PQK1-... の紙カードを入力してください。</string>
 	<key>Error details</key>
 	<string>エラーの詳細</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>暗号化バックアップを書き出す</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>選択したログイン項目をパスワード自動入力にエクスポートします</string>
+	<key>External</key>
+	<string>外部メール</string>
+	<key>External email</key>
+	<string>外部メール</string>
 	<key>External image blocked</key>
 	<string>外部画像をブロックしました</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>外部送信者は DMARC が通過した場合のみスクリーナーをスキップします。</string>
 	<key>Failed</key>
 	<string>失敗しました</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>ブロック %llu から</string>
 	<key>Full</key>
 	<string>満杯</string>
+	<key>Generate paper card</key>
+	<string>紙カードを生成</string>
 	<key>Generate password</key>
 	<string>パスワードを生成</string>
 	<key>Get started</key>
 	<string>はじめる</string>
 	<key>Grant delegation</key>
 	<string>補助金代表団</string>
+	<key>Groups</key>
+	<string>グループ</string>
+	<key>Handle</key>
+	<string>ハンドル</string>
+	<key>Handle ownership changed</key>
+	<string>ハンドルの所有者が変更されました</string>
 	<key>Handled on another device</key>
 	<string>別のデバイスで処理される</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>このステップを完了しました</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>ウォレットへのアクセスと外部認証情報を保護しました</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>過去の暗号化履歴が永久に失われることを理解しました</string>
+	<key>I verified this contact out-of-band</key>
+	<string>別経路で本人確認を行いました</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>アイデンティティ</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>すべての端末を紛失した場合、紐付けたログインで待機期間後にアップロード済みの内容を復元できます。ログインを盗まれた場合も、承認済み端末で期限内に取り消さない限り同様です。</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>紙カードを紛失した場合やコンテンツ復旧が未設定の場合、アカウントIDと身元を保ったまま過去の暗号化履歴を永久に放棄して新しいコンテンツルートを作成できます。</string>
 	<key>Illegal content</key>
 	<string>違法なコンテンツ</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>このビルドではアプリ内購入が無効になっています。現在のプランと使用量は引き続きご利用いただけます。</string>
 	<key>Inbox</key>
 	<string>受信箱</string>
+	<key>Inbox policy</key>
+	<string>受信ポリシー</string>
 	<key>Inbox settings</key>
 	<string>受信トレイの設定</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>最終更新</string>
 	<key>Last successful sync</key>
 	<string>最後の同期成功</string>
+	<key>Later</key>
+	<string>あとで</string>
 	<key>Latest messages</key>
 	<string>最新のメッセージ</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>既読としてマークする</string>
 	<key>Mark as unread</key>
 	<string>未読にする</string>
+	<key>Mark as verified</key>
+	<string>確認済みにする</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>すべてのアカウントのリマインダーを既読にする</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>なし</string>
 	<key>New address</key>
 	<string>新しいアドレス</string>
+	<key>New contact</key>
+	<string>新規連絡先</string>
 	<key>New controller</key>
 	<string>新しいコントローラー</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>クラウドバックアップはありません</string>
 	<key>No connected browsers</key>
 	<string>接続されているブラウザがありません</string>
+	<key>No contacts</key>
+	<string>連絡先がありません</string>
 	<key>No conversations yet</key>
 	<string>まだ会話はありません</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>リマインダーはまだありません</string>
 	<key>No reports</key>
 	<string>まだ記録がありません</string>
+	<key>No results</key>
+	<string>結果が見つかりません</string>
 	<key>No section</key>
 	<string>グループなし</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>転送は開始されませんでした。</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>このリンクからはファイルを送れなくなります。受信済みのファイルは残ります。</string>
+	<key>None</key>
+	<string>なし</string>
 	<key>Not delivered</key>
 	<string>配達されませんでした</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>OK</string>
 	<key>Observed on this device</key>
 	<string>このデバイスで観察された</string>
+	<key>Off</key>
+	<string>オフ</string>
 	<key>Old address</key>
 	<string>古いアドレス</string>
 	<key>Omitted attachments</key>
 	<string>除外した添付ファイル</string>
+	<key>On</key>
+	<string>オン</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>認証されたデバイスで「承認」を開き、このデバイスの完全なフィンガープリント、役割、権限を確認します。スキャンが自動的に承認されることはありません。</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>設定を開く</string>
 	<key>Open an existing account</key>
 	<string>既存のアカウントを開く</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>dMsg を開いてロックを解除すると、これらの項目を読み込んだり、近くのデバイスと共有したりできます。</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>dMsg を開いてロックを解除し、ログイン項目を読み込んでください。</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>承認レコードを開く</string>
 	<key>Open approvals</key>
 	<string>オープンな承認</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>dMsg を開いてロックを解除すると、これらの項目を読み込んだり、近くのデバイスと共有したりできます。</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>ホーム画面にプライベート コンテンツを公開せずに、dMsg を開きます。</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>移す出力</string>
 	<key>Owner</key>
 	<string>オーナー</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQリカバリキット（紙カード）</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQリカバリキットカード（任意）</string>
 	<key>Package size</key>
 	<string>パッケージサイズ</string>
+	<key>Paper card recovery active</key>
+	<string>紙カード復旧が有効</string>
+	<key>Paper card verified</key>
+	<string>紙カードを確認しました</string>
 	<key>Parent folder</key>
 	<string>親フォルダー</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>ポリシーが使用できないフィールドを指しています</string>
 	<key>Port</key>
 	<string>ポート</string>
+	<key>Post-quantum lock</key>
+	<string>耐量子ロック</string>
+	<key>Post-quantum protected</key>
+	<string>耐量子保護済み</string>
+	<key>Post-quantum protection</key>
+	<string>耐量子保護</string>
+	<key>Post-quantum recovery policy</key>
+	<string>耐量子リカバリポリシー</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>耐量子: %1$lld / %2$lld 台のデバイス</string>
 	<key>Prepare selected snapshot</key>
 	<string>選択したスナップショットを準備します</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>プライバシーポリシー</string>
 	<key>Private Key</key>
 	<string>秘密鍵</string>
+	<key>Private nickname</key>
+	<string>プライベートニックネーム</string>
 	<key>Private workspace hidden</key>
 	<string>非表示のプライベートワークスペース</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>解凍を提案する</string>
 	<key>Proposer</key>
 	<string>提案者</string>
+	<key>Protected since root generation %lld</key>
+	<string>ルート世代 %lld から保護中</string>
 	<key>Protection</key>
 	<string>保護</string>
+	<key>Protection tier</key>
+	<string>保護レベル</string>
 	<key>Protector %lld</key>
 	<string>保護キー %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>%@ でクイックロック解除</string>
 	<key>Quick unlock with system authentication</key>
 	<string>システム認証によるクイックロック解除</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>送信前に控えを確認するため、カード文字列（DMSG-PQK1-...）を再入力または貼り付けてください。</string>
 	<key>Read</key>
 	<string>読み取り</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>受信側デバイス ID</string>
 	<key>Receiving policy</key>
 	<string>受信ポリシー</string>
+	<key>Recent accounts</key>
+	<string>最近のアカウント</string>
 	<key>Recently updated</key>
 	<string>最近更新した項目</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>必要な連署 %u</string>
 	<key>Reserved for uploads</key>
 	<string>アップロード予約分</string>
+	<key>Reset content root</key>
+	<string>コンテンツルートをリセット</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>このアカウントを削除する前に、保留中のアカウント操作を解決してください。</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>公開を再試行する</string>
 	<key>Retry registration</key>
 	<string>登録をやり直す</string>
+	<key>Retry sync</key>
+	<string>同期を再試行</string>
 	<key>Retry this report</key>
 	<string>このレポートを再試行してください</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>SSH バインディングはレビューが必要です</string>
 	<key>SSH key</key>
 	<string>SSHキー</string>
+	<key>Safety</key>
+	<string>セーフティ</string>
 	<key>Save</key>
 	<string>保存</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>検索</string>
 	<key>Search cloud backups</key>
 	<string>クラウドバックアップを検索</string>
+	<key>Search contacts</key>
+	<string>連絡先を検索</string>
 	<key>Search conversations</key>
 	<string>会話を検索</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave はこのデバイスでは使用できません。</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>セキュリティ要件が変更されました。リクエストを承認する前にもう一度確認してください。</string>
+	<key>Security warning</key>
+	<string>セキュリティ警告</string>
 	<key>See how dMsg works</key>
 	<string>dMsg の仕組みを見る</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>暗号化されたワークスペースを設定しています。dMsgを開いたままにしてください。</string>
 	<key>Settings</key>
 	<string>設定</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>設定未完了 — ルート更新待ち</string>
 	<key>Share</key>
 	<string>シェアする</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>支出承認 %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>選択したファイルをステージングし、アカウントを選択して dMsg にインポートします。</string>
+	<key>Standard mode</key>
+	<string>標準モード</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>フィールドのリファレンス ページからチェックリストを開始します。</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>ストレージパック</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>ストレージを購入するには、有効な App Store サブスクリプションが必要です。</string>
+	<key>Strict post-quantum active</key>
+	<string>厳格な耐量子保護が有効</string>
 	<key>Subject Agent ID</key>
 	<string>サブジェクトエージェントID</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>カンマで区切られたタグ</string>
 	<key>Take photo or video</key>
 	<string>写真や動画を撮る</string>
+	<key>Team, Family</key>
+	<string>チーム, 家族</string>
 	<key>Technical details</key>
 	<string>技術的な詳細</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>このアカウントには登録済みの承認キーが必要です。このデバイスをハードウェア セキュリティで設定するか、別の承認されたデバイスに問い合わせてください。</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>このアクションはこのデバイスではサポートされていません。シークレット スナップショットは、専用のインポート フローを使用する必要があります。</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>すべてのデバイスでこの連絡先からのメール、スクリーナー配信、チャンネル招待をブロックします。</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>これを元に戻すことはできません。サインアウトだけではアカウントは削除されません。</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>これにより、ローカルのロック解除保護が変更されます。システム認証が必要な場合があります。アカウントの回復や他のデバイスは変更されません。</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>これにより、どのアカウント アクションにハードウェア署名が必要かが変更されます。保護を無効にすると、ハードウェア証明なしでこれらのアクションが許可されます。</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>この連絡先はコンテンツルート鍵をリセットしました。新しい鍵を信頼する前に別経路で確認してください。</string>
 	<key>This conversation is archived.</key>
 	<string>チャンネルはアーカイブされます。新しいメッセージはありません。</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>ファイルサイズが大きすぎるためアプリ内でプレビューできません。</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>ストレージが空きます。ライブラリに保存したコピーは残ります。</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>このハンドルは別の dMsg アカウントを指しています。機密メッセージを送信する前に別経路で確認してください。</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>この履歴はこのデバイスに属します。デスクトップローカル CLI、SSH、または別のデバイスからのファイルマウント承認はミラーリングされません。</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>このリマインダーから元の項目を開くことはできなくなりました。</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>これにより、選択したクラウド コピーのみが削除されます。ローカル ファイルはデバイス上に残ります。</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>すべてのブロック元からこの連絡先を削除し、メッセージの受信を再び許可します。</string>
 	<key>This request has expired</key>
 	<string>このリクエストは期限切れです</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>このバージョンはすでに転送中です。</string>
 	<key>This version is already backed up.</key>
 	<string>このバージョンはバックアップ済みです。</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>このバージョンの dMsg はサポートが終了しました。App Store でバージョン %@ にアップデートしてください。</string>
 	<key>This wallet's key</key>
 	<string>このウォレットのキー</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>ゴミ箱</string>
 	<key>Trash is empty</key>
 	<string>ゴミ箱が空です</string>
+	<key>Try another name, handle or email.</key>
+	<string>別の名前、ハンドル、またはメールを試してください。</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>耐量子ロックを解除すると今後のクラシックルート更新が可能になり、耐量子期間の履歴や同期済みチャンネル鍵がクラシック経路に露出する恐れがあります。</string>
 	<key>Two versions need your decision</key>
 	<string>2 つのバージョンにはあなたの決定が必要です</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>バインドを解除</string>
 	<key>Unblock</key>
 	<string>ブロックを解除する</string>
+	<key>Unblock contact</key>
+	<string>ブロックを解除</string>
 	<key>Unconfirmed</key>
 	<string>未承認</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>未読のリマインダー</string>
 	<key>Unrestricted delegation authority</key>
 	<string>無制限の委任権限</string>
+	<key>Unverified</key>
+	<string>未確認</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>未検証の検出 · 受け入れる前に対面でこの6桁コードを確認してください。</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>PNG、JPEG、WebP、GIF を最大 3 枚、各 10 MiB まで。秘密情報は先に削除してください。コピーはファイルに残ります。送信時に 30 日間有効な暗号化リンクを作成し、保存容量を使用します。完全なリンクを持つ人は閲覧できます。</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>スコープは8個、対象は4個まで。HTTPSオリジンまたはAgent IDを使用してください。ワイルドカードは使用できません。</string>
+	<key>Update</key>
+	<string>アップデート</string>
 	<key>Update AutoFill</key>
 	<string>自動入力を更新</string>
 	<key>Update Files app copies</key>
 	<string>「ファイル」Appのコピーを更新</string>
+	<key>Update available</key>
+	<string>アップデートがあります</string>
 	<key>Update conversation keys</key>
 	<string>会話の鍵を更新</string>
+	<key>Update pinned identity</key>
+	<string>固定 ID を更新</string>
+	<key>Update required</key>
+	<string>アップデートが必要です</string>
+	<key>Update to %@</key>
+	<string>%@ にアップデート</string>
 	<key>Updated</key>
 	<string>更新されました</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>コンテンツルートを耐量子へアップグレード</string>
+	<key>Upgrade hardware protection</key>
+	<string>ハードウェア保護をアップグレード</string>
 	<key>Upgrade to %@</key>
 	<string>%@ にアップグレード</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>検証されたパッケージのフィンガープリント</string>
 	<key>Verify and finish</key>
 	<string>確認して終了</string>
+	<key>Verify card</key>
+	<string>カードを確認</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>デバイス全体とキーの指紋を確認します。このキーは、このアカウントの保護されたアクションに対するハードウェア承認を証明します。</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>メッセージを書く</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>アカウントに直接手紙を送ります。返信するかは受信者が決めます。ここからの送信は無料です。</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>このカードを書き留めるか印刷し、オフラインで保管してください。秘密シードはこのデバイスに保存されません。</string>
 	<key>Yes</key>
 	<string>はい</string>
+	<key>You are using the latest version.</key>
+	<string>最新バージョンを使用しています。</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>あなたは不変の履歴バージョンを表示しています。</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>保存済みの鍵を準備できませんでした。このiPhoneのロックを解除して、もう一度お試しください。ワークスペースは消去されていません。</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>dMsg を開いている間、保管庫は自動的に同期されます。</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ が App Store で利用可能です。</string>
 	<key>dMsg workspace</key>
 	<string>dMsg ワークスペース</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>作成済み</string>
 	<key>not available</key>
 	<string>利用不可</string>
-	<key>Check for updates</key>
-	<string>アップデートを確認</string>
-	<key>Checking for updates…</key>
-	<string>アップデートを確認中…</string>
-	<key>Update available</key>
-	<string>アップデートがあります</string>
-	<key>Update required</key>
-	<string>アップデートが必要です</string>
-	<key>Update</key>
-	<string>アップデート</string>
-	<key>Later</key>
-	<string>あとで</string>
-	<key>You are using the latest version.</key>
-	<string>最新バージョンを使用しています。</string>
-	<key>Could not check for updates.</key>
-	<string>アップデートを確認できませんでした。</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ が App Store で利用可能です。</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>このバージョンの dMsg はサポートが終了しました。App Store でバージョン %@ にアップデートしてください。</string>
-	<key>Update to %@</key>
-	<string>%@ にアップデート</string>
-	<key>Post-quantum protection</key>
-	<string>耐量子保護</string>
-	<key>Strict post-quantum active</key>
-	<string>厳格な耐量子保護が有効</string>
-	<key>Standard mode</key>
-	<string>標準モード</string>
-	<key>Protected since root generation %lld</key>
-	<string>ルート世代 %lld から保護中</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>まだ %lld 台の認可済みデバイスが耐量子鍵を登録していません。耐量子ロックを有効にする前に更新してください。</string>
-	<key>Post-quantum lock</key>
-	<string>耐量子ロック</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>従来のオンチェーン復旧やクラシックルートへのダウングレードを拒否します。後から解除するには高リスク承認が必要です。</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>耐量子ロックを解除すると今後のクラシックルート更新が可能になり、耐量子期間の履歴や同期済みチャンネル鍵がクラシック経路に露出する恐れがあります。</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>待機期間の満了後、紐づけられたログインにより全デバイスが置換され、他のログイン紐づけとハードウェア承認ポリシーが解除されます。</string>
-	<key>Post-quantum recovery policy</key>
-	<string>耐量子リカバリポリシー</string>
-	<key>Allow delayed login takeover</key>
-	<string>ログインによる遅延引き継ぎを許可</string>
-	<key>Content recovery</key>
-	<string>コンテンツ復旧方式</string>
-	<key>None</key>
-	<string>なし</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>PQリカバリキット（紙カード）</string>
-	<key>Classic on-chain</key>
-	<string>従来のオンチェーン</string>
-	<key>Paper card recovery active</key>
-	<string>紙カード復旧が有効</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>設定未完了 — ルート更新待ち</string>
-	<key>Generate paper card</key>
-	<string>紙カードを生成</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>このカードを書き留めるか印刷し、オフラインで保管してください。秘密シードはこのデバイスに保存されません。</string>
-	<key>Confirm paper card</key>
-	<string>紙カードを確認</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>送信前に控えを確認するため、カード文字列（DMSG-PQK1-...）を再入力または貼り付けてください。</string>
-	<key>Verify card</key>
-	<string>カードを確認</string>
-	<key>Paper card verified</key>
-	<string>紙カードを確認しました</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>PQリカバリキットカード（任意）</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>このアカウントがオフライン耐量子復旧を使っている場合は、DMSG-PQK1-... の紙カードを入力してください。</string>
-	<key>Reset content root</key>
-	<string>コンテンツルートをリセット</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>紙カードを紛失した場合やコンテンツ復旧が未設定の場合、アカウントIDと身元を保ったまま過去の暗号化履歴を永久に放棄して新しいコンテンツルートを作成できます。</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>過去の暗号化履歴が永久に失われることを理解しました</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>コンテンツルートを耐量子へアップグレード</string>
-	<key>Protection tier</key>
-	<string>保護レベル</string>
-	<key>Upgrade hardware protection</key>
-	<string>ハードウェア保護をアップグレード</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>より強力なローカルハードウェア保護レベル（%@）を利用できます。紐づけを解除せずにアップグレードできます。</string>
-	<key>Post-quantum protected</key>
-	<string>耐量子保護済み</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>耐量子: %1$lld / %2$lld 台のデバイス</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com または @domain.com</string>
 </dict>
 </plist>

@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld autoryzowanych urządzeń nie zarejestrowało jeszcze klucza postkwantowego. Zaktualizuj je przed włączeniem blokady postkwantowej.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>Urządzenia unieważnione lub nieobecne już na Twoim koncie wciąż powiązane z tym portfelem: %lld.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>Migawka zawiera starsze poświadczenia</string>
 	<key>A snapshot link is still active</key>
 	<string>Link do migawki jest nadal aktywny</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Dostępny jest silniejszy lokalny poziom ochrony sprzętowej (%@). Zaktualizuj powiązanie urządzenia bez jego rozłączania.</string>
 	<key>API credential</key>
 	<string>Poświadczenie API</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Aktywność</string>
 	<key>Activity on this device</key>
 	<string>Aktywność na tym urządzeniu</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Dodaj urządzenie i nadal korzystaj z tego.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Dodaj adres odbiorcy</string>
 	<key>Add the new address</key>
 	<string>Dodaj nowy adres</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>Dodano</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>Po zatwierdzeniu żądań portfeli wygeneruj nowe żądanie wymiany na nowym urządzeniu.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>Po zarejestrowaniu klucza odśwież prośbę na dodawanym urządzeniu i zeskanuj ją ponownie.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Po okresie oczekiwania powiązane logowanie zastąpi wszystkie urządzenia, usunie pozostałe powiązane logowania i wyczyści politykę zatwierdzania sprzętowego.</string>
 	<key>Agent ID</key>
 	<string>Identyfikator agenta</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>Wszystkie urządzenia utracone?</string>
 	<key>All files</key>
 	<string>Wszystkie pliki</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Zezwól na alerty w ustawieniach iOS, aby otrzymywać powiadomienia systemowe.</string>
 	<key>Allow another letter</key>
 	<string>Zezwól na kolejny list</string>
+	<key>Allow delayed login takeover</key>
+	<string>Zezwól na opóźnione przejęcie przez logowanie</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>Zezwalaj na rotację kluczy</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Autoryzowane urządzenie</string>
 	<key>Authorized devices</key>
 	<string>Autoryzowane urządzenia</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>Autouzupełnianie otrzymuje tylko wybrane przez Ciebie dane logowania i wymaga uwierzytelnienia systemowego niezależnie od obszaru roboczego. Nazwy użytkowników i nazwy witryn mogą pojawiać się w podpowiedziach systemu.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Urodziny</string>
 	<key>Bitcoin</key>
 	<string>Bitcoina</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>Zablokuj to konto</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>Zablokowane konta</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Zablokowani nadawcy są ukryci na tym urządzeniu. Blokady online uniemożliwiają także nowe bezpośrednie kontakty i zaproszenia; istniejące udostępnione kopie nie są odwoływane.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Blokuje klasyczne odzyskiwanie on-chain oraz przyszłe obniżenia korzenia do klasycznego szyfrowania. Wyłączenie wymaga zatwierdzenia wysokiego ryzyka.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Transmisja oryginalnej podpisanej transakcji</string>
 	<key>Browser request</key>
 	<string>Żądanie przeglądarki</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>Dane w pamięci podręcznej</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Sprawdź dostarczenie</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Sprawdź długość pól i nadaj nazwy linkom HTTPS.</string>
+	<key>Check for updates</key>
+	<string>Sprawdź aktualizacje</string>
 	<key>Check original result</key>
 	<string>Sprawdź pierwotny wynik</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Sprawdź nazwę i folder docelowy, a następnie spróbuj ponownie.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Zanim podejmiesz decyzję, czy dostęp jest nadal potrzebny, sprawdź aktywność tego urządzenia.</string>
+	<key>Checking for updates…</key>
+	<string>Sprawdzanie aktualizacji…</string>
 	<key>Checking permission…</key>
 	<string>Sprawdzam uprawnienia…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Wybierz wersję, którą chcesz zachować. Istniejąca historia zostaje zachowana; tajemnice nigdy nie są dyskretnie nadpisywane.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Wybierz, kto może wysyłać Ci bezpłatne listy. Zablokowane konta pozostają zablokowane do czasu ich odblokowania.</string>
+	<key>Classic on-chain</key>
+	<string>Klasyczne on-chain</string>
 	<key>Clear</key>
 	<string>Wyczyść</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Kopie zapasowe w chmurze</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Kopie zapasowe w chmurze są przechowywane. To zmienia tylko kopię na tym urządzeniu.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>Usuwanie chmury zostało zakończone</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Potwierdź hasło lokalne</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Potwierdzaj tylko te prace, które faktycznie ukończyłeś. Spowoduje to zarejestrowanie Twojego oświadczenia; nie wykonuje akcji dostawcy.</string>
+	<key>Confirm paper card</key>
+	<string>Potwierdź kartę papierową</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Potwierdź, że odbiorca widzi dokładnie ten 6-cyfrowy kod przed wysłaniem jakichkolwiek danych.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Zaproszenie do kontaktu, jeśli zostało udostępnione</string>
 	<key>Contact support</key>
 	<string>Skontaktuj się z pomocą techniczną</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>Odzyskiwanie treści</string>
 	<key>Content signing</key>
 	<string>Podpisywanie treści</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Klucze współpodpisu</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Cosigners dla proponowanej polityki adresowej</string>
+	<key>Could not check for updates.</key>
+	<string>Nie udało się sprawdzić aktualizacji.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Nie udało się odczytać tego pliku do podglądu.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Dni przechowywania</string>
 	<key>Delegations</key>
 	<string>Delegacje</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>Usuń konto</string>
 	<key>Delete cloud backup</key>
 	<string>Usuń kopię zapasową w chmurze</string>
 	<key>Delete cloud copy</key>
 	<string>Usuń kopię w chmurze</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>Usuń kopię</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Odrzuć tę obserwację</string>
 	<key>Dismiss this observation?</key>
 	<string>Odrzucić tę obserwację?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>Dokumenty</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Każdy nowy klucz dostępu tworzy osobną tożsamość logowania. Aby dodać go do bieżącego konta, wybierz dodanie logowania kluczem dostępu w ustawieniach zabezpieczeń konta.</string>
 	<key>Edit</key>
 	<string>Edytuj</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>Edytuj</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Szyfrowanie i wysyłanie nowej kopii…</string>
 	<key>Encrypting on this device…</key>
 	<string>Szyfrowanie na tym urządzeniu…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Prywatna przestrzeń robocza z szyfrowaniem end-to-end</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Wpisz kod sesji wyświetlony przez urządzenie odbierające.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Wprowadź prawidłowe identyfikatory kont, po jednym w wierszu.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Wpisz swoją kartę papierową DMSG-PQK1-..., jeśli to konto korzysta z postkwantowego odzyskiwania offline.</string>
 	<key>Error details</key>
 	<string>Szczegóły błędu</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>Eksportuj zaszyfrowaną kopię</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Eksportuj wybrane elementy logowania do funkcji automatycznego uzupełniania haseł</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Zablokowano zewnętrzny obraz</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>Niepowodzenie</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>Od bloku %llu</string>
 	<key>Full</key>
 	<string>Pełne</string>
+	<key>Generate paper card</key>
+	<string>Wygeneruj kartę papierową</string>
 	<key>Generate password</key>
 	<string>Wygeneruj hasło</string>
 	<key>Get started</key>
 	<string>Rozpocznij</string>
 	<key>Grant delegation</key>
 	<string>Autoryzuj delegację</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>Obsługiwane na innym urządzeniu</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>Ukończyłem ten krok</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>Zabezpieczyłem dostęp do portfela i dane uwierzytelniające zewnętrzne</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Rozumiem, że poprzednia zaszyfrowana historia zostanie trwale utracona</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Tożsamość</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Po utracie wszystkich urządzeń powiązane logowanie pozwala odzyskać przesłane treści po okresie oczekiwania. Skradzione logowanie również, jeśli autoryzowane urządzenie nie anuluje wniosku na czas.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Jeśli zgubiono kartę papierową lub nie skonfigurowano odzyskiwania treści, możesz trwale porzucić poprzednią zaszyfrowaną historię i utworzyć nowy korzeń treści, zachowując identyfikator konta i tożsamość.</string>
 	<key>Illegal content</key>
 	<string>Nielegalne treści</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>W tej wersji zakupy w aplikacji są wyłączone. Twój obecny plan i sposób wykorzystania pozostają dostępne.</string>
 	<key>Inbox</key>
 	<string>Skrzynka odbiorcza</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>Ustawienia skrzynki odbiorczej</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Ostatnie odświeżenie</string>
 	<key>Last successful sync</key>
 	<string>Ostatnia udana synchronizacja</string>
+	<key>Later</key>
+	<string>Później</string>
 	<key>Latest messages</key>
 	<string>Najnowsze wiadomości</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Oznacz jako przeczytane</string>
 	<key>Mark as unread</key>
 	<string>Oznacz jako nieprzeczytane</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Oznacz przypomnienia ze wszystkich kont jako przeczytane</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Nigdy</string>
 	<key>New address</key>
 	<string>Nowy adres</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>Nowy Controller</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>Brak kopii zapasowych w chmurze</string>
 	<key>No connected browsers</key>
 	<string>Brak podłączonych przeglądarek</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>Nie ma jeszcze żadnych rozmów</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>Nie ma jeszcze przypomnień</string>
 	<key>No reports</key>
 	<string>Brak zgłoszeń</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>Bez sekcji</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>Nie rozpoczęto żadnego transferu.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Nikt nie wyśle już przez niego plików. Otrzymane pliki zostają.</string>
+	<key>None</key>
+	<string>Brak</string>
 	<key>Not delivered</key>
 	<string>Nie dostarczono</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>OK</string>
 	<key>Observed on this device</key>
 	<string>Zaobserwowano na tym urządzeniu</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>Stary adres</string>
 	<key>Omitted attachments</key>
 	<string>Pominięte załączniki</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Na autoryzowanym urządzeniu otwórz Zatwierdzenia i przejrzyj pełny odcisk palca, rolę i uprawnienia tego urządzenia. Skanowanie nigdy nie jest zatwierdzane automatycznie.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Otwórz Ustawienia</string>
 	<key>Open an existing account</key>
 	<string>Otwórz istniejące konto</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Otwórz i odblokuj dMsg, aby zaimportować te elementy lub udostępnić je pobliskiemu urządzeniu.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Otwórz i odblokuj dMsg, aby wczytać dane logowania.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Otwórz rekord zatwierdzenia</string>
 	<key>Open approvals</key>
 	<string>Otwórz zatwierdzenia</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Otwórz i odblokuj dMsg, aby zaimportować te elementy lub udostępnić je pobliskiemu urządzeniu.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Otwórz dMsg bez ujawniania prywatnych treści na ekranie głównym.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Przenoszone wyjścia</string>
 	<key>Owner</key>
 	<string>Właściciel</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>Zestaw PQ Recovery Kit (karta papierowa)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Karta PQ Recovery Kit (opcjonalnie)</string>
 	<key>Package size</key>
 	<string>Rozmiar opakowania</string>
+	<key>Paper card recovery active</key>
+	<string>Odzyskiwanie kartą papierową aktywne</string>
+	<key>Paper card verified</key>
+	<string>Karta papierowa zweryfikowana</string>
 	<key>Parent folder</key>
 	<string>Folder nadrzędny</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Zasada wskazuje na niedostępne pole</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum lock</key>
+	<string>Blokada postkwantowa</string>
+	<key>Post-quantum protected</key>
+	<string>Ochrona postkwantowa</string>
+	<key>Post-quantum protection</key>
+	<string>Ochrona postkwantowa</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Postkwantowa polityka odzyskiwania</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Postkwantowo: %1$lld / %2$lld urządzeń</string>
 	<key>Prepare selected snapshot</key>
 	<string>Przygotuj wybraną migawkę</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Polityka prywatności</string>
 	<key>Private Key</key>
 	<string>Klucz prywatny</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>Prywatny obszar roboczy ukryty</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Zaproponuj odmrożenie</string>
 	<key>Proposer</key>
 	<string>Wnioskodawca</string>
+	<key>Protected since root generation %lld</key>
+	<string>Chronione od generacji korzenia %lld</string>
 	<key>Protection</key>
 	<string>Ochrona</string>
+	<key>Protection tier</key>
+	<string>Poziom ochrony</string>
 	<key>Protector %lld</key>
 	<string>Klucz ochronny %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>Szybkie odblokowanie przez %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Szybkie odblokowanie dzięki uwierzytelnieniu systemu</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Wpisz ponownie lub wklej tekst karty (DMSG-PQK1-...), aby zweryfikować kopię przed wysłaniem.</string>
 	<key>Read</key>
 	<string>Odczyt</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>Identyfikator urządzenia odbierającego</string>
 	<key>Receiving policy</key>
 	<string>Zasady otrzymywania</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>Ostatnio zmienione</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Wymagane podpisy %u</string>
 	<key>Reserved for uploads</key>
 	<string>Zarezerwowane na przesyłanie</string>
+	<key>Reset content root</key>
+	<string>Zresetuj korzeń treści</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Przed usunięciem tego konta rozwiąż oczekującą operację na koncie.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Spróbuj ponownie opublikować</string>
 	<key>Retry registration</key>
 	<string>Ponów próbę rejestracji</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>Spróbuj ponownie wykonać ten raport</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>Wymaga przeglądu wiązania SSH</string>
 	<key>SSH key</key>
 	<string>Klucz SSH</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>Zapisz</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Szukaj</string>
 	<key>Search cloud backups</key>
 	<string>Szukaj kopii w chmurze</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Szukaj rozmów</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave jest niedostępny na tym urządzeniu.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Zmieniły się wymagania bezpieczeństwa. Przejrzyj prośbę ponownie przed jej zatwierdzeniem.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>Zobacz, jak działa dMsg</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Konfigurowanie zaszyfrowanej przestrzeni roboczej. Nie zamykaj dMsg.</string>
 	<key>Settings</key>
 	<string>Ustawienia</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Konfiguracja nieukończona — oczekiwanie na aktualizację korzenia</string>
 	<key>Share</key>
 	<string>Udostępnij</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Zatwierdzenia wydatków %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>Przygotuj wybrane pliki, następnie wybierz konto i zaimportuj je do dMsg.</string>
+	<key>Standard mode</key>
+	<string>Tryb standardowy</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Rozpocznij listę kontrolną od strony referencyjnej pola.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Pakiety do przechowywania</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Zakupy pamięci masowej wymagają aktywnej subskrypcji App Store.</string>
+	<key>Strict post-quantum active</key>
+	<string>Ścisła ochrona postkwantowa aktywna</string>
 	<key>Subject Agent ID</key>
 	<string>Identyfikator agenta podmiotu</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Tagi oddzielone przecinkami</string>
 	<key>Take photo or video</key>
 	<string>Zrób zdjęcie lub nagraj film</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>Szczegóły techniczne</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>To konto wymaga zarejestrowanego klucza zatwierdzającego. Skonfiguruj to urządzenie w obszarze Zabezpieczenia sprzętowe lub poproś inne autoryzowane urządzenie.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>Ta czynność nie jest obsługiwana na tym urządzeniu. Tajne migawki muszą korzystać z dedykowanego przepływu importu.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>Tego nie można cofnąć. Samo wylogowanie nie powoduje usunięcia konta.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>Zmienia to lokalne zabezpieczenie przed odblokowaniem. Może być wymagane uwierzytelnienie systemu. Nie ma możliwości odzyskania konta ani zmiany innego urządzenia.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Zmienia to, które działania na koncie wymagają podpisu sprzętowego. Wyłączenie ochrony pozwala na te działania bez dowodu sprzętowego.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>Kanał jest zarchiwizowany; żadnych nowych wiadomości.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>Ten plik jest zbyt duży do podglądu w aplikacji.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>To zwalnia miejsce. Kopia zapisana w bibliotece zostaje.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>Ta historia należy do tego urządzenia. Nie odzwierciedla lokalnego interfejsu CLI na komputerze stacjonarnym, SSH ani zatwierdzeń montowania plików z innego urządzenia.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>To przypomnienie nie może już otworzyć pierwotnego elementu.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>Spowoduje to usunięcie tylko wybranej kopii w chmurze. Pliki lokalne pozostają na ich urządzeniach.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>To żądanie wygasło</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>Transfer tej wersji już trwa.</string>
 	<key>This version is already backed up.</key>
 	<string>Ta wersja ma już kopię zapasową.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Ta wersja dMsg nie jest już obsługiwana. Zaktualizuj do wersji %@ w App Store.</string>
 	<key>This wallet's key</key>
 	<string>Klucz tego portfela</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Kosz</string>
 	<key>Trash is empty</key>
 	<string>Kosz jest pusty</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Wyłączenie blokady postkwantowej zezwala na przyszłe klasyczne korzenie, co może narazić historię postkwantową i zsynchronizowane klucze kanałów.</string>
 	<key>Two versions need your decision</key>
 	<string>Dwie wersje wymagają Twojej decyzji</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Odłącz</string>
 	<key>Unblock</key>
 	<string>Odblokuj</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>Niepotwierdzone</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Nieprzeczytane przypomnienie</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Nieograniczone uprawnienia delegowania</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Niezweryfikowane wykrywanie · Porównaj ten 6-cyfrowy kod osobiście przed akceptacją.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>Do 3 obrazów PNG, JPEG, WebP lub GIF, po 10 MiB. Najpierw usuń tajne dane. Kopie pozostają w Plikach; wysłanie tworzy szyfrowane linki ważne 30 dni i zużywa limit miejsca. Każdy, kto ma pełny link, może go otworzyć.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>Maksymalnie 8 zakresów i 4 odbiorców. Użyj źródeł HTTPS lub ID agentów; symbole wieloznaczne są niedozwolone.</string>
+	<key>Update</key>
+	<string>Aktualizuj</string>
 	<key>Update AutoFill</key>
 	<string>Aktualizuj autouzupełnianie</string>
 	<key>Update Files app copies</key>
 	<string>Aktualizuj kopie w aplikacji Pliki</string>
+	<key>Update available</key>
+	<string>Dostępna aktualizacja</string>
 	<key>Update conversation keys</key>
 	<string>Aktualizuj klucze rozmowy</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>Wymagana aktualizacja</string>
+	<key>Update to %@</key>
+	<string>Zaktualizuj do %@</string>
 	<key>Updated</key>
 	<string>Zaktualizowano</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Uaktualnij korzeń treści do postkwantowego</string>
+	<key>Upgrade hardware protection</key>
+	<string>Uaktualnij ochronę sprzętową</string>
 	<key>Upgrade to %@</key>
 	<string>Przejdź na %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Zweryfikowany odcisk palca paczki</string>
 	<key>Verify and finish</key>
 	<string>Sprawdź i zakończ</string>
+	<key>Verify card</key>
+	<string>Zweryfikuj kartę</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Sprawdź pełne odciski palców urządzenia i kluczy. Ten klucz będzie dowodem akceptacji sprzętu dla chronionych działań tego konta.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Napisz wiadomość</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Napisz bezpośrednio na konto. Odbiorca decyduje, czy odpowiedzieć. Wysyłka stąd jest bezpłatna.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Zapisz lub wydrukuj tę kartę i przechowuj ją offline. Tajne ziarno nigdy nie jest zapisywane na tym urządzeniu.</string>
 	<key>Yes</key>
 	<string>Tak</string>
+	<key>You are using the latest version.</key>
+	<string>Używasz najnowszej wersji.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>Oglądasz niezmienną wersję historyczną.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Nie udało się przygotować zapisanych kluczy. Odblokuj tego iPhone’a i spróbuj ponownie. Twój obszar roboczy nie został usunięty.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>Sejf synchronizuje się automatycznie, gdy dMsg jest otwarty.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>Wersja dMsg %@ jest dostępna w App Store.</string>
 	<key>dMsg workspace</key>
 	<string>Obszar roboczy dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>utworzony</string>
 	<key>not available</key>
 	<string>niedostępny</string>
-	<key>Check for updates</key>
-	<string>Sprawdź aktualizacje</string>
-	<key>Checking for updates…</key>
-	<string>Sprawdzanie aktualizacji…</string>
-	<key>Update available</key>
-	<string>Dostępna aktualizacja</string>
-	<key>Update required</key>
-	<string>Wymagana aktualizacja</string>
-	<key>Update</key>
-	<string>Aktualizuj</string>
-	<key>Later</key>
-	<string>Później</string>
-	<key>You are using the latest version.</key>
-	<string>Używasz najnowszej wersji.</string>
-	<key>Could not check for updates.</key>
-	<string>Nie udało się sprawdzić aktualizacji.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>Wersja dMsg %@ jest dostępna w App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>Ta wersja dMsg nie jest już obsługiwana. Zaktualizuj do wersji %@ w App Store.</string>
-	<key>Update to %@</key>
-	<string>Zaktualizuj do %@</string>
-	<key>Post-quantum protection</key>
-	<string>Ochrona postkwantowa</string>
-	<key>Strict post-quantum active</key>
-	<string>Ścisła ochrona postkwantowa aktywna</string>
-	<key>Standard mode</key>
-	<string>Tryb standardowy</string>
-	<key>Protected since root generation %lld</key>
-	<string>Chronione od generacji korzenia %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld autoryzowanych urządzeń nie zarejestrowało jeszcze klucza postkwantowego. Zaktualizuj je przed włączeniem blokady postkwantowej.</string>
-	<key>Post-quantum lock</key>
-	<string>Blokada postkwantowa</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Blokuje klasyczne odzyskiwanie on-chain oraz przyszłe obniżenia korzenia do klasycznego szyfrowania. Wyłączenie wymaga zatwierdzenia wysokiego ryzyka.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Wyłączenie blokady postkwantowej zezwala na przyszłe klasyczne korzenie, co może narazić historię postkwantową i zsynchronizowane klucze kanałów.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>Po okresie oczekiwania powiązane logowanie zastąpi wszystkie urządzenia, usunie pozostałe powiązane logowania i wyczyści politykę zatwierdzania sprzętowego.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Postkwantowa polityka odzyskiwania</string>
-	<key>Allow delayed login takeover</key>
-	<string>Zezwól na opóźnione przejęcie przez logowanie</string>
-	<key>Content recovery</key>
-	<string>Odzyskiwanie treści</string>
-	<key>None</key>
-	<string>Brak</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>Zestaw PQ Recovery Kit (karta papierowa)</string>
-	<key>Classic on-chain</key>
-	<string>Klasyczne on-chain</string>
-	<key>Paper card recovery active</key>
-	<string>Odzyskiwanie kartą papierową aktywne</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Konfiguracja nieukończona — oczekiwanie na aktualizację korzenia</string>
-	<key>Generate paper card</key>
-	<string>Wygeneruj kartę papierową</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Zapisz lub wydrukuj tę kartę i przechowuj ją offline. Tajne ziarno nigdy nie jest zapisywane na tym urządzeniu.</string>
-	<key>Confirm paper card</key>
-	<string>Potwierdź kartę papierową</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Wpisz ponownie lub wklej tekst karty (DMSG-PQK1-...), aby zweryfikować kopię przed wysłaniem.</string>
-	<key>Verify card</key>
-	<string>Zweryfikuj kartę</string>
-	<key>Paper card verified</key>
-	<string>Karta papierowa zweryfikowana</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>Karta PQ Recovery Kit (opcjonalnie)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Wpisz swoją kartę papierową DMSG-PQK1-..., jeśli to konto korzysta z postkwantowego odzyskiwania offline.</string>
-	<key>Reset content root</key>
-	<string>Zresetuj korzeń treści</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>Jeśli zgubiono kartę papierową lub nie skonfigurowano odzyskiwania treści, możesz trwale porzucić poprzednią zaszyfrowaną historię i utworzyć nowy korzeń treści, zachowując identyfikator konta i tożsamość.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>Rozumiem, że poprzednia zaszyfrowana historia zostanie trwale utracona</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>Uaktualnij korzeń treści do postkwantowego</string>
-	<key>Protection tier</key>
-	<string>Poziom ochrony</string>
-	<key>Upgrade hardware protection</key>
-	<string>Uaktualnij ochronę sprzętową</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>Dostępny jest silniejszy lokalny poziom ochrony sprzętowej (%@). Zaktualizuj powiązanie urządzenia bez jego rozłączania.</string>
-	<key>Post-quantum protected</key>
-	<string>Ochrona postkwantowa</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Postkwantowo: %1$lld / %2$lld urządzeń</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

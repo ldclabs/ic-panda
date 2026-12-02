@@ -39,6 +39,59 @@
     <string name="choose_permission" formatted="false">"権限を選択"</string>
     <string name="cipher_transfer_running" formatted="false">"暗号化ブロックを転送中"</string>
     <string name="cipher_transfer_title" formatted="false">"暗号化転送"</string>
+    <string name="contacts_add" formatted="false">"追加"</string>
+    <string name="contacts_all" formatted="false">"すべて"</string>
+    <string name="contacts_all_groups" formatted="false">"すべてのグループ"</string>
+    <string name="contacts_allow_inbox" formatted="false">"直接受信を許可"</string>
+    <string name="contacts_auto_images" formatted="false">"リモート画像を自動読み込み"</string>
+    <string name="contacts_block" formatted="false">"ブロック"</string>
+    <string name="contacts_block_action" formatted="false">"連絡先をブロック"</string>
+    <string name="contacts_block_confirm" formatted="false">"すべてのデバイスでこの連絡先からのメール、スクリーナー配信、チャンネル招待をブロックします。"</string>
+    <string name="contacts_block_footer" formatted="false">"ブロックすると全デバイスでメール・スクリーナー・チャンネル招待が遮断されます。解除するとすべてのクラウドブロック元がクリアされます。"</string>
+    <string name="contacts_block_rule_placeholder" formatted="false">"user@example.com または @domain.com"</string>
+    <string name="contacts_blocked" formatted="false">"ブロック済み"</string>
+    <string name="contacts_blocked_email_rules" formatted="false">"ブロック中のメールルール"</string>
+    <string name="contacts_bypass_screener" formatted="false">"スクリーナーをスキップ"</string>
+    <string name="contacts_delete" formatted="false">"削除"</string>
+    <string name="contacts_delete_action" formatted="false">"連絡先を削除"</string>
+    <string name="contacts_display_name" formatted="false">"表示名"</string>
+    <string name="contacts_dmarc_hint" formatted="false">"外部送信者は DMARC が通過した場合のみスクリーナーをスキップします。"</string>
+    <string name="contacts_dmsg" formatted="false">"dMsg"</string>
+    <string name="contacts_edit" formatted="false">"連絡先を編集"</string>
+    <string name="contacts_empty" formatted="false">"連絡先がありません"</string>
+    <string name="contacts_empty_hint" formatted="false">"信頼できる dMsg アカウントや外部メール連絡先を追加します。"</string>
+    <string name="contacts_external" formatted="false">"外部メール"</string>
+    <string name="contacts_external_email" formatted="false">"外部メール"</string>
+    <string name="contacts_groups" formatted="false">"グループ"</string>
+    <string name="contacts_groups_placeholder" formatted="false">"チーム, 家族"</string>
+    <string name="contacts_handle" formatted="false">"ハンドル"</string>
+    <string name="contacts_handle_changed" formatted="false">"ハンドルの所有者が変更されました"</string>
+    <string name="contacts_handle_changed_body" formatted="false">"このハンドルは別の dMsg アカウントを指しています。機密メッセージを送信する前に別経路で確認してください。"</string>
+    <string name="contacts_mark_verified" formatted="false">"確認済みにする"</string>
+    <string name="contacts_new" formatted="false">"新規連絡先"</string>
+    <string name="contacts_no_results" formatted="false">"結果が見つかりません"</string>
+    <string name="contacts_notes" formatted="false">"注意事項"</string>
+    <string name="contacts_off" formatted="false">"オフ"</string>
+    <string name="contacts_on" formatted="false">"オン"</string>
+    <string name="contacts_private_nickname" formatted="false">"プライベートニックネーム"</string>
+    <string name="contacts_projection_pending" formatted="false">"クラウド連絡先ルールの同期を待っています。"</string>
+    <string name="contacts_recent_accounts" formatted="false">"最近のアカウント"</string>
+    <string name="contacts_retry_sync" formatted="false">"同期を再試行"</string>
+    <string name="contacts_root_reset" formatted="false">"暗号化 ID が変更されました"</string>
+    <string name="contacts_root_reset_body" formatted="false">"この連絡先はコンテンツルート鍵をリセットしました。新しい鍵を信頼する前に別経路で確認してください。"</string>
+    <string name="contacts_search" formatted="false">"連絡先を検索"</string>
+    <string name="contacts_search_empty_hint" formatted="false">"別の名前、ハンドル、またはメールを試してください。"</string>
+    <string name="contacts_security_warning" formatted="false">"セキュリティ警告"</string>
+    <string name="contacts_source_policy" formatted="false">"受信ポリシー"</string>
+    <string name="contacts_source_safety" formatted="false">"セーフティ"</string>
+    <string name="contacts_title" formatted="false">"連絡先"</string>
+    <string name="contacts_unblock" formatted="false">"ブロックを解除する"</string>
+    <string name="contacts_unblock_action" formatted="false">"ブロックを解除"</string>
+    <string name="contacts_unblock_confirm" formatted="false">"すべてのブロック元からこの連絡先を削除し、メッセージの受信を再び許可します。"</string>
+    <string name="contacts_unverified" formatted="false">"未確認"</string>
+    <string name="contacts_update_pin" formatted="false">"固定 ID を更新"</string>
+    <string name="contacts_verified" formatted="false">"検証済み"</string>
+    <string name="contacts_verified_oob" formatted="false">"別経路で本人確認を行いました"</string>
     <string name="customize_fields" formatted="false">"フィールドをカスタマイズ"</string>
     <string name="delete_account_web" formatted="false">"Web でアカウント削除を申請"</string>
     <string name="delete_account_web_hint" formatted="false">"dMsg をアンインストールした場合やこのデバイスを使用できなくなった場合でも、上記の公開 Web ページからアカウント削除を申請できます。"</string>

@@ -1,0 +1,1627 @@
+//! First-class end-to-end encrypted contacts (`kind = "contact"`) and unified
+//! execution projection (`InboxDO` source-tagged blocklist & allowlist).
+//!
+//! Contacts are stored as individual encrypted objects under `VRK_g` (synced via
+//! `AccountDO`'s existing encrypted `vault` container lane, with tombstones,
+//! conflicts, and `PQ Recovery Kit` recovery). Only minimal execution rules
+//! (`allow_accounts`, unified `blocked_accounts`, `blocked_external`, and
+//! `allowed_external`) are projected to `InboxDO` via signed
+//! `dmsg/inbox/projection/v1` commands, with LDK-sealed retry jobs
+//! (`contact-projection-job:<op_id>`) and monotonic cross-device reconciliation.
+
+use crate::{
+    Client,
+    codec::{canonical, decode},
+    content::{EncryptedObject, record},
+    crypto::random_id,
+    hold::{Hold, Unlocked},
+    search::{HighlightSpan, Query},
+    store::ObjectRow,
+    upload::random_hex,
+};
+use dmsg_protocol::normalize_handle;
+use dmsg_types::{AccountId, Error, Hash, Result, ensure, ensure_valid};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use zeroize::Zeroizing;
+
+/// Synced content object kind for encrypted contacts.
+pub const CONTACT_KIND: &str = "contact";
+
+/// Canonical schema format identifier inside each encrypted contact payload.
+pub const CONTACT_FORMAT: &str = "dmsg-contact/1";
+
+/// Maximum active contacts allowed per account.
+pub const MAX_CONTACTS: usize = 2000;
+
+/// Maximum unified blocked accounts allowed in `InboxDO` projection.
+pub const MAX_UNIFIED_BLOCKS: usize = 2000;
+
+/// Maximum external block or allow rules allowed in `InboxDO` projection.
+pub const MAX_EXTERNAL_RULES: usize = 1000;
+
+/// Maximum groups attached to a single contact.
+pub const MAX_CONTACT_GROUPS: usize = 32;
+
+/// Maximum external email entries attached to a single contact.
+pub const MAX_EXTERNAL_EMAILS: usize = 16;
+
+/// Maximum custom fields attached to a single contact.
+pub const MAX_CONTACT_FIELDS: usize = 32;
+
+/// Maximum notes byte length per contact.
+pub const MAX_CONTACT_NOTES: usize = 4096;
+
+const PROJECTION_JOB_PREFIX: &str = "contact-projection-job:";
+const PROJECTION_META_KEY: &str = "contact-projection-meta";
+const PROJECTION_ACTION: &str = "dmsg/inbox/projection/v1";
+
+/// Source bits maintained by `InboxDO` for every blocked dMsg account.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlockSources {
+    /// Set by legacy `dmsg/inbox/policy/v1` `block[]` updates.
+    #[serde(default)]
+    pub legacy_policy: bool,
+    /// Set by M1a+ unified contact / global block projections.
+    #[serde(default)]
+    pub unified_contact: bool,
+    /// Set by legacy mobile `dmsg/mobile/block/v1` updates.
+    #[serde(default)]
+    pub mobile_safety: bool,
+}
+
+impl BlockSources {
+    /// Whether any block source bit is active.
+    pub fn is_blocked(&self) -> bool {
+        self.legacy_policy || self.unified_contact || self.mobile_safety
+    }
+}
+
+/// Trust level for an M2 external OpenPGP primary fingerprint pin.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExternalPgpTrust {
+    /// Trust-on-first-use key learned from WKD or keyserver.
+    Tofu,
+    /// Explicitly verified out-of-band by the user.
+    VerifiedPinned,
+}
+
+/// Optional M2 external OpenPGP key pin attached to an external email address.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExternalPgpPin {
+    /// Long-lived OpenPGP primary key fingerprint (subkey rotations do not warn).
+    pub primary_fpr: String,
+    /// Trust level assigned by the user.
+    pub trust: ExternalPgpTrust,
+    /// Optional cached OpenPGP transferable public key bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cert_cached: Option<Vec<u8>>,
+}
+
+/// An external email address entry belonging to a contact.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExternalEmailEntry {
+    /// Normalized lowercase email address (`user@domain.tld`).
+    pub address: String,
+    /// Allow bypassing the Screener when `dmsg-mx` confirms `DMARC=pass`.
+    #[serde(default)]
+    pub trust_screener: bool,
+    /// Allow loading remote images automatically for this sender (default false).
+    #[serde(default)]
+    pub auto_load_images: bool,
+    /// Optional M2 external OpenPGP fingerprint pin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pgp: Option<ExternalPgpPin>,
+}
+
+/// A dMsg account binding anchored to an immutable 20-char Xid [`AccountId`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DmsgContactLink {
+    /// Immutable canonical 20-character Xid `AccountId`.
+    pub account_id: String,
+    /// Optional pinned handle; a transfer pointing this handle elsewhere triggers a hard warning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned_handle: Option<String>,
+    /// Last observed `PqSnapshot.content_root_reset_generation`; an increase triggers a hard warning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub known_reset_generation: Option<u64>,
+    /// Whether this account is projected into `InboxDO` `allow_accounts`.
+    #[serde(default = "default_true")]
+    pub inbox_allow: bool,
+    /// Optional Unix millisecond timestamp of offline QR identity verification.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_at: Option<u64>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// A typed custom field attached to a contact (phone, website, company, etc.).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactField {
+    /// Human-readable field label.
+    pub label: String,
+    /// Semantic field kind (`phone`, `url`, `text`, `org`, `social`, etc.).
+    pub kind: String,
+    /// Field value.
+    pub value: String,
+}
+
+/// Encrypted contact record persisted inside a `kind = "contact"` object.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactRecord {
+    /// Format identifier (`dmsg-contact/1`).
+    pub format: String,
+    /// Stable contact ID (32 lowercase hex characters).
+    pub contact_id: String,
+    /// Private nickname (highest display priority across the entire app).
+    #[serde(default)]
+    pub nickname: String,
+    /// Optional display name fallback.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    /// Custom group labels for batch emailing and channel invitations.
+    #[serde(default)]
+    pub groups: Vec<String>,
+    /// Private encrypted notes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    /// Optional linked dMsg account anchor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dmsg: Option<DmsgContactLink>,
+    /// External email addresses associated with this contact.
+    #[serde(default)]
+    pub external_emails: Vec<ExternalEmailEntry>,
+    /// Additional user-defined contact fields.
+    #[serde(default)]
+    pub fields: Vec<ContactField>,
+    /// Whether this contact is globally blocked across mail, screener, and channels.
+    #[serde(default)]
+    pub blocked: bool,
+    /// Last modification timestamp in Unix milliseconds.
+    pub updated_at: u64,
+}
+
+impl ContactRecord {
+    /// Effective UI display title (private nickname > display_name > handle > email > account_id).
+    pub fn effective_name(&self) -> String {
+        if !self.nickname.trim().is_empty() {
+            return self.nickname.trim().to_string();
+        }
+        if let Some(name) = self.display_name.as_deref().map(str::trim)
+            && !name.is_empty()
+        {
+            return name.to_string();
+        }
+        if let Some(handle) = self
+            .dmsg
+            .as_ref()
+            .and_then(|d| d.pinned_handle.as_deref())
+            .filter(|h| !h.is_empty())
+        {
+            return format!("@{handle}");
+        }
+        if let Some(email) = self.external_emails.first() {
+            return email.address.clone();
+        }
+        if let Some(dmsg) = self.dmsg.as_ref() {
+            return dmsg.account_id.clone();
+        }
+        self.contact_id.clone()
+    }
+}
+
+/// Decrypted head entry of a synced contact object.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactEntry {
+    /// Stable contact object ID (hex).
+    pub id: String,
+    /// Current revision ID (hex).
+    pub revision: String,
+    /// Local sync state (`local`, `synced`, `local_only`, etc.).
+    pub state: String,
+    /// Whether concurrent device edits produced an unresolved conflict copy.
+    pub conflict: bool,
+    /// Whether this head is a deletion tombstone.
+    pub deleted: bool,
+    /// Decrypted contact payload.
+    pub record: ContactRecord,
+}
+
+/// Input payload for creating or updating a contact.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactInput {
+    /// Private nickname (highest display priority across the entire app).
+    #[serde(default)]
+    pub nickname: String,
+    /// Optional fallback display name.
+    #[serde(default)]
+    pub display_name: Option<String>,
+    /// Custom groups.
+    #[serde(default)]
+    pub groups: Vec<String>,
+    /// Private encrypted notes.
+    #[serde(default)]
+    pub notes: Option<String>,
+    /// Optional linked dMsg account.
+    #[serde(default)]
+    pub dmsg: Option<DmsgContactLink>,
+    /// External email entries.
+    #[serde(default)]
+    pub external_emails: Vec<ExternalEmailEntry>,
+    /// Custom fields.
+    #[serde(default)]
+    pub fields: Vec<ContactField>,
+    /// Global block state.
+    #[serde(default)]
+    pub blocked: bool,
+}
+
+/// Filter applied when searching or listing contacts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContactFilter {
+    /// All non-deleted contacts.
+    #[default]
+    All,
+    /// Non-deleted contacts linked to a dMsg `AccountId`.
+    Dmsg,
+    /// Non-deleted contacts with at least one external email address.
+    External,
+    /// Non-deleted contacts belonging to a specific group name.
+    Group(String),
+    /// Non-deleted globally blocked contacts.
+    Blocked,
+}
+
+/// Search hit returned by [`Client::search_contacts`] and the unified `ContactPicker`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactSearchHit {
+    /// Matched contact entry.
+    pub entry: ContactEntry,
+    /// Highlighted spans over [`ContactRecord::effective_name`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub name_spans: Vec<HighlightSpan>,
+    /// Secondary matched field name (`handle`, `email`, `group`, `account_id`, `notes`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_field: Option<String>,
+    /// Preview of the matched secondary value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_value: Option<String>,
+    /// Relevance score (higher is more relevant).
+    pub score: u32,
+}
+
+/// Hard-block anti-spoofing warning produced when sending to or opening a dMsg contact.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ContactSafetyWarning {
+    /// A pinned `@handle` now resolves on-chain to a different `AccountId`.
+    HandleTransferred {
+        /// The handle pinned on the contact.
+        pinned_handle: String,
+        /// The original `AccountId` recorded in the contact.
+        expected_account_id: String,
+        /// The new `AccountId` currently owning the handle on-chain.
+        observed_account_id: String,
+    },
+    /// The peer executed a destructive content-root reset (`ResetContentRoot`).
+    ContentRootReset {
+        /// The peer's `AccountId`.
+        account_id: String,
+        /// Previous `content_root_reset_generation` known by this client.
+        known_reset_generation: u64,
+        /// Higher `content_root_reset_generation` observed in certified `PqSnapshot`.
+        observed_reset_generation: u64,
+    },
+}
+
+/// Safety evaluation result for a target contact or recipient.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactSafetyReport {
+    /// Matching contact ID, if the account exists in contacts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact_id: Option<String>,
+    /// Whether the target account is currently globally blocked.
+    pub blocked: bool,
+    /// Hard-block security warnings requiring explicit user confirmation before proceeding.
+    #[serde(default)]
+    pub warnings: Vec<ContactSafetyWarning>,
+}
+
+/// Desired minimal cloud execution projection computed from local contacts and standalone rules.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct DesiredContactProjection {
+    pub(crate) max_updated_at: u64,
+    pub(crate) allow_accounts: Vec<String>,
+    pub(crate) unified_blocked_accounts: Vec<String>,
+    pub(crate) blocked_external: Vec<String>,
+    pub(crate) allowed_external: Vec<String>,
+}
+
+/// Cached cloud execution projection mirrored locally under LDK encryption.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactProjectionState {
+    /// Highest `contact_updated_at` applied by `InboxDO`.
+    #[serde(default)]
+    pub applied_contact_updated_at: u64,
+    /// Last applied projection `op_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_op_id: Option<String>,
+    /// Allowed dMsg accounts projected to `InboxDO`.
+    #[serde(default)]
+    pub allow_accounts: Vec<String>,
+    /// Source-tagged blocked dMsg accounts maintained by `InboxDO`.
+    #[serde(default)]
+    pub blocked_accounts: BTreeMap<String, BlockSources>,
+    /// Sorted union of all active blocked accounts across every source.
+    #[serde(default)]
+    pub effective_blocked_accounts: Vec<String>,
+    /// Blocked external emails and domains (normalized lowercase).
+    #[serde(default)]
+    pub blocked_external: Vec<String>,
+    /// Allowed external emails (must still pass `DMARC=pass` at `dmsg-mx`).
+    #[serde(default)]
+    pub allowed_external: Vec<String>,
+    /// Standalone external block rules added outside a contact card.
+    #[serde(default)]
+    pub standalone_blocked_external: BTreeSet<String>,
+    /// Standalone dMsg accounts blocked without creating a full contact card.
+    #[serde(default)]
+    pub standalone_blocked_accounts: BTreeSet<String>,
+}
+
+/// Persisted LDK-sealed retry job for dual-write projection to `InboxDO`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContactProjectionJob {
+    /// Idempotent 32-byte hex operation / request ID.
+    pub op_id: String,
+    /// Contact modification timestamp in Unix milliseconds.
+    pub contact_updated_at: u64,
+    /// Exact payload for `dmsg/inbox/projection/v1`.
+    pub payload: Value,
+    /// Creation timestamp in Unix milliseconds.
+    pub created_at: u64,
+}
+
+/// Normalize and validate an external email address (`local@domain.tld`).
+///
+/// # Errors
+/// Returns `Error::InvalidInput` if syntax or length is invalid.
+pub fn normalize_external_email(raw: &str) -> Result<String> {
+    let s = raw.trim().to_ascii_lowercase();
+    ensure_valid(s.len() >= 5 && s.len() <= 254, "external email")?;
+    let (local, domain) = s
+        .split_once('@')
+        .ok_or_else(|| dmsg_types::invalid("external email"))?;
+    ensure_valid(
+        !local.is_empty() && local.len() <= 64 && !domain.contains('@'),
+        "external email",
+    )?;
+    ensure_valid(
+        local.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || b"!#$%&'*+/=?^_`{|}~.-".contains(&b)
+        }),
+        "external email local",
+    )?;
+    validate_domain_syntax(domain)?;
+    Ok(s)
+}
+
+/// Normalize and validate an external block rule (either a full email or a domain).
+///
+/// # Errors
+/// Returns `Error::InvalidInput` if syntax or length is invalid.
+pub fn normalize_external_rule(raw: &str) -> Result<String> {
+    let s = raw.trim().to_ascii_lowercase();
+    ensure_valid(s.len() >= 3 && s.len() <= 254, "external rule")?;
+    if s.contains('@') {
+        normalize_external_email(&s)
+    } else {
+        validate_domain_syntax(&s)?;
+        Ok(s)
+    }
+}
+
+fn validate_domain_syntax(domain: &str) -> Result<()> {
+    ensure_valid(
+        domain.len() >= 3
+            && domain.len() <= 253
+            && domain.contains('.')
+            && !domain.starts_with('.')
+            && !domain.ends_with('.'),
+        "domain",
+    )?;
+    for label in domain.split('.') {
+        ensure_valid(
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-'),
+            "domain label",
+        )?;
+    }
+    Ok(())
+}
+
+fn normalize_contact_input(
+    contact_id: String,
+    input: ContactInput,
+    now: u64,
+) -> Result<ContactRecord> {
+    let nickname = input.nickname.trim().to_string();
+    ensure_valid(nickname.chars().count() <= 120, "nickname")?;
+
+    let display_name = input
+        .display_name
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    if let Some(ref d) = display_name {
+        ensure_valid(d.chars().count() <= 120, "display_name")?;
+    }
+
+    let mut groups_set = BTreeSet::new();
+    for g in input.groups {
+        let trimmed = g.trim();
+        if !trimmed.is_empty() {
+            ensure_valid(trimmed.chars().count() <= 64, "group")?;
+            groups_set.insert(trimmed.to_string());
+        }
+    }
+    ensure_valid(groups_set.len() <= MAX_CONTACT_GROUPS, "groups")?;
+
+    let notes = input
+        .notes
+        .map(|s| s.trim_end().to_string())
+        .filter(|s| !s.is_empty());
+    if let Some(ref n) = notes {
+        ensure_valid(n.len() <= MAX_CONTACT_NOTES, "notes")?;
+    }
+
+    let dmsg = match input.dmsg {
+        Some(mut link) => {
+            let parsed = link
+                .account_id
+                .trim()
+                .parse::<AccountId>()
+                .map_err(|_| dmsg_types::invalid("account_id"))?;
+            link.account_id = parsed.to_string();
+            link.pinned_handle = match link.pinned_handle {
+                Some(h) if !h.trim().is_empty() => {
+                    let clean = h.trim().trim_start_matches('@');
+                    Some(normalize_handle(clean)?)
+                }
+                _ => None,
+            };
+            Some(link)
+        }
+        None => None,
+    };
+
+    let mut seen_emails = BTreeSet::new();
+    let mut external_emails = Vec::with_capacity(input.external_emails.len());
+    for mut entry in input.external_emails {
+        let addr = normalize_external_email(&entry.address)?;
+        if seen_emails.insert(addr.clone()) {
+            entry.address = addr;
+            external_emails.push(entry);
+        }
+    }
+    ensure_valid(
+        external_emails.len() <= MAX_EXTERNAL_EMAILS,
+        "external_emails",
+    )?;
+
+    ensure_valid(input.fields.len() <= MAX_CONTACT_FIELDS, "fields")?;
+    let mut fields = Vec::with_capacity(input.fields.len());
+    for f in input.fields {
+        let label = f.label.trim().to_string();
+        let kind = f.kind.trim().to_ascii_lowercase();
+        let value = f.value.trim().to_string();
+        ensure_valid(
+            !label.is_empty()
+                && label.chars().count() <= 64
+                && !kind.is_empty()
+                && kind.len() <= 32
+                && value.len() <= 1024,
+            "contact field",
+        )?;
+        fields.push(ContactField { label, kind, value });
+    }
+
+    ensure_valid(
+        !nickname.is_empty()
+            || display_name.is_some()
+            || dmsg.is_some()
+            || !external_emails.is_empty(),
+        "contact requires a name, dMsg account, or email",
+    )?;
+
+    Ok(ContactRecord {
+        format: CONTACT_FORMAT.into(),
+        contact_id,
+        nickname,
+        display_name,
+        groups: groups_set.into_iter().collect(),
+        notes,
+        dmsg,
+        external_emails,
+        fields,
+        blocked: input.blocked,
+        updated_at: now,
+    })
+}
+
+impl Client {
+    pub(crate) fn open_contact_row(&self, row: &ObjectRow) -> Result<(EncryptedObject, ContactRecord)> {
+        let obj = record(row)?;
+        ensure(obj.kind == CONTACT_KIND, Error::NotFound)?;
+        let plain = obj.open(self.environment(), self.roots()?)?;
+        let contact: ContactRecord = decode(&plain, crate::content::MAX_OBJECT)?;
+        ensure(contact.format == CONTACT_FORMAT, Error::IntegrityFailed)?;
+        Ok((obj, contact))
+    }
+
+    pub(crate) fn contact_entry_from_row(&self, row: &ObjectRow) -> Result<ContactEntry> {
+        let (obj, rec) = self.open_contact_row(row)?;
+        Ok(ContactEntry {
+            id: obj.id,
+            revision: obj.revision,
+            state: row.state.clone(),
+            conflict: row.conflict,
+            deleted: obj.tombstone,
+            record: rec,
+        })
+    }
+
+    /// Read all decrypted contact heads in the unlocked workspace.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked or storage/decryption errors.
+    pub fn contacts_list(&self, include_deleted: bool) -> Result<Vec<ContactEntry>> {
+        self.keys()?;
+        let mut out = Vec::new();
+        for row in self.workspace.store.head_objects(CONTACT_KIND)? {
+            let entry = self.contact_entry_from_row(&row)?;
+            if include_deleted || !entry.deleted {
+                out.push(entry);
+            }
+        }
+        out.sort_by(|a, b| {
+            a.record
+                .effective_name()
+                .to_ascii_lowercase()
+                .cmp(&b.record.effective_name().to_ascii_lowercase())
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        Ok(out)
+    }
+
+    /// Read a single contact head by its hex ID.
+    ///
+    /// # Errors
+    /// Returns `Error::NotFound` if absent or `Error::Locked` while locked.
+    pub fn contact_get(&self, id: &str) -> Result<ContactEntry> {
+        self.keys()?;
+        let row = self
+            .workspace
+            .store
+            .head_object(id, CONTACT_KIND)?
+            .ok_or(Error::NotFound)?;
+        self.contact_entry_from_row(&row)
+    }
+
+    /// Find an active (non-deleted) contact linked to `account_id`.
+    ///
+    /// # Errors
+    /// Returns `Error::InvalidInput` if `account_id` is malformed or `Error::Locked` while locked.
+    pub fn contact_find_by_account(&self, account_id: &str) -> Result<Option<ContactEntry>> {
+        let canonical_id = account_id
+            .trim()
+            .parse::<AccountId>()
+            .map_err(|_| dmsg_types::invalid("account_id"))?
+            .to_string();
+        Ok(self
+            .contacts_list(false)?
+            .into_iter()
+            .find(|e| e.record.dmsg.as_ref().is_some_and(|d| d.account_id == canonical_id)))
+    }
+
+    /// List all distinct group names used by active contacts, sorted alphabetically.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked.
+    pub fn contact_groups(&self) -> Result<Vec<String>> {
+        let mut groups = BTreeSet::new();
+        for entry in self.contacts_list(false)? {
+            for g in entry.record.groups {
+                groups.insert(g);
+            }
+        }
+        Ok(groups.into_iter().collect())
+    }
+
+    /// Resolve the private contact nickname for `account_id` (highest UI display priority).
+    ///
+    /// Returns `Ok(None)` when no active contact exists for `account_id` or when
+    /// neither `nickname` nor `display_name` is set.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked.
+    pub fn contact_display_name(&self, account_id: &str) -> Result<Option<String>> {
+        self.keys()?;
+        let Ok(parsed) = account_id.trim().parse::<AccountId>() else {
+            return Ok(None);
+        };
+        let target = parsed.to_string();
+        for row in self.workspace.store.head_objects(CONTACT_KIND)? {
+            let entry = self.contact_entry_from_row(&row)?;
+            if entry.deleted {
+                continue;
+            }
+            if entry
+                .record
+                .dmsg
+                .as_ref()
+                .is_some_and(|d| d.account_id == target)
+            {
+                if !entry.record.nickname.trim().is_empty() {
+                    return Ok(Some(entry.record.nickname.trim().to_string()));
+                }
+                if let Some(name) = entry.record.display_name.as_deref().map(str::trim)
+                    && !name.is_empty()
+                {
+                    return Ok(Some(name.to_string()));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// Bulk map of `account_id -> private display name` across all active contacts.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked.
+    pub fn contact_display_names(&self) -> Result<BTreeMap<String, String>> {
+        let mut map = BTreeMap::new();
+        for entry in self.contacts_list(false)? {
+            if let Some(ref dmsg) = entry.record.dmsg {
+                let name = if !entry.record.nickname.trim().is_empty() {
+                    Some(entry.record.nickname.trim().to_string())
+                } else {
+                    entry
+                        .record
+                        .display_name
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                };
+                if let Some(n) = name {
+                    map.insert(dmsg.account_id.clone(), n);
+                }
+            }
+        }
+        Ok(map)
+    }
+
+    /// Resolve a display name for `account_id`: private contact nickname > cached public name > `fallback`.
+    pub fn resolve_display_name(&self, account_id: &str, fallback: Option<&str>) -> Option<String> {
+        if let Ok(Some(private_name)) = self.contact_display_name(account_id) {
+            return Some(private_name);
+        }
+        if let Ok(parsed) = account_id.trim().parse::<AccountId>()
+            && let Ok(names) = self.public_names()
+            && let Some(public) = names.get(&parsed)
+            && let Some(name) = public.name.as_deref().filter(|s| !s.is_empty())
+        {
+            return Some(name.to_string());
+        }
+        fallback
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    }
+
+    /// Evaluate anti-spoofing invariants (pinned Handle transfer and peer `ResetContentRoot`)
+    /// before sending mail, opening a channel, or transferring a handle to `account_id`.
+    ///
+    /// # Errors
+    /// Returns `Error::InvalidInput` if `account_id` is malformed or `Error::Locked` while locked.
+    pub fn check_contact_safety(
+        &self,
+        account_id: &str,
+        resolved_handle_owner: Option<&str>,
+        observed_reset_generation: Option<u64>,
+    ) -> Result<ContactSafetyReport> {
+        let canonical_id = account_id
+            .trim()
+            .parse::<AccountId>()
+            .map_err(|_| dmsg_types::invalid("account_id"))?
+            .to_string();
+        let blocked = self.blocked_account_set()?.contains(&canonical_id);
+        let Some(entry) = self.contact_find_by_account(&canonical_id)? else {
+            return Ok(ContactSafetyReport {
+                contact_id: None,
+                blocked,
+                warnings: Vec::new(),
+            });
+        };
+        let mut warnings = Vec::new();
+        if let Some(ref dmsg) = entry.record.dmsg {
+            if let (Some(pinned), Some(observed_owner)) =
+                (dmsg.pinned_handle.as_ref(), resolved_handle_owner)
+            {
+                let observed_norm = observed_owner
+                    .trim()
+                    .parse::<AccountId>()
+                    .map_err(|_| dmsg_types::invalid("resolved_handle_owner"))?
+                    .to_string();
+                if observed_norm != dmsg.account_id {
+                    warnings.push(ContactSafetyWarning::HandleTransferred {
+                        pinned_handle: pinned.clone(),
+                        expected_account_id: dmsg.account_id.clone(),
+                        observed_account_id: observed_norm,
+                    });
+                }
+            }
+            if let (Some(known), Some(observed)) =
+                (dmsg.known_reset_generation, observed_reset_generation)
+                && observed > known
+            {
+                warnings.push(ContactSafetyWarning::ContentRootReset {
+                    account_id: dmsg.account_id.clone(),
+                    known_reset_generation: known,
+                    observed_reset_generation: observed,
+                });
+            }
+        }
+        Ok(ContactSafetyReport {
+            contact_id: Some(entry.id),
+            blocked: blocked || entry.record.blocked,
+            warnings,
+        })
+    }
+
+    /// Update a contact's pinned identity after the user explicitly confirms a Handle transfer
+    /// or peer content-root reset warning.
+    ///
+    /// # Errors
+    /// Returns `Error::NotFound` if the contact does not exist or validation/storage errors.
+    pub fn contact_confirm_identity_change(
+        &mut self,
+        contact_id: &str,
+        new_account_id: Option<&str>,
+        new_pinned_handle: Option<&str>,
+        new_reset_generation: Option<u64>,
+    ) -> Result<ContactEntry> {
+        let existing = self.contact_get(contact_id)?;
+        ensure(!existing.deleted, Error::NotFound)?;
+        let mut dmsg = existing.record.dmsg.clone().ok_or(Error::InvalidInput(
+            "contact is not linked to a dMsg account".into(),
+        ))?;
+        if let Some(acc) = new_account_id {
+            dmsg.account_id = acc
+                .trim()
+                .parse::<AccountId>()
+                .map_err(|_| dmsg_types::invalid("new_account_id"))?
+                .to_string();
+        }
+        if let Some(h) = new_pinned_handle {
+            dmsg.pinned_handle = if h.trim().is_empty() {
+                None
+            } else {
+                Some(normalize_handle(h.trim().trim_start_matches('@'))?)
+            };
+        }
+        if let Some(reset_gen) = new_reset_generation {
+            dmsg.known_reset_generation = Some(reset_gen);
+        }
+        let input = ContactInput {
+            nickname: existing.record.nickname,
+            display_name: existing.record.display_name,
+            groups: existing.record.groups,
+            notes: existing.record.notes,
+            dmsg: Some(dmsg),
+            external_emails: existing.record.external_emails,
+            fields: existing.record.fields,
+            blocked: existing.record.blocked,
+        };
+        self.contact_upsert(Some(&existing.id), Some(&existing.revision), input)
+    }
+
+    /// Create or update an encrypted contact and enqueue an atomic `InboxDO` projection job.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked`, `Error::InvalidInput`, `Error::QuotaExceeded`, or storage errors.
+    pub fn contact_upsert(
+        &mut self,
+        id: Option<&str>,
+        parent: Option<&str>,
+        input: ContactInput,
+    ) -> Result<ContactEntry> {
+        self.keys()?;
+        let now = crate::now_ms();
+        let existing = match id {
+            Some(existing_id) => Some(self.contact_get(existing_id)?),
+            None => None,
+        };
+        if existing.is_none() {
+            let count = self.contacts_list(false)?.len();
+            ensure(count < MAX_CONTACTS, Error::QuotaExceeded)?;
+        }
+
+        let contact_id = id
+            .map(str::to_owned)
+            .unwrap_or_else(random_hex);
+        let rec = normalize_contact_input(contact_id.clone(), input, now)?;
+
+        // Prevent duplicate active contacts for the same dMsg AccountId.
+        if let Some(ref dmsg) = rec.dmsg {
+            for other in self.contacts_list(false)? {
+                if other.id != contact_id
+                    && other
+                        .record
+                        .dmsg
+                        .as_ref()
+                        .is_some_and(|d| d.account_id == dmsg.account_id)
+                {
+                    return Err(Error::InvalidInput(
+                        "a contact for this dMsg account already exists".into(),
+                    ));
+                }
+            }
+        }
+
+        let parent_rev = parent
+            .map(str::to_owned)
+            .or_else(|| existing.as_ref().map(|e| e.revision.clone()));
+        let payload = Zeroizing::new(canonical(&rec));
+        let (obj, conflict) = self.write(
+            CONTACT_KIND,
+            contact_id,
+            parent_rev,
+            false,
+            &payload,
+            None,
+        )?;
+        let entry = ContactEntry {
+            id: obj.id,
+            revision: obj.revision,
+            state: self.new_object_state().into(),
+            conflict,
+            deleted: false,
+            record: rec.clone(),
+        };
+
+        // Mirror local block change immediately into safety.rs and enqueue InboxDO projection job.
+        if let Some(ref dmsg) = rec.dmsg {
+            self.apply_unified_local_block(&dmsg.account_id, rec.blocked)?;
+        }
+        let unblock_all = existing.as_ref().and_then(|prev| {
+            if prev.record.blocked && !rec.blocked {
+                prev.record.dmsg.as_ref().map(|d| d.account_id.clone())
+            } else {
+                None
+            }
+        });
+        self.enqueue_reconcile_projection_job(now, unblock_all.as_deref())?;
+        self.search_cache.invalidate_contacts();
+        Ok(entry)
+    }
+
+    /// Tombstone-delete a contact and enqueue a projection reconciliation job.
+    ///
+    /// # Errors
+    /// Returns `Error::NotFound` if the contact does not exist or `Error::Locked`.
+    pub fn contact_delete(&mut self, id: &str, parent: Option<&str>) -> Result<ContactEntry> {
+        self.keys()?;
+        let now = crate::now_ms();
+        let existing = self.contact_get(id)?;
+        let parent_rev = parent
+            .map(str::to_owned)
+            .unwrap_or_else(|| existing.revision.clone());
+        let mut rec = existing.record.clone();
+        rec.updated_at = now;
+        let payload = Zeroizing::new(canonical(&rec));
+        let (obj, conflict) = self.write(
+            CONTACT_KIND,
+            existing.id.clone(),
+            Some(parent_rev),
+            true,
+            &payload,
+            None,
+        )?;
+        if rec.blocked
+            && let Some(ref dmsg) = rec.dmsg
+        {
+            self.apply_unified_local_block(&dmsg.account_id, false)?;
+        }
+        let unblock_all = if rec.blocked {
+            rec.dmsg.as_ref().map(|d| d.account_id.clone())
+        } else {
+            None
+        };
+        self.enqueue_reconcile_projection_job(now, unblock_all.as_deref())?;
+        self.search_cache.invalidate_contacts();
+        Ok(ContactEntry {
+            id: obj.id,
+            revision: obj.revision,
+            state: self.new_object_state().into(),
+            conflict,
+            deleted: true,
+            record: rec,
+        })
+    }
+
+    /// Toggle global block status on an existing contact. When unblocking globally,
+    /// clears all three `InboxDO` block sources (`legacy_policy`, `unified_contact`, `mobile_safety`).
+    ///
+    /// # Errors
+    /// Returns `Error::NotFound` or storage/validation errors.
+    pub fn contact_set_blocked(&mut self, id: &str, blocked: bool) -> Result<ContactEntry> {
+        let existing = self.contact_get(id)?;
+        ensure(!existing.deleted, Error::NotFound)?;
+        let input = ContactInput {
+            nickname: existing.record.nickname,
+            display_name: existing.record.display_name,
+            groups: existing.record.groups,
+            notes: existing.record.notes,
+            dmsg: existing.record.dmsg,
+            external_emails: existing.record.external_emails,
+            fields: existing.record.fields,
+            blocked,
+        };
+        self.contact_upsert(Some(&existing.id), Some(&existing.revision), input)
+    }
+
+    /// Globally block or unblock any dMsg `AccountId` (even if not saved as a contact).
+    ///
+    /// Unblocking clears all three `InboxDO` block sources atomically.
+    ///
+    /// # Errors
+    /// Returns `Error::InvalidInput`, `Error::QuotaExceeded`, or `Error::Locked`.
+    pub fn contact_block_account(&mut self, account_id: &str, blocked: bool) -> Result<()> {
+        self.keys()?;
+        let canonical_id = account_id
+            .trim()
+            .parse::<AccountId>()
+            .map_err(|_| dmsg_types::invalid("account_id"))?
+            .to_string();
+        if let Some(existing) = self.contact_find_by_account(&canonical_id)? {
+            self.contact_set_blocked(&existing.id, blocked)?;
+            return Ok(());
+        }
+        let now = crate::now_ms();
+        let mut meta = self.cached_contact_projection()?;
+        if blocked {
+            ensure(
+                meta.standalone_blocked_accounts.len() < MAX_UNIFIED_BLOCKS
+                    || meta.standalone_blocked_accounts.contains(&canonical_id),
+                Error::QuotaExceeded,
+            )?;
+            meta.standalone_blocked_accounts.insert(canonical_id.clone());
+        } else {
+            meta.standalone_blocked_accounts.remove(&canonical_id);
+        }
+        self.workspace
+            .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
+        self.apply_unified_local_block(&canonical_id, blocked)?;
+        let unblock_all = if blocked {
+            None
+        } else {
+            Some(canonical_id.as_str())
+        };
+        self.enqueue_reconcile_projection_job(now, unblock_all)?;
+        Ok(())
+    }
+
+    /// Block or unblock an external email address or domain (`user@domain.tld` or `domain.tld`).
+    ///
+    /// # Errors
+    /// Returns `Error::InvalidInput`, `Error::QuotaExceeded`, or `Error::Locked`.
+    pub fn contact_block_external(&mut self, rule: &str, blocked: bool) -> Result<()> {
+        self.keys()?;
+        let norm = normalize_external_rule(rule)?;
+        let now = crate::now_ms();
+        let mut meta = self.cached_contact_projection()?;
+        if blocked {
+            ensure(
+                meta.standalone_blocked_external.len() < MAX_EXTERNAL_RULES
+                    || meta.standalone_blocked_external.contains(&norm),
+                Error::QuotaExceeded,
+            )?;
+            meta.standalone_blocked_external.insert(norm);
+        } else {
+            meta.standalone_blocked_external.remove(&norm);
+        }
+        self.workspace
+            .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
+        self.enqueue_reconcile_projection_job(now, None)?;
+        Ok(())
+    }
+
+    /// Record an offline identity verification timestamp on a dMsg contact.
+    ///
+    /// # Errors
+    /// Returns `Error::NotFound` or `Error::InvalidInput`.
+    pub fn contact_mark_verified(&mut self, id: &str) -> Result<ContactEntry> {
+        let existing = self.contact_get(id)?;
+        ensure(!existing.deleted, Error::NotFound)?;
+        let mut dmsg = existing.record.dmsg.clone().ok_or(Error::InvalidInput(
+            "contact is not linked to a dMsg account".into(),
+        ))?;
+        dmsg.verified_at = Some(crate::now_ms());
+        let input = ContactInput {
+            nickname: existing.record.nickname,
+            display_name: existing.record.display_name,
+            groups: existing.record.groups,
+            notes: existing.record.notes,
+            dmsg: Some(dmsg),
+            external_emails: existing.record.external_emails,
+            fields: existing.record.fields,
+            blocked: existing.record.blocked,
+        };
+        self.contact_upsert(Some(&existing.id), Some(&existing.revision), input)
+    }
+
+    /// Return the locally cached `InboxDO` execution projection (including source-tagged blocks).
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked.
+    pub fn cached_contact_projection(&self) -> Result<ContactProjectionState> {
+        let keys = self.keys()?;
+        Ok(self
+            .workspace
+            .private(keys, PROJECTION_META_KEY)?
+            .unwrap_or_default())
+    }
+
+    /// Return all locally persisted LDK-sealed projection retry jobs waiting for cloud sync.
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked.
+    pub fn pending_contact_projection_jobs(&self) -> Result<Vec<ContactProjectionJob>> {
+        let keys = self.keys()?;
+        let mut jobs = Vec::new();
+        for key in self.workspace.store.sealed_keys(PROJECTION_JOB_PREFIX)? {
+            if let Some(job) = self.workspace.private::<ContactProjectionJob>(keys, &key)? {
+                jobs.push(job);
+            }
+        }
+        jobs.sort_by_key(|j| (j.contact_updated_at, j.created_at));
+        Ok(jobs)
+    }
+
+    /// Compute the desired minimal cloud execution projection from local contacts + standalone rules.
+    pub(crate) fn desired_contact_projection(&self) -> Result<DesiredContactProjection> {
+        let meta = self.cached_contact_projection()?;
+        let mut max_updated_at = 0u64;
+        let mut allow_accounts = BTreeSet::new();
+        let mut unified_blocked = meta.standalone_blocked_accounts.clone();
+        let mut blocked_external = meta.standalone_blocked_external.clone();
+        let mut allowed_external = BTreeSet::new();
+
+        for entry in self.contacts_list(true)? {
+            max_updated_at = max_updated_at.max(entry.record.updated_at);
+            if entry.deleted {
+                continue;
+            }
+            if let Some(ref dmsg) = entry.record.dmsg {
+                if entry.record.blocked {
+                    unified_blocked.insert(dmsg.account_id.clone());
+                } else if dmsg.inbox_allow {
+                    allow_accounts.insert(dmsg.account_id.clone());
+                }
+            }
+            for ext in &entry.record.external_emails {
+                if entry.record.blocked {
+                    blocked_external.insert(ext.address.clone());
+                } else if ext.trust_screener {
+                    allowed_external.insert(ext.address.clone());
+                }
+            }
+        }
+
+        // Block always overrides allow.
+        for b in &unified_blocked {
+            allow_accounts.remove(b);
+        }
+        for b in &blocked_external {
+            allowed_external.remove(b);
+        }
+
+        Ok(DesiredContactProjection {
+            max_updated_at,
+            allow_accounts: allow_accounts.into_iter().collect(),
+            unified_blocked_accounts: unified_blocked.into_iter().collect(),
+            blocked_external: blocked_external.into_iter().collect(),
+            allowed_external: allowed_external.into_iter().collect(),
+        })
+    }
+
+    fn enqueue_reconcile_projection_job(
+        &self,
+        now: u64,
+        unblock_all_account: Option<&str>,
+    ) -> Result<()> {
+        let desired = self.desired_contact_projection()?;
+        let contact_updated_at = desired.max_updated_at.max(now);
+        let op_id = hex::encode(random_id());
+        let mut payload = json!({
+            "op_id": op_id,
+            "contact_updated_at": contact_updated_at,
+            "reconcile": {
+                "allow_accounts": desired.allow_accounts,
+                "unified_blocked_accounts": desired.unified_blocked_accounts,
+                "blocked_external": desired.blocked_external,
+                "allowed_external": desired.allowed_external,
+            }
+        });
+        if let Some(acc) = unblock_all_account {
+            payload["block_accounts"] = json!({
+                "unblock_all_sources": [acc]
+            });
+        }
+        let job = ContactProjectionJob {
+            op_id: op_id.clone(),
+            contact_updated_at,
+            payload,
+            created_at: now,
+        };
+        let keys = self.keys()?;
+        self.workspace
+            .put_private(keys, &format!("{PROJECTION_JOB_PREFIX}{op_id}"), &job)?;
+        Ok(())
+    }
+
+    pub(crate) fn apply_remote_projection_snapshot(
+        &self,
+        remote: ContactProjectionState,
+    ) -> Result<ContactProjectionState> {
+        let keys = self.keys()?;
+        let existing = self.cached_contact_projection()?;
+        let merged = ContactProjectionState {
+            applied_contact_updated_at: remote.applied_contact_updated_at,
+            last_op_id: remote.last_op_id,
+            allow_accounts: remote.allow_accounts,
+            blocked_accounts: remote.blocked_accounts,
+            effective_blocked_accounts: remote.effective_blocked_accounts,
+            blocked_external: remote.blocked_external,
+            allowed_external: remote.allowed_external,
+            standalone_blocked_external: existing.standalone_blocked_external,
+            standalone_blocked_accounts: existing.standalone_blocked_accounts,
+        };
+        self.workspace
+            .put_private(keys, PROJECTION_META_KEY, &merged)?;
+        let effective_set: BTreeSet<String> = merged
+            .effective_blocked_accounts
+            .iter()
+            .cloned()
+            .collect();
+        self.sync_unified_remote_blocks(&effective_set)?;
+        Ok(merged)
+    }
+
+    /// Search contacts using the unlocked in-memory [`crate::search::SearchCache`]
+    /// (supports pinyin, Traditional-to-Simplified folding, multi-token AND, and highlight spans).
+    ///
+    /// # Errors
+    /// Returns `Error::Locked` while locked.
+    pub fn search_contacts(
+        &self,
+        raw_query: &str,
+        filter: ContactFilter,
+        limit: usize,
+    ) -> Result<Vec<ContactSearchHit>> {
+        self.keys()?;
+        let docs = self.sync_contact_search_cache()?;
+        let trimmed = raw_query.trim();
+        let query = if trimmed.is_empty() {
+            None
+        } else {
+            Some(Query::parse(trimmed))
+        };
+        let cap = limit.clamp(1, MAX_CONTACTS);
+        let mut hits = Vec::new();
+        for doc in docs {
+            if doc.deleted {
+                continue;
+            }
+            let passes = match &filter {
+                ContactFilter::All => true,
+                ContactFilter::Dmsg => doc.entry.record.dmsg.is_some(),
+                ContactFilter::External => !doc.entry.record.external_emails.is_empty(),
+                ContactFilter::Group(g) => doc.entry.record.groups.iter().any(|x| x == g),
+                ContactFilter::Blocked => doc.entry.record.blocked,
+            };
+            if !passes {
+                continue;
+            }
+            if let Some(ref q) = query {
+                if let Some(m) = doc.match_query(q) {
+                    hits.push(ContactSearchHit {
+                        entry: doc.entry.clone(),
+                        name_spans: m.name_spans,
+                        match_field: m.match_field,
+                        match_value: m.match_value,
+                        score: m.score,
+                    });
+                }
+            } else {
+                hits.push(ContactSearchHit {
+                    entry: doc.entry.clone(),
+                    name_spans: Vec::new(),
+                    match_field: None,
+                    match_value: None,
+                    score: 0,
+                });
+            }
+        }
+        if query.is_some() {
+            hits.sort_by(|a, b| {
+                b.score.cmp(&a.score).then_with(|| {
+                    a.entry
+                        .record
+                        .effective_name()
+                        .to_ascii_lowercase()
+                        .cmp(&b.entry.record.effective_name().to_ascii_lowercase())
+                })
+            });
+        } else {
+            hits.sort_by(|a, b| {
+                a.entry
+                    .record
+                    .effective_name()
+                    .to_ascii_lowercase()
+                    .cmp(&b.entry.record.effective_name().to_ascii_lowercase())
+                    .then_with(|| a.entry.id.cmp(&b.entry.id))
+            });
+        }
+        hits.truncate(cap);
+        Ok(hits)
+    }
+}
+
+/// Drain local LDK-sealed `contact-projection-job:*` entries to `InboxDO`,
+/// then perform monotonic cross-device reconciliation against remote `applied_contact_updated_at`.
+///
+/// Strictly follows `Hold` rules: never holds the client lock across `.await`.
+///
+/// # Errors
+/// Returns network, auth, or storage errors; any unsent job stays persisted on disk for retry.
+pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectionState> {
+    let bound = Unlocked::new(h).await?;
+    let (account, jobs) = bound
+        .with(|c| {
+            Ok((
+                c.account()?.id.to_string(),
+                c.pending_contact_projection_jobs()?,
+            ))
+        })
+        .await?;
+
+    let path = format!("/v1/inboxes/{account}/projection");
+    for job in jobs {
+        let req_bytes: [u8; 32] = hex::decode(&job.op_id)
+            .ok()
+            .and_then(|b| b.try_into().ok())
+            .ok_or(Error::IntegrityFailed)?;
+        let req_id = Hash::new(req_bytes);
+        let resp = bound
+            .post(&path, PROJECTION_ACTION, &job.payload, &req_id)
+            .await?;
+        let remote: ContactProjectionState =
+            serde_json::from_value(resp).map_err(|_| Error::IntegrityFailed)?;
+        bound
+            .with(|c| {
+                c.workspace
+                    .delete_private(&format!("{PROJECTION_JOB_PREFIX}{}", job.op_id))?;
+                let _ = c.apply_remote_projection_snapshot(remote)?;
+                Ok(())
+            })
+            .await?;
+    }
+
+    let remote_val = bound.get(&path).await?;
+    let mut remote: ContactProjectionState =
+        serde_json::from_value(remote_val).map_err(|_| Error::IntegrityFailed)?;
+
+    let maybe_reconcile = bound
+        .with(|c| {
+            let desired = c.desired_contact_projection()?;
+            if desired.max_updated_at > remote.applied_contact_updated_at {
+                let op_id = hex::encode(random_id());
+                let payload = json!({
+                    "op_id": op_id,
+                    "contact_updated_at": desired.max_updated_at,
+                    "reconcile": {
+                        "allow_accounts": desired.allow_accounts,
+                        "unified_blocked_accounts": desired.unified_blocked_accounts,
+                        "blocked_external": desired.blocked_external,
+                        "allowed_external": desired.allowed_external,
+                    }
+                });
+                Ok(Some((op_id, payload)))
+            } else {
+                Ok(None)
+            }
+        })
+        .await?;
+
+    if let Some((op_id, payload)) = maybe_reconcile {
+        let req_bytes: [u8; 32] = hex::decode(&op_id)
+            .ok()
+            .and_then(|b| b.try_into().ok())
+            .ok_or(Error::IntegrityFailed)?;
+        let resp = bound
+            .post(&path, PROJECTION_ACTION, &payload, &Hash::new(req_bytes))
+            .await?;
+        remote = serde_json::from_value(resp).map_err(|_| Error::IntegrityFailed)?;
+    }
+
+    bound
+        .with(|c| c.apply_remote_projection_snapshot(remote))
+        .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    fn sample_account(n: u8) -> String {
+        format!("040g2081040g20{:02}040g", n % 100)
+            .parse::<AccountId>()
+            .unwrap()
+            .to_string()
+    }
+
+    #[test]
+    fn contact_crud_private_nickname_and_search_cache() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let alice_id = sample_account(0x11);
+        let bob_id = sample_account(0x22);
+
+        let created = c
+            .contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    nickname: "财务张总".into(),
+                    display_name: Some("Alice Zhang".into()),
+                    groups: vec!["核心团队".into(), "财务".into()],
+                    notes: Some("季度对账对接人".into()),
+                    dmsg: Some(DmsgContactLink {
+                        account_id: alice_id.clone(),
+                        pinned_handle: Some("alice".into()),
+                        known_reset_generation: Some(2),
+                        inbox_allow: true,
+                        verified_at: None,
+                    }),
+                    external_emails: vec![ExternalEmailEntry {
+                        address: "Alice@Company.COM".into(),
+                        trust_screener: true,
+                        auto_load_images: false,
+                        pgp: None,
+                    }],
+                    fields: vec![ContactField {
+                        label: "公司".into(),
+                        kind: "org".into(),
+                        value: "LDC Labs".into(),
+                    }],
+                    blocked: false,
+                },
+            )
+            .unwrap();
+
+        assert_eq!(created.record.external_emails[0].address, "alice@company.com");
+        // Private nickname overrides any public fallback.
+        assert_eq!(
+            c.resolve_display_name(&alice_id, Some("Spoofed Public Name")),
+            Some("财务张总".into())
+        );
+        assert_eq!(
+            c.resolve_display_name(&bob_id, Some("Public Bob")),
+            Some("Public Bob".into())
+        );
+
+        // Search via SearchCache supports Chinese pinyin, T2S folding, email, and groups.
+        let pinyin_hits = c
+            .search_contacts("caiwu", ContactFilter::All, 20)
+            .unwrap();
+        assert_eq!(pinyin_hits.len(), 1);
+        assert_eq!(pinyin_hits[0].entry.id, created.id);
+        assert!(!pinyin_hits[0].name_spans.is_empty());
+
+        let email_hits = c
+            .search_contacts("company.com", ContactFilter::External, 20)
+            .unwrap();
+        assert_eq!(email_hits.len(), 1);
+
+        let group_hits = c
+            .search_contacts("", ContactFilter::Group("核心团队".into()), 20)
+            .unwrap();
+        assert_eq!(group_hits.len(), 1);
+
+        // Duplicate active contact for same AccountId is rejected.
+        assert!(
+            c.contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    nickname: "Duplicate".into(),
+                    dmsg: Some(DmsgContactLink {
+                        account_id: alice_id.clone(),
+                        pinned_handle: None,
+                        known_reset_generation: None,
+                        inbox_allow: true,
+                        verified_at: None,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .is_err()
+        );
+
+        // Tombstone delete removes from active list & search cache.
+        let deleted = c.contact_delete(&created.id, Some(&created.revision)).unwrap();
+        assert!(deleted.deleted);
+        assert!(c.contacts_list(false).unwrap().is_empty());
+        assert!(
+            c.search_contacts("caiwu", ContactFilter::All, 20)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn pinned_handle_transfer_and_root_reset_trigger_hard_warnings() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let alice_id = sample_account(0x31);
+        let attacker_id = sample_account(0x32);
+
+        let entry = c
+            .contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    nickname: "Alice".into(),
+                    dmsg: Some(DmsgContactLink {
+                        account_id: alice_id.clone(),
+                        pinned_handle: Some("alice".into()),
+                        known_reset_generation: Some(1),
+                        inbox_allow: true,
+                        verified_at: None,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+
+        // Matching handle owner + unchanged reset generation produces zero warnings.
+        let ok_report = c
+            .check_contact_safety(&alice_id, Some(&alice_id), Some(1))
+            .unwrap();
+        assert!(ok_report.warnings.is_empty());
+
+        // Handle transferred to attacker AND peer reset content root -> both hard warnings raised!
+        let warn_report = c
+            .check_contact_safety(&alice_id, Some(&attacker_id), Some(2))
+            .unwrap();
+        assert_eq!(warn_report.warnings.len(), 2);
+        assert!(matches!(
+            &warn_report.warnings[0],
+            ContactSafetyWarning::HandleTransferred {
+                pinned_handle,
+                expected_account_id,
+                observed_account_id,
+            } if pinned_handle == "alice" && expected_account_id == &alice_id && observed_account_id == &attacker_id
+        ));
+        assert!(matches!(
+            &warn_report.warnings[1],
+            ContactSafetyWarning::ContentRootReset {
+                known_reset_generation: 1,
+                observed_reset_generation: 2,
+                ..
+            }
+        ));
+
+        // Explicit confirmation updates the pin and clears the warning.
+        c.contact_confirm_identity_change(&entry.id, Some(&attacker_id), Some("alice"), Some(2))
+            .unwrap();
+        let after = c
+            .check_contact_safety(&attacker_id, Some(&attacker_id), Some(2))
+            .unwrap();
+        assert!(after.warnings.is_empty());
+    }
+
+    #[test]
+    fn dual_write_projection_job_persists_on_offline_failure_and_unifies_safety_blocks() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let spammer_id = sample_account(0x44);
+
+        let entry = c
+            .contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    nickname: "Spammer".into(),
+                    dmsg: Some(DmsgContactLink {
+                        account_id: spammer_id.clone(),
+                        pinned_handle: None,
+                        known_reset_generation: None,
+                        inbox_allow: false,
+                        verified_at: None,
+                    }),
+                    external_emails: vec![ExternalEmailEntry {
+                        address: "spam@evil.test".into(),
+                        trust_screener: false,
+                        auto_load_images: false,
+                        pgp: None,
+                    }],
+                    blocked: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+
+        // Immediately reflected in safety.rs unified blocklist even while offline!
+        assert!(c.blocked_accounts().unwrap().contains(&spammer_id));
+
+        // LDK-sealed projection job is persisted on disk waiting for cloud reconciliation.
+        let jobs = c.pending_contact_projection_jobs().unwrap();
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(
+            jobs[0].payload["reconcile"]["unified_blocked_accounts"],
+            json!([spammer_id])
+        );
+        assert_eq!(
+            jobs[0].payload["reconcile"]["blocked_external"],
+            json!(["spam@evil.test"])
+        );
+
+        // Unblocking queues an atomic unblock_all_sources job and removes local block.
+        c.contact_set_blocked(&entry.id, false).unwrap();
+        assert!(!c.blocked_accounts().unwrap().contains(&spammer_id));
+        let jobs_after = c.pending_contact_projection_jobs().unwrap();
+        assert_eq!(jobs_after.len(), 2);
+        assert_eq!(
+            jobs_after[1].payload["block_accounts"]["unblock_all_sources"],
+            json!([spammer_id])
+        );
+
+        // Remote snapshot with another source (e.g. mobile_safety) re-applies block locally.
+        let mut sources = BTreeMap::new();
+        sources.insert(
+            spammer_id.clone(),
+            BlockSources {
+                legacy_policy: false,
+                unified_contact: false,
+                mobile_safety: true,
+            },
+        );
+        c.apply_remote_projection_snapshot(ContactProjectionState {
+            applied_contact_updated_at: 999_999,
+            last_op_id: None,
+            allow_accounts: Vec::new(),
+            blocked_accounts: sources,
+            effective_blocked_accounts: vec![spammer_id.clone()],
+            blocked_external: Vec::new(),
+            allowed_external: Vec::new(),
+            standalone_blocked_external: BTreeSet::new(),
+            standalone_blocked_accounts: BTreeSet::new(),
+        })
+        .unwrap();
+        assert!(c.blocked_accounts().unwrap().contains(&spammer_id));
+    }
+}

@@ -11,6 +11,7 @@ pub use google::{
     AndroidIntegrityProof, AndroidPurchase, AndroidPurchasePreparation, AndroidPushRegistration,
 };
 mod connect;
+mod contacts;
 mod content;
 pub use content::ChannelMemberChange;
 mod diagnostics;

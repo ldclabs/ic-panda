@@ -58,6 +58,7 @@
     [views.files.path]: () => import('../views/Files.svelte'),
     [views.channels.path]: () => import('../views/Channels.svelte'),
     [views.inbox.path]: () => import('../views/Inbox.svelte'),
+    [views.contacts.path]: () => import('../views/Contacts.svelte'),
     [views.reminders.path]: () => import('../views/Reminders.svelte'),
     [views.plan.path]: () => import('../views/Plan.svelte'),
     [views.wallet.path]: () => import('../views/Wallet.svelte'),

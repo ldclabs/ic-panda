@@ -39,6 +39,59 @@
     <string name="choose_permission" formatted="false">"권한 선택"</string>
     <string name="cipher_transfer_running" formatted="false">"암호화된 블록 전송 중"</string>
     <string name="cipher_transfer_title" formatted="false">"암호화 전송"</string>
+    <string name="contacts_add" formatted="false">"추가"</string>
+    <string name="contacts_all" formatted="false">"모두"</string>
+    <string name="contacts_all_groups" formatted="false">"모든 그룹"</string>
+    <string name="contacts_allow_inbox" formatted="false">"직접 수신 허용"</string>
+    <string name="contacts_auto_images" formatted="false">"원격 이미지 자동 로드"</string>
+    <string name="contacts_block" formatted="false">"차단"</string>
+    <string name="contacts_block_action" formatted="false">"연락처 차단"</string>
+    <string name="contacts_block_confirm" formatted="false">"모든 기기에서 이 연락처의 메일, 스크리너 전달 및 채널 초대를 차단합니다."</string>
+    <string name="contacts_block_footer" formatted="false">"연락처를 차단하면 모든 기기에서 메일, 스크리너, 채널 초대가 차단됩니다. 차단 해제 시 모든 클라우드 차단 소스가 지워집니다."</string>
+    <string name="contacts_block_rule_placeholder" formatted="false">"user@example.com 또는 @domain.com"</string>
+    <string name="contacts_blocked" formatted="false">"차단됨"</string>
+    <string name="contacts_blocked_email_rules" formatted="false">"차단된 이메일 규칙"</string>
+    <string name="contacts_bypass_screener" formatted="false">"스크리너 건너뛰기"</string>
+    <string name="contacts_delete" formatted="false">"삭제"</string>
+    <string name="contacts_delete_action" formatted="false">"연락처 삭제"</string>
+    <string name="contacts_display_name" formatted="false">"표시 이름"</string>
+    <string name="contacts_dmarc_hint" formatted="false">"외부 발신자는 DMARC를 통과한 경우에만 스크리너를 건너뜁니다."</string>
+    <string name="contacts_dmsg" formatted="false">"dMsg"</string>
+    <string name="contacts_edit" formatted="false">"연락처 편집"</string>
+    <string name="contacts_empty" formatted="false">"연락처 없음"</string>
+    <string name="contacts_empty_hint" formatted="false">"신뢰하는 dMsg 계정과 외부 이메일 연락처를 추가하세요."</string>
+    <string name="contacts_external" formatted="false">"외부 이메일"</string>
+    <string name="contacts_external_email" formatted="false">"외부 이메일"</string>
+    <string name="contacts_groups" formatted="false">"그룹"</string>
+    <string name="contacts_groups_placeholder" formatted="false">"팀, 가족"</string>
+    <string name="contacts_handle" formatted="false">"핸들"</string>
+    <string name="contacts_handle_changed" formatted="false">"핸들 소유권 변경됨"</string>
+    <string name="contacts_handle_changed_body" formatted="false">"이 핸들이 이제 다른 dMsg 계정을 가리킵니다. 민감한 메시지를 보내기 전에 별도 경로로 확인하세요."</string>
+    <string name="contacts_mark_verified" formatted="false">"확인됨으로 표시"</string>
+    <string name="contacts_new" formatted="false">"새 연락처"</string>
+    <string name="contacts_no_results" formatted="false">"결과 없음"</string>
+    <string name="contacts_notes" formatted="false">"메모"</string>
+    <string name="contacts_off" formatted="false">"꺼짐"</string>
+    <string name="contacts_on" formatted="false">"켜짐"</string>
+    <string name="contacts_private_nickname" formatted="false">"비공개 별칭"</string>
+    <string name="contacts_projection_pending" formatted="false">"클라우드 연락처 규칙 동기화를 기다리는 중입니다."</string>
+    <string name="contacts_recent_accounts" formatted="false">"최근 계정"</string>
+    <string name="contacts_retry_sync" formatted="false">"동기화 재시도"</string>
+    <string name="contacts_root_reset" formatted="false">"암호화 신원 변경됨"</string>
+    <string name="contacts_root_reset_body" formatted="false">"이 연락처가 콘텐츠 루트 키를 재설정했습니다. 새 키를 신뢰하기 전에 별도 경로로 확인하세요."</string>
+    <string name="contacts_search" formatted="false">"연락처 검색"</string>
+    <string name="contacts_search_empty_hint" formatted="false">"다른 이름, 핸들 또는 이메일을 시도해 보세요."</string>
+    <string name="contacts_security_warning" formatted="false">"보안 경고"</string>
+    <string name="contacts_source_policy" formatted="false">"수신 정책"</string>
+    <string name="contacts_source_safety" formatted="false">"안전"</string>
+    <string name="contacts_title" formatted="false">"연락처"</string>
+    <string name="contacts_unblock" formatted="false">"차단 해제"</string>
+    <string name="contacts_unblock_action" formatted="false">"연락처 차단 해제"</string>
+    <string name="contacts_unblock_confirm" formatted="false">"모든 차단 소스에서 이 연락처를 제거하고 메시지가 다시 도착하도록 허용합니다."</string>
+    <string name="contacts_unverified" formatted="false">"미확인"</string>
+    <string name="contacts_update_pin" formatted="false">"고정된 신원 업데이트"</string>
+    <string name="contacts_verified" formatted="false">"검증됨"</string>
+    <string name="contacts_verified_oob" formatted="false">"별도 경로로 이 연락처를 확인했습니다"</string>
     <string name="customize_fields" formatted="false">"필드 사용자화"</string>
     <string name="delete_account_web" formatted="false">"웹에서 계정 삭제 요청"</string>
     <string name="delete_account_web_hint" formatted="false">"dMsg를 삭제했거나 이 기기에 접근할 수 없더라도 위의 공개 웹 페이지에서 계정 삭제를 요청할 수 있습니다."</string>

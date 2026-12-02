@@ -31,6 +31,7 @@ struct RootView: View {
                     TabView(selection: $model.selectedTab) {
                         VaultView().tabItem { Label(AppTab.vault.title, glyph: AppTab.vault.icon) }.tag(AppTab.vault)
                         if !model.localAccount { MessagesView().tabItem { Label(AppTab.messages.title, glyph: AppTab.messages.icon) }.tag(AppTab.messages).badge(unreadMessages) }
+                        if !model.localAccount { ContactsView().tabItem { Label(AppTab.contacts.title, glyph: AppTab.contacts.icon) }.tag(AppTab.contacts) }
                         FilesView().tabItem { Label(AppTab.files.title, glyph: AppTab.files.icon) }.tag(AppTab.files)
                         Group { if model.localAccount { LocalAccountSettings() } else { AccountWorkspace() } }.tabItem { Label(AppTab.account.title, glyph: AppTab.account.icon) }.tag(AppTab.account)
                     }

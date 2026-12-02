@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld yetkili cihaz henüz kuantum sonrası anahtar kaydetmedi. Kuantum sonrası kilidi açmadan önce bu cihazları güncelleyin.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>İptal edilmiş ya da artık hesabınızda olmayan %lld cihaz hâlâ bu cüzdana bağlı.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>Anlık görüntü daha eski bir kimlik bilgisi içeriyor</string>
 	<key>A snapshot link is still active</key>
 	<string>Anlık görüntü bağlantısı hâlâ etkin</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Daha güçlü bir yerel donanım düzeyi (%@) kullanılabilir. Bağlantıyı kaldırmadan bu cihaz bağlamasını yükseltin.</string>
 	<key>API credential</key>
 	<string>API kimlik bilgisi</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Etkinlik</string>
 	<key>Activity on this device</key>
 	<string>Bu cihazdaki etkinlik</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Bir cihaz ekleyip bu cihazı kullanmaya devam edin.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Alıcı adresi ekle</string>
 	<key>Add the new address</key>
 	<string>Yeni adresi ekle</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>Eklendi</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>Cüzdan isteklerini onayladıktan sonra yeni cihazda yeni bir değiştirme isteği oluşturun.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>Anahtarı kaydettikten sonra katılacak cihazdaki isteği yenileyip tekrar tarayın.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Bekleme süresinden sonra bağlı bir giriş tüm cihazları değiştirir, diğer bağlı girişleri kaldırır ve donanım onay politikasını temizler.</string>
 	<key>Agent ID</key>
 	<string>Temsilci Kimliği</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>Tüm cihazlar mı kayboldu?</string>
 	<key>All files</key>
 	<string>Tüm dosyalar</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Sistem bildirimlerini almak için iOS Ayarları’nda uyarılara izin verin.</string>
 	<key>Allow another letter</key>
 	<string>Başka bir mektuba izin ver</string>
+	<key>Allow delayed login takeover</key>
+	<string>Gecikmeli giriş devralmasına izin ver</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>Anahtar rotasyonuna izin ver</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Yetkili cihaz</string>
 	<key>Authorized devices</key>
 	<string>Yetkili cihazlar</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>Otomatik Doldurma yalnızca seçtiğiniz oturum açma öğelerini alır ve çalışma alanından bağımsız olarak sistem kimlik doğrulaması gerektirir. Kullanıcı adları ve web sitesi adları sistem önerilerinde görünebilir.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Doğum günü</string>
 	<key>Bitcoin</key>
 	<string>Bitcoin</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>Bu hesabı engelle</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>Engellenen hesaplar</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Engellenen gönderenler bu cihazda gizlenir. Çevrimiçi engellemeler aynı zamanda yeni doğrudan iletişim ve davetleri de engeller; mevcut paylaşılan kopyalar geri çağrılmaz.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Klasik zincir üstü kurtarmayı ve gelecekteki klasik kök düşürmelerini engeller. Sonradan kapatmak yüksek riskli onay gerektirir.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Orijinal imzalı işlemi yayınla</string>
 	<key>Browser request</key>
 	<string>Tarayıcı isteği</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>Önbellek verileri</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Teslimatı kontrol et</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Alan uzunluklarını kontrol edin ve adlandırılmış HTTPS bağlantıları kullanın.</string>
+	<key>Check for updates</key>
+	<string>Güncellemeleri denetle</string>
 	<key>Check original result</key>
 	<string>Özgün sonucu denetle</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Adı ve hedef klasörü kontrol edip tekrar deneyin.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Erişimin hâlâ gerekli olup olmadığına karar vermeden önce bu cihazın etkinliğini kontrol edin.</string>
+	<key>Checking for updates…</key>
+	<string>Güncellemeler denetleniyor…</string>
 	<key>Checking permission…</key>
 	<string>İzin kontrol ediliyor…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Hangi sürümün tutulacağını seçin. Mevcut geçmiş korunur; sırların üzerine asla sessizce yazılmaz.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Size kimin ücretsiz mektup gönderebileceğini seçin. Engellenen hesaplar siz engellemeyi kaldırıncaya kadar engellenmiş olarak kalır.</string>
+	<key>Classic on-chain</key>
+	<string>Klasik zincir üstü</string>
 	<key>Clear</key>
 	<string>Temizle</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Bulut yedeklemeleri</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Bulut yedekleri tutulur. Bu yalnızca bu cihazdaki kopyayı değiştirir.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>Bulut silme işlemi tamamlandı</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Yerel parolayı doğrula</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Yalnızca gerçekten tamamladığınız işleri onaylayın. Bu, beyanınızı kaydeder; sağlayıcı eylemini yürütmez.</string>
+	<key>Confirm paper card</key>
+	<string>Kağıt kartı doğrula</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Herhangi bir bilgi göndermeden önce alıcıda bu 6 haneli kodun göründüğünü doğrulayın.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Sağlanmışsa iletişim davetiyesi</string>
 	<key>Contact support</key>
 	<string>Desteğe başvurun</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>İçerik kurtarma</string>
 	<key>Content signing</key>
 	<string>İçerik imzalama</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Ortak imza anahtarları</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Önerilen adres politikası için ortak imzacılar</string>
+	<key>Could not check for updates.</key>
+	<string>Güncellemeler denetlenemedi.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Bu dosya önizleme için çözümlenemedi.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Saklama süresi (gün)</string>
 	<key>Delegations</key>
 	<string>Heyetler</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>Hesabı sil</string>
 	<key>Delete cloud backup</key>
 	<string>Bulut yedeklemesini sil</string>
 	<key>Delete cloud copy</key>
 	<string>Bulut kopyasını sil</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>Kopyayı sil</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Bu gözlemi reddet</string>
 	<key>Dismiss this observation?</key>
 	<string>Bu gözlem reddedilsin mi?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>Belgeler</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Her yeni geçiş anahtarı ayrı bir giriş kimliği oluşturur. Mevcut hesabınıza eklemek için hesap güvenliğindeki Geçiş anahtarıyla giriş ekle seçeneğini kullanın.</string>
 	<key>Edit</key>
 	<string>Düzenle</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>Düzenle</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Yeni kopya şifrelenip yükleniyor…</string>
 	<key>Encrypting on this device…</key>
 	<string>Bu cihazda şifreleniyor…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Uçtan uca şifreli özel çalışma alanı</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Alan cihazın gösterdiği oturum kodunu girin.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Her satıra bir tane olmak üzere geçerli hesap kimliklerini girin.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Bu hesap çevrimdışı kuantum sonrası kurtarma kullanıyorsa DMSG-PQK1-... kağıt kartınızı girin.</string>
 	<key>Error details</key>
 	<string>Hata ayrıntıları</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>Şifreli yedeği dışa aktar</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Seçilen oturum açma öğelerini Parola Otomatik Doldurma'ya aktarın</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Harici görsel engellendi</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>Başarısız</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>%llu numaralı bloktan itibaren</string>
 	<key>Full</key>
 	<string>Dolu</string>
+	<key>Generate paper card</key>
+	<string>Kağıt kart oluştur</string>
 	<key>Generate password</key>
 	<string>Parola oluştur</string>
 	<key>Get started</key>
 	<string>Başlayın</string>
 	<key>Grant delegation</key>
 	<string>Yetki heyeti</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>Başka bir cihazda işlendi</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>Bu adımı tamamladım</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>Cüzdan erişimimi ve harici kimlik bilgilerimi güvence altına aldım</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Önceki şifreli geçmişin kalıcı olarak kaybolacağını anlıyorum</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Kimlik</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Tüm cihazlar kaybolursa bağlı giriş, bekleme süresinden sonra yüklenen içeriği kurtarabilir. Yetkili bir cihaz zamanında iptal etmezse çalınan giriş de bunu yapabilir.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Kağıt kartınız kaybolduysa veya içerik kurtarma ayarlanmadıysa, hesap kimliğinizi ve kimlik bilginizi koruyarak önceki şifreli geçmişten kalıcı olarak vazgeçip yeni bir içerik kökü başlatabilirsiniz.</string>
 	<key>Illegal content</key>
 	<string>Yasa dışı içerik</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>Bu yapıda uygulama içi satın almalar devre dışı bırakıldı. Mevcut planınız ve kullanımınız kullanılabilir durumda kalır.</string>
 	<key>Inbox</key>
 	<string>Gelen kutusu</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>Gelen kutusu ayarları</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Son yenileme</string>
 	<key>Last successful sync</key>
 	<string>Son başarılı eşitleme</string>
+	<key>Later</key>
+	<string>Daha sonra</string>
 	<key>Latest messages</key>
 	<string>Son mesajlar</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Okundu olarak işaretle</string>
 	<key>Mark as unread</key>
 	<string>Okunmadı olarak işaretle</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Tüm hesapların hatırlatıcılarını okundu olarak işaretle</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Hiç</string>
 	<key>New address</key>
 	<string>Yeni adres</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>Yeni denetleyici</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>Bulut yedeklemesi yok</string>
 	<key>No connected browsers</key>
 	<string>Bağlı tarayıcı yok</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>Henüz görüşme yok</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>Henüz hatırlatıcı yok</string>
 	<key>No reports</key>
 	<string>Henüz kayıt yok</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>Bölüm yok</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>Hiçbir aktarım başlatılmadı.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Artık kimse bu bağlantıyla dosya gönderemez. Alınan dosyalar kalır.</string>
+	<key>None</key>
+	<string>Yok</string>
 	<key>Not delivered</key>
 	<string>Teslim edilmedi</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>Tamam</string>
 	<key>Observed on this device</key>
 	<string>Bu cihazda gözlemlendi</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>Eski adres</string>
 	<key>Omitted attachments</key>
 	<string>Atlanan ekler</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Yetkili cihazda Onaylar'ı açın ve bu cihazın tam parmak izini, rolünü ve izinlerini inceleyin. Tarama hiçbir zaman otomatik olarak onaylanmaz.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Ayarlar’ı aç</string>
 	<key>Open an existing account</key>
 	<string>Mevcut bir hesabı aç</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Bu öğeleri içe aktarmak veya yakındaki bir cihazla paylaşmak için dMsg’yi açıp kilidini kaldırın.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Hesaplarınızı yüklemek için dMsg’yi açıp kilidini kaldırın.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Onay kaydını aç</string>
 	<key>Open approvals</key>
 	<string>Onayları aç</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Bu öğeleri içe aktarmak veya yakındaki bir cihazla paylaşmak için dMsg’yi açıp kilidini kaldırın.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Ana Ekranda özel içeriği göstermeden dMsg'yu açın.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Taşınan çıktılar</string>
 	<key>Owner</key>
 	<string>Sahip</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Kurtarma Kiti (kağıt kart)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Kurtarma Kiti kartı (isteğe bağlı)</string>
 	<key>Package size</key>
 	<string>Paket boyutu</string>
+	<key>Paper card recovery active</key>
+	<string>Kağıt kart kurtarma etkin</string>
+	<key>Paper card verified</key>
+	<string>Kağıt kart doğrulandı</string>
 	<key>Parent folder</key>
 	<string>Ana klasör</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Politika kullanılamayan bir alanı işaret ediyor</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum lock</key>
+	<string>Kuantum sonrası kilit</string>
+	<key>Post-quantum protected</key>
+	<string>Kuantum sonrası korumalı</string>
+	<key>Post-quantum protection</key>
+	<string>Kuantum sonrası koruma</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Kuantum sonrası kurtarma politikası</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Kuantum sonrası: %1$lld / %2$lld cihaz</string>
 	<key>Prepare selected snapshot</key>
 	<string>Seçilen anlık görüntüyü hazırla</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Gizlilik politikası</string>
 	<key>Private Key</key>
 	<string>Özel Anahtar</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>Özel çalışma alanı gizlendi</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Donmayı çözmeyi öner</string>
 	<key>Proposer</key>
 	<string>Teklif sahibi</string>
+	<key>Protected since root generation %lld</key>
+	<string>Kök nesil %lld itibarıyla korunuyor</string>
 	<key>Protection</key>
 	<string>Koruma</string>
+	<key>Protection tier</key>
+	<string>Koruma düzeyi</string>
 	<key>Protector %lld</key>
 	<string>Koruyucu anahtar %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>%@ ile hızlı kilit açma</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Sistem kimlik doğrulamasıyla hızlı kilit açma</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Göndermeden önce kopyanızı doğrulamak için kart metnini (DMSG-PQK1-...) yeniden girin veya yapıştırın.</string>
 	<key>Read</key>
 	<string>Oku</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>Alan cihazın kimliği</string>
 	<key>Receiving policy</key>
 	<string>Alma politikası</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>Son değiştirilenler</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Gerekli ortak imzalar %u</string>
 	<key>Reserved for uploads</key>
 	<string>Yüklemeler için ayrılan</string>
+	<key>Reset content root</key>
+	<string>İçerik kökünü sıfırla</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Bu hesabı silmeden önce bekleyen hesap işlemini çözümleyin.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Yayını yeniden dene</string>
 	<key>Retry registration</key>
 	<string>Kaydı yeniden dene</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>Bu raporu yeniden deneyin</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>SSH bağlamanın gözden geçirilmesi gerekiyor</string>
 	<key>SSH key</key>
 	<string>SSH anahtarı</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>Kaydet</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Ara</string>
 	<key>Search cloud backups</key>
 	<string>Bulut yedeklerinde ara</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Sohbet ara</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave bu cihazda kullanılamıyor.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Güvenlik gereksinimleri değişti. İsteği onaylamadan önce tekrar inceleyin.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>dMsg nasıl çalışır</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Şifreli çalışma alanınız kuruluyor. Lütfen dMsg uygulamasını açık tutun.</string>
 	<key>Settings</key>
 	<string>Ayarlar</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Kurulum tamamlanmadı — kök güncellemesi bekleniyor</string>
 	<key>Share</key>
 	<string>Paylaş</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Harcama onayları %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>Seçilen dosyaları hazırlayın, ardından bir hesap seçip dMsg'de içe aktarın.</string>
+	<key>Standard mode</key>
+	<string>Standart mod</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Bir alanın referans sayfasından bir kontrol listesi başlatın.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Depolama paketleri</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Depolama alanı satın alımları etkin bir App Store aboneliği gerektirir.</string>
+	<key>Strict post-quantum active</key>
+	<string>Katı kuantum sonrası koruma etkin</string>
 	<key>Subject Agent ID</key>
 	<string>Konu Temsilcisi Kimliği</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Virgülle ayrılmış etiketler</string>
 	<key>Take photo or video</key>
 	<string>Fotoğraf veya video çek</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>Teknik ayrıntılar</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>Bu hesap kayıtlı bir onay anahtarı gerektiriyor. Bu cihazı Donanım güvenliğinde kurun veya başka bir yetkili cihaza sorun.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>Bu işlem bu cihazda desteklenmiyor. Gizli anlık yedeklerin özel içe aktarma akışlarını kullanması gerekir.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>Bu geri alınamaz. Tek başına çıkış yapmak hesabı silmez.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>Bu, yerel kilit açma korumasını değiştirir. Sistem kimlik doğrulaması gerekebilir. Hiçbir hesap kurtarma işlemi veya başka bir cihaz değiştirilmez.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Bu, hangi hesap eylemlerinin donanım imzası gerektirdiğini değiştirir. Korumanın devre dışı bırakılması, donanım kanıtı olmadan bu eylemlere izin verir.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>Kanal arşivlendi; yeni mesaj yok.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>Bu dosya uygulama içinde önizlemek için çok büyük.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>Bu, alan açar. Kitaplığınızdaki kopya kalır.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>Bu geçmiş bu cihaza aittir. Başka bir cihazdan masaüstü yerel CLI, SSH veya dosya bağlama onaylarını yansıtmaz.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>Bu hatırlatıcı artık asıl öğeyi açamıyor.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>Bu yalnızca seçilen bulut kopyasını kaldırır. Yerel dosyalar cihazlarında kalır.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>Bu isteğin süresi doldu</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>Bu sürüm için zaten bir aktarım sürüyor.</string>
 	<key>This version is already backed up.</key>
 	<string>Bu sürüm zaten yedeklendi.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg’nin bu sürümü artık desteklenmiyor. App Store üzerinden %@ sürümüne güncelleyin.</string>
 	<key>This wallet's key</key>
 	<string>Bu cüzdanın anahtarı</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Çöp kutusu</string>
 	<key>Trash is empty</key>
 	<string>Çöp kutusu boş</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Kuantum sonrası kilidi kapatmak gelecekte klasik köklere izin verir ve kuantum sonrası geçmiş ile eşzamanlı kanal anahtarlarını açığa çıkarabilir.</string>
 	<key>Two versions need your decision</key>
 	<string>İki versiyonun kararınıza ihtiyacı var</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Bağı kaldır</string>
 	<key>Unblock</key>
 	<string>Engellemeyi kaldır</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>Onaylanmadı</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Okunmamış hatırlatıcı</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Sınırsız delegasyon yetkisi</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Doğrulanmamış keşif · Kabul etmeden önce bu 6 haneli kodu yüz yüze karşılaştırın.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>Her biri 10 MiB olan en fazla 3 PNG, JPEG, WebP veya GIF. Önce gizli bilgileri kaldırın. Kopyalar Dosyalar’da kalır; gönderim 30 gün geçerli şifreli bağlantılar oluşturur ve depolama kotasını kullanır. Tam bağlantıya sahip herkes açabilir.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>En fazla 8 kapsam ve 4 hedef. HTTPS kaynakları veya Aracı kimlikleri kullanın; joker karakterlere izin verilmez.</string>
+	<key>Update</key>
+	<string>Güncelle</string>
 	<key>Update AutoFill</key>
 	<string>Otomatik Doldurmayı güncelle</string>
 	<key>Update Files app copies</key>
 	<string>Dosyalar uygulaması kopyalarını güncelle</string>
+	<key>Update available</key>
+	<string>Güncelleme mevcut</string>
 	<key>Update conversation keys</key>
 	<string>Sohbet anahtarlarını güncelle</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>Güncelleme gerekli</string>
+	<key>Update to %@</key>
+	<string>%@ sürümüne güncelle</string>
 	<key>Updated</key>
 	<string>Güncellendi</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>İçerik kökünü kuantum sonrasına yükselt</string>
+	<key>Upgrade hardware protection</key>
+	<string>Donanım korumasını yükselt</string>
 	<key>Upgrade to %@</key>
 	<string>%@ planına yükselt</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Doğrulanmış paket parmak izi</string>
 	<key>Verify and finish</key>
 	<string>Doğrulayın ve tamamlayın</string>
+	<key>Verify card</key>
+	<string>Kartı doğrula</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Tam cihazı ve anahtar parmak izlerini doğrulayın. Bu anahtar, bu hesabın korunan eylemleri için donanım onayını kanıtlayacaktır.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Bir mesaj yaz</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Bir hesaba doğrudan yazın. Yanıt verip vermemeye alıcı karar verir. Buradan göndermek ücretsizdir.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Bu kartı yazın veya yazdırın ve çevrimdışı saklayın. Gizli tohum bu cihazda asla saklanmaz.</string>
 	<key>Yes</key>
 	<string>Evet</string>
+	<key>You are using the latest version.</key>
+	<string>En son sürümü kullanıyorsunuz.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>Değişmez bir tarihsel versiyonu görüntülüyorsunuz.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Kayıtlı anahtarlarınız hazırlanamadı. Bu iPhone’un kilidini açıp tekrar deneyin. Çalışma alanınız silinmedi.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>dMsg açıkken kasanız otomatik olarak eşitlenir.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ App Store’da mevcut.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg çalışma alanı</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>oluşturuldu</string>
 	<key>not available</key>
 	<string>kullanılamıyor</string>
-	<key>Check for updates</key>
-	<string>Güncellemeleri denetle</string>
-	<key>Checking for updates…</key>
-	<string>Güncellemeler denetleniyor…</string>
-	<key>Update available</key>
-	<string>Güncelleme mevcut</string>
-	<key>Update required</key>
-	<string>Güncelleme gerekli</string>
-	<key>Update</key>
-	<string>Güncelle</string>
-	<key>Later</key>
-	<string>Daha sonra</string>
-	<key>You are using the latest version.</key>
-	<string>En son sürümü kullanıyorsunuz.</string>
-	<key>Could not check for updates.</key>
-	<string>Güncellemeler denetlenemedi.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ App Store’da mevcut.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>dMsg’nin bu sürümü artık desteklenmiyor. App Store üzerinden %@ sürümüne güncelleyin.</string>
-	<key>Update to %@</key>
-	<string>%@ sürümüne güncelle</string>
-	<key>Post-quantum protection</key>
-	<string>Kuantum sonrası koruma</string>
-	<key>Strict post-quantum active</key>
-	<string>Katı kuantum sonrası koruma etkin</string>
-	<key>Standard mode</key>
-	<string>Standart mod</string>
-	<key>Protected since root generation %lld</key>
-	<string>Kök nesil %lld itibarıyla korunuyor</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld yetkili cihaz henüz kuantum sonrası anahtar kaydetmedi. Kuantum sonrası kilidi açmadan önce bu cihazları güncelleyin.</string>
-	<key>Post-quantum lock</key>
-	<string>Kuantum sonrası kilit</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Klasik zincir üstü kurtarmayı ve gelecekteki klasik kök düşürmelerini engeller. Sonradan kapatmak yüksek riskli onay gerektirir.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Kuantum sonrası kilidi kapatmak gelecekte klasik köklere izin verir ve kuantum sonrası geçmiş ile eşzamanlı kanal anahtarlarını açığa çıkarabilir.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>Bekleme süresinden sonra bağlı bir giriş tüm cihazları değiştirir, diğer bağlı girişleri kaldırır ve donanım onay politikasını temizler.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Kuantum sonrası kurtarma politikası</string>
-	<key>Allow delayed login takeover</key>
-	<string>Gecikmeli giriş devralmasına izin ver</string>
-	<key>Content recovery</key>
-	<string>İçerik kurtarma</string>
-	<key>None</key>
-	<string>Yok</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>PQ Kurtarma Kiti (kağıt kart)</string>
-	<key>Classic on-chain</key>
-	<string>Klasik zincir üstü</string>
-	<key>Paper card recovery active</key>
-	<string>Kağıt kart kurtarma etkin</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Kurulum tamamlanmadı — kök güncellemesi bekleniyor</string>
-	<key>Generate paper card</key>
-	<string>Kağıt kart oluştur</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Bu kartı yazın veya yazdırın ve çevrimdışı saklayın. Gizli tohum bu cihazda asla saklanmaz.</string>
-	<key>Confirm paper card</key>
-	<string>Kağıt kartı doğrula</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Göndermeden önce kopyanızı doğrulamak için kart metnini (DMSG-PQK1-...) yeniden girin veya yapıştırın.</string>
-	<key>Verify card</key>
-	<string>Kartı doğrula</string>
-	<key>Paper card verified</key>
-	<string>Kağıt kart doğrulandı</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>PQ Kurtarma Kiti kartı (isteğe bağlı)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Bu hesap çevrimdışı kuantum sonrası kurtarma kullanıyorsa DMSG-PQK1-... kağıt kartınızı girin.</string>
-	<key>Reset content root</key>
-	<string>İçerik kökünü sıfırla</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>Kağıt kartınız kaybolduysa veya içerik kurtarma ayarlanmadıysa, hesap kimliğinizi ve kimlik bilginizi koruyarak önceki şifreli geçmişten kalıcı olarak vazgeçip yeni bir içerik kökü başlatabilirsiniz.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>Önceki şifreli geçmişin kalıcı olarak kaybolacağını anlıyorum</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>İçerik kökünü kuantum sonrasına yükselt</string>
-	<key>Protection tier</key>
-	<string>Koruma düzeyi</string>
-	<key>Upgrade hardware protection</key>
-	<string>Donanım korumasını yükselt</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>Daha güçlü bir yerel donanım düzeyi (%@) kullanılabilir. Bağlantıyı kaldırmadan bu cihaz bağlamasını yükseltin.</string>
-	<key>Post-quantum protected</key>
-	<string>Kuantum sonrası korumalı</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Kuantum sonrası: %1$lld / %2$lld cihaz</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

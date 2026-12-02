@@ -1,6 +1,7 @@
 <script lang="ts">
   import Notice from '../../components/page/Notice.svelte'
   import { onDestroy, untrack } from 'svelte'
+  import ContactPicker from '../../components/ContactPicker.svelte'
   import Dialog from '../../components/Dialog.svelte'
   import TextArea from '../../components/TextArea.svelte'
   import TextField from '../../components/TextField.svelte'
@@ -26,6 +27,7 @@
   let recipient = $state(replyRecipient || (draft?.recipient ?? ''))
   let text = $state(draft?.text ?? '')
   let busy = $state(false)
+  let pickerOpen = $state(false)
   let error = $state('')
   let generation = 0
   let pending = $state.raw<Pending>(draft?.pending ?? null)
@@ -95,7 +97,14 @@
 <Dialog bind:open title={t('writeLetter')} description={t('letterHint')} icon="mail" testid="letter-dialog">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="grid gap-3" onkeydown={onKey}>
-    <TextField label={t('to')} hint={replyRecipient ? undefined : t('accountOrName')} dir="ltr" readonly={!!replyRecipient} disabled={busy} bind:value={recipient} placeholder="panda / @panda" spellcheck={false} data-testid="letter-recipient" />
+    <div class="flex items-end gap-2">
+      <TextField label={t('to')} hint={replyRecipient ? undefined : t('accountOrName')} dir="ltr" readonly={!!replyRecipient} disabled={busy} bind:value={recipient} placeholder="panda / @panda" spellcheck={false} class="flex-1" data-testid="letter-recipient" />
+      {#if !replyRecipient}
+        <button type="button" class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => (pickerOpen = true)} data-testid="letter-pick-contact">
+          {t('contacts')}
+        </button>
+      {/if}
+    </div>
     <TextArea label={t('message')} hint={used >= maxBytes * 0.8 && used <= maxBytes ? counter : undefined} error={used > maxBytes ? counter : undefined} disabled={busy} bind:value={text} rows={7} data-testid="letter-text" />
     {#if error}<Notice failure={error} tone="danger" testid="letter-send-error">{error}</Notice>{/if}
   </div>
@@ -107,3 +116,11 @@
     </button>
   {/snippet}
 </Dialog>
+
+<ContactPicker
+  bind:open={pickerOpen}
+  mode="dmsg"
+  onPick={(picked) => {
+    recipient = picked.accountId ?? (picked.handle ? `@${picked.handle}` : '')
+  }}
+/>

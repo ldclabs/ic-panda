@@ -47,6 +47,7 @@
   let searchHits = $state<{ key: string; map: Map<string, { rank: number; nameSpans?: HighlightSpan[]; snippetSpans?: HighlightSpan[] }> } | null>(null)
   let searchSeq = 0
   let openedNotice = $state(''), missingNotice = $state(false)
+  let openedTo = $state('')
   let orders = $state<Record<string, any>>({})
   let orderFailed = $state<Record<string, boolean>>({})
   let error = $state('')
@@ -88,6 +89,7 @@
   const openOrder = $derived(letter?.order_id)
   const order = $derived(box === 'sent' ? (outgoing.find((o) => o.order_id === selected) ?? null) : null)
   const wanted = $derived(new URLSearchParams(route.split('?')[1] ?? '').get('open'))
+  const wantedTo = $derived(new URLSearchParams(route.split('?')[1] ?? '').get('to'))
   const reportNotice = noticeVisibility(() => letter?.state === 'visible' && unlocked && loaded
     ? { account: status.account, session: status.session, target: { kind: 'inbox', id: letter.order_id } } : null,
     '[data-testid="letter"] > header', markOnOpen)
@@ -196,6 +198,15 @@
       error = unlocked ? '' : 'LOCKED'
       if (unlocked) { void reload().then(() => refreshLetters()); void loadPolicy() }
     })
+  })
+
+  $effect(() => {
+    if (wantedTo && unlocked && wantedTo !== openedTo) {
+      openedTo = wantedTo
+      write(wantedTo)
+    } else if (!wantedTo) {
+      openedTo = ''
+    }
   })
 
   // Keep a letter open: the first one when the open one left the list.

@@ -17,6 +17,7 @@ internal data class WorkspaceDestination(val id: String, val label: Int, @param:
 internal val workspaceDestinations = listOf(
     WorkspaceDestination("vault", R.string.text_vault_ede2a06, R.drawable.glyph_vault),
     WorkspaceDestination("messages", R.string.text_messages_3a9ab2d, R.drawable.glyph_channels),
+    WorkspaceDestination("contacts", R.string.contacts_title, R.drawable.glyph_profile),
     WorkspaceDestination("files", R.string.text_files_c79ddc2, R.drawable.glyph_folder),
     WorkspaceDestination("account", R.string.text_account_4ab56e9, R.drawable.glyph_account),
 )

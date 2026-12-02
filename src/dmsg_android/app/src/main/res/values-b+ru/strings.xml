@@ -39,6 +39,59 @@
     <string name="choose_permission" formatted="false">"Выбрать разрешение"</string>
     <string name="cipher_transfer_running" formatted="false">"Передача зашифрованных блоков"</string>
     <string name="cipher_transfer_title" formatted="false">"Зашифрованные передачи"</string>
+    <string name="contacts_add" formatted="false">"Добавить"</string>
+    <string name="contacts_all" formatted="false">"Все"</string>
+    <string name="contacts_all_groups" formatted="false">"Все группы"</string>
+    <string name="contacts_allow_inbox" formatted="false">"Разрешить прямые письма"</string>
+    <string name="contacts_auto_images" formatted="false">"Автозагрузка внешних изображений"</string>
+    <string name="contacts_block" formatted="false">"Заблокировать"</string>
+    <string name="contacts_block_action" formatted="false">"Заблокировать контакт"</string>
+    <string name="contacts_block_confirm" formatted="false">"Заблокирует почту, фильтр и приглашения в каналы от этого контакта на всех устройствах."</string>
+    <string name="contacts_block_footer" formatted="false">"Блокировка закрывает почту, фильтр и приглашения в каналы на всех устройствах. Разблокировка очищает все облачные источники блокировки."</string>
+    <string name="contacts_block_rule_placeholder" formatted="false">"user@example.com или @domain.com"</string>
+    <string name="contacts_blocked" formatted="false">"Заблокировано"</string>
+    <string name="contacts_blocked_email_rules" formatted="false">"Заблокированные адреса"</string>
+    <string name="contacts_bypass_screener" formatted="false">"Миновать фильтр"</string>
+    <string name="contacts_delete" formatted="false">"Удалить"</string>
+    <string name="contacts_delete_action" formatted="false">"Удалить контакт"</string>
+    <string name="contacts_display_name" formatted="false">"Отображаемое имя"</string>
+    <string name="contacts_dmarc_hint" formatted="false">"Внешние отправители минуют фильтр только при прохождении DMARC."</string>
+    <string name="contacts_dmsg" formatted="false">"dMsg"</string>
+    <string name="contacts_edit" formatted="false">"Редактировать контакт"</string>
+    <string name="contacts_empty" formatted="false">"Нет контактов"</string>
+    <string name="contacts_empty_hint" formatted="false">"Добавьте доверенные аккаунты dMsg и внешние адреса."</string>
+    <string name="contacts_external" formatted="false">"Внешняя почта"</string>
+    <string name="contacts_external_email" formatted="false">"Внешняя почта"</string>
+    <string name="contacts_groups" formatted="false">"Группы"</string>
+    <string name="contacts_groups_placeholder" formatted="false">"Команда, Семья"</string>
+    <string name="contacts_handle" formatted="false">"Handle"</string>
+    <string name="contacts_handle_changed" formatted="false">"Владелец handle изменился"</string>
+    <string name="contacts_handle_changed_body" formatted="false">"Этот handle теперь указывает на другой аккаунт dMsg. Проверьте личность по другому каналу."</string>
+    <string name="contacts_mark_verified" formatted="false">"Отметить как проверенный"</string>
+    <string name="contacts_new" formatted="false">"Новый контакт"</string>
+    <string name="contacts_no_results" formatted="false">"Ничего не найдено"</string>
+    <string name="contacts_notes" formatted="false">"Заметки"</string>
+    <string name="contacts_off" formatted="false">"Выкл"</string>
+    <string name="contacts_on" formatted="false">"Вкл"</string>
+    <string name="contacts_private_nickname" formatted="false">"Личная заметка-имя"</string>
+    <string name="contacts_projection_pending" formatted="false">"Облачные правила контактов ожидают синхронизации."</string>
+    <string name="contacts_recent_accounts" formatted="false">"Недавние аккаунты"</string>
+    <string name="contacts_retry_sync" formatted="false">"Повторить синхронизацию"</string>
+    <string name="contacts_root_reset" formatted="false">"Ключи шифрования изменены"</string>
+    <string name="contacts_root_reset_body" formatted="false">"Этот контакт сбросил корневые ключи. Проверьте личность по другому каналу перед доверием."</string>
+    <string name="contacts_search" formatted="false">"Поиск контактов"</string>
+    <string name="contacts_search_empty_hint" formatted="false">"Попробуйте другое имя, handle или почту."</string>
+    <string name="contacts_security_warning" formatted="false">"Предупреждение безопасности"</string>
+    <string name="contacts_source_policy" formatted="false">"Политика входящих"</string>
+    <string name="contacts_source_safety" formatted="false">"Безопасность"</string>
+    <string name="contacts_title" formatted="false">"Контакты"</string>
+    <string name="contacts_unblock" formatted="false">"Разблокировать"</string>
+    <string name="contacts_unblock_action" formatted="false">"Разблокировать контакт"</string>
+    <string name="contacts_unblock_confirm" formatted="false">"Контакт будет удалён из всех списков блокировки, и сообщения снова смогут доходить."</string>
+    <string name="contacts_unverified" formatted="false">"Не проверен"</string>
+    <string name="contacts_update_pin" formatted="false">"Обновить закреплённую личность"</string>
+    <string name="contacts_verified" formatted="false">"проверено"</string>
+    <string name="contacts_verified_oob" formatted="false">"Я проверил этот контакт по другому каналу"</string>
     <string name="customize_fields" formatted="false">"Настроить поля"</string>
     <string name="delete_account_web" formatted="false">"Удалить аккаунт на сайте"</string>
     <string name="delete_account_web_hint" formatted="false">"Если вы удалите dMsg или потеряете доступ к этому устройству, вы всё равно сможете запросить удаление аккаунта на публичной веб-странице выше."</string>

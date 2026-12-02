@@ -31,6 +31,48 @@ impl Client {
         Ok(value.accounts)
     }
 
+    pub(crate) fn apply_unified_local_block(&self, account: &str, blocked: bool) -> Result<()> {
+        let mut value: Blocks = self
+            .workspace
+            .private(self.keys()?, BLOCKS)?
+            .unwrap_or_default();
+        ensure(
+            value.accounts.len() < crate::contacts::MAX_UNIFIED_BLOCKS
+                || value.accounts.contains(account)
+                || !blocked,
+            Error::QuotaExceeded,
+        )?;
+        let changed = if blocked {
+            value.accounts.insert(account.to_string())
+        } else {
+            value.accounts.remove(account)
+        };
+        if changed {
+            self.save_blocks(&value, true)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn sync_unified_remote_blocks(&self, remote_effective: &BTreeSet<String>) -> Result<()> {
+        let mut value: Blocks = self
+            .workspace
+            .private(self.keys()?, BLOCKS)?
+            .unwrap_or_default();
+        let previous = value.accounts.clone();
+        value.accounts = remote_effective.clone();
+        for (target, (on, _)) in &value.pending {
+            if *on {
+                value.accounts.insert(target.clone());
+            } else {
+                value.accounts.remove(target);
+            }
+        }
+        if value.accounts != previous {
+            self.save_blocks(&value, true)?;
+        }
+        Ok(())
+    }
+
     fn save_blocks(&self, value: &Blocks, changed: bool) -> Result<()> {
         self.workspace.store.atomic(|_| {
             self.workspace.put_private(self.keys()?, BLOCKS, value)?;
@@ -54,7 +96,9 @@ impl Client {
             .private(self.keys()?, BLOCKS)?
             .unwrap_or_default();
         ensure(
-            value.accounts.len() < 1000 || value.accounts.contains(&account) || !blocked,
+            value.accounts.len() < crate::contacts::MAX_UNIFIED_BLOCKS
+                || value.accounts.contains(&account)
+                || !blocked,
             Error::QuotaExceeded,
         )?;
         let changed = if blocked {
@@ -185,7 +229,10 @@ pub async fn sync_blocks<H: Hold>(h: &H) -> Result<Vec<String>> {
         .await?;
     let accounts: Vec<String> =
         serde_json::from_value(remote).map_err(|_| Error::IntegrityFailed)?;
-    ensure(accounts.len() <= 1000, Error::IntegrityFailed)?;
+    ensure(
+        accounts.len() <= crate::contacts::MAX_UNIFIED_BLOCKS,
+        Error::IntegrityFailed,
+    )?;
     for account in &accounts {
         account
             .parse::<AccountId>()

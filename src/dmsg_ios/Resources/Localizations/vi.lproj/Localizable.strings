@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld thiết bị được ủy quyền chưa đăng ký khóa hậu lượng tử. Hãy cập nhật chúng trước khi bật khóa hậu lượng tử.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>%lld thiết bị đã bị thu hồi hoặc không còn trong tài khoản của bạn vẫn đang liên kết với ví này.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>Ảnh chụp nhanh chứa thông tin xác thực cũ hơn</string>
 	<key>A snapshot link is still active</key>
 	<string>Liên kết ảnh chụp nhanh vẫn đang hoạt động</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Có sẵn mức phần cứng cục bộ mạnh hơn (%@). Nâng cấp liên kết thiết bị này mà không cần hủy liên kết.</string>
 	<key>API credential</key>
 	<string>Thông tin xác thực API</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Hoạt động</string>
 	<key>Activity on this device</key>
 	<string>Hoạt động trên thiết bị này</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Thêm thiết bị và tiếp tục dùng thiết bị này.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Thêm địa chỉ nhận</string>
 	<key>Add the new address</key>
 	<string>Thêm địa chỉ mới</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>Đã thêm</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>Sau khi phê duyệt các yêu cầu ví, hãy tạo lại yêu cầu thay thế trên thiết bị mới.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>Sau khi đăng ký khóa, làm mới yêu cầu trên thiết bị sắp thêm rồi quét lại.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Sau thời gian chờ, thông tin đăng nhập đã liên kết sẽ thay thế mọi thiết bị, gỡ các đăng nhập liên kết khác và xóa chính sách phê duyệt phần cứng.</string>
 	<key>Agent ID</key>
 	<string>ID tác tử</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>Tất cả các thiết bị bị mất?</string>
 	<key>All files</key>
 	<string>Tất cả các tập tin</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Cho phép cảnh báo trong Cài đặt iOS để nhận thông báo hệ thống.</string>
 	<key>Allow another letter</key>
 	<string>Cho phép thư tiếp theo</string>
+	<key>Allow delayed login takeover</key>
+	<string>Cho phép tiếp quản đăng nhập có độ trễ</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>Cho phép đổi khóa</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Thiết bị được ủy quyền</string>
 	<key>Authorized devices</key>
 	<string>Thiết bị được ủy quyền</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>Tự động điền chỉ nhận các mục đăng nhập bạn chọn và yêu cầu xác thực hệ thống, độc lập với không gian làm việc. Tên người dùng và tên trang web có thể xuất hiện trong gợi ý của hệ thống.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Sinh nhật</string>
 	<key>Bitcoin</key>
 	<string>Bitcoin</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>Chặn tài khoản này</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>Tài khoản bị chặn</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Người gửi bị chặn sẽ bị ẩn trên thiết bị này. Việc chặn trực tuyến cũng ngăn chặn những lời mời và liên hệ trực tiếp mới; bản sao chia sẻ hiện có không được thu hồi.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Chặn khôi phục trên chuỗi cổ điển và hạ cấp gốc cổ điển trong tương lai. Tắt sau này cần phê duyệt rủi ro cao.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Phát sóng giao dịch đã ký ban đầu</string>
 	<key>Browser request</key>
 	<string>Yêu cầu trình duyệt</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>Dữ liệu bộ nhớ đệm</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Kiểm tra gửi thư</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Kiểm tra độ dài các trường và đặt tên cho liên kết HTTPS.</string>
+	<key>Check for updates</key>
+	<string>Kiểm tra cập nhật</string>
 	<key>Check original result</key>
 	<string>Kiểm tra kết quả ban đầu</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Kiểm tra tên và thư mục đích rồi thử lại.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Kiểm tra hoạt động của thiết bị này trước khi quyết định xem có còn cần quyền truy cập hay không.</string>
+	<key>Checking for updates…</key>
+	<string>Đang kiểm tra cập nhật…</string>
 	<key>Checking permission…</key>
 	<string>Đang kiểm tra quyền…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Chọn phiên bản nào để giữ. Lịch sử hiện tại được giữ lại; bí mật không bao giờ được ghi đè âm thầm.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Chọn người có thể gửi thư miễn phí cho bạn. Các tài khoản bị chặn vẫn bị chặn cho đến khi bạn bỏ chặn chúng.</string>
+	<key>Classic on-chain</key>
+	<string>Cổ điển trên chuỗi</string>
 	<key>Clear</key>
 	<string>Xóa</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Sao lưu đám mây</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Sao lưu đám mây được lưu giữ. Điều này chỉ thay đổi bản sao trên thiết bị này.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>Việc xóa đám mây đã hoàn tất</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Xác nhận mật khẩu cục bộ</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Chỉ xác nhận công việc bạn đã thực sự hoàn thành. Điều này ghi lại tuyên bố của bạn; nó không thực hiện hành động của nhà cung cấp.</string>
+	<key>Confirm paper card</key>
+	<string>Xác nhận thẻ giấy</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Xác nhận thiết bị nhận hiển thị đúng mã 6 chữ số này trước khi gửi bất kỳ thông tin nào.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Lời mời liên hệ, nếu được cung cấp</string>
 	<key>Contact support</key>
 	<string>Liên hệ hỗ trợ</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>Khôi phục nội dung</string>
 	<key>Content signing</key>
 	<string>Ký nội dung</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Khóa đồng ký</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Người đồng ký tên cho chính sách địa chỉ được đề xuất</string>
+	<key>Could not check for updates.</key>
+	<string>Không thể kiểm tra cập nhật.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Không thể giải mã tệp này để xem trước.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Số ngày lưu giữ</string>
 	<key>Delegations</key>
 	<string>Đoàn đại biểu</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>Xóa tài khoản</string>
 	<key>Delete cloud backup</key>
 	<string>Xóa bản sao lưu đám mây</string>
 	<key>Delete cloud copy</key>
 	<string>Xóa bản sao đám mây</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>Xóa bản sao</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Loại bỏ quan sát này</string>
 	<key>Dismiss this observation?</key>
 	<string>Loại bỏ quan sát này?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>Tài liệu</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Mỗi khóa truy cập mới tạo một danh tính đăng nhập riêng. Để thêm vào tài khoản hiện tại, dùng Thêm đăng nhập bằng khóa truy cập trong bảo mật tài khoản.</string>
 	<key>Edit</key>
 	<string>Sửa</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>Sửa</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Đang mã hóa và tải lên bản sao mới…</string>
 	<key>Encrypting on this device…</key>
 	<string>Đang mã hóa trên thiết bị này…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Không gian làm việc riêng tư được mã hóa đầu cuối</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Nhập mã phiên mà thiết bị nhận hiển thị.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Nhập ID tài khoản hợp lệ, mỗi ID một dòng.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Nhập thẻ giấy DMSG-PQK1-... nếu tài khoản này dùng khôi phục hậu lượng tử ngoại tuyến.</string>
 	<key>Error details</key>
 	<string>Chi tiết lỗi</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>Xuất bản sao lưu mã hóa</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Xuất các mục đăng nhập đã chọn sang Tự động điền mật khẩu</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Đã chặn hình ảnh ngoài</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>Thất bại</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>Từ khối %llu</string>
 	<key>Full</key>
 	<string>Đã đầy</string>
+	<key>Generate paper card</key>
+	<string>Tạo thẻ giấy</string>
 	<key>Generate password</key>
 	<string>Tạo mật khẩu</string>
 	<key>Get started</key>
 	<string>Bắt đầu</string>
 	<key>Grant delegation</key>
 	<string>Ủy quyền ủy quyền</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>Được xử lý trên thiết bị khác</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>Tôi đã hoàn thành bước này</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>Tôi đã bảo đảm quyền truy cập vào ví của mình và thông tin xác thực bên ngoài</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Tôi hiểu rằng lịch sử đã mã hóa trước đó sẽ bị mất vĩnh viễn</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Danh tính</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Nếu mất mọi thiết bị, thông tin đăng nhập đã liên kết có thể khôi phục nội dung đã tải lên sau thời gian chờ. Kẻ đánh cắp thông tin đăng nhập cũng có thể làm vậy nếu thiết bị được cấp quyền không hủy kịp.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Nếu mất thẻ giấy hoặc chưa bật khôi phục nội dung, bạn có thể từ bỏ vĩnh viễn lịch sử đã mã hóa trước đó và tạo gốc nội dung mới trong khi vẫn giữ ID tài khoản và danh tính.</string>
 	<key>Illegal content</key>
 	<string>Nội dung bất hợp pháp</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>Mua hàng trong ứng dụng bị vô hiệu hóa trong bản dựng này. Gói và mức sử dụng hiện tại của bạn vẫn có sẵn.</string>
 	<key>Inbox</key>
 	<string>Hộp thư đến</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>Cài đặt hộp thư đến</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Lần làm mới gần nhất</string>
 	<key>Last successful sync</key>
 	<string>Lần đồng bộ thành công gần nhất</string>
+	<key>Later</key>
+	<string>Để sau</string>
 	<key>Latest messages</key>
 	<string>Tin nhắn mới nhất</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Đánh dấu là đã đọc</string>
 	<key>Mark as unread</key>
 	<string>Đánh dấu chưa đọc</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Đánh dấu lời nhắc của mọi tài khoản là đã đọc</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Chưa bao giờ</string>
 	<key>New address</key>
 	<string>Địa chỉ mới</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>Controller mới</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>Không có bản sao lưu đám mây</string>
 	<key>No connected browsers</key>
 	<string>Không có trình duyệt được kết nối</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>Chưa có cuộc trò chuyện nào</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>Chưa có lời nhắc</string>
 	<key>No reports</key>
 	<string>Chưa có hồ sơ nào</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>Không có nhóm</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>Chưa bắt đầu lượt truyền nào.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Không ai có thể gửi thêm tệp qua liên kết này. Các tệp đã nhận vẫn được giữ.</string>
+	<key>None</key>
+	<string>Không</string>
 	<key>Not delivered</key>
 	<string>Chưa giao</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>OK</string>
 	<key>Observed on this device</key>
 	<string>Đã quan sát trên thiết bị này</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>Địa chỉ cũ</string>
 	<key>Omitted attachments</key>
 	<string>Tệp đính kèm đã bỏ qua</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Trên thiết bị được ủy quyền, hãy mở Phê duyệt và xem lại toàn bộ dấu vân tay, vai trò và quyền của thiết bị này. Quá trình quét không bao giờ tự động phê duyệt.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Mở Cài đặt</string>
 	<key>Open an existing account</key>
 	<string>Mở tài khoản hiện có</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Mở và mở khóa dMsg để nhập các mục này hoặc chia sẻ với thiết bị ở gần.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Mở và mở khóa dMsg để tải các mục đăng nhập.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Mở hồ sơ phê duyệt</string>
 	<key>Open approvals</key>
 	<string>Mở phê duyệt</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Mở và mở khóa dMsg để nhập các mục này hoặc chia sẻ với thiết bị ở gần.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Mở dMsg mà không để lộ nội dung riêng tư trên Màn hình chính.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Output được quét</string>
 	<key>Owner</key>
 	<string>Chủ sở hữu</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>Bộ khôi phục PQ (thẻ giấy)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Thẻ PQ Recovery Kit (tùy chọn)</string>
 	<key>Package size</key>
 	<string>Kích thước gói</string>
+	<key>Paper card recovery active</key>
+	<string>Khôi phục bằng thẻ giấy đang bật</string>
+	<key>Paper card verified</key>
+	<string>Đã xác minh thẻ giấy</string>
 	<key>Parent folder</key>
 	<string>Thư mục mẹ</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Chính sách trỏ đến một trường không có sẵn</string>
 	<key>Port</key>
 	<string>Cổng</string>
+	<key>Post-quantum lock</key>
+	<string>Khóa hậu lượng tử</string>
+	<key>Post-quantum protected</key>
+	<string>Đã bảo vệ hậu lượng tử</string>
+	<key>Post-quantum protection</key>
+	<string>Bảo vệ hậu lượng tử</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Chính sách khôi phục hậu lượng tử</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Hậu lượng tử: %1$lld / %2$lld thiết bị</string>
 	<key>Prepare selected snapshot</key>
 	<string>Chuẩn bị ảnh chụp nhanh đã chọn</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Chính sách bảo mật</string>
 	<key>Private Key</key>
 	<string>Khóa riêng</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>Không gian làm việc riêng tư bị ẩn</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Đề xuất giải tỏa</string>
 	<key>Proposer</key>
 	<string>Người đề xuất</string>
+	<key>Protected since root generation %lld</key>
+	<string>Được bảo vệ từ thế hệ gốc %lld</string>
 	<key>Protection</key>
 	<string>Bảo vệ</string>
+	<key>Protection tier</key>
+	<string>Mức bảo vệ</string>
 	<key>Protector %lld</key>
 	<string>Khóa bảo vệ %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>Mở khóa nhanh bằng %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Mở khóa nhanh bằng xác thực hệ thống</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Nhập lại hoặc dán nội dung thẻ (DMSG-PQK1-...) để xác minh bản sao trước khi gửi.</string>
 	<key>Read</key>
 	<string>Đọc</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>ID thiết bị nhận</string>
 	<key>Receiving policy</key>
 	<string>Chính sách tiếp nhận</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>Mới sửa đổi</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Chữ ký bắt buộc %u</string>
 	<key>Reserved for uploads</key>
 	<string>Dành riêng cho tải lên</string>
+	<key>Reset content root</key>
+	<string>Đặt lại gốc nội dung</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Giải quyết thao tác tài khoản đang chờ xử lý trước khi xóa tài khoản này.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Thử phát hành lại</string>
 	<key>Retry registration</key>
 	<string>Thử lại đăng ký</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>Thử lại báo cáo này</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>Xem xét nhu cầu ràng buộc SSH</string>
 	<key>SSH key</key>
 	<string>Khóa SSH</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>Lưu</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Tìm kiếm</string>
 	<key>Search cloud backups</key>
 	<string>Tìm bản sao lưu đám mây</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Tìm cuộc trò chuyện</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave không khả dụng trên thiết bị này.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Yêu cầu bảo mật đã thay đổi. Xem lại yêu cầu một lần nữa trước khi phê duyệt nó.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>Xem cách dMsg hoạt động</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Đang thiết lập không gian làm việc được mã hóa của bạn. Vui lòng giữ dMsg mở.</string>
 	<key>Settings</key>
 	<string>Cài đặt</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Thiết lập chưa hoàn tất — đang chờ cập nhật gốc</string>
 	<key>Share</key>
 	<string>Chia sẻ</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Phê duyệt chi tiêu %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>Chuẩn bị các tệp đã chọn, sau đó chọn tài khoản và nhập vào dMsg.</string>
+	<key>Standard mode</key>
+	<string>Chế độ tiêu chuẩn</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Bắt đầu danh sách kiểm tra từ trang tham khảo của trường.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Gói lưu trữ</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Việc mua dung lượng yêu cầu đăng ký App Store đang hoạt động.</string>
+	<key>Strict post-quantum active</key>
+	<string>Bảo vệ hậu lượng tử nghiêm ngặt đang bật</string>
 	<key>Subject Agent ID</key>
 	<string>ID tác tử chủ đề</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Thẻ, cách nhau bằng dấu phẩy</string>
 	<key>Take photo or video</key>
 	<string>Chụp ảnh hoặc quay video</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>Chi tiết kỹ thuật</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>Tài khoản này yêu cầu khóa phê duyệt đã đăng ký. Thiết lập thiết bị này trong Bảo mật phần cứng hoặc yêu cầu một thiết bị được ủy quyền khác.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>Hành động này không được hỗ trợ trên thiết bị này. Ảnh chụp nhanh bí mật phải sử dụng luồng nhập chuyên dụng của chúng.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>Điều này không thể hoàn tác được. Việc đăng xuất một mình sẽ không xóa tài khoản.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>Điều này thay đổi bảo vệ mở khóa cục bộ. Xác thực hệ thống có thể được yêu cầu. Không có phục hồi tài khoản hoặc thiết bị khác được thay đổi.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Điều này thay đổi những hành động tài khoản nào yêu cầu chữ ký phần cứng. Việc tắt tính năng bảo vệ sẽ cho phép những hành động đó mà không cần bằng chứng phần cứng đó.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>Kênh được lưu trữ; không có tin nhắn mới.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>Tệp này quá lớn để xem trước trong ứng dụng.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>Thao tác này giải phóng dung lượng. Bản đã lưu trong thư viện vẫn còn.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>Lịch sử này thuộc về thiết bị này. Nó không phản ánh phê duyệt CLI, SSH trên máy tính để bàn cục bộ hoặc phê duyệt gắn tệp từ thiết bị khác.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>Lời nhắc này không còn mở được mục gốc.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>Thao tác này chỉ xóa bản sao đám mây đã chọn. Các tập tin cục bộ vẫn còn trên thiết bị của họ.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>Yêu cầu này đã hết hạn</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>Phiên bản này đã có lượt truyền đang diễn ra.</string>
 	<key>This version is already backed up.</key>
 	<string>Phiên bản này đã được sao lưu.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Phiên bản dMsg này không còn được hỗ trợ. Hãy cập nhật lên phiên bản %@ trên App Store.</string>
 	<key>This wallet's key</key>
 	<string>Khóa của ví này</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Thùng rác</string>
 	<key>Trash is empty</key>
 	<string>Thùng rác trống rỗng</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Tắt khóa hậu lượng tử cho phép tạo gốc cổ điển về sau, có thể làm lộ lịch sử hậu lượng tử và khóa kênh đã đồng bộ.</string>
 	<key>Two versions need your decision</key>
 	<string>Hai phiên bản cần sự quyết định của bạn</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Hủy liên kết</string>
 	<key>Unblock</key>
 	<string>Bỏ chặn</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>Chưa xác nhận</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Lời nhắc chưa đọc</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Quyền ủy quyền không hạn chế</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Tìm thấy chưa xác minh · Đối chiếu trực tiếp mã 6 chữ số này trước khi chấp nhận.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>Tối đa 3 ảnh PNG, JPEG, WebP hoặc GIF, mỗi ảnh 10 MiB. Xóa thông tin bí mật trước. Bản sao ở lại Tệp; gửi sẽ tạo liên kết mã hóa có hiệu lực 30 ngày và dùng hạn mức lưu trữ. Ai có liên kết đầy đủ đều có thể mở.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>Tối đa 8 phạm vi và 4 bên nhận. Dùng origin HTTPS hoặc Agent ID; không cho phép ký tự đại diện.</string>
+	<key>Update</key>
+	<string>Cập nhật</string>
 	<key>Update AutoFill</key>
 	<string>Cập nhật Tự động điền</string>
 	<key>Update Files app copies</key>
 	<string>Cập nhật bản sao trong ứng dụng Tệp</string>
+	<key>Update available</key>
+	<string>Có bản cập nhật mới</string>
 	<key>Update conversation keys</key>
 	<string>Cập nhật khóa cuộc trò chuyện</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>Cần cập nhật</string>
+	<key>Update to %@</key>
+	<string>Cập nhật lên %@</string>
 	<key>Updated</key>
 	<string>Đã cập nhật</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Nâng cấp gốc nội dung lên hậu lượng tử</string>
+	<key>Upgrade hardware protection</key>
+	<string>Nâng cấp bảo vệ phần cứng</string>
 	<key>Upgrade to %@</key>
 	<string>Nâng cấp lên %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Dấu vân tay gói đã được xác minh</string>
 	<key>Verify and finish</key>
 	<string>Xác minh và hoàn tất</string>
+	<key>Verify card</key>
+	<string>Xác minh thẻ</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Xác minh đầy đủ dấu vân tay của thiết bị và chìa khóa. Khóa này sẽ chứng minh sự chấp thuận phần cứng đối với các hành động được bảo vệ của tài khoản này.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Viết tin nhắn</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Viết trực tiếp cho một tài khoản. Người nhận quyết định có trả lời hay không. Gửi từ đây là miễn phí.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Ghi lại hoặc in thẻ này và cất giữ ngoại tuyến. Hạt giống bí mật không bao giờ được lưu trên thiết bị này.</string>
 	<key>Yes</key>
 	<string>Có</string>
+	<key>You are using the latest version.</key>
+	<string>Bạn đang dùng phiên bản mới nhất.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>Bạn đang xem một phiên bản lịch sử bất biến.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Không thể chuẩn bị các khóa đã lưu. Hãy mở khóa iPhone này rồi thử lại. Không gian làm việc của bạn chưa bị xóa.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>Kho của bạn tự động đồng bộ khi dMsg đang mở.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ đã có trên App Store.</string>
 	<key>dMsg workspace</key>
 	<string>Không gian làm việc dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>đã tạo</string>
 	<key>not available</key>
 	<string>không khả dụng</string>
-	<key>Check for updates</key>
-	<string>Kiểm tra cập nhật</string>
-	<key>Checking for updates…</key>
-	<string>Đang kiểm tra cập nhật…</string>
-	<key>Update available</key>
-	<string>Có bản cập nhật mới</string>
-	<key>Update required</key>
-	<string>Cần cập nhật</string>
-	<key>Update</key>
-	<string>Cập nhật</string>
-	<key>Later</key>
-	<string>Để sau</string>
-	<key>You are using the latest version.</key>
-	<string>Bạn đang dùng phiên bản mới nhất.</string>
-	<key>Could not check for updates.</key>
-	<string>Không thể kiểm tra cập nhật.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ đã có trên App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>Phiên bản dMsg này không còn được hỗ trợ. Hãy cập nhật lên phiên bản %@ trên App Store.</string>
-	<key>Update to %@</key>
-	<string>Cập nhật lên %@</string>
-	<key>Post-quantum protection</key>
-	<string>Bảo vệ hậu lượng tử</string>
-	<key>Strict post-quantum active</key>
-	<string>Bảo vệ hậu lượng tử nghiêm ngặt đang bật</string>
-	<key>Standard mode</key>
-	<string>Chế độ tiêu chuẩn</string>
-	<key>Protected since root generation %lld</key>
-	<string>Được bảo vệ từ thế hệ gốc %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld thiết bị được ủy quyền chưa đăng ký khóa hậu lượng tử. Hãy cập nhật chúng trước khi bật khóa hậu lượng tử.</string>
-	<key>Post-quantum lock</key>
-	<string>Khóa hậu lượng tử</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Chặn khôi phục trên chuỗi cổ điển và hạ cấp gốc cổ điển trong tương lai. Tắt sau này cần phê duyệt rủi ro cao.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Tắt khóa hậu lượng tử cho phép tạo gốc cổ điển về sau, có thể làm lộ lịch sử hậu lượng tử và khóa kênh đã đồng bộ.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>Sau thời gian chờ, thông tin đăng nhập đã liên kết sẽ thay thế mọi thiết bị, gỡ các đăng nhập liên kết khác và xóa chính sách phê duyệt phần cứng.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Chính sách khôi phục hậu lượng tử</string>
-	<key>Allow delayed login takeover</key>
-	<string>Cho phép tiếp quản đăng nhập có độ trễ</string>
-	<key>Content recovery</key>
-	<string>Khôi phục nội dung</string>
-	<key>None</key>
-	<string>Không</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>Bộ khôi phục PQ (thẻ giấy)</string>
-	<key>Classic on-chain</key>
-	<string>Cổ điển trên chuỗi</string>
-	<key>Paper card recovery active</key>
-	<string>Khôi phục bằng thẻ giấy đang bật</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Thiết lập chưa hoàn tất — đang chờ cập nhật gốc</string>
-	<key>Generate paper card</key>
-	<string>Tạo thẻ giấy</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Ghi lại hoặc in thẻ này và cất giữ ngoại tuyến. Hạt giống bí mật không bao giờ được lưu trên thiết bị này.</string>
-	<key>Confirm paper card</key>
-	<string>Xác nhận thẻ giấy</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Nhập lại hoặc dán nội dung thẻ (DMSG-PQK1-...) để xác minh bản sao trước khi gửi.</string>
-	<key>Verify card</key>
-	<string>Xác minh thẻ</string>
-	<key>Paper card verified</key>
-	<string>Đã xác minh thẻ giấy</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>Thẻ PQ Recovery Kit (tùy chọn)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Nhập thẻ giấy DMSG-PQK1-... nếu tài khoản này dùng khôi phục hậu lượng tử ngoại tuyến.</string>
-	<key>Reset content root</key>
-	<string>Đặt lại gốc nội dung</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>Nếu mất thẻ giấy hoặc chưa bật khôi phục nội dung, bạn có thể từ bỏ vĩnh viễn lịch sử đã mã hóa trước đó và tạo gốc nội dung mới trong khi vẫn giữ ID tài khoản và danh tính.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>Tôi hiểu rằng lịch sử đã mã hóa trước đó sẽ bị mất vĩnh viễn</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>Nâng cấp gốc nội dung lên hậu lượng tử</string>
-	<key>Protection tier</key>
-	<string>Mức bảo vệ</string>
-	<key>Upgrade hardware protection</key>
-	<string>Nâng cấp bảo vệ phần cứng</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>Có sẵn mức phần cứng cục bộ mạnh hơn (%@). Nâng cấp liên kết thiết bị này mà không cần hủy liên kết.</string>
-	<key>Post-quantum protected</key>
-	<string>Đã bảo vệ hậu lượng tử</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Hậu lượng tử: %1$lld / %2$lld thiết bị</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

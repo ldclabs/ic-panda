@@ -10280,5 +10280,217 @@
   "channel_pq_partial": {
     "en": "Post-quantum: %1$d / %2$d devices",
     "zh-Hans": "后量子：%1$d / %2$d 台设备"
+  },
+  "contacts_title": {
+    "en": "Contacts",
+    "ios": "Contacts"
+  },
+  "contacts_all": {
+    "en": "All",
+    "ios": "All"
+  },
+  "contacts_dmsg": {
+    "en": "dMsg",
+    "ios": "dMsg"
+  },
+  "contacts_external": {
+    "en": "External",
+    "ios": "External"
+  },
+  "contacts_blocked": {
+    "en": "Blocked",
+    "ios": "Blocked"
+  },
+  "contacts_projection_pending": {
+    "en": "Cloud contact rules are waiting to sync.",
+    "ios": "Cloud contact rules are waiting to sync."
+  },
+  "contacts_retry_sync": {
+    "en": "Retry sync",
+    "ios": "Retry sync"
+  },
+  "contacts_blocked_email_rules": {
+    "en": "Blocked email rules",
+    "ios": "Blocked email rules"
+  },
+  "contacts_block_rule_placeholder": {
+    "en": "user@example.com or @domain.com",
+    "ios": "user@example.com or @domain.com"
+  },
+  "contacts_block": {
+    "en": "Block",
+    "ios": "Block"
+  },
+  "contacts_unblock": {
+    "en": "Unblock",
+    "ios": "Unblock"
+  },
+  "contacts_empty": {
+    "en": "No contacts",
+    "ios": "No contacts"
+  },
+  "contacts_no_results": {
+    "en": "No results",
+    "ios": "No results"
+  },
+  "contacts_empty_hint": {
+    "en": "Add trusted dMsg accounts and external email contacts.",
+    "ios": "Add trusted dMsg accounts and external email contacts."
+  },
+  "contacts_search_empty_hint": {
+    "en": "Try another name, handle or email.",
+    "ios": "Try another name, handle or email."
+  },
+  "contacts_new": {
+    "en": "New contact",
+    "ios": "New contact"
+  },
+  "contacts_edit": {
+    "en": "Edit contact",
+    "ios": "Edit contact"
+  },
+  "contacts_search": {
+    "en": "Search contacts",
+    "ios": "Search contacts"
+  },
+  "contacts_all_groups": {
+    "en": "All groups",
+    "ios": "All groups"
+  },
+  "contacts_verified": {
+    "en": "Verified",
+    "ios": "Verified"
+  },
+  "contacts_unverified": {
+    "en": "Unverified",
+    "ios": "Unverified"
+  },
+  "contacts_mark_verified": {
+    "en": "Mark as verified",
+    "ios": "Mark as verified"
+  },
+  "contacts_handle": {
+    "en": "Handle",
+    "ios": "Handle"
+  },
+  "contacts_allow_inbox": {
+    "en": "Allow direct inbox contact",
+    "ios": "Allow direct inbox contact"
+  },
+  "contacts_on": {
+    "en": "On",
+    "ios": "On"
+  },
+  "contacts_off": {
+    "en": "Off",
+    "ios": "Off"
+  },
+  "contacts_source_policy": {
+    "en": "Inbox policy",
+    "ios": "Inbox policy"
+  },
+  "contacts_source_safety": {
+    "en": "Safety",
+    "ios": "Safety"
+  },
+  "contacts_bypass_screener": {
+    "en": "Bypass Screener",
+    "ios": "Bypass Screener"
+  },
+  "contacts_auto_images": {
+    "en": "Auto-load remote images",
+    "ios": "Auto-load remote images"
+  },
+  "contacts_external_email": {
+    "en": "External email",
+    "ios": "External email"
+  },
+  "contacts_dmarc_hint": {
+    "en": "External senders only bypass the Screener when DMARC passes.",
+    "ios": "External senders only bypass the Screener when DMARC passes."
+  },
+  "contacts_groups": {
+    "en": "Groups",
+    "ios": "Groups"
+  },
+  "contacts_notes": {
+    "en": "Notes",
+    "ios": "Notes"
+  },
+  "contacts_block_action": {
+    "en": "Block contact",
+    "ios": "Block contact"
+  },
+  "contacts_unblock_action": {
+    "en": "Unblock contact",
+    "ios": "Unblock contact"
+  },
+  "contacts_delete_action": {
+    "en": "Delete contact",
+    "ios": "Delete contact"
+  },
+  "contacts_block_footer": {
+    "en": "Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.",
+    "ios": "Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source."
+  },
+  "contacts_unblock_confirm": {
+    "en": "This removes this contact from every block source and lets messages arrive again.",
+    "ios": "This removes this contact from every block source and lets messages arrive again."
+  },
+  "contacts_block_confirm": {
+    "en": "This blocks mail, Screener deliveries and channel invitations from this contact across all devices.",
+    "ios": "This blocks mail, Screener deliveries and channel invitations from this contact across all devices."
+  },
+  "contacts_private_nickname": {
+    "en": "Private nickname",
+    "ios": "Private nickname"
+  },
+  "contacts_display_name": {
+    "en": "Display name",
+    "ios": "Display name"
+  },
+  "contacts_groups_placeholder": {
+    "en": "Team, Family",
+    "ios": "Team, Family"
+  },
+  "contacts_add": {
+    "en": "Add",
+    "ios": "Add"
+  },
+  "contacts_delete": {
+    "en": "Delete",
+    "ios": "Delete"
+  },
+  "contacts_handle_changed": {
+    "en": "Handle ownership changed",
+    "ios": "Handle ownership changed"
+  },
+  "contacts_handle_changed_body": {
+    "en": "This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.",
+    "ios": "This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages."
+  },
+  "contacts_root_reset": {
+    "en": "Encryption identity changed",
+    "ios": "Encryption identity changed"
+  },
+  "contacts_root_reset_body": {
+    "en": "This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.",
+    "ios": "This contact reset their content root keys. Verify their identity out-of-band before trusting new keys."
+  },
+  "contacts_verified_oob": {
+    "en": "I verified this contact out-of-band",
+    "ios": "I verified this contact out-of-band"
+  },
+  "contacts_update_pin": {
+    "en": "Update pinned identity",
+    "ios": "Update pinned identity"
+  },
+  "contacts_security_warning": {
+    "en": "Security warning",
+    "ios": "Security warning"
+  },
+  "contacts_recent_accounts": {
+    "en": "Recent accounts",
+    "ios": "Recent accounts"
   }
 }

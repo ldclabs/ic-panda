@@ -20,6 +20,7 @@ pub mod codec;
 pub mod commerce;
 pub mod config;
 pub mod connect;
+pub mod contacts;
 pub mod content;
 pub mod crypto;
 pub mod diagnostic;

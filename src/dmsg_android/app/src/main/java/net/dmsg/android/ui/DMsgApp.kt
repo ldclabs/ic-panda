@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
     val state by client.state.collectAsStateWithLifecycle()
     val joiningAccount by client.joiningAccount.collectAsStateWithLifecycle()
     val local = state.session?.accountKind == "local"
-    val destinations = if (local) workspaceDestinations.filter { it.id != "messages" } else workspaceDestinations
+    val destinations = if (local) workspaceDestinations.filter { it.id !in setOf("messages", "contacts") } else workspaceDestinations
     LaunchedEffect(state.unlocked, state.concealed, state.session?.account) { client.routePendingChannel(); client.routePendingConnect(); client.routePendingWorkspace(); client.routePendingNotice() }
     val context = LocalContext.current
     val channelListing by client.messages.channels.state.collectAsStateWithLifecycle()
@@ -144,7 +144,7 @@ import kotlinx.coroutines.launch
                         else -> false
                     }
                     val navigationBar = !wide && (root || scopeList) && selected.isEmpty() && !imeVisible
-                    val browseRoutes = setOf("vault", "messages", "inbox", "files", "file-trash", "cloud-files")
+                    val browseRoutes = setOf("vault", "messages", "contacts", "inbox", "files", "file-trash", "cloud-files")
                     val backButton: @Composable () -> Unit = {
                         IconButton(onClick = client.navigation::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, str(R.string.text_back_5db5cac)) }
                     }
@@ -257,7 +257,7 @@ import kotlinx.coroutines.launch
                             }
                         }
                     }
-                    FoldSafeWorkspace(fold, wide && (route in setOf("vault", "messages", "files") || navigation.workspace == Workspace.ACCOUNT)) {
+                    FoldSafeWorkspace(fold, wide && (route in setOf("vault", "messages", "contacts", "files") || navigation.workspace == Workspace.ACCOUNT)) {
                     Row(Modifier.fillMaxSize().testTag("workspace-content")) {
                         if (wide) WorkspaceNavigationRail(destinations, navigation.workspace.route, ::go, navBadges)
                         Scaffold(
@@ -288,6 +288,15 @@ import kotlinx.coroutines.launch
                                         }
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (inConversation) detail() else list()
+                                    }
+                                    "contacts" -> {
+                                        val list: @Composable () -> Unit = { ContactsScreen(client, state, ::select) }
+                                        val detail: @Composable () -> Unit = {
+                                            if (selected.isEmpty()) EmptyState(str(R.string.contacts_title), glyph = R.drawable.glyph_profile)
+                                            else ContactDetailScreen(client, state, selected)
+                                        }
+                                        if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
+                                        else if (selected.isNotEmpty()) detail() else list()
                                     }
                                     "inbox" -> InboxScreen(client, state, page, showScopes = pageScopeList)
                                     "invite-letter-sender" -> InviteLetterSenderScreen(client, selected)
@@ -467,7 +476,7 @@ private data class PageKey(val workspace: Workspace, val depth: Int, val route: 
     val target = PageKey(navigation.workspace, navigation.stack.size, navigation.current)
     val currentTarget by rememberUpdatedState(target)
     val previous = navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.let { PageKey(navigation.workspace, navigation.stack.lastIndex, it) }
-    fun contentKey(page: PageKey): Any = if (itemPages && page.route.page in setOf("vault", "messages")) page else page.workspace to page.route.page
+    fun contentKey(page: PageKey): Any = if (itemPages && page.route.page in setOf("vault", "messages", "contacts")) page else page.workspace to page.route.page
     // A shared slot cannot show both routes. Keep it intact until back commits.
     val preview = previous?.takeIf { contentKey(it) != contentKey(target) }
     val pages = remember { SeekableTransitionState(target) }
@@ -560,6 +569,7 @@ private fun title(route: String) = when (route) {
     "vault-backup" -> str(R.string.vault_backup_title)
     "vault-history" -> str(R.string.text_version_history_8a6bf11); "vault-version" -> str(R.string.text_historical_version_119b50c); "vault-compare" -> str(R.string.text_compare_versions_9f9b2e0)
     "inbox" -> str(R.string.text_letters_cfbff5c)
+    "contacts" -> str(R.string.contacts_title)
     "hardware" -> str(R.string.text_hardware_security_04e42f4); "recovery-policy" -> str(R.string.text_on_chain_recovery_dcf7d3f)
     "file-transfers" -> str(R.string.text_transfers_6fdfd95)
     "file-preview" -> str(R.string.text_verified_preview_80df961)

@@ -227,9 +227,32 @@ impl MobileEngine {
                     }
                     h.with(|c| {
                         let known = c.public_names()?;
+                        let private_names = c.contact_display_names().unwrap_or_default();
+                        let now = dmsg_client::now_ms();
                         Ok(accounts
                             .iter()
-                            .filter_map(|id| known.get(id).map(|n| (id.to_string(), n.clone())))
+                            .filter_map(|id| {
+                                let id_str = id.to_string();
+                                let priv_name = private_names.get(&id_str).cloned();
+                                match (known.get(id), priv_name) {
+                                    (Some(n), Some(private)) => {
+                                        let mut merged = n.clone();
+                                        merged.name = Some(private);
+                                        Some((id_str, merged))
+                                    }
+                                    (Some(n), None) => Some((id_str, n.clone())),
+                                    (None, Some(private)) => Some((
+                                        id_str,
+                                        dmsg_client::display::Name {
+                                            name: Some(private),
+                                            avatar_url: None,
+                                            updated_at: Some(0),
+                                            observed_at_ms: now,
+                                        },
+                                    )),
+                                    (None, None) => None,
+                                }
+                            })
                             .collect::<BTreeMap<_, _>>())
                     })
                     .await

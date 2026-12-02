@@ -49,18 +49,64 @@ import net.dmsg.android.core.*
 
 @Composable fun RecipientField(client: ClientController, account: String, change: (String) -> Unit, enabled: Boolean = true, label: String = str(R.string.text_account_id_e4ff381)) {
     var choosing by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
     val known by client.participants.accounts.state.collectAsStateWithLifecycle()
+    val contactHits by client.contacts.pickerHits.state.collectAsStateWithLifecycle()
     OutlinedTextField(account, change, Modifier.fillMaxWidth().revealFocusedInput(), enabled = enabled, singleLine = true, label = { Text(label) },
-        trailingIcon = { IconButton(onClick = { client.participants.browse(); choosing = true }, enabled = enabled) { Icon(Icons.Outlined.People, str(R.string.text_choose_a_known_account_1bb184d)) } })
+        trailingIcon = { IconButton(onClick = { client.participants.browse(); client.contacts.searchPicker(""); search = ""; choosing = true }, enabled = enabled) { Icon(Icons.Outlined.People, str(R.string.text_choose_a_known_account_1bb184d)) } })
     if (validAccount(account)) ParticipantIdentity(client, account, showId = true)
-    if (choosing) AlertDialog(onDismissRequest = { choosing = false }, title = { Text(str(R.string.text_known_accounts_f4d4ed2)) }, text = {
-        Column {
-            Text(str(R.string.text_from_your_conversations_and_letters_on_this_device_211a5ed), style = MaterialTheme.typography.bodySmall)
-            ReadFeedback(known, client.participants::browse)
-            LazyColumn(Modifier.heightIn(max = 420.dp)) { items(known.valueOrNull().orEmpty(), key = { it }) { id ->
-                Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { ParticipantIdentity(client, id, true) }; TextButton(onClick = { change(id); choosing = false }) { Text(str(R.string.text_choose_9c29923)) } }
-            } }
-            if (known is ReadState.Empty) Text(str(R.string.text_no_known_accounts_yet_paste_the_full_id_instead_454f324))
+    if (choosing) {
+        LaunchedEffect(search) { client.contacts.searchPicker(search) }
+        val contacts = contactHits.valueOrNull().orEmpty()
+        val contactAccountSet = remember(contacts) { contacts.mapNotNull { it.entry.record.dmsg?.accountId }.toSet() }
+        val recent = remember(known, contactAccountSet, search) {
+            known.valueOrNull().orEmpty().filter {
+                it !in contactAccountSet && (search.isBlank() || it.contains(search, ignoreCase = true))
+            }
         }
-    }, confirmButton = { TextButton(onClick = { choosing = false }) { Text(str(R.string.text_close_6cf4a77)) } })
+        AlertDialog(onDismissRequest = { choosing = false }, title = { Text(str(R.string.text_known_accounts_f4d4ed2)) }, text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text(str(R.string.contacts_search)) },
+                )
+                ReadFeedback(known, client.participants::browse)
+                LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                    if (contacts.isNotEmpty()) {
+                        item(key = "hdr-contacts") {
+                            Text(str(R.string.contacts_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        }
+                        items(contacts, key = { "c:" + it.entry.id }) { hit ->
+                            val id = hit.entry.record.dmsg?.accountId ?: return@items
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Avatar(hit.entry.record.effectiveName, id, size = 32.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(hit.entry.record.effectiveName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (hit.entry.record.subtitle.isNotEmpty()) {
+                                        Text(hit.entry.record.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                TextButton(onClick = { change(id); choosing = false }) { Text(str(R.string.text_choose_9c29923)) }
+                            }
+                        }
+                    }
+                    if (recent.isNotEmpty()) {
+                        item(key = "hdr-recent") {
+                            Text(str(R.string.contacts_recent_accounts), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        }
+                        items(recent, key = { "r:$it" }) { id ->
+                            Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { ParticipantIdentity(client, id, true) }; TextButton(onClick = { change(id); choosing = false }) { Text(str(R.string.text_choose_9c29923)) } }
+                        }
+                    }
+                }
+                if (contacts.isEmpty() && recent.isEmpty() && known !is ReadState.Loading) {
+                    Text(str(R.string.text_no_known_accounts_yet_paste_the_full_id_instead_454f324))
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { choosing = false }) { Text(str(R.string.text_close_6cf4a77)) } })
+    }
 }

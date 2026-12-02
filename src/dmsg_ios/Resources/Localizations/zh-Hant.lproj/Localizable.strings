@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>還有 %lld 台授權裝置尚未登記後量子金鑰。請先更新這些裝置，再開啟防降級鎖。</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>有 %lld 台已撤銷或已不在你帳號中的裝置仍綁定在此錢包上。</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>快照包含舊憑據</string>
 	<key>A snapshot link is still active</key>
 	<string>快照連結仍有效</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>本機支援更強的硬體保護層級（%@），可無感升級且無須解除綁定。</string>
 	<key>API credential</key>
 	<string>API 憑據</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>動態</string>
 	<key>Activity on this device</key>
 	<string>本裝置活動</string>
+	<key>Add</key>
+	<string>新增</string>
 	<key>Add a device and keep using this one.</key>
 	<string>新增裝置後，仍可繼續使用本機。</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>新增收款地址</string>
 	<key>Add the new address</key>
 	<string>新增新地址</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>新增受信任的 dMsg 帳戶或外部信箱聯絡人。</string>
 	<key>Added</key>
 	<string>加入於</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>批准錢包請求後，請在新裝置上重新產生替換請求。</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>金鑰登記成功後，請在要加入的裝置上重新整理請求，再掃描一次。</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>等待期滿且未被取消後，綁定登入將替換全部裝置、移除其他登入綁定並清除現有硬體批准策略。</string>
 	<key>Agent ID</key>
 	<string>Agent ID</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>所有裝置都丟失了？</string>
 	<key>All files</key>
 	<string>全部檔案</string>
+	<key>All groups</key>
+	<string>所有群組</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>若要接收系統通知，請在 iOS 設定中允許通知。</string>
 	<key>Allow another letter</key>
 	<string>允許再次來信</string>
+	<key>Allow delayed login takeover</key>
+	<string>允許綁定登入延時接管</string>
+	<key>Allow direct inbox contact</key>
+	<string>允許直接寄信</string>
 	<key>Allow key rotation</key>
 	<string>允許輪換金鑰</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>已授權裝置</string>
 	<key>Authorized devices</key>
 	<string>已授權裝置</string>
+	<key>Auto-load remote images</key>
+	<string>自動載入遠端圖片</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>自動填入只會收到你選擇的登入項目，並且獨立於工作區，需要通過系統身分驗證。使用者名稱和網站名稱可能出現在系統建議中。</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>生日</string>
 	<key>Bitcoin</key>
 	<string>比特幣</string>
+	<key>Block</key>
+	<string>封鎖</string>
+	<key>Block contact</key>
+	<string>封鎖聯絡人</string>
 	<key>Block this account</key>
 	<string>封鎖此帳號</string>
+	<key>Blocked</key>
+	<string>已封鎖</string>
 	<key>Blocked accounts</key>
 	<string>已封鎖的帳號</string>
+	<key>Blocked email rules</key>
+	<string>外部封鎖規則</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>被封鎖傳送者的內容在本機隱藏。線上封鎖也會阻止新的直接聯絡和邀請，已分享的副本無法收回。</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>封鎖後將在所有裝置上同時拒收郵件、篩信匣投遞與頻道邀請；解除封鎖會清空所有雲端封鎖來源。</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>開啟後將拒絕經典鏈上恢復與未來的經典換根；後續解除需要高風險審批。</string>
 	<key>Broadcast original signed transaction</key>
 	<string>廣播原已簽名交易</string>
 	<key>Browser request</key>
 	<string>瀏覽器請求</string>
+	<key>Bypass Screener</key>
+	<string>免入篩信匣</string>
 	<key>Cached data</key>
 	<string>快取資料</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>查看投遞狀態</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>請檢查欄位長度，並為 HTTPS 連結填寫名稱。</string>
+	<key>Check for updates</key>
+	<string>檢查更新</string>
 	<key>Check original result</key>
 	<string>查看原操作結果</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>請檢查名稱和目標資料夾後重試。</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>先檢查此裝置的活動記錄，再決定是否仍需保留存取權。</string>
+	<key>Checking for updates…</key>
+	<string>正在檢查更新…</string>
 	<key>Checking permission…</key>
 	<string>正在檢查權限…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>選擇要保留的版本。現有歷史會繼續儲存，秘密不會被靜默覆蓋。</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>選擇誰可以向你免費傳送來信。已封鎖帳號會保持封鎖，直到你解除。</string>
+	<key>Classic on-chain</key>
+	<string>經典鏈上恢復</string>
 	<key>Clear</key>
 	<string>清除</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>雲端備份</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>雲備份會保留，只更改本機副本。</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>雲端聯絡人規則正在等待同步。</string>
 	<key>Cloud deletion completed</key>
 	<string>雲端刪除已完成</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>確認本機密碼</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>只確認你實際完成的工作。這會記錄你的宣告，不會執行服務提供方的操作。</string>
+	<key>Confirm paper card</key>
+	<string>回讀校驗紙卡</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>在傳送任何資訊前，請當面確認接收端顯示的 6 位核對碼完全一致。</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>聯絡邀請（如有）</string>
 	<key>Contact support</key>
 	<string>聯絡支援</string>
+	<key>Contacts</key>
+	<string>聯絡人</string>
+	<key>Content recovery</key>
+	<string>內容恢復方式</string>
 	<key>Content signing</key>
 	<string>內容簽署</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>協簽鑰匙</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>擬定地址策略的聯合簽名者</string>
+	<key>Could not check for updates.</key>
+	<string>無法檢查更新。</string>
 	<key>Could not decode this file for preview.</key>
 	<string>無法解析此檔案內容。</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>保留天數</string>
 	<key>Delegations</key>
 	<string>委託</string>
+	<key>Delete</key>
+	<string>刪除</string>
 	<key>Delete account</key>
 	<string>刪除帳號</string>
 	<key>Delete cloud backup</key>
 	<string>刪除雲備份</string>
 	<key>Delete cloud copy</key>
 	<string>刪除雲端副本</string>
+	<key>Delete contact</key>
+	<string>刪除聯絡人</string>
 	<key>Delete copy</key>
 	<string>刪除副本</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>忽略此次觀察結果</string>
 	<key>Dismiss this observation?</key>
 	<string>忽略此次觀察結果？</string>
+	<key>Display name</key>
+	<string>顯示名稱</string>
 	<key>Documents</key>
 	<string>文件</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>每次建立都會產生獨立的登入身分。要為目前帳號新增通行密鑰，請前往帳號安全中的「新增通行密鑰登入」。</string>
 	<key>Edit</key>
 	<string>編輯</string>
+	<key>Edit contact</key>
+	<string>編輯聯絡人</string>
 	<key>Edit draft</key>
 	<string>編輯</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>正在加密並上傳新副本…</string>
 	<key>Encrypting on this device…</key>
 	<string>正在本機加密…</string>
+	<key>Encryption identity changed</key>
+	<string>加密身分已變更</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>端對端加密的私密工作台</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>輸入接收裝置顯示的工作階段碼。</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>請輸入有效帳號 ID，每行一個。</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>若帳戶啟用了離線紙卡恢復，請在此輸入 DMSG-PQK1-... 紙卡文字。</string>
 	<key>Error details</key>
 	<string>錯誤詳情</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>匯出加密備份</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>將所選登入項匯出到密碼自動填充</string>
+	<key>External</key>
+	<string>外部信箱</string>
+	<key>External email</key>
+	<string>外部信箱</string>
 	<key>External image blocked</key>
 	<string>已封鎖外部圖片</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>僅當外部寄件人通過 DMARC 驗證時才略過篩信匣。</string>
 	<key>Failed</key>
 	<string>失敗</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>自區塊 %llu 起</string>
 	<key>Full</key>
 	<string>已滿</string>
+	<key>Generate paper card</key>
+	<string>產生紙卡</string>
 	<key>Generate password</key>
 	<string>產生密碼</string>
 	<key>Get started</key>
 	<string>開始使用</string>
 	<key>Grant delegation</key>
 	<string>授予委託</string>
+	<key>Groups</key>
+	<string>群組</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle 擁有權已變更</string>
 	<key>Handled on another device</key>
 	<string>已由其他裝置處理</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>我已完成此步驟</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>我已妥善儲存錢包存取方式及外部憑證</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>我已確認此前已加密的歷史內容將永久遺失</string>
+	<key>I verified this contact out-of-band</key>
+	<string>我已透過其他管道核驗此聯絡人身分</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>身份資訊</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>全部裝置遺失後，可憑綁定的登入身分在等待期後復原已上傳內容。登入身分遭竊且無人及時取消時，對方也可復原內容。</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>若紙卡遺失或未設定內容恢復，可永久放棄此前已加密的歷史資料並建立全新內容根，同時保留帳戶 ID 與身分控制權。</string>
 	<key>Illegal content</key>
 	<string>違法內容</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>此版本暫不開放內購，仍可檢視當前套餐和用量。</string>
 	<key>Inbox</key>
 	<string>來信</string>
+	<key>Inbox policy</key>
+	<string>收件原則</string>
 	<key>Inbox settings</key>
 	<string>收件箱設定</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>上次重新整理</string>
 	<key>Last successful sync</key>
 	<string>最近一次成功同步</string>
+	<key>Later</key>
+	<string>稍後</string>
 	<key>Latest messages</key>
 	<string>最新訊息</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>標記為已讀</string>
 	<key>Mark as unread</key>
 	<string>標示為未讀</string>
+	<key>Mark as verified</key>
+	<string>標記為已驗證</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>將所有帳戶的提醒標為已讀</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>從未</string>
 	<key>New address</key>
 	<string>新地址</string>
+	<key>New contact</key>
+	<string>新增聯絡人</string>
 	<key>New controller</key>
 	<string>新建控制器</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>沒有云備份</string>
 	<key>No connected browsers</key>
 	<string>沒有已連線的瀏覽器</string>
+	<key>No contacts</key>
+	<string>尚無聯絡人</string>
 	<key>No conversations yet</key>
 	<string>還沒有對話</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>暫無提醒</string>
 	<key>No reports</key>
 	<string>暫無檢舉</string>
+	<key>No results</key>
+	<string>無符合結果</string>
 	<key>No section</key>
 	<string>未分組</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>未啟動傳輸。</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>關閉後無法再透過它傳送檔案，已收到的檔案會保留。</string>
+	<key>None</key>
+	<string>不啟用</string>
 	<key>Not delivered</key>
 	<string>未送達</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>好</string>
 	<key>Observed on this device</key>
 	<string>此裝置上的觀察結果</string>
+	<key>Off</key>
+	<string>關閉</string>
 	<key>Old address</key>
 	<string>舊地址</string>
 	<key>Omitted attachments</key>
 	<string>已略過的附件</string>
+	<key>On</key>
+	<string>開啟</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>在已授權裝置上開啟審批中心，核對這台裝置的完整指紋、角色與權限。掃描不會自動批准。</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>打開設定</string>
 	<key>Open an existing account</key>
 	<string>開啟現有帳號</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>打開並解鎖 dMsg，即可選擇匯入或近場分享。</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>打開並解鎖 dMsg 以載入登入項目。</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>檢視審批記錄</string>
 	<key>Open approvals</key>
 	<string>開啟審批中心</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>打開並解鎖 dMsg，即可選擇匯入或近場分享。</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>開啟 dMsg，不在主螢幕顯示私密內容。</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>掃出的輸出</string>
 	<key>Owner</key>
 	<string>所有者</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>後量子紙卡恢復包</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>後量子恢復紙卡（選填）</string>
 	<key>Package size</key>
 	<string>包大小</string>
+	<key>Paper card recovery active</key>
+	<string>紙卡恢復已生效</string>
+	<key>Paper card verified</key>
+	<string>紙卡校驗通過</string>
 	<key>Parent folder</key>
 	<string>上級資料夾</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>策略引用了不可用的欄位</string>
 	<key>Port</key>
 	<string>埠</string>
+	<key>Post-quantum lock</key>
+	<string>後量子防降級鎖</string>
+	<key>Post-quantum protected</key>
+	<string>後量子保護已生效</string>
+	<key>Post-quantum protection</key>
+	<string>後量子保護</string>
+	<key>Post-quantum recovery policy</key>
+	<string>後量子恢復策略</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>後量子：%1$lld / %2$lld 台裝置</string>
 	<key>Prepare selected snapshot</key>
 	<string>準備所選快照</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>隱私政策</string>
 	<key>Private Key</key>
 	<string>私鑰</string>
+	<key>Private nickname</key>
+	<string>私密備註</string>
 	<key>Private workspace hidden</key>
 	<string>私密內容已遮擋</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>提議解凍</string>
 	<key>Proposer</key>
 	<string>提案者</string>
+	<key>Protected since root generation %lld</key>
+	<string>自內容根第 %lld 代起生效</string>
 	<key>Protection</key>
 	<string>保護方式</string>
+	<key>Protection tier</key>
+	<string>硬體保護層級</string>
 	<key>Protector %lld</key>
 	<string>保護鑰匙 %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>使用 %@ 快速解鎖</string>
 	<key>Quick unlock with system authentication</key>
 	<string>使用系統驗證快速解鎖</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>請重新輸入或貼上紙卡文字（DMSG-PQK1-...），校驗無誤後再提交。</string>
 	<key>Read</key>
 	<string>讀取</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>接收裝置 ID</string>
 	<key>Receiving policy</key>
 	<string>收信規則</string>
+	<key>Recent accounts</key>
+	<string>最近聯絡帳戶</string>
 	<key>Recently updated</key>
 	<string>最近修改</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>所需聯合簽名數 %u</string>
 	<key>Reserved for uploads</key>
 	<string>上傳預留</string>
+	<key>Reset content root</key>
+	<string>重設內容根（放棄舊歷史）</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>請先處理待定帳號操作，再刪除此帳號。</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>重試發布</string>
 	<key>Retry registration</key>
 	<string>重試註冊</string>
+	<key>Retry sync</key>
+	<string>重試同步</string>
 	<key>Retry this report</key>
 	<string>重試此舉報</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>SSH 綁定需要檢查</string>
 	<key>SSH key</key>
 	<string>SSH 金鑰</string>
+	<key>Safety</key>
+	<string>安全封鎖</string>
 	<key>Save</key>
 	<string>儲存</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>搜尋</string>
 	<key>Search cloud backups</key>
 	<string>搜尋雲端備份</string>
+	<key>Search contacts</key>
+	<string>搜尋聯絡人</string>
 	<key>Search conversations</key>
 	<string>搜尋對話</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>此裝置無法使用 Secure Enclave。</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>安全要求已變更。請重新審閱請求後再批准。</string>
+	<key>Security warning</key>
+	<string>安全警告</string>
 	<key>See how dMsg works</key>
 	<string>了解 dMsg</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>正在準備加密工作空間，請保持 dMsg 開啟。</string>
 	<key>Settings</key>
 	<string>設定</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>設定未完成——等待內容根更新</string>
 	<key>Share</key>
 	<string>分享</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>支出批准數 %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>暫存所選檔案，然後在 dMsg 中選擇帳號匯入。</string>
+	<key>Standard mode</key>
+	<string>標準模式</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>可在欄位引用頁開始一份清單。</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>儲存包</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>購買儲存包需要有效的 App Store 訂閱。</string>
+	<key>Strict post-quantum active</key>
+	<string>嚴格抗量子已生效</string>
 	<key>Subject Agent ID</key>
 	<string>目標 Agent ID</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>標籤，以逗號分隔</string>
 	<key>Take photo or video</key>
 	<string>拍照或錄影</string>
+	<key>Team, Family</key>
+	<string>團隊, 家人</string>
 	<key>Technical details</key>
 	<string>技術詳細資料</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>此帳號要求使用已註冊的批准鑰匙。請到「硬體安全」中設定本裝置，或請其他已授權裝置處理。</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>此裝置不支援此操作。秘密快照必須通過專用的匯入流程處理。</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>將在所有裝置上封鎖此聯絡人的郵件、篩信匣投遞與頻道邀請。</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>此操作無法撤銷。僅退出登入不會刪除帳號。</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>這會改變本機解鎖保護，可能需要系統認證；不會變更帳號恢復或其他裝置。</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>這會改變哪些帳號操作需要硬體簽名。關閉保護後，這些操作無需該硬體證明即可執行。</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>此聯絡人已重設內容根金鑰。信任新金鑰前請透過其他管道核驗。</string>
 	<key>This conversation is archived.</key>
 	<string>頻道已歸檔，不能發訊息。</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>檔案過大，暫不支援於應用程式內預覽。</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>這會釋放儲存空間。已儲存到檔案庫的副本不受影響。</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>此 Handle 目前指向另一個 dMsg 帳戶。傳送敏感訊息前請先透過其他管道核驗。</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>此歷史記錄僅屬於本裝置，不會映象其他裝置上的桌面本機 CLI、SSH 或檔案掛載審批。</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>這則提醒已無法開啟原事項。</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>只刪除所選的雲端副本，各裝置上的本機檔案會保留。</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>將從所有封鎖來源移除此聯絡人，重新允許訊息送達。</string>
 	<key>This request has expired</key>
 	<string>請求已過期</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>此版本已有進行中的傳輸。</string>
 	<key>This version is already backed up.</key>
 	<string>此版本已備份。</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>目前版本的 dMsg 已不再支援，請前往 App Store 更新至 %@。</string>
 	<key>This wallet's key</key>
 	<string>此錢包的鑰匙</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>回收站</string>
 	<key>Trash is empty</key>
 	<string>回收站為空</string>
+	<key>Try another name, handle or email.</key>
+	<string>請嘗試其他備註、Handle 或信箱。</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>解除防降級鎖後若執行經典換根，此前後量子期歷史內容與同步頻道金鑰將重新暴露於經典路徑。</string>
 	<key>Two versions need your decision</key>
 	<string>兩個版本等待你決定</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>解除綁定</string>
 	<key>Unblock</key>
 	<string>取消封鎖</string>
+	<key>Unblock contact</key>
+	<string>解除封鎖</string>
 	<key>Unconfirmed</key>
 	<string>未確認</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>未讀提醒</string>
 	<key>Unrestricted delegation authority</key>
 	<string>不受限的委託權限</string>
+	<key>Unverified</key>
+	<string>未驗證</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>區域網路發現 · 接收前請當面核對這 6 位數字是否一致。</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>最多 3 張 PNG、JPEG、WebP 或 GIF 圖片，每張 10 MiB。請先移除機密內容。副本保存在檔案庫；傳送會建立有效期 30 天的加密連結，並占用儲存配額。持有完整連結的人可以查看。</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>最多 8 個權限範圍和 4 個依賴方。依賴方使用 HTTPS 來源或 Agent ID，不允許萬用字元。</string>
+	<key>Update</key>
+	<string>更新</string>
 	<key>Update AutoFill</key>
 	<string>更新自動填入</string>
 	<key>Update Files app copies</key>
 	<string>更新「檔案」App 副本</string>
+	<key>Update available</key>
+	<string>有可用更新</string>
 	<key>Update conversation keys</key>
 	<string>更新對話金鑰</string>
+	<key>Update pinned identity</key>
+	<string>更新固定身分</string>
+	<key>Update required</key>
+	<string>需要更新</string>
+	<key>Update to %@</key>
+	<string>更新至 %@</string>
 	<key>Updated</key>
 	<string>更新於</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>升級內容根至後量子</string>
+	<key>Upgrade hardware protection</key>
+	<string>升級硬體保護</string>
 	<key>Upgrade to %@</key>
 	<string>升級至 %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>已驗證的包指紋</string>
 	<key>Verify and finish</key>
 	<string>驗證並完成</string>
+	<key>Verify card</key>
+	<string>校驗紙卡</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>請核對完整的裝置和鑰匙指紋。此鑰匙將為該帳號受保護的操作提供硬體批准證明。</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>寫一條訊息</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>直接寫信給一個帳號，由收件人決定是否回覆。從這裡寄信免費。</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>請抄寫或列印此紙卡並離線保管。私鑰種子絕不會儲存在本裝置中。</string>
 	<key>Yes</key>
 	<string>是</string>
+	<key>You are using the latest version.</key>
+	<string>目前已是最新版本。</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>正在檢視不可變的歷史版本。</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>無法準備已儲存的金鑰。請解鎖此 iPhone 後重試。你的工作區未被清除。</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>dMsg 開啟時，保險庫會自動同步。</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg 端密</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>App Store 已有新版 dMsg %@。</string>
 	<key>dMsg workspace</key>
 	<string>dMsg 工作區</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>已產生</string>
 	<key>not available</key>
 	<string>無法使用</string>
-	<key>Check for updates</key>
-	<string>檢查更新</string>
-	<key>Checking for updates…</key>
-	<string>正在檢查更新…</string>
-	<key>Update available</key>
-	<string>有可用更新</string>
-	<key>Update required</key>
-	<string>需要更新</string>
-	<key>Update</key>
-	<string>更新</string>
-	<key>Later</key>
-	<string>稍後</string>
-	<key>You are using the latest version.</key>
-	<string>目前已是最新版本。</string>
-	<key>Could not check for updates.</key>
-	<string>無法檢查更新。</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>App Store 已有新版 dMsg %@。</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>目前版本的 dMsg 已不再支援，請前往 App Store 更新至 %@。</string>
-	<key>Update to %@</key>
-	<string>更新至 %@</string>
-	<key>Post-quantum protection</key>
-	<string>後量子保護</string>
-	<key>Strict post-quantum active</key>
-	<string>嚴格抗量子已生效</string>
-	<key>Standard mode</key>
-	<string>標準模式</string>
-	<key>Protected since root generation %lld</key>
-	<string>自內容根第 %lld 代起生效</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>還有 %lld 台授權裝置尚未登記後量子金鑰。請先更新這些裝置，再開啟防降級鎖。</string>
-	<key>Post-quantum lock</key>
-	<string>後量子防降級鎖</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>開啟後將拒絕經典鏈上恢復與未來的經典換根；後續解除需要高風險審批。</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>解除防降級鎖後若執行經典換根，此前後量子期歷史內容與同步頻道金鑰將重新暴露於經典路徑。</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>等待期滿且未被取消後，綁定登入將替換全部裝置、移除其他登入綁定並清除現有硬體批准策略。</string>
-	<key>Post-quantum recovery policy</key>
-	<string>後量子恢復策略</string>
-	<key>Allow delayed login takeover</key>
-	<string>允許綁定登入延時接管</string>
-	<key>Content recovery</key>
-	<string>內容恢復方式</string>
-	<key>None</key>
-	<string>不啟用</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>後量子紙卡恢復包</string>
-	<key>Classic on-chain</key>
-	<string>經典鏈上恢復</string>
-	<key>Paper card recovery active</key>
-	<string>紙卡恢復已生效</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>設定未完成——等待內容根更新</string>
-	<key>Generate paper card</key>
-	<string>產生紙卡</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>請抄寫或列印此紙卡並離線保管。私鑰種子絕不會儲存在本裝置中。</string>
-	<key>Confirm paper card</key>
-	<string>回讀校驗紙卡</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>請重新輸入或貼上紙卡文字（DMSG-PQK1-...），校驗無誤後再提交。</string>
-	<key>Verify card</key>
-	<string>校驗紙卡</string>
-	<key>Paper card verified</key>
-	<string>紙卡校驗通過</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>後量子恢復紙卡（選填）</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>若帳戶啟用了離線紙卡恢復，請在此輸入 DMSG-PQK1-... 紙卡文字。</string>
-	<key>Reset content root</key>
-	<string>重設內容根（放棄舊歷史）</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>若紙卡遺失或未設定內容恢復，可永久放棄此前已加密的歷史資料並建立全新內容根，同時保留帳戶 ID 與身分控制權。</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>我已確認此前已加密的歷史內容將永久遺失</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>升級內容根至後量子</string>
-	<key>Protection tier</key>
-	<string>硬體保護層級</string>
-	<key>Upgrade hardware protection</key>
-	<string>升級硬體保護</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>本機支援更強的硬體保護層級（%@），可無感升級且無須解除綁定。</string>
-	<key>Post-quantum protected</key>
-	<string>後量子保護已生效</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>後量子：%1$lld / %2$lld 台裝置</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com 或 @domain.com</string>
 </dict>
 </plist>

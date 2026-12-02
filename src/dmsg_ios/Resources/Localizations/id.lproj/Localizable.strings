@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld perangkat resmi belum mendaftarkan kunci pascakuantum. Perbarui perangkat tersebut sebelum mengaktifkan kunci pascakuantum.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>%lld perangkat yang dicabut atau tidak lagi ada di akun Anda masih terikat ke dompet ini.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>Snapshot berisi kredensial lama</string>
 	<key>A snapshot link is still active</key>
 	<string>Tautan snapshot masih aktif</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Tingkat perangkat keras lokal yang lebih kuat (%@) tersedia. Tingkatkan pengikatan perangkat ini tanpa melepas ikatan.</string>
 	<key>API credential</key>
 	<string>Kredensial API</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Aktivitas</string>
 	<key>Activity on this device</key>
 	<string>Aktivitas di perangkat ini</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Tambahkan perangkat dan tetap gunakan perangkat ini.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Tambahkan alamat penerima</string>
 	<key>Add the new address</key>
 	<string>Tambahkan alamat baru</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>Ditambahkan</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>Setelah menyetujui permintaan dompet, buat permintaan penggantian baru di perangkat baru.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>Setelah kunci terdaftar, perbarui permintaan di perangkat yang akan bergabung, lalu pindai lagi.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Setelah masa tunggu berakhir, login terikat akan mengganti semua perangkat, menghapus login terikat lainnya, dan menghapus kebijakan persetujuan perangkat keras.</string>
 	<key>Agent ID</key>
 	<string>ID Agen</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>Semua perangkat hilang?</string>
 	<key>All files</key>
 	<string>Semua file</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Izinkan peringatan di Pengaturan iOS untuk menerima notifikasi sistem.</string>
 	<key>Allow another letter</key>
 	<string>Izinkan surat lain</string>
+	<key>Allow delayed login takeover</key>
+	<string>Izinkan pengambilalihan login tertunda</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>Izinkan rotasi kunci</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Perangkat resmi</string>
 	<key>Authorized devices</key>
 	<string>Perangkat resmi</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>IsiOtomatis hanya menerima item login yang Anda pilih dan memerlukan autentikasi sistem secara terpisah dari ruang kerja. Nama pengguna dan nama situs web dapat muncul di saran sistem.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Ulang tahun</string>
 	<key>Bitcoin</key>
 	<string>Bitcoin</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>Blokir akun ini</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>Akun yang diblokir</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Pengirim yang diblokir disembunyikan di perangkat ini. Pemblokiran online juga mencegah kontak dan undangan baru; salinan bersama yang sudah ada tidak ditarik kembali.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Memblokir pemulihan on-chain klasik dan penurunan versi root klasik di masa mendatang. Mematikannya memerlukan persetujuan berisiko tinggi.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Siarkan transaksi asli yang ditandatangani</string>
 	<key>Browser request</key>
 	<string>Permintaan peramban</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>Data cache</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Periksa pengiriman</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Periksa panjang kolom dan gunakan tautan HTTPS bernama.</string>
+	<key>Check for updates</key>
+	<string>Periksa pembaruan</string>
 	<key>Check original result</key>
 	<string>Periksa hasil awal</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Periksa nama dan folder tujuan, lalu coba lagi.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Periksa aktivitas perangkat ini sebelum memutuskan apakah akses masih diperlukan.</string>
+	<key>Checking for updates…</key>
+	<string>Memeriksa pembaruan…</string>
 	<key>Checking permission…</key>
 	<string>Memeriksa izin…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Pilih versi mana yang akan disimpan. Sejarah yang ada dipertahankan; rahasia tidak pernah ditimpa secara diam-diam.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Pilih siapa yang boleh mengirimi Anda surat gratis. Akun yang diblokir akan tetap diblokir sampai Anda membatalkan pemblokirannya.</string>
+	<key>Classic on-chain</key>
+	<string>On-chain klasik</string>
 	<key>Clear</key>
 	<string>Kosongkan</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Cadangan awan</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Cadangan cloud disimpan. Ini hanya mengubah salinan pada perangkat ini.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>Penghapusan awan selesai</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Konfirmasi kata sandi lokal</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Konfirmasikan hanya pekerjaan yang benar-benar telah Anda selesaikan. Ini mencatat pernyataan Anda; itu tidak menjalankan tindakan penyedia.</string>
+	<key>Confirm paper card</key>
+	<string>Konfirmasi kartu kertas</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Pastikan penerima menampilkan kode 6 digit yang sama persis sebelum mengirim detail apa pun.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Undangan kontak, jika disediakan</string>
 	<key>Contact support</key>
 	<string>Hubungi dukungan</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>Pemulihan konten</string>
 	<key>Content signing</key>
 	<string>Penandatanganan konten</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Kunci cosigner</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Cosigners untuk kebijakan alamat yang diusulkan</string>
+	<key>Could not check for updates.</key>
+	<string>Tidak dapat memeriksa pembaruan.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Tidak dapat mendekode file ini untuk pratinjau.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Masa penyimpanan (hari)</string>
 	<key>Delegations</key>
 	<string>Delegasi</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>Hapus akun</string>
 	<key>Delete cloud backup</key>
 	<string>Hapus cadangan cloud</string>
 	<key>Delete cloud copy</key>
 	<string>Hapus salinan cloud</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>Hapus salinan</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Abaikan pengamatan ini</string>
 	<key>Dismiss this observation?</key>
 	<string>Singkirkan observasi ini?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>Dokumen</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Setiap passkey baru membuat identitas login terpisah. Untuk menambahkannya ke akun saat ini, gunakan Tambahkan login passkey di keamanan akun.</string>
 	<key>Edit</key>
 	<string>Edit</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>Sunting</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Mengenkripsi dan mengunggah salinan baru…</string>
 	<key>Encrypting on this device…</key>
 	<string>Mengenkripsi di perangkat ini…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Ruang kerja pribadi dengan enkripsi ujung ke ujung</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Masukkan kode sesi yang ditampilkan perangkat penerima.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Masukkan ID akun yang valid, satu per baris.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Masukkan kartu kertas DMSG-PQK1-... Anda jika akun ini menggunakan pemulihan pascakuantum luring.</string>
 	<key>Error details</key>
 	<string>Detail kesalahan</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>Ekspor cadangan terenkripsi</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Ekspor item login yang dipilih ke IsiOtomatis Kata Sandi</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Gambar eksternal diblokir</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>Gagal</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>Mulai blok %llu</string>
 	<key>Full</key>
 	<string>Penuh</string>
+	<key>Generate paper card</key>
+	<string>Buat kartu kertas</string>
 	<key>Generate password</key>
 	<string>Buat kata sandi</string>
 	<key>Get started</key>
 	<string>Mulai</string>
 	<key>Grant delegation</key>
 	<string>Delegasi izin</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>Ditangani di perangkat lain</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>Saya menyelesaikan langkah ini</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>Saya telah mengamankan akses dompet dan kredensial eksternal saya</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Saya memahami bahwa riwayat terenkripsi sebelumnya akan hilang secara permanen</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Identitas</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Jika semua perangkat hilang, login tertaut dapat memulihkan konten yang diunggah setelah masa tunggu. Login yang dicuri juga bisa, kecuali perangkat berizin membatalkan tepat waktu.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Jika kartu kertas Anda hilang atau pemulihan konten tidak dikonfigurasi, Anda dapat meninggalkan riwayat terenkripsi sebelumnya secara permanen dan memulai root konten baru sambil mempertahankan ID akun dan identitas Anda.</string>
 	<key>Illegal content</key>
 	<string>Konten ilegal</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>Pembelian dalam aplikasi dinonaktifkan di versi ini. Paket dan penggunaan Anda saat ini tetap tersedia.</string>
 	<key>Inbox</key>
 	<string>Kotak masuk</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>Pengaturan kotak masuk</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Terakhir diperbarui</string>
 	<key>Last successful sync</key>
 	<string>Sinkronisasi terakhir yang berhasil</string>
+	<key>Later</key>
+	<string>Nanti</string>
 	<key>Latest messages</key>
 	<string>Pesan terbaru</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Tandai sebagai telah dibaca</string>
 	<key>Mark as unread</key>
 	<string>Tandai belum dibaca</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Tandai pengingat semua akun sebagai dibaca</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Tidak pernah</string>
 	<key>New address</key>
 	<string>Alamat baru</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>Pengontrol baru</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>Tidak ada cadangan cloud</string>
 	<key>No connected browsers</key>
 	<string>Tidak ada browser yang terhubung</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>Belum ada percakapan</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>Belum ada pengingat</string>
 	<key>No reports</key>
 	<string>Belum ada catatan</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>Tanpa bagian</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>Tidak ada transfer yang dimulai.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Tidak ada yang bisa mengirim file lagi lewat tautan ini. File yang diterima tetap ada.</string>
+	<key>None</key>
+	<string>Tidak ada</string>
 	<key>Not delivered</key>
 	<string>Tidak terkirim</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>Oke</string>
 	<key>Observed on this device</key>
 	<string>Diamati pada perangkat ini</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>Alamat lama</string>
 	<key>Omitted attachments</key>
 	<string>Lampiran yang dilewati</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Di perangkat yang diotorisasi, buka Persetujuan dan tinjau sidik jari lengkap, peran, dan izin perangkat ini. Pemindaian tidak pernah menyetujui secara otomatis.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Buka Pengaturan</string>
 	<key>Open an existing account</key>
 	<string>Buka akun yang sudah ada</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Buka dMsg dan buka kuncinya untuk mengimpor item ini atau membagikannya ke perangkat di sekitar.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Buka dMsg dan buka kuncinya untuk memuat akun Anda.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Buka catatan persetujuan</string>
 	<key>Open approvals</key>
 	<string>Persetujuan terbuka</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Buka dMsg dan buka kuncinya untuk mengimpor item ini atau membagikannya ke perangkat di sekitar.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Buka dMsg tanpa memaparkan konten pribadi di Layar Beranda.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Output yang disapu</string>
 	<key>Owner</key>
 	<string>Pemilik</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (kartu kertas)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Kartu PQ Recovery Kit (opsional)</string>
 	<key>Package size</key>
 	<string>Ukuran paket</string>
+	<key>Paper card recovery active</key>
+	<string>Pemulihan kartu kertas aktif</string>
+	<key>Paper card verified</key>
+	<string>Kartu kertas terverifikasi</string>
 	<key>Parent folder</key>
 	<string>Folder induk</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Kebijakan menunjuk ke kolom yang tidak tersedia</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum lock</key>
+	<string>Kunci pascakuantum</string>
+	<key>Post-quantum protected</key>
+	<string>Dilindungi pascakuantum</string>
+	<key>Post-quantum protection</key>
+	<string>Perlindungan pascakuantum</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Kebijakan pemulihan pascakuantum</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Pascakuantum: %1$lld / %2$lld perangkat</string>
 	<key>Prepare selected snapshot</key>
 	<string>Siapkan snapshot yang dipilih</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Kebijakan privasi</string>
 	<key>Private Key</key>
 	<string>Kunci Pribadi</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>Ruang kerja pribadi disembunyikan</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Usulkan pencairan</string>
 	<key>Proposer</key>
 	<string>Pengusul</string>
+	<key>Protected since root generation %lld</key>
+	<string>Dilindungi sejak generasi root %lld</string>
 	<key>Protection</key>
 	<string>Perlindungan</string>
+	<key>Protection tier</key>
+	<string>Tingkat perlindungan</string>
 	<key>Protector %lld</key>
 	<string>Pelindung %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>Buka cepat dengan %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Buka kunci cepat dengan otentikasi sistem</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Masukkan ulang atau tempel teks kartu (DMSG-PQK1-...) untuk memverifikasi salinan Anda sebelum mengirim.</string>
 	<key>Read</key>
 	<string>Baca</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>ID perangkat penerima</string>
 	<key>Receiving policy</key>
 	<string>Menerima kebijakan</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>Baru diperbarui</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Tanda tangan yang diperlukan %u</string>
 	<key>Reserved for uploads</key>
 	<string>Dicadangkan untuk unggahan</string>
+	<key>Reset content root</key>
+	<string>Setel ulang root konten</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Selesaikan operasi akun yang tertunda sebelum menghapus akun ini.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Coba lagi publikasi</string>
 	<key>Retry registration</key>
 	<string>Coba lagi pendaftaran</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>Coba lagi laporan ini</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>Pengikatan SSH perlu ditinjau</string>
 	<key>SSH key</key>
 	<string>Kunci SSH</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>Simpan</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Cari</string>
 	<key>Search cloud backups</key>
 	<string>Cari cadangan cloud</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Cari percakapan</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave tidak tersedia di perangkat ini.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Persyaratan keamanan berubah. Tinjau kembali permintaan tersebut sebelum menyetujuinya.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>Lihat cara kerja dMsg</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Menyiapkan ruang kerja terenkripsi Anda. Biarkan dMsg tetap terbuka.</string>
 	<key>Settings</key>
 	<string>Pengaturan</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Pengaturan belum selesai — menunggu pembaruan root</string>
 	<key>Share</key>
 	<string>Bagikan</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Persetujuan pengeluaran %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>Siapkan file yang dipilih, lalu pilih akun dan impor di dMsg.</string>
+	<key>Standard mode</key>
+	<string>Mode standar</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Mulai daftar periksa dari halaman referensi bidang.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Paket penyimpanan</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Pembelian penyimpanan memerlukan langganan App Store aktif.</string>
+	<key>Strict post-quantum active</key>
+	<string>Mode pascakuantum ketat aktif</string>
 	<key>Subject Agent ID</key>
 	<string>ID Agen Subjek</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Tag, dipisahkan dengan koma</string>
 	<key>Take photo or video</key>
 	<string>Ambil foto atau video</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>Detail teknis</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>Akun ini memerlukan kunci persetujuan terdaftar. Siapkan perangkat ini di Keamanan perangkat keras, atau tanyakan pada perangkat resmi lainnya.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>Tindakan ini tidak didukung pada perangkat ini. Snapshot rahasia harus menggunakan alur impor khusus.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>Hal ini tidak dapat dibatalkan. Keluar saja tidak menghapus akun.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>Ini mengubah perlindungan buka kunci lokal. Otentikasi sistem mungkin diperlukan. Tidak ada pemulihan akun atau perangkat lain yang diubah.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Ini mengubah tindakan akun mana yang memerlukan tanda tangan perangkat keras. Menonaktifkan perlindungan mengizinkan tindakan tersebut tanpa bukti perangkat keras tersebut.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>Saluran ini diarsipkan; tidak ada pesan baru.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>File ini terlalu besar untuk pratinjau di aplikasi.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>Ini mengosongkan ruang. Salinan di pustaka Anda tetap ada.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>Riwayat ini milik perangkat ini. Itu tidak mencerminkan CLI lokal-desktop, SSH, atau persetujuan pemasangan file dari perangkat lain.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>Pengingat ini tidak lagi dapat membuka item aslinya.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>Ini hanya menghapus salinan cloud yang dipilih. File lokal tetap ada di perangkat mereka.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>Permintaan ini telah kedaluwarsa</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>Versi ini sudah memiliki transfer yang sedang berjalan.</string>
 	<key>This version is already backed up.</key>
 	<string>Versi ini sudah dicadangkan.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Versi dMsg ini tidak lagi didukung. Perbarui ke versi %@ di App Store.</string>
 	<key>This wallet's key</key>
 	<string>Kunci dompet ini</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Sampah</string>
 	<key>Trash is empty</key>
 	<string>Sampah kosong</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Mematikan kunci pascakuantum mengizinkan root klasik di masa mendatang, yang dapat memaparkan riwayat pascakuantum dan kunci kanal yang disinkronkan.</string>
 	<key>Two versions need your decision</key>
 	<string>Dua versi memerlukan keputusan Anda</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Lepas ikatan</string>
 	<key>Unblock</key>
 	<string>Buka blokir</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>Belum dikonfirmasi</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Pengingat belum dibaca</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Wewenang delegasi yang tidak dibatasi</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Penemuan belum terverifikasi · Bandingkan kode 6 digit ini secara langsung sebelum menerima.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>Maksimal 3 gambar PNG, JPEG, WebP atau GIF, masing-masing 10 MiB. Hapus rahasia terlebih dahulu. Salinan tetap di File; pengiriman membuat tautan terenkripsi berlaku 30 hari dan memakai kuota penyimpanan. Siapa pun dengan tautan lengkap dapat membukanya.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>Maksimal 8 cakupan dan 4 audiens. Gunakan origin HTTPS atau ID Agen; wildcard tidak diizinkan.</string>
+	<key>Update</key>
+	<string>Perbarui</string>
 	<key>Update AutoFill</key>
 	<string>Perbarui IsiOtomatis</string>
 	<key>Update Files app copies</key>
 	<string>Perbarui salinan app File</string>
+	<key>Update available</key>
+	<string>Pembaruan tersedia</string>
 	<key>Update conversation keys</key>
 	<string>Perbarui kunci percakapan</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>Pembaruan diperlukan</string>
+	<key>Update to %@</key>
+	<string>Perbarui ke %@</string>
 	<key>Updated</key>
 	<string>Diperbarui</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Tingkatkan root konten ke pascakuantum</string>
+	<key>Upgrade hardware protection</key>
+	<string>Tingkatkan perlindungan perangkat keras</string>
 	<key>Upgrade to %@</key>
 	<string>Tingkatkan ke %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Sidik jari paket terverifikasi</string>
 	<key>Verify and finish</key>
 	<string>Verifikasi dan selesaikan</string>
+	<key>Verify card</key>
+	<string>Verifikasi kartu</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Verifikasi seluruh sidik jari perangkat dan kunci. Kunci ini akan membuktikan persetujuan perangkat keras untuk tindakan yang dilindungi dari akun ini.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Tulis pesan</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Tulis langsung ke suatu akun. Penerima menentukan apakah akan membalas. Pengiriman dari sini gratis.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Catat atau cetak kartu ini dan simpan secara luring. Benih rahasia tidak pernah disimpan di perangkat ini.</string>
 	<key>Yes</key>
 	<string>Ya</string>
+	<key>You are using the latest version.</key>
+	<string>Anda menggunakan versi terbaru.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>Anda sedang melihat versi sejarah yang tidak dapat diubah.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Kunci tersimpan Anda tidak dapat disiapkan. Buka kunci iPhone ini dan coba lagi. Ruang kerja Anda belum dihapus.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>Brankas Anda disinkronkan otomatis saat dMsg terbuka.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ tersedia di App Store.</string>
 	<key>dMsg workspace</key>
 	<string>Ruang kerja dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>dibuat</string>
 	<key>not available</key>
 	<string>tidak tersedia</string>
-	<key>Check for updates</key>
-	<string>Periksa pembaruan</string>
-	<key>Checking for updates…</key>
-	<string>Memeriksa pembaruan…</string>
-	<key>Update available</key>
-	<string>Pembaruan tersedia</string>
-	<key>Update required</key>
-	<string>Pembaruan diperlukan</string>
-	<key>Update</key>
-	<string>Perbarui</string>
-	<key>Later</key>
-	<string>Nanti</string>
-	<key>You are using the latest version.</key>
-	<string>Anda menggunakan versi terbaru.</string>
-	<key>Could not check for updates.</key>
-	<string>Tidak dapat memeriksa pembaruan.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ tersedia di App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>Versi dMsg ini tidak lagi didukung. Perbarui ke versi %@ di App Store.</string>
-	<key>Update to %@</key>
-	<string>Perbarui ke %@</string>
-	<key>Post-quantum protection</key>
-	<string>Perlindungan pascakuantum</string>
-	<key>Strict post-quantum active</key>
-	<string>Mode pascakuantum ketat aktif</string>
-	<key>Standard mode</key>
-	<string>Mode standar</string>
-	<key>Protected since root generation %lld</key>
-	<string>Dilindungi sejak generasi root %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld perangkat resmi belum mendaftarkan kunci pascakuantum. Perbarui perangkat tersebut sebelum mengaktifkan kunci pascakuantum.</string>
-	<key>Post-quantum lock</key>
-	<string>Kunci pascakuantum</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Memblokir pemulihan on-chain klasik dan penurunan versi root klasik di masa mendatang. Mematikannya memerlukan persetujuan berisiko tinggi.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Mematikan kunci pascakuantum mengizinkan root klasik di masa mendatang, yang dapat memaparkan riwayat pascakuantum dan kunci kanal yang disinkronkan.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>Setelah masa tunggu berakhir, login terikat akan mengganti semua perangkat, menghapus login terikat lainnya, dan menghapus kebijakan persetujuan perangkat keras.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Kebijakan pemulihan pascakuantum</string>
-	<key>Allow delayed login takeover</key>
-	<string>Izinkan pengambilalihan login tertunda</string>
-	<key>Content recovery</key>
-	<string>Pemulihan konten</string>
-	<key>None</key>
-	<string>Tidak ada</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>PQ Recovery Kit (kartu kertas)</string>
-	<key>Classic on-chain</key>
-	<string>On-chain klasik</string>
-	<key>Paper card recovery active</key>
-	<string>Pemulihan kartu kertas aktif</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Pengaturan belum selesai — menunggu pembaruan root</string>
-	<key>Generate paper card</key>
-	<string>Buat kartu kertas</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Catat atau cetak kartu ini dan simpan secara luring. Benih rahasia tidak pernah disimpan di perangkat ini.</string>
-	<key>Confirm paper card</key>
-	<string>Konfirmasi kartu kertas</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Masukkan ulang atau tempel teks kartu (DMSG-PQK1-...) untuk memverifikasi salinan Anda sebelum mengirim.</string>
-	<key>Verify card</key>
-	<string>Verifikasi kartu</string>
-	<key>Paper card verified</key>
-	<string>Kartu kertas terverifikasi</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>Kartu PQ Recovery Kit (opsional)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Masukkan kartu kertas DMSG-PQK1-... Anda jika akun ini menggunakan pemulihan pascakuantum luring.</string>
-	<key>Reset content root</key>
-	<string>Setel ulang root konten</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>Jika kartu kertas Anda hilang atau pemulihan konten tidak dikonfigurasi, Anda dapat meninggalkan riwayat terenkripsi sebelumnya secara permanen dan memulai root konten baru sambil mempertahankan ID akun dan identitas Anda.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>Saya memahami bahwa riwayat terenkripsi sebelumnya akan hilang secara permanen</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>Tingkatkan root konten ke pascakuantum</string>
-	<key>Protection tier</key>
-	<string>Tingkat perlindungan</string>
-	<key>Upgrade hardware protection</key>
-	<string>Tingkatkan perlindungan perangkat keras</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>Tingkat perangkat keras lokal yang lebih kuat (%@) tersedia. Tingkatkan pengikatan perangkat ini tanpa melepas ikatan.</string>
-	<key>Post-quantum protected</key>
-	<string>Dilindungi pascakuantum</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Pascakuantum: %1$lld / %2$lld perangkat</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>У %lld авторизованных устройств ещё нет постквантового ключа. Обновите их перед включением постквантовой блокировки.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>Устройств, отозванных или уже отсутствующих в вашем аккаунте, но всё ещё привязанных к этому кошельку: %lld.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>Снимок содержит прежние учётные данные</string>
 	<key>A snapshot link is still active</key>
 	<string>Ссылка на снимок всё ещё активна</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Доступен более надёжный локальный уровень аппаратной защиты (%@). Обновите привязку без отвязки устройства.</string>
 	<key>API credential</key>
 	<string>API-ключ</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Активность</string>
 	<key>Activity on this device</key>
 	<string>Действия на этом устройстве</string>
+	<key>Add</key>
+	<string>Добавить</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Добавьте устройство и продолжайте пользоваться этим.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Добавить адрес получения</string>
 	<key>Add the new address</key>
 	<string>Добавить новый адрес</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Добавьте доверенные аккаунты dMsg и внешние адреса.</string>
 	<key>Added</key>
 	<string>Добавлено</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>После одобрения запросов кошельков создайте новый запрос на замену на новом устройстве.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>После регистрации ключа обновите запрос на добавляемом устройстве и снова отсканируйте его.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>По истечении периода ожидания привязанный вход заменит все устройства, удалит остальные привязанные входы и сбросит политику аппаратного одобрения.</string>
 	<key>Agent ID</key>
 	<string>Agent ID</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>Все устройства потеряны?</string>
 	<key>All files</key>
 	<string>Все файлы</string>
+	<key>All groups</key>
+	<string>Все группы</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Разрешите уведомления в настройках iOS, чтобы получать системные оповещения.</string>
 	<key>Allow another letter</key>
 	<string>Разрешить ещё одно письмо</string>
+	<key>Allow delayed login takeover</key>
+	<string>Разрешить отложенный перехват по входу</string>
+	<key>Allow direct inbox contact</key>
+	<string>Разрешить прямые письма</string>
 	<key>Allow key rotation</key>
 	<string>Разрешить смену ключей</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Авторизованное устройство</string>
 	<key>Authorized devices</key>
 	<string>Авторизованные устройства</string>
+	<key>Auto-load remote images</key>
+	<string>Автозагрузка внешних изображений</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>Автозаполнение получает только выбранные вами логины и требует системной проверки подлинности независимо от рабочего пространства. Имена пользователей и названия сайтов могут появляться в системных подсказках.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Дата рождения</string>
 	<key>Bitcoin</key>
 	<string>Биткоин</string>
+	<key>Block</key>
+	<string>Заблокировать</string>
+	<key>Block contact</key>
+	<string>Заблокировать контакт</string>
 	<key>Block this account</key>
 	<string>Заблокировать аккаунт</string>
+	<key>Blocked</key>
+	<string>Заблокировано</string>
 	<key>Blocked accounts</key>
 	<string>Заблокированные аккаунты</string>
+	<key>Blocked email rules</key>
+	<string>Заблокированные адреса</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Заблокированные отправители скрыты на этом устройстве. Онлайн-блокировка также запрещает новые прямые контакты и приглашения, но не отзывает переданные копии.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Блокировка закрывает почту, фильтр и приглашения в каналы на всех устройствах. Разблокировка очищает все облачные источники блокировки.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Блокирует классическое восстановление в сети и откат корня к классическому шифрованию. Отключение требует одобрения высокого риска.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Отправить исходную подписанную транзакцию</string>
 	<key>Browser request</key>
 	<string>Запрос браузера</string>
+	<key>Bypass Screener</key>
+	<string>Миновать фильтр</string>
 	<key>Cached data</key>
 	<string>Кэшированные данные</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Проверить доставку</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Проверьте длину полей и укажите названия для HTTPS-ссылок.</string>
+	<key>Check for updates</key>
+	<string>Проверить обновления</string>
 	<key>Check original result</key>
 	<string>Проверить исходный результат</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Проверьте имя и папку назначения и повторите попытку.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Проверьте действия на этом устройстве, прежде чем решать, нужен ли ещё доступ.</string>
+	<key>Checking for updates…</key>
+	<string>Проверка обновлений…</string>
 	<key>Checking permission…</key>
 	<string>Проверка разрешения…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Выберите версию для сохранения. История остаётся доступной; секреты не перезаписываются без вашего решения.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Выберите, кто может писать вам бесплатно. Заблокированные аккаунты останутся заблокированными до отмены блокировки.</string>
+	<key>Classic on-chain</key>
+	<string>Классическая в сети</string>
 	<key>Clear</key>
 	<string>Очистить</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Облачные копии</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Облачные копии сохраняются. Меняется только копия на этом устройстве.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Облачные правила контактов ожидают синхронизации.</string>
 	<key>Cloud deletion completed</key>
 	<string>Удаление из облака завершено</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Подтвердите локальный пароль</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Подтверждайте только фактически выполненную работу. Это записывает ваше заявление, но не выполняет действие у поставщика.</string>
+	<key>Confirm paper card</key>
+	<string>Подтвердить бумажную карту</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Убедитесь, что у получателя показан именно этот 6-значный код, прежде чем отправлять данные.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Приглашение к общению, если есть</string>
 	<key>Contact support</key>
 	<string>Связаться с поддержкой</string>
+	<key>Contacts</key>
+	<string>Контакты</string>
+	<key>Content recovery</key>
+	<string>Восстановление содержимого</string>
 	<key>Content signing</key>
 	<string>Подпись содержимого</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Ключи совместной подписи</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Соподписанты предлагаемой политики адреса</string>
+	<key>Could not check for updates.</key>
+	<string>Не удалось проверить обновления.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Не удалось декодировать файл для предпросмотра.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Срок хранения в днях</string>
 	<key>Delegations</key>
 	<string>Делегирования</string>
+	<key>Delete</key>
+	<string>Удалить</string>
 	<key>Delete account</key>
 	<string>Удалить аккаунт</string>
 	<key>Delete cloud backup</key>
 	<string>Удалить облачную копию</string>
 	<key>Delete cloud copy</key>
 	<string>Удалить копию в облаке</string>
+	<key>Delete contact</key>
+	<string>Удалить контакт</string>
 	<key>Delete copy</key>
 	<string>Удалить копию</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Скрыть это наблюдение</string>
 	<key>Dismiss this observation?</key>
 	<string>Скрыть это наблюдение?</string>
+	<key>Display name</key>
+	<string>Отображаемое имя</string>
 	<key>Documents</key>
 	<string>Документы</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Каждый новый ключ доступа создаёт отдельную учётную запись для входа. Чтобы добавить ключ к текущему аккаунту, выберите добавление входа с ключом доступа в настройках безопасности аккаунта.</string>
 	<key>Edit</key>
 	<string>Изменить</string>
+	<key>Edit contact</key>
+	<string>Редактировать контакт</string>
 	<key>Edit draft</key>
 	<string>Изменить</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Шифрование и отправка новой копии…</string>
 	<key>Encrypting on this device…</key>
 	<string>Шифрование на этом устройстве…</string>
+	<key>Encryption identity changed</key>
+	<string>Ключи шифрования изменены</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Личное рабочее пространство со сквозным шифрованием</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Введите код сеанса, который показывает принимающее устройство.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Введите действительные ID аккаунтов, по одному в строке.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Введите текст бумажной карты DMSG-PQK1-..., если для этой учётной записи используется офлайн-восстановление PQ.</string>
 	<key>Error details</key>
 	<string>Подробности ошибки</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>Экспортировать зашифрованную копию</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Экспортировать выбранные записи для автозаполнения</string>
+	<key>External</key>
+	<string>Внешняя почта</string>
+	<key>External email</key>
+	<string>Внешняя почта</string>
 	<key>External image blocked</key>
 	<string>Внешнее изображение заблокировано</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>Внешние отправители минуют фильтр только при прохождении DMARC.</string>
 	<key>Failed</key>
 	<string>Ошибка</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>С блока %llu</string>
 	<key>Full</key>
 	<string>Заполнена</string>
+	<key>Generate paper card</key>
+	<string>Создать бумажную карту</string>
 	<key>Generate password</key>
 	<string>Создать пароль</string>
 	<key>Get started</key>
 	<string>Начать</string>
 	<key>Grant delegation</key>
 	<string>Выдать делегирование</string>
+	<key>Groups</key>
+	<string>Группы</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Владелец handle изменился</string>
 	<key>Handled on another device</key>
 	<string>Обработано на другом устройстве</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>Я выполнил этот шаг</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>Я сохранил доступ к кошелькам и внешние полномочия</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Я понимаю, что прежняя зашифрованная история будет безвозвратно утеряна</string>
+	<key>I verified this contact out-of-band</key>
+	<string>Я проверил этот контакт по другому каналу</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Личные данные</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>При потере всех устройств привязанный вход позволяет восстановить загруженные данные после ожидания. Украденный вход тоже позволяет это сделать, если авторизованное устройство не отменит запрос вовремя.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Если бумажная карта утеряна или восстановление содержимого не настраивалось, можно навсегда отказаться от прежней зашифрованной истории и создать новый корень, сохранив ID аккаунта и личность.</string>
 	<key>Illegal content</key>
 	<string>Незаконный контент</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>В этой версии встроенные покупки отключены. Текущий тариф и сведения об использовании по-прежнему доступны.</string>
 	<key>Inbox</key>
 	<string>Входящие</string>
+	<key>Inbox policy</key>
+	<string>Политика входящих</string>
 	<key>Inbox settings</key>
 	<string>Настройки входящих</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Последнее обновление</string>
 	<key>Last successful sync</key>
 	<string>Последняя успешная синхронизация</string>
+	<key>Later</key>
+	<string>Позже</string>
 	<key>Latest messages</key>
 	<string>Последние сообщения</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Отметить как прочитанное</string>
 	<key>Mark as unread</key>
 	<string>Отметить непрочитанным</string>
+	<key>Mark as verified</key>
+	<string>Отметить как проверенный</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Отметить напоминания всех аккаунтов как прочитанные</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Никогда</string>
 	<key>New address</key>
 	<string>Новый адрес</string>
+	<key>New contact</key>
+	<string>Новый контакт</string>
 	<key>New controller</key>
 	<string>Новый контроллер</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>Облачных копий нет</string>
 	<key>No connected browsers</key>
 	<string>Нет подключённых браузеров</string>
+	<key>No contacts</key>
+	<string>Нет контактов</string>
 	<key>No conversations yet</key>
 	<string>Разговоров пока нет</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>Напоминаний пока нет</string>
 	<key>No reports</key>
 	<string>Записей пока нет</string>
+	<key>No results</key>
+	<string>Ничего не найдено</string>
 	<key>No section</key>
 	<string>Без раздела</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>Передача не была запущена.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Больше никто не сможет прислать через неё файлы. Полученные файлы останутся.</string>
+	<key>None</key>
+	<string>Нет</string>
 	<key>Not delivered</key>
 	<string>Не доставлено</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>ОК</string>
 	<key>Observed on this device</key>
 	<string>Наблюдение на этом устройстве</string>
+	<key>Off</key>
+	<string>Выкл</string>
 	<key>Old address</key>
 	<string>Старый адрес</string>
 	<key>Omitted attachments</key>
 	<string>Пропущенные вложения</string>
+	<key>On</key>
+	<string>Вкл</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>На авторизованном устройстве откройте подтверждения и проверьте полный отпечаток, роль и права этого устройства. Сканирование никогда не означает автоматическое одобрение.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Открыть Настройки</string>
 	<key>Open an existing account</key>
 	<string>Открыть существующий аккаунт</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Откройте и разблокируйте dMsg, чтобы импортировать эти объекты или отправить их на устройство поблизости.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Откройте и разблокируйте dMsg, чтобы загрузить данные для входа.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Открыть запись подтверждения</string>
 	<key>Open approvals</key>
 	<string>Открыть одобрения</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Откройте и разблокируйте dMsg, чтобы импортировать эти объекты или отправить их на устройство поблизости.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Открыть dMsg без показа личных данных на главном экране.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Переводимые выходы</string>
 	<key>Owner</key>
 	<string>Владелец</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>Набор PQ Recovery Kit (бумажная карта)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>Карта PQ Recovery Kit (необязательно)</string>
 	<key>Package size</key>
 	<string>Размер пакета</string>
+	<key>Paper card recovery active</key>
+	<string>Восстановление по бумажной карте активно</string>
+	<key>Paper card verified</key>
+	<string>Бумажная карта проверена</string>
 	<key>Parent folder</key>
 	<string>Родительская папка</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Правило ссылается на недоступное поле</string>
 	<key>Port</key>
 	<string>Порт</string>
+	<key>Post-quantum lock</key>
+	<string>Постквантовая блокировка</string>
+	<key>Post-quantum protected</key>
+	<string>Постквантовая защита активна</string>
+	<key>Post-quantum protection</key>
+	<string>Постквантовая защита</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Постквантовая политика восстановления</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Постквантовая защита: %1$lld / %2$lld устройств</string>
 	<key>Prepare selected snapshot</key>
 	<string>Подготовить выбранный снимок</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Политика конфиденциальности</string>
 	<key>Private Key</key>
 	<string>Закрытый ключ</string>
+	<key>Private nickname</key>
+	<string>Личная заметка-имя</string>
 	<key>Private workspace hidden</key>
 	<string>Частное пространство скрыто</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Предложить разморозку</string>
 	<key>Proposer</key>
 	<string>Инициатор</string>
+	<key>Protected since root generation %lld</key>
+	<string>Защита с поколения корня %lld</string>
 	<key>Protection</key>
 	<string>Защита</string>
+	<key>Protection tier</key>
+	<string>Уровень защиты</string>
 	<key>Protector %lld</key>
 	<string>Защитный ключ %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>Быстрая разблокировка с %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Быстрое разблокирование системной проверкой</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Повторно введите или вставьте текст карты (DMSG-PQK1-...), чтобы проверить копию перед отправкой.</string>
 	<key>Read</key>
 	<string>Читать</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>Идентификатор принимающего устройства</string>
 	<key>Receiving policy</key>
 	<string>Правила получения</string>
+	<key>Recent accounts</key>
+	<string>Недавние аккаунты</string>
 	<key>Recently updated</key>
 	<string>Недавно изменённые</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Необходимо соподписей: %u</string>
 	<key>Reserved for uploads</key>
 	<string>Зарезервировано для загрузки</string>
+	<key>Reset content root</key>
+	<string>Сбросить корень содержимого</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Завершите ожидающую операцию аккаунта перед его удалением.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Повторить публикацию</string>
 	<key>Retry registration</key>
 	<string>Повторить регистрацию</string>
+	<key>Retry sync</key>
+	<string>Повторить синхронизацию</string>
 	<key>Retry this report</key>
 	<string>Повторить отправку жалобы</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>Нужно проверить привязку SSH</string>
 	<key>SSH key</key>
 	<string>Ключ SSH</string>
+	<key>Safety</key>
+	<string>Безопасность</string>
 	<key>Save</key>
 	<string>Сохранить</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Поиск</string>
 	<key>Search cloud backups</key>
 	<string>Поиск облачных копий</string>
+	<key>Search contacts</key>
+	<string>Поиск контактов</string>
 	<key>Search conversations</key>
 	<string>Поиск бесед</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave недоступен на этом устройстве.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Требования безопасности изменились. Проверьте запрос заново перед подтверждением.</string>
+	<key>Security warning</key>
+	<string>Предупреждение безопасности</string>
 	<key>See how dMsg works</key>
 	<string>Узнать о dMsg</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Настраиваем ваше зашифрованное пространство. Не закрывайте dMsg.</string>
 	<key>Settings</key>
 	<string>Настройки</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Настройка не завершена — ожидание обновления корня</string>
 	<key>Share</key>
 	<string>Отправить</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Одобрений расходов: %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>Подготовьте выбранные файлы, затем выберите аккаунт и импортируйте их в dMsg.</string>
+	<key>Standard mode</key>
+	<string>Стандартный режим</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Начните список на странице ссылки на поле.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Пакеты хранилища</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Для покупки хранилища нужна активная подписка App Store.</string>
+	<key>Strict post-quantum active</key>
+	<string>Строгий постквантовый режим активен</string>
 	<key>Subject Agent ID</key>
 	<string>ID целевого агента</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Метки через запятую</string>
 	<key>Take photo or video</key>
 	<string>Снять фото или видео</string>
+	<key>Team, Family</key>
+	<string>Команда, Семья</string>
 	<key>Technical details</key>
 	<string>Технические сведения</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>Для аккаунта нужен зарегистрированный ключ подтверждения. Настройте устройство в разделе аппаратной безопасности или используйте другое авторизованное устройство.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>Действие не поддерживается на этом устройстве. Для снимков секретов нужно использовать специальную процедуру импорта.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>Заблокирует почту, фильтр и приглашения в каналы от этого контакта на всех устройствах.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>Это действие необратимо. Выход из аккаунта сам по себе его не удаляет.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>Это изменяет защиту локальной разблокировки и может потребовать системной аутентификации. Восстановление аккаунта и другие устройства не изменяются.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Это меняет перечень действий аккаунта, требующих аппаратной подписи. Отключение защиты разрешает эти действия без аппаратного доказательства.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>Этот контакт сбросил корневые ключи. Проверьте личность по другому каналу перед доверием.</string>
 	<key>This conversation is archived.</key>
 	<string>Канал в архиве; новых сообщений нет.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>Этот файл слишком велик для предпросмотра в приложении.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>Это освободит место. Копия в библиотеке останется.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>Этот handle теперь указывает на другой аккаунт dMsg. Проверьте личность по другому каналу.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>Эта история относится к данному устройству. Локальные подтверждения CLI, SSH и монтирования файлов с другого компьютера здесь не отображаются.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>Это напоминание больше не может открыть исходный объект.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>Удаляется только выбранная облачная копия. Локальные файлы остаются на устройствах.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>Контакт будет удалён из всех списков блокировки, и сообщения снова смогут доходить.</string>
 	<key>This request has expired</key>
 	<string>Срок действия запроса истёк</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>Для этой версии уже выполняется передача.</string>
 	<key>This version is already backed up.</key>
 	<string>Эта версия уже сохранена в резервной копии.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Эта версия dMsg больше не поддерживается. Обновитесь до версии %@ в App Store.</string>
 	<key>This wallet's key</key>
 	<string>Ключ этого кошелька</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Корзина</string>
 	<key>Trash is empty</key>
 	<string>Корзина пуста</string>
+	<key>Try another name, handle or email.</key>
+	<string>Попробуйте другое имя, handle или почту.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Отключение постквантовой блокировки допускает классический корень в будущем, что может раскрыть постквантовую историю и синхронизированные ключи каналов.</string>
 	<key>Two versions need your decision</key>
 	<string>Две версии ожидают вашего решения</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Отвязать</string>
 	<key>Unblock</key>
 	<string>Разблокировать</string>
+	<key>Unblock contact</key>
+	<string>Разблокировать контакт</string>
 	<key>Unconfirmed</key>
 	<string>Не подтверждено</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Непрочитанное напоминание</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Неограниченные права делегирования</string>
+	<key>Unverified</key>
+	<string>Не проверен</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Неподтверждённое обнаружение · Сверьте этот 6-значный код лично перед принятием.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>До 3 изображений PNG, JPEG, WebP или GIF по 10 MiB. Удалите секретные данные. Копии останутся в Файлах; отправка создаст зашифрованные ссылки на 30 дней и использует квоту хранилища. Любой обладатель полной ссылки может открыть её.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>До 8 областей и 4 аудиторий. Используйте HTTPS-источники или ID агентов, без подстановочных знаков.</string>
+	<key>Update</key>
+	<string>Обновить</string>
 	<key>Update AutoFill</key>
 	<string>Обновить автозаполнение</string>
 	<key>Update Files app copies</key>
 	<string>Обновить копии в приложении «Файлы»</string>
+	<key>Update available</key>
+	<string>Доступно обновление</string>
 	<key>Update conversation keys</key>
 	<string>Обновить ключи беседы</string>
+	<key>Update pinned identity</key>
+	<string>Обновить закреплённую личность</string>
+	<key>Update required</key>
+	<string>Требуется обновление</string>
+	<key>Update to %@</key>
+	<string>Обновить до %@</string>
 	<key>Updated</key>
 	<string>Изменено</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Обновить корень до постквантового</string>
+	<key>Upgrade hardware protection</key>
+	<string>Обновить аппаратную защиту</string>
 	<key>Upgrade to %@</key>
 	<string>Перейти на %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Проверенный отпечаток пакета</string>
 	<key>Verify and finish</key>
 	<string>Проверить и завершить</string>
+	<key>Verify card</key>
+	<string>Проверить карту</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Проверьте полные отпечатки устройства и ключа. Этот ключ будет доказывать аппаратное подтверждение защищённых действий аккаунта.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Написать сообщение</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Напишите напрямую на аккаунт. Получатель сам решит, отвечать ли. Отправка отсюда бесплатна.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Запишите или распечатайте эту карту и храните её офлайн. Секретное семя никогда не сохраняется на этом устройстве.</string>
 	<key>Yes</key>
 	<string>Да</string>
+	<key>You are using the latest version.</key>
+	<string>У вас установлена последняя версия.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>Вы просматриваете неизменяемую историческую версию.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Не удалось подготовить сохранённые ключи. Разблокируйте этот iPhone и повторите попытку. Ваше рабочее пространство не удалено.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>Хранилище синхронизируется автоматически, пока открыт dMsg.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>Версия dMsg %@ доступна в App Store.</string>
 	<key>dMsg workspace</key>
 	<string>Рабочее пространство dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>создан</string>
 	<key>not available</key>
 	<string>недоступен</string>
-	<key>Check for updates</key>
-	<string>Проверить обновления</string>
-	<key>Checking for updates…</key>
-	<string>Проверка обновлений…</string>
-	<key>Update available</key>
-	<string>Доступно обновление</string>
-	<key>Update required</key>
-	<string>Требуется обновление</string>
-	<key>Update</key>
-	<string>Обновить</string>
-	<key>Later</key>
-	<string>Позже</string>
-	<key>You are using the latest version.</key>
-	<string>У вас установлена последняя версия.</string>
-	<key>Could not check for updates.</key>
-	<string>Не удалось проверить обновления.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>Версия dMsg %@ доступна в App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>Эта версия dMsg больше не поддерживается. Обновитесь до версии %@ в App Store.</string>
-	<key>Update to %@</key>
-	<string>Обновить до %@</string>
-	<key>Post-quantum protection</key>
-	<string>Постквантовая защита</string>
-	<key>Strict post-quantum active</key>
-	<string>Строгий постквантовый режим активен</string>
-	<key>Standard mode</key>
-	<string>Стандартный режим</string>
-	<key>Protected since root generation %lld</key>
-	<string>Защита с поколения корня %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>У %lld авторизованных устройств ещё нет постквантового ключа. Обновите их перед включением постквантовой блокировки.</string>
-	<key>Post-quantum lock</key>
-	<string>Постквантовая блокировка</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Блокирует классическое восстановление в сети и откат корня к классическому шифрованию. Отключение требует одобрения высокого риска.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Отключение постквантовой блокировки допускает классический корень в будущем, что может раскрыть постквантовую историю и синхронизированные ключи каналов.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>По истечении периода ожидания привязанный вход заменит все устройства, удалит остальные привязанные входы и сбросит политику аппаратного одобрения.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Постквантовая политика восстановления</string>
-	<key>Allow delayed login takeover</key>
-	<string>Разрешить отложенный перехват по входу</string>
-	<key>Content recovery</key>
-	<string>Восстановление содержимого</string>
-	<key>None</key>
-	<string>Нет</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>Набор PQ Recovery Kit (бумажная карта)</string>
-	<key>Classic on-chain</key>
-	<string>Классическая в сети</string>
-	<key>Paper card recovery active</key>
-	<string>Восстановление по бумажной карте активно</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Настройка не завершена — ожидание обновления корня</string>
-	<key>Generate paper card</key>
-	<string>Создать бумажную карту</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Запишите или распечатайте эту карту и храните её офлайн. Секретное семя никогда не сохраняется на этом устройстве.</string>
-	<key>Confirm paper card</key>
-	<string>Подтвердить бумажную карту</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Повторно введите или вставьте текст карты (DMSG-PQK1-...), чтобы проверить копию перед отправкой.</string>
-	<key>Verify card</key>
-	<string>Проверить карту</string>
-	<key>Paper card verified</key>
-	<string>Бумажная карта проверена</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>Карта PQ Recovery Kit (необязательно)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Введите текст бумажной карты DMSG-PQK1-..., если для этой учётной записи используется офлайн-восстановление PQ.</string>
-	<key>Reset content root</key>
-	<string>Сбросить корень содержимого</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>Если бумажная карта утеряна или восстановление содержимого не настраивалось, можно навсегда отказаться от прежней зашифрованной истории и создать новый корень, сохранив ID аккаунта и личность.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>Я понимаю, что прежняя зашифрованная история будет безвозвратно утеряна</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>Обновить корень до постквантового</string>
-	<key>Protection tier</key>
-	<string>Уровень защиты</string>
-	<key>Upgrade hardware protection</key>
-	<string>Обновить аппаратную защиту</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>Доступен более надёжный локальный уровень аппаратной защиты (%@). Обновите привязку без отвязки устройства.</string>
-	<key>Post-quantum protected</key>
-	<string>Постквантовая защита активна</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Постквантовая защита: %1$lld / %2$lld устройств</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com или @domain.com</string>
 </dict>
 </plist>

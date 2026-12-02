@@ -39,6 +39,59 @@
     <string name="choose_permission" formatted="false">"选择一项权限"</string>
     <string name="cipher_transfer_running" formatted="false">"正在传输加密分块"</string>
     <string name="cipher_transfer_title" formatted="false">"加密传输"</string>
+    <string name="contacts_add" formatted="false">"添加"</string>
+    <string name="contacts_all" formatted="false">"全部"</string>
+    <string name="contacts_all_groups" formatted="false">"全部分组"</string>
+    <string name="contacts_allow_inbox" formatted="false">"允许直接发信"</string>
+    <string name="contacts_auto_images" formatted="false">"自动加载远程图片"</string>
+    <string name="contacts_block" formatted="false">"屏蔽"</string>
+    <string name="contacts_block_action" formatted="false">"屏蔽联系人"</string>
+    <string name="contacts_block_confirm" formatted="false">"将在所有设备上屏蔽该联系人的邮件、筛信箱投递与频道邀请。"</string>
+    <string name="contacts_block_footer" formatted="false">"屏蔽后将在所有设备上同时拒收邮件、筛信箱投递与频道邀请；解除屏蔽会原子清空所有云端屏蔽来源。"</string>
+    <string name="contacts_block_rule_placeholder" formatted="false">"user@example.com 或 @domain.com"</string>
+    <string name="contacts_blocked" formatted="false">"已屏蔽"</string>
+    <string name="contacts_blocked_email_rules" formatted="false">"外部屏蔽规则"</string>
+    <string name="contacts_bypass_screener" formatted="false">"免入筛信箱"</string>
+    <string name="contacts_delete" formatted="false">"删除"</string>
+    <string name="contacts_delete_action" formatted="false">"删除联系人"</string>
+    <string name="contacts_display_name" formatted="false">"显示名称"</string>
+    <string name="contacts_dmarc_hint" formatted="false">"仅当外部发件人通过 DMARC 校验时才跳过筛信箱。"</string>
+    <string name="contacts_dmsg" formatted="false">"dMsg 端密"</string>
+    <string name="contacts_edit" formatted="false">"编辑联系人"</string>
+    <string name="contacts_empty" formatted="false">"暂无联系人"</string>
+    <string name="contacts_empty_hint" formatted="false">"添加可信的 dMsg 账户或外部邮箱联系人。"</string>
+    <string name="contacts_external" formatted="false">"外部邮箱"</string>
+    <string name="contacts_external_email" formatted="false">"外部邮箱"</string>
+    <string name="contacts_groups" formatted="false">"分组"</string>
+    <string name="contacts_groups_placeholder" formatted="false">"团队, 家人"</string>
+    <string name="contacts_handle" formatted="false">"Handle"</string>
+    <string name="contacts_handle_changed" formatted="false">"Handle 归属已变更"</string>
+    <string name="contacts_handle_changed_body" formatted="false">"该 Handle 当前指向了另一个 dMsg 账户。发送敏感信息前请线下核验身份。"</string>
+    <string name="contacts_mark_verified" formatted="false">"标记为已验证"</string>
+    <string name="contacts_new" formatted="false">"新建联系人"</string>
+    <string name="contacts_no_results" formatted="false">"无匹配结果"</string>
+    <string name="contacts_notes" formatted="false">"备注"</string>
+    <string name="contacts_off" formatted="false">"关闭"</string>
+    <string name="contacts_on" formatted="false">"开启"</string>
+    <string name="contacts_private_nickname" formatted="false">"私密备注"</string>
+    <string name="contacts_projection_pending" formatted="false">"云端联系人规则正在等待同步。"</string>
+    <string name="contacts_recent_accounts" formatted="false">"最近联系账户"</string>
+    <string name="contacts_retry_sync" formatted="false">"重试同步"</string>
+    <string name="contacts_root_reset" formatted="false">"加密身份已变更"</string>
+    <string name="contacts_root_reset_body" formatted="false">"该联系人已重置内容根密钥。信任新密钥前请线下核验身份。"</string>
+    <string name="contacts_search" formatted="false">"搜索联系人"</string>
+    <string name="contacts_search_empty_hint" formatted="false">"尝试其他备注、Handle 或邮箱。"</string>
+    <string name="contacts_security_warning" formatted="false">"安全警告"</string>
+    <string name="contacts_source_policy" formatted="false">"收件策略"</string>
+    <string name="contacts_source_safety" formatted="false">"安全屏蔽"</string>
+    <string name="contacts_title" formatted="false">"联系人"</string>
+    <string name="contacts_unblock" formatted="false">"取消屏蔽"</string>
+    <string name="contacts_unblock_action" formatted="false">"解除屏蔽"</string>
+    <string name="contacts_unblock_confirm" formatted="false">"将从所有屏蔽来源移除该联系人，重新允许消息送达。"</string>
+    <string name="contacts_unverified" formatted="false">"未验证"</string>
+    <string name="contacts_update_pin" formatted="false">"更新固定身份"</string>
+    <string name="contacts_verified" formatted="false">"已校验"</string>
+    <string name="contacts_verified_oob" formatted="false">"我已线下核验该联系人身份"</string>
     <string name="customize_fields" formatted="false">"自定义字段"</string>
     <string name="delete_account_web" formatted="false">"网页申请删除账号"</string>
     <string name="delete_account_web_hint" formatted="false">"即使卸载 dMsg 或无法使用本设备，你仍可通过上方公开网页提交账号删除申请。"</string>

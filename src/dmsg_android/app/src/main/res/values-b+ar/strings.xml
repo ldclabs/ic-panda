@@ -39,6 +39,59 @@
     <string name="choose_permission" formatted="false">"اختيار إذن"</string>
     <string name="cipher_transfer_running" formatted="false">"جارٍ نقل الكتل المشفّرة"</string>
     <string name="cipher_transfer_title" formatted="false">"عمليات النقل المشفّرة"</string>
+    <string name="contacts_add" formatted="false">"إضافة"</string>
+    <string name="contacts_all" formatted="false">"الكل"</string>
+    <string name="contacts_all_groups" formatted="false">"كل المجموعات"</string>
+    <string name="contacts_allow_inbox" formatted="false">"السماح بالمراسلة المباشرة"</string>
+    <string name="contacts_auto_images" formatted="false">"تحميل الصور البعيدة تلقائياً"</string>
+    <string name="contacts_block" formatted="false">"حظر"</string>
+    <string name="contacts_block_action" formatted="false">"حظر جهة الاتصال"</string>
+    <string name="contacts_block_confirm" formatted="false">"سيؤدي هذا إلى حظر البريد والفرز ودعوات القنوات من جهة الاتصال هذه عبر جميع الأجهزة."</string>
+    <string name="contacts_block_footer" formatted="false">"يحظر الحظر البريد والفرز ودعوات القنوات عبر جميع الأجهزة، ويزيل إلغاء الحظر كل مصادر الحظر السحابية."</string>
+    <string name="contacts_block_rule_placeholder" formatted="false">"user@example.com أو @domain.com"</string>
+    <string name="contacts_blocked" formatted="false">"محظور"</string>
+    <string name="contacts_blocked_email_rules" formatted="false">"قواعد البريد المحظور"</string>
+    <string name="contacts_bypass_screener" formatted="false">"تجاوز الفرز"</string>
+    <string name="contacts_delete" formatted="false">"حذف"</string>
+    <string name="contacts_delete_action" formatted="false">"حذف جهة الاتصال"</string>
+    <string name="contacts_display_name" formatted="false">"اسم العرض"</string>
+    <string name="contacts_dmarc_hint" formatted="false">"يتجاوز المرسلون الخارجيون الفرز فقط عند اجتياز DMARC."</string>
+    <string name="contacts_dmsg" formatted="false">"dMsg"</string>
+    <string name="contacts_edit" formatted="false">"تعديل جهة الاتصال"</string>
+    <string name="contacts_empty" formatted="false">"لا توجد جهات اتصال"</string>
+    <string name="contacts_empty_hint" formatted="false">"أضف حسابات dMsg الموثوقة وجهات اتصال البريد الخارجي."</string>
+    <string name="contacts_external" formatted="false">"خارجي"</string>
+    <string name="contacts_external_email" formatted="false">"البريد الخارجي"</string>
+    <string name="contacts_groups" formatted="false">"المجموعات"</string>
+    <string name="contacts_groups_placeholder" formatted="false">"فريق، عائلة"</string>
+    <string name="contacts_handle" formatted="false">"المعرّف"</string>
+    <string name="contacts_handle_changed" formatted="false">"تغيّرت ملكية المعرّف"</string>
+    <string name="contacts_handle_changed_body" formatted="false">"يشير هذا المعرّف الآن إلى حساب dMsg مختلف. تحقق عبر قناة أخرى قبل إرسال رسائل حساسة."</string>
+    <string name="contacts_mark_verified" formatted="false">"وضع علامة كموثّق"</string>
+    <string name="contacts_new" formatted="false">"جهة اتصال جديدة"</string>
+    <string name="contacts_no_results" formatted="false">"لا توجد نتائج"</string>
+    <string name="contacts_notes" formatted="false">"ملاحظات"</string>
+    <string name="contacts_off" formatted="false">"متوقف"</string>
+    <string name="contacts_on" formatted="false">"مفعّل"</string>
+    <string name="contacts_private_nickname" formatted="false">"لقب خاص"</string>
+    <string name="contacts_projection_pending" formatted="false">"قواعد جهات الاتصال السحابية بانتظار المزامنة."</string>
+    <string name="contacts_recent_accounts" formatted="false">"الحسابات الأخيرة"</string>
+    <string name="contacts_retry_sync" formatted="false">"إعادة المزامنة"</string>
+    <string name="contacts_root_reset" formatted="false">"تغيّرت هوية التشفير"</string>
+    <string name="contacts_root_reset_body" formatted="false">"أعادت جهة الاتصال هذه تعيين مفاتيح الجذر. تحقق عبر قناة أخرى قبل الوثوق بالمفاتيح الجديدة."</string>
+    <string name="contacts_search" formatted="false">"بحث في جهات الاتصال"</string>
+    <string name="contacts_search_empty_hint" formatted="false">"جرّب اسماً أو معرّفاً أو بريداً آخر."</string>
+    <string name="contacts_security_warning" formatted="false">"تحذير أمني"</string>
+    <string name="contacts_source_policy" formatted="false">"سياسة البريد"</string>
+    <string name="contacts_source_safety" formatted="false">"الأمان"</string>
+    <string name="contacts_title" formatted="false">"جهات الاتصال"</string>
+    <string name="contacts_unblock" formatted="false">"إلغاء الحظر"</string>
+    <string name="contacts_unblock_action" formatted="false">"إلغاء حظر جهة الاتصال"</string>
+    <string name="contacts_unblock_confirm" formatted="false">"سيؤدي هذا إلى إزالة جهة الاتصال من جميع مصادر الحظر والسماح بوصول الرسائل مجدداً."</string>
+    <string name="contacts_unverified" formatted="false">"غير موثّق"</string>
+    <string name="contacts_update_pin" formatted="false">"تحديث الهوية المثبتة"</string>
+    <string name="contacts_verified" formatted="false">"تم التحقق"</string>
+    <string name="contacts_verified_oob" formatted="false">"تحققت من هوية جهة الاتصال عبر قناة أخرى"</string>
     <string name="customize_fields" formatted="false">"تخصيص الحقول"</string>
     <string name="delete_account_web" formatted="false">"حذف الحساب عبر الويب"</string>
     <string name="delete_account_web_hint" formatted="false">"إذا أزلت تثبيت dMsg أو فقدت الوصول إلى هذا الجهاز، لا يزال بإمكانك طلب حذف الحساب من صفحة الويب العامة أعلاه."</string>

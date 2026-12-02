@@ -39,6 +39,59 @@
     <string name="choose_permission" formatted="false">"Berechtigung auswählen"</string>
     <string name="cipher_transfer_running" formatted="false">"Verschlüsselte Datenblöcke werden übertragen"</string>
     <string name="cipher_transfer_title" formatted="false">"Verschlüsselte Übertragungen"</string>
+    <string name="contacts_add" formatted="false">"Hinzufügen"</string>
+    <string name="contacts_all" formatted="false">"Alle"</string>
+    <string name="contacts_all_groups" formatted="false">"Alle Gruppen"</string>
+    <string name="contacts_allow_inbox" formatted="false">"Direkten Posteingang erlauben"</string>
+    <string name="contacts_auto_images" formatted="false">"Externe Bilder automatisch laden"</string>
+    <string name="contacts_block" formatted="false">"Blockieren"</string>
+    <string name="contacts_block_action" formatted="false">"Kontakt blockieren"</string>
+    <string name="contacts_block_confirm" formatted="false">"Blockiert E-Mails, Screener-Zustellungen und Kanaleinladungen dieses Kontakts auf allen Geräten."</string>
+    <string name="contacts_block_footer" formatted="false">"Das Blockieren sperrt E-Mails, Screener und Kanaleinladungen geräteübergreifend. Entsperren löscht alle Cloud-Sperrquellen."</string>
+    <string name="contacts_block_rule_placeholder" formatted="false">"user@example.com oder @domain.com"</string>
+    <string name="contacts_blocked" formatted="false">"Blockiert"</string>
+    <string name="contacts_blocked_email_rules" formatted="false">"Blockierte E-Mail-Regeln"</string>
+    <string name="contacts_bypass_screener" formatted="false">"Screener umgehen"</string>
+    <string name="contacts_delete" formatted="false">"Löschen"</string>
+    <string name="contacts_delete_action" formatted="false">"Kontakt löschen"</string>
+    <string name="contacts_display_name" formatted="false">"Anzeigename"</string>
+    <string name="contacts_dmarc_hint" formatted="false">"Externe Absender umgehen den Screener nur bei bestandener DMARC-Prüfung."</string>
+    <string name="contacts_dmsg" formatted="false">"dMsg"</string>
+    <string name="contacts_edit" formatted="false">"Kontakt bearbeiten"</string>
+    <string name="contacts_empty" formatted="false">"Keine Kontakte"</string>
+    <string name="contacts_empty_hint" formatted="false">"Füge vertrauenswürdige dMsg-Konten und externe E-Mail-Kontakte hinzu."</string>
+    <string name="contacts_external" formatted="false">"Extern"</string>
+    <string name="contacts_external_email" formatted="false">"Externe E-Mail"</string>
+    <string name="contacts_groups" formatted="false">"Gruppen"</string>
+    <string name="contacts_groups_placeholder" formatted="false">"Team, Familie"</string>
+    <string name="contacts_handle" formatted="false">"Handle"</string>
+    <string name="contacts_handle_changed" formatted="false">"Handle-Eigentümer geändert"</string>
+    <string name="contacts_handle_changed_body" formatted="false">"Dieses Handle verweist jetzt auf ein anderes dMsg-Konto. Vor sensiblen Nachrichten über einen anderen Kanal prüfen."</string>
+    <string name="contacts_mark_verified" formatted="false">"Als verifiziert markieren"</string>
+    <string name="contacts_new" formatted="false">"Neuer Kontakt"</string>
+    <string name="contacts_no_results" formatted="false">"Keine Ergebnisse"</string>
+    <string name="contacts_notes" formatted="false">"Notizen"</string>
+    <string name="contacts_off" formatted="false">"Aus"</string>
+    <string name="contacts_on" formatted="false">"Ein"</string>
+    <string name="contacts_private_nickname" formatted="false">"Privater Spitzname"</string>
+    <string name="contacts_projection_pending" formatted="false">"Cloud-Kontaktregeln warten auf Synchronisierung."</string>
+    <string name="contacts_recent_accounts" formatted="false">"Letzte Konten"</string>
+    <string name="contacts_retry_sync" formatted="false">"Erneut synchronisieren"</string>
+    <string name="contacts_root_reset" formatted="false">"Verschlüsselungsidentität geändert"</string>
+    <string name="contacts_root_reset_body" formatted="false">"Dieser Kontakt hat seine Inhalts-Stammschlüssel zurückgesetzt. Identität vor dem Vertrauen über einen anderen Kanal prüfen."</string>
+    <string name="contacts_search" formatted="false">"Kontakte durchsuchen"</string>
+    <string name="contacts_search_empty_hint" formatted="false">"Versuche einen anderen Namen, Handle oder eine andere E-Mail."</string>
+    <string name="contacts_security_warning" formatted="false">"Sicherheitswarnung"</string>
+    <string name="contacts_source_policy" formatted="false">"Posteingangsrichtlinie"</string>
+    <string name="contacts_source_safety" formatted="false">"Sicherheit"</string>
+    <string name="contacts_title" formatted="false">"Kontakte"</string>
+    <string name="contacts_unblock" formatted="false">"Entsperren"</string>
+    <string name="contacts_unblock_action" formatted="false">"Kontakt entsperren"</string>
+    <string name="contacts_unblock_confirm" formatted="false">"Entfernt diesen Kontakt aus allen Sperrquellen und lässt Nachrichten wieder zu."</string>
+    <string name="contacts_unverified" formatted="false">"Nicht verifiziert"</string>
+    <string name="contacts_update_pin" formatted="false">"Fixierte Identität aktualisieren"</string>
+    <string name="contacts_verified" formatted="false">"verifiziert"</string>
+    <string name="contacts_verified_oob" formatted="false">"Ich habe diesen Kontakt über einen anderen Kanal verifiziert"</string>
     <string name="customize_fields" formatted="false">"Felder anpassen"</string>
     <string name="delete_account_web" formatted="false">"Konto im Web löschen"</string>
     <string name="delete_account_web_hint" formatted="false">"Wenn du dMsg deinstallierst oder den Zugriff auf dieses Gerät verlierst, kannst du die Kontolöschung weiterhin über die öffentliche Webseite oben beantragen."</string>

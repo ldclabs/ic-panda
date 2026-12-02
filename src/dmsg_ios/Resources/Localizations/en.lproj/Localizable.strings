@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>%lld devices revoked or no longer in your account are still bound to this wallet.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>A snapshot contains an older credential</string>
 	<key>A snapshot link is still active</key>
 	<string>A snapshot link is still active</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</string>
 	<key>API credential</key>
 	<string>API credential</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Activity</string>
 	<key>Activity on this device</key>
 	<string>Activity on this device</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Add a device and keep using this one.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Add receiving address</string>
 	<key>Add the new address</key>
 	<string>Add the new address</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>Added</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>After approving the wallet requests, generate a new replacement request on the new device.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>After key registration, refresh the request on the joining device and scan it again.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</string>
 	<key>Agent ID</key>
 	<string>Agent ID</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>All devices lost?</string>
 	<key>All files</key>
 	<string>All files</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Allow alerts in iOS Settings to receive system notifications.</string>
 	<key>Allow another letter</key>
 	<string>Allow another letter</string>
+	<key>Allow delayed login takeover</key>
+	<string>Allow delayed login takeover</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>Allow key rotation</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Authorized device</string>
 	<key>Authorized devices</key>
 	<string>Authorized devices</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Birthday</string>
 	<key>Bitcoin</key>
 	<string>Bitcoin</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>Block this account</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>Blocked accounts</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Broadcast original signed transaction</string>
 	<key>Browser request</key>
 	<string>Browser request</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>Cached data</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Check delivery status</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Check field lengths and use named HTTPS links.</string>
+	<key>Check for updates</key>
+	<string>Check for updates</string>
 	<key>Check original result</key>
 	<string>Check original result</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Check the name and destination folder, then try again.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Check this device's activity before deciding whether access is still needed.</string>
+	<key>Checking for updates…</key>
+	<string>Checking for updates…</string>
 	<key>Checking permission…</key>
 	<string>Checking permission…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</string>
+	<key>Classic on-chain</key>
+	<string>Classic on-chain</string>
 	<key>Clear</key>
 	<string>Clear</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Cloud backups</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Cloud backups are kept. This only changes the copy on this device.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>Cloud deletion completed</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Confirm local password</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</string>
+	<key>Confirm paper card</key>
+	<string>Confirm paper card</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Confirm that the receiver shows this exact 6-digit code before sending any details.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Contact invitation, if provided</string>
 	<key>Contact support</key>
 	<string>Contact support</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>Content recovery</string>
 	<key>Content signing</key>
 	<string>Content signing</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Cosigner keys</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Cosigners for the proposed address policy</string>
+	<key>Could not check for updates.</key>
+	<string>Could not check for updates.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Could not decode this file for preview.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Days before removal</string>
 	<key>Delegations</key>
 	<string>Delegations</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>Delete account</string>
 	<key>Delete cloud backup</key>
 	<string>Delete cloud backup</string>
 	<key>Delete cloud copy</key>
 	<string>Delete cloud copy</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>Delete copy</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Dismiss this observation</string>
 	<key>Dismiss this observation?</key>
 	<string>Dismiss this observation?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>Documents</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Each new passkey creates a separate login identity. To add one to your current account, use Add a passkey login in account security.</string>
 	<key>Edit</key>
 	<string>Edit</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>Edit draft</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Encrypting and uploading a new copy…</string>
 	<key>Encrypting on this device…</key>
 	<string>Encrypting on this device…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>End-to-end encrypted private workspace</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Enter the session code the receiving device shows.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Enter valid account IDs, one per line.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</string>
 	<key>Error details</key>
 	<string>Error details</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>Export encrypted backup</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Export the selected login items to Password AutoFill</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>External image blocked</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>Failed</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>From block %llu</string>
 	<key>Full</key>
 	<string>Full</string>
+	<key>Generate paper card</key>
+	<string>Generate paper card</string>
 	<key>Generate password</key>
 	<string>Generate password</string>
 	<key>Get started</key>
 	<string>Get started</string>
 	<key>Grant delegation</key>
 	<string>Grant delegation</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>Handled on another device</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>I completed this step</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>I have secured my wallet access and external credentials</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>I understand previously encrypted history will be permanently lost</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Identity</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</string>
 	<key>Illegal content</key>
 	<string>Illegal content</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>In-app purchases are disabled in this build. Your current plan and usage remain available.</string>
 	<key>Inbox</key>
 	<string>Inbox</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>Inbox settings</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Last refreshed</string>
 	<key>Last successful sync</key>
 	<string>Last successful sync</string>
+	<key>Later</key>
+	<string>Later</string>
 	<key>Latest messages</key>
 	<string>Latest messages</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Mark as read</string>
 	<key>Mark as unread</key>
 	<string>Mark as unread</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Mark reminders for all accounts as read</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Never</string>
 	<key>New address</key>
 	<string>New address</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>New controller</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>No cloud backups</string>
 	<key>No connected browsers</key>
 	<string>No connected browsers</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>No conversations yet</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>No reminders yet</string>
 	<key>No reports</key>
 	<string>No reports</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>No section</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>No transfer was started.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Nobody can send more files through it. Files already received stay.</string>
+	<key>None</key>
+	<string>None</string>
 	<key>Not delivered</key>
 	<string>Not delivered</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>OK</string>
 	<key>Observed on this device</key>
 	<string>Observed on this device</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>Old address</string>
 	<key>Omitted attachments</key>
 	<string>Omitted attachments</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Open Settings</string>
 	<key>Open an existing account</key>
 	<string>Open an existing account</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Open and unlock dMsg to import these items or share them nearby.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Open and unlock dMsg to load your logins.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Open approval record</string>
 	<key>Open approvals</key>
 	<string>Open approvals</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Open and unlock dMsg to import these items or share them nearby.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Open dMsg without exposing private content on the Home Screen.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Outputs swept</string>
 	<key>Owner</key>
 	<string>Owner</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (paper card)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Recovery Kit card (optional)</string>
 	<key>Package size</key>
 	<string>Package size</string>
+	<key>Paper card recovery active</key>
+	<string>Paper card recovery active</string>
+	<key>Paper card verified</key>
+	<string>Paper card verified</string>
 	<key>Parent folder</key>
 	<string>Parent folder</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Policy points to an unavailable field</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum lock</key>
+	<string>Post-quantum lock</string>
+	<key>Post-quantum protected</key>
+	<string>Post-quantum protected</string>
+	<key>Post-quantum protection</key>
+	<string>Post-quantum protection</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Post-quantum recovery policy</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Post-quantum: %1$lld / %2$lld devices</string>
 	<key>Prepare selected snapshot</key>
 	<string>Prepare selected snapshot</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Privacy policy</string>
 	<key>Private Key</key>
 	<string>Private Key</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>Private workspace hidden</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Propose unfreezing</string>
 	<key>Proposer</key>
 	<string>Proposer</string>
+	<key>Protected since root generation %lld</key>
+	<string>Protected since root generation %lld</string>
 	<key>Protection</key>
 	<string>Protection</string>
+	<key>Protection tier</key>
+	<string>Protection tier</string>
 	<key>Protector %lld</key>
 	<string>Protector %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>Quick unlock with %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Quick unlock with system authentication</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</string>
 	<key>Read</key>
 	<string>Read</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>Receiving device ID</string>
 	<key>Receiving policy</key>
 	<string>Receiving policy</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>Recently updated</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Required cosignatures %u</string>
 	<key>Reserved for uploads</key>
 	<string>Reserved for uploads</string>
+	<key>Reset content root</key>
+	<string>Reset content root</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Resolve the pending account operation before deleting this account.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Retry publication</string>
 	<key>Retry registration</key>
 	<string>Retry registration</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>Retry this report</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>SSH binding needs review</string>
 	<key>SSH key</key>
 	<string>SSH key</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>Save</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Search</string>
 	<key>Search cloud backups</key>
 	<string>Search cloud backups</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Search conversations</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave is unavailable on this device.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Security requirements changed. Review the request again before approving it.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>See how dMsg works</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Setting up your encrypted workspace. Please keep dMsg open.</string>
 	<key>Settings</key>
 	<string>Settings</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Setup incomplete — waiting for root update</string>
 	<key>Share</key>
 	<string>Share</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Spending approvals %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>Stage selected files, then choose an account and import them in dMsg.</string>
+	<key>Standard mode</key>
+	<string>Standard mode</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Start a checklist from a field's reference page.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Storage packs</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Storage purchases require an active App Store subscription.</string>
+	<key>Strict post-quantum active</key>
+	<string>Strict post-quantum active</string>
 	<key>Subject Agent ID</key>
 	<string>Subject Agent ID</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Tags, separated by commas</string>
 	<key>Take photo or video</key>
 	<string>Take photo or video</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>Technical details</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>This account requires a registered approval key. Set up this device in Hardware security, or ask another authorized device.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>This cannot be undone. Signing out alone does not delete an account.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>This conversation is archived.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>This file is too large to preview in app.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>This frees its storage. A copy saved to your library stays.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>This reminder can no longer open its original item.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>This removes only the selected cloud copy. Local files remain on their devices.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>This request has expired</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>This version already has a transfer in progress.</string>
 	<key>This version is already backed up.</key>
 	<string>This version is already backed up.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>This version of dMsg is no longer supported. Update to version %@ on the App Store.</string>
 	<key>This wallet's key</key>
 	<string>This wallet's key</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Trash</string>
 	<key>Trash is empty</key>
 	<string>Trash is empty</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</string>
 	<key>Two versions need your decision</key>
 	<string>Two versions need your decision</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Unbind</string>
 	<key>Unblock</key>
 	<string>Unblock</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>Unconfirmed</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Unread reminder</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Unrestricted delegation authority</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</string>
+	<key>Update</key>
+	<string>Update</string>
 	<key>Update AutoFill</key>
 	<string>Update AutoFill</string>
 	<key>Update Files app copies</key>
 	<string>Update Files app copies</string>
+	<key>Update available</key>
+	<string>Update available</string>
 	<key>Update conversation keys</key>
 	<string>Update conversation keys</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>Update required</string>
+	<key>Update to %@</key>
+	<string>Update to %@</string>
 	<key>Updated</key>
 	<string>Updated</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Upgrade content root to post-quantum</string>
+	<key>Upgrade hardware protection</key>
+	<string>Upgrade hardware protection</string>
 	<key>Upgrade to %@</key>
 	<string>Upgrade to %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Verified package fingerprint</string>
 	<key>Verify and finish</key>
 	<string>Verify and finish</string>
+	<key>Verify card</key>
+	<string>Verify card</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Write a message</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Write directly to an account. The recipient decides whether to reply. Sending here is free.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Write down or print this card and store it offline. The secret seed is never saved on this device.</string>
 	<key>Yes</key>
 	<string>Yes</string>
+	<key>You are using the latest version.</key>
+	<string>You are using the latest version.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>You are viewing an immutable historical version.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Your saved keys could not be prepared. Unlock this iPhone and try again. Your workspace has not been erased.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>Your vault syncs automatically while dMsg is open.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ is available on the App Store.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg workspace</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>made</string>
 	<key>not available</key>
 	<string>not available</string>
-	<key>Check for updates</key>
-	<string>Check for updates</string>
-	<key>Checking for updates…</key>
-	<string>Checking for updates…</string>
-	<key>Update available</key>
-	<string>Update available</string>
-	<key>Update required</key>
-	<string>Update required</string>
-	<key>Update</key>
-	<string>Update</string>
-	<key>Later</key>
-	<string>Later</string>
-	<key>You are using the latest version.</key>
-	<string>You are using the latest version.</string>
-	<key>Could not check for updates.</key>
-	<string>Could not check for updates.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ is available on the App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>This version of dMsg is no longer supported. Update to version %@ on the App Store.</string>
-	<key>Update to %@</key>
-	<string>Update to %@</string>
-	<key>Post-quantum protection</key>
-	<string>Post-quantum protection</string>
-	<key>Strict post-quantum active</key>
-	<string>Strict post-quantum active</string>
-	<key>Standard mode</key>
-	<string>Standard mode</string>
-	<key>Protected since root generation %lld</key>
-	<string>Protected since root generation %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</string>
-	<key>Post-quantum lock</key>
-	<string>Post-quantum lock</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Post-quantum recovery policy</string>
-	<key>Allow delayed login takeover</key>
-	<string>Allow delayed login takeover</string>
-	<key>Content recovery</key>
-	<string>Content recovery</string>
-	<key>None</key>
-	<string>None</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>PQ Recovery Kit (paper card)</string>
-	<key>Classic on-chain</key>
-	<string>Classic on-chain</string>
-	<key>Paper card recovery active</key>
-	<string>Paper card recovery active</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Setup incomplete — waiting for root update</string>
-	<key>Generate paper card</key>
-	<string>Generate paper card</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Write down or print this card and store it offline. The secret seed is never saved on this device.</string>
-	<key>Confirm paper card</key>
-	<string>Confirm paper card</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</string>
-	<key>Verify card</key>
-	<string>Verify card</string>
-	<key>Paper card verified</key>
-	<string>Paper card verified</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>PQ Recovery Kit card (optional)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</string>
-	<key>Reset content root</key>
-	<string>Reset content root</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>I understand previously encrypted history will be permanently lost</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>Upgrade content root to post-quantum</string>
-	<key>Protection tier</key>
-	<string>Protection tier</string>
-	<key>Upgrade hardware protection</key>
-	<string>Upgrade hardware protection</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</string>
-	<key>Post-quantum protected</key>
-	<string>Post-quantum protected</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Post-quantum: %1$lld / %2$lld devices</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

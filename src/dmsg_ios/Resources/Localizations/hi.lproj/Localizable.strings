@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld अधिकृत डिवाइस ने अभी तक पोस्ट-क्वांटम कुंजी पंजीकृत नहीं की है। पोस्ट-क्वांटम लॉक चालू करने से पहले उन्हें अपडेट करें।</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>%lld रद्द किए गए या अब आपके खाते में न रहे उपकरण अभी भी इस वॉलेट से बँधे हैं।</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>स्नैपशॉट में एक पुराना क्रेडेंशियल होता है</string>
 	<key>A snapshot link is still active</key>
 	<string>एक स्नैपशॉट लिंक अभी भी सक्रिय है</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>एक अधिक मज़बूत स्थानीय हार्डवेयर स्तर (%@) उपलब्ध है। अनबाइंड किए बिना इस डिवाइस बाइंडिंग को अपग्रेड करें।</string>
 	<key>API credential</key>
 	<string>API क्रेडेंशियल</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>गतिविधि</string>
 	<key>Activity on this device</key>
 	<string>इस डिवाइस पर गतिविधि</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>एक डिवाइस जोड़ें और इस डिवाइस का इस्तेमाल जारी रखें।</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>प्राप्तकर्ता पता जोड़ें</string>
 	<key>Add the new address</key>
 	<string>नया पता जोड़ें</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>जोड़ा गया</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>वॉलेट अनुरोधों को मंज़ूरी देने के बाद, नए डिवाइस पर नया प्रतिस्थापन अनुरोध बनाएँ।</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>कुंजी पंजीकृत होने के बाद, जोड़े जा रहे डिवाइस पर अनुरोध रीफ़्रेश करें और उसे फिर स्कैन करें।</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>प्रतीक्षा अवधि के बाद, एक बंधा हुआ लॉगिन सभी डिवाइस बदल देगा, अन्य बंधे लॉगिन हटा देगा और हार्डवेयर स्वीकृति नीति साफ़ कर देगा।</string>
 	<key>Agent ID</key>
 	<string>एजेंट आईडी</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>सभी उपकरण खो गए?</string>
 	<key>All files</key>
 	<string>सभी फ़ाइलें</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>सिस्टम सूचनाएँ पाने के लिए iOS सेटिंग्स में अलर्ट की अनुमति दें।</string>
 	<key>Allow another letter</key>
 	<string>एक और पत्र की अनुमति दें</string>
+	<key>Allow delayed login takeover</key>
+	<string>विलंबित लॉगिन अधिग्रहण की अनुमति दें</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>कुंजी रोटेशन की अनुमति दें</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>अधिकृत उपकरण</string>
 	<key>Authorized devices</key>
 	<string>अधिकृत उपकरण</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>ऑटोफ़िल को केवल आपके चुने हुए लॉगिन आइटम मिलते हैं और इसके लिए वर्कस्पेस से अलग सिस्टम प्रमाणीकरण ज़रूरी है। उपयोगकर्ता नाम और वेबसाइट नाम सिस्टम सुझावों में दिख सकते हैं।</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>जन्मदिन</string>
 	<key>Bitcoin</key>
 	<string>बिटकॉइन</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>इस खाते को ब्लॉक करें</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>ब्लॉक किए गए खाते</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>अवरोधित प्रेषक इस डिवाइस पर छिपे हुए हैं. ऑनलाइन ब्लॉक नए सीधे संपर्क और निमंत्रण को भी रोकते हैं; मौजूदा साझा प्रतियों को वापस नहीं लिया जाता है.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>क्लासिक ऑन-चेन रिकवरी और भविष्य के क्लासिकल रूट डाउनग्रेड को रोकता है। इसे बाद में बंद करने के लिए उच्च-जोखिम स्वीकृति आवश्यक है।</string>
 	<key>Broadcast original signed transaction</key>
 	<string>मूल हस्ताक्षरित लेनदेन प्रसारित करें</string>
 	<key>Browser request</key>
 	<string>ब्राउज़र अनुरोध</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>कैश किया गया डेटा</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>डिलीवरी स्थिति देखें</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>फ़ील्ड की लंबाई जाँचें और नाम वाले HTTPS लिंक इस्तेमाल करें।</string>
+	<key>Check for updates</key>
+	<string>अपडेट जांचें</string>
 	<key>Check original result</key>
 	<string>मूल परिणाम जांचें</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>नाम और गंतव्य फ़ोल्डर जाँचें, फिर दोबारा कोशिश करें।</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>यह तय करने से पहले कि क्या एक्सेस की अभी भी आवश्यकता है, इस डिवाइस की गतिविधि की जाँच करें।</string>
+	<key>Checking for updates…</key>
+	<string>अपडेट जांचे जा रहे हैं…</string>
 	<key>Checking permission…</key>
 	<string>अनुमति की जाँच की जा रही है…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>चुनें कि कौन सा संस्करण रखना है. मौजूदा इतिहास बरकरार रखा गया है; रहस्य कभी चुपचाप नहीं लिखे जाते।</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>चुनें कि आपको निःशुल्क पत्र कौन भेज सकता है। ब्लॉक किए गए खाते तब तक ब्लॉक रहते हैं जब तक आप उन्हें अनब्लॉक नहीं करते।</string>
+	<key>Classic on-chain</key>
+	<string>क्लासिक ऑन-चेन</string>
 	<key>Clear</key>
 	<string>साफ़ करें</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>क्लाउड बैकअप</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>क्लाउड बैकअप रखा जाता है. यह केवल इस डिवाइस पर कॉपी को बदलता है।</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>बादल हटाना पूरा हुआ</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>स्थानीय पासवर्ड की पुष्टि करें</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>केवल उस कार्य की पुष्टि करें जिसे आपने वास्तव में पूरा कर लिया है। यह आपका बयान दर्ज करता है; यह प्रदाता कार्रवाई निष्पादित नहीं करता है।</string>
+	<key>Confirm paper card</key>
+	<string>पेपर कार्ड की पुष्टि करें</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>कोई भी विवरण भेजने से पहले पुष्टि करें कि रिसीवर पर यही 6-अंकीय कोड दिख रहा है।</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>यदि प्रदान किया गया हो तो संपर्क निमंत्रण</string>
 	<key>Contact support</key>
 	<string>समर्थन से संपर्क करें</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>सामग्री पुनर्प्राप्ति</string>
 	<key>Content signing</key>
 	<string>सामग्री पर हस्ताक्षर</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>सह-हस्ताक्षर कुंजियाँ</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>प्रस्तावित पता नीति के लिए सहहस्ताक्षरकर्ता</string>
+	<key>Could not check for updates.</key>
+	<string>अपडेट की जांच नहीं की जा सकी।</string>
 	<key>Could not decode this file for preview.</key>
 	<string>पूर्वावलोकन के लिए इस फ़ाइल को डिकोड नहीं किया जा सका।</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>रखने की अवधि (दिन)</string>
 	<key>Delegations</key>
 	<string>प्रतिनिधिमंडल</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>खाता हटाएँ</string>
 	<key>Delete cloud backup</key>
 	<string>क्लाउड बैकअप हटाएँ</string>
 	<key>Delete cloud copy</key>
 	<string>क्लाउड कॉपी हटाएँ</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>कॉपी हटाएँ</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>इस अवलोकन को खारिज करें</string>
 	<key>Dismiss this observation?</key>
 	<string>इस अवलोकन को ख़ारिज करें?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>दस्तावेज़</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>हर नई पासकी एक अलग लॉगिन पहचान बनाती है। मौजूदा खाते में पासकी जोड़ने के लिए खाता सुरक्षा में पासकी लॉगिन जोड़ें का उपयोग करें।</string>
 	<key>Edit</key>
 	<string>संपादित करें</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>संपादित करें</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>नई कॉपी एन्क्रिप्ट और अपलोड हो रही है…</string>
 	<key>Encrypting on this device…</key>
 	<string>इस डिवाइस पर एन्क्रिप्ट किया जा रहा है…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>एंड-टू-एंड एन्क्रिप्टेड निजी कार्यक्षेत्र</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>प्राप्त करने वाले उपकरण पर दिखा सत्र कोड दर्ज करें।</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>वैध खाता आईडी दर्ज करें, प्रति पंक्ति एक।</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>यदि यह खाता ऑफ़लाइन पोस्ट-क्वांटम रिकवरी का उपयोग करता है, तो अपना DMSG-PQK1-... पेपर कार्ड दर्ज करें।</string>
 	<key>Error details</key>
 	<string>त्रुटि विवरण</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>एन्क्रिप्टेड बैकअप निर्यात करें</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>चयनित लॉगिन आइटम को पासवर्ड ऑटोफ़िल में निर्यात करें</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>बाहरी चित्र अवरुद्ध</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>असफल</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>ब्लॉक %llu से</string>
 	<key>Full</key>
 	<string>भरा हुआ</string>
+	<key>Generate paper card</key>
+	<string>पेपर कार्ड जनरेट करें</string>
 	<key>Generate password</key>
 	<string>पासवर्ड बनाएँ</string>
 	<key>Get started</key>
 	<string>शुरू करें</string>
 	<key>Grant delegation</key>
 	<string>अनुमति प्रतिनिधिमंडल</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>किसी अन्य डिवाइस पर संभाला गया</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>मैंने यह चरण पूरा कर लिया</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>मैंने अपना वॉलेट एक्सेस और बाहरी क्रेडेंशियल सुरक्षित कर लिया है</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>मैं समझता हूँ कि पहले का एन्क्रिप्टेड इतिहास स्थायी रूप से खो जाएगा</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>पहचान</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>सभी डिवाइस खोने पर जुड़ा लॉगिन प्रतीक्षा अवधि के बाद अपलोड की गई सामग्री वापस ला सकता है। चोरी हुआ लॉगिन भी ऐसा कर सकता है, यदि अधिकृत डिवाइस समय पर अनुरोध रद्द न करे।</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>यदि आपका पेपर कार्ड खो गया है या कोई सामग्री पुनर्प्राप्ति कॉन्फ़िगर नहीं की गई थी, तो आप अपना खाता आईडी और पहचान रखते हुए पहले का एन्क्रिप्टेड इतिहास स्थायी रूप से छोड़कर नया सामग्री रूट शुरू कर सकते हैं।</string>
 	<key>Illegal content</key>
 	<string>अवैध सामग्री</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>इस बिल्ड में इन-ऐप खरीदारी अक्षम है। आपकी वर्तमान योजना और उपयोग उपलब्ध रहेगा।</string>
 	<key>Inbox</key>
 	<string>इनबॉक्स</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>इनबॉक्स सेटिंग्स</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>पिछला रीफ़्रेश</string>
 	<key>Last successful sync</key>
 	<string>पिछला सफल सिंक</string>
+	<key>Later</key>
+	<string>बाद में</string>
 	<key>Latest messages</key>
 	<string>नवीनतम संदेश</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>पढ़ा गया के रूप में चिह्नित करें</string>
 	<key>Mark as unread</key>
 	<string>अपठित चिह्नित करें</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>सभी खातों के रिमाइंडर पढ़े हुए चिह्नित करें</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>कभी नहीं</string>
 	<key>New address</key>
 	<string>नया पता</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>नया नियंत्रक</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>कोई क्लाउड बैकअप नहीं</string>
 	<key>No connected browsers</key>
 	<string>कोई कनेक्टेड ब्राउज़र नहीं</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>अभी तक कोई बातचीत नहीं</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>अभी कोई रिमाइंडर नहीं है</string>
 	<key>No reports</key>
 	<string>अभी तक कोई रिकॉर्ड नहीं</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>कोई अनुभाग नहीं</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>कोई ट्रांसफ़र शुरू नहीं हुआ।</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>इससे अब कोई फ़ाइलें नहीं भेज सकेगा। मिली हुई फ़ाइलें बनी रहेंगी।</string>
+	<key>None</key>
+	<string>कोई नहीं</string>
 	<key>Not delivered</key>
 	<string>वितरित नहीं किया गया</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>ठीक है</string>
 	<key>Observed on this device</key>
 	<string>इस डिवाइस पर देखा गया</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>पुराना पता</string>
 	<key>Omitted attachments</key>
 	<string>छोड़े गए अटैचमेंट</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>अधिकृत डिवाइस पर, स्वीकृतियाँ खोलें और इस डिवाइस की पूर्ण फ़िंगरप्रिंट, भूमिका और अनुमतियों की समीक्षा करें। स्कैनिंग कभी भी स्वतः स्वीकृत नहीं होती।</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>सेटिंग्स खोलें</string>
 	<key>Open an existing account</key>
 	<string>मौजूदा खाता खोलें</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>इन आइटम को इम्पोर्ट करने या पास के डिवाइस के साथ शेयर करने के लिए dMsg खोलें और अनलॉक करें।</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>अपने लॉगिन लोड करने के लिए dMsg खोलें और अनलॉक करें।</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>अनुमोदन रिकॉर्ड खोलें</string>
 	<key>Open approvals</key>
 	<string>स्वीकृतियां खोलें</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>इन आइटम को इम्पोर्ट करने या पास के डिवाइस के साथ शेयर करने के लिए dMsg खोलें और अनलॉक करें।</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>होम स्क्रीन पर निजी सामग्री को उजागर किए बिना dMsg खोलें।</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>ले जाए जाने वाले आउटपुट</string>
 	<key>Owner</key>
 	<string>मालिक</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ रिकवरी किट (पेपर कार्ड)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ रिकवरी किट कार्ड (वैकल्पिक)</string>
 	<key>Package size</key>
 	<string>पैकेज का आकार</string>
+	<key>Paper card recovery active</key>
+	<string>पेपर कार्ड पुनर्प्राप्ति सक्रिय</string>
+	<key>Paper card verified</key>
+	<string>पेपर कार्ड सत्यापित</string>
 	<key>Parent folder</key>
 	<string>मूल फ़ोल्डर</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>नीति एक अनुपलब्ध फ़ील्ड की ओर इशारा करती है</string>
 	<key>Port</key>
 	<string>पोर्ट</string>
+	<key>Post-quantum lock</key>
+	<string>पोस्ट-क्वांटम लॉक</string>
+	<key>Post-quantum protected</key>
+	<string>पोस्ट-क्वांटम सुरक्षित</string>
+	<key>Post-quantum protection</key>
+	<string>पोस्ट-क्वांटम सुरक्षा</string>
+	<key>Post-quantum recovery policy</key>
+	<string>पोस्ट-क्वांटम पुनर्प्राप्ति नीति</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>पोस्ट-क्वांटम: %1$lld / %2$lld डिवाइस</string>
 	<key>Prepare selected snapshot</key>
 	<string>चयनित स्नैपशॉट तैयार करें</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>गोपनीयता नीति</string>
 	<key>Private Key</key>
 	<string>निजी कुंजी</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>निजी कार्यस्थान छिपा हुआ</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>अनफ़्रीज़िंग का प्रस्ताव रखें</string>
 	<key>Proposer</key>
 	<string>प्रस्तावक</string>
+	<key>Protected since root generation %lld</key>
+	<string>रूट पीढ़ी %lld से सुरक्षित</string>
 	<key>Protection</key>
 	<string>सुरक्षा</string>
+	<key>Protection tier</key>
+	<string>सुरक्षा स्तर</string>
 	<key>Protector %lld</key>
 	<string>सुरक्षा कुंजी %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>%@ से त्वरित अनलॉक</string>
 	<key>Quick unlock with system authentication</key>
 	<string>सिस्टम प्रमाणीकरण के साथ त्वरित अनलॉक</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>सबमिट करने से पहले अपनी प्रति सत्यापित करने के लिए कार्ड टेक्स्ट (DMSG-PQK1-...) फिर से दर्ज करें या पेस्ट करें।</string>
 	<key>Read</key>
 	<string>पढ़ें</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>प्राप्त करने वाले उपकरण की ID</string>
 	<key>Receiving policy</key>
 	<string>पॉलिसी प्राप्त करना</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>हाल में बदले गए</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>आवश्यक सहहस्ताक्षर %u</string>
 	<key>Reserved for uploads</key>
 	<string>अपलोड के लिए आरक्षित</string>
+	<key>Reset content root</key>
+	<string>सामग्री रूट रीसेट करें</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>इस खाते को हटाने से पहले लंबित खाता संचालन का समाधान करें।</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>प्रकाशन का पुनः प्रयास करें</string>
 	<key>Retry registration</key>
 	<string>पंजीकरण पुनः प्रयास करें</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>इस रिपोर्ट का पुनः प्रयास करें</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>SSH बाइंडिंग की समीक्षा की आवश्यकता है</string>
 	<key>SSH key</key>
 	<string>SSH कुंजी</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>सहेजें</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>खोजें</string>
 	<key>Search cloud backups</key>
 	<string>क्लाउड बैकअप खोजें</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>बातचीत खोजें</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave इस डिवाइस पर उपलब्ध नहीं है।</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>सुरक्षा आवश्यकताएँ बदल गईं. अनुरोध को स्वीकृत करने से पहले उसकी दोबारा समीक्षा करें.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>जानें dMsg कैसे काम करता है</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>आपका एन्क्रिप्ट किया गया कार्यस्थान सेट अप हो रहा है। कृपया dMsg खुला रखें।</string>
 	<key>Settings</key>
 	<string>सेटिंग्स</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>सेटअप अधूरा है — रूट अपडेट की प्रतीक्षा है</string>
 	<key>Share</key>
 	<string>साझा करें</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>व्यय अनुमोदन %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>चयनित फ़ाइलें तैयार करें, फिर खाता चुनें और उन्हें dMsg में आयात करें।</string>
+	<key>Standard mode</key>
+	<string>मानक मोड</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>किसी फ़ील्ड के संदर्भ पृष्ठ से एक चेकलिस्ट प्रारंभ करें।</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>भंडारण पैक</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>भंडारण खरीदारी के लिए सक्रिय App Store सदस्यता की आवश्यकता होती है।</string>
+	<key>Strict post-quantum active</key>
+	<string>सख्त पोस्ट-क्वांटम सुरक्षा सक्रिय</string>
 	<key>Subject Agent ID</key>
 	<string>विषय एजेंट आईडी</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>टैग, अल्पविराम द्वारा अलग किए गए</string>
 	<key>Take photo or video</key>
 	<string>फ़ोटो या वीडियो लें</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>तकनीकी विवरण</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>इस खाते के लिए एक पंजीकृत अनुमोदन कुंजी की आवश्यकता है। इस डिवाइस को हार्डवेयर सुरक्षा में सेट करें, या किसी अन्य अधिकृत डिवाइस से पूछें।</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>यह क्रिया इस डिवाइस पर समर्थित नहीं है. गुप्त स्नैपशॉट को उनके समर्पित आयात प्रवाह का उपयोग करना चाहिए।</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>इसे पूर्ववत नहीं किया जा सकता. अकेले साइन आउट करने से कोई खाता नहीं हटता।</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>इससे स्थानीय अनलॉक सुरक्षा बदल जाती है. सिस्टम प्रमाणीकरण की आवश्यकता हो सकती है. कोई खाता पुनर्प्राप्ति या अन्य उपकरण नहीं बदला गया है.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>यह बदलता है कि किन खाता क्रियाओं के लिए हार्डवेयर हस्ताक्षर की आवश्यकता होती है। सुरक्षा को अक्षम करना उस हार्डवेयर प्रमाण के बिना उन कार्यों की अनुमति देता है।</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>चैनल संग्रहीत है; कोई नया संदेश नहीं.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>यह फ़ाइल ऐप में पूर्वावलोकन के लिए बहुत बड़ी है।</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>इससे जगह खाली होगी। लाइब्रेरी में सहेजी गई कॉपी बनी रहेगी।</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>ये इतिहास इसी डिवाइस का है. यह डेस्कटॉप-स्थानीय CLI, SSH या किसी अन्य डिवाइस से फ़ाइल-माउंट अनुमोदन को प्रतिबिंबित नहीं करता है।</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>यह रिमाइंडर अब मूल आइटम नहीं खोल सकता।</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>यह केवल चयनित क्लाउड कॉपी को हटाता है। स्थानीय फ़ाइलें उनके डिवाइस पर रहती हैं।</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>यह अनुरोध समाप्त हो गया है</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>इस संस्करण का ट्रांसफ़र पहले से चल रहा है।</string>
 	<key>This version is already backed up.</key>
 	<string>इस संस्करण का बैकअप पहले से मौजूद है।</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>dMsg का यह संस्करण अब समर्थित नहीं है। App Store पर संस्करण %@ में अपडेट करें।</string>
 	<key>This wallet's key</key>
 	<string>इस वॉलेट की कुंजी</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>कचरा</string>
 	<key>Trash is empty</key>
 	<string>कचरा खाली है</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>पोस्ट-क्वांटम लॉक बंद करने से भविष्य में क्लासिकल रूट की अनुमति मिलती है, जिससे पोस्ट-क्वांटम इतिहास और सिंक की गई चैनल कुंजियाँ उजागर हो सकती हैं।</string>
 	<key>Two versions need your decision</key>
 	<string>दो संस्करणों को आपके निर्णय की आवश्यकता है</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>बंधन हटाएँ</string>
 	<key>Unblock</key>
 	<string>अनब्लॉक करें</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>अपुष्ट</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>अपठित रिमाइंडर</string>
 	<key>Unrestricted delegation authority</key>
 	<string>अप्रतिबंधित प्रत्यायोजन प्राधिकार</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>असत्यापित खोज · स्वीकार करने से पहले आमने-सामने इस 6-अंकीय कोड का मिलान करें।</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>अधिकतम 3 PNG, JPEG, WebP या GIF चित्र, प्रत्येक 10 MiB। पहले गोपनीय जानकारी हटाएँ। प्रतियाँ फ़ाइलों में रहती हैं; भेजने पर 30 दिन के एन्क्रिप्टेड लिंक बनते हैं और स्टोरेज कोटा उपयोग होता है। पूरा लिंक रखने वाला कोई भी व्यक्ति इसे खोल सकता है।</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>अधिकतम 8 स्कोप और 4 ऑडियंस। HTTPS मूल या Agent ID इस्तेमाल करें; वाइल्डकार्ड की अनुमति नहीं है।</string>
+	<key>Update</key>
+	<string>अपडेट करें</string>
 	<key>Update AutoFill</key>
 	<string>ऑटोफ़िल अपडेट करें</string>
 	<key>Update Files app copies</key>
 	<string>Files ऐप की प्रतियां अपडेट करें</string>
+	<key>Update available</key>
+	<string>अपडेट उपलब्ध है</string>
 	<key>Update conversation keys</key>
 	<string>बातचीत की कुंजियां अपडेट करें</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>अपडेट आवश्यक है</string>
+	<key>Update to %@</key>
+	<string>%@ में अपडेट करें</string>
 	<key>Updated</key>
 	<string>अद्यतन किया गया</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>सामग्री रूट को पोस्ट-क्वांटम में अपग्रेड करें</string>
+	<key>Upgrade hardware protection</key>
+	<string>हार्डवेयर सुरक्षा अपग्रेड करें</string>
 	<key>Upgrade to %@</key>
 	<string>%@ में अपग्रेड करें</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>सत्यापित पैकेज फ़िंगरप्रिंट</string>
 	<key>Verify and finish</key>
 	<string>सत्यापित करें और समाप्त करें</string>
+	<key>Verify card</key>
+	<string>कार्ड सत्यापित करें</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>संपूर्ण डिवाइस और कुंजी फ़िंगरप्रिंट सत्यापित करें। यह कुंजी इस खाते की संरक्षित गतिविधियों के लिए हार्डवेयर अनुमोदन सिद्ध करेगी.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>एक संदेश लिखें</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>सीधे किसी खाते को पत्र लिखें। जवाब देना है या नहीं, यह पाने वाला तय करता है। यहाँ से भेजना मुफ़्त है।</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>इस कार्ड को लिख लें या प्रिंट करें और ऑफ़लाइन सुरक्षित रखें। गुप्त सीड कभी भी इस डिवाइस पर सहेजा नहीं जाता।</string>
 	<key>Yes</key>
 	<string>हाँ</string>
+	<key>You are using the latest version.</key>
+	<string>आप नवीनतम संस्करण का उपयोग कर रहे हैं।</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>आप एक अपरिवर्तनीय ऐतिहासिक संस्करण देख रहे हैं।</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>आपकी सहेजी गई कुंजियाँ तैयार नहीं हो सकीं। इस iPhone को अनलॉक करके फिर प्रयास करें। आपका कार्यक्षेत्र मिटाया नहीं गया है।</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>dMsg खुला रहने पर आपका वॉल्ट अपने आप सिंक होता है।</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ App Store पर उपलब्ध है।</string>
 	<key>dMsg workspace</key>
 	<string>dMsg कार्यक्षेत्र</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>बनी</string>
 	<key>not available</key>
 	<string>उपलब्ध नहीं</string>
-	<key>Check for updates</key>
-	<string>अपडेट जांचें</string>
-	<key>Checking for updates…</key>
-	<string>अपडेट जांचे जा रहे हैं…</string>
-	<key>Update available</key>
-	<string>अपडेट उपलब्ध है</string>
-	<key>Update required</key>
-	<string>अपडेट आवश्यक है</string>
-	<key>Update</key>
-	<string>अपडेट करें</string>
-	<key>Later</key>
-	<string>बाद में</string>
-	<key>You are using the latest version.</key>
-	<string>आप नवीनतम संस्करण का उपयोग कर रहे हैं।</string>
-	<key>Could not check for updates.</key>
-	<string>अपडेट की जांच नहीं की जा सकी।</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ App Store पर उपलब्ध है।</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>dMsg का यह संस्करण अब समर्थित नहीं है। App Store पर संस्करण %@ में अपडेट करें।</string>
-	<key>Update to %@</key>
-	<string>%@ में अपडेट करें</string>
-	<key>Post-quantum protection</key>
-	<string>पोस्ट-क्वांटम सुरक्षा</string>
-	<key>Strict post-quantum active</key>
-	<string>सख्त पोस्ट-क्वांटम सुरक्षा सक्रिय</string>
-	<key>Standard mode</key>
-	<string>मानक मोड</string>
-	<key>Protected since root generation %lld</key>
-	<string>रूट पीढ़ी %lld से सुरक्षित</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld अधिकृत डिवाइस ने अभी तक पोस्ट-क्वांटम कुंजी पंजीकृत नहीं की है। पोस्ट-क्वांटम लॉक चालू करने से पहले उन्हें अपडेट करें।</string>
-	<key>Post-quantum lock</key>
-	<string>पोस्ट-क्वांटम लॉक</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>क्लासिक ऑन-चेन रिकवरी और भविष्य के क्लासिकल रूट डाउनग्रेड को रोकता है। इसे बाद में बंद करने के लिए उच्च-जोखिम स्वीकृति आवश्यक है।</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>पोस्ट-क्वांटम लॉक बंद करने से भविष्य में क्लासिकल रूट की अनुमति मिलती है, जिससे पोस्ट-क्वांटम इतिहास और सिंक की गई चैनल कुंजियाँ उजागर हो सकती हैं।</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>प्रतीक्षा अवधि के बाद, एक बंधा हुआ लॉगिन सभी डिवाइस बदल देगा, अन्य बंधे लॉगिन हटा देगा और हार्डवेयर स्वीकृति नीति साफ़ कर देगा।</string>
-	<key>Post-quantum recovery policy</key>
-	<string>पोस्ट-क्वांटम पुनर्प्राप्ति नीति</string>
-	<key>Allow delayed login takeover</key>
-	<string>विलंबित लॉगिन अधिग्रहण की अनुमति दें</string>
-	<key>Content recovery</key>
-	<string>सामग्री पुनर्प्राप्ति</string>
-	<key>None</key>
-	<string>कोई नहीं</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>PQ रिकवरी किट (पेपर कार्ड)</string>
-	<key>Classic on-chain</key>
-	<string>क्लासिक ऑन-चेन</string>
-	<key>Paper card recovery active</key>
-	<string>पेपर कार्ड पुनर्प्राप्ति सक्रिय</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>सेटअप अधूरा है — रूट अपडेट की प्रतीक्षा है</string>
-	<key>Generate paper card</key>
-	<string>पेपर कार्ड जनरेट करें</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>इस कार्ड को लिख लें या प्रिंट करें और ऑफ़लाइन सुरक्षित रखें। गुप्त सीड कभी भी इस डिवाइस पर सहेजा नहीं जाता।</string>
-	<key>Confirm paper card</key>
-	<string>पेपर कार्ड की पुष्टि करें</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>सबमिट करने से पहले अपनी प्रति सत्यापित करने के लिए कार्ड टेक्स्ट (DMSG-PQK1-...) फिर से दर्ज करें या पेस्ट करें।</string>
-	<key>Verify card</key>
-	<string>कार्ड सत्यापित करें</string>
-	<key>Paper card verified</key>
-	<string>पेपर कार्ड सत्यापित</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>PQ रिकवरी किट कार्ड (वैकल्पिक)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>यदि यह खाता ऑफ़लाइन पोस्ट-क्वांटम रिकवरी का उपयोग करता है, तो अपना DMSG-PQK1-... पेपर कार्ड दर्ज करें।</string>
-	<key>Reset content root</key>
-	<string>सामग्री रूट रीसेट करें</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>यदि आपका पेपर कार्ड खो गया है या कोई सामग्री पुनर्प्राप्ति कॉन्फ़िगर नहीं की गई थी, तो आप अपना खाता आईडी और पहचान रखते हुए पहले का एन्क्रिप्टेड इतिहास स्थायी रूप से छोड़कर नया सामग्री रूट शुरू कर सकते हैं।</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>मैं समझता हूँ कि पहले का एन्क्रिप्टेड इतिहास स्थायी रूप से खो जाएगा</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>सामग्री रूट को पोस्ट-क्वांटम में अपग्रेड करें</string>
-	<key>Protection tier</key>
-	<string>सुरक्षा स्तर</string>
-	<key>Upgrade hardware protection</key>
-	<string>हार्डवेयर सुरक्षा अपग्रेड करें</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>एक अधिक मज़बूत स्थानीय हार्डवेयर स्तर (%@) उपलब्ध है। अनबाइंड किए बिना इस डिवाइस बाइंडिंग को अपग्रेड करें।</string>
-	<key>Post-quantum protected</key>
-	<string>पोस्ट-क्वांटम सुरक्षित</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>पोस्ट-क्वांटम: %1$lld / %2$lld डिवाइस</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

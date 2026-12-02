@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
-enum class Workspace(val route: String) { VAULT("vault"), MESSAGES("messages"), FILES("files"), ACCOUNT("account") }
+enum class Workspace(val route: String) { VAULT("vault"), MESSAGES("messages"), CONTACTS("contacts"), FILES("files"), ACCOUNT("account") }
 data class Route(val page: String, val id: String? = null, val folder: String = "root", val revision: String? = null, val field: String? = null,
     val channel: String? = null, val sequence: ULong? = null)
 data class NavigationState(val workspace: Workspace = Workspace.VAULT,
@@ -109,7 +109,8 @@ class WorkspaceNavigation {
                 val workspace = Workspace.entries.single { it.route == row.required("workspace") }
                 val stacks = row["stacks"]!!.objectValue()
                 NavigationState(workspace, Workspace.entries.associateWith { entry ->
-                    stacks.rows(entry.route).map { route -> Route(route.required("page"), route.text("id"), route.required("folder"), route.text("revision"), route.text("field"), route.text("channel"), route.unsigned("sequence")) }
+                    if (stacks[entry.route] == null) listOf(Route(entry.route))
+                    else stacks.rows(entry.route).map { route -> Route(route.required("page"), route.text("id"), route.required("folder"), route.text("revision"), route.text("field"), route.text("channel"), route.unsigned("sequence")) }
                         .also { check(it.isNotEmpty() && it.size <= 32 && it.first() == Route(entry.route) && it.all { route -> route.page.length <= 64 && (route.id?.length ?: 0) <= 128 && route.folder.length <= 128 && (route.revision?.length ?: 0) <= 128 && (route.field?.length ?: 0) <= 128 && (route.channel?.length ?: 0) <= 128 }) }
                 })
             }

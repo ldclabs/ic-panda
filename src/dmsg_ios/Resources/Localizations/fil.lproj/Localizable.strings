@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld awtorisadong device ang hindi pa nakapagrehistro ng post-quantum key. I-update muna ang mga ito bago i-on ang post-quantum lock.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>%lld device na binawi o wala na sa account mo ang nakatali pa rin sa wallet na ito.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>Ang isang snapshot ay naglalaman ng isang mas lumang kredensyal</string>
 	<key>A snapshot link is still active</key>
 	<string>Aktibo pa rin ang link ng snapshot</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>May mas malakas na lokal na antas ng hardware (%@) na magagamit. I-upgrade ang pagkakatali ng device na ito nang hindi tinatanggal ang pagkakatali.</string>
 	<key>API credential</key>
 	<string>Kredensyal ng API</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Aktibidad</string>
 	<key>Activity on this device</key>
 	<string>Aktibidad sa device na ito</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Magdagdag ng device at patuloy na gamitin ang isang ito.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Magdagdag ng tumatanggap na address</string>
 	<key>Add the new address</key>
 	<string>Idagdag ang bagong address</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>Idinagdag</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>Pagkatapos aprubahan ang mga kahilingan sa wallet, gumawa ng bagong kahilingan sa pagpapalit sa bagong device.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>Pagkatapos irehistro ang susi, i-refresh ang kahilingan sa device na idaragdag at i-scan ito muli.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Pagkatapos ng panahon ng paghihintay, papalitan ng nakataling pag-login ang lahat ng device, aalisin ang iba pang nakataling pag-login, at lilinisin ang patakaran sa hardware approval.</string>
 	<key>Agent ID</key>
 	<string>ID ng Agent</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>Nawala lahat ng device?</string>
 	<key>All files</key>
 	<string>Lahat ng mga file</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Payagan ang mga alerto sa Mga Setting ng iOS para makatanggap ng mga notification ng system.</string>
 	<key>Allow another letter</key>
 	<string>Payagan ang isa pang liham</string>
+	<key>Allow delayed login takeover</key>
+	<string>Payagan ang naantalang pag-takeover sa pag-login</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>Payagan ang pag-rotate ng key</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Awtorisadong device</string>
 	<key>Authorized devices</key>
 	<string>Mga awtorisadong device</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>Ang AutoFill ay tumatanggap lang ng mga login item na pinili mo at nangangailangan ng system authentication na hiwalay sa workspace. Maaaring lumabas ang mga username at pangalan ng website sa mga suhestiyon ng system.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Birthday</string>
 	<key>Bitcoin</key>
 	<string>Bitcoin</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>I-block ang account na ito</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>Mga naka-block na account</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Nakatago ang mga naka-block na nagpadala sa device na ito. Pinipigilan din ng mga online na bloke ang bagong direktang pakikipag-ugnayan at mga imbitasyon; ang mga kasalukuyang nakabahaging kopya ay hindi binabawi.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Hinaharang ang klasikong on-chain recovery at mga pag-downgrade sa klasikong root. Kailangan ng high-risk approval upang i-off ito sa hinaharap.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>I-broadcast ang orihinal na nilagdaang transaksyon</string>
 	<key>Browser request</key>
 	<string>Kahilingan sa browser</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>Naka-cache na data</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Tingnan ang paghahatid</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Suriin ang haba ng mga field at gumamit ng mga HTTPS link na may pangalan.</string>
+	<key>Check for updates</key>
+	<string>Tingnan ang mga update</string>
 	<key>Check original result</key>
 	<string>Suriin ang orihinal na resulta</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Suriin ang pangalan at destinasyong folder, saka subukang muli.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Suriin ang aktibidad ng device na ito bago magpasya kung kailangan pa rin ng access.</string>
+	<key>Checking for updates…</key>
+	<string>Tinitingnan ang mga update…</string>
 	<key>Checking permission…</key>
 	<string>Sinusuri ang pahintulot…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Piliin kung aling bersyon ang pananatilihin. Ang kasalukuyang kasaysayan ay pinanatili; ang mga sikreto ay hindi kailanman nasasabik nang tahimik.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Piliin kung sino ang maaaring magpadala sa iyo ng mga libreng sulat. Nananatiling naka-block ang mga naka-block na account hanggang sa i-unblock mo sila.</string>
+	<key>Classic on-chain</key>
+	<string>Klasikong on-chain</string>
 	<key>Clear</key>
 	<string>I-clear</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Mga backup ng ulap</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Pinapanatili ang mga cloud backup. Binabago lang nito ang kopya sa device na ito.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>Nakumpleto ang pagtanggal ng ulap</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Kumpirmahin ang lokal na password</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Kumpirmahin lamang ang trabahong aktwal mong natapos. Itinatala nito ang iyong pahayag; hindi nito isinasagawa ang aksyon ng provider.</string>
+	<key>Confirm paper card</key>
+	<string>Kumpirmahin ang papel na card</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Kumpirmahin na pareho ang 6-digit na code sa tatanggap bago magpadala ng anumang detalye.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Makipag-ugnayan sa imbitasyon, kung ibinigay</string>
 	<key>Contact support</key>
 	<string>Makipag-ugnayan sa suporta</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>Pagbawi ng nilalaman</string>
 	<key>Content signing</key>
 	<string>Paglagda ng nilalaman</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Mga susi ng cosigner</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Mga cosigner para sa iminungkahing patakaran sa address</string>
+	<key>Could not check for updates.</key>
+	<string>Hindi matingnan ang mga update.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Hindi ma-decode ang file na ito para sa preview.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Mga araw ng pagpapanatili</string>
 	<key>Delegations</key>
 	<string>Mga delegasyon</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>Tanggalin ang account</string>
 	<key>Delete cloud backup</key>
 	<string>Tanggalin ang cloud backup</string>
 	<key>Delete cloud copy</key>
 	<string>Burahin ang cloud copy</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>Burahin ang kopya</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Iwaksi ang obserbasyon na ito</string>
 	<key>Dismiss this observation?</key>
 	<string>I-dismiss ang obserbasyon na ito?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>Mga dokumento</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Bawat bagong passkey ay lumilikha ng hiwalay na pagkakakilanlan sa pag-login. Para idagdag ito sa kasalukuyang account, gamitin ang Magdagdag ng passkey login sa seguridad ng account.</string>
 	<key>Edit</key>
 	<string>I-edit</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>I-edit</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Ine-encrypt at ina-upload ang bagong kopya…</string>
 	<key>Encrypting on this device…</key>
 	<string>Ini-encrypt sa device na ito…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Pribadong workspace na may end-to-end encryption</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Ilagay ang session code na ipinapakita ng tatanggap na device.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Maglagay ng mga valid na account ID, isa bawat linya.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Ilagay ang iyong papel na card na DMSG-PQK1-... kung gumagamit ang account na ito ng offline post-quantum recovery.</string>
 	<key>Error details</key>
 	<string>Mga detalye ng error</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>I-export ang naka-encrypt na backup</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>I-export ang mga napiling item sa pag-log in sa AutoFill ng Password</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Na-block ang panlabas na larawan</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>Nabigo</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>Mula block %llu</string>
 	<key>Full</key>
 	<string>Puno</string>
+	<key>Generate paper card</key>
+	<string>Bumuo ng papel na card</string>
 	<key>Generate password</key>
 	<string>Bumuo ng password</string>
 	<key>Get started</key>
 	<string>Magsimula</string>
 	<key>Grant delegation</key>
 	<string>Pahintulutan ang delegasyon</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>Hinahawakan sa ibang device</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>Nakumpleto ko ang hakbang na ito</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>Na-secure ko ang aking pag-access sa wallet at mga panlabas na kredensyal</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Nauunawaan kong permanenteng mawawala ang naunang naka-encrypt na history</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Pagkakakilanlan</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Kung mawala ang lahat ng device, maibabalik ng naka-link na login ang na-upload na nilalaman matapos ang paghihintay. Magagawa rin ito ng ninakaw na login maliban kung kanselahin agad ng awtorisadong device.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Kung nawala ang iyong papel na card o walang naka-set na pagbawi ng nilalaman, maaari mong permanenteng talikuran ang naunang naka-encrypt na history at magsimula ng bagong content root habang pinapanatili ang iyong account ID at pagkakakilanlan.</string>
 	<key>Illegal content</key>
 	<string>Ilegal na nilalaman</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>Naka-disable ang mga in-app na pagbili sa build na ito. Mananatiling available ang iyong kasalukuyang plano at paggamit.</string>
 	<key>Inbox</key>
 	<string>Inbox</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>Mga setting ng inbox</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Huling refresh</string>
 	<key>Last successful sync</key>
 	<string>Huling matagumpay na sync</string>
+	<key>Later</key>
+	<string>Mamaya</string>
 	<key>Latest messages</key>
 	<string>Pinakabagong mga mensahe</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Markahan bilang nabasa</string>
 	<key>Mark as unread</key>
 	<string>Markahan bilang hindi pa nababasa</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Markahan bilang nabasa ang mga paalala ng lahat ng account</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Hindi kailanman</string>
 	<key>New address</key>
 	<string>Bagong address</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>Bagong Controller</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>Walang cloud backup</string>
 	<key>No connected browsers</key>
 	<string>Walang nakakonektang browser</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>Wala pang usapan</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>Wala pang mga paalala</string>
 	<key>No reports</key>
 	<string>Wala pang record</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>Walang seksyon</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>Walang sinimulang paglilipat.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Wala nang makakapagpadala ng files dito. Mananatili ang mga natanggap na.</string>
+	<key>None</key>
+	<string>Wala</string>
 	<key>Not delivered</key>
 	<string>Hindi naihatid</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>OK</string>
 	<key>Observed on this device</key>
 	<string>Naobserbahan sa device na ito</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>Lumang address</string>
 	<key>Omitted attachments</key>
 	<string>Nilaktawang attachment</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Sa awtorisadong device, buksan ang Mga Pag-apruba at suriin ang buong fingerprint, tungkulin at mga pahintulot ng device na ito. Ang pag-scan ay hindi kailanman awtomatikong nag-aapruba.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Buksan ang Settings</string>
 	<key>Open an existing account</key>
 	<string>Magbukas ng kasalukuyang account</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Buksan at i-unlock ang dMsg para i-import ang mga item na ito o ibahagi ang mga ito sa kalapit na device.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Buksan at i-unlock ang dMsg para ma-load ang iyong mga login.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Buksan ang talaan ng pag-apruba</string>
 	<key>Open approvals</key>
 	<string>Buksan ang mga pag-apruba</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Buksan at i-unlock ang dMsg para i-import ang mga item na ito o ibahagi ang mga ito sa kalapit na device.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Buksan ang dMsg nang hindi inilalantad ang pribadong content sa Home Screen.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Mga output na na-sweep</string>
 	<key>Owner</key>
 	<string>May-ari</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (papel na card)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Recovery Kit card (opsyonal)</string>
 	<key>Package size</key>
 	<string>Laki ng package</string>
+	<key>Paper card recovery active</key>
+	<string>Aktibo ang pagbawi gamit ang papel na card</string>
+	<key>Paper card verified</key>
+	<string>Bineripika ang papel na card</string>
 	<key>Parent folder</key>
 	<string>Mas mataas na folder</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Tumuturo ang patakaran sa isang hindi available na field</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum lock</key>
+	<string>Post-quantum lock</string>
+	<key>Post-quantum protected</key>
+	<string>Protektado ng post-quantum</string>
+	<key>Post-quantum protection</key>
+	<string>Proteksyong post-quantum</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Patakaran sa post-quantum recovery</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Post-quantum: %1$lld / %2$lld na device</string>
 	<key>Prepare selected snapshot</key>
 	<string>Ihanda ang napiling snapshot</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Patakaran sa privacy</string>
 	<key>Private Key</key>
 	<string>Pribadong Susi</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>Nakatago ang pribadong workspace</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Ipanukala ang pag-unfreeze</string>
 	<key>Proposer</key>
 	<string>Nagmumungkahi</string>
+	<key>Protected since root generation %lld</key>
+	<string>Protektado mula sa root generation %lld</string>
 	<key>Protection</key>
 	<string>Proteksyon</string>
+	<key>Protection tier</key>
+	<string>Antas ng proteksyon</string>
 	<key>Protector %lld</key>
 	<string>Protector %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>Mabilis na i-unlock gamit ang %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Mabilis na pag-unlock gamit ang pagpapatunay ng system</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Ilagay muli o i-paste ang teksto ng card (DMSG-PQK1-...) upang beripikahin ang iyong kopya bago isumite.</string>
 	<key>Read</key>
 	<string>Magbasa</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>ID ng tatanggap na device</string>
 	<key>Receiving policy</key>
 	<string>Patakaran sa pagtanggap</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>Kamakailang binago</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Mga kinakailangang cosignature %u</string>
 	<key>Reserved for uploads</key>
 	<string>Nakalaan para sa mga upload</string>
+	<key>Reset content root</key>
+	<string>I-reset ang content root</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Resolbahin ang nakabinbing pagpapatakbo ng account bago tanggalin ang account na ito.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Subukang muli ang publikasyon</string>
 	<key>Retry registration</key>
 	<string>Subukang muli ang pagpaparehistro</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>Subukang muli ang ulat na ito</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>Ang SSH binding ay nangangailangan ng pagsusuri</string>
 	<key>SSH key</key>
 	<string>SSH key</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>I-save</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Maghanap</string>
 	<key>Search cloud backups</key>
 	<string>Maghanap sa mga cloud backup</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Maghanap ng mga pag-uusap</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Hindi available ang Secure Enclave sa device na ito.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Binago ang mga kinakailangan sa seguridad. Suriin muli ang kahilingan bago ito aprubahan.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>Tingnan kung paano gumagana ang dMsg</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Sine-set up ang iyong naka-encrypt na workspace. Panatilihing bukas ang dMsg.</string>
 	<key>Settings</key>
 	<string>Mga setting</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Hindi pa tapos ang setup — naghihintay ng pag-update ng root</string>
 	<key>Share</key>
 	<string>Ibahagi</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Mga pag-apruba sa paggastos %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>I-stage ang mga napiling file, pagkatapos ay pumili ng account at i-import ang mga ito sa dMsg.</string>
+	<key>Standard mode</key>
+	<string>Karaniwang mode</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Magsimula ng checklist mula sa pahina ng sanggunian ng field.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Mga pack ng imbakan</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Ang mga pagbili ng storage ay nangangailangan ng aktibong App Store na subscription.</string>
+	<key>Strict post-quantum active</key>
+	<string>Aktibo ang mahigpit na post-quantum</string>
 	<key>Subject Agent ID</key>
 	<string>Agent ID na saklaw</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Mga tag, na pinaghihiwalay ng mga kuwit</string>
 	<key>Take photo or video</key>
 	<string>Kumuha ng larawan o video</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>Mga teknikal na detalye</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>Nangangailangan ang account na ito ng nakarehistrong key ng pag-apruba. I-set up ang device na ito sa seguridad ng Hardware, o magtanong sa isa pang awtorisadong device.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>Hindi sinusuportahan ang pagkilos na ito sa device na ito. Dapat gamitin ng mga lihim na snapshot ang kanilang nakatuong daloy ng pag-import.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>Hindi na ito maaaring bawiin. Ang pag-sign out nang mag-isa ay hindi nagtatanggal ng account.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>Binabago nito ang proteksyon ng lokal na pag-unlock. Maaaring kailanganin ang pagpapatunay ng system. Walang pagbabago sa account o iba pang device.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Binabago nito kung aling mga aksyon sa account ang nangangailangan ng lagda ng hardware. Ang hindi pagpapagana ng proteksyon ay nagpapahintulot sa mga pagkilos na iyon nang walang hardware na patunay.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>Ang channel ay naka-archive; walang bagong mensahe.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>Masyadong malaki ang file na ito para i-preview sa app.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>Magpapaluwag ito ng storage. Mananatili ang kopyang naka-save sa library mo.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>Ang kasaysayang ito ay kabilang sa device na ito. Hindi nito sinasalamin ang mga pag-apruba sa desktop-local CLI, SSH o file-mount mula sa isa pang device.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>Hindi na mabuksan ng paalalang ito ang orihinal na item.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>Aalisin lang nito ang napiling kopya ng ulap. Nananatili ang mga lokal na file sa kanilang mga device.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>Nag-expire na ang kahilingang ito</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>May kasalukuyang paglilipat na para sa bersyong ito.</string>
 	<key>This version is already backed up.</key>
 	<string>May backup na ang bersyong ito.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %@ sa App Store.</string>
 	<key>This wallet's key</key>
 	<string>Key ng wallet na ito</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Basura</string>
 	<key>Trash is empty</key>
 	<string>Walang laman ang basura</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Ang pag-off ng post-quantum lock ay magpapahintulot ng mga klasikong root sa hinaharap, na maaaring maglantad sa post-quantum history at mga naka-sync na channel key.</string>
 	<key>Two versions need your decision</key>
 	<string>Dalawang bersyon ang nangangailangan ng iyong desisyon</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Alisin ang binding</string>
 	<key>Unblock</key>
 	<string>I-unblock</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>Hindi pa kumpirmado</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Hindi pa nababasang paalala</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Hindi pinaghihigpitang awtoridad sa delegasyon</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Hindi pa na-verify · Ikumpara ang 6-digit code na ito nang harapan bago tanggapin.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>Hanggang 3 PNG, JPEG, WebP o GIF na larawan, tig-10 MiB. Alisin muna ang mga lihim. Mananatili ang mga kopya sa Files; gagawa ang pagpapadala ng mga naka-encrypt na link na may bisa nang 30 araw at gagamit ng storage quota. Mabubuksan ito ng sinumang may kumpletong link.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>Hanggang 8 scope at 4 audience. Gumamit ng HTTPS origin o Agent ID; bawal ang wildcard.</string>
+	<key>Update</key>
+	<string>I-update</string>
 	<key>Update AutoFill</key>
 	<string>I-update ang AutoFill</string>
 	<key>Update Files app copies</key>
 	<string>I-update ang mga kopya sa Files app</string>
+	<key>Update available</key>
+	<string>May available na update</string>
 	<key>Update conversation keys</key>
 	<string>I-update ang mga key ng usapan</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>Kinakailangan ang update</string>
+	<key>Update to %@</key>
+	<string>Mag-update sa %@</string>
 	<key>Updated</key>
 	<string>Na-update</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>I-upgrade ang content root sa post-quantum</string>
+	<key>Upgrade hardware protection</key>
+	<string>I-upgrade ang hardware protection</string>
 	<key>Upgrade to %@</key>
 	<string>Mag-upgrade sa %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Na-verify na fingerprint ng package</string>
 	<key>Verify and finish</key>
 	<string>I-verify at tapusin</string>
+	<key>Verify card</key>
+	<string>Beripikahin ang card</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>I-verify ang buong device at mga key fingerprint. Ang key na ito ay magpapatunay ng pag-apruba ng hardware para sa mga protektadong aksyon ng account na ito.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Sumulat ng mensahe</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Sumulat nang direkta sa isang account. Ang tatanggap ang magpapasya kung sasagot. Libre ang pagpapadala mula rito.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Isulat o i-print ang card na ito at itago nang offline. Hindi kailanman ise-save ang lihim na seed sa device na ito.</string>
 	<key>Yes</key>
 	<string>Oo</string>
+	<key>You are using the latest version.</key>
+	<string>Ginagamit mo ang pinakabagong bersyon.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>Tinitingnan mo ang isang hindi nababagong makasaysayang bersyon.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Hindi maihanda ang iyong mga naka-save na key. I-unlock ang iPhone na ito at subukang muli. Hindi nabura ang iyong workspace.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>Awtomatikong nagsi-sync ang iyong vault habang bukas ang dMsg.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>Available na ang dMsg %@ sa App Store.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg workspace</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>nagawa na</string>
 	<key>not available</key>
 	<string>hindi available</string>
-	<key>Check for updates</key>
-	<string>Tingnan ang mga update</string>
-	<key>Checking for updates…</key>
-	<string>Tinitingnan ang mga update…</string>
-	<key>Update available</key>
-	<string>May available na update</string>
-	<key>Update required</key>
-	<string>Kinakailangan ang update</string>
-	<key>Update</key>
-	<string>I-update</string>
-	<key>Later</key>
-	<string>Mamaya</string>
-	<key>You are using the latest version.</key>
-	<string>Ginagamit mo ang pinakabagong bersyon.</string>
-	<key>Could not check for updates.</key>
-	<string>Hindi matingnan ang mga update.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>Available na ang dMsg %@ sa App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>Hindi na sinusuportahan ang bersyong ito ng dMsg. Mag-update sa bersyon %@ sa App Store.</string>
-	<key>Update to %@</key>
-	<string>Mag-update sa %@</string>
-	<key>Post-quantum protection</key>
-	<string>Proteksyong post-quantum</string>
-	<key>Strict post-quantum active</key>
-	<string>Aktibo ang mahigpit na post-quantum</string>
-	<key>Standard mode</key>
-	<string>Karaniwang mode</string>
-	<key>Protected since root generation %lld</key>
-	<string>Protektado mula sa root generation %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld awtorisadong device ang hindi pa nakapagrehistro ng post-quantum key. I-update muna ang mga ito bago i-on ang post-quantum lock.</string>
-	<key>Post-quantum lock</key>
-	<string>Post-quantum lock</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Hinaharang ang klasikong on-chain recovery at mga pag-downgrade sa klasikong root. Kailangan ng high-risk approval upang i-off ito sa hinaharap.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Ang pag-off ng post-quantum lock ay magpapahintulot ng mga klasikong root sa hinaharap, na maaaring maglantad sa post-quantum history at mga naka-sync na channel key.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>Pagkatapos ng panahon ng paghihintay, papalitan ng nakataling pag-login ang lahat ng device, aalisin ang iba pang nakataling pag-login, at lilinisin ang patakaran sa hardware approval.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Patakaran sa post-quantum recovery</string>
-	<key>Allow delayed login takeover</key>
-	<string>Payagan ang naantalang pag-takeover sa pag-login</string>
-	<key>Content recovery</key>
-	<string>Pagbawi ng nilalaman</string>
-	<key>None</key>
-	<string>Wala</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>PQ Recovery Kit (papel na card)</string>
-	<key>Classic on-chain</key>
-	<string>Klasikong on-chain</string>
-	<key>Paper card recovery active</key>
-	<string>Aktibo ang pagbawi gamit ang papel na card</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Hindi pa tapos ang setup — naghihintay ng pag-update ng root</string>
-	<key>Generate paper card</key>
-	<string>Bumuo ng papel na card</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Isulat o i-print ang card na ito at itago nang offline. Hindi kailanman ise-save ang lihim na seed sa device na ito.</string>
-	<key>Confirm paper card</key>
-	<string>Kumpirmahin ang papel na card</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Ilagay muli o i-paste ang teksto ng card (DMSG-PQK1-...) upang beripikahin ang iyong kopya bago isumite.</string>
-	<key>Verify card</key>
-	<string>Beripikahin ang card</string>
-	<key>Paper card verified</key>
-	<string>Bineripika ang papel na card</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>PQ Recovery Kit card (opsyonal)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Ilagay ang iyong papel na card na DMSG-PQK1-... kung gumagamit ang account na ito ng offline post-quantum recovery.</string>
-	<key>Reset content root</key>
-	<string>I-reset ang content root</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>Kung nawala ang iyong papel na card o walang naka-set na pagbawi ng nilalaman, maaari mong permanenteng talikuran ang naunang naka-encrypt na history at magsimula ng bagong content root habang pinapanatili ang iyong account ID at pagkakakilanlan.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>Nauunawaan kong permanenteng mawawala ang naunang naka-encrypt na history</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>I-upgrade ang content root sa post-quantum</string>
-	<key>Protection tier</key>
-	<string>Antas ng proteksyon</string>
-	<key>Upgrade hardware protection</key>
-	<string>I-upgrade ang hardware protection</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>May mas malakas na lokal na antas ng hardware (%@) na magagamit. I-upgrade ang pagkakatali ng device na ito nang hindi tinatanggal ang pagkakatali.</string>
-	<key>Post-quantum protected</key>
-	<string>Protektado ng post-quantum</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Post-quantum: %1$lld / %2$lld na device</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

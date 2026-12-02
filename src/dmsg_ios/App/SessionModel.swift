@@ -44,6 +44,13 @@ final class SessionModel {
     private(set) var contentRevision: UInt64 = 0
     private(set) var messageSearchRevision: UInt64 = 0
     private(set) var profileRevision: UInt64 = 0
+    private(set) var contactsRevision: UInt64 = 0
+
+    func noteContactsChanged() {
+        contactsRevision &+= 1
+        profileRevision &+= 1
+        contentRevision &+= 1
+    }
     var vaultFilter = "all"
     var vaultTag = ""
     private var preferredVaultSort: String?
@@ -844,7 +851,7 @@ final class SessionModel {
             return header.accountHash != IncomingShares.accountHash(account)
         }) { invalidateSystemExports() }
         self.engine = handle; session = state; lastSessionSequence = state.sequence
-        if localAccount { if selectedTab == .messages { selectedTab = .vault }; filesScope = .local }
+        if localAccount { if selectedTab == .messages || selectedTab == .contacts { selectedTab = .vault }; filesScope = .local }
         uncoverIfActive()
     }
 
@@ -1721,6 +1728,7 @@ final class SessionModel {
             switch selectedTab {
             case .vault: await loadVault()
             case .messages: break
+            case .contacts: contactsRevision &+= 1
             case .files:
                 await loadFiles(quiet: true)
                 await loadCloudBackups(refresh: false)
@@ -1993,13 +2001,13 @@ enum ForegroundResumePolicy {
 }
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case vault, messages, files, account
+    case vault, messages, contacts, files, account
     var id: Self { self }
     var title: LocalizedStringKey {
-        switch self { case .vault: "Vault"; case .messages: "Messages"; case .files: "Files"; case .account: "Account" }
+        switch self { case .vault: "Vault"; case .messages: "Messages"; case .contacts: "Contacts"; case .files: "Files"; case .account: "Account" }
     }
     var icon: AppGlyph {
-        switch self { case .vault: .vault; case .messages: .channels; case .files: .folder; case .account: .account }
+        switch self { case .vault: .vault; case .messages: .channels; case .contacts: .profile; case .files: .folder; case .account: .account }
     }
 }
 
@@ -2013,6 +2021,7 @@ struct WorkspaceRoute: Equatable {
     }
     var message: String?
     var letterDraft: String?
+    var contact: String?
     var filesPath: [FilesRoute] = []
     var file: String?
 }

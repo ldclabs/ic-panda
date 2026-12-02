@@ -156,6 +156,7 @@ impl Daemon {
                 let session = c.display_session()?;
                 let now = now_ms();
                 let known = c.public_names()?;
+                let private_names = c.contact_display_names().unwrap_or_default();
                 self.display.names(
                     session,
                     accounts
@@ -167,12 +168,27 @@ impl Daemon {
                     accounts
                         .iter()
                         .filter_map(|id| {
-                            known.get(id).map(|n| {
-                                (
-                                    id.to_string(),
-                                    json!({"name": n.name, "avatar_url": n.avatar_url, "stale": n.stale(now)}),
-                                )
-                            })
+                            let id_str = id.to_string();
+                            let private_name = private_names.get(&id_str).cloned();
+                            match (known.get(id), private_name) {
+                                (Some(n), priv_name) => Some((
+                                    id_str,
+                                    json!({
+                                        "name": priv_name.or_else(|| n.name.clone()),
+                                        "avatar_url": n.avatar_url,
+                                        "stale": n.stale(now)
+                                    }),
+                                )),
+                                (None, Some(priv_name)) => Some((
+                                    id_str,
+                                    json!({
+                                        "name": priv_name,
+                                        "avatar_url": Value::Null,
+                                        "stale": true
+                                    }),
+                                )),
+                                (None, None) => None,
+                            }
                         })
                         .collect(),
                 ))

@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
+	<string>%lld geautoriseerde apparaten hebben nog geen post-kwantumsleutel geregistreerd. Werk ze bij voordat u het post-kwantumslot inschakelt.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
 	<string>%lld ingetrokken of niet meer in je account aanwezige apparaten zijn nog aan deze wallet gekoppeld.</string>
 	<key>%lld files · %@</key>
@@ -40,6 +42,8 @@
 	<string>Een momentopname bevat een oudere referentie</string>
 	<key>A snapshot link is still active</key>
 	<string>Er is nog steeds een snapshot-link actief</string>
+	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
+	<string>Er is een sterker lokaal hardwareniveau (%@) beschikbaar. Upgrade deze apparaatbinding zonder te ontkoppelen.</string>
 	<key>API credential</key>
 	<string>API-referentie</string>
 	<key>About</key>
@@ -102,6 +106,8 @@
 	<string>Activiteit</string>
 	<key>Activity on this device</key>
 	<string>Activiteit op dit apparaat</string>
+	<key>Add</key>
+	<string>Add</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Voeg een apparaat toe en blijf dit apparaat gebruiken.</string>
 	<key>Add a passkey login</key>
@@ -130,6 +136,8 @@
 	<string>Ontvangstadres toevoegen</string>
 	<key>Add the new address</key>
 	<string>Nieuw adres toevoegen</string>
+	<key>Add trusted dMsg accounts and external email contacts.</key>
+	<string>Add trusted dMsg accounts and external email contacts.</string>
 	<key>Added</key>
 	<string>Toegevoegd</string>
 	<key>Additional reserve / rent</key>
@@ -150,6 +158,8 @@
 	<string>Maak na het goedkeuren van de walletverzoeken een nieuw vervangingsverzoek op het nieuwe apparaat.</string>
 	<key>After key registration, refresh the request on the joining device and scan it again.</key>
 	<string>Vernieuw na de sleutelregistratie het verzoek op het toe te voegen apparaat en scan het opnieuw.</string>
+	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
+	<string>Na de wachttijd vervangt een gekoppelde aanmelding alle apparaten, verwijdert andere gekoppelde aanmeldingen en wist het beleid voor hardwaregoedkeuring.</string>
 	<key>Agent ID</key>
 	<string>Agent-ID</string>
 	<key>Agents</key>
@@ -162,10 +172,16 @@
 	<string>Alle apparaten verloren?</string>
 	<key>All files</key>
 	<string>Alle bestanden</string>
+	<key>All groups</key>
+	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Sta meldingen toe in de iOS-instellingen om systeemmeldingen te ontvangen.</string>
 	<key>Allow another letter</key>
 	<string>Nog een brief toestaan</string>
+	<key>Allow delayed login takeover</key>
+	<string>Vertraagde overname via aanmelding toestaan</string>
+	<key>Allow direct inbox contact</key>
+	<string>Allow direct inbox contact</string>
 	<key>Allow key rotation</key>
 	<string>Sleutelrotatie toestaan</string>
 	<key>Allow nearby discovery</key>
@@ -318,6 +334,8 @@
 	<string>Geautoriseerd apparaat</string>
 	<key>Authorized devices</key>
 	<string>Geautoriseerde apparaten</string>
+	<key>Auto-load remote images</key>
+	<string>Auto-load remote images</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. Usernames and website names may appear in system suggestions.</key>
 	<string>Automatisch invullen ontvangt alleen de inloggegevens die je selecteert en vereist systeemverificatie, los van de werkruimte. Gebruikersnamen en websitenamen kunnen in systeemsuggesties verschijnen.</string>
 	<key>AutoFill receives only the login items you select and requires system authentication independently of the workspace. While dMsg is open and unlocked, the snapshot follows changes to those items; left alone, it expires after 24 hours. Usernames and website names may appear in system suggestions.</key>
@@ -392,16 +410,30 @@
 	<string>Verjaardag</string>
 	<key>Bitcoin</key>
 	<string>Bitcoin</string>
+	<key>Block</key>
+	<string>Block</string>
+	<key>Block contact</key>
+	<string>Block contact</string>
 	<key>Block this account</key>
 	<string>Blokkeer dit account</string>
+	<key>Blocked</key>
+	<string>Blocked</string>
 	<key>Blocked accounts</key>
 	<string>Geblokkeerde accounts</string>
+	<key>Blocked email rules</key>
+	<string>Blocked email rules</string>
 	<key>Blocked senders are hidden on this device. Online blocks also prevent new direct contact and invitations; existing shared copies are not recalled.</key>
 	<string>Geblokkeerde afzenders zijn verborgen op dit apparaat. Online blokkades verhinderen ook nieuw direct contact en uitnodigingen; bestaande gedeelde kopieën worden niet teruggehaald.</string>
+	<key>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</key>
+	<string>Blocking a contact blocks mail, the Screener and channel invitations across devices. Unblocking clears every cloud block source.</string>
+	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
+	<string>Blokkeert klassiek on-chain herstel en toekomstige klassieke root-downgrades. Later uitschakelen vereist goedkeuring met hoog risico.</string>
 	<key>Broadcast original signed transaction</key>
 	<string>Oorspronkelijke ondertekende transactie uitzenden</string>
 	<key>Browser request</key>
 	<string>Browserverzoek</string>
+	<key>Bypass Screener</key>
+	<string>Bypass Screener</string>
 	<key>Cached data</key>
 	<string>Gegevens in cache</string>
 	<key>Cached data cleared</key>
@@ -490,6 +522,8 @@
 	<string>Bezorging controleren</string>
 	<key>Check field lengths and use named HTTPS links.</key>
 	<string>Controleer veldlengtes en gebruik HTTPS-links met een naam.</string>
+	<key>Check for updates</key>
+	<string>Controleren op updates</string>
 	<key>Check original result</key>
 	<string>Oorspronkelijk resultaat controleren</string>
 	<key>Check project references and any copies already delivered.</key>
@@ -506,6 +540,8 @@
 	<string>Controleer de naam en doelmap en probeer het opnieuw.</string>
 	<key>Check this device's activity before deciding whether access is still needed.</key>
 	<string>Controleer de activiteit van dit apparaat voordat je beslist of er nog steeds toegang nodig is.</string>
+	<key>Checking for updates…</key>
+	<string>Controleren op updates…</string>
 	<key>Checking permission…</key>
 	<string>Toestemming controleren…</string>
 	<key>Checklist completed</key>
@@ -552,6 +588,8 @@
 	<string>Kies welke versie je wilt behouden. Bestaande historie blijft behouden; geheimen worden nooit stilletjes overschreven.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
 	<string>Kies wie je gratis brieven mag sturen. Geblokkeerde accounts blijven geblokkeerd totdat je ze deblokkeert.</string>
+	<key>Classic on-chain</key>
+	<string>Klassiek on-chain</string>
 	<key>Clear</key>
 	<string>Wissen</string>
 	<key>Clear cached data</key>
@@ -582,6 +620,8 @@
 	<string>Cloud-back-ups</string>
 	<key>Cloud backups are kept. This only changes the copy on this device.</key>
 	<string>Er worden cloudback-ups bewaard. Hierdoor verandert alleen de kopie op dit apparaat.</string>
+	<key>Cloud contact rules are waiting to sync.</key>
+	<string>Cloud contact rules are waiting to sync.</string>
 	<key>Cloud deletion completed</key>
 	<string>Cloudverwijdering voltooid</string>
 	<key>Cloud storage</key>
@@ -628,6 +668,8 @@
 	<string>Lokaal wachtwoord bevestigen</string>
 	<key>Confirm only work you have actually completed. This records your statement; it does not execute the provider action.</key>
 	<string>Bevestig alleen het werk dat je daadwerkelijk hebt voltooid. Hierin wordt je verklaring vastgelegd; het voert de provideractie niet uit.</string>
+	<key>Confirm paper card</key>
+	<string>Papieren kaart bevestigen</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Bevestig dat de ontvanger precies deze 6-cijferige code toont voordat je gegevens verzendt.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -662,6 +704,10 @@
 	<string>Contactuitnodiging, indien verstrekt</string>
 	<key>Contact support</key>
 	<string>Neem contact op met ondersteuning</string>
+	<key>Contacts</key>
+	<string>Contacts</string>
+	<key>Content recovery</key>
+	<string>Inhoudsherstel</string>
 	<key>Content signing</key>
 	<string>Inhoud ondertekenen</string>
 	<key>Content you allow an external AI client to read is also handled under that client’s data policies. Grant access only to what the task needs.</key>
@@ -760,6 +806,8 @@
 	<string>Medeondertekeningssleutels</string>
 	<key>Cosigners for the proposed address policy</key>
 	<string>Medeondertekenaars voor het voorgestelde adresbeleid</string>
+	<key>Could not check for updates.</key>
+	<string>Kan niet controleren op updates.</string>
 	<key>Could not decode this file for preview.</key>
 	<string>Dit bestand kon niet worden gedecodeerd voor voorbeeldweergave.</string>
 	<key>Could not update Password AutoFill.</key>
@@ -864,12 +912,16 @@
 	<string>Bewaartermijn in dagen</string>
 	<key>Delegations</key>
 	<string>Delegaties</string>
+	<key>Delete</key>
+	<string>Delete</string>
 	<key>Delete account</key>
 	<string>Account verwijderen</string>
 	<key>Delete cloud backup</key>
 	<string>Cloudback-up verwijderen</string>
 	<key>Delete cloud copy</key>
 	<string>Cloudkopie verwijderen</string>
+	<key>Delete contact</key>
+	<string>Delete contact</string>
 	<key>Delete copy</key>
 	<string>Kopie verwijderen</string>
 	<key>Delete this cloud backup?</key>
@@ -962,6 +1014,8 @@
 	<string>Negeer deze observatie</string>
 	<key>Dismiss this observation?</key>
 	<string>Deze observatie afwijzen?</string>
+	<key>Display name</key>
+	<string>Display name</string>
 	<key>Documents</key>
 	<string>Documenten</string>
 	<key>Done</key>
@@ -1002,6 +1056,8 @@
 	<string>Elke nieuwe passkey maakt een aparte aanmeldidentiteit. Gebruik Passkey-login toevoegen bij accountbeveiliging om er een aan je huidige account toe te voegen.</string>
 	<key>Edit</key>
 	<string>Bewerken</string>
+	<key>Edit contact</key>
+	<string>Edit contact</string>
 	<key>Edit draft</key>
 	<string>Bewerken</string>
 	<key>Edit item</key>
@@ -1030,6 +1086,8 @@
 	<string>Nieuwe kopie versleutelen en uploaden…</string>
 	<key>Encrypting on this device…</key>
 	<string>Versleutelen op dit apparaat…</string>
+	<key>Encryption identity changed</key>
+	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Privéwerkruimte met end-to-endversleuteling</string>
 	<key>Engine</key>
@@ -1052,6 +1110,8 @@
 	<string>Voer de sessiecode in die het ontvangende apparaat toont.</string>
 	<key>Enter valid account IDs, one per line.</key>
 	<string>Voer geldige account-ID's in, één per regel.</string>
+	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
+	<string>Voer uw papieren kaart DMSG-PQK1-... in als dit account offline post-kwantumherstel gebruikt.</string>
 	<key>Error details</key>
 	<string>Foutdetails</string>
 	<key>Estimated fee</key>
@@ -1082,8 +1142,14 @@
 	<string>Versleutelde back-up exporteren</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Exporteer de geselecteerde login-items naar Wachtwoord automatisch aanvullen</string>
+	<key>External</key>
+	<string>External</string>
+	<key>External email</key>
+	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Externe afbeelding geblokkeerd</string>
+	<key>External senders only bypass the Screener when DMARC passes.</key>
+	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
 	<string>Mislukt</string>
 	<key>Favorite</key>
@@ -1180,12 +1246,20 @@
 	<string>Vanaf blok %llu</string>
 	<key>Full</key>
 	<string>Vol</string>
+	<key>Generate paper card</key>
+	<string>Papieren kaart genereren</string>
 	<key>Generate password</key>
 	<string>Wachtwoord genereren</string>
 	<key>Get started</key>
 	<string>Aan de slag</string>
 	<key>Grant delegation</key>
 	<string>Delegatie autoriseren</string>
+	<key>Groups</key>
+	<string>Groups</string>
+	<key>Handle</key>
+	<string>Handle</string>
+	<key>Handle ownership changed</key>
+	<string>Handle ownership changed</string>
 	<key>Handled on another device</key>
 	<string>Afgewerkt op een ander apparaat</string>
 	<key>Handover complete. Consider registering an approval key and a cosigner key on a second device as well.</key>
@@ -1224,6 +1298,10 @@
 	<string>Ik heb deze stap voltooid</string>
 	<key>I have secured my wallet access and external credentials</key>
 	<string>Ik heb de toegang tot mijn portemonnee en externe inloggegevens beveiligd</string>
+	<key>I understand previously encrypted history will be permanently lost</key>
+	<string>Ik begrijp dat de eerder versleutelde geschiedenis definitief verloren gaat</string>
+	<key>I verified this contact out-of-band</key>
+	<string>I verified this contact out-of-band</string>
 	<key>ICP</key>
 	<string>ICP</string>
 	<key>ID of the device to replace</key>
@@ -1234,6 +1312,8 @@
 	<string>Identiteit</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Bij verlies van alle apparaten kan een gekoppelde aanmelding geüploade inhoud na de wachttijd herstellen. Een gestolen aanmelding kan dit ook, tenzij een bevoegd apparaat op tijd annuleert.</string>
+	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
+	<string>Als uw papieren kaart verloren is of er geen inhoudsherstel was ingesteld, kunt u de eerder versleutelde geschiedenis definitief opgeven en een nieuwe inhoudsroot starten met behoud van uw account-ID en identiteit.</string>
 	<key>Illegal content</key>
 	<string>Illegale inhoud</string>
 	<key>Images</key>
@@ -1296,6 +1376,8 @@
 	<string>In-app-aankopen zijn uitgeschakeld in deze build. Je huidige abonnement en gebruik blijven beschikbaar.</string>
 	<key>Inbox</key>
 	<string>Postvak IN</string>
+	<key>Inbox policy</key>
+	<string>Inbox policy</string>
 	<key>Inbox settings</key>
 	<string>Instellingen voor Postvak IN</string>
 	<key>Include linked files</key>
@@ -1394,6 +1476,8 @@
 	<string>Laatst vernieuwd</string>
 	<key>Last successful sync</key>
 	<string>Laatste geslaagde synchronisatie</string>
+	<key>Later</key>
+	<string>Later</string>
 	<key>Latest messages</key>
 	<string>Nieuwste berichten</string>
 	<key>Leave behind</key>
@@ -1512,6 +1596,8 @@
 	<string>Markeer als gelezen</string>
 	<key>Mark as unread</key>
 	<string>Markeren als ongelezen</string>
+	<key>Mark as verified</key>
+	<string>Mark as verified</string>
 	<key>Mark reminders for all accounts as read</key>
 	<string>Herinneringen van alle accounts als gelezen markeren</string>
 	<key>Markdown source</key>
@@ -1620,6 +1706,8 @@
 	<string>Nooit</string>
 	<key>New address</key>
 	<string>Nieuw adres</string>
+	<key>New contact</key>
+	<string>New contact</string>
 	<key>New controller</key>
 	<string>Nieuwe Controller</string>
 	<key>New conversation</key>
@@ -1676,6 +1764,8 @@
 	<string>Geen cloudback-ups</string>
 	<key>No connected browsers</key>
 	<string>Geen verbonden browsers</string>
+	<key>No contacts</key>
+	<string>No contacts</string>
 	<key>No conversations yet</key>
 	<string>Nog geen gesprekken</string>
 	<key>No credentials</key>
@@ -1730,6 +1820,8 @@
 	<string>Nog geen herinneringen</string>
 	<key>No reports</key>
 	<string>Nog geen gegevens</string>
+	<key>No results</key>
+	<string>No results</string>
 	<key>No section</key>
 	<string>Geen sectie</string>
 	<key>No selected cosigners means no additional cosignature policy. Review the complete proposal before approving.</key>
@@ -1746,6 +1838,8 @@
 	<string>Er is geen overdracht gestart.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
 	<string>Niemand kan er nog bestanden mee sturen. Ontvangen bestanden blijven.</string>
+	<key>None</key>
+	<string>Geen</string>
 	<key>Not delivered</key>
 	<string>Niet geleverd</string>
 	<key>Not enabled</key>
@@ -1798,10 +1892,14 @@
 	<string>Oké</string>
 	<key>Observed on this device</key>
 	<string>Waargenomen op dit apparaat</string>
+	<key>Off</key>
+	<string>Off</string>
 	<key>Old address</key>
 	<string>Oud adres</string>
 	<key>Omitted attachments</key>
 	<string>Overgeslagen bijlagen</string>
+	<key>On</key>
+	<string>On</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>Open Goedkeuringen op het geautoriseerde apparaat en bekijk de volledige vingerafdruk, rol en machtigingen van dit apparaat. Scannen wordt nooit automatisch goedgekeurd.</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -1848,6 +1946,8 @@
 	<string>Instellingen openen</string>
 	<key>Open an existing account</key>
 	<string>Bestaand account openen</string>
+	<key>Open and unlock dMsg to import these items or share them nearby.</key>
+	<string>Open en ontgrendel dMsg om deze onderdelen te importeren of met een apparaat in de buurt te delen.</string>
 	<key>Open and unlock dMsg to load your logins.</key>
 	<string>Open en ontgrendel dMsg om je accounts te laden.</string>
 	<key>Open and unlock dMsg to update AutoFill, then try again.</key>
@@ -1856,8 +1956,6 @@
 	<string>Goedkeuringsrecord openen</string>
 	<key>Open approvals</key>
 	<string>Goedkeuringen openen</string>
-	<key>Open and unlock dMsg to import these items or share them nearby.</key>
-	<string>Open en ontgrendel dMsg om deze onderdelen te importeren of met een apparaat in de buurt te delen.</string>
 	<key>Open dMsg without exposing private content on the Home Screen.</key>
 	<string>Open dMsg zonder privé-inhoud op het startscherm weer te geven.</string>
 	<key>Open dMsg workspace</key>
@@ -1916,8 +2014,16 @@
 	<string>Overgehevelde outputs</string>
 	<key>Owner</key>
 	<string>Eigenaar</string>
+	<key>PQ Recovery Kit (paper card)</key>
+	<string>PQ Recovery Kit (papieren kaart)</string>
+	<key>PQ Recovery Kit card (optional)</key>
+	<string>PQ Recovery Kit-kaart (optioneel)</string>
 	<key>Package size</key>
 	<string>Pakketgrootte</string>
+	<key>Paper card recovery active</key>
+	<string>Herstel met papieren kaart actief</string>
+	<key>Paper card verified</key>
+	<string>Papieren kaart gecontroleerd</string>
 	<key>Parent folder</key>
 	<string>Bovenliggende map</string>
 	<key>Password</key>
@@ -2000,6 +2106,16 @@
 	<string>Het beleid wijst naar een niet-beschikbaar veld</string>
 	<key>Port</key>
 	<string>Poort</string>
+	<key>Post-quantum lock</key>
+	<string>Post-kwantumslot</string>
+	<key>Post-quantum protected</key>
+	<string>Post-kwantumbeschermd</string>
+	<key>Post-quantum protection</key>
+	<string>Post-kwantumbescherming</string>
+	<key>Post-quantum recovery policy</key>
+	<string>Post-kwantumherstelbeleid</string>
+	<key>Post-quantum: %lld / %lld devices</key>
+	<string>Post-kwantum: %1$lld / %2$lld apparaten</string>
 	<key>Prepare selected snapshot</key>
 	<string>Bereid de geselecteerde momentopname voor</string>
 	<key>Prepare while you still have access: add another authorized device and review the optional on-chain recovery settings. On-chain recovery is off by default for new accounts and must be enabled in advance from an authorized administrator device that can still unlock.</key>
@@ -2050,6 +2166,8 @@
 	<string>Privacybeleid</string>
 	<key>Private Key</key>
 	<string>Privésleutel</string>
+	<key>Private nickname</key>
+	<string>Private nickname</string>
 	<key>Private workspace hidden</key>
 	<string>Privéwerkruimte verborgen</string>
 	<key>Promotional membership</key>
@@ -2084,8 +2202,12 @@
 	<string>Stel voor om de bevriezing op te heffen</string>
 	<key>Proposer</key>
 	<string>Indiener</string>
+	<key>Protected since root generation %lld</key>
+	<string>Beschermd sinds hoofdgeneratie %lld</string>
 	<key>Protection</key>
 	<string>Beveiliging</string>
+	<key>Protection tier</key>
+	<string>Beschermingsniveau</string>
 	<key>Protector %lld</key>
 	<string>Beschermsleutel %lld</string>
 	<key>Public Key</key>
@@ -2128,6 +2250,8 @@
 	<string>Snel ontgrendelen met %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Snel ontgrendelen met systeemauthenticatie</string>
+	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
+	<string>Voer de kaarttekst (DMSG-PQK1-...) opnieuw in of plak deze om uw kopie te controleren vóór verzending.</string>
 	<key>Read</key>
 	<string>Lezen</string>
 	<key>Read from a desktop file mapping</key>
@@ -2166,6 +2290,8 @@
 	<string>ID van het ontvangende apparaat</string>
 	<key>Receiving policy</key>
 	<string>Ontvangstbeleid</string>
+	<key>Recent accounts</key>
+	<string>Recent accounts</string>
 	<key>Recently updated</key>
 	<string>Onlangs gewijzigd</string>
 	<key>Recipient</key>
@@ -2344,6 +2470,8 @@
 	<string>Vereiste medehandtekeningen %u</string>
 	<key>Reserved for uploads</key>
 	<string>Gereserveerd voor uploads</string>
+	<key>Reset content root</key>
+	<string>Inhoudsroot opnieuw instellen</string>
 	<key>Resolve the pending account operation before deleting this account.</key>
 	<string>Los de lopende accountbewerking op voordat je dit account verwijdert.</string>
 	<key>Restore</key>
@@ -2396,6 +2524,8 @@
 	<string>Probeer de publicatie opnieuw</string>
 	<key>Retry registration</key>
 	<string>Probeer de registratie opnieuw</string>
+	<key>Retry sync</key>
+	<string>Retry sync</string>
 	<key>Retry this report</key>
 	<string>Probeer dit rapport opnieuw</string>
 	<key>Reveal</key>
@@ -2550,6 +2680,8 @@
 	<string>SSH-binding moet worden beoordeeld</string>
 	<key>SSH key</key>
 	<string>SSH-sleutel</string>
+	<key>Safety</key>
+	<string>Safety</string>
 	<key>Save</key>
 	<string>Opslaan</string>
 	<key>Save merged version</key>
@@ -2624,6 +2756,8 @@
 	<string>Zoeken</string>
 	<key>Search cloud backups</key>
 	<string>Cloudback-ups doorzoeken</string>
+	<key>Search contacts</key>
+	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Gesprekken zoeken</string>
 	<key>Search everything</key>
@@ -2652,6 +2786,8 @@
 	<string>Secure Enclave is niet beschikbaar op dit apparaat.</string>
 	<key>Security requirements changed. Review the request again before approving it.</key>
 	<string>Beveiligingseisen zijn gewijzigd. Controleer het verzoek opnieuw voordat je het goedkeurt.</string>
+	<key>Security warning</key>
+	<string>Security warning</string>
 	<key>See how dMsg works</key>
 	<string>Zo werkt dMsg</string>
 	<key>See plans</key>
@@ -2750,6 +2886,8 @@
 	<string>Je versleutelde werkruimte wordt ingesteld. Houd dMsg open.</string>
 	<key>Settings</key>
 	<string>Instellingen</string>
+	<key>Setup incomplete — waiting for root update</key>
+	<string>Instelling onvolledig — wacht op root-update</string>
 	<key>Share</key>
 	<string>Delen</string>
 	<key>Share %@ with %@.</key>
@@ -2886,6 +3024,8 @@
 	<string>Goedkeuringen van uitgaven %u</string>
 	<key>Stage selected files, then choose an account and import them in dMsg.</key>
 	<string>Bereid geselecteerde bestanden voor, kies vervolgens een account en importeer ze in dMsg.</string>
+	<key>Standard mode</key>
+	<string>Standaardmodus</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Start een checklist vanaf de referentiepagina van een veld.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -2926,6 +3066,8 @@
 	<string>Opbergpakketten</string>
 	<key>Storage purchases require an active App Store subscription.</key>
 	<string>Voor opslagaankopen is een actief App Store-abonnement vereist.</string>
+	<key>Strict post-quantum active</key>
+	<string>Strikte post-kwantumbescherming actief</string>
 	<key>Subject Agent ID</key>
 	<string>Onderwerp Agent-ID</string>
 	<key>Submit report</key>
@@ -2984,6 +3126,8 @@
 	<string>Tags, gescheiden door komma's</string>
 	<key>Take photo or video</key>
 	<string>Foto of video maken</string>
+	<key>Team, Family</key>
+	<string>Team, Family</string>
 	<key>Technical details</key>
 	<string>Technische details</string>
 	<key>Terms of service</key>
@@ -3116,12 +3260,16 @@
 	<string>Voor dit account is een geregistreerde goedkeuringssleutel vereist. Stel dit apparaat in Hardwarebeveiliging in, of vraag een ander geautoriseerd apparaat.</string>
 	<key>This action is not supported on this device. Secret snapshots must use their dedicated import flow.</key>
 	<string>Deze actie wordt niet ondersteund op dit apparaat. Geheime momentopnamen moeten hun speciale importstroom gebruiken.</string>
+	<key>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</key>
+	<string>This blocks mail, Screener deliveries and channel invitations from this contact across all devices.</string>
 	<key>This cannot be undone. Signing out alone does not delete an account.</key>
 	<string>Dit kan niet ongedaan worden gemaakt. Alleen uitloggen verwijdert geen account.</string>
 	<key>This changes local unlock protection. System authentication may be required. No account recovery or other device is changed.</key>
 	<string>Dit verandert de lokale ontgrendelingsbeveiliging. Systeemverificatie kan vereist zijn. Er wordt geen accountherstel of ander apparaat gewijzigd.</string>
 	<key>This changes which account actions require a hardware signature. Disabling protection permits those actions without that hardware proof.</key>
 	<string>Dit verandert welke accountacties een hardwarehandtekening vereisen. Als je de bescherming uitschakelt, zijn deze acties mogelijk zonder dat hardwarebewijs.</string>
+	<key>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</key>
+	<string>This contact reset their content root keys. Verify their identity out-of-band before trusting new keys.</string>
 	<key>This conversation is archived.</key>
 	<string>Het kanaal is gearchiveerd; geen nieuwe berichten.</string>
 	<key>This creates a pending request. It does not authorize the device.</key>
@@ -3168,6 +3316,8 @@
 	<string>Dit bestand is te groot voor een voorbeeld in de app.</string>
 	<key>This frees its storage. A copy saved to your library stays.</key>
 	<string>Dit maakt opslag vrij. De kopie in je bibliotheek blijft.</string>
+	<key>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</key>
+	<string>This handle now points to a different dMsg account. Verify out-of-band before sending sensitive messages.</string>
 	<key>This history belongs to this device. It does not mirror desktop-local CLI, SSH or file-mount approvals from another device.</key>
 	<string>Deze geschiedenis hoort bij dit apparaat. Het weerspiegelt geen desktop-lokale CLI, SSH of goedkeuringen voor het koppelen van bestanden vanaf een ander apparaat.</string>
 	<key>This iPhone</key>
@@ -3216,6 +3366,8 @@
 	<string>Deze herinnering kan het oorspronkelijke item niet meer openen.</string>
 	<key>This removes only the selected cloud copy. Local files remain on their devices.</key>
 	<string>Hierdoor wordt alleen de geselecteerde cloudkopie verwijderd. Lokale bestanden blijven op hun apparaten staan.</string>
+	<key>This removes this contact from every block source and lets messages arrive again.</key>
+	<string>This removes this contact from every block source and lets messages arrive again.</string>
 	<key>This request has expired</key>
 	<string>Dit verzoek is verlopen</string>
 	<key>This request no longer needs a response.</key>
@@ -3234,6 +3386,8 @@
 	<string>Voor deze versie is al een overdracht bezig.</string>
 	<key>This version is already backed up.</key>
 	<string>Van deze versie is al een back-up gemaakt.</string>
+	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
+	<string>Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %@ in de App Store.</string>
 	<key>This wallet's key</key>
 	<string>Sleutel van deze wallet</string>
 	<key>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</key>
@@ -3280,6 +3434,10 @@
 	<string>Prullenbak</string>
 	<key>Trash is empty</key>
 	<string>Prullenbak is leeg</string>
+	<key>Try another name, handle or email.</key>
+	<string>Try another name, handle or email.</string>
+	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
+	<string>Het uitschakelen van het post-kwantumslot staat toekomstige klassieke roots toe, waardoor post-kwantumgeschiedenis en gesynchroniseerde kanaalsleutels bloot kunnen komen.</string>
 	<key>Two versions need your decision</key>
 	<string>Twee versies hebben je beslissing nodig</string>
 	<key>Type</key>
@@ -3298,6 +3456,8 @@
 	<string>Ontkoppelen</string>
 	<key>Unblock</key>
 	<string>Deblokkeren</string>
+	<key>Unblock contact</key>
+	<string>Unblock contact</string>
 	<key>Unconfirmed</key>
 	<string>Onbevestigd</string>
 	<key>Unconfirmed proposals</key>
@@ -3336,20 +3496,36 @@
 	<string>Ongelezen herinnering</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Onbeperkte delegatiebevoegdheid</string>
+	<key>Unverified</key>
+	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
 	<string>Ongecontroleerde ontdekking · Vergelijk deze 6-cijferige code persoonlijk voordat je accepteert.</string>
 	<key>Up to 3 PNG, JPEG, WebP or GIF images, 10 MiB each. Remove secrets first. Copies stay in Files; sending creates encrypted links valid for 30 days and uses your storage quota. Anyone with a complete link can open it.</key>
 	<string>Maximaal 3 PNG-, JPEG-, WebP- of GIF-afbeeldingen van elk 10 MiB. Verwijder eerst geheimen. Kopieën blijven in Bestanden. Verzenden maakt versleutelde links voor 30 dagen en gebruikt uw opslagruimte. Iedereen met de volledige link kan deze openen.</string>
 	<key>Up to 8 scopes and 4 audiences. Use HTTPS origins or Agent IDs; wildcards are not allowed.</key>
 	<string>Maximaal 8 scopes en 4 doelgroepen. Gebruik HTTPS-origins of Agent-ID’s; jokertekens zijn niet toegestaan.</string>
+	<key>Update</key>
+	<string>Bijwerken</string>
 	<key>Update AutoFill</key>
 	<string>Automatisch invullen bijwerken</string>
 	<key>Update Files app copies</key>
 	<string>Kopieën in Bestanden-app bijwerken</string>
+	<key>Update available</key>
+	<string>Update beschikbaar</string>
 	<key>Update conversation keys</key>
 	<string>Gesprekssleutels bijwerken</string>
+	<key>Update pinned identity</key>
+	<string>Update pinned identity</string>
+	<key>Update required</key>
+	<string>Update vereist</string>
+	<key>Update to %@</key>
+	<string>Bijwerken naar %@</string>
 	<key>Updated</key>
 	<string>Bijgewerkt</string>
+	<key>Upgrade content root to post-quantum</key>
+	<string>Inhoudsroot upgraden naar post-kwantum</string>
+	<key>Upgrade hardware protection</key>
+	<string>Hardwarebescherming upgraden</string>
 	<key>Upgrade to %@</key>
 	<string>Upgraden naar %@</string>
 	<key>Uploading</key>
@@ -3430,6 +3606,8 @@
 	<string>Geverifieerde pakketvingerafdruk</string>
 	<key>Verify and finish</key>
 	<string>Verifieer en voltooi</string>
+	<key>Verify card</key>
+	<string>Kaart controleren</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Controleer het volledige apparaat en de sleutelvingerafdrukken. Deze sleutel bewijst de hardwaregoedkeuring voor de beschermde acties van dit account.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3550,8 +3728,12 @@
 	<string>Schrijf een bericht</string>
 	<key>Write directly to an account. The recipient decides whether to reply. Sending here is free.</key>
 	<string>Schrijf rechtstreeks naar een account. De ontvanger bepaalt of die antwoordt. Verzenden is hier gratis.</string>
+	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
+	<string>Schrijf deze kaart op of druk hem af en bewaar hem offline. De geheime seed wordt nooit op dit apparaat opgeslagen.</string>
 	<key>Yes</key>
 	<string>Ja</string>
+	<key>You are using the latest version.</key>
+	<string>Je gebruikt de nieuwste versie.</string>
 	<key>You are viewing an immutable historical version.</key>
 	<string>Je bekijkt een onveranderlijke historische versie.</string>
 	<key>You can find past reminders in Recent.</key>
@@ -3616,8 +3798,14 @@
 	<string>Je opgeslagen sleutels konden niet worden voorbereid. Ontgrendel deze iPhone en probeer het opnieuw. Je werkruimte is niet gewist.</string>
 	<key>Your vault syncs automatically while dMsg is open.</key>
 	<string>Je kluis wordt automatisch gesynchroniseerd zolang dMsg geopend is.</string>
+	<key>alice</key>
+	<string>alice</string>
+	<key>alice@example.com</key>
+	<string>alice@example.com</string>
 	<key>dMsg</key>
 	<string>dMsg</string>
+	<key>dMsg %@ is available on the App Store.</key>
+	<string>dMsg %@ is beschikbaar in de App Store.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg-werkruimte</string>
 	<key>dmsg.noticeAccount</key>
@@ -3740,95 +3928,7 @@
 	<string>gemaakt</string>
 	<key>not available</key>
 	<string>niet beschikbaar</string>
-	<key>Check for updates</key>
-	<string>Controleren op updates</string>
-	<key>Checking for updates…</key>
-	<string>Controleren op updates…</string>
-	<key>Update available</key>
-	<string>Update beschikbaar</string>
-	<key>Update required</key>
-	<string>Update vereist</string>
-	<key>Update</key>
-	<string>Bijwerken</string>
-	<key>Later</key>
-	<string>Later</string>
-	<key>You are using the latest version.</key>
-	<string>Je gebruikt de nieuwste versie.</string>
-	<key>Could not check for updates.</key>
-	<string>Kan niet controleren op updates.</string>
-	<key>dMsg %@ is available on the App Store.</key>
-	<string>dMsg %@ is beschikbaar in de App Store.</string>
-	<key>This version of dMsg is no longer supported. Update to version %@ on the App Store.</key>
-	<string>Deze versie van dMsg wordt niet meer ondersteund. Werk bij naar versie %@ in de App Store.</string>
-	<key>Update to %@</key>
-	<string>Bijwerken naar %@</string>
-	<key>Post-quantum protection</key>
-	<string>Post-kwantumbescherming</string>
-	<key>Strict post-quantum active</key>
-	<string>Strikte post-kwantumbescherming actief</string>
-	<key>Standard mode</key>
-	<string>Standaardmodus</string>
-	<key>Protected since root generation %lld</key>
-	<string>Beschermd sinds hoofdgeneratie %lld</string>
-	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
-	<string>%lld geautoriseerde apparaten hebben nog geen post-kwantumsleutel geregistreerd. Werk ze bij voordat u het post-kwantumslot inschakelt.</string>
-	<key>Post-quantum lock</key>
-	<string>Post-kwantumslot</string>
-	<key>Blocks classic on-chain recovery and future classical root downgrades. Turning it off later requires high-risk approval.</key>
-	<string>Blokkeert klassiek on-chain herstel en toekomstige klassieke root-downgrades. Later uitschakelen vereist goedkeuring met hoog risico.</string>
-	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
-	<string>Het uitschakelen van het post-kwantumslot staat toekomstige klassieke roots toe, waardoor post-kwantumgeschiedenis en gesynchroniseerde kanaalsleutels bloot kunnen komen.</string>
-	<key>After the waiting period, a bound login will replace all devices, remove other bound logins, and clear the hardware approval policy.</key>
-	<string>Na de wachttijd vervangt een gekoppelde aanmelding alle apparaten, verwijdert andere gekoppelde aanmeldingen en wist het beleid voor hardwaregoedkeuring.</string>
-	<key>Post-quantum recovery policy</key>
-	<string>Post-kwantumherstelbeleid</string>
-	<key>Allow delayed login takeover</key>
-	<string>Vertraagde overname via aanmelding toestaan</string>
-	<key>Content recovery</key>
-	<string>Inhoudsherstel</string>
-	<key>None</key>
-	<string>Geen</string>
-	<key>PQ Recovery Kit (paper card)</key>
-	<string>PQ Recovery Kit (papieren kaart)</string>
-	<key>Classic on-chain</key>
-	<string>Klassiek on-chain</string>
-	<key>Paper card recovery active</key>
-	<string>Herstel met papieren kaart actief</string>
-	<key>Setup incomplete — waiting for root update</key>
-	<string>Instelling onvolledig — wacht op root-update</string>
-	<key>Generate paper card</key>
-	<string>Papieren kaart genereren</string>
-	<key>Write down or print this card and store it offline. The secret seed is never saved on this device.</key>
-	<string>Schrijf deze kaart op of druk hem af en bewaar hem offline. De geheime seed wordt nooit op dit apparaat opgeslagen.</string>
-	<key>Confirm paper card</key>
-	<string>Papieren kaart bevestigen</string>
-	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
-	<string>Voer de kaarttekst (DMSG-PQK1-...) opnieuw in of plak deze om uw kopie te controleren vóór verzending.</string>
-	<key>Verify card</key>
-	<string>Kaart controleren</string>
-	<key>Paper card verified</key>
-	<string>Papieren kaart gecontroleerd</string>
-	<key>PQ Recovery Kit card (optional)</key>
-	<string>PQ Recovery Kit-kaart (optioneel)</string>
-	<key>Enter your DMSG-PQK1-... paper card if this account uses offline post-quantum recovery.</key>
-	<string>Voer uw papieren kaart DMSG-PQK1-... in als dit account offline post-kwantumherstel gebruikt.</string>
-	<key>Reset content root</key>
-	<string>Inhoudsroot opnieuw instellen</string>
-	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
-	<string>Als uw papieren kaart verloren is of er geen inhoudsherstel was ingesteld, kunt u de eerder versleutelde geschiedenis definitief opgeven en een nieuwe inhoudsroot starten met behoud van uw account-ID en identiteit.</string>
-	<key>I understand previously encrypted history will be permanently lost</key>
-	<string>Ik begrijp dat de eerder versleutelde geschiedenis definitief verloren gaat</string>
-	<key>Upgrade content root to post-quantum</key>
-	<string>Inhoudsroot upgraden naar post-kwantum</string>
-	<key>Protection tier</key>
-	<string>Beschermingsniveau</string>
-	<key>Upgrade hardware protection</key>
-	<string>Hardwarebescherming upgraden</string>
-	<key>A stronger local hardware tier (%@) is available. Upgrade this device binding without unbinding.</key>
-	<string>Er is een sterker lokaal hardwareniveau (%@) beschikbaar. Upgrade deze apparaatbinding zonder te ontkoppelen.</string>
-	<key>Post-quantum protected</key>
-	<string>Post-kwantumbeschermd</string>
-	<key>Post-quantum: %lld / %lld devices</key>
-	<string>Post-kwantum: %1$lld / %2$lld apparaten</string>
+	<key>user@example.com or @domain.com</key>
+	<string>user@example.com or @domain.com</string>
 </dict>
 </plist>

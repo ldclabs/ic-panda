@@ -124,19 +124,51 @@ struct MessagingAccountsPicker: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var accounts: [String] = []
+    @State private var contacts: [ContactSearchHitData] = []
     @State private var query = ""
     @State private var loading = true
     @State private var failed = false
-    private var matches: [String] { accounts.filter { query.isEmpty || $0.localizedCaseInsensitiveContains(query) || model.people.people[$0]?.name?.localizedCaseInsensitiveContains(query) == true } }
+    private var contactAccounts: Set<String> { Set(contacts.compactMap { $0.entry.record.dmsg?.accountId }) }
+    private var matches: [String] {
+        accounts.filter {
+            !contactAccounts.contains($0) &&
+            (query.isEmpty || $0.localizedCaseInsensitiveContains(query) || model.people.people[$0]?.name?.localizedCaseInsensitiveContains(query) == true)
+        }
+    }
     var body: some View {
         List {
             SettingsLoadStatus(loading: loading, failed: failed) { Task { await load() } }
-            ForEach(matches, id: \.self) { account in
-                Button { choose(account); dismiss() } label: { MessageIdentity(account: account) }
+            if !contacts.isEmpty {
+                Section("Contacts") {
+                    ForEach(contacts) { hit in
+                        if let account = hit.entry.record.dmsg?.accountId {
+                            Button { choose(account); dismiss() } label: {
+                                HStack(spacing: 10) {
+                                    Avatar(hit.entry.record.effectiveName, seed: account, size: 36)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(verbatim: hit.entry.record.effectiveName).font(.subheadline.weight(.medium)).lineLimit(1)
+                                        if !hit.entry.record.subtitle.isEmpty {
+                                            Text(verbatim: hit.entry.record.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                                .environment(\.layoutDirection, .leftToRight)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            if !loading && !failed && matches.isEmpty { ContentUnavailableView("No matching accounts", systemImage: "person.crop.circle.badge.questionmark") }
+            if !matches.isEmpty {
+                Section("Recent accounts") {
+                    ForEach(matches, id: \.self) { account in
+                        Button { choose(account); dismiss() } label: { MessageIdentity(account: account) }
+                    }
+                }
+            }
+            if !loading && !failed && contacts.isEmpty && matches.isEmpty { ContentUnavailableView("No matching accounts", systemImage: "person.crop.circle.badge.questionmark") }
         }.privateScreen().navigationTitle("Choose an account").searchable(text: $query, prompt: "Search")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }.task { await load() }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .task(id: query) { await load() }
     }
     private func load() async {
         let epoch = model.epoch; loading = true; failed = false
@@ -146,8 +178,17 @@ struct MessagingAccountsPicker: View {
         #endif
         guard let engine = model.engine else { return }
         do {
+            let contactSnap = try await engine.contactsSearch(
+                query: query.trimmingCharacters(in: .whitespacesAndNewlines),
+                filterKind: "dmsg",
+                group: nil,
+                limit: 50
+            )
+            let contactHits: [ContactSearchHitData] = try model.decode(contactSnap)
             let values: [String] = try model.decode(try await engine.messagingAccounts())
-            guard epoch == model.epoch, !Task.isCancelled else { return }; accounts = values
+            guard epoch == model.epoch, !Task.isCancelled else { return }
+            contacts = contactHits.filter { !$0.entry.record.blocked }
+            accounts = values
             model.people.request(values, model: model)
         } catch { if epoch == model.epoch, !Task.isCancelled { failed = true } }
     }

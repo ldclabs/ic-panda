@@ -14,6 +14,7 @@ mod autostart;
 mod bonjour;
 mod channels;
 mod commands;
+mod contacts_methods;
 mod daemon;
 mod display;
 mod doctor;

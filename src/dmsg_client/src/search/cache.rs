@@ -8,6 +8,7 @@ use super::matcher::{HighlightSpan, PreparedText, Query, highlight_spans, vault_
 use crate::{
     Client,
     channel::{INBOX, Message},
+    contacts::{CONTACT_KIND, ContactEntry},
     content::VAULT,
     hold::Hold,
     vault::{Item, VaultEntry, reading},
@@ -31,6 +32,7 @@ pub(crate) struct SearchCache {
 struct SearchCacheInner {
     vault: HashMap<String, Arc<CachedVaultDoc>>,
     messages: HashMap<String, ChannelMessageCache>,
+    contacts: HashMap<String, Arc<CachedContactDoc>>,
 }
 
 impl SearchCache {
@@ -39,7 +41,256 @@ impl SearchCache {
         if let Ok(mut guard) = self.inner.lock() {
             guard.vault.clear();
             guard.messages.clear();
+            guard.contacts.clear();
         }
+    }
+
+    /// Drop cached contact projections after a local contact write or delete.
+    pub(crate) fn invalidate_contacts(&self) {
+        if let Ok(mut guard) = self.inner.lock() {
+            guard.contacts.clear();
+        }
+    }
+}
+
+/// Cached searchable projection of one decrypted `kind = "contact"` head (SEC01: cleared on lock).
+pub(crate) struct CachedContactDoc {
+    pub(crate) revision: String,
+    pub(crate) state: String,
+    pub(crate) conflict: bool,
+    pub(crate) deleted: bool,
+    pub(crate) entry: ContactEntry,
+    effective_name_raw: String,
+    effective_name: PreparedText,
+    display_name: PreparedText,
+    handle: Option<(String, PreparedText)>,
+    account_id: Option<(String, PreparedText)>,
+    emails: Vec<(String, PreparedText)>,
+    groups: Vec<(String, PreparedText)>,
+    fields: Vec<(String, String, PreparedText)>,
+    notes: PreparedText,
+}
+
+/// Match result for one [`CachedContactDoc`].
+pub(crate) struct ContactDocMatch {
+    pub(crate) score: u32,
+    pub(crate) name_spans: Vec<HighlightSpan>,
+    pub(crate) match_field: Option<String>,
+    pub(crate) match_value: Option<String>,
+}
+
+impl CachedContactDoc {
+    pub(crate) fn from_entry(entry: ContactEntry) -> Self {
+        let effective_name_raw = entry.record.effective_name();
+        let effective_name = PreparedText::new(&effective_name_raw);
+        let display_name = PreparedText::new(entry.record.display_name.as_deref().unwrap_or(""));
+        let handle = entry
+            .record
+            .dmsg
+            .as_ref()
+            .and_then(|d| d.pinned_handle.as_ref())
+            .map(|h| (format!("@{h}"), PreparedText::new(h)));
+        let account_id = entry
+            .record
+            .dmsg
+            .as_ref()
+            .map(|d| (d.account_id.clone(), PreparedText::new(&d.account_id)));
+        let emails = entry
+            .record
+            .external_emails
+            .iter()
+            .map(|e| (e.address.clone(), PreparedText::new(&e.address)))
+            .collect();
+        let groups = entry
+            .record
+            .groups
+            .iter()
+            .map(|g| (g.clone(), PreparedText::new(g)))
+            .collect();
+        let fields = entry
+            .record
+            .fields
+            .iter()
+            .map(|f| (f.label.clone(), f.value.clone(), PreparedText::new(&f.value)))
+            .collect();
+        let notes = PreparedText::new(entry.record.notes.as_deref().unwrap_or(""));
+        Self {
+            revision: entry.revision.clone(),
+            state: entry.state.clone(),
+            conflict: entry.conflict,
+            deleted: entry.deleted,
+            entry,
+            effective_name_raw,
+            effective_name,
+            display_name,
+            handle,
+            account_id,
+            emails,
+            groups,
+            fields,
+            notes,
+        }
+    }
+
+    pub(crate) fn match_query(&self, query: &Query) -> Option<ContactDocMatch> {
+        if query.is_empty() {
+            return Some(ContactDocMatch {
+                score: 1,
+                name_spans: Vec::new(),
+                match_field: None,
+                match_value: None,
+            });
+        }
+        let mut weighted: Vec<(&'static str, u32, &PreparedText)> =
+            Vec::with_capacity(6 + self.emails.len() + self.groups.len() + self.fields.len());
+        weighted.push(("name", 100, &self.effective_name));
+        weighted.push(("display_name", 90, &self.display_name));
+        let handle_idx = if let Some((_, ref pt)) = self.handle {
+            let idx = weighted.len();
+            weighted.push(("handle", 92, pt));
+            Some(idx)
+        } else {
+            None
+        };
+        let account_idx = if let Some((_, ref pt)) = self.account_id {
+            let idx = weighted.len();
+            weighted.push(("account_id", 75, pt));
+            Some(idx)
+        } else {
+            None
+        };
+        let email_start = weighted.len();
+        for (_, pt) in &self.emails {
+            weighted.push(("email", 88, pt));
+        }
+        let group_start = weighted.len();
+        for (_, pt) in &self.groups {
+            weighted.push(("group", 82, pt));
+        }
+        let field_start = weighted.len();
+        for (_, _, pt) in &self.fields {
+            weighted.push(("field", 70, pt));
+        }
+        let notes_idx = weighted.len();
+        weighted.push(("notes", 50, &self.notes));
+
+        let doc_match = query.match_prepared_fields(&weighted)?;
+        let name_spans = if doc_match.field_ranges[0].is_empty() {
+            Vec::new()
+        } else {
+            highlight_spans(&self.effective_name_raw, &doc_match.field_ranges[0])
+        };
+
+        let mut match_field = None;
+        let mut match_value = None;
+        if let Some(reason) = doc_match.matched_field {
+            match reason {
+                "name" | "display_name" => {}
+                "handle" => {
+                    if let (Some(idx), Some((raw, _))) = (handle_idx, &self.handle)
+                        && !doc_match.field_ranges[idx].is_empty()
+                    {
+                        match_field = Some("handle".into());
+                        match_value = Some(raw.clone());
+                    }
+                }
+                "account_id" => {
+                    if let (Some(idx), Some((raw, _))) = (account_idx, &self.account_id)
+                        && !doc_match.field_ranges[idx].is_empty()
+                    {
+                        match_field = Some("account_id".into());
+                        match_value = Some(raw.clone());
+                    }
+                }
+                "email" => {
+                    for (i, (addr, _)) in self.emails.iter().enumerate() {
+                        if !doc_match.field_ranges[email_start + i].is_empty() {
+                            match_field = Some("email".into());
+                            match_value = Some(addr.clone());
+                            break;
+                        }
+                    }
+                }
+                "group" => {
+                    for (i, (grp, _)) in self.groups.iter().enumerate() {
+                        if !doc_match.field_ranges[group_start + i].is_empty() {
+                            match_field = Some("group".into());
+                            match_value = Some(grp.clone());
+                            break;
+                        }
+                    }
+                }
+                "field" => {
+                    for (i, (lbl, val, _)) in self.fields.iter().enumerate() {
+                        if !doc_match.field_ranges[field_start + i].is_empty() {
+                            match_field = Some(lbl.clone());
+                            match_value = Some(val.clone());
+                            break;
+                        }
+                    }
+                }
+                "notes" if !doc_match.field_ranges[notes_idx].is_empty() => {
+                    match_field = Some("notes".into());
+                }
+                _ => {}
+            }
+        }
+
+        Some(ContactDocMatch {
+            score: doc_match.score,
+            name_spans,
+            match_field,
+            match_value,
+        })
+    }
+}
+
+impl Client {
+    /// Incrementally synchronize unlocked in-memory contact search cache against SQLite heads.
+    pub(crate) fn sync_contact_search_cache(&self) -> Result<Vec<Arc<CachedContactDoc>>> {
+        let metas = self.workspace.store.head_meta(CONTACT_KIND)?;
+        let mut to_load = Vec::new();
+        {
+            let guard = self
+                .search_cache
+                .inner
+                .lock()
+                .map_err(|_| Error::Unavailable("search cache".into()))?;
+            for meta in &metas {
+                let up_to_date = guard.contacts.get(&meta.item).is_some_and(|cached| {
+                    cached.revision == meta.revision
+                        && cached.state == meta.state
+                        && cached.conflict == meta.conflict
+                });
+                if !up_to_date {
+                    to_load.push(meta.item.clone());
+                }
+            }
+        }
+
+        let mut loaded = Vec::with_capacity(to_load.len());
+        for id in to_load {
+            if let Some(row) = self.workspace.store.head_object(&id, CONTACT_KIND)? {
+                let entry = self.contact_entry_from_row(&row)?;
+                loaded.push((id, Arc::new(CachedContactDoc::from_entry(entry))));
+            }
+        }
+
+        let live_ids: HashSet<&str> = metas.iter().map(|m| m.item.as_str()).collect();
+        let mut guard = self
+            .search_cache
+            .inner
+            .lock()
+            .map_err(|_| Error::Unavailable("search cache".into()))?;
+        for (id, doc) in loaded {
+            guard.contacts.insert(id, doc);
+        }
+        guard.contacts.retain(|id, _| live_ids.contains(id.as_str()));
+        let docs = metas
+            .iter()
+            .filter_map(|m| guard.contacts.get(&m.item).cloned())
+            .collect();
+        Ok(docs)
     }
 }
 
