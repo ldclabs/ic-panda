@@ -220,4 +220,18 @@ impl MobileEngine {
         })
         .await
     }
+
+    /// Export all active contacts as an RFC 6350 vCard 4.0 (`.vcf`) string.
+    pub async fn contacts_export_vcard(&self) -> Result<String> {
+        self.held(|h| Box::pin(async move { h.with(|c| c.export_contacts_vcard()).await }))
+            .await
+    }
+
+    /// Parse and import contacts from a vCard 3.0/4.0 (`.vcf`) string.
+    pub async fn contacts_import_vcard(&self, vcard: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.import_contacts_vcard(&vcard)).await })
+        })
+        .await
+    }
 }

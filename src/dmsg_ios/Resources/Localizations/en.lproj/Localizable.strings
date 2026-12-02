@@ -796,6 +796,8 @@
 	<string>Copied</string>
 	<key>Copied for 30 seconds</key>
 	<string>Copied for 30 seconds</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>Copied vCard 4.0 to clipboard.</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>Copied. The code expires shortly.</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>Expiry</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>Explicitly back up the selected file version if you want a cloud copy.</string>
+	<key>Export</key>
+	<string>Export</string>
 	<key>Export encrypted backup</key>
 	<string>Export encrypted backup</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Export the selected login items to Password AutoFill</string>
+	<key>Export vCard (.vcf)</key>
+	<string>Export vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>Import selected records</string>
 	<key>Import selected secrets</key>
 	<string>Import selected secrets</string>
+	<key>Import vCard</key>
+	<string>Import vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Imported attachments stay on this device and inherit this folder's access grants.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>Paste secret package link</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>Paste the request the new device shows, check what it asks for, then confirm its device ID.</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
 	<key>Pause notifications</key>
 	<string>Pause notifications</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>Share this request with an authorized administrator. It does not register or approve the key by itself.</string>
 	<key>Share to another app</key>
 	<string>Share to another app</string>
+	<key>Share vCard</key>
+	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Shared copies leave dMsg's protection and cannot be recalled.</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>not available</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com or @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

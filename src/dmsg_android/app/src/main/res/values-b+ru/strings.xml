@@ -90,6 +90,12 @@
     <string name="contacts_unblock_confirm" formatted="false">"Контакт будет удалён из всех списков блокировки, и сообщения снова смогут доходить."</string>
     <string name="contacts_unverified" formatted="false">"Не проверен"</string>
     <string name="contacts_update_pin" formatted="false">"Обновить закреплённую личность"</string>
+    <string name="contacts_vcard" formatted="false">"vCard"</string>
+    <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
+    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
+    <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
+    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
+    <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"проверено"</string>
     <string name="contacts_verified_oob" formatted="false">"Я проверил этот контакт по другому каналу"</string>
     <string name="customize_fields" formatted="false">"Настроить поля"</string>

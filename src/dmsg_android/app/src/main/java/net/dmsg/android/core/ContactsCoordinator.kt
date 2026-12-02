@@ -110,6 +110,23 @@ data class ContactSafetyReport(
     val warnings: List<ContactSafetyWarning> = emptyList(),
 )
 
+data class VcardImportResult(
+    val totalCards: Int = 0,
+    val imported: Int = 0,
+    val updated: Int = 0,
+    val skipped: Int = 0,
+)
+
+fun parseVcardImportResult(value: JsonElement): VcardImportResult {
+    val obj = value.objectValue()
+    return VcardImportResult(
+        totalCards = obj.unsigned("total_cards")?.toInt() ?: 0,
+        imported = obj.unsigned("imported")?.toInt() ?: 0,
+        updated = obj.unsigned("updated")?.toInt() ?: 0,
+        skipped = obj.unsigned("skipped")?.toInt() ?: 0,
+    )
+}
+
 data class ContactInput(
     val nickname: String = "",
     val displayName: String? = null,
@@ -405,6 +422,22 @@ class ContactsCoordinator(private val client: ClientController) {
             projectionValue.value = env.projection
             pendingJobsValue.value = env.pendingJobs
             browse()
+        }
+    }
+
+    fun exportVcard(onError: (String) -> Unit = {}, onDone: (String) -> Unit) {
+        client.perform({ core -> core.contactsExportVcard() }, key = "contacts:export-vcard", onError = onError) { vcf ->
+            onDone(vcf)
+        }
+    }
+
+    fun importVcard(vcard: String, onError: (String) -> Unit = {}, onDone: (VcardImportResult) -> Unit) {
+        client.perform({ core ->
+            parseVcardImportResult(core.contactsImportVcard(vcard).decode())
+        }, key = "contacts:import-vcard", onError = onError) { result ->
+            browse()
+            client.safety.loadBlocks()
+            onDone(result)
         }
     }
 

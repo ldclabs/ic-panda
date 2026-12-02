@@ -141,6 +141,14 @@
   let safetyChecked = $state(false)
   let safetyBusy = $state(false)
 
+  // vCard 4.0 export/import dialog
+  let vcardOpen = $state(false)
+  let vcardDraft = $state('')
+  let vcardExportText = $state('')
+  let vcardBusy = $state(false)
+  let vcardError = $state('')
+  let vcardResult = $state<{ total_cards: number; imported: number; updated: number; skipped: number } | null>(null)
+
   const selected = $derived(hits.find((h) => h.entry.id === selectedId)?.entry ?? null)
 
   function effectiveName(rec: ContactRecord): string {
@@ -403,6 +411,58 @@
     }
   }
 
+  async function exportVcardNow() {
+    vcardBusy = true
+    vcardError = ''
+    try {
+      const res = await call<{ vcard: string }>('contacts/export_vcard')
+      vcardExportText = res.vcard
+      if (res.vcard && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+        const blob = new Blob([res.vcard], { type: 'text/vcard;charset=utf-8' })
+        const href = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = href
+        link.download = 'dmsg-contacts.vcf'
+        link.click()
+        URL.revokeObjectURL(href)
+      }
+      toast(() => t('contactsVcardExported'))
+    } catch (e) {
+      vcardError = errorText(e)
+    } finally {
+      vcardBusy = false
+    }
+  }
+
+  async function importVcardNow() {
+    const raw = vcardDraft.trim()
+    if (!raw) return
+    vcardBusy = true
+    vcardError = ''
+    try {
+      const res = await call<{
+        total_cards: number
+        imported: number
+        updated: number
+        skipped: number
+      }>('contacts/import_vcard', { vcard: raw })
+      vcardResult = res
+      vcardDraft = ''
+      toast(() =>
+        t('contactsVcardImportResult', {
+          imported: res.imported,
+          updated: res.updated,
+          skipped: res.skipped
+        })
+      )
+      void refresh()
+    } catch (e) {
+      vcardError = errorText(e)
+    } finally {
+      vcardBusy = false
+    }
+  }
+
   const tabs = $derived([
     { value: 'all', label: t('contactsTabAll') },
     { value: 'dmsg', label: t('contactsTabDmsg') },
@@ -433,14 +493,28 @@
     >
       <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
         <h1 class="text-title-3 font-semibold text-ink">{t('contacts')}</h1>
-        <button
-          type="button"
-          class={buttonClass('primary', 'sm')}
-          onclick={openNew}
-          data-testid="contacts-new"
-        >
-          {t('contactsNew')}
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class={buttonClass('secondary', 'sm')}
+            onclick={() => {
+              vcardError = ''
+              vcardResult = null
+              vcardOpen = true
+            }}
+            data-testid="contacts-vcard"
+          >
+            {t('contactsVcard')}
+          </button>
+          <button
+            type="button"
+            class={buttonClass('primary', 'sm')}
+            onclick={openNew}
+            data-testid="contacts-new"
+          >
+            {t('contactsNew')}
+          </button>
+        </div>
       </div>
 
       <div class="px-4 pb-2">
@@ -932,6 +1006,70 @@
         onclick={confirmSafetyPinUpdate}
       >
         {t('contactsSafetyUpdatePin')}
+      </button>
+    {/snippet}
+  </Dialog>
+
+  <Dialog
+    bind:open={vcardOpen}
+    title={t('contactsVcardTitle')}
+    wide
+    testid="contact-vcard-dialog"
+  >
+    <div class="grid gap-4">
+      {#if vcardError}
+        <Notice tone="danger">{vcardError}</Notice>
+      {/if}
+      {#if vcardResult}
+        <Notice tone="ok">
+          {t('contactsVcardImportResult', {
+            imported: vcardResult.imported,
+            updated: vcardResult.updated,
+            skipped: vcardResult.skipped
+          })}
+        </Notice>
+      {/if}
+      <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
+        <div class="text-callout text-ink">{t('contactsVcardExport')}</div>
+        <div class="flex items-center gap-2">
+          {#if vcardExportText}
+            <CopyButton value={vcardExportText} label={t('copy')} />
+          {/if}
+          <button
+            type="button"
+            class={buttonClass('secondary', 'sm')}
+            disabled={vcardBusy}
+            onclick={exportVcardNow}
+            data-testid="contacts-vcard-export"
+          >
+            {t('contactsVcardExport')}
+          </button>
+        </div>
+      </div>
+      <TextArea
+        bind:value={vcardDraft}
+        label={t('contactsVcardImportLabel')}
+        placeholder={t('contactsVcardImportPlaceholder')}
+        rows={6}
+        data-testid="contacts-vcard-input"
+      />
+    </div>
+    {#snippet footer()}
+      <button
+        type="button"
+        class={buttonClass('secondary')}
+        onclick={() => (vcardOpen = false)}
+      >
+        {t('close')}
+      </button>
+      <button
+        type="button"
+        class={buttonClass('primary')}
+        disabled={vcardBusy || !vcardDraft.trim()}
+        onclick={importVcardNow}
+        data-testid="contacts-vcard-import"
+      >
+        {t('contactsVcardImport')}
       </button>
     {/snippet}
   </Dialog>

@@ -796,6 +796,8 @@
 	<string>Nakopya na</string>
 	<key>Copied for 30 seconds</key>
 	<string>Kinopya sa loob ng 30 segundo</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>Copied vCard 4.0 to clipboard.</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>Nakopya. Malapit nang mag-expire ang code.</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>Expired</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>Tahasang i-back up ang napiling bersyon ng file kung gusto mo ng cloud copy.</string>
+	<key>Export</key>
+	<string>Export</string>
 	<key>Export encrypted backup</key>
 	<string>I-export ang naka-encrypt na backup</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>I-export ang mga napiling item sa pag-log in sa AutoFill ng Password</string>
+	<key>Export vCard (.vcf)</key>
+	<string>Export vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>Mag-import ng mga napiling tala</string>
 	<key>Import selected secrets</key>
 	<string>Mag-import ng mga napiling lihim</string>
+	<key>Import vCard</key>
+	<string>Import vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Mananatili sa device ang na-import na mga attachment at mamanahin ang mga pahintulot sa access ng folder na ito.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>I-paste ang link ng lihim na package</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>I-paste ang kahilingang ipinapakita ng bagong device, tingnan kung ano ang hinihingi nito, saka kumpirmahin ang device ID nito.</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
 	<key>Pause notifications</key>
 	<string>I-pause ang mga notification</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>Ibahagi ang kahilingang ito sa isang awtorisadong administrator. Hindi nito nirerehistro o inaprubahan ang susi nang mag-isa.</string>
 	<key>Share to another app</key>
 	<string>Ibahagi sa ibang app</string>
+	<key>Share vCard</key>
+	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Umaalis sa proteksyon ng dMsg ang mga ibinahaging kopya at hindi na mababawi.</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>hindi available</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com or @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

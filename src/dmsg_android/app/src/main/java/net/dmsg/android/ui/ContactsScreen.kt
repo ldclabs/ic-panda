@@ -40,6 +40,7 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
     var activeGroup by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var creating by remember { mutableStateOf(false) }
+    var vcardOpen by remember { mutableStateOf(false) }
     var newBlockedRule by remember { mutableStateOf("") }
     val listState = key(scope, activeGroup, query) { rememberLazyListState() }
 
@@ -57,6 +58,9 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
         change = { query = it },
         prompt = str(R.string.contacts_search),
         actions = {
+            IconButton(onClick = { vcardOpen = true }) {
+                Icon(Icons.Outlined.ImportExport, str(R.string.contacts_vcard))
+            }
             IconButton(onClick = { client.contacts.browse(query, scope.key, activeGroup, syncRemote = true) }) {
                 Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_cba212b))
             }
@@ -219,6 +223,90 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
             },
         )
     }
+
+    if (vcardOpen) {
+        ContactVcardDialog(
+            client = client,
+            onDismiss = { vcardOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun ContactVcardDialog(client: ClientController, onDismiss: () -> Unit) {
+    var draft by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<String?>(null) }
+    var errorCode by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.contacts_vcard_title)) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                errorCode?.let { Notice(text = it, warning = true) }
+                status?.let { Notice(text = it) }
+                FilledTonalButton(
+                    onClick = {
+                        busy = true
+                        errorCode = null
+                        client.contacts.exportVcard(
+                            onError = { code ->
+                                busy = false
+                                errorCode = code
+                            },
+                        ) { vcf ->
+                            busy = false
+                            client.clipboard.copy(vcf)
+                            status = str(R.string.contacts_vcard_exported)
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(str(R.string.contacts_vcard_export))
+                }
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = { Text(str(R.string.contacts_vcard_import_label)) },
+                    minLines = 4,
+                    maxLines = 8,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && draft.isNotBlank(),
+                onClick = {
+                    busy = true
+                    errorCode = null
+                    client.contacts.importVcard(
+                        vcard = draft.trim(),
+                        onError = { code ->
+                            busy = false
+                            errorCode = code
+                        },
+                    ) { result ->
+                        busy = false
+                        draft = ""
+                        status = "${result.imported} / ${result.updated} / ${result.skipped}"
+                    }
+                },
+            ) {
+                Text(str(R.string.contacts_vcard_import))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(str(R.string.text_close_6cf4a77))
+            }
+        },
+    )
 }
 
 @Composable

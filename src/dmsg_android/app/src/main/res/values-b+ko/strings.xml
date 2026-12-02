@@ -90,6 +90,12 @@
     <string name="contacts_unblock_confirm" formatted="false">"모든 차단 소스에서 이 연락처를 제거하고 메시지가 다시 도착하도록 허용합니다."</string>
     <string name="contacts_unverified" formatted="false">"미확인"</string>
     <string name="contacts_update_pin" formatted="false">"고정된 신원 업데이트"</string>
+    <string name="contacts_vcard" formatted="false">"vCard"</string>
+    <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
+    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
+    <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
+    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
+    <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"검증됨"</string>
     <string name="contacts_verified_oob" formatted="false">"별도 경로로 이 연락처를 확인했습니다"</string>
     <string name="customize_fields" formatted="false">"필드 사용자화"</string>

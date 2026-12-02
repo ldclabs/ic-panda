@@ -90,6 +90,12 @@
     <string name="contacts_unblock_confirm" formatted="false">"將從所有封鎖來源移除此聯絡人，重新允許訊息送達。"</string>
     <string name="contacts_unverified" formatted="false">"未驗證"</string>
     <string name="contacts_update_pin" formatted="false">"更新固定身分"</string>
+    <string name="contacts_vcard" formatted="false">"vCard"</string>
+    <string name="contacts_vcard_export" formatted="false">"匯出 vCard (.vcf)"</string>
+    <string name="contacts_vcard_exported" formatted="false">"已複製 vCard 4.0 到剪貼簿。"</string>
+    <string name="contacts_vcard_import" formatted="false">"匯入 vCard"</string>
+    <string name="contacts_vcard_import_label" formatted="false">"貼上 vCard 3.0 / 4.0 (.vcf) 內容"</string>
+    <string name="contacts_vcard_title" formatted="false">"匯入與匯出 vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"已校驗"</string>
     <string name="contacts_verified_oob" formatted="false">"我已透過其他管道核驗此聯絡人身分"</string>
     <string name="customize_fields" formatted="false">"自訂欄位"</string>

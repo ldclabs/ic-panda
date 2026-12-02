@@ -796,6 +796,8 @@
 	<string>کاپی ہو گیا</string>
 	<key>Copied for 30 seconds</key>
 	<string>30 سیکنڈ کے لیے کاپی کیا گیا</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>Copied vCard 4.0 to clipboard.</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>کاپی ہو گیا۔ کوڈ جلد ختم ہو جائے گا۔</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>ختم</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>اگر آپ کلاؤڈ کاپی چاہتے ہیں تو واضح طور پر منتخب فائل ورژن کا بیک اپ لیں۔</string>
+	<key>Export</key>
+	<string>Export</string>
 	<key>Export encrypted backup</key>
 	<string>رمز شدہ بیک اپ برآمد کریں</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>منتخب لاگ ان آئٹمز کو پاس ورڈ آٹو فل میں ایکسپورٹ کریں</string>
+	<key>Export vCard (.vcf)</key>
+	<string>Export vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>منتخب ریکارڈز درآمد کریں</string>
 	<key>Import selected secrets</key>
 	<string>منتخب کردہ راز درآمد کریں</string>
+	<key>Import vCard</key>
+	<string>Import vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>درآمد شدہ منسلکات اسی آلے پر رہتے ہیں اور اس فولڈر کی رسائی اپناتے ہیں۔</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>خفیہ پیکج کا لنک چسپاں کریں</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>نئے آلے پر دکھائی گئی درخواست چسپاں کریں، دیکھیں کہ وہ کیا مانگتی ہے، پھر اس کی آلہ ID کی تصدیق کریں۔</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
 	<key>Pause notifications</key>
 	<string>اطلاعات روکیں</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>اس درخواست کو کسی مجاز منتظم کے ساتھ شیئر کریں۔ یہ خود سے کلید کو رجسٹر یا منظور نہیں کرتا ہے۔</string>
 	<key>Share to another app</key>
 	<string>دوسری ایپ میں شیئر کریں</string>
+	<key>Share vCard</key>
+	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>مشترکہ کاپیاں dMsg کا تحفظ چھوڑ دیتی ہیں اور انہیں واپس نہیں بلایا جا سکتا۔</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>دستیاب نہیں</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com or @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

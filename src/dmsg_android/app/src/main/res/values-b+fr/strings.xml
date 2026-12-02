@@ -90,6 +90,12 @@
     <string name="contacts_unblock_confirm" formatted="false">"Retire ce contact de toutes les sources de blocage et autorise de nouveau les messages."</string>
     <string name="contacts_unverified" formatted="false">"Non vérifié"</string>
     <string name="contacts_update_pin" formatted="false">"Mettre à jour l’identité épinglée"</string>
+    <string name="contacts_vcard" formatted="false">"vCard"</string>
+    <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
+    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
+    <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
+    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
+    <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"vérifié"</string>
     <string name="contacts_verified_oob" formatted="false">"J’ai vérifié ce contact hors bande"</string>
     <string name="customize_fields" formatted="false">"Personnaliser les champs"</string>

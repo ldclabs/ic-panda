@@ -1239,5 +1239,11 @@
   "pq_since_generation": "Được bảo vệ từ thế hệ gốc %1$d",
   "pq_devices_need_update": "%1$d thiết bị được ủy quyền chưa đăng ký khóa hậu lượng tử. Hãy cập nhật chúng trước khi bật khóa hậu lượng tử.",
   "hardware_upgrade_binding_hint": "Có sẵn mức phần cứng cục bộ mạnh hơn (%1$s). Nâng cấp liên kết thiết bị này mà không cần hủy liên kết.",
-  "channel_pq_partial": "Hậu lượng tử: %1$d / %2$d thiết bị"
+  "channel_pq_partial": "Hậu lượng tử: %1$d / %2$d thiết bị",
+  "contacts_vcard": "vCard",
+  "contacts_vcard_title": "Import & export vCard 4.0",
+  "contacts_vcard_export": "Export vCard (.vcf)",
+  "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
+  "contacts_vcard_import": "Import vCard",
+  "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content"
 }

@@ -1239,5 +1239,11 @@
   "pq_since_generation": "محمي منذ الجيل الجذري %1$d",
   "pq_devices_need_update": "لم تسجّل %1$d أجهزة مفوّضة مفتاحًا ما بعد كمّي بعد. حدّثها قبل تفعيل القفل ما بعد الكمّي.",
   "hardware_upgrade_binding_hint": "يتوفر مستوى عتاد محلي أقوى (%1$s). قم بترقية ارتباط هذا الجهاز دون إلغاء الربط.",
-  "channel_pq_partial": "ما بعد الكمّي: %1$d / %2$d أجهزة"
+  "channel_pq_partial": "ما بعد الكمّي: %1$d / %2$d أجهزة",
+  "contacts_vcard": "vCard",
+  "contacts_vcard_title": "استيراد وتصدير vCard 4.0",
+  "contacts_vcard_export": "تصدير vCard (.vcf)",
+  "contacts_vcard_exported": "تم نسخ vCard 4.0 إلى الحافظة.",
+  "contacts_vcard_import": "استيراد vCard",
+  "contacts_vcard_import_label": "الصق محتوى vCard 3.0 / 4.0 (.vcf)"
 }

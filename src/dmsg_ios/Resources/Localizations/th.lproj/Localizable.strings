@@ -796,6 +796,8 @@
 	<string>คัดลอกแล้ว</string>
 	<key>Copied for 30 seconds</key>
 	<string>คัดลอกเป็นเวลา 30 วินาที</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>Copied vCard 4.0 to clipboard.</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>คัดลอกแล้ว รหัสจะหมดอายุในไม่ช้า</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>หมดอายุ</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>สำรองข้อมูลเวอร์ชันไฟล์ที่เลือกอย่างชัดเจนหากคุณต้องการสำเนาบนคลาวด์</string>
+	<key>Export</key>
+	<string>Export</string>
 	<key>Export encrypted backup</key>
 	<string>ส่งออกข้อมูลสำรองที่เข้ารหัส</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>ส่งออกรายการเข้าสู่ระบบที่เลือกไปยังการป้อนรหัสผ่านอัตโนมัติ</string>
+	<key>Export vCard (.vcf)</key>
+	<string>Export vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>นำเข้าบันทึกที่เลือก</string>
 	<key>Import selected secrets</key>
 	<string>นำเข้าข้อมูลลับที่เลือก</string>
+	<key>Import vCard</key>
+	<string>Import vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>ไฟล์แนบที่นำเข้าจะอยู่บนอุปกรณ์นี้และรับสิทธิ์เข้าถึงของโฟลเดอร์นี้</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>วางลิงก์แพ็กเกจลับ</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>วางคำขอที่อุปกรณ์ใหม่แสดง ตรวจสอบสิ่งที่ขอ แล้วยืนยัน ID อุปกรณ์ของอุปกรณ์นั้น</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
 	<key>Pause notifications</key>
 	<string>หยุดการแจ้งเตือนชั่วคราว</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>แบ่งปันคำขอนี้กับผู้ดูแลระบบที่ได้รับอนุญาต มันไม่ได้ลงทะเบียนหรืออนุมัติคีย์ด้วยตัวเอง</string>
 	<key>Share to another app</key>
 	<string>แชร์ไปยังแอปอื่น</string>
+	<key>Share vCard</key>
+	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>สำเนาที่แชร์จะออกจากการคุ้มครองของ dMsg และไม่สามารถเรียกคืนได้</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>ไม่พร้อมใช้งาน</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com or @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

@@ -1239,5 +1239,11 @@
   "pq_since_generation": "루트 세대 %1$d부터 보호됨",
   "pq_devices_need_update": "승인된 기기 %1$d대가 아직 양자 내성 키를 등록하지 않았습니다. 양자 내성 잠금을 켜기 전에 해당 기기를 업데이트하세요.",
   "hardware_upgrade_binding_hint": "더 강력한 로컬 하드웨어 보호 수준(%1$s)을 사용할 수 있습니다. 연결을 해제하지 않고 기기 바인딩을 업그레이드하세요.",
-  "channel_pq_partial": "양자 내성: %1$d / %2$d대 기기"
+  "channel_pq_partial": "양자 내성: %1$d / %2$d대 기기",
+  "contacts_vcard": "vCard",
+  "contacts_vcard_title": "Import & export vCard 4.0",
+  "contacts_vcard_export": "Export vCard (.vcf)",
+  "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
+  "contacts_vcard_import": "Import vCard",
+  "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content"
 }

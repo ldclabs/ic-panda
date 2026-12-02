@@ -1239,5 +1239,11 @@
   "pq_since_generation": "रूट पीढ़ी %1$d से सुरक्षित",
   "pq_devices_need_update": "%1$d अधिकृत डिवाइस ने अभी तक पोस्ट-क्वांटम कुंजी पंजीकृत नहीं की है। पोस्ट-क्वांटम लॉक चालू करने से पहले उन्हें अपडेट करें।",
   "hardware_upgrade_binding_hint": "एक अधिक मज़बूत स्थानीय हार्डवेयर स्तर (%1$s) उपलब्ध है। अनबाइंड किए बिना इस डिवाइस बाइंडिंग को अपग्रेड करें।",
-  "channel_pq_partial": "पोस्ट-क्वांटम: %1$d / %2$d डिवाइस"
+  "channel_pq_partial": "पोस्ट-क्वांटम: %1$d / %2$d डिवाइस",
+  "contacts_vcard": "vCard",
+  "contacts_vcard_title": "Import & export vCard 4.0",
+  "contacts_vcard_export": "Export vCard (.vcf)",
+  "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
+  "contacts_vcard_import": "Import vCard",
+  "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content"
 }

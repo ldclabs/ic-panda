@@ -26,7 +26,7 @@ export const READ_METHODS = new Set([
   'wallet/audit_page', 'wallet/cosign_status', 'wallet/principal', 'wallet/quote_preview', 'wallet/deposits', 'wallet/audit', 'wallet/cosigners',
   'wallet/native_status', 'wallet/nc_migrate_plan', 'wallet/nc_migrate_status',
   'inbox/list', 'inbox/search', 'inbox/status', 'search/global',
-  'contacts/list', 'contacts/get', 'contacts/search', 'contacts/groups', 'contacts/check_safety', 'contacts/projection', 'contacts/names',
+  'contacts/list', 'contacts/get', 'contacts/search', 'contacts/groups', 'contacts/check_safety', 'contacts/projection', 'contacts/names', 'contacts/export_vcard',
   'email/list', 'email/counts', 'email/get', 'email/search', 'email/screener_status', 'email/settings_get',
   'agent/principal', 'agent/credentials', 'agent/delegations', 'agent/ids', 'grants/list', 'ap/read',
   'mcp-events/status',

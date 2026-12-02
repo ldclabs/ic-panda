@@ -1239,5 +1239,11 @@
   "pq_since_generation": "Dilindungi sejak generasi akar %1$d",
   "pq_devices_need_update": "%1$d peranti dibenarkan belum mendaftar kunci pascakuantum. Kemas kini peranti tersebut sebelum mengaktifkan kunci pascakuantum.",
   "hardware_upgrade_binding_hint": "Tahap perkakasan tempatan yang lebih kuat (%1$s) tersedia. Naik taraf ikatan peranti ini tanpa menyahikat.",
-  "channel_pq_partial": "Pascakuantum: %1$d / %2$d peranti"
+  "channel_pq_partial": "Pascakuantum: %1$d / %2$d peranti",
+  "contacts_vcard": "vCard",
+  "contacts_vcard_title": "Import & export vCard 4.0",
+  "contacts_vcard_export": "Export vCard (.vcf)",
+  "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
+  "contacts_vcard_import": "Import vCard",
+  "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content"
 }

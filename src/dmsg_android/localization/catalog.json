@@ -10856,5 +10856,35 @@
   "email_alias_tombstone_warning": {
     "en": "Destroyed aliases are permanently tombstoned and count toward your annual creation limit.",
     "ios": "Destroyed aliases are permanently tombstoned and count toward your annual creation limit."
+  },
+  "contacts_vcard": {
+    "en": "vCard",
+    "zh-Hans": "vCard",
+    "ios": "vCard"
+  },
+  "contacts_vcard_title": {
+    "en": "Import & export vCard 4.0",
+    "zh-Hans": "导入与导出 vCard 4.0",
+    "ios": "Import & export vCard 4.0"
+  },
+  "contacts_vcard_export": {
+    "en": "Export vCard (.vcf)",
+    "zh-Hans": "导出 vCard (.vcf)",
+    "ios": "Export vCard (.vcf)"
+  },
+  "contacts_vcard_exported": {
+    "en": "Copied vCard 4.0 to clipboard.",
+    "zh-Hans": "已复制 vCard 4.0 到剪贴板。",
+    "ios": "Copied vCard 4.0 to clipboard."
+  },
+  "contacts_vcard_import": {
+    "en": "Import vCard",
+    "zh-Hans": "导入 vCard",
+    "ios": "Import vCard"
+  },
+  "contacts_vcard_import_label": {
+    "en": "Paste vCard 3.0 / 4.0 (.vcf) content",
+    "zh-Hans": "粘贴 vCard 3.0 / 4.0 (.vcf) 内容",
+    "ios": "Paste vCard 3.0 / 4.0 (.vcf) content"
   }
 }

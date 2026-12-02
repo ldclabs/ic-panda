@@ -796,6 +796,8 @@
 	<string>已复制</string>
 	<key>Copied for 30 seconds</key>
 	<string>已复制，30 秒后过期</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>已复制 vCard 4.0 到剪贴板。</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>已复制，验证码即将过期。</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>有效期</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>若需要云端副本，请明确选择备份该文件版本。</string>
+	<key>Export</key>
+	<string>导出</string>
 	<key>Export encrypted backup</key>
 	<string>导出加密备份</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>将所选登录项导出到密码自动填充</string>
+	<key>Export vCard (.vcf)</key>
+	<string>导出 vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>以 RFC 6350 vCard 4.0 格式导出有效加密联系人。</string>
 	<key>External</key>
 	<string>外部邮箱</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>导入所选记录</string>
 	<key>Import selected secrets</key>
 	<string>导入所选秘密内容</string>
+	<key>Import vCard</key>
+	<string>导入 vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>导入的附件保存在本机，并继承这个文件夹的访问授权。</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>粘贴秘密包链接</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>粘贴新设备显示的请求，核对其内容，再确认它的设备 ID。</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>粘贴 vCard 3.0 / 4.0 (.vcf) 内容</string>
 	<key>Pause notifications</key>
 	<string>暂停通知</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>将此请求分享给已授权的管理员。请求本身不会注册或批准钥匙。</string>
 	<key>Share to another app</key>
 	<string>分享到其他应用</string>
+	<key>Share vCard</key>
+	<string>分享 vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>分享的副本会离开 dMsg 的保护范围，无法撤回。</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>不可用</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com 或 @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

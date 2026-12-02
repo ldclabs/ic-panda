@@ -135,6 +135,13 @@ struct ContactSafetyReportData: Decodable, Equatable, Sendable {
     let warnings: [ContactSafetyWarningData]
 }
 
+struct VcardImportResultData: Decodable, Equatable, Sendable {
+    let totalCards: Int
+    let imported: Int
+    let updated: Int
+    let skipped: Int
+}
+
 private func encodeContactInput(_ input: ContactInputPayload) throws -> String {
     let encoder = JSONEncoder()
     encoder.keyEncodingStrategy = .convertToSnakeCase
@@ -167,6 +174,7 @@ struct ContactsView: View {
     @State private var failed = false
     @State private var syncingProjection = false
     @State private var creating = false
+    @State private var vcardSheet = false
     @State private var newBlockedRule = ""
     @State private var addingRule = false
 
@@ -260,7 +268,9 @@ struct ContactsView: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search contacts")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { ActivityButton() }
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button("vCard", systemImage: "square.and.arrow.up.on.square") { vcardSheet = true }
+                        .accessibilityIdentifier("contacts.vcard")
                     Button("New contact", systemImage: "plus") { creating = true }
                         .accessibilityIdentifier("contacts.new")
                 }
@@ -268,6 +278,13 @@ struct ContactsView: View {
             .task(id: reloadKey) {
                 guard !model.concealed else { return }
                 await load()
+            }
+            .sheet(isPresented: $vcardSheet) {
+                NavigationStack {
+                    ContactVcardSheet {
+                        model.noteContactsChanged()
+                    }
+                }
             }
             .sheet(isPresented: $creating) {
                 NavigationStack {
@@ -1014,6 +1031,95 @@ private struct ContactSafetySheet: View {
             )
             onConfirmed(updated)
             dismiss()
+        } catch {
+            model.report(error)
+        }
+    }
+}
+
+private struct ContactVcardSheet: View {
+    @Environment(SessionModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let onImported: () -> Void
+
+    @State private var exported = ""
+    @State private var importText = ""
+    @State private var working = false
+    @State private var statusText: String?
+
+    var body: some View {
+        Form {
+            if let statusText {
+                Section {
+                    Text(statusText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                SettingsAction("Export vCard (.vcf)", working: working) {
+                    Task { await exportVcard() }
+                }
+                if !exported.isEmpty {
+                    ShareLink(item: exported) {
+                        Label("Share vCard", systemImage: "square.and.arrow.up")
+                    }
+                }
+            } header: {
+                Text("Export")
+            } footer: {
+                Text("Exports active encrypted contacts in RFC 6350 vCard 4.0 format.")
+            }
+            Section {
+                TextField("Paste vCard 3.0 / 4.0 (.vcf) content", text: $importText, axis: .vertical)
+                    .lineLimit(5...12)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .environment(\.layoutDirection, .leftToRight)
+                SettingsAction("Import vCard", working: working) {
+                    Task { await importVcard() }
+                }
+                .disabled(working || importText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            } header: {
+                Text("Import")
+            }
+        }
+        .privateScreen()
+        .navigationTitle("vCard 4.0")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close") { dismiss() }
+            }
+        }
+    }
+
+    private func exportVcard() async {
+        guard let engine = model.engine, !working else { return }
+        working = true
+        defer { working = false }
+        do {
+            let vcf = try await engine.contactsExportVcard()
+            exported = vcf
+            UIPasteboard.general.string = vcf
+            statusText = String(localized: "Copied vCard 4.0 to clipboard.")
+        } catch {
+            model.report(error)
+        }
+    }
+
+    private func importVcard() async {
+        let trimmed = importText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let engine = model.engine, !trimmed.isEmpty, !working else { return }
+        working = true
+        defer { working = false }
+        do {
+            let result: VcardImportResultData = try model.decode(
+                try await engine.contactsImportVcard(vcard: trimmed)
+            )
+            importText = ""
+            statusText = "\(result.imported) / \(result.updated) / \(result.skipped)"
+            onImported()
         } catch {
             model.report(error)
         }

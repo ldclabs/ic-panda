@@ -1289,6 +1289,569 @@ impl Client {
     }
 }
 
+/// Maximum raw vCard `.vcf` import payload size (8 MiB).
+pub const MAX_VCARD_IMPORT_BYTES: usize = 8 * 1024 * 1024;
+
+/// Summary returned by [`Client::import_contacts_vcard`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VcardImportResult {
+    /// Total `BEGIN:VCARD` cards parsed from the input file.
+    pub total_cards: usize,
+    /// Newly created encrypted contacts.
+    pub imported: usize,
+    /// Existing contacts merged/updated by matching `AccountId` or external email.
+    pub updated: usize,
+    /// Cards skipped (empty/unusable or exceeding [`MAX_CONTACTS`]).
+    pub skipped: usize,
+}
+
+fn vcard_escape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '\r' => {}
+            '\n' => out.push_str("\\n"),
+            ',' => out.push_str("\\,"),
+            ';' => out.push_str("\\;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn vcard_unescape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            match chars.next() {
+                Some('n') | Some('N') => out.push('\n'),
+                Some(',') => out.push(','),
+                Some(';') => out.push(';'),
+                Some('\\') => out.push('\\'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn push_vcard_folded_line(out: &mut String, line: &str) {
+    const MAX_OCTETS: usize = 75;
+    if line.len() <= MAX_OCTETS {
+        out.push_str(line);
+        out.push_str("\r\n");
+        return;
+    }
+    let mut start = 0;
+    let mut first = true;
+    while start < line.len() {
+        let budget = if first { MAX_OCTETS } else { MAX_OCTETS - 1 };
+        let mut end = (start + budget).min(line.len());
+        while end > start && !line.is_char_boundary(end) {
+            end -= 1;
+        }
+        if end == start {
+            end = line[start..]
+                .chars()
+                .next()
+                .map_or(line.len(), |c| start + c.len_utf8());
+        }
+        if !first {
+            out.push(' ');
+        }
+        out.push_str(&line[start..end]);
+        out.push_str("\r\n");
+        start = end;
+        first = false;
+    }
+}
+
+fn unfold_vcard_lines(raw: &str) -> Vec<String> {
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let mut lines: Vec<String> = Vec::new();
+    for line in normalized.split('\n') {
+        if let Some(cont) = line.strip_prefix(' ').or_else(|| line.strip_prefix('\t')) {
+            if let Some(prev) = lines.last_mut() {
+                prev.push_str(cont);
+            }
+        } else if !line.is_empty() {
+            lines.push(line.to_string());
+        }
+    }
+    lines
+}
+
+fn split_vcard_escaped_commas(raw: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut escaped = false;
+    for ch in raw.chars() {
+        if escaped {
+            current.push('\\');
+            current.push(ch);
+            escaped = false;
+        } else if ch == '\\' {
+            escaped = true;
+        } else if ch == ',' {
+            let trimmed = vcard_unescape(&current).trim().to_string();
+            if !trimmed.is_empty() {
+                parts.push(trimmed);
+            }
+            current.clear();
+        } else {
+            current.push(ch);
+        }
+    }
+    if escaped {
+        current.push('\\');
+    }
+    let trimmed = vcard_unescape(&current).trim().to_string();
+    if !trimmed.is_empty() {
+        parts.push(trimmed);
+    }
+    parts
+}
+
+fn vcard_param_value(params: &[&str], key: &str) -> Option<String> {
+    for p in params {
+        if let Some((k, v)) = p.split_once('=')
+            && k.trim().eq_ignore_ascii_case(key)
+        {
+            return Some(vcard_unescape(v.trim().trim_matches('"')));
+        }
+    }
+    None
+}
+
+#[derive(Default)]
+struct ParsedVcard {
+    fn_name: Option<String>,
+    structured_name: Option<String>,
+    nickname: Option<String>,
+    emails: Vec<String>,
+    groups: Vec<String>,
+    notes: Option<String>,
+    dmsg_account: Option<String>,
+    dmsg_handle: Option<String>,
+    fields: Vec<ContactField>,
+}
+
+fn parse_vcards(vcf: &str) -> Vec<ParsedVcard> {
+    let mut cards = Vec::new();
+    let mut current: Option<ParsedVcard> = None;
+
+    for line in unfold_vcard_lines(vcf) {
+        let Some((lhs, rhs)) = line.split_once(':') else {
+            continue;
+        };
+        let mut segs = lhs.split(';');
+        let raw_name = segs.next().unwrap_or_default().trim();
+        let prop_name = raw_name
+            .rsplit_once('.')
+            .map_or(raw_name, |(_, name)| name)
+            .to_ascii_uppercase();
+        let params: Vec<&str> = segs.collect();
+
+        if prop_name == "BEGIN" && rhs.trim().eq_ignore_ascii_case("VCARD") {
+            current = Some(ParsedVcard::default());
+            continue;
+        }
+        if prop_name == "END" && rhs.trim().eq_ignore_ascii_case("VCARD") {
+            if let Some(card) = current.take() {
+                cards.push(card);
+            }
+            continue;
+        }
+        let Some(card) = current.as_mut() else {
+            continue;
+        };
+
+        match prop_name.as_str() {
+            "FN" => {
+                let v = vcard_unescape(rhs).trim().to_string();
+                if !v.is_empty() {
+                    card.fn_name = Some(v);
+                }
+            }
+            "N" => {
+                let parts: Vec<String> = rhs
+                    .split(';')
+                    .map(|p| vcard_unescape(p).trim().to_string())
+                    .collect();
+                let family = parts.first().map(String::as_str).unwrap_or("");
+                let given = parts.get(1).map(String::as_str).unwrap_or("");
+                let combined = match (given.is_empty(), family.is_empty()) {
+                    (false, false) => format!("{given} {family}"),
+                    (false, true) => given.to_string(),
+                    (true, false) => family.to_string(),
+                    (true, true) => String::new(),
+                };
+                if !combined.is_empty() {
+                    card.structured_name = Some(combined);
+                }
+            }
+            "NICKNAME" => {
+                if let Some(first) = split_vcard_escaped_commas(rhs).into_iter().next() {
+                    card.nickname = Some(first);
+                }
+            }
+            "EMAIL" => {
+                let raw_email = vcard_unescape(rhs);
+                let trimmed = raw_email
+                    .trim()
+                    .strip_prefix("mailto:")
+                    .or_else(|| raw_email.trim().strip_prefix("MAILTO:"))
+                    .unwrap_or(raw_email.trim());
+                if let Ok(norm) = normalize_external_email(trimmed)
+                    && !card.emails.contains(&norm)
+                {
+                    card.emails.push(norm);
+                }
+            }
+            "CATEGORIES" => {
+                for g in split_vcard_escaped_commas(rhs) {
+                    if !card.groups.contains(&g) {
+                        card.groups.push(g);
+                    }
+                }
+            }
+            "NOTE" => {
+                let v = vcard_unescape(rhs).trim().to_string();
+                if !v.is_empty() {
+                    match card.notes.as_mut() {
+                        Some(existing) => {
+                            existing.push('\n');
+                            existing.push_str(&v);
+                        }
+                        None => card.notes = Some(v),
+                    }
+                }
+            }
+            "TEL" => {
+                let v = vcard_unescape(rhs).trim().to_string();
+                if !v.is_empty() {
+                    let label = vcard_param_value(&params, "TYPE").unwrap_or_else(|| "Phone".into());
+                    card.fields.push(ContactField {
+                        label,
+                        kind: "phone".into(),
+                        value: v,
+                    });
+                }
+            }
+            "URL" => {
+                let v = vcard_unescape(rhs).trim().to_string();
+                if !v.is_empty() {
+                    let label = vcard_param_value(&params, "TYPE").unwrap_or_else(|| "URL".into());
+                    card.fields.push(ContactField {
+                        label,
+                        kind: "url".into(),
+                        value: v,
+                    });
+                }
+            }
+            "ORG" => {
+                let v = vcard_unescape(rhs)
+                    .split(';')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" / ");
+                if !v.is_empty() {
+                    card.fields.push(ContactField {
+                        label: "Organization".into(),
+                        kind: "org".into(),
+                        value: v,
+                    });
+                }
+            }
+            "X-DMSG-ACCOUNT" => {
+                let v = vcard_unescape(rhs).trim().to_string();
+                if v.parse::<AccountId>().is_ok() {
+                    card.dmsg_account = Some(v);
+                }
+            }
+            "X-DMSG-HANDLE" => {
+                let raw = vcard_unescape(rhs);
+                let trimmed = raw.trim().trim_start_matches('@');
+                if !trimmed.is_empty()
+                    && let Ok(norm) = normalize_handle(trimmed)
+                {
+                    card.dmsg_handle = Some(norm);
+                }
+            }
+            "X-DMSG-FIELD" => {
+                let v = vcard_unescape(rhs).trim().to_string();
+                if !v.is_empty() {
+                    let label = vcard_param_value(&params, "LABEL").unwrap_or_else(|| "Field".into());
+                    let kind = vcard_param_value(&params, "KIND").unwrap_or_else(|| "text".into());
+                    card.fields.push(ContactField {
+                        label,
+                        kind,
+                        value: v,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    cards
+}
+
+impl Client {
+    /// Export all active (non-deleted) encrypted contacts as an RFC 6350 vCard 4.0 (`.vcf`) bundle.
+    ///
+    /// Preserves dMsg anchors (`X-DMSG-ACCOUNT`, `X-DMSG-HANDLE`), external emails,
+    /// private nicknames, groups (`CATEGORIES`), notes, and typed custom fields.
+    ///
+    /// # Errors
+    /// Returns an error if the workspace is locked or contact storage cannot be read.
+    pub fn export_contacts_vcard(&self) -> Result<String> {
+        let entries = self.contacts_list(false)?;
+        let mut out = String::new();
+        for entry in entries {
+            let r = &entry.record;
+            out.push_str("BEGIN:VCARD\r\n");
+            out.push_str("VERSION:4.0\r\n");
+            let fn_val = r
+                .display_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToOwned::to_owned)
+                .unwrap_or_else(|| r.effective_name());
+            push_vcard_folded_line(&mut out, &format!("FN:{}", vcard_escape(&fn_val)));
+            if !r.nickname.trim().is_empty() {
+                push_vcard_folded_line(
+                    &mut out,
+                    &format!("NICKNAME:{}", vcard_escape(r.nickname.trim())),
+                );
+            }
+            for email in &r.external_emails {
+                push_vcard_folded_line(
+                    &mut out,
+                    &format!("EMAIL;TYPE=internet:{}", vcard_escape(&email.address)),
+                );
+            }
+            if !r.groups.is_empty() {
+                let joined = r
+                    .groups
+                    .iter()
+                    .map(|g| vcard_escape(g))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                push_vcard_folded_line(&mut out, &format!("CATEGORIES:{joined}"));
+            }
+            if let Some(notes) = r.notes.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                push_vcard_folded_line(&mut out, &format!("NOTE:{}", vcard_escape(notes)));
+            }
+            if let Some(dmsg) = r.dmsg.as_ref() {
+                push_vcard_folded_line(&mut out, &format!("X-DMSG-ACCOUNT:{}", dmsg.account_id));
+                if let Some(handle) = dmsg.pinned_handle.as_deref().filter(|s| !s.is_empty()) {
+                    push_vcard_folded_line(&mut out, &format!("X-DMSG-HANDLE:{handle}"));
+                }
+            }
+            for f in &r.fields {
+                let line = match f.kind.as_str() {
+                    "phone" => format!("TEL:{}", vcard_escape(&f.value)),
+                    "url" => format!("URL:{}", vcard_escape(&f.value)),
+                    "org" => format!("ORG:{}", vcard_escape(&f.value)),
+                    _ => format!(
+                        "X-DMSG-FIELD;LABEL=\"{}\";KIND=\"{}\":{}",
+                        vcard_escape(&f.label).replace('"', ""),
+                        vcard_escape(&f.kind).replace('"', ""),
+                        vcard_escape(&f.value)
+                    ),
+                };
+                push_vcard_folded_line(&mut out, &line);
+            }
+            out.push_str("END:VCARD\r\n");
+        }
+        Ok(out)
+    }
+
+    /// Parse and import contacts from a vCard 3.0 or 4.0 (`.vcf`) payload.
+    ///
+    /// Deduplicates and merges against existing active contacts by `X-DMSG-ACCOUNT` first,
+    /// then by normalized external email address, preserving existing trust/block state and
+    /// enforcing [`MAX_CONTACTS`].
+    ///
+    /// # Errors
+    /// Returns `Error::InvalidInput` if the payload exceeds [`MAX_VCARD_IMPORT_BYTES`], or
+    /// storage errors if the workspace is locked.
+    pub fn import_contacts_vcard(&mut self, vcf: &str) -> Result<VcardImportResult> {
+        ensure_valid(vcf.len() <= MAX_VCARD_IMPORT_BYTES, "vcard size")?;
+        let cards = parse_vcards(vcf);
+        let mut result = VcardImportResult {
+            total_cards: cards.len(),
+            ..Default::default()
+        };
+        let mut active = self.contacts_list(false)?;
+
+        for card in cards {
+            let fn_name = card.fn_name.or(card.structured_name);
+            let nickname = card.nickname.unwrap_or_default();
+            if card.dmsg_account.is_none()
+                && card.emails.is_empty()
+                && nickname.is_empty()
+                && fn_name.is_none()
+            {
+                result.skipped += 1;
+                continue;
+            }
+
+            let existing_idx = active.iter().position(|e| {
+                if let Some(ref acct) = card.dmsg_account
+                    && e.record
+                        .dmsg
+                        .as_ref()
+                        .is_some_and(|d| d.account_id == *acct)
+                {
+                    return true;
+                }
+                !card.emails.is_empty()
+                    && e.record
+                        .external_emails
+                        .iter()
+                        .any(|ex| card.emails.contains(&ex.address))
+            });
+
+            if let Some(idx) = existing_idx {
+                let existing = active[idx].clone();
+                let mut rec = existing.record.clone();
+                if rec.nickname.trim().is_empty() && !nickname.is_empty() {
+                    rec.nickname = nickname;
+                }
+                if rec.display_name.is_none() {
+                    rec.display_name = fn_name;
+                }
+                for g in card.groups {
+                    if rec.groups.len() < MAX_CONTACT_GROUPS && !rec.groups.contains(&g) {
+                        rec.groups.push(g);
+                    }
+                }
+                if rec.notes.is_none() {
+                    rec.notes = card.notes.map(|mut s| {
+                        s.truncate(MAX_CONTACT_NOTES);
+                        s
+                    });
+                }
+                if rec.dmsg.is_none()
+                    && let Some(acct) = card.dmsg_account
+                {
+                    rec.dmsg = Some(DmsgContactLink {
+                        account_id: acct,
+                        pinned_handle: card.dmsg_handle,
+                        known_reset_generation: None,
+                        inbox_allow: true,
+                        verified_at: None,
+                    });
+                }
+                for addr in card.emails {
+                    if rec.external_emails.len() < MAX_EXTERNAL_EMAILS
+                        && !rec.external_emails.iter().any(|e| e.address == addr)
+                    {
+                        rec.external_emails.push(ExternalEmailEntry {
+                            address: addr,
+                            trust_screener: false,
+                            auto_load_images: false,
+                            pgp: None,
+                        });
+                    }
+                }
+                for f in card.fields {
+                    if rec.fields.len() < MAX_CONTACT_FIELDS
+                        && !rec
+                            .fields
+                            .iter()
+                            .any(|x| x.kind == f.kind && x.value == f.value)
+                    {
+                        rec.fields.push(f);
+                    }
+                }
+                let input = ContactInput {
+                    nickname: rec.nickname,
+                    display_name: rec.display_name,
+                    groups: rec.groups,
+                    notes: rec.notes,
+                    dmsg: rec.dmsg,
+                    external_emails: rec.external_emails,
+                    fields: rec.fields,
+                    blocked: rec.blocked,
+                };
+                match self.contact_upsert(Some(&existing.id), Some(&existing.revision), input) {
+                    Ok(updated) => {
+                        active[idx] = updated;
+                        result.updated += 1;
+                    }
+                    Err(_) => result.skipped += 1,
+                }
+            } else {
+                if active.len() >= MAX_CONTACTS {
+                    result.skipped += 1;
+                    continue;
+                }
+                let mut groups = card.groups;
+                groups.truncate(MAX_CONTACT_GROUPS);
+                let notes = card.notes.map(|mut s| {
+                    while s.len() > MAX_CONTACT_NOTES {
+                        s.pop();
+                    }
+                    s
+                });
+                let external_emails = card
+                    .emails
+                    .into_iter()
+                    .take(MAX_EXTERNAL_EMAILS)
+                    .map(|address| ExternalEmailEntry {
+                        address,
+                        trust_screener: false,
+                        auto_load_images: false,
+                        pgp: None,
+                    })
+                    .collect();
+                let mut fields = card.fields;
+                fields.truncate(MAX_CONTACT_FIELDS);
+                let input = ContactInput {
+                    nickname: if nickname.is_empty() {
+                        fn_name.clone().unwrap_or_default()
+                    } else {
+                        nickname
+                    },
+                    display_name: fn_name,
+                    groups,
+                    notes,
+                    dmsg: card.dmsg_account.map(|account_id| DmsgContactLink {
+                        account_id,
+                        pinned_handle: card.dmsg_handle,
+                        known_reset_generation: None,
+                        inbox_allow: true,
+                        verified_at: None,
+                    }),
+                    external_emails,
+                    fields,
+                    blocked: false,
+                };
+                match self.contact_upsert(None, None, input) {
+                    Ok(created) => {
+                        active.push(created);
+                        result.imported += 1;
+                    }
+                    Err(_) => result.skipped += 1,
+                }
+            }
+        }
+        Ok(result)
+    }
+}
+
 /// Drain local LDK-sealed `contact-projection-job:*` entries to `InboxDO`,
 /// then perform monotonic cross-device reconciliation against remote `applied_contact_updated_at`.
 ///
@@ -1623,5 +2186,104 @@ mod tests {
         })
         .unwrap();
         assert!(c.blocked_accounts().unwrap().contains(&spammer_id));
+    }
+
+    #[test]
+    fn vcard_4_0_export_and_import_roundtrip_and_merge() {
+        let dir1 = crate::testing::TempDir::new();
+        let mut src = crate::testing::unlocked(&dir1.0, false, None);
+        let alice_id = sample_account(0x55);
+
+        src.contact_upsert(
+            None,
+            None,
+            ContactInput {
+                nickname: "张总, 财务".into(),
+                display_name: Some("Alice Zhang".into()),
+                groups: vec!["核心团队".into(), "Finance, Q4".into()],
+                notes: Some("第一行\n第二行; 备注".into()),
+                dmsg: Some(DmsgContactLink {
+                    account_id: alice_id.clone(),
+                    pinned_handle: Some("alice".into()),
+                    known_reset_generation: None,
+                    inbox_allow: true,
+                    verified_at: None,
+                }),
+                external_emails: vec![ExternalEmailEntry {
+                    address: "alice@example.org".into(),
+                    trust_screener: true,
+                    auto_load_images: false,
+                    pgp: None,
+                }],
+                fields: vec![
+                    ContactField {
+                        label: "Work".into(),
+                        kind: "phone".into(),
+                        value: "+1-555-0100".into(),
+                    },
+                    ContactField {
+                        label: "Company".into(),
+                        kind: "org".into(),
+                        value: "LDC Labs".into(),
+                    },
+                ],
+                blocked: false,
+            },
+        )
+        .unwrap();
+
+        let vcf = src.export_contacts_vcard().unwrap();
+        assert!(vcf.contains("BEGIN:VCARD\r\nVERSION:4.0\r\n"));
+        assert!(vcf.contains(&format!("X-DMSG-ACCOUNT:{alice_id}")));
+        assert!(vcf.contains("X-DMSG-HANDLE:alice"));
+
+        // Import into a clean account, plus a third-party vCard 3.0 card with folded line.
+        let dir2 = crate::testing::TempDir::new();
+        let mut dst = crate::testing::unlocked(&dir2.0, false, None);
+        let combined = format!(
+            "{vcf}BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;Bob;;;\r\nitem1.EMAIL;TYPE=WORK:bob@ext\r\n ernal.example\r\nCATEGORIES:Vendors\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nEND:VCARD\r\n"
+        );
+        let first = dst.import_contacts_vcard(&combined).unwrap();
+        assert_eq!(first.total_cards, 3);
+        assert_eq!(first.imported, 2);
+        assert_eq!(first.updated, 0);
+        assert_eq!(first.skipped, 1);
+
+        let list = dst.contacts_list(false).unwrap();
+        assert_eq!(list.len(), 2);
+        let alice = list
+            .iter()
+            .find(|c| {
+                c.record
+                    .dmsg
+                    .as_ref()
+                    .is_some_and(|d| d.account_id == alice_id)
+            })
+            .unwrap();
+        assert_eq!(alice.record.nickname, "张总, 财务");
+        assert_eq!(alice.record.display_name.as_deref(), Some("Alice Zhang"));
+        assert_eq!(alice.record.notes.as_deref(), Some("第一行\n第二行; 备注"));
+        assert_eq!(alice.record.groups, vec!["Finance, Q4", "核心团队"]);
+        assert_eq!(alice.record.dmsg.as_ref().unwrap().pinned_handle.as_deref(), Some("alice"));
+
+        let bob = list
+            .iter()
+            .find(|c| c.record.external_emails.iter().any(|e| e.address == "bob@external.example"))
+            .unwrap();
+        assert_eq!(bob.record.effective_name(), "Bob Doe");
+
+        // Re-importing merges without duplicating contacts.
+        let merge_vcf = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Bob Doe\r\nEMAIL:bob@external.example\r\nEMAIL:bob2@external.example\r\nCATEGORIES:VIP\r\nEND:VCARD\r\n";
+        let second = dst.import_contacts_vcard(merge_vcf).unwrap();
+        assert_eq!(second.imported, 0);
+        assert_eq!(second.updated, 1);
+        let bob_after = dst
+            .contacts_list(false)
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == bob.id)
+            .unwrap();
+        assert_eq!(bob_after.record.external_emails.len(), 2);
+        assert!(bob_after.record.groups.contains(&"VIP".to_string()));
     }
 }

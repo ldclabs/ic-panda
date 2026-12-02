@@ -796,6 +796,8 @@
 	<string>Gekopieerd</string>
 	<key>Copied for 30 seconds</key>
 	<string>Gekopieerd gedurende 30 seconden</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>Copied vCard 4.0 to clipboard.</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>Gekopieerd. De code verloopt binnenkort.</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>Vervaldatum</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>Maak expliciet een back-up van de geselecteerde bestandsversie als je een cloudkopie wilt.</string>
+	<key>Export</key>
+	<string>Export</string>
 	<key>Export encrypted backup</key>
 	<string>Versleutelde back-up exporteren</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Exporteer de geselecteerde login-items naar Wachtwoord automatisch aanvullen</string>
+	<key>Export vCard (.vcf)</key>
+	<string>Export vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>Geselecteerde records importeren</string>
 	<key>Import selected secrets</key>
 	<string>Importeer geselecteerde geheimen</string>
+	<key>Import vCard</key>
+	<string>Import vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Geïmporteerde bijlagen blijven op dit apparaat en erven de toegangsverleningen van deze map.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>Plak de geheime pakketlink</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>Plak het verzoek dat het nieuwe apparaat toont, controleer wat het vraagt en bevestig daarna de apparaat-ID.</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
 	<key>Pause notifications</key>
 	<string>Meldingen pauzeren</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>Deel dit verzoek met een geautoriseerde beheerder. Het registreert of keurt de sleutel niet zelf goed.</string>
 	<key>Share to another app</key>
 	<string>Delen met andere app</string>
+	<key>Share vCard</key>
+	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>Gedeelde kopieën verlaten de bescherming van dMsg en kunnen niet worden ingetrokken.</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>niet beschikbaar</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com or @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

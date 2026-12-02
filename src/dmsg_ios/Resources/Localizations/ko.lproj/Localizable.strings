@@ -796,6 +796,8 @@
 	<string>복사됨</string>
 	<key>Copied for 30 seconds</key>
 	<string>30초 동안 복사됨</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>Copied vCard 4.0 to clipboard.</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>복사했습니다. 코드가 곧 만료됩니다.</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>만료</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>클라우드 복사본을 원하는 경우 선택한 파일 버전을 명시적으로 백업하세요.</string>
+	<key>Export</key>
+	<string>Export</string>
 	<key>Export encrypted backup</key>
 	<string>암호화된 백업 내보내기</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>선택한 로그인 항목을 비밀번호 자동 완성으로 내보내기</string>
+	<key>Export vCard (.vcf)</key>
+	<string>Export vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>외부 이메일</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>선택한 레코드 가져오기</string>
 	<key>Import selected secrets</key>
 	<string>선택한 비밀 가져오기</string>
+	<key>Import vCard</key>
+	<string>Import vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>가져온 첨부파일은 이 기기에 남고 이 폴더의 접근 권한을 따릅니다.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>비밀 패키지 링크 붙여넣기</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>새 장치에 표시된 요청을 붙여 넣고 내용을 확인한 다음 장치 ID를 확인하세요.</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
 	<key>Pause notifications</key>
 	<string>알림 일시 중지</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>이 요청을 승인된 관리자와 공유하세요. 자체적으로 키를 등록하거나 승인하지 않습니다.</string>
 	<key>Share to another app</key>
 	<string>다른 앱으로 공유</string>
+	<key>Share vCard</key>
+	<string>Share vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>공유 사본은 dMsg의 보호를 벗어나며 회수할 수 없습니다.</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>사용 불가</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com 또는 @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

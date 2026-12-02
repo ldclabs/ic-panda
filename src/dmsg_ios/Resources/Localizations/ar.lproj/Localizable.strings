@@ -796,6 +796,8 @@
 	<string>تم النسخ</string>
 	<key>Copied for 30 seconds</key>
 	<string>نُسخ لمدة 30 ثانية</string>
+	<key>Copied vCard 4.0 to clipboard.</key>
+	<string>تم نسخ vCard 4.0 إلى الحافظة.</string>
 	<key>Copied. The code expires shortly.</key>
 	<string>تم النسخ. ستنتهي صلاحية الرمز قريبًا.</string>
 	<key>Copies from other iPhones</key>
@@ -1226,10 +1228,16 @@
 	<string>تاريخ الانتهاء</string>
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>إذا أردت نسخة سحابية، فاختر صراحةً نسخ إصدار الملف المحدد احتياطيًا.</string>
+	<key>Export</key>
+	<string>تصدير</string>
 	<key>Export encrypted backup</key>
 	<string>تصدير نسخة احتياطية مشفّرة</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>تصدير بيانات الدخول المختارة إلى الملء التلقائي لكلمات المرور</string>
+	<key>Export vCard (.vcf)</key>
+	<string>تصدير vCard (.vcf)</string>
+	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
+	<string>تصدير جهات الاتصال المشفرة النشطة بتنسيق RFC 6350 vCard 4.0.</string>
 	<key>External</key>
 	<string>خارجي</string>
 	<key>External SMTP · Transport TLS only</key>
@@ -1460,6 +1468,8 @@
 	<string>استيراد السجلات المختارة</string>
 	<key>Import selected secrets</key>
 	<string>استيراد الأسرار المحددة</string>
+	<key>Import vCard</key>
+	<string>استيراد vCard</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>تبقى المرفقات المستوردة على هذا الجهاز وترث منح الوصول لهذا المجلد.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -2182,6 +2192,8 @@
 	<string>لصق رابط حزمة الأسرار</string>
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>الصق الطلب الذي يعرضه الجهاز الجديد، وتحقق مما يطلبه، ثم أكّد معرّف جهازه.</string>
+	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
+	<string>الصق محتوى vCard 3.0 / 4.0 (.vcf)</string>
 	<key>Pause notifications</key>
 	<string>إيقاف الإشعارات مؤقتًا</string>
 	<key>Pause this agent</key>
@@ -3096,6 +3108,8 @@
 	<string>شارك هذا الطلب مع مسؤول مخوّل. الطلب وحده لا يسجّل المفتاح ولا يوافق عليه.</string>
 	<key>Share to another app</key>
 	<string>مشاركة إلى تطبيق آخر</string>
+	<key>Share vCard</key>
+	<string>مشاركة vCard</string>
 	<key>Shared copies leave dMsg's protection and cannot be recalled.</key>
 	<string>تخرج النسخ المشتركة من نطاق حماية dMsg ولا يمكن سحبها.</string>
 	<key>Shared items are unavailable. Open the app again after unlocking this device.</key>
@@ -4130,5 +4144,9 @@
 	<string>غير متاح</string>
 	<key>user@example.com or @domain.com</key>
 	<string>user@example.com أو @domain.com</string>
+	<key>vCard</key>
+	<string>vCard</string>
+	<key>vCard 4.0</key>
+	<string>vCard 4.0</string>
 </dict>
 </plist>

@@ -90,6 +90,12 @@
     <string name="contacts_unblock_confirm" formatted="false">"将从所有屏蔽来源移除该联系人，重新允许消息送达。"</string>
     <string name="contacts_unverified" formatted="false">"未验证"</string>
     <string name="contacts_update_pin" formatted="false">"更新固定身份"</string>
+    <string name="contacts_vcard" formatted="false">"vCard"</string>
+    <string name="contacts_vcard_export" formatted="false">"导出 vCard (.vcf)"</string>
+    <string name="contacts_vcard_exported" formatted="false">"已复制 vCard 4.0 到剪贴板。"</string>
+    <string name="contacts_vcard_import" formatted="false">"导入 vCard"</string>
+    <string name="contacts_vcard_import_label" formatted="false">"粘贴 vCard 3.0 / 4.0 (.vcf) 内容"</string>
+    <string name="contacts_vcard_title" formatted="false">"导入与导出 vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"已校验"</string>
     <string name="contacts_verified_oob" formatted="false">"我已线下核验该联系人身份"</string>
     <string name="customize_fields" formatted="false">"自定义字段"</string>

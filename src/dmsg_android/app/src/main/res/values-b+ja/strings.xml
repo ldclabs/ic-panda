@@ -90,6 +90,12 @@
     <string name="contacts_unblock_confirm" formatted="false">"すべてのブロック元からこの連絡先を削除し、メッセージの受信を再び許可します。"</string>
     <string name="contacts_unverified" formatted="false">"未確認"</string>
     <string name="contacts_update_pin" formatted="false">"固定 ID を更新"</string>
+    <string name="contacts_vcard" formatted="false">"vCard"</string>
+    <string name="contacts_vcard_export" formatted="false">"Export vCard (.vcf)"</string>
+    <string name="contacts_vcard_exported" formatted="false">"Copied vCard 4.0 to clipboard."</string>
+    <string name="contacts_vcard_import" formatted="false">"Import vCard"</string>
+    <string name="contacts_vcard_import_label" formatted="false">"Paste vCard 3.0 / 4.0 (.vcf) content"</string>
+    <string name="contacts_vcard_title" formatted="false">"Import &amp; export vCard 4.0"</string>
     <string name="contacts_verified" formatted="false">"検証済み"</string>
     <string name="contacts_verified_oob" formatted="false">"別経路で本人確認を行いました"</string>
     <string name="customize_fields" formatted="false">"フィールドをカスタマイズ"</string>

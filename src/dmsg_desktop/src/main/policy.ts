@@ -321,6 +321,8 @@ export const WINDOW_METHODS = new Set([
   'contacts/projection',
   'contacts/sync_projection',
   'contacts/names',
+  'contacts/export_vcard',
+  'contacts/import_vcard',
   'email/list',
   'email/counts',
   'email/get',

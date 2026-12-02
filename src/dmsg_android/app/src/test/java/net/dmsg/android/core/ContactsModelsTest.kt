@@ -107,4 +107,13 @@ class ContactsModelsTest {
         assertEquals(Workspace.CONTACTS, restored.state.value.workspace)
         assertEquals("contact-1", restored.state.value.current.id)
     }
+
+    @Test fun parsesVcardImportSummary() {
+        val raw = """{"total_cards": 4, "imported": 2, "updated": 1, "skipped": 1}"""
+        val summary = parseVcardImportResult(Json.parseToJsonElement(raw))
+        assertEquals(4, summary.totalCards)
+        assertEquals(2, summary.imported)
+        assertEquals(1, summary.updated)
+        assertEquals(1, summary.skipped)
+    }
 }

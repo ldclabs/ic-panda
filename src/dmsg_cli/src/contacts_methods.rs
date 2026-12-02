@@ -12,7 +12,7 @@ use dmsg_types::{Error, Result};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
-pub(crate) const METHODS: [&str; 15] = [
+pub(crate) const METHODS: [&str; 17] = [
     "contacts/list",
     "contacts/get",
     "contacts/search",
@@ -28,6 +28,8 @@ pub(crate) const METHODS: [&str; 15] = [
     "contacts/projection",
     "contacts/sync_projection",
     "contacts/names",
+    "contacts/export_vcard",
+    "contacts/import_vcard",
 ];
 
 /// The events a method's success announces.
@@ -40,7 +42,8 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "contacts/block_external"
         | "contacts/mark_verified"
         | "contacts/confirm_identity_change"
-        | "contacts/sync_projection" => &["contacts/changed", "names/changed"],
+        | "contacts/sync_projection"
+        | "contacts/import_vcard" => &["contacts/changed", "names/changed"],
         _ => &[],
     }
 }
@@ -191,6 +194,15 @@ impl Daemon {
                 }))
             }
             "contacts/names" => hold.with(|c| Ok(to_json(&c.contact_display_names()?))).await,
+            "contacts/export_vcard" => {
+                hold.with(|c| Ok(json!({ "vcard": c.export_contacts_vcard()? })))
+                    .await
+            }
+            "contacts/import_vcard" => {
+                let vcard = text(params, "vcard")?;
+                hold.with(|c| Ok(to_json(&c.import_contacts_vcard(&vcard)?)))
+                    .await
+            }
             _ => Err(Error::InvalidInput(format!("unknown method {method}"))),
         }
     }
