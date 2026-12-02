@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%@@dmsg.net</key>
+	<string>%@@dmsg.net</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld अधिकृत डिवाइस ने अभी तक पोस्ट-क्वांटम कुंजी पंजीकृत नहीं की है। पोस्ट-क्वांटम लॉक चालू करने से पहले उन्हें अपडेट करें।</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -938,12 +940,16 @@
 	<string>वर्तमान संस्करण</string>
 	<key>Custom</key>
 	<string>Custom</string>
+	<key>Custom Domains (%lld / %lld)</key>
+	<string>Custom Domains (%lld / %lld)</string>
 	<key>Custom Domains (BYOD)</key>
 	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>फ़ील्ड कस्टमाइज़ करें</string>
 	<key>Cvv</key>
 	<string>सी.वी.वी</string>
+	<key>DMARC</key>
+	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
 	<string>एक काम पर आपको ध्यान देना है।</string>
 	<key>DMSG_NOTIFICATION_GENERIC</key>
@@ -1150,6 +1156,8 @@
 	<string>Email key published</string>
 	<key>Email sent</key>
 	<string>Email sent</string>
+	<key>EmailKey</key>
+	<string>EmailKey</string>
 	<key>Empty Trash</key>
 	<string>Empty Trash</string>
 	<key>Empty Trash?</key>
@@ -1700,6 +1708,10 @@
 	<string>लंबा दस्तावेज़ पूर्वावलोकन के लिए छोटा किया गया है। पूरी सामग्री देखने के लिए डाउनलोड करें या बाहर खोलें।</string>
 	<key>Looking for nearby dMsg devices…</key>
 	<string>आस-पास के dMsg डिवाइस खोजे जा रहे हैं…</string>
+	<key>MX 10</key>
+	<string>MX 10</string>
+	<key>MX 20</key>
+	<string>MX 20</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Apple सदस्यताएँ प्रबंधित करें</string>
 	<key>Manage event endpoints</key>
@@ -1928,6 +1940,8 @@
 	<string>अभी कोई लिंक नहीं। एक बनाएँ और उन्हें भेजें जिन्हें आपको फ़ाइलें भेजनी हैं।</string>
 	<key>No matching accounts</key>
 	<string>कोई मिलान नहीं मिला</string>
+	<key>No matching contacts</key>
+	<string>No matching contacts</string>
 	<key>No matching results</key>
 	<string>कोई मिलान नहीं मिला</string>
 	<key>No messages</key>
@@ -2228,6 +2242,8 @@
 	<string>फ़ोटो और वीडियो</string>
 	<key>Phrase</key>
 	<string>मुहावरा</string>
+	<key>Pick from contacts</key>
+	<string>Pick from contacts</string>
 	<key>Pin</key>
 	<string>पिन</string>
 	<key>Place the QR code inside the frame.</key>
@@ -2310,6 +2326,8 @@
 	<string>गोपनीयता</string>
 	<key>Privacy Aliases</key>
 	<string>Privacy Aliases</string>
+	<key>Privacy Aliases (%lld / %lld)</key>
+	<string>Privacy Aliases (%lld / %lld)</string>
 	<key>Privacy alias created</key>
 	<string>Privacy alias created</string>
 	<key>Privacy alias destroyed</key>
@@ -4140,6 +4158,8 @@
 	<string>समय क्षेत्र</string>
 	<key>made</key>
 	<string>बनी</string>
+	<key>moss-9k4x</key>
+	<string>moss-9k4x</string>
 	<key>not available</key>
 	<string>उपलब्ध नहीं</string>
 	<key>user@example.com or @domain.com</key>
@@ -4148,5 +4168,7 @@
 	<string>vCard</string>
 	<key>vCard 4.0</key>
 	<string>vCard 4.0</string>
+	<key>yourdomain.com</key>
+	<string>yourdomain.com</string>
 </dict>
 </plist>

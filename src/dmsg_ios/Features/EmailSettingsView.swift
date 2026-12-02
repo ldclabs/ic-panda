@@ -142,7 +142,7 @@ struct EmailSettingsView: View {
                                     .font(.body.monospaced())
                                     .environment(\.layoutDirection, .leftToRight)
                                 Spacer()
-                                CopyButton(text: "\(alias.aliasNorm)@dmsg.net", title: "Copy")
+                                CopyButton("Copy", value: "\(alias.aliasNorm)@dmsg.net")
                             }
                             Toggle(alias.status == "active" ? "Active" : "Paused", isOn: Binding(
                                 get: { alias.status == "active" },
@@ -386,7 +386,7 @@ private struct AddDomainWizardSheet: View {
                     .disabled(busy || domain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             } else if step == 2, let claimed {
-                Section("DNS records") {
+                Section {
                     if let txt = claimed.dnsRecords?.verifyTxt {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(verbatim: "TXT · \(txt.host)")
@@ -396,11 +396,13 @@ private struct AddDomainWizardSheet: View {
                                 .font(.footnote.monospaced())
                                 .foregroundStyle(.secondary)
                                 .environment(\.layoutDirection, .leftToRight)
-                            CopyButton(text: txt.value, title: "Copy TXT value")
+                            CopyButton("Copy TXT value", value: txt.value)
                         }
                     }
                     LabeledContent("MX 10", value: "mx1.dmsg.net").font(.footnote.monospaced())
                     LabeledContent("MX 20", value: "mx2.dmsg.net").font(.footnote.monospaced())
+                } header: {
+                    Text("DNS records")
                 } footer: {
                     Text("Add the TXT verification record and MX records at your DNS provider, then verify.")
                 }

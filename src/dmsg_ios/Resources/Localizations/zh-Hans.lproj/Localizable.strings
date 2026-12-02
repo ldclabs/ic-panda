@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%@@dmsg.net</key>
+	<string>%@@dmsg.net</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>还有 %lld 台授权设备尚未登记后量子密钥。请先更新这些设备，再开启防降级锁。</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -938,12 +940,16 @@
 	<string>当前版本</string>
 	<key>Custom</key>
 	<string>自定义</string>
+	<key>Custom Domains (%lld / %lld)</key>
+	<string>自定义域名（%lld / %lld）</string>
 	<key>Custom Domains (BYOD)</key>
 	<string>自定义域名 (BYOD)</string>
 	<key>Customize fields</key>
 	<string>自定义字段</string>
 	<key>Cvv</key>
 	<string>安全码（CVV）</string>
+	<key>DMARC</key>
+	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
 	<string>有事项需要你处理。</string>
 	<key>DMSG_NOTIFICATION_GENERIC</key>
@@ -1150,6 +1156,8 @@
 	<string>邮箱密钥已发布</string>
 	<key>Email sent</key>
 	<string>邮件已发送</string>
+	<key>EmailKey</key>
+	<string>EmailKey</string>
 	<key>Empty Trash</key>
 	<string>清空废纸篓</string>
 	<key>Empty Trash?</key>
@@ -1700,6 +1708,10 @@
 	<string>文档较长，已截断部分预览内容；可下载或使用外部应用查看完整内容。</string>
 	<key>Looking for nearby dMsg devices…</key>
 	<string>正在搜索附近的 dMsg 设备…</string>
+	<key>MX 10</key>
+	<string>MX 10</string>
+	<key>MX 20</key>
+	<string>MX 20</string>
 	<key>Manage Apple subscriptions</key>
 	<string>管理 Apple 订阅</string>
 	<key>Manage event endpoints</key>
@@ -1928,6 +1940,8 @@
 	<string>还没有链接。新建一条，发给需要向你提交文件的人。</string>
 	<key>No matching accounts</key>
 	<string>无匹配结果</string>
+	<key>No matching contacts</key>
+	<string>没有匹配的联系人</string>
 	<key>No matching results</key>
 	<string>无匹配结果</string>
 	<key>No messages</key>
@@ -2228,6 +2242,8 @@
 	<string>照片和视频</string>
 	<key>Phrase</key>
 	<string>助记词</string>
+	<key>Pick from contacts</key>
+	<string>从联系人选择</string>
 	<key>Pin</key>
 	<string>PIN 码</string>
 	<key>Place the QR code inside the frame.</key>
@@ -2310,6 +2326,8 @@
 	<string>隐私</string>
 	<key>Privacy Aliases</key>
 	<string>隐私别名</string>
+	<key>Privacy Aliases (%lld / %lld)</key>
+	<string>隐私别名（%lld / %lld）</string>
 	<key>Privacy alias created</key>
 	<string>隐私别名已创建</string>
 	<key>Privacy alias destroyed</key>
@@ -4140,6 +4158,8 @@
 	<string>时区</string>
 	<key>made</key>
 	<string>已生成</string>
+	<key>moss-9k4x</key>
+	<string>moss-9k4x</string>
 	<key>not available</key>
 	<string>不可用</string>
 	<key>user@example.com or @domain.com</key>
@@ -4148,5 +4168,7 @@
 	<string>vCard</string>
 	<key>vCard 4.0</key>
 	<string>vCard 4.0</string>
+	<key>yourdomain.com</key>
+	<string>yourdomain.com</string>
 </dict>
 </plist>

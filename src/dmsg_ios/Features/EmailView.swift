@@ -550,7 +550,7 @@ struct EmailComposeSheet: View {
                     Toggle("Confirm recipient identity warning", isOn: $confirmSafety)
                 }
             }
-            Section("Recipients") {
+            Section {
                 HStack {
                     TextField("To (@handle, account ID, or email)", text: $toText)
                         .textInputAutocapitalization(.never)
@@ -585,6 +585,8 @@ struct EmailComposeSheet: View {
                     Button("Add Cc / Bcc") { showCcBcc = true }
                         .font(.footnote)
                 }
+            } header: {
+                Text("Recipients")
             } footer: {
                 if allRecipients.count > 20 {
                     Text("A single email supports at most 20 recipients.")
@@ -679,7 +681,9 @@ private struct EmailContactPickerSheet: View {
             if loading && hits.isEmpty {
                 ProgressView("Loading…")
             } else if hits.isEmpty {
-                ContentUnavailableView("No matching contacts", glyph: .profile)
+                ContentUnavailableView {
+                    Label("No matching contacts", glyph: .profile)
+                }
             } else {
                 ForEach(hits) { hit in
                     let rec = hit.entry.record
@@ -720,8 +724,8 @@ private struct EmailContactPickerSheet: View {
         loading = true
         defer { loading = false }
         do {
-            let all: [ContactSearchHitData] = try model.decodeInBackground(
-                try await engine.contactsSearch(query: query, filter: "all", group: nil, limit: 50)
+            let all: [ContactSearchHitData] = try await model.decodeInBackground(
+                try await engine.contactsSearch(query: query, filterKind: "all", group: nil, limit: 50)
             )
             hits = all.filter { !$0.entry.record.blocked }
         } catch {

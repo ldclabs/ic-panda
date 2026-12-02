@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%@@dmsg.net</key>
+	<string>%@@dmsg.net</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld peranti dibenarkan belum mendaftar kunci pascakuantum. Kemas kini peranti tersebut sebelum mengaktifkan kunci pascakuantum.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -938,12 +940,16 @@
 	<string>Versi semasa</string>
 	<key>Custom</key>
 	<string>Custom</string>
+	<key>Custom Domains (%lld / %lld)</key>
+	<string>Custom Domains (%lld / %lld)</string>
 	<key>Custom Domains (BYOD)</key>
 	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>Sesuaikan medan</string>
 	<key>Cvv</key>
 	<string>Cvv</string>
+	<key>DMARC</key>
+	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
 	<string>Ada perkara yang perlu anda uruskan.</string>
 	<key>DMSG_NOTIFICATION_GENERIC</key>
@@ -1150,6 +1156,8 @@
 	<string>Email key published</string>
 	<key>Email sent</key>
 	<string>Email sent</string>
+	<key>EmailKey</key>
+	<string>EmailKey</string>
 	<key>Empty Trash</key>
 	<string>Empty Trash</string>
 	<key>Empty Trash?</key>
@@ -1700,6 +1708,10 @@
 	<string>Dokumen panjang dipendekkan untuk pratonton. Muat turun atau buka secara luaran untuk melihat semua kandungan.</string>
 	<key>Looking for nearby dMsg devices…</key>
 	<string>Mencari peranti dMsg berdekatan…</string>
+	<key>MX 10</key>
+	<string>MX 10</string>
+	<key>MX 20</key>
+	<string>MX 20</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Urus langganan Apple</string>
 	<key>Manage event endpoints</key>
@@ -1928,6 +1940,8 @@
 	<string>Belum ada pautan. Buat satu dan hantar kepada mereka yang perlu menghantar fail kepada anda.</string>
 	<key>No matching accounts</key>
 	<string>Tiada hasil sepadan</string>
+	<key>No matching contacts</key>
+	<string>No matching contacts</string>
 	<key>No matching results</key>
 	<string>Tiada hasil sepadan</string>
 	<key>No messages</key>
@@ -2228,6 +2242,8 @@
 	<string>Foto dan video</string>
 	<key>Phrase</key>
 	<string>Frasa</string>
+	<key>Pick from contacts</key>
+	<string>Pick from contacts</string>
 	<key>Pin</key>
 	<string>Pin</string>
 	<key>Place the QR code inside the frame.</key>
@@ -2310,6 +2326,8 @@
 	<string>Privasi</string>
 	<key>Privacy Aliases</key>
 	<string>Privacy Aliases</string>
+	<key>Privacy Aliases (%lld / %lld)</key>
+	<string>Privacy Aliases (%lld / %lld)</string>
 	<key>Privacy alias created</key>
 	<string>Privacy alias created</string>
 	<key>Privacy alias destroyed</key>
@@ -4140,6 +4158,8 @@
 	<string>Zon waktu</string>
 	<key>made</key>
 	<string>dibuat</string>
+	<key>moss-9k4x</key>
+	<string>moss-9k4x</string>
 	<key>not available</key>
 	<string>tidak tersedia</string>
 	<key>user@example.com or @domain.com</key>
@@ -4148,5 +4168,7 @@
 	<string>vCard</string>
 	<key>vCard 4.0</key>
 	<string>vCard 4.0</string>
+	<key>yourdomain.com</key>
+	<string>yourdomain.com</string>
 </dict>
 </plist>

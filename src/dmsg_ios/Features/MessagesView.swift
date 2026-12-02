@@ -630,7 +630,7 @@ struct MessagesView: View {
         if emailFailed {
             SettingsLoadStatus(loading: false, failed: true) { Task { await loadEmails(syncRemote: true) } }
         } else if loadingEmails && shown.isEmpty {
-            PlaceholderRows()
+            PlaceholderRows(identifier: "email.loading")
         } else if shown.isEmpty {
             ContentUnavailableView {
                 Label(trimmedQuery.isEmpty ? "No emails here" : "No results", systemImage: "envelope")

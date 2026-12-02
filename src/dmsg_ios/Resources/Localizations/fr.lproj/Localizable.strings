@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%@@dmsg.net</key>
+	<string>%@@dmsg.net</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>%lld appareil(s) autorisé(s) n’ont pas encore enregistré de clé post-quantique. Mettez-les à jour avant d’activer le verrouillage post-quantique.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -938,12 +940,16 @@
 	<string>Version actuelle</string>
 	<key>Custom</key>
 	<string>Custom</string>
+	<key>Custom Domains (%lld / %lld)</key>
+	<string>Custom Domains (%lld / %lld)</string>
 	<key>Custom Domains (BYOD)</key>
 	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>Personnaliser les champs</string>
 	<key>Cvv</key>
 	<string>CVV</string>
+	<key>DMARC</key>
+	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
 	<string>Un élément nécessite votre intervention.</string>
 	<key>DMSG_NOTIFICATION_GENERIC</key>
@@ -1150,6 +1156,8 @@
 	<string>Email key published</string>
 	<key>Email sent</key>
 	<string>Email sent</string>
+	<key>EmailKey</key>
+	<string>EmailKey</string>
 	<key>Empty Trash</key>
 	<string>Empty Trash</string>
 	<key>Empty Trash?</key>
@@ -1700,6 +1708,10 @@
 	<string>Document long tronqué pour l’aperçu. Téléchargez-le ou ouvrez-le dans une autre application pour tout voir.</string>
 	<key>Looking for nearby dMsg devices…</key>
 	<string>Recherche d’appareils dMsg à proximité…</string>
+	<key>MX 10</key>
+	<string>MX 10</string>
+	<key>MX 20</key>
+	<string>MX 20</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Gérer les abonnements Apple</string>
 	<key>Manage event endpoints</key>
@@ -1928,6 +1940,8 @@
 	<string>Aucun lien pour l’instant. Créez-en un et envoyez-le à ceux qui doivent vous envoyer des fichiers.</string>
 	<key>No matching accounts</key>
 	<string>Aucun résultat correspondant</string>
+	<key>No matching contacts</key>
+	<string>No matching contacts</string>
 	<key>No matching results</key>
 	<string>Aucun résultat correspondant</string>
 	<key>No messages</key>
@@ -2228,6 +2242,8 @@
 	<string>Photos et vidéos</string>
 	<key>Phrase</key>
 	<string>Phrase secrète</string>
+	<key>Pick from contacts</key>
+	<string>Pick from contacts</string>
 	<key>Pin</key>
 	<string>PIN</string>
 	<key>Place the QR code inside the frame.</key>
@@ -2310,6 +2326,8 @@
 	<string>Confidentialité</string>
 	<key>Privacy Aliases</key>
 	<string>Privacy Aliases</string>
+	<key>Privacy Aliases (%lld / %lld)</key>
+	<string>Privacy Aliases (%lld / %lld)</string>
 	<key>Privacy alias created</key>
 	<string>Privacy alias created</string>
 	<key>Privacy alias destroyed</key>
@@ -4140,6 +4158,8 @@
 	<string>Fuseau horaire</string>
 	<key>made</key>
 	<string>créée</string>
+	<key>moss-9k4x</key>
+	<string>moss-9k4x</string>
 	<key>not available</key>
 	<string>indisponible</string>
 	<key>user@example.com or @domain.com</key>
@@ -4148,5 +4168,7 @@
 	<string>vCard</string>
 	<key>vCard 4.0</key>
 	<string>vCard 4.0</string>
+	<key>yourdomain.com</key>
+	<string>yourdomain.com</string>
 </dict>
 </plist>

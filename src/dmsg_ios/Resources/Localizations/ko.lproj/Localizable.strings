@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%@@dmsg.net</key>
+	<string>%@@dmsg.net</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>승인된 기기 %lld대가 아직 양자 내성 키를 등록하지 않았습니다. 양자 내성 잠금을 켜기 전에 해당 기기를 업데이트하세요.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -938,12 +940,16 @@
 	<string>현재 버전</string>
 	<key>Custom</key>
 	<string>Custom</string>
+	<key>Custom Domains (%lld / %lld)</key>
+	<string>Custom Domains (%lld / %lld)</string>
 	<key>Custom Domains (BYOD)</key>
 	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>필드 사용자화</string>
 	<key>Cvv</key>
 	<string>이력서</string>
+	<key>DMARC</key>
+	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
 	<string>처리가 필요한 항목이 있습니다.</string>
 	<key>DMSG_NOTIFICATION_GENERIC</key>
@@ -1150,6 +1156,8 @@
 	<string>Email key published</string>
 	<key>Email sent</key>
 	<string>Email sent</string>
+	<key>EmailKey</key>
+	<string>EmailKey</string>
 	<key>Empty Trash</key>
 	<string>Empty Trash</string>
 	<key>Empty Trash?</key>
@@ -1700,6 +1708,10 @@
 	<string>긴 문서의 미리보기 일부가 생략되었습니다. 전체 내용을 보려면 다운로드하거나 외부 앱으로 여세요.</string>
 	<key>Looking for nearby dMsg devices…</key>
 	<string>주변 dMsg 기기 검색 중…</string>
+	<key>MX 10</key>
+	<string>MX 10</string>
+	<key>MX 20</key>
+	<string>MX 20</string>
 	<key>Manage Apple subscriptions</key>
 	<string>Apple 구독 관리</string>
 	<key>Manage event endpoints</key>
@@ -1928,6 +1940,8 @@
 	<string>아직 링크가 없습니다. 링크를 만들어 파일을 보내야 할 사람에게 전달하세요.</string>
 	<key>No matching accounts</key>
 	<string>일치하는 결과 없음</string>
+	<key>No matching contacts</key>
+	<string>No matching contacts</string>
 	<key>No matching results</key>
 	<string>일치하는 결과 없음</string>
 	<key>No messages</key>
@@ -2228,6 +2242,8 @@
 	<string>사진 및 비디오</string>
 	<key>Phrase</key>
 	<string>문구</string>
+	<key>Pick from contacts</key>
+	<string>Pick from contacts</string>
 	<key>Pin</key>
 	<string>핀</string>
 	<key>Place the QR code inside the frame.</key>
@@ -2310,6 +2326,8 @@
 	<string>개인 정보 보호</string>
 	<key>Privacy Aliases</key>
 	<string>Privacy Aliases</string>
+	<key>Privacy Aliases (%lld / %lld)</key>
+	<string>Privacy Aliases (%lld / %lld)</string>
 	<key>Privacy alias created</key>
 	<string>Privacy alias created</string>
 	<key>Privacy alias destroyed</key>
@@ -4140,6 +4158,8 @@
 	<string>시간대</string>
 	<key>made</key>
 	<string>생성됨</string>
+	<key>moss-9k4x</key>
+	<string>moss-9k4x</string>
 	<key>not available</key>
 	<string>사용 불가</string>
 	<key>user@example.com or @domain.com</key>
@@ -4148,5 +4168,7 @@
 	<string>vCard</string>
 	<key>vCard 4.0</key>
 	<string>vCard 4.0</string>
+	<key>yourdomain.com</key>
+	<string>yourdomain.com</string>
 </dict>
 </plist>

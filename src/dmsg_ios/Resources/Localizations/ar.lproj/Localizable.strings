@@ -4,6 +4,8 @@
 <dict>
 	<key>%@ / %@</key>
 	<string>%@ / %@</string>
+	<key>%@@dmsg.net</key>
+	<string>%@@dmsg.net</string>
 	<key>%lld authorized device(s) have not registered a post-quantum key yet. Update them before turning on the post-quantum lock.</key>
 	<string>لم تسجّل %lld أجهزة مفوّضة مفتاحًا ما بعد كمّي بعد. حدّثها قبل تفعيل القفل ما بعد الكمّي.</string>
 	<key>%lld devices revoked or no longer in your account are still bound to this wallet.</key>
@@ -938,12 +940,16 @@
 	<string>النسخة الحالية</string>
 	<key>Custom</key>
 	<string>Custom</string>
+	<key>Custom Domains (%lld / %lld)</key>
+	<string>النطاقات المخصصة (%lld / %lld)</string>
 	<key>Custom Domains (BYOD)</key>
 	<string>النطاقات المخصصة (BYOD)</string>
 	<key>Customize fields</key>
 	<string>تخصيص الحقول</string>
 	<key>Cvv</key>
 	<string>رمز CVV</string>
+	<key>DMARC</key>
+	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
 	<string>هناك أمر يحتاج إلى تدخلك.</string>
 	<key>DMSG_NOTIFICATION_GENERIC</key>
@@ -1150,6 +1156,8 @@
 	<string>Email key published</string>
 	<key>Email sent</key>
 	<string>Email sent</string>
+	<key>EmailKey</key>
+	<string>EmailKey</string>
 	<key>Empty Trash</key>
 	<string>إفراغ المهملات</string>
 	<key>Empty Trash?</key>
@@ -1700,6 +1708,10 @@
 	<string>تم اختصار المستند الطويل للمعاينة. نزّله أو افتحه خارجياً لعرض المحتوى بالكامل.</string>
 	<key>Looking for nearby dMsg devices…</key>
 	<string>جارٍ البحث عن أجهزة dMsg القريبة…</string>
+	<key>MX 10</key>
+	<string>MX 10</string>
+	<key>MX 20</key>
+	<string>MX 20</string>
 	<key>Manage Apple subscriptions</key>
 	<string>إدارة اشتراكات Apple</string>
 	<key>Manage event endpoints</key>
@@ -1928,6 +1940,8 @@
 	<string>لا توجد روابط بعد. أنشئ رابطًا وأرسله إلى من ينبغي أن يرسل إليك الملفات.</string>
 	<key>No matching accounts</key>
 	<string>لا توجد نتائج مطابقة</string>
+	<key>No matching contacts</key>
+	<string>لا توجد جهات اتصال مطابقة</string>
 	<key>No matching results</key>
 	<string>لا توجد نتائج مطابقة</string>
 	<key>No messages</key>
@@ -2228,6 +2242,8 @@
 	<string>الصور والفيديوهات</string>
 	<key>Phrase</key>
 	<string>العبارة السرية</string>
+	<key>Pick from contacts</key>
+	<string>اختر من جهات الاتصال</string>
 	<key>Pin</key>
 	<string>PIN</string>
 	<key>Place the QR code inside the frame.</key>
@@ -2310,6 +2326,8 @@
 	<string>الخصوصية</string>
 	<key>Privacy Aliases</key>
 	<string>الأسماء المستعارة</string>
+	<key>Privacy Aliases (%lld / %lld)</key>
+	<string>الأسماء المستعارة الخاصة (%lld / %lld)</string>
 	<key>Privacy alias created</key>
 	<string>Privacy alias created</string>
 	<key>Privacy alias destroyed</key>
@@ -4140,6 +4158,8 @@
 	<string>المنطقة الزمنية</string>
 	<key>made</key>
 	<string>مُنشأ</string>
+	<key>moss-9k4x</key>
+	<string>moss-9k4x</string>
 	<key>not available</key>
 	<string>غير متاح</string>
 	<key>user@example.com or @domain.com</key>
@@ -4148,5 +4168,7 @@
 	<string>vCard</string>
 	<key>vCard 4.0</key>
 	<string>vCard 4.0</string>
+	<key>yourdomain.com</key>
+	<string>yourdomain.com</string>
 </dict>
 </plist>

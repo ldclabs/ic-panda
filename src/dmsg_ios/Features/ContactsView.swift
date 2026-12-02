@@ -239,7 +239,7 @@ struct ContactsView: View {
                     SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
                         .plainListRows(selectable: false)
                 } else if loading && hits.isEmpty {
-                    PlaceholderRows().plainListRows(selectable: false)
+                    PlaceholderRows(identifier: "contacts.loading").plainListRows(selectable: false)
                 } else if hits.isEmpty {
                     ContentUnavailableView {
                         Label(query.isEmpty ? "No contacts" : "No results", glyph: .profile)
