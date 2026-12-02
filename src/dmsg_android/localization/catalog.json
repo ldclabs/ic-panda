@@ -10890,5 +10890,30 @@
   "email_sender": {
     "en": "Sender",
     "ios": "Sender"
+  },
+  "email_partly_delivered": {
+    "en": "Sent, but not delivered to %1$s.",
+    "zh-Hans": "已发送，但未投递给 %1$s。",
+    "zh-Hant": "已傳送，但未投遞給 %1$s。",
+    "ar": "تم الإرسال، لكن لم يتم التسليم إلى %1$s.",
+    "bn": "পাঠানো হয়েছে, কিন্তু %1$s-এর কাছে পৌঁছায়নি।",
+    "de": "Gesendet, aber nicht zugestellt an %1$s.",
+    "es": "Enviado, pero no se entregó a %1$s.",
+    "fil": "Naipadala, pero hindi naihatid sa %1$s.",
+    "fr": "Envoyé, mais non remis à %1$s.",
+    "hi": "भेज दिया गया, लेकिन %1$s तक नहीं पहुँचा।",
+    "id": "Terkirim, tetapi tidak sampai ke %1$s.",
+    "it": "Inviato, ma non recapitato a %1$s.",
+    "ja": "送信しましたが、%1$s には配信されませんでした。",
+    "ko": "보냈지만 %1$s에게는 전달되지 않았습니다.",
+    "ms": "Dihantar, tetapi tidak sampai kepada %1$s.",
+    "nl": "Verzonden, maar niet bezorgd bij %1$s.",
+    "pl": "Wysłano, ale nie dostarczono do: %1$s.",
+    "pt-BR": "Enviado, mas não entregue a %1$s.",
+    "ru": "Отправлено, но не доставлено: %1$s.",
+    "th": "ส่งแล้ว แต่ไม่ได้ส่งถึง %1$s",
+    "tr": "Gönderildi, ancak şu alıcılara teslim edilmedi: %1$s.",
+    "ur": "بھیج دیا گیا، لیکن %1$s تک نہیں پہنچا۔",
+    "vi": "Đã gửi, nhưng không chuyển được tới %1$s."
   }
 }

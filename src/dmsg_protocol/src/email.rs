@@ -84,7 +84,7 @@ pub struct VerifiedEmailKeyDescriptor {
     pub issuer: String,
     /// 32-byte device ID of the signing `root_administrator` device.
     pub device_id: Hash,
-    /// Whether the descriptor carried a verified ML-DSA-65 signature alongside Ed25519.
+    /// Whether the verified ML-DSA-65 key is committed by the certified device.
     pub post_quantum_signed: bool,
     /// Whether `created_root_generation >= pq_since_generation` on the certified `PqSnapshot`.
     pub pq_effective: bool,
@@ -118,7 +118,7 @@ pub struct VerifiedEmailSig {
     pub issuer: String,
     /// 32-byte device ID of the signing device.
     pub device_id: Hash,
-    /// Whether the signature carried a verified ML-DSA-65 slot alongside Ed25519.
+    /// Whether the verified ML-DSA-65 key is committed by the certified device.
     pub post_quantum_signed: bool,
 }
 
@@ -718,7 +718,7 @@ pub fn verify_email_key_descriptor(
             &parsed.payload,
         );
         verify_mldsa65(pub_bytes, &pq_tbs, &pq_slot.signature)?;
-        post_quantum_signed = true;
+        post_quantum_signed = requires_pq_sig;
     }
 
     let pq_effective = pq
@@ -840,7 +840,7 @@ pub fn verify_email_sig(
             &parsed.payload,
         );
         verify_mldsa65(pub_bytes, &pq_tbs, &pq_slot.signature)?;
-        post_quantum_signed = true;
+        post_quantum_signed = requires_pq_sig;
     }
 
     Ok(VerifiedEmailSig {
@@ -1148,6 +1148,15 @@ mod tests {
         .unwrap();
         assert!(verified.post_quantum_signed);
         assert_eq!(verified.claims, claims);
+        let uncommitted = verify_email_sig(
+            &hybrid_sig,
+            &sec,
+            &devices,
+            Some(&BTreeMap::new()),
+            Some(&pq_pub),
+        )
+        .unwrap();
+        assert!(!uncommitted.post_quantum_signed);
 
         // Domain isolation: email_sig cannot be parsed as EmailKeyDescriptor!
         assert_eq!(

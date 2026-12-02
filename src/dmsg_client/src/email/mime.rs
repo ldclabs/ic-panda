@@ -3,7 +3,121 @@
 
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64_STD};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+
+/// Build an SMTP relay request. Bcc belongs only to the delivery envelope, including
+/// when a native attachment requires submitting the complete RFC 5322 message.
+pub(super) fn outbound_request(
+    input: &super::ComposeEmailInput,
+    from: &str,
+    privacy_alias: bool,
+    to: &[String],
+    cc: &[String],
+    bcc: &[String],
+) -> dmsg_types::Result<serde_json::Value> {
+    use dmsg_types::{Error, ensure_valid};
+    use mail_builder::{MessageBuilder, headers::address::Address};
+    use serde_json::json;
+
+    let mut text = input.text.clone();
+    let mut html = input.html.clone().filter(|v| !v.trim().is_empty());
+    for attachment in &input.cloud_attachments {
+        let url =
+            url::Url::parse(&attachment.share_url).map_err(|_| dmsg_types::invalid("share_url"))?;
+        ensure_valid(matches!(url.scheme(), "http" | "https"), "share_url")?;
+        text.push_str(&format!("\n\n{}\n{}", attachment.filename, url));
+        if let Some(body) = &mut html {
+            body.push_str(&format!(
+                "<p><a href=\"{}\">{}</a></p>",
+                escape_html(url.as_str()),
+                escape_html(&attachment.filename)
+            ));
+        }
+    }
+    let display = input
+        .from_display_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !privacy_alias && !s.is_empty());
+    let reply = input
+        .in_reply_to
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let mut request = json!({"from_address":from, "to":to, "cc":cc, "bcc":bcc});
+    if input.attachments.is_empty() {
+        request["subject"] = json!(input.subject);
+        request["text"] = json!(text);
+        if let Some(body) = html {
+            request["html"] = json!(body);
+        }
+        if let Some(name) = display {
+            request["from_display_name"] = json!(name);
+        }
+        if let Some(id) = reply {
+            request["in_reply_to"] = json!(id);
+        }
+        return Ok(request);
+    }
+
+    ensure_valid(
+        !input.subject.contains(['\r', '\n', '\0'])
+            && display.is_none_or(|s| !s.chars().any(char::is_control)),
+        "email header",
+    )?;
+    let (_, domain) = from
+        .rsplit_once('@')
+        .ok_or_else(|| dmsg_types::invalid("from_address"))?;
+    let mut message = MessageBuilder::new()
+        .from(Address::new_address(display, from))
+        .to(to.iter().map(String::as_str).collect::<Vec<_>>())
+        .message_id(format!("{}@{domain}", crate::upload::random_hex()))
+        .subject(input.subject.as_str())
+        .text_body(text);
+    if !cc.is_empty() {
+        message = message.cc(cc.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+    if let Some(body) = html {
+        message = message.html_body(body);
+    }
+    if let Some(id) = reply {
+        let id = id
+            .strip_prefix('<')
+            .and_then(|s| s.strip_suffix('>'))
+            .unwrap_or(id);
+        ensure_valid(
+            !id.is_empty()
+                && !id.contains(['<', '>'])
+                && !id.chars().any(|c| c.is_control() || c.is_whitespace()),
+            "in_reply_to",
+        )?;
+        message = message.in_reply_to(id);
+    }
+    for file in &input.attachments {
+        ensure_valid(!file.filename.chars().any(char::is_control), "filename")?;
+        let content_type = crate::preview::normalize_mime(&file.content_type);
+        let token = |s: &str| {
+            !s.is_empty()
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"!#$&^_.+-".contains(&b))
+        };
+        ensure_valid(
+            content_type
+                .split_once('/')
+                .is_some_and(|(a, b)| token(a) && token(b)),
+            "content_type",
+        )?;
+        message = message.attachment(
+            content_type,
+            file.filename.as_str(),
+            crate::codec::unb64(&file.data_b64)?,
+        );
+    }
+    let raw = message
+        .write_to_vec()
+        .map_err(|e| Error::Unavailable(e.to_string()))?;
+    request["raw_mime_b64"] = json!(crate::codec::b64(&raw));
+    Ok(request)
+}
 
 /// Parsed attachment extracted from a MIME message.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,231 +195,68 @@ pub enum EmailSpoofWarning {
 
 /// Parse a raw RFC 5322 / MIME email into headers, text/HTML bodies, and attachments.
 pub fn parse_mime_email(raw: &[u8]) -> ParsedMimeEmail {
-    let (header_bytes, body_bytes) = split_header_body(raw);
-    let headers = parse_headers(header_bytes);
+    use mail_parser::{AddressList, HeaderName, MessageParser, PartKind};
 
-    let mut out = ParsedMimeEmail {
-        from: decode_rfc2047(headers.get("from").map(String::as_str).unwrap_or("")),
-        to: split_address_list(headers.get("to").map(String::as_str).unwrap_or("")),
-        cc: split_address_list(headers.get("cc").map(String::as_str).unwrap_or("")),
-        subject: decode_rfc2047(headers.get("subject").map(String::as_str).unwrap_or("")),
-        date: headers.get("date").cloned(),
-        message_id: headers.get("message-id").map(|s| s.trim().to_string()),
-        in_reply_to: headers.get("in-reply-to").map(|s| s.trim().to_string()),
-        references: headers
-            .get("references")
-            .map(|s| s.split_whitespace().map(str::to_string).collect())
-            .unwrap_or_default(),
-        ..Default::default()
+    let Some(message) = MessageParser::new().parse(raw) else {
+        return ParsedMimeEmail::default();
     };
-
-    let content_type = headers
-        .get("content-type")
-        .map(String::as_str)
-        .unwrap_or("text/plain; charset=utf-8");
-    let transfer_enc = headers
-        .get("content-transfer-encoding")
-        .map(String::as_str)
-        .unwrap_or("7bit");
-    let disposition = headers
-        .get("content-disposition")
-        .map(String::as_str)
-        .unwrap_or("");
-    let content_id = headers.get("content-id").map(|s| s.trim().to_string());
-
-    extract_mime_part(
-        content_type,
-        transfer_enc,
-        disposition,
-        content_id,
-        body_bytes,
-        0,
-        &mut out,
-    );
-    out
-}
-
-fn split_header_body(raw: &[u8]) -> (&[u8], &[u8]) {
-    for i in 0..raw.len() {
-        if i + 4 <= raw.len() && &raw[i..i + 4] == b"\r\n\r\n" {
-            return (&raw[..i], &raw[i + 4..]);
-        }
-        if i + 2 <= raw.len() && &raw[i..i + 2] == b"\n\n" {
-            return (&raw[..i], &raw[i + 2..]);
-        }
-    }
-    (raw, &[])
-}
-
-fn parse_headers(header_bytes: &[u8]) -> BTreeMap<String, String> {
-    let text = String::from_utf8_lossy(header_bytes);
-    let mut map: BTreeMap<String, String> = BTreeMap::new();
-    let mut current_key: Option<String> = None;
-
-    for raw_line in text.lines() {
-        let line = raw_line.trim_end_matches('\r');
-        if line.starts_with(' ') || line.starts_with('\t') {
-            if let Some(ref key) = current_key
-                && let Some(val) = map.get_mut(key)
-            {
-                val.push(' ');
-                val.push_str(line.trim());
+    let addresses = |list: Option<AddressList<'_>>| -> Vec<String> {
+        list.into_iter()
+            .flat_map(|list| list.mailboxes())
+            .filter_map(|mailbox| {
+                let address = mailbox.address()?;
+                Some(match mailbox.name() {
+                    Some(name) => format!("{name} <{address}>"),
+                    None => address.to_string(),
+                })
+            })
+            .collect()
+    };
+    let header = |name: HeaderName<'_>| {
+        message.headers().get(name).map(|field| {
+            String::from_utf8_lossy(field.raw_value())
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+    };
+    let attachments = message
+        .attachments()
+        .map(|part| {
+            let content_type = part
+                .content_type()
+                .and_then(|ty| ty.subtype().map(|sub| format!("{}/{sub}", ty.ctype())))
+                .unwrap_or_else(|| "application/octet-stream".into());
+            ParsedMimeAttachment {
+                filename: sanitize_filename(part.attachment_name().unwrap_or("attachment.bin")),
+                content_type,
+                content_id: part.content_id().map(|id| format!("<{id}>")),
+                data: part.decoded().into_owned(),
             }
-            continue;
-        }
-        if let Some((name, val)) = line.split_once(':') {
-            let key = name.trim().to_ascii_lowercase();
-            let value = val.trim().to_string();
-            // Never trust upstream Authentication-Results; keep first occurrence of normal headers.
-            if key != "authentication-results" {
-                map.entry(key.clone()).or_insert(value);
-            }
-            current_key = Some(key);
-        }
+        })
+        .collect();
+    ParsedMimeEmail {
+        from: addresses(message.from()).join(", "),
+        to: addresses(message.to()),
+        cc: addresses(message.cc()),
+        subject: message.subject().unwrap_or_default().to_string(),
+        date: header(HeaderName::Date),
+        message_id: header(HeaderName::MessageId),
+        in_reply_to: header(HeaderName::InReplyTo),
+        references: message
+            .references()
+            .into_iter()
+            .flat_map(|ids| ids.iter())
+            .map(|id| format!("<{id}>"))
+            .collect(),
+        text_body: message.body_text(0).map(|s| s.into_owned()),
+        html_body: message
+            .html_body()
+            .find(|part| matches!(part.kind(), PartKind::Html))
+            .and_then(|part| part.text())
+            .map(|s| s.into_owned()),
+        attachments,
     }
-    map
-}
-
-fn split_address_list(raw: &str) -> Vec<String> {
-    if raw.trim().is_empty() {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut in_quotes = false;
-    for ch in raw.chars() {
-        match ch {
-            '"' => {
-                in_quotes = !in_quotes;
-                cur.push(ch);
-            }
-            ',' if !in_quotes => {
-                let item = decode_rfc2047(cur.trim());
-                if !item.is_empty() {
-                    out.push(item);
-                }
-                cur.clear();
-            }
-            _ => cur.push(ch),
-        }
-    }
-    let last = decode_rfc2047(cur.trim());
-    if !last.is_empty() {
-        out.push(last);
-    }
-    out
-}
-
-fn extract_mime_part(
-    content_type: &str,
-    transfer_encoding: &str,
-    disposition: &str,
-    content_id: Option<String>,
-    body: &[u8],
-    depth: usize,
-    out: &mut ParsedMimeEmail,
-) {
-    if depth > 8 {
-        return;
-    }
-    let mime_type = content_type
-        .split(';')
-        .next()
-        .unwrap_or("text/plain")
-        .trim()
-        .to_ascii_lowercase();
-
-    if mime_type.starts_with("multipart/") {
-        if let Some(boundary) = header_param(content_type, "boundary") {
-            let delim = format!("--{boundary}");
-            let end_delim = format!("--{boundary}--");
-            let text_body = String::from_utf8_lossy(body);
-            let mut parts: Vec<Vec<u8>> = Vec::new();
-            let mut current: Option<Vec<u8>> = None;
-            for line in text_body.split_inclusive('\n') {
-                let trimmed = line.trim_end_matches(['\r', '\n']);
-                if trimmed == end_delim {
-                    if let Some(p) = current.take() {
-                        parts.push(p);
-                    }
-                    break;
-                }
-                if trimmed == delim {
-                    if let Some(p) = current.take() {
-                        parts.push(p);
-                    }
-                    current = Some(Vec::new());
-                    continue;
-                }
-                if let Some(ref mut buf) = current {
-                    buf.extend_from_slice(line.as_bytes());
-                }
-            }
-            for part in parts {
-                let (h_bytes, b_bytes) = split_header_body(&part);
-                let h = parse_headers(h_bytes);
-                let ct = h
-                    .get("content-type")
-                    .map(String::as_str)
-                    .unwrap_or("text/plain; charset=utf-8");
-                let te = h
-                    .get("content-transfer-encoding")
-                    .map(String::as_str)
-                    .unwrap_or("7bit");
-                let disp = h
-                    .get("content-disposition")
-                    .map(String::as_str)
-                    .unwrap_or("");
-                let cid = h.get("content-id").map(|s| s.trim().to_string());
-                extract_mime_part(ct, te, disp, cid, b_bytes, depth + 1, out);
-            }
-        }
-        return;
-    }
-
-    let decoded = decode_transfer_encoding(body, transfer_encoding);
-    let is_attachment = disposition
-        .trim()
-        .to_ascii_lowercase()
-        .starts_with("attachment")
-        || header_param(disposition, "filename").is_some()
-        || (!mime_type.starts_with("text/") && !decoded.is_empty());
-
-    if is_attachment {
-        let filename = header_param(disposition, "filename")
-            .or_else(|| header_param(content_type, "name"))
-            .map(|s| decode_rfc2047(&s))
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "attachment.bin".into());
-        out.attachments.push(ParsedMimeAttachment {
-            filename: sanitize_filename(&filename),
-            content_type: mime_type,
-            content_id,
-            data: decoded,
-        });
-        return;
-    }
-
-    let text = String::from_utf8_lossy(&decoded).into_owned();
-    if mime_type == "text/html" {
-        if out.html_body.is_none() {
-            out.html_body = Some(text);
-        }
-    } else if mime_type == "text/plain" && out.text_body.is_none() {
-        out.text_body = Some(text);
-    }
-}
-
-fn header_param(header: &str, name: &str) -> Option<String> {
-    let target = name.to_ascii_lowercase();
-    for segment in header.split(';').skip(1) {
-        if let Some((k, v)) = segment.split_once('=')
-            && k.trim().to_ascii_lowercase() == target
-        {
-            return Some(v.trim().trim_matches('"').to_string());
-        }
-    }
-    None
 }
 
 fn sanitize_filename(raw: &str) -> String {
@@ -321,21 +272,6 @@ fn sanitize_filename(raw: &str) -> String {
         "attachment.bin".into()
     } else {
         trimmed.chars().take(180).collect()
-    }
-}
-
-fn decode_transfer_encoding(bytes: &[u8], encoding: &str) -> Vec<u8> {
-    match encoding.trim().to_ascii_lowercase().as_str() {
-        "base64" => {
-            let clean: Vec<u8> = bytes
-                .iter()
-                .copied()
-                .filter(|b| !b.is_ascii_whitespace())
-                .collect();
-            BASE64_STD.decode(&clean).unwrap_or_else(|_| bytes.to_vec())
-        }
-        "quoted-printable" => decode_quoted_printable(bytes),
-        _ => bytes.to_vec(),
     }
 }
 
@@ -827,7 +763,7 @@ mod tests {
         );
         assert_eq!(decode_rfc2047("a =?bad b=?UTF-8?Q?x?="), "a =?bad bx");
         assert_eq!(decode_rfc2047("=?UTF-8?Q?a?= =?bad"), "a =?bad");
-        assert_eq!(parsed.text_body.as_deref(), Some("Hello = world!\r\n"));
+        assert_eq!(parsed.text_body.as_deref(), Some("Hello = world!"));
         assert_eq!(parsed.attachments.len(), 1);
         assert_eq!(parsed.attachments[0].filename, "invoice.pdf");
         assert_eq!(parsed.attachments[0].data, b"%PDF-1.4");

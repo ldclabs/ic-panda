@@ -136,8 +136,19 @@ pub(crate) fn open_authenticated<A: Serialize>(
     aad: &A,
     auth_error: Error,
 ) -> Result<Zeroizing<Vec<u8>>> {
+    open_bounded(key, sealed, aad, MAX_SEALED, auth_error)
+}
+
+/// Open a COSE_Encrypt0 whose enclosing format supplies its ciphertext limit.
+pub(crate) fn open_bounded<A: Serialize>(
+    key: &Key,
+    sealed: &[u8],
+    aad: &A,
+    max_sealed: usize,
+    auth_error: Error,
+) -> Result<Zeroizing<Vec<u8>>> {
     ensure(
-        sealed.len() <= MAX_SEALED && sealed.first() == Some(&HEAD[0]),
+        sealed.len() <= max_sealed && sealed.first() == Some(&HEAD[0]),
         Error::IntegrityFailed,
     )?;
     let rest = sealed

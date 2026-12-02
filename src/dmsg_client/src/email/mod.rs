@@ -24,12 +24,12 @@ pub use operations::{
 
 use crate::client::Client;
 use crate::codec::{MAX_RECORD, b64, canonical, decode, sha256, unb64};
-use crate::crypto::{Key, open, open_bytes, random_key, seal, seal_bytes};
+use crate::crypto::{Key, open, open_bounded, random_key, seal, seal_bytes};
 use crate::inbox::{INBOX_KEY, INBOX_PQ_KEY};
 use crate::now_ms;
 use crate::pqc::{
     MLDSA65_PUBLIC_LEN, XWING_ENC_LEN, XWING_PUBLIC_LEN, XWingEnvelope, mldsa65_public, xwing_open,
-    xwing_open_info, xwing_public, xwing_seal, xwing_validate_public,
+    xwing_open_info, xwing_public, xwing_seal_info, xwing_validate_public,
 };
 use crate::search::HighlightSpan;
 use aes_gcm::{
@@ -56,8 +56,6 @@ pub(crate) const EMAIL_BODY_PREFIX: &str = "email-body:";
 pub(crate) const EMAIL_CURSOR_KEY: &str = "email-cursor";
 pub(crate) const EMAIL_INDEX_CURSOR_KEY: &str = "email-index-cursor";
 pub(crate) const EMAIL_SENT_CURSOR_KEY: &str = "email-sent-cursor";
-pub(crate) const EMAIL_SETTINGS_CACHE_KEY: &str = "email-settings-cache";
-pub(crate) const EMAIL_SCREENER_CACHE_KEY: &str = "email-screener-cache";
 
 /// Maximum inline attachment total before automatically upgrading to `ShareDO` cloud attachments (25 MiB).
 pub const EMAIL_CLOUD_ATTACHMENT_THRESHOLD: usize = MAX_EMAIL_NATIVE_BYTES;
@@ -82,7 +80,7 @@ pub struct EmailKeyEntry {
     /// Optional retirement timestamp in Unix ms when rotated out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retired_at: Option<u64>,
-    /// Sorted hex device IDs holding `VaultUnlock` when this generation was minted
+    /// Sorted hex device IDs observed holding `VaultUnlock` during this generation
     /// (used to trigger rotation if any device is revoked or loses `VaultUnlock`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vault_unlock_devices: Vec<String>,
@@ -448,7 +446,7 @@ pub(crate) struct CachedEmailBody {
 
 /// Build a canonical SHA-256 digest of the email payload's signable content (excluding `email_sig`/`pq_sig_pub`).
 pub fn payload_canonical_sha256(payload: &EmailPayload) -> Hash {
-    sha256(&canonical(&(
+    let headers_and_body = (
         payload.v,
         &payload.email_id,
         &payload.from,
@@ -460,6 +458,15 @@ pub fn payload_canonical_sha256(payload: &EmailPayload) -> Hash {
         payload.date_ms,
         &payload.in_reply_to,
         &payload.thread_id,
+    );
+    if payload.attachments.is_empty() && payload.cloud_attachments.is_empty() {
+        return sha256(&canonical(&headers_and_body));
+    }
+    // The digest list alone does not authenticate the filename, bytes or share URL.
+    sha256(&canonical(&(
+        headers_and_body,
+        &payload.attachments,
+        &payload.cloud_attachments,
     )))
 }
 
@@ -488,8 +495,11 @@ pub fn compute_attachments_root(
 
 /// Build a concise plain-text preview snippet (at most 160 chars, single line).
 pub fn make_snippet(text: &str) -> String {
-    let collapsed: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    collapsed.chars().take(160).collect()
+    text.split_whitespace()
+        .enumerate()
+        .flat_map(|(i, word)| (i != 0).then_some(' ').into_iter().chain(word.chars()))
+        .take(160)
+        .collect()
 }
 
 impl Client {
@@ -529,16 +539,27 @@ impl Client {
 
         let vault_unlock_devices = self.active_vault_unlock_device_ids();
         let mut record = match self.email_key_record()? {
-            Some(existing) if !rotate => {
+            Some(mut existing) if !rotate => {
                 let active = existing
                     .keys
-                    .iter()
+                    .iter_mut()
                     .find(|k| k.r#gen == existing.current_gen)
                     .ok_or(Error::IntegrityFailed)?;
-                let seed: [u8; 32] = unb64(&active.xwing_seed)?
-                    .try_into()
-                    .map_err(|_| Error::IntegrityFailed)?;
-                return Ok((existing, xwing_public(&Zeroizing::new(seed))));
+                if vault_unlock_devices
+                    .iter()
+                    .all(|id| active.vault_unlock_devices.contains(id))
+                {
+                    let seed: [u8; 32] = unb64(&active.xwing_seed)?
+                        .try_into()
+                        .map_err(|_| Error::IntegrityFailed)?;
+                    return Ok((existing, xwing_public(&Zeroizing::new(seed))));
+                }
+                // A newly admitted device also gets this generation. Remember it so its
+                // later removal rotates the key even when the key predates the device.
+                active.vault_unlock_devices.extend(vault_unlock_devices);
+                active.vault_unlock_devices.sort();
+                active.vault_unlock_devices.dedup();
+                existing
             }
             Some(mut existing) => {
                 for entry in &mut existing.keys {
@@ -654,7 +675,7 @@ impl Client {
     }
 
     /// Collect all X-Wing seeds matching `email_key_gen` across the active record and any sync conflict copies.
-    pub(crate) fn email_xwing_seeds(&self, email_key_gen: u64) -> Result<Vec<Zeroizing<[u8; 32]>>> {
+    fn email_xwing_seeds(&self, email_key_gen: u64) -> Result<Vec<(Zeroizing<Key>, u64)>> {
         let account = self.account()?.id.to_string();
         let id = email_key_object(&account);
         let mut records = Vec::new();
@@ -676,13 +697,26 @@ impl Client {
                         && let Ok(raw) = unb64(&entry.xwing_seed)
                         && let Ok(arr) = <[u8; 32]>::try_from(raw.as_slice())
                     {
-                        seeds.push(Zeroizing::new(arr));
+                        seeds.push((Zeroizing::new(arr), entry.created_root_generation));
                     }
                 }
             }
         }
         ensure(!seeds.is_empty(), Error::RecoveryIncomplete)?;
         Ok(seeds)
+    }
+
+    fn email_root_is_pq(&self, generation: u64) -> bool {
+        self.security
+            .as_ref()
+            .and_then(|s| s.pq.as_ref())
+            .is_some_and(|pq| {
+                pq.pq_root_strict
+                    && pq
+                        .pq_since_generation
+                        .is_some_and(|since| since <= generation)
+                    && generation <= pq.content_root_generation
+            })
     }
 
     /// Sign a Tag 98 `COSE_Sign` `EmailKeyDescriptor` for the current active `EmailKeyRecord` entry.
@@ -778,8 +812,19 @@ impl Client {
         ciphertext: &[u8],
     ) -> Result<EmailPayload> {
         let aad = ("dmsg-email/1", email_id);
-        let plain = open_bytes(mek, ciphertext, &aad)?;
-        decode(&plain, MAX_EMAIL_NATIVE_BYTES + 1024 * 1024)
+        let plain = open_bounded(
+            mek,
+            ciphertext,
+            &aad,
+            MAX_EMAIL_NATIVE_BYTES,
+            Error::IntegrityFailed,
+        )?;
+        let payload: EmailPayload = decode(&plain, MAX_EMAIL_NATIVE_BYTES)?;
+        ensure(
+            payload.v == 1 && payload.email_id == email_id,
+            Error::IntegrityFailed,
+        )?;
+        Ok(payload)
     }
 
     /// Wrap a 32-byte `MEK` for a recipient's X-Wing public key, bound to `(recipient, email_id, email_key_gen)`.
@@ -792,7 +837,7 @@ impl Client {
     ) -> Result<String> {
         xwing_validate_public(recipient_xwing_pub)?;
         let info = email_envelope_info(recipient, email_id, email_key_gen);
-        let env = xwing_seal(recipient_xwing_pub, mek, &info)?;
+        let env = xwing_seal_info(recipient_xwing_pub, mek, &info)?;
         Ok(b64(&canonical(&env)))
     }
 
@@ -803,14 +848,26 @@ impl Client {
         email_key_gen: u64,
         wrapped_mek_b64: &str,
     ) -> Result<Zeroizing<Key>> {
+        self.open_email_mek(email_id, email_key_gen, wrapped_mek_b64)
+            .map(|(mek, _)| mek)
+    }
+
+    fn open_email_mek(
+        &self,
+        email_id: &str,
+        email_key_gen: u64,
+        wrapped_mek_b64: &str,
+    ) -> Result<(Zeroizing<Key>, bool)> {
         let recipient = self.account()?.id.to_string();
         let env: XWingEnvelope = decode(&unb64(wrapped_mek_b64)?, 4096)?;
         let info = email_envelope_info(&recipient, email_id, email_key_gen);
-        for seed in self.email_xwing_seeds(email_key_gen)? {
-            if let Ok(plain) = xwing_open(&seed, &env, &info)
+        for (seed, generation) in self.email_xwing_seeds(email_key_gen)? {
+            // Early v1 clients encoded the already-canonical info a second time.
+            if let Ok(plain) =
+                xwing_open_info(&seed, &env, &info).or_else(|_| xwing_open(&seed, &env, &info))
                 && let Ok(arr) = <[u8; 32]>::try_from(plain.as_slice())
             {
-                return Ok(Zeroizing::new(arr));
+                return Ok((Zeroizing::new(arr), self.email_root_is_pq(generation)));
             }
         }
         Err(Error::IntegrityFailed)
@@ -833,7 +890,7 @@ impl Client {
         };
         let gen_u32 = u32::try_from(email_key_gen).map_err(|_| Error::IntegrityFailed)?;
         let info = inbound_email_mek_info(&recipient, upload_id, gen_u32);
-        for seed in self.email_xwing_seeds(email_key_gen)? {
+        for (seed, _) in self.email_xwing_seeds(email_key_gen)? {
             if let Ok(plain) = xwing_open_info(&seed, &env, &info)
                 && plain.len() == 40
             {
@@ -885,6 +942,41 @@ impl Client {
         self.workspace.private(self.keys()?, &key)
     }
 
+    // A message sent to this account has two independent folder entries. Keep
+    // the wire ID for the received item, including notification and mark calls.
+    fn local_sent_id(&self, email_id: &str) -> Result<String> {
+        let sent = format!("sent:{email_id}");
+        if self
+            .load_cached_email(email_id)?
+            .is_some_and(|item| item.summary.source != "sent")
+            || self.load_cached_email(&sent)?.is_some()
+        {
+            Ok(sent)
+        } else {
+            Ok(email_id.to_string())
+        }
+    }
+
+    fn received_email_cache(&self, email_id: &str) -> Result<Option<CachedEmailItem>> {
+        let Some(mut item) = self.load_cached_email(email_id)? else {
+            return Ok(None);
+        };
+        if item.summary.source != "sent" {
+            return Ok(Some(item));
+        }
+        let sent = format!("sent:{email_id}");
+        self.workspace.store.atomic(|_| {
+            if let Some(body) = self.load_cached_email_body(email_id)? {
+                self.save_cached_email_body(&sent, &body)?;
+            }
+            item.summary.email_id = sent.clone();
+            item.summary.folder = "sent".into();
+            self.save_cached_email(&item)?;
+            self.delete_cached_email(email_id)
+        })?;
+        Ok(None)
+    }
+
     pub(crate) fn delete_cached_email(&self, email_id: &str) -> Result<()> {
         let item_key = format!("{EMAIL_ITEM_PREFIX}{email_id}");
         let body_key = format!("{EMAIL_BODY_PREFIX}{email_id}");
@@ -906,7 +998,9 @@ impl Client {
 
     pub(crate) fn load_cached_email_body(&self, email_id: &str) -> Result<Option<CachedEmailBody>> {
         let key = format!("{EMAIL_BODY_PREFIX}{email_id}");
-        self.workspace.private(self.keys()?, &key)
+        // Cached SMTP may include both HTML and its text alternative, or base64url attachments.
+        self.workspace
+            .private_bounded(self.keys()?, &key, 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024)
     }
 
     /// List all locally cached emails (plus migrated read-only legacy private letters),
@@ -969,7 +1063,9 @@ impl Client {
         let me = self.account()?.id.to_string();
 
         for key in self.workspace.store.sealed_keys("inbox-letter:")? {
-            if let Ok(Some(letter)) = self.workspace.private::<serde_json::Value>(keys, &key) {
+            if let Ok(Some(letter)) = self.workspace.private::<serde_json::Value>(keys, &key)
+                && letter["state"] == "visible"
+            {
                 let Some(order_id) = letter["order_id"].as_str() else {
                     continue;
                 };
@@ -997,7 +1093,7 @@ impl Client {
                     bytes: text.len() as u64,
                     security_tier: EmailSecurityTier::LegacyLetter,
                     pq_effective: false,
-                    signature_verified: true,
+                    signature_verified: letter["signed"].is_string(),
                     post_quantum_signed: false,
                     dmarc_pass: None,
                     expires_at: None,
@@ -1019,7 +1115,7 @@ impl Client {
                 }
                 let recipient = job["recipient"].as_str().unwrap_or("").to_string();
                 let text = job["text"].as_str().unwrap_or("");
-                let created_at = job["created_at"].as_u64().unwrap_or(0);
+                let created_at = job["sent_at"].as_u64().unwrap_or(0);
                 let unrecoverable = text.is_empty();
                 out.push(EmailMessageSummary {
                     email_id: format!("legacy-sent:{order_id}"),
@@ -1219,7 +1315,12 @@ pub fn validate_email_id(id: &str) -> Result<()> {
 
 /// Parse an account ID recipient (`AccountId` directly, or normalized from contacts).
 pub fn parse_account_recipient(raw: &str) -> Option<AccountId> {
-    raw.trim().parse::<AccountId>().ok()
+    let address = raw.trim().to_ascii_lowercase();
+    address
+        .strip_suffix("@dmsg.net")
+        .unwrap_or(&address)
+        .parse()
+        .ok()
 }
 
 /// Helper to normalize an email security tier string back into [`EmailSecurityTier`].
@@ -1353,6 +1454,19 @@ mod tests {
         let (mek, ciphertext) = c.encrypt_email_payload(&payload).unwrap();
         let wrapped_gen1 = Client::wrap_email_mek(&pub1, &me, &email_id, 1, &mek).unwrap();
         let wrapped_gen2 = Client::wrap_email_mek(&pub2, &me, &email_id, 2, &mek).unwrap();
+        let info = email_envelope_info(&me, &email_id, 2);
+        let env: XWingEnvelope = decode(&unb64(&wrapped_gen2).unwrap(), 4096).unwrap();
+        let seed = c.email_xwing_seeds(2).unwrap().remove(0).0;
+        assert_eq!(
+            xwing_open_info(&seed, &env, &info).unwrap().as_slice(),
+            &mek[..]
+        );
+        let early_envelope = crate::pqc::xwing_seal(&pub2, &mek[..], &info).unwrap();
+        assert_eq!(
+            *c.unwrap_email_mek(&email_id, 2, &b64(&canonical(&early_envelope)))
+                .unwrap(),
+            *mek
+        );
 
         let unwrapped1 = c.unwrap_email_mek(&email_id, 1, &wrapped_gen1).unwrap();
         let unwrapped2 = c.unwrap_email_mek(&email_id, 2, &wrapped_gen2).unwrap();
@@ -1476,7 +1590,7 @@ mod tests {
                 &json!({
                     "recipient": me,
                     "text": "",
-                    "created_at": 1_700_000_000_000u64,
+                    "sent_at": 1_700_000_000_000u64,
                 }),
             )
             .unwrap();
@@ -1486,7 +1600,255 @@ mod tests {
             .find(|s| s.email_id == "legacy-sent:oldorder1")
             .unwrap();
         assert!(legacy_sent.legacy_body_unrecoverable);
+        assert_eq!(legacy_sent.date_ms, 1_700_000_000_000);
         assert_eq!(legacy_sent.security_tier, EmailSecurityTier::LegacyLetter);
+    }
+
+    #[test]
+    fn attachment_metadata_is_signed_and_large_bodies_open_from_cache() {
+        let dir = crate::testing::TempDir::new();
+        let c = crate::testing::unlocked(&dir.0, false, None);
+        let mut payload: EmailPayload = serde_json::from_value(json!({
+            "v":1, "email_id": "12".repeat(32), "from":"sender", "to":[],
+            "date_ms":1, "subject":"report", "text":"",
+            "cloud_attachments":[{"filename":"report", "content_type":"text/plain",
+            "size":1,"sha256":"34".repeat(32),"expires_at":42,"share_url":"https://example.test/a"}]
+        }))
+        .unwrap();
+        let signed = payload_canonical_sha256(&payload);
+        payload.cloud_attachments[0].share_url.push('b');
+        assert_ne!(signed, payload_canonical_sha256(&payload));
+
+        let body = CachedEmailBody {
+            text: "a".repeat(crate::workspace::MAX_PRIVATE),
+            html: None,
+            attachments: vec![],
+            cloud_attachments: vec![],
+        };
+        payload.text = body.text.clone();
+        let (mek, ciphertext) = c.encrypt_email_payload(&payload).unwrap();
+        assert!(ciphertext.len() > crate::crypto::MAX_SEALED);
+        assert_eq!(
+            c.decrypt_email_payload(&payload.email_id, &mek, &ciphertext)
+                .unwrap()
+                .text
+                .len(),
+            body.text.len()
+        );
+        c.save_cached_email_body(&payload.email_id, &body).unwrap();
+        assert_eq!(
+            c.load_cached_email_body(&payload.email_id)
+                .unwrap()
+                .unwrap()
+                .text
+                .len(),
+            body.text.len()
+        );
+    }
+
+    #[tokio::test]
+    async fn email_sync_drains_pages_and_retries_sent_after_root_recovery() {
+        use crate::root::RootKeys;
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id;
+        let base = format!("/v1/inboxes/{me}");
+        let page = |entries: Vec<serde_json::Value>, cursor| {
+            Some(json!({"ok":true,"data":{"entries":entries,"next_cursor":cursor}}))
+        };
+        let row = |n| json!({"cursor":n,"value":{"email_id":format!("{n:064x}"),"source":"dmsg_internal","stored_at":1}});
+        let payload: EmailPayload = serde_json::from_value(json!({
+            "v":1,"email_id":format!("{:064x}",1),"from":me.to_string(),"to":[me.to_string()],
+            "date_ms":1,"subject":"recoverable","text":"sent body"
+        }))
+        .unwrap();
+        let (mek, ct) = c.encrypt_email_payload(&payload).unwrap();
+        let mut meta = Client::build_sent_meta(
+            &payload,
+            Vec::new(),
+            &mek,
+            None,
+            ct.len() as u64,
+            EmailSecurityTier::ExternalTls,
+            false,
+            None,
+        );
+        meta.inline_ciphertext = Some(ByteBuf::from(ct));
+        let (rg, encrypted) = c
+            .seal_vrk_email_record("dmsg/email-sent-meta/1", &meta)
+            .unwrap();
+        let sent = page(
+            vec![
+                json!({"email_id":payload.email_id,"cursor":1,"root_generation":rg,"ciphertext":encrypted}),
+            ],
+            1,
+        );
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                (
+                    "GET",
+                    format!("{base}/emails?after=0&limit=100"),
+                    page((1..=100).map(row).collect(), 100),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails?after=100&limit=100"),
+                    page(vec![row(101)], 101),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-index?after=0&limit=100"),
+                    page(vec![], 0),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-sent?after=0&limit=100"),
+                    sent.clone(),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails?after=101&limit=100"),
+                    page(vec![], 101),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-index?after=0&limit=100"),
+                    page(vec![], 0),
+                ),
+                ("GET", format!("{base}/emails-sent?after=0&limit=100"), sent),
+            ],
+        )
+        .await;
+        let original = c.root.replace(RootKeys::single(2, [9; 32]));
+        assert_eq!(
+            sync_emails(&c.hold()).await.unwrap_err(),
+            Error::RecoveryIncomplete
+        );
+        assert_eq!(c.emails_list(Some("inbox")).unwrap().len(), 101);
+        assert_eq!(
+            c.workspace
+                .store
+                .meta::<u64>(EMAIL_SENT_CURSOR_KEY)
+                .unwrap(),
+            None
+        );
+        c.root = original;
+        assert_eq!(sync_emails(&c.hold()).await.unwrap()["synced_sent"], 1);
+        let sent_copy = c.emails_list(Some("sent")).unwrap().remove(0);
+        assert_eq!(sent_copy.email_id, format!("sent:{}", payload.email_id));
+        let detail = get_email(&c.hold(), &sent_copy.email_id, false)
+            .await
+            .unwrap();
+        assert_eq!(detail.text, "sent body");
+        assert!(!detail.summary.signature_verified);
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn smtp_keeps_attachments_private_bcc_batches_and_partial_delivery() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        // An inline Sent copy lets the fixture focus on SMTP and the retry journal.
+        c.keys.as_mut().unwrap().pq_signing = None;
+        let me = c.account().unwrap().id;
+        let route = "/v1/emails/send-external".to_string();
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                (
+                    "POST",
+                    route.clone(),
+                    Some(json!({"ok":true,"data":{"message_id":"<1@example.test>"}})),
+                ),
+                (
+                    "POST",
+                    route,
+                    Some(json!({"ok":false,"error":{"code":"FORBIDDEN","message":"refused"}})),
+                ),
+                (
+                    "POST",
+                    format!("/v1/inboxes/{me}/emails-sent"),
+                    Some(json!({"ok":true,"data":{}})),
+                ),
+            ],
+        )
+        .await;
+        let input = serde_json::from_value(json!({
+            "from_address":"private-alias@dmsg.net","from_display_name":"Private Name",
+            "to":[], "bcc":["one@example.test","two@example.test"],"subject":"收据","text":"attached",
+            "attachments":[{"filename":"收据.bin","content_type":"application/octet-stream","data_b64":b64(&[0, 255, 3])}]
+        })).unwrap();
+        let sent = send_email(&c.hold(), input).await.unwrap();
+        assert_eq!(sent["security_tier"], "external_tls");
+        assert_eq!(
+            sent["undelivered"],
+            json!([{"recipient":"two@example.test","name":"two@example.test","code":"FORBIDDEN"}])
+        );
+        assert_eq!(c.emails_list(Some("sent")).unwrap().len(), 1);
+        let requests = server.await.unwrap();
+        let security = crate::testing::account_state(&c).security;
+        for (idx, recipient) in ["one@example.test", "two@example.test"]
+            .into_iter()
+            .enumerate()
+        {
+            let command: serde_json::Value = decode(&requests[idx], MAX_RECORD).unwrap();
+            let request: serde_json::Value = crate::cloud::verify_command(
+                command["cose_sign1"].as_str().unwrap(),
+                &security.snapshot.issuer,
+                &security.devices,
+                "dmsg/email/send-external/v1",
+            )
+            .unwrap();
+            let raw = unb64(request["raw_mime_b64"].as_str().unwrap()).unwrap();
+            let parsed = parse_mime_email(&raw);
+            assert_eq!(parsed.from, "private-alias@dmsg.net");
+            assert_eq!(parsed.to, [recipient]);
+            assert_eq!(parsed.attachments[0].filename, "收据.bin");
+            assert_eq!(parsed.attachments[0].data, [0, 255, 3]);
+            assert!(!String::from_utf8_lossy(&raw).contains("Bcc:"));
+        }
+    }
+
+    #[tokio::test]
+    async fn email_key_maintenance_tracks_later_vault_devices_and_requires_a_synced_key() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let device = c.device_id().unwrap();
+        let me = c.account().unwrap().id;
+        let route = format!("/public/inboxes/{me}/email-key");
+        let descriptor = Some(json!({"ok":true,"data":{
+            "email_key_gen":1, "bound_root_generation":1, "post_quantum_signed":false,
+            "signer_device_id":hex::encode(*device)
+        }}));
+        let server =
+            crate::testing::scripted_relay(&mut c, vec![("GET", route, descriptor); 3]).await;
+        let mut security = crate::testing::account_state(&c).security;
+        security.certified_at = now_ms();
+        c.published = Some(security.certified_at);
+        c.security = Some(security.clone());
+        c.ensure_email_key_ring(false).unwrap();
+        assert!(maintenance::prepare(&c.hold()).await.unwrap().is_none());
+        let (later, record) = crate::testing::device(9, None);
+        security.snapshot.security_epoch += 1;
+        security.devices.insert(later, record);
+        c.security = Some(security.clone());
+        assert!(maintenance::prepare(&c.hold()).await.unwrap().is_none());
+        assert!(
+            c.email_key_record().unwrap().unwrap().keys[0]
+                .vault_unlock_devices
+                .contains(&hex::encode(*later))
+        );
+        security.snapshot.security_epoch += 1;
+        security.devices.remove(&later);
+        c.security = Some(security);
+        assert!(maintenance::prepare(&c.hold()).await.unwrap().is_some());
+        assert_eq!(c.email_key_record().unwrap().unwrap().current_gen, 2);
+        assert_eq!(
+            publish_email_key(&c.hold(), None, None).await.unwrap_err(),
+            Error::RekeyRequired
+        );
+        server.await.unwrap();
     }
 
     #[test]

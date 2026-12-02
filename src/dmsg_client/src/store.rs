@@ -15,6 +15,8 @@ use std::sync::{Mutex, MutexGuard};
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);
+-- Earlier email clients cached aliases and sending domains in plaintext.
+DELETE FROM meta WHERE key IN ('email-settings-cache', 'email-screener-cache');
 CREATE TABLE IF NOT EXISTS sealed (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS objects (
   key TEXT PRIMARY KEY,

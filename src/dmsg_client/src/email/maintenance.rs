@@ -9,19 +9,19 @@ use crate::account::Security;
 use crate::hold::{Hold, Unlocked};
 use dmsg_types::user::{Capability, ControllerRole, VaultWriteState};
 
-const EMAIL_KEY_CHECKED_META: &str = "email-key-security-v1";
+const EMAIL_KEY_CHECKED_META: &str = "email-key-security-v2";
 const GRACE_WINDOW_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// Pending `EmailKeyDescriptor` publish deferred until content sync confirms `EMAIL_KEY_KIND` is `SYNCED`.
 #[derive(Clone, Debug)]
 pub(crate) struct EmailKeyRefresh {
-    stamp: (u64, u64, bool),
+    stamp: (u64, u64, u64),
     email_key_gen: u64,
     grace_prev_gen: Option<u64>,
     grace_until_ms: Option<u64>,
 }
 
-fn is_root_administrator(security: &Security, device_id: &Hash) -> bool {
+pub(super) fn is_root_administrator(security: &Security, device_id: &Hash) -> bool {
     security
         .devices
         .get(device_id)
@@ -33,17 +33,13 @@ fn is_root_administrator(security: &Security, device_id: &Hash) -> bool {
         })
 }
 
-/// Deliberately ignores `security_epoch`: tracks `(content_root_generation, email_key_gen, device_has_pq_sig)`.
-fn email_key_stamp(security: &Security, device_id: &Hash, current_gen: u64) -> (u64, u64, bool) {
-    let has_pq_sig = security
-        .pq_commitments
-        .get(device_id)
-        .and_then(|c| c.sig_digest)
-        .is_some();
+/// An epoch change warrants checking the signer's authority and the devices holding the key.
+/// The descriptor itself remains bound only to the root generation.
+fn email_key_stamp(security: &Security, current_gen: u64) -> (u64, u64, u64) {
     (
+        security.snapshot.security_epoch,
         security.snapshot.content_root_generation,
         current_gen,
-        has_pq_sig,
     )
 }
 
@@ -72,8 +68,8 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
             if current_gen > 0
                 && c.workspace
                     .store
-                    .meta::<(u64, u64, bool)>(EMAIL_KEY_CHECKED_META)?
-                    == Some(email_key_stamp(&security, &device_id, current_gen))
+                    .meta::<(u64, u64, u64)>(EMAIL_KEY_CHECKED_META)?
+                    == Some(email_key_stamp(&security, current_gen))
             {
                 return Ok(None);
             }
@@ -85,10 +81,13 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
     };
 
     // Inspect remote EmailKeyDescriptor to check if publishing or rotation is needed.
-    let remote = h
-        .get(&format!("/public/inboxes/{}/email-key", h.account))
-        .await
-        .ok();
+    let relay = h.with(|c| Ok(c.relay())).await?;
+    let remote = match operations::public_email_key(&relay, &h.account).await {
+        Ok(descriptor) => descriptor,
+        // A descriptor bound to an earlier root is no longer served.
+        Err(Error::RekeyRequired) => None,
+        Err(error) => return Err(error),
+    };
     let remote_gen = remote
         .as_ref()
         .and_then(|v| v["email_key_gen"].as_u64())
@@ -155,24 +154,36 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
         }
     };
 
+    let current_gen = local_ring.as_ref().map_or(0, |r| r.current_gen);
     let needs_publish = local_ring.is_none()
         || needs_rotate
         || remote_gen == 0
+        || remote_gen != current_gen
         || remote_bound_root != security.snapshot.content_root_generation
         || !remote_signer_active
         || (device_has_pq_sig && !remote_pq_signed);
 
+    let prev_gen = local_ring.as_ref().map(|r| r.current_gen);
+    let observed = email_key_stamp(&security, current_gen);
+    let next = h
+        .with(|c| {
+            let live = c.fresh()?;
+            let gen_now = c.email_key_record()?.map_or(0, |r| r.current_gen);
+            ensure(
+                email_key_stamp(&live, gen_now) == observed,
+                Error::VersionConflict,
+            )?;
+            let (ring, _) = c.ensure_email_key_ring(needs_rotate)?;
+            let stamp = email_key_stamp(&live, ring.current_gen);
+            if !needs_publish {
+                c.workspace.store.set_meta(EMAIL_KEY_CHECKED_META, &stamp)?;
+            }
+            Ok((ring.current_gen, stamp))
+        })
+        .await?;
     if !needs_publish {
-        let gen_num = local_ring.as_ref().map_or(1, |r| r.current_gen);
-        let stamp = email_key_stamp(&security, &device_id, gen_num);
-        h.with(|c| c.workspace.store.set_meta(EMAIL_KEY_CHECKED_META, &stamp))
-            .await?;
         return Ok(None);
     }
-
-    let prev_gen = local_ring.as_ref().map(|r| r.current_gen);
-    let (ring, _) = h.with(|c| c.ensure_email_key_ring(needs_rotate)).await?;
-    let stamp = email_key_stamp(&security, &device_id, ring.current_gen);
     let (grace_prev_gen, grace_until_ms) = if needs_rotate && let Some(prev) = prev_gen {
         (Some(prev), Some(now_ms() + GRACE_WINDOW_MS))
     } else {
@@ -180,8 +191,8 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
     };
 
     Ok(Some(EmailKeyRefresh {
-        stamp,
-        email_key_gen: ring.current_gen,
+        stamp: next.1,
+        email_key_gen: next.0,
         grace_prev_gen,
         grace_until_ms,
     }))
@@ -196,8 +207,10 @@ pub(crate) async fn finish<H: Hold>(raw_h: &H, refresh: EmailKeyRefresh) -> Resu
     let ready = h
         .with(|c| {
             let security = c.fresh()?;
-            let device_id = c.device_id()?;
-            if email_key_stamp(&security, &device_id, refresh.email_key_gen) != refresh.stamp {
+            let gen_now = c.email_key_record()?.ok_or(Error::NotFound)?.current_gen;
+            if gen_now != refresh.email_key_gen
+                || email_key_stamp(&security, gen_now) != refresh.stamp
+            {
                 return Ok(false);
             }
             let id = email_key_object(&h.account.to_string());
@@ -209,8 +222,7 @@ pub(crate) async fn finish<H: Hold>(raw_h: &H, refresh: EmailKeyRefresh) -> Resu
         return Ok(());
     }
 
-    match operations::publish_email_key(raw_h, refresh.grace_prev_gen, refresh.grace_until_ms).await
-    {
+    match operations::publish_email_key(&h, refresh.grace_prev_gen, refresh.grace_until_ms).await {
         Ok(_) => {
             h.with(|c| {
                 c.workspace

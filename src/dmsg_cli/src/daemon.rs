@@ -3786,7 +3786,11 @@ mod tests {
             let data = json!({"account":dmsg_client::testing::account().id.to_string(),"scope":"cloud_snapshot","through":0,"counts":[],"content_sync":1,"export_id":"aa".repeat(32),"expires_at":now_ms()+60000});
             let body = json!({"ok":true,"data":data}).to_string();
             socket.write_all(format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",body.len()).as_bytes()).await.unwrap();
-            for data in [json!({"entries":[],"next_cursor":0,"inventory_end":true}),json!({"closed":true})] {
+            for data in [
+                json!({"entries":[],"next_cursor":0,"inventory_end":true}),
+                json!({"applied_contact_updated_at":0}),
+                json!({"closed":true}),
+            ] {
                 let (mut socket, _) = relay.accept().await.unwrap();
                 assert!(socket.read(&mut request).await.unwrap() > 0);
                 let body = json!({"ok":true,"data":data}).to_string();
@@ -3838,6 +3842,7 @@ mod tests {
                     json!({"found":false}),
                     json!({"account": dmsg_client::testing::account().id.to_string(), "scope": "cloud_snapshot", "through": 0, "counts": [], "content_sync": 1, "export_id":"aa".repeat(32), "expires_at":now_ms()+60_000}),
                     json!({"entries": [], "next_cursor": 0, "inventory_end": true}),
+                    json!({"applied_contact_updated_at":0}),
                     json!({"closed":true}),
                 ] {
                     let (mut socket, _) = relay.accept().await.unwrap();

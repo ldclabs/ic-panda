@@ -827,6 +827,32 @@ impl Workspace {
             .transpose()
     }
 
+    /// Read an LDK record whose format permits a larger COSE frame than ordinary metadata.
+    pub(crate) fn private_bounded<T: DeserializeOwned + Serialize>(
+        &self,
+        keys: &Keys,
+        key: &str,
+        max_bytes: usize,
+    ) -> Result<Option<T>> {
+        self.store
+            .sealed(key)?
+            .map(|sealed| {
+                ensure(
+                    sealed.len() <= max_bytes.div_ceil(3) * 4,
+                    Error::QuotaExceeded,
+                )?;
+                let plain = crate::crypto::open_bounded(
+                    &keys.ldk,
+                    &crate::codec::unb64(&sealed)?,
+                    &self.sealed_context(key),
+                    max_bytes,
+                    Error::IntegrityFailed,
+                )?;
+                decode(&plain, max_bytes)
+            })
+            .transpose()
+    }
+
     /// At most `limit` values sealed by [`Self::put_private`] under names
     /// starting with `prefix` that sort after `after`, in name order.
     ///
