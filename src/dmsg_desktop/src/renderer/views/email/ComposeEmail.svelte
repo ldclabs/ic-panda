@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte'
-  import Checkbox from '../../components/Checkbox.svelte'
   import ContactPicker from '../../components/ContactPicker.svelte'
   import Dialog from '../../components/Dialog.svelte'
   import Icon from '../../components/Icon.svelte'
@@ -12,7 +11,7 @@
   import { toast } from '../../components/toast.svelte'
   import { buttonClass, iconButtonClass } from '../../components/ui'
   import { locale, t } from '../../i18n/index.svelte'
-  import { bridge, call, CallError, code, errorText } from '../../rpc'
+  import { bridge, call, code, errorText } from '../../rpc'
   import { rememberedPlain, rememberPlain } from '../../view-memory'
   import {
     classifyComposeAttachments,
@@ -25,44 +24,66 @@
     open = $bindable(false),
     to = '',
     subjectInit = '',
+    replyFrom = '',
     inReplyTo = '',
     threadId = '',
     mod,
     settings = null,
-    onSent
+    onSent,
+    onReview,
+    openContacts,
+    returnFocus
   }: {
     open?: boolean
     to?: string
     subjectInit?: string
+    replyFrom?: string
     inReplyTo?: string
     threadId?: string
     mod: string
     settings?: any
     onSent?: () => void
+    onReview: () => void
+    openContacts: () => void
+    returnFocus: () => void
   } = $props()
 
   const initialTo = untrack(() => to)
   const initialSubject = untrack(() => subjectInit)
-  const draftKey = initialTo ? `email.reply.${initialTo}` : 'email.compose'
+  const draftKey = untrack(() => inReplyTo ? `email.reply.${inReplyTo}` : initialTo ? `email.to.${initialTo}` : 'email.compose')
+  const initialFrom = untrack(() => {
+    const address = replyFrom.toLowerCase()
+    if (!address.includes('@')) return 'primary'
+    const [local, host] = address.split('@')
+    if (host === 'dmsg.net') {
+      const base = local.split('+')[0]
+      return /[-.]/.test(base) ? `alias:${base}` : `address:${address}`
+    }
+    return `domain:${address}`
+  })
   const saved = rememberedPlain<{
     toText: string
     ccText: string
     bccText: string
     subject: string
     body: string
+    fromIdentity: string
+    attachments: ComposeAttachmentItem[]
+    cloudExpiryDays: string
+    uncertain?: boolean
   }>(draftKey)
 
-  let fromIdentity = $state('primary')
-  let toText = $state(initialTo || (saved?.toText ?? ''))
+  let fromIdentity = $state(saved?.fromIdentity ?? initialFrom)
+  let toText = $state(saved?.toText ?? initialTo)
   let ccText = $state(saved?.ccText ?? '')
   let bccText = $state(saved?.bccText ?? '')
-  let showCcBcc = $state(false)
-  let subject = $state(initialSubject || (saved?.subject ?? ''))
+  let showCcBcc = $state(!!(saved?.ccText || saved?.bccText))
+  let subject = $state(saved?.subject ?? initialSubject)
   let body = $state(saved?.body ?? '')
-  let attachments = $state<ComposeAttachmentItem[]>([])
-  let cloudExpiryDays = $state('7')
+  let attachments = $state<ComposeAttachmentItem[]>(saved?.attachments ?? [])
+  let cloudExpiryDays = $state(saved?.cloudExpiryDays ?? '7')
   let attaching = $state(false)
-  let confirmSafety = $state(false)
+  let uncertain = $state(saved?.uncertain ?? false)
   let pickerOpen = $state(false)
   let pickerTarget = $state<'to' | 'cc' | 'bcc'>('to')
   let busy = $state(false)
@@ -80,11 +101,16 @@
   const bccList = $derived(splitList(bccText))
   const allRecipients = $derived([...toList, ...ccList, ...bccList])
   const tooManyRecipients = $derived(allRecipients.length > 20)
-  const externalCount = $derived(
-    allRecipients.filter((r) => r.includes('@') && !r.toLowerCase().endsWith('@dmsg.net')).length
-  )
+  const hasDraft = $derived(!!(body || attachments.length || ccText || bccText || toText !== initialTo || subject !== initialSubject || fromIdentity !== initialFrom))
+  const usingPrivacyAlias = $derived(fromIdentity.startsWith('alias:'))
+  const externalCount = $derived(allRecipients.filter(recipient => {
+    const [local, host] = recipient.toLowerCase().split('@')
+    if (!local || !host?.includes('.')) return false
+    return usingPrivacyAlias || host !== 'dmsg.net' || /[-.]/.test(local.split('+')[0])
+  }).length)
+  const incompatibleAlias = $derived(usingPrivacyAlias && externalCount < allRecipients.length)
   const attachmentPlan = $derived(
-    classifyComposeAttachments(attachments, subject.length + body.length, externalCount > 0)
+    classifyComposeAttachments(attachments, new TextEncoder().encode(subject + body).length, externalCount > 0)
   )
   const cloudExpiryOptions = $derived<Option[]>([
     { value: '1', label: t('days1') },
@@ -92,35 +118,27 @@
     { value: '14', label: t('daysN', { n: 14 }) },
     { value: '30', label: t('days30') }
   ])
-  const canSend = $derived(
-    !busy &&
-      !attaching &&
-      toList.length > 0 &&
-      !tooManyRecipients &&
-      attachmentPlan.oversized.length === 0 &&
-      (!!subject.trim() || !!body.trim() || attachments.length > 0)
-  )
-
   const fromOptions = $derived.by<Option[]>(() => {
     const opts: Option[] = [{ value: 'primary', label: t('emailFromPrimary') }]
+    if (initialFrom.startsWith('address:')) opts.push({ value: initialFrom, label: initialFrom.slice(8), mono: true })
     const aliases: any[] = settings?.aliases ?? []
     for (const a of aliases) {
-      if (a.status === 'active') {
+      if (a.status === 'active' && a.outbound_enabled) {
         opts.push({
           value: `alias:${a.alias_norm}`,
-          label: `${a.alias_norm}@dmsg.net${a.outbound_enabled ? '' : ` (${t('emailInboundOnly')})`}`,
+          label: `${a.alias_norm}@dmsg.net`,
           mono: true
         })
       }
     }
     const domains: any[] = settings?.domains ?? []
     for (const d of domains) {
-      if (d.status === 'active_full' || d.status === 'active_inbound_only') {
+      if (d.status === 'active_full' && d.outbound_enabled) {
         const senders: string[] = d.senders?.length ? d.senders : ['me']
         for (const s of senders) {
           opts.push({
             value: `domain:${s}@${d.domain_norm}`,
-            label: `${s}@${d.domain_norm}${d.outbound_enabled ? '' : ` (${t('emailInboundOnly')})`}`,
+            label: `${s}@${d.domain_norm}`,
             mono: true
           })
         }
@@ -129,31 +147,36 @@
     return opts
   })
 
-  const usingPrivacyAlias = $derived(fromIdentity.startsWith('alias:'))
+  const availableFrom = $derived(fromOptions.some(option => option.value === fromIdentity))
+  const canSend = $derived(
+    !busy &&
+      !attaching && !uncertain && !incompatibleAlias && availableFrom &&
+      toList.length > 0 &&
+      !tooManyRecipients &&
+      attachmentPlan.oversized.length === 0 &&
+      (!!subject.trim() || !!body.trim() || attachments.length > 0)
+  )
 
-  $effect(() => {
-    if (to && open) toText = to
-  })
-
-  $effect(() => {
-    if (subjectInit && open) subject = subjectInit
-  })
+  const shownFrom = $derived(availableFrom ? fromOptions : [...fromOptions, {
+    value: fromIdentity, label: fromIdentity.startsWith('alias:') ? `${fromIdentity.slice(6)}@dmsg.net` : fromIdentity.slice(7), mono: true
+  }])
 
   $effect(() => {
     if (!open) {
       generation += 1
+      attaching = false
       error = ''
     }
   })
 
   $effect(() => {
-    void toText
-    void ccText
-    void bccText
-    void subject
-    void body
+    const draft = { toText, ccText, bccText, subject, body, fromIdentity, attachments: $state.snapshot(attachments), cloudExpiryDays, uncertain }
+    rememberPlain(draftKey, draft)
+  })
+
+  $effect(() => {
+    void [toText, ccText, bccText, subject, body, fromIdentity]
     error = ''
-    rememberPlain(draftKey, { toText, ccText, bccText, subject, body })
   })
 
   onDestroy(() => {
@@ -185,6 +208,7 @@
 
   const resolvedFromAddress = $derived.by<string | undefined>(() => {
     if (fromIdentity.startsWith('alias:')) return `${fromIdentity.slice('alias:'.length)}@dmsg.net`
+    if (fromIdentity.startsWith('address:')) return fromIdentity.slice(8)
     if (fromIdentity.startsWith('domain:')) return fromIdentity.slice('domain:'.length)
     return undefined
   })
@@ -212,7 +236,7 @@
         (f) => f.size <= EMAIL_CLOUD_MAX_BYTES && !attachments.some((old) => old.file === f.file && old.version === f.version)
       )
       if (accepted.length) attachments = [...attachments, ...accepted]
-      if (tooBig.length) error = errorText(new CallError('QUOTA_EXCEEDED'))
+      if (tooBig.length) error = t('emailAttachmentTooLarge', { names: tooBig.map(f => f.name).join(', ') })
     } catch (e) {
       if (at === generation && open) error = errorText(e)
     } finally {
@@ -244,7 +268,7 @@
             attachmentPlan.cloudCount > 0 ? Number(cloudExpiryDays) * 86_400_000 : undefined,
           in_reply_to: inReplyTo || undefined,
           thread_id: threadId || undefined,
-          confirm_safety_warnings: confirmSafety
+          confirm_safety_warnings: false
         }
       })
       if (at !== generation) return
@@ -256,18 +280,20 @@
       } else {
         toast(() => t('emailSentToast'), { testid: 'email-sent-toast' })
       }
-      toText = ''
+      toText = initialTo
       ccText = ''
       bccText = ''
-      subject = ''
+      subject = initialSubject
       body = ''
       attachments = []
       cloudExpiryDays = '7'
-      confirmSafety = false
+      fromIdentity = initialFrom
+      showCcBcc = false
       open = false
       onSent?.()
     } catch (e) {
       if (at === generation && open) {
+        uncertain = ['EXECUTION_UNKNOWN', 'RESULT_EXPIRED', 'PENDING'].includes(code(e))
         error =
           code(e) === 'FORBIDDEN'
             ? t('emailSafetyOrPolicyBlocked')
@@ -283,6 +309,7 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
+    if (e.isComposing || e.repeat) return
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSend) {
       e.preventDefault()
       void send()
@@ -290,17 +317,19 @@
   }
 </script>
 
-<Dialog bind:open title={t('emailComposeTitle')} wide testid="email-compose-dialog">
+<Dialog bind:open dismissible={!busy} onCloseAutoFocus={e => { e.preventDefault(); returnFocus() }} onOpenAutoFocus={e => {
+  e.preventDefault()
+  document.getElementById(toText ? 'email-compose-body' : 'email-compose-to')?.focus()
+}} title={t('emailComposeTitle')} wide testid="email-compose-dialog">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="grid gap-3" onkeydown={onKeydown}>
-    {#if error}
-      <Notice tone="danger" testid="email-compose-error">
-        {error}
-        {#snippet action()}
-          <button class={buttonClass('subtle', 'xs')} disabled={busy} onclick={send}>
-            {t('retry')}
-          </button>
-        {/snippet}
+    {#if uncertain}
+      <Notice tone="warn" testid="email-compose-uncertain">{t('emailSendUnconfirmed')}
+        {#snippet action()}<button class={buttonClass('secondary', 'sm')} onclick={() => { uncertain = false; open = false; onReview() }}>{t('confirmCheckStatus')}</button>{/snippet}
+      </Notice>
+    {:else if error}
+      <Notice tone="danger" testid="email-compose-error">{error}
+        {#snippet action()}{#if error === t('emailSafetyOrPolicyBlocked')}<button class={buttonClass('subtle','sm')} onclick={() => { open = false; openContacts() }}>{t('contacts')}</button>{/if}{/snippet}
       </Notice>
     {/if}
 
@@ -310,18 +339,19 @@
       </Notice>
     {/if}
 
-    {#if fromOptions.length > 1}
+    {#if shownFrom.length > 1}
       <div class="grid gap-1">
         <span class="text-caption text-muted">{t('emailFromLabel')}</span>
         <Select
           bind:value={fromIdentity}
-          options={fromOptions}
+          options={shownFrom} disabled={busy}
           label={t('emailFromLabel')}
           testid="email-from-select"
         />
       </div>
     {/if}
 
+    {#if !availableFrom}<Notice tone="warn">{t('emailChooseSender')}</Notice>{/if}
     <div class="grid gap-1.5">
       <div class="flex items-end gap-2">
         <div class="min-w-0 flex-1">
@@ -347,9 +377,10 @@
         <button
           type="button"
           class={buttonClass('ghost', 'sm')}
+          aria-expanded={showCcBcc} disabled={busy}
           onclick={() => (showCcBcc = !showCcBcc)}
         >
-          {t('emailCcBcc')}
+          {t('emailCcBcc')}{!showCcBcc && ccList.length + bccList.length ? ` (${ccList.length + bccList.length})` : ''}
         </button>
       </div>
 
@@ -369,6 +400,7 @@
               type="button"
               class={buttonClass('subtle', 'sm')}
               disabled={busy}
+              aria-label={t('contactsPickerLabel') + ' · ' + t('emailCcLabel')} title={t('contactsPickerLabel')}
               onclick={() => openPicker('cc')}
             >
               <Icon name="profile" />
@@ -388,6 +420,7 @@
               type="button"
               class={buttonClass('subtle', 'sm')}
               disabled={busy}
+              aria-label={t('contactsPickerLabel') + ' · ' + t('emailBccLabel')} title={t('contactsPickerLabel')}
               onclick={() => openPicker('bcc')}
             >
               <Icon name="profile" />
@@ -400,15 +433,17 @@
     {#if tooManyRecipients}
       <Notice tone="danger">{t('emailMaxRecipientsNotice')}</Notice>
     {:else if allRecipients.length > 0}
-      {#if externalCount > 0}
+      {#if incompatibleAlias}
+        <Notice tone="warn">{t('emailAliasNeedsAddress')}</Notice>
+      {:else if externalCount > 0}
         <Notice tone="warn" testid="email-mixed-security-notice">
           {t('emailMixedRecipientsNotice', { n: externalCount })}
         </Notice>
       {:else}
-        <div class="flex items-center gap-2 rounded-lg border border-line bg-ok-pale/40 px-3 py-1.5 text-callout text-ok" data-testid="email-pq-preview">
+        <div class="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-callout text-muted" data-testid="email-native-preview">
           <Icon name="lock" class="size-3.5 shrink-0" />
-          <span>{t('emailSecurityPqActive')}</span>
-          <Pill tone="ok" class="ms-auto">{allRecipients.length}</Pill>
+          <span>{t('emailProtectionOnSend')}</span>
+          <Pill tone="neutral" class="ms-auto">{allRecipients.length}</Pill>
         </div>
       {/if}
     {/if}
@@ -417,7 +452,6 @@
       id="email-compose-subject"
       bind:value={subject}
       label={t('emailSubjectLabel')}
-      placeholder={t('emailSubjectPlaceholder')}
       disabled={busy}
       data-testid="email-compose-subject"
     />
@@ -426,7 +460,6 @@
       id="email-compose-body"
       bind:value={body}
       label={t('emailBodyLabel')}
-      placeholder={t('emailBodyPlaceholder')}
       rows={9}
       disabled={busy}
       data-testid="email-compose-body"
@@ -452,7 +485,7 @@
                 type="button"
                 class={iconButtonClass('ghost')}
                 disabled={busy}
-                aria-label={t('removeCopy')}
+                aria-label={t('remove') + ' · ' + att.name}
                 onclick={() => removeAttachment(att.file, att.version)}
               >
                 <Icon name="close" class="size-3.5" />
@@ -479,13 +512,9 @@
       </div>
     {/if}
 
-    {#if error && error === t('emailSafetyOrPolicyBlocked')}
-      <Checkbox bind:checked={confirmSafety} testid="email-confirm-safety">
-        {t('emailConfirmSafetyWarnings')}
-      </Checkbox>
-    {/if}
-
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+  </div>
+  {#snippet footer()}
+    <div class="flex w-full flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -497,11 +526,12 @@
           <Icon name={attaching ? 'pending' : 'file'} class={attaching ? 'motion-safe:animate-spin' : ''} />
           {t('attachFile')}
         </button>
-        <span class="text-caption text-faint">{t('emailAttachmentLimitHint')}</span>
+        {#if hasDraft}<span class="text-caption text-muted">{t('emailDraftSession')}</span>{/if}
+
       </div>
       <div class="flex items-center gap-2">
         <button type="button" class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => (open = false)}>
-          {t('cancel')}
+          {t('close')}
         </button>
         <button
           type="button"
@@ -516,7 +546,7 @@
         </button>
       </div>
     </div>
-  </div>
+  {/snippet}
 </Dialog>
 
 <ContactPicker bind:open={pickerOpen} mode="all" onPick={handlePicked} />

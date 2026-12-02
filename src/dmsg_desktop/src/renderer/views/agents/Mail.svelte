@@ -10,6 +10,8 @@
   import Section from '../../components/page/Section.svelte'
   import Segmented from '../../components/Segmented.svelte'
   import Select from '../../components/Select.svelte'
+  import Switch from '../../components/Switch.svelte'
+  import TextField from '../../components/TextField.svelte'
   import { buttonClass, cn } from '../../components/ui'
   import { stateLabel, t } from '../../i18n/index.svelte'
   import { ago, call, CallError, code, errorText, single, when } from '../../rpc'
@@ -141,10 +143,10 @@
     ])
   }
 
-  const togglePush = () => attempt(async () => {
+  const togglePush = (enabled: boolean) => attempt(async () => {
     const target = agent
     if (!push) return
-    const status = await call('agent/mail_push_set', { agent: target, enabled: !push.enabled })
+    const status = await call('agent/mail_push_set', { agent: target, enabled })
     if (alive && agent === target) push = status
   })
   const loadSaved = single(() => attempt(async () => {
@@ -261,11 +263,14 @@
       {#if error}<Notice failure={error} tone="danger" testid="mail-error">{error}</Notice>{/if}
       {#if notice}<Notice tone="ok">{notice}</Notice>{/if}
       <div class="flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-3" data-testid="mail-push">
-        <div class="min-w-0 flex-1"><p class="text-body font-medium">{t('mailPushTitle')}</p><p class="text-callout text-muted">{t('mailPushHint')}</p>
-          {#if push?.enabled}<p class="mt-1 text-callout text-muted">{push.last_error ? t('mailPushFallback') : push.subscriptions?.some((s: any) => s.id && s.refresh_before > Date.now()) ? t('mailPushReady') : t('mailPushStarting')}</p>{/if}
-        </div>
-        <button class={buttonClass('secondary','sm')} disabled={busy || !push} aria-pressed={push?.enabled ?? false} onclick={togglePush} data-testid="mail-push-toggle">{push?.enabled ? t('mailPushDisable') : t('mailPushEnable')}</button>
-        <button class={buttonClass('ghost','sm')} onclick={manage}>{t('tabCapabilities')}</button>
+        <Switch bind:checked={() => push?.enabled ?? false, togglePush} disabled={busy || !push}
+          label={t('mailPushTitle')} descriptionId="mail-push-hint" testid="mail-push-toggle">
+          <span class="block text-body font-medium">{t('mailPushTitle')}</span>
+          <span id="mail-push-hint" class="block text-callout text-muted">{t('mailPushHint')}</span>
+          {#if push?.enabled}
+            <span class="mt-1 block text-callout text-muted">{push.last_error ? t('mailPushFallback') : push.subscriptions?.some((s: any) => s.id && s.refresh_before > Date.now()) ? t('mailPushReady') : t('mailPushStarting')}</span>
+          {/if}
+        </Switch>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <Segmented
@@ -290,6 +295,7 @@
               {#each messages as message (keyOf(message))}
                 <li>
                   <button
+                    aria-current={selected === keyOf(message) ? 'true' : undefined}
                     class={cn(
                       'grid w-full gap-1.5 px-4 py-3 text-start outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest',
                       selected === keyOf(message) && 'bg-pale'
@@ -390,8 +396,9 @@
               </li>
             {:else}<li class="text-callout text-muted">{boxesLoaded ? t('noMailboxes') : loadError ? '' : t('loading')}</li>{/each}
           </ul>
-          <div class="flex flex-wrap gap-2">
-            <input class="min-w-48 flex-1" aria-label={t('mailRoutes')} placeholder={t('mailRoutes')} bind:value={routes} data-testid="mail-routes" /><button
+          <div class="flex flex-wrap items-end gap-2">
+            <TextField class="min-w-48 flex-1" label={t('mailRoutes')} disabled={busy} bind:value={routes} data-testid="mail-routes" />
+            <button
               class={buttonClass('secondary')}
               disabled={busy || !routes.trim()}
               onclick={publish}>{t('openMailbox')}</button
@@ -423,6 +430,6 @@
     testid="mailbox-close-dialog"
     onConfirm={() => replace(closing, { routes: [] }, t('mailboxClosed'))}
     onReview={loadSaved}
-    describeError={mailError}
-  />
+    describeError={mailError} focusCancel
+  >{#snippet body()}<bdi dir="ltr" class="select-text break-all font-mono text-code">{closing?.address}</bdi>{/snippet}</Confirm>
 {/if}

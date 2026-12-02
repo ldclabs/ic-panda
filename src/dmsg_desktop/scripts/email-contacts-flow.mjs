@@ -1,0 +1,504 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+export function emailContactsFixture(methods, peer) {
+  const now = Date.now()
+  const attachment = Buffer.from('Thursday agenda\n10:00 — Design review')
+  const messages = [
+    ['project', 'inbox', 'Design review on Thursday', 'I have attached the agenda. Can you join us at 10?', 'Mira Chen'],
+    ['notes', 'inbox', 'Notes from the field', 'Thank you for sharing your notes.', 'Robin Patel'],
+    ['screen', 'screener', 'Invitation to the print exhibition', 'Would you like to join our opening?', 'studio@example.org'],
+    ['sent', 'sent', 'Re: Design review', 'See you on Thursday.', 'me'],
+    ['html', 'archive', 'Studio invitation', 'Studio invitation', 'studio@example.org'],
+    ['archive', 'archive', 'February workshop', 'The final schedule is ready.', 'Mira Chen'],
+    ['trash', 'trash', 'Old meeting link', 'This meeting has moved.', 'Robin Patel']
+  ].map(([id, folder, subject, text, from], index) => ({
+    summary: { email_id: id, folder, subject, snippet: text, from, to: ['team@example.org'], date_ms: now - (index + 1) * 3_600_000,
+      read: true, starred: false, has_attachments: id === 'project', source: ['screen', 'html'].includes(id) ? 'smtp_inbound' : folder === 'sent' ? 'sent' : 'dmsg_internal',
+      security_tier: ['screen', 'html'].includes(id) ? 'external_tls' : 'dmsg_e2ee_pq',
+      signature_verified: !['screen','html'].includes(id), post_quantum_signed: !['screen','html'].includes(id),
+      rcpt_to: id === 'html' ? 'design-studio@dmsg.net' : undefined, sender_account: ['screen','html'].includes(id) ? undefined : peer },
+    text, cc: [], bcc: [], cloud_attachments: id === 'project' ? [{filename: 'Design proofs.zip', size: 32 * 1048576, share_url: 'https://files.example.org/s/review#fixture'}] : [],
+    attachments: id === 'project' ? [{ filename: 'Review agenda.txt', sha256: createHash('sha256').update(attachment).digest('hex'), size: attachment.length, data_b64: attachment.toString('base64url') }] : []
+  }))
+  const contacts = [
+    ['mira', 'Mira Chen', peer, 'mira', 'mira@studio.example'],
+    ['robin', 'Robin Patel', null, null, 'robin@example.org']
+  ].map(([id, nickname, account_id, pinned_handle, address]) => ({ id, revision: 'r1', record: {
+    contact_id: id, nickname, groups: ['Design'], notes: 'Design reviews and project coordination.',
+    dmsg: account_id ? { account_id, pinned_handle, inbox_allow: true } : null,
+    external_emails: [{ address, trust_screener: false, auto_load_images: false }], fields: [], blocked: false
+  } }))
+  const settings = { aliases: [{ alias_norm: 'design-studio', status: 'active', outbound_enabled: true }], domains: [],
+    external_policy: 'external_screener', alias_limit: 3, domain_limit: 2, alias_annual_used: 1, alias_annual_cap: 4, outbound_allowed: true }
+  const projection = { effective_blocked_accounts: [], blocked_accounts: {}, allowed_external: [], blocked_external: [], standalone_blocked_external: [] }
+  Object.assign(methods, {
+    'email/screener_decide': ({email_id, decision}) => {
+      const i = messages.findIndex(m => m.summary.email_id === email_id)
+      if (decision === 'allow') messages[i].summary.folder = 'inbox'
+      else messages.splice(i, 1)
+      return {}
+    },
+    'email/empty_trash': () => {
+      for (let i = messages.length - 1; i >= 0; i--) if (messages[i].summary.folder === 'trash') messages.splice(i, 1)
+      return {}
+    },
+    'email/domain': ({action, domain, catch_all, senders}) => {
+      if (action === 'claim') {
+        const entry = {domain_norm: domain, catch_all, senders, status: 'pending_verify', outbound_enabled: false,
+          dns_records: { verify_txt: {host: '_dmsg-verify.' + domain, value: 'fixture-record'}, mx: [{priority: 10, host: 'mx.example.org'}] }}
+        settings.domains.push(entry)
+        return entry
+      }
+      const entry = settings.domains.find(d => d.domain_norm === domain)
+      if (action === 'verify') entry.status = 'active_inbound_only'
+      if (action === 'update') entry.catch_all = catch_all
+      if (action === 'unbind') settings.domains.splice(settings.domains.indexOf(entry), 1)
+      return entry
+    },
+    'email/alias': ({action, alias}) => {
+      if (action === 'create') { settings.aliases.push({alias_norm: alias, status: 'active', outbound_enabled: true}); settings.alias_annual_used++ }
+      else settings.aliases.find(a => a.alias_norm === alias).status = {pause: 'paused', resume: 'active', destroy: 'tombstoned'}[action]
+      return {}
+    },
+    'email/settings_update': patch => Object.assign(settings, patch),
+    'email/publish_key': () => ({}),
+    'contacts/set_blocked': ({id, blocked}) => { contacts.find(c => c.id === id).record.blocked = blocked; return {} },
+    'contacts/delete': ({id}) => { contacts.splice(contacts.findIndex(c => c.id === id), 1); return {} },
+    'contacts/block_external': ({rule, blocked}) => { projection.standalone_blocked_external = blocked ? [rule] : []; return {} },
+    'contacts/mark_verified': ({id}) => { contacts.find(c => c.id === id).record.dmsg.verified_at = Date.now(); return {} },
+    'contacts/check_safety': () => ({warnings: []}),
+    'contacts/import_vcard': () => ({total_cards: 1, imported: 1, updated: 0, skipped: 0}),
+    'contacts/export_vcard': () => ({vcard: 'BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Mira Chen\r\nEND:VCARD\r\n'}),
+    'email/list': ({ folder }) => messages.map(m => m.summary).filter(s => s.folder === folder),
+    'email/counts': () => ({ ...Object.fromEntries(['inbox','screener','sent','archive','trash'].map(f => [f, messages.filter(m => m.summary.folder === f).length])), inbox_unread: 0 }),
+    'email/get': ({ email_id, allow_remote_images }) => {
+      const message = messages.find(m => m.summary.email_id === email_id)
+      if (email_id !== 'html' || !message) return message ?? null
+      return { ...message, sanitized_html: '<p>Studio invitation</p><a href="https://studio.example/events">Exhibition schedule</a>',
+        blocked_remote_images: allow_remote_images ? 0 : 1 }
+    },
+    'email/search': ({ folder, query }) => messages.filter(m => m.summary.folder === folder && m.summary.subject.toLowerCase().includes(query.toLowerCase())),
+    'email/sync': () => ({}), 'email/settings_get': () => settings, 'email/send': () => ({}),
+    'email/screener_status': () => ({ used_count: 1, max_count: 100, used_bytes: 76540, max_bytes: 20 * 1048576 }),
+    'email/mark': ({ email_id, ...patch }) => Object.assign(messages.find(m => m.summary.email_id === email_id).summary, patch),
+    'contacts/search': ({ query, filter }) => contacts.filter(({record:r}) =>
+      (filter !== 'blocked' || r.blocked) && (filter !== 'dmsg' || r.dmsg) &&
+      (!filter?.group || r.groups.includes(filter.group)) &&
+      [r.nickname, ...r.external_emails.map(e => e.address)].some(s => s.toLowerCase().includes(query.toLowerCase()))
+    ).map(entry => ({entry})),
+    'contacts/groups': () => ['Design'],
+    'contacts/projection': () => ({ projection, pending_jobs: 0 }),
+    'contacts/confirm_identity_change': ({id, new_account_id, new_reset_generation}) => {
+      const row = contacts.find(c => c.id === id)
+      if (new_account_id) row.record.dmsg.account_id = new_account_id
+      if (new_reset_generation !== null) row.record.dmsg.known_reset_generation = new_reset_generation
+      return row
+    },
+    'contacts/block_account': () => ({}),
+    'contacts/upsert': ({id, input}) => {
+      const saved = {id: id ?? 'new', revision: 'r2', record: { ...input, contact_id: id ?? 'new' }}
+      const index = contacts.findIndex(c => c.id === id)
+      if (index >= 0) contacts[index] = saved
+      else contacts.push(saved)
+      return saved
+    }
+  })
+}
+
+export async function emailContactsFlow({app, main, shots, methods, calls, hold, waitFor, formMatrix, answer, picks, emit, setSession}) {
+  const out = join(shots, 'email-contacts', 'after')
+  await mkdir(out, {recursive: true})
+  const id = name => main.getByTestId(name)
+  const go = route => main.evaluate(r => { location.hash = r }, route)
+  const window = await app.browserWindow(main)
+  const size = (w,h) => window.evaluate((win, [w,h]) => win.setContentSize(w,h), [w,h])
+  const capture = async (name, ready) => {
+    await ready.waitFor()
+    await main.screenshot({path: join(out, name + '.png'), animations: 'disabled'})
+  }
+  await size(1180,760)
+  await go('/inbox')
+  await id('email-row-project').click()
+  await capture('01-inbox', id('email-text-body'))
+  await size(760,540)
+  await capture('02-narrow-reader', id('email-text-body'))
+  await size(1180,760)
+  await id('email-compose-btn').click()
+  await id('email-compose-to').fill('@mira')
+  await capture('03-compose', id('email-compose-body'))
+  await id('email-pick-to').click()
+  await capture('04-picker', id('contact-picker-dialog').getByText('Mira Chen').first())
+  await main.keyboard.press('Escape')
+  await id('contact-picker-dialog').waitFor({state:'detached'})
+  await main.keyboard.press('Escape')
+  await id('email-compose-dialog').waitFor({state:'detached'})
+  await id('email-folder-screener').click()
+  await id('email-row-screen').click()
+  await capture('05-screener', id('email-screener-card'))
+  await go('/contacts')
+  await id('contact-row-mira').click()
+  await capture('06-contact', id('contact-detail'))
+  await size(760,540)
+  await capture('07-narrow-contact', id('contact-detail'))
+  await size(1180,760)
+  await id('contacts-new').click()
+  await capture('08-contact-editor', id('contact-nickname-input'))
+  await main.keyboard.press('Escape')
+  await id('contacts-vcard').click()
+  await capture('09-vcard', id('contacts-vcard-input'))
+  await main.keyboard.press('Escape')
+  await id('contacts-tab-blocked').click()
+  await capture('10-blocked', id('contacts-tab-blocked'))
+  await go('/settings/email')
+  await id('email-add-domain-btn').click()
+  await capture('11-domain', id('email-domain-input'))
+  await main.keyboard.press('Escape')
+  await id('email-settings-tabs').locator('[data-value="aliases"]').click()
+  await id('email-add-alias-btn').click()
+  await capture('12-alias', id('email-alias-dialog'))
+  await main.keyboard.press('Escape')
+  await id('email-settings-tabs').locator('[data-value="policy"]').click()
+  await capture('13-policy', id('email-settings-view'))
+  const dialog = () => main.getByRole('dialog').last()
+  const close = async () => { await main.keyboard.press('Escape'); await main.getByRole('dialog').waitFor({state: 'detached'}) }
+  const fail = () => { throw {code: 'UNAVAILABLE', message: 'fixture unavailable'} }
+  const callCount = method => calls.filter(c => c.method === method).length
+  const latest = method => calls.filter(c => c.method === method).at(-1)?.params
+  const matrix = async (name, selector) => {
+    // Earlier actions' toasts should not cover the independent screen being inspected.
+    await main.evaluate(() => document.querySelectorAll('[role="status"][aria-live="polite"] button[aria-label]').forEach(button => button.click()))
+    await formMatrix(app, main, out, name, selector)
+  }
+  // Each screenshot also checks the content and window for horizontal overflow.
+  await matrix('policy', '[data-testid="email-settings-view"]')
+  await id('email-settings-tabs').locator('[data-value="domains"]').click()
+  await id('email-add-domain-btn').click()
+  await id('email-domain-input').fill('studio.example')
+  const domainMethod = methods['email/domain']
+  methods['email/domain'] = fail
+  await dialog().getByText('Continue to DNS records').click()
+  await dialog().getByRole('alert').waitFor()
+  assert.equal(await id('email-domain-input').inputValue(), 'studio.example')
+  methods['email/domain'] = domainMethod
+  await dialog().getByText('Continue to DNS records').click()
+  await dialog().getByText('fixture-record', {exact:true}).waitFor()
+  await screenshot('14-dns-records')
+  await dialog().getByRole('button', {name:'Verify DNS'}).click()
+  await dialog().getByText('Domain DNS verified').waitFor()
+  await dialog().getByRole('button', {name:'Done'}).click()
+  await id('email-settings-view').getByText('Unbind domain').click()
+  await dialog().getByText('studio.example', {exact:true}).waitFor()
+  methods['email/domain'] = fail
+  await dialog().getByRole('button', {name:'Unbind domain'}).click()
+  await id('confirmation-error').waitFor()
+  methods['email/domain'] = domainMethod
+  await dialog().getByRole('button', {name:'Retry'}).click()
+  await id('email-add-domain-btn').waitFor()
+  await id('email-settings-tabs').locator('[data-value="aliases"]').click()
+  await id('email-add-alias-btn').click()
+  await dialog().getByText('Custom', {exact:true}).click()
+  await main.locator('#email-alias-input').fill('notes-alias')
+  const aliasMethod = methods['email/alias']
+  methods['email/alias'] = fail
+  await dialog().getByRole('button', {name:'Create alias', exact:true}).click()
+  await dialog().getByRole('alert').waitFor()
+  assert.equal(await main.locator('#email-alias-input').inputValue(), 'notes-alias')
+  methods['email/alias'] = aliasMethod
+  await dialog().getByRole('button', {name:'Create alias', exact:true}).click()
+  await id('email-settings-view').getByText('notes-alias@dmsg.net').waitFor()
+  const aliasRow = id('email-settings-view').locator('div.rounded-xl').filter({hasText:'notes-alias@dmsg.net'}).last()
+  await aliasRow.getByRole('switch').click()
+  await waitFor(() => latest('email/alias')?.action === 'pause')
+  await aliasRow.getByRole('switch').click()
+  await waitFor(() => latest('email/alias')?.action === 'resume')
+  await aliasRow.getByRole('button', {name:'Destroy permanently'}).click()
+  await dialog().getByText('notes-alias@dmsg.net', {exact:true}).waitFor()
+  await dialog().getByRole('button', {name:'Destroy permanently'}).click()
+  await aliasRow.waitFor({state:'detached'})
+  await id('email-settings-tabs').locator('[data-value="policy"]').click()
+  await id('email-external-policy').locator('[data-value="external_off"]').click()
+  await waitFor(() => latest('email/settings_update')?.external_policy === 'external_off')
+  await id('email-settings-view').getByRole('button', {name:'Publish key'}).click()
+  await waitFor(() => latest('email/publish_key')?.rotate === false)
+  await id('email-settings-view').getByRole('button', {name:'Rotate key'}).click()
+  await dialog().getByRole('button', {name:'Rotate key'}).click()
+  await waitFor(() => latest('email/publish_key')?.rotate === true)
+  await go('/inbox')
+  await id('email-folder-inbox').click()
+  await id('email-row-project').click()
+  await id('email-recipients').getByRole('button').click()
+  await id('email-recipients').getByText('team@example.org').waitFor()
+  const saved = join(picks, 'agenda.txt')
+  await answer('__save', saved)
+  await id('email-save-attachment').click()
+  await waitFor(async () => (await readFile(saved,'utf8').catch(() => '')) === 'Thursday agenda\n10:00 — Design review')
+  await id('email-attachments').getByRole('button', {name:/Design proofs/}).click()
+  await id('link-host').getByText('files.example.org').waitFor()
+  await close()
+  const star = id('email-detail-pane').getByRole('button', {name:'Toggle star'})
+  await star.click()
+  await waitFor(async () => await star.getAttribute('aria-pressed') === 'true')
+  await id('email-detail-pane').getByRole('button', {name:'Archive', exact:true}).click()
+  await id('email-row-project').waitFor({state:'detached'})
+  await id('email-folder-archive').click()
+  await id('email-row-project').click()
+  await id('email-detail-pane').getByRole('button', {name:'Move to Inbox'}).click()
+  await id('email-row-project').waitFor({state:'detached'})
+  await id('email-folder-inbox').click()
+  await id('email-row-project').focus()
+  await main.keyboard.press('ArrowDown')
+  assert.equal(await id('email-row-notes').evaluate(el => el === document.activeElement), true)
+  await main.keyboard.press('Enter')
+  await id('email-reader-heading').getByText('Notes from the field').waitFor()
+  const search = id('email-search-input')
+  const release = hold('email/search', p => p.query === 'Design')
+  await search.fill('Design')
+  await waitFor(() => latest('email/search')?.query === 'Design')
+  await search.fill('absent')
+  await release()
+  await id('email-list-pane').getByText('Nothing matches').waitFor()
+  assert.equal(await id('email-text-body').count(), 0)
+  const searchMethod = methods['email/search']
+  methods['email/search'] = fail
+  await search.fill('retry')
+  await id('email-list-pane').getByRole('alert').waitFor()
+  methods['email/search'] = searchMethod
+  await id('email-list-pane').getByRole('button', {name:'Retry'}).click()
+  await id('email-list-pane').getByText('Nothing matches').waitFor()
+  await id('email-list-pane').getByText('Clear search').click()
+
+  await go('/inbox?open=archive')
+  await id('email-reader-heading').getByText('February workshop').waitFor()
+  assert.equal(await id('email-folder-archive').getAttribute('aria-current'), 'page')
+  await id('email-row-html').click()
+  await id('email-remote-images-notice').waitFor()
+  await id('email-detail-pane').getByRole('button', {name:/Exhibition schedule/}).click()
+  await id('link-host').getByText('studio.example').waitFor()
+  await close()
+  assert.equal(await id('email-html-frame').getAttribute('sandbox'), '')
+  await id('email-load-remote-images').click()
+  await id('email-remote-images-notice').waitFor({state:'detached'})
+  await id('email-row-archive').click()
+  await id('email-row-html').click()
+  await id('email-remote-images-notice').waitFor()
+  await screenshot('15-html-reader')
+  await id('email-reply-btn').click()
+  assert.match(await id('email-from-select').innerText(), /design-studio@dmsg.net/)
+  await close()
+  const reopen = methods['email/get']
+  methods['email/get'] = p => p.email_id === 'missing' ? fail() : reopen(p)
+  await go('/inbox?open=missing')
+  await id('email-detail-pane').getByRole('alert').waitFor()
+  assert.equal(await id('email-text-body').count(), 0)
+  methods['email/get'] = reopen
+  await id('email-folder-sent').click()
+  await id('email-row-sent').click()
+  await id('email-reply-btn').click()
+  assert.equal(await id('email-compose-to').inputValue(), 'team@example.org')
+  await id('email-compose-body').fill('Reply draft for the sent message')
+  await close()
+  await id('email-compose-btn').click()
+  assert.equal(await id('email-compose-body').inputValue(), '')
+  await id('email-compose-to').fill('@mira')
+  await id('email-native-preview').waitFor()
+  await id('email-compose-to').fill('design-studio@dmsg.net')
+  await id('email-mixed-security-notice').waitFor()
+  await id('email-compose-to').fill('')
+  await id('email-pick-to').click()
+  const picker = id('contact-picker-search')
+  await picker.fill('Mira')
+  await main.getByRole('option').nth(1).waitFor()
+  await picker.press('ArrowDown')
+  await picker.press('Enter')
+  assert.equal(await id('email-compose-to').inputValue(), 'mira@studio.example')
+  await waitFor(() => id('email-pick-to').evaluate(el => el === document.activeElement))
+  await id('email-compose-body').fill('Please keep this draft')
+  await matrix('compose', '[data-testid="email-compose-dialog"]')
+  const send = methods['email/send']
+  methods['email/send'] = fail
+  await id('email-compose-send').click()
+  await id('email-compose-error').waitFor()
+  assert.equal(await id('email-compose-body').inputValue(), 'Please keep this draft')
+  methods['email/send'] = () => ({undelivered: [{recipient:'mira@studio.example'}]})
+  await id('email-compose-send').click()
+  await id('email-partly-delivered-toast').getByRole('button').click()
+  await id('email-compose-btn').click()
+  await id('email-compose-to').fill('@mira')
+  await id('email-compose-body').fill('Check the send result first')
+  methods['email/send'] = () => { throw {code:'EXECUTION_UNKNOWN', message:'fixture lost reply'} }
+  await id('email-compose-send').click()
+  await id('email-compose-uncertain').getByText(/Check Sent before sending/).waitFor()
+  assert.equal(await id('email-compose-send').isDisabled(), true)
+  const uncertainWrites = callCount('email/send')
+  await screenshot('20-uncertain-send')
+  await id('email-compose-uncertain').getByRole('button').click()
+  await id('email-compose-dialog').waitFor({state:'detached'})
+  assert.equal(callCount('email/send'), uncertainWrites)
+  assert.equal(await id('email-folder-sent').getAttribute('aria-current'), 'page')
+  await id('email-compose-btn').click()
+  assert.equal(await id('email-compose-body').inputValue(), 'Check the send result first')
+  await close()
+  methods['email/send'] = send
+  await id('email-reply-btn').click()
+  assert.equal(await id('email-compose-body').inputValue(), 'Reply draft for the sent message')
+  await close()
+  await id('email-folder-screener').click()
+  await id('email-row-screen').click()
+  await id('email-screener-block').click()
+  await id('email-screener-confirm').getByText('studio@example.org', {exact:true}).waitFor()
+  await close()
+  assert.equal(callCount('email/screener_decide'), 0)
+  await id('email-screener-allow-once').click()
+  await waitFor(() => latest('email/screener_decide')?.allow_sender === false)
+  await id('email-folder-trash').click()
+  await id('email-empty-trash-btn').click()
+  const empty = methods['email/empty_trash']
+  methods['email/empty_trash'] = () => { throw {code:'EXECUTION_UNKNOWN', message:'fixture'} }
+  await id('email-empty-confirm-confirm').click()
+  await id('confirmation-review').click()
+  assert.equal(callCount('email/empty_trash'), 1)
+  methods['email/empty_trash'] = empty
+  await id('email-empty-trash-btn').click()
+  await id('email-empty-confirm-confirm').click()
+  await id('email-list-pane').getByText('No emails here').waitFor()
+
+  await go('/contacts')
+  const contactSearch = id('contacts-search')
+  await contactSearch.fill('absent')
+  await id('contacts-filter-empty').waitFor()
+  assert.equal(await id('contacts-empty').count(), 0)
+  await id('contacts-filter-empty').getByText('Clear search').click()
+  await id('contact-row-mira').click()
+  const safety = methods['contacts/check_safety']
+  methods['contacts/check_safety'] = () => ({warnings:[{kind:'content_root_reset', known_reset_generation:1, observed_reset_generation:2}]})
+  await id('contact-more').click()
+  await main.getByRole('menuitem', {name:'Mark verified'}).click()
+  await dialog().getByRole('button', {name:'Mark verified'}).click()
+  await id('contact-safety-dialog').getByText('Mira Chen', {exact:true}).waitFor()
+  assert.deepEqual(latest('contacts/check_safety'), {id:'mira',parent:'r1'})
+  assert.equal(callCount('contacts/mark_verified'), 0)
+  await id('contact-safety-dialog').getByRole('checkbox').click()
+  await screenshot('16-identity-review')
+  await id('contact-safety-dialog').getByRole('button').last().click()
+  await waitFor(() => latest('contacts/confirm_identity_change')?.new_reset_generation === 2)
+  methods['contacts/check_safety'] = safety
+  await id('contacts-new').click()
+  await id('contact-nickname-input').fill('Editorial desk')
+  await main.locator('#contact-email-input').fill('invalid')
+  await id('contact-save-btn').click()
+  assert.equal(await main.locator('#contact-email-input').getAttribute('aria-invalid'), 'true')
+  await main.locator('#contact-email-input').fill('desk@example.org')
+  const upsert = methods['contacts/upsert']
+  methods['contacts/upsert'] = fail
+  await id('contact-save-btn').click()
+  await dialog().getByRole('alert').waitFor()
+  assert.equal(await id('contact-nickname-input').inputValue(), 'Editorial desk')
+  await matrix('contact-editor', '[data-testid="contact-editor-dialog"]')
+  methods['contacts/upsert'] = upsert
+  await id('contact-save-btn').click()
+  await id('contact-detail').getByText('desk@example.org', {exact:true}).waitFor()
+  assert.equal(latest('contacts/upsert').input.external_emails[0].address, 'desk@example.org')
+  await id('contact-detail').getByRole('button', {name:'Compose', exact:true}).click()
+  assert.equal(await id('email-compose-to').inputValue(), 'desk@example.org')
+  await close()
+  await go('/contacts')
+  await id('contact-row-mira').click()
+  await matrix('contact', '[data-testid="contact-detail"]')
+  await size(760,540)
+  await id('contact-back').click()
+  assert.equal(await id('contact-row-mira').evaluate(el => el === document.activeElement), true)
+  await id('contact-row-mira').press('End')
+  await main.keyboard.press('Enter')
+  await id('contact-detail').getByText('Editorial desk').waitFor()
+  await size(1180,760)
+  await id('contact-more').click()
+  await main.getByRole('menuitem', {name:'Block globally'}).click()
+  await dialog().getByText('Editorial desk', {exact:true}).waitFor()
+  await dialog().getByRole('button', {name:'Block globally'}).click()
+  await id('contacts-tab-blocked').click()
+  await id('contact-row-new').click()
+  assert.equal(await id('contact-detail').getByRole('button', {name:'Compose', exact:true}).count(),0)
+  const projectionMethod = methods['contacts/projection']
+  methods['contacts/projection'] = () => ({projection: {...projectionMethod().projection, standalone_blocked_accounts: ['0123456789abcdefghi1']}, pending_jobs: 0})
+  emit('contacts/changed')
+  await main.getByRole('button', {name:'Unblock globally', exact:true}).first().click()
+  await dialog().getByText('0123456789abcdefghi1').waitFor()
+  await close()
+  methods['contacts/projection'] = projectionMethod
+  await id('contacts-vcard').click()
+  const vcf = join(picks, 'contacts.vcf')
+  await answer('__save', vcf)
+  await id('contacts-vcard-export').click()
+  const card = methods['contacts/export_vcard']().vcard
+  await waitFor(async () => (await readFile(vcf,'utf8').catch(() => '')) === card)
+  await answer('__open', vcf)
+  await id('contacts-vcard-pick').click()
+  await waitFor(async () => (await id('contacts-vcard-input').inputValue()).includes('Mira Chen'))
+  await id('contacts-vcard-import').click()
+  await dialog().getByText(/Imported 1/).waitFor()
+  await close()
+  await go('/inbox')
+  await id('email-folder-inbox').click()
+  await id('email-row-project').click()
+  await matrix('reader', '[data-testid="email-detail-pane"]')
+  const getDetail = methods['email/get']
+  const longSubject = 'LongSubject'.repeat(28)
+  methods['email/get'] = p => {
+    const source = getDetail(p)
+    return p.email_id === 'notes' ? {...source, summary:{...source.summary, subject:longSubject}, text:'正文'.repeat(900)} : source
+  }
+  await id('email-row-notes').click()
+  await id('email-reader-heading').getByText(longSubject).waitFor()
+  await size(760,540)
+  await main.waitForFunction(() => innerWidth === 760)
+  assert.ok(await id('email-detail-pane').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  await screenshot('21-long-reader')
+  await size(1180,760)
+  methods['email/get'] = getDetail
+  const settingsRead = methods['email/settings_get']
+  methods['email/settings_get'] = fail
+  await go('/settings/email')
+  await id('email-settings-view').getByRole('alert').waitFor()
+  assert.equal(await id('email-add-domain-btn').count(),0)
+  methods['email/settings_get'] = settingsRead
+  await id('email-settings-view').getByRole('button', {name:'Retry'}).click()
+  await id('email-add-domain-btn').waitFor()
+  await go('/contacts')
+  await id('contacts-view').waitFor()
+  const settings = settingsRead()
+  settings.excess_aliases = 1
+  settings.alias_limit = 1
+  settings.aliases.push({alias_norm:'another-alias', status:'active', outbound_enabled:false})
+  await go('/settings/email')
+  await id('email-settings-downgrade-notice').getByRole('button').click()
+  const outboundChoices = id('email-outbound-dialog').getByRole('checkbox')
+  assert.equal(await outboundChoices.nth(1).isDisabled(), true)
+  await outboundChoices.first().click()
+  await outboundChoices.nth(1).click()
+  await screenshot('17-outbound-addresses')
+  await dialog().getByRole('button', {name:'Save', exact:true}).click()
+  await waitFor(() => latest('email/settings_update')?.outbound_aliases?.includes('another-alias'))
+  // A late read and a draft both belong to the unlocked session that opened them.
+  await go('/inbox')
+  await id('email-folder-inbox').click()
+  await id('email-compose-btn').click()
+  await id('email-compose-body').fill('Only in this unlocked session')
+  await close()
+  const finishOldRead = hold('email/get', p => p.email_id === 'notes')
+  await id('email-row-notes').click()
+  await waitFor(() => latest('email/get')?.email_id === 'notes')
+  setSession('locked')
+  emit('session/changed', {state:'locked'})
+  await id('email-view').waitFor({state:'detached'})
+  await finishOldRead()
+  assert.equal(await id('email-text-body').count(), 0)
+  setSession('unlocked')
+  emit('session/changed', {state:'unlocked'})
+  await id('email-compose-btn').click()
+  assert.equal(await id('email-compose-body').inputValue(), '')
+  await close()
+  async function screenshot(name) { await main.screenshot({path:join(out, name + '.png'), animations:'disabled'}) }
+}

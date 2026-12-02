@@ -6,9 +6,11 @@
 
 use crate::daemon::Daemon;
 use crate::params::{number, optional, parse, text, to_json};
-use dmsg_client::contacts::{ContactFilter, ContactInput, sync_contact_projections};
+use dmsg_client::contacts::{
+    ContactFilter, ContactInput, review_contact_identity, sync_contact_projections,
+};
 use dmsg_client::hold::Hold;
-use dmsg_types::{Error, Result};
+use dmsg_types::{Error, Result, ensure};
 use serde_json::{Value, json};
 
 /// The methods this module serves.
@@ -140,10 +142,25 @@ impl Daemon {
             }
             "contacts/mark_verified" => {
                 let id = text(params, "id")?;
-                hold.with(|c| Ok(to_json(&c.contact_mark_verified(&id)?)))
-                    .await
+                let parent = optional(params, "parent", text)?;
+                hold.with(|c| {
+                    if let Some(revision) = parent {
+                        ensure(
+                            c.contact_get(&id)?.revision == revision,
+                            Error::VersionConflict,
+                        )?;
+                    }
+                    Ok(to_json(&c.contact_mark_verified(&id)?))
+                })
+                .await
             }
             "contacts/check_safety" => {
+                if let Some(id) = optional(params, "id", text)? {
+                    let revision = text(params, "parent")?;
+                    return Ok(to_json(
+                        &review_contact_identity(&hold, &id, &revision).await?,
+                    ));
+                }
                 let account_id = text(params, "account_id")?;
                 let resolved_handle_owner = optional(params, "resolved_handle_owner", text)?;
                 let observed_reset_generation =
@@ -162,7 +179,14 @@ impl Daemon {
                 let new_account_id = optional(params, "new_account_id", text)?;
                 let new_pinned_handle = optional(params, "new_pinned_handle", text)?;
                 let new_reset_generation = optional(params, "new_reset_generation", number::<u64>)?;
+                let parent = optional(params, "parent", text)?;
                 hold.with(|c| {
+                    if let Some(revision) = parent {
+                        ensure(
+                            c.contact_get(&id)?.revision == revision,
+                            Error::VersionConflict,
+                        )?;
+                    }
                     Ok(to_json(&c.contact_confirm_identity_change(
                         &id,
                         new_account_id.as_deref(),

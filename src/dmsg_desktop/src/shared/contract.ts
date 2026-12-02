@@ -193,6 +193,9 @@ export interface DesktopBridge {
    * `idle_lock_minutes` is kept in the same file.
    */
   filesPreferences(changes: { files_mount?: boolean; files_trash_days?: number; idle_lock_minutes?: number }): Promise<unknown>
+  saveEmailAttachment(id: string, index: number, digest: string): Promise<boolean>
+  exportVcard(): Promise<string | null>
+  pickVcard(): Promise<string | null>
   /** Export a library file's version to a place the person picks in a system dialog; null when cancelled. */
   filesExport(id: string, version: string | null, name: string): Promise<unknown>
   /** Hands a dragged file's decrypted copy to the system's drag. */

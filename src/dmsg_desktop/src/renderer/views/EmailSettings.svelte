@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import Checkbox from '../components/Checkbox.svelte'
   import Confirm from '../components/Confirm.svelte'
   import CopyButton from '../components/CopyButton.svelte'
@@ -9,13 +9,14 @@
   import Notice from '../components/page/Notice.svelte'
   import Pill from '../components/page/Pill.svelte'
   import Section from '../components/page/Section.svelte'
+  import Select from '../components/Select.svelte'
   import Segmented from '../components/Segmented.svelte'
   import Switch from '../components/Switch.svelte'
   import TextField from '../components/TextField.svelte'
   import { toast } from '../components/toast.svelte'
   import { buttonClass } from '../components/ui'
   import { t } from '../i18n/index.svelte'
-  import { call, errorText } from '../rpc'
+  import { call, errorText, single } from '../rpc'
 
   let { status }: { status: any; go?: (path: string) => void } = $props()
 
@@ -23,8 +24,22 @@
 
   let tab = $state<Tab>('domains')
   let settings = $state<any>(null)
-  let loading = $state(false)
   let busy = $state(false)
+  let width = $state(0)
+  let dialogError = $state('')
+  let rotateOpen = $state(false)
+  let alive = true
+  const compact = $derived(width > 0 && width < 540)
+  const sections = $derived([
+    { value: 'domains', label: t('emailTabDomains') },
+    { value: 'aliases', label: t('emailTabAliases') },
+    { value: 'policy', label: t('emailTabPolicy') }
+  ])
+  const policies = $derived([
+    { value: 'external_off', label: t('emailExternalOff') },
+    { value: 'external_screener', label: t('emailExternalScreener') },
+    { value: 'external_open', label: t('emailExternalOpen') }
+  ])
   let error = $state('')
 
   // Add BYOD domain wizard state.
@@ -62,20 +77,19 @@
     return `${word}-${suffix}`
   }
 
-  async function refreshSettings() {
+  const refreshSettings = single(async () => {
     if (!unlocked) return
-    loading = true
     error = ''
     try {
-      settings = await call<any>('email/settings_get', {})
+      const result = await call<any>('email/settings_get', {})
+      if (alive && unlocked) settings = result
     } catch (e) {
       error = errorText(e)
-    } finally {
-      loading = false
     }
-  }
+  })
 
   function openNewDomainWizard() {
+    dialogError = ''
     domainInput = ''
     domainCatchAll = true
     domainSenders = 'me'
@@ -84,10 +98,23 @@
     domainDialogOpen = true
   }
 
+  function showDomainRecords(domain: any) {
+    dialogError = ''
+    claimedDomain = {
+      ...domain,
+      dns_records: domain.dns_records ?? {
+        verify_txt: { host: `_dmsg-verify.${domain.domain_norm}`, value: `dmsg-verify=${domain.verify_token}` },
+        mx: [{priority: 10, host: 'mx1.dmsg.net'}, {priority: 20, host: 'mx2.dmsg.net'}]
+      }
+    }
+    domainStep = 2
+    domainDialogOpen = true
+  }
+
   async function claimDomain() {
     if (!domainInput.trim() || busy) return
     busy = true
-    error = ''
+    dialogError = ''
     try {
       const senders = domainSenders
         .split(/[,;\s]+/)
@@ -99,10 +126,11 @@
         catch_all: domainCatchAll,
         senders
       })
+      if (!alive) return
       domainStep = 2
       await refreshSettings()
     } catch (e) {
-      error = errorText(e)
+      if (alive) dialogError = errorText(e)
     } finally {
       busy = false
     }
@@ -110,14 +138,17 @@
 
   async function verifyDomain(domainName: string) {
     busy = true
+    dialogError = ''
     error = ''
     try {
       await call('email/domain', { action: 'verify', domain: domainName })
+      if (!alive) return
       toast(() => t('emailDomainVerifiedToast'))
-      domainStep = 3
+      if (domainDialogOpen) domainStep = 3
       await refreshSettings()
     } catch (e) {
-      error = errorText(e)
+      if (domainDialogOpen) dialogError = errorText(e)
+      else error = errorText(e)
     } finally {
       busy = false
     }
@@ -141,16 +172,14 @@
     try {
       await call('email/domain', { action: 'unbind', domain: unbindTarget })
       toast(() => t('emailDomainUnboundToast'))
-      unbindTarget = null
       await refreshSettings()
-    } catch (e) {
-      toast(() => errorText(e))
     } finally {
       busy = false
     }
   }
 
   function openNewAliasDialog() {
+    dialogError = ''
     aliasMode = 'random'
     aliasInput = generateRandomAlias()
     aliasDialogOpen = true
@@ -159,14 +188,15 @@
   async function createAlias() {
     if (!aliasInput.trim() || busy) return
     busy = true
-    error = ''
+    dialogError = ''
     try {
       await call('email/alias', { action: 'create', alias: aliasInput.trim() })
+      if (!alive) return
       toast(() => t('emailAliasCreatedToast'))
       aliasDialogOpen = false
       await refreshSettings()
     } catch (e) {
-      error = errorText(e)
+      if (alive) dialogError = errorText(e)
     } finally {
       busy = false
     }
@@ -190,10 +220,7 @@
     try {
       await call('email/alias', { action: 'destroy', alias: destroyAliasTarget })
       toast(() => t('emailAliasDestroyedToast'))
-      destroyAliasTarget = null
       await refreshSettings()
-    } catch (e) {
-      toast(() => errorText(e))
     } finally {
       busy = false
     }
@@ -204,7 +231,7 @@
     try {
       await call('email/settings_update', { external_policy: nextPolicy })
       await refreshSettings()
-      toast(() => t('saved'))
+      toast(() => t('updated'))
     } catch (e) {
       toast(() => errorText(e))
     } finally {
@@ -225,6 +252,7 @@
   }
 
   function openOutboundSelector() {
+    dialogError = ''
     pickedAliases = liveAliases.filter((a: any) => a.outbound_enabled).map((a: any) => a.alias_norm)
     pickedDomains = domains.filter((d: any) => d.outbound_enabled).map((d: any) => d.domain_norm)
     selectOutboundOpen = true
@@ -239,25 +267,26 @@
       })
       selectOutboundOpen = false
       await refreshSettings()
-      toast(() => t('saved'))
+      toast(() => t('updated'))
     } catch (e) {
-      toast(() => errorText(e))
+      if (alive) dialogError = errorText(e)
     } finally {
       busy = false
     }
   }
 
-  onMount(() => {
-    void refreshSettings()
+  $effect(() => {
+    if (unlocked) untrack(() => void refreshSettings())
   })
+  onDestroy(() => { alive = false })
 </script>
 
 {#if !unlocked}
   <Locked {status} />
 {:else}
-  <div class="grid gap-4" data-testid="email-settings-view">
+  <div class="grid min-w-0 gap-4" bind:clientWidth={width} data-testid="email-settings-view">
     {#if error}
-      <Notice tone="danger">{error}</Notice>
+      <Notice tone="danger">{error}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={refreshSettings}>{t('retry')}</button>{/snippet}</Notice>
     {/if}
 
     {#if settings && (settings.excess_aliases > 0 || settings.excess_domains > 0)}
@@ -273,19 +302,14 @@
       </Notice>
     {/if}
 
-    <Segmented
-      bind:value={tab}
-      label={t('emailAndDomains')}
-      options={[
-        { value: 'domains', label: t('emailTabDomains') },
-        { value: 'aliases', label: t('emailTabAliases') },
-        { value: 'policy', label: t('emailTabPolicy') }
-      ]}
-      testid="email-settings-tabs"
-    />
+    {#if compact}
+      <Select bind:value={tab} options={sections} label={t('emailAndDomains')} testid="email-settings-select" />
+    {:else}
+      <Segmented bind:value={tab} options={sections} label={t('emailAndDomains')} testid="email-settings-tabs" />
+    {/if}
 
-    {#if loading && !settings}
-      <p class="text-callout text-muted">{t('loading')}</p>
+    {#if !settings}
+      {#if !error}<p role="status" class="text-callout text-muted">{t('loading')}</p>{/if}
     {:else if tab === 'domains'}
       <Section title={t('emailTabDomains')} description={t('emailDomainsHint')} icon="website">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -336,7 +360,7 @@
                         type="button"
                         class={buttonClass('secondary', 'xs')}
                         disabled={busy}
-                        onclick={() => verifyDomain(d.domain_norm)}
+                        onclick={() => d.verify_token || d.dns_records ? showDomainRecords(d) : verifyDomain(d.domain_norm)}
                       >
                         {t('emailVerifyDns')}
                       </button>
@@ -352,9 +376,8 @@
                   </div>
                 </div>
                 <Switch
-                  checked={d.catch_all}
+                  bind:checked={() => d.catch_all, v => toggleDomainCatchAll(d.domain_norm, v)}
                   disabled={busy}
-                  onCheckedChange={(v) => toggleDomainCatchAll(d.domain_norm, v)}
                 >
                   {t('emailDomainCatchAll')}
                 </Switch>
@@ -383,7 +406,7 @@
           <button
             type="button"
             class={buttonClass('primary', 'sm')}
-            disabled={busy || liveAliases.length >= (settings?.alias_limit ?? 1)}
+            disabled={busy || liveAliases.length >= settings.alias_limit || settings.alias_annual_used >= settings.alias_annual_cap}
             onclick={openNewAliasDialog}
             data-testid="email-add-alias-btn"
           >
@@ -398,8 +421,8 @@
           <div class="grid gap-2">
             {#each liveAliases as a (a.alias_norm)}
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
-                <div class="flex items-center gap-2">
-                  <bdi dir="ltr" class="font-mono text-body text-ink">{a.alias_norm}@dmsg.net</bdi>
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
+                  <bdi dir="ltr" class="min-w-0 break-all font-mono text-body text-ink">{a.alias_norm}@dmsg.net</bdi>
                   <CopyButton value={`${a.alias_norm}@dmsg.net`} label={t('copy')} />
                   {#if !a.outbound_enabled}
                     <Pill tone="neutral">{t('emailInboundOnly')}</Pill>
@@ -407,9 +430,8 @@
                 </div>
                 <div class="flex items-center gap-3">
                   <Switch
-                    checked={a.status === 'active'}
+                    bind:checked={() => a.status === 'active', v => toggleAliasPause(a.alias_norm, v)}
                     disabled={busy}
-                    onCheckedChange={(v) => toggleAliasPause(a.alias_norm, v)}
                   >
                     {a.status === 'active' ? t('emailAliasActive') : t('emailAliasPaused')}
                   </Switch>
@@ -432,17 +454,11 @@
         <div class="grid gap-4">
           <div class="grid gap-1.5">
             <span class="text-callout font-medium text-ink">{t('emailExternalReceivePolicy')}</span>
-            <Segmented
-              bind:value={() => externalPolicy, (next) => { if (next && next !== externalPolicy) void updatePolicy(next) }}
-              disabled={busy}
-              label={t('emailExternalReceivePolicy')}
-              options={[
-                { value: 'external_off', label: t('emailExternalOff') },
-                { value: 'external_screener', label: t('emailExternalScreener') },
-                { value: 'external_open', label: t('emailExternalOpen') }
-              ]}
-              testid="email-external-policy"
-            />
+            {#if compact}
+              <Select value={externalPolicy} onChange={updatePolicy} options={policies} disabled={busy} label={t('emailExternalReceivePolicy')} testid="email-external-policy-select" />
+            {:else}
+              <Segmented bind:value={() => externalPolicy, next => { if (next && next !== externalPolicy) void updatePolicy(next) }} options={policies} disabled={busy} label={t('emailExternalReceivePolicy')} testid="email-external-policy" />
+            {/if}
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
@@ -454,7 +470,7 @@
               <button type="button" class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => publishEmailKey(false)}>
                 {t('emailPublishKey')}
               </button>
-              <button type="button" class={buttonClass('subtle', 'sm')} disabled={busy} onclick={() => publishEmailKey(true)}>
+              <button type="button" class={buttonClass('subtle', 'sm')} disabled={busy} onclick={() => rotateOpen = true}>
                 {t('emailRotateKey')}
               </button>
             </div>
@@ -465,8 +481,9 @@
   </div>
 
   <!-- 3-Step BYOD Domain Wizard Dialog -->
-  <Dialog bind:open={domainDialogOpen} title={t('emailAddDomain')} wide testid="email-domain-wizard">
+  <Dialog dismissible={!busy} bind:open={domainDialogOpen} title={t('emailAddDomain')} wide testid="email-domain-wizard">
     <div class="grid gap-3">
+      {#if dialogError}<Notice tone="danger">{dialogError}</Notice>{/if}
       {#if domainStep === 1}
         <TextField
           id="email-domain-input"
@@ -476,7 +493,7 @@
           disabled={busy}
           data-testid="email-domain-input"
         />
-        <Switch bind:checked={domainCatchAll}>{t('emailDomainCatchAll')}</Switch>
+        <Checkbox bind:checked={domainCatchAll} disabled={busy}>{t('emailDomainCatchAll')}</Checkbox>
         <TextField
           id="email-domain-senders"
           bind:value={domainSenders}
@@ -485,7 +502,7 @@
           disabled={busy}
         />
         <div class="flex justify-end gap-2">
-          <button type="button" class={buttonClass('ghost', 'sm')} onclick={() => (domainDialogOpen = false)}>{t('cancel')}</button>
+          <button type="button" class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => (domainDialogOpen = false)}>{t('cancel')}</button>
           <button type="button" class={buttonClass('primary', 'sm')} disabled={busy || !domainInput.trim()} onclick={claimDomain}>
             {t('emailDomainContinueDns')}
           </button>
@@ -498,17 +515,14 @@
             <CopyButton value={claimedDomain.dns_records?.verify_txt?.value ?? ''} label={t('copy')} />
           </div>
           <div class="break-all text-muted">{claimedDomain.dns_records?.verify_txt?.value}</div>
-          <div class="flex items-center justify-between gap-2 border-t border-line pt-2">
-            <span>MX 10 · mx1.dmsg.net</span>
-            <CopyButton value="mx1.dmsg.net" label={t('copy')} />
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span>MX 20 · mx2.dmsg.net</span>
-            <CopyButton value="mx2.dmsg.net" label={t('copy')} />
-          </div>
+          {#each claimedDomain.dns_records?.mx ?? [] as mx}
+            <div class="flex items-center justify-between gap-2">
+              <bdi dir="ltr">MX {mx.priority} · {mx.host}</bdi><CopyButton value={mx.host} label={t('copy')} />
+            </div>
+          {/each}
         </div>
         <div class="flex justify-end gap-2">
-          <button type="button" class={buttonClass('ghost', 'sm')} onclick={() => (domainDialogOpen = false)}>{t('close')}</button>
+          <button type="button" class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => (domainDialogOpen = false)}>{t('close')}</button>
           <button type="button" class={buttonClass('primary', 'sm')} disabled={busy} onclick={() => verifyDomain(claimedDomain.domain_norm)}>
             {t('emailVerifyDns')}
           </button>
@@ -516,17 +530,18 @@
       {:else}
         <Notice tone="ok">{t('emailDomainVerifiedToast')}</Notice>
         <div class="flex justify-end">
-          <button type="button" class={buttonClass('primary', 'sm')} onclick={() => (domainDialogOpen = false)}>{t('done')}</button>
+          <button type="button" class={buttonClass('primary', 'sm')} disabled={busy} onclick={() => (domainDialogOpen = false)}>{t('done')}</button>
         </div>
       {/if}
     </div>
   </Dialog>
 
   <!-- Privacy Alias Creation Dialog -->
-  <Dialog bind:open={aliasDialogOpen} title={t('emailCreateAlias')} testid="email-alias-dialog">
+  <Dialog dismissible={!busy} bind:open={aliasDialogOpen} title={t('emailCreateAlias')} testid="email-alias-dialog">
     <div class="grid gap-3">
+      {#if dialogError}<Notice tone="danger">{dialogError}</Notice>{/if}
       <Segmented
-        bind:value={aliasMode}
+        bind:value={aliasMode} disabled={busy}
         label={t('emailAliasModeLabel')}
         options={[
           { value: 'random', label: t('emailAliasRandom') },
@@ -544,14 +559,14 @@
           />
         </div>
         {#if aliasMode === 'random'}
-          <button type="button" class={buttonClass('secondary', 'sm')} onclick={() => (aliasInput = generateRandomAlias())}>
+          <button type="button" class={buttonClass('secondary', 'sm')} aria-label={t('generate')} title={t('generate')} disabled={busy} onclick={() => (aliasInput = generateRandomAlias())}>
             <Icon name="generate" />
           </button>
         {/if}
       </div>
       <Notice tone="info">{t('emailAliasTombstoneWarning')}</Notice>
       <div class="flex justify-end gap-2">
-        <button type="button" class={buttonClass('ghost', 'sm')} onclick={() => (aliasDialogOpen = false)}>{t('cancel')}</button>
+        <button type="button" class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => (aliasDialogOpen = false)}>{t('cancel')}</button>
         <button type="button" class={buttonClass('primary', 'sm')} disabled={busy || !aliasInput.trim()} onclick={createAlias}>
           {t('emailCreateAlias')}
         </button>
@@ -560,14 +575,16 @@
   </Dialog>
 
   <!-- Downgrade Outbound Self-Selection Dialog -->
-  <Dialog bind:open={selectOutboundOpen} title={t('emailSelectOutboundBtn')} testid="email-outbound-dialog">
+  <Dialog dismissible={!busy} bind:open={selectOutboundOpen} title={t('emailSelectOutboundBtn')} testid="email-outbound-dialog">
     <div class="grid gap-3">
+      {#if dialogError}<Notice tone="danger">{dialogError}</Notice>{/if}
       {#if liveAliases.length > 0}
         <p class="text-callout font-medium text-ink">
           {t('emailTabAliases')} ({pickedAliases.length} / {settings?.alias_limit ?? 1})
         </p>
         {#each liveAliases as a (a.alias_norm)}
           <Checkbox
+            disabled={busy || (!pickedAliases.includes(a.alias_norm) && pickedAliases.length >= settings.alias_limit)}
             checked={pickedAliases.includes(a.alias_norm)}
             onCheckedChange={(checked) => {
               if (checked) {
@@ -590,6 +607,7 @@
         </p>
         {#each domains as d (d.domain_norm)}
           <Checkbox
+            disabled={busy || (!pickedDomains.includes(d.domain_norm) && pickedDomains.length >= settings.domain_limit)}
             checked={pickedDomains.includes(d.domain_norm)}
             onCheckedChange={(checked) => {
               if (checked) {
@@ -607,7 +625,7 @@
       {/if}
 
       <div class="flex justify-end gap-2">
-        <button type="button" class={buttonClass('ghost', 'sm')} onclick={() => (selectOutboundOpen = false)}>{t('cancel')}</button>
+        <button type="button" class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => (selectOutboundOpen = false)}>{t('cancel')}</button>
         <button type="button" class={buttonClass('primary', 'sm')} disabled={busy} onclick={saveOutboundSelection}>{t('save')}</button>
       </div>
     </div>
@@ -615,21 +633,25 @@
 
   <Confirm
     bind:open={() => unbindTarget !== null, (open) => { if (!open) unbindTarget = null }}
+    focusCancel
     title={t('emailUnbindDomain')}
     description={t('emailUnbindDomainConfirm')}
     confirm={t('emailUnbindDomain')}
     tone="danger"
     onConfirm={confirmUnbindDomain}
     onReview={refreshSettings}
-  />
+  >{#snippet body()}<bdi dir="ltr" class="select-text break-all font-mono text-body">{unbindTarget}</bdi>{/snippet}</Confirm>
 
   <Confirm
     bind:open={() => destroyAliasTarget !== null, (open) => { if (!open) destroyAliasTarget = null }}
+    focusCancel
     title={t('emailDestroyAlias')}
     description={t('emailDestroyAliasConfirm')}
     confirm={t('emailDestroyAlias')}
     tone="danger"
     onConfirm={confirmDestroyAlias}
     onReview={refreshSettings}
-  />
+  >{#snippet body()}<bdi dir="ltr" class="select-text break-all font-mono text-body">{destroyAliasTarget + '@dmsg.net'}</bdi>{/snippet}</Confirm>
+  <Confirm bind:open={rotateOpen} title={t('emailRotateKey')} description={t('emailKeyDescriptorHint')} confirm={t('emailRotateKey')} focusCancel tone="warn"
+    onConfirm={async () => { await call('email/publish_key', {rotate: true}); if (alive) toast(() => t('emailKeyPublishedToast')) }} onReview={refreshSettings} />
 {/if}

@@ -68,6 +68,9 @@ const api: DesktopBridge = {
       ? unwrap(ipcRenderer.invoke('dmsg:files-add', folder, paths, false, true))
       : unwrap(ipcRenderer.invoke('dmsg:files-paste-image', folder))
   },
+  saveEmailAttachment: (id, index, digest) => unwrap(ipcRenderer.invoke('dmsg:email-save-attachment', id, index, digest)),
+  exportVcard: () => unwrap(ipcRenderer.invoke('dmsg:contacts-export-vcard')),
+  pickVcard: () => unwrap(ipcRenderer.invoke('dmsg:contacts-pick-vcard')),
   filesExport: (id, version, name) => unwrap(ipcRenderer.invoke('dmsg:files-export', id, version, name)),
   filesExportMany: (items) => unwrap(ipcRenderer.invoke('dmsg:files-export-many', items)),
   filesDrag: (id, name) => unwrap(ipcRenderer.invoke('dmsg:files-drag', id, name)),

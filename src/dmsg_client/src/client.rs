@@ -3281,8 +3281,8 @@ impl Client {
     }
 }
 
-/// Read and publish peers' certified security without holding the client.
-pub(crate) async fn peers_security<H: Hold>(
+/// Read peers' certified security without holding the client.
+pub(crate) async fn read_peers_security<H: Hold>(
     h: &H,
     accounts: &[AccountId],
 ) -> Result<Vec<(AccountId, Security)>> {
@@ -3293,7 +3293,15 @@ pub(crate) async fn peers_security<H: Hold>(
         Ok(())
     })
     .await?;
-    let found = found?;
+    found
+}
+
+/// Read and publish peers' certified security without holding the client.
+pub(crate) async fn peers_security<H: Hold>(
+    h: &H,
+    accounts: &[AccountId],
+) -> Result<Vec<(AccountId, Security)>> {
+    let found = read_peers_security(h, accounts).await?;
     let cloud = h.with(|c| Ok(c.relay())).await?;
     // One request per certificate, of at most 16 accounts' evidence.
     let mut grouped: BTreeMap<(&str, &str), Vec<EvidenceEntry>> = BTreeMap::new();

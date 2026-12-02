@@ -316,7 +316,7 @@ async function planNavigation({ main, methods, emit, hold, waitFor, capture }) {
   await main.getByTestId('plan-orders').waitFor()
   await main.keyboard.press(mod + '+2')
   await main.getByTestId('files-list').waitFor()
-  await main.keyboard.press(mod + '+7')
+  await main.keyboard.press(mod + '+8')
   await main.getByTestId('plan-orders').waitFor()
 
   const read = methods['handle/price']
@@ -369,7 +369,8 @@ async function compactNavigation({ app, main, wallets, capture }) {
   await go(main, '/settings/appearance')
   await menu.press('Enter')
   const choices = main.getByTestId('settings-section-menu')
-  assert.equal(await choices.getByRole('menuitemradio').count(), 13)
+  assert.equal(await choices.getByRole('menuitemradio').count(), 14)
+  assert.equal(await choices.locator('[data-value="email"]').count(), 1)
   await main.keyboard.press('End')
   await main.waitForFunction(() => document.activeElement?.dataset.value === 'feedback')
   await main.keyboard.press('Enter')
@@ -400,52 +401,53 @@ async function compactNavigation({ app, main, wallets, capture }) {
 }
 
 async function inboxFeedback({ app, main, methods, emit, capture }) {
-  const outgoing = methods['inbox/outgoing']
+  const list = methods['email/list']
   let failureCode = 'UNAVAILABLE'
   let cached = []
-  methods['inbox/outgoing'] = () => {
+  methods['email/list'] = params => {
+    if (params.folder !== 'sent') return list(params)
     if (failureCode) throw { code: failureCode }
     return cached
   }
   try {
+    const window = await app.browserWindow(main)
+    await window.evaluate(w => w.setContentSize(1180, 760))
     await go(main, '/inbox')
-    await main.getByTestId('inbox-sent').click()
-    const failure = main.getByTestId('inbox-error')
+    await main.getByTestId('email-folder-sent').click()
+    const failure = main.getByTestId('email-list-error')
     await failure.waitFor()
-    assert.equal(await main.getByTestId('letters-empty').count(), 0)
+    const empty = main.getByTestId('email-list-pane').getByText('No emails here', {exact:true})
+    assert.equal(await empty.count(), 0)
     failureCode = ''
     await failure.getByRole('button').press('Enter')
-    const empty = main.getByTestId('letters-empty')
     await empty.waitFor()
-    await capture('inbox-empty', '[data-testid="inbox"]')
-    const window = await app.browserWindow(main)
+    await capture('inbox-empty', '[data-testid="email-view"]')
     await window.evaluate(w => w.setContentSize(760, 540))
     await main.waitForFunction(() => innerWidth === 760)
-    assert.ok(await empty.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('ul').getBoundingClientRect().bottom))
+    assert.ok(await empty.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('aside').getBoundingClientRect().bottom))
 
-    cached = outgoing()
-    emit('approval/changed')
-    await main.getByTestId('sent-letter').waitFor()
+    cached = list({folder:'sent'})
+    emit('email/changed')
+    const row = main.getByTestId('email-row-' + cached[0].email_id)
+    await row.waitFor()
     await main.evaluate(() => window.dmsg.setLocale('fr'))
     await main.waitForSelector('html[lang="fr"]')
     failureCode = 'LOCAL_STORAGE_UNAVAILABLE'
-    emit('approval/changed')
+    emit('email/changed')
     await failure.waitFor()
-    await capture('inbox-sent-read-failed', '[data-testid="inbox-error"]')
+    await capture('inbox-sent-read-failed', '[data-testid="email-list-error"]')
     await window.evaluate(w => w.setContentSize(760, 540))
-    await main.waitForFunction(() => innerWidth === 760)
-    const row = main.getByTestId('letters').getByRole('button').filter({ hasText: 'A letter I sent' })
     await row.focus()
     assert.ok(await row.evaluate(el => {
-      const bounds = el.closest('ul').getBoundingClientRect()
+      const bounds = el.closest('[data-list]').getBoundingClientRect()
       const row = el.getBoundingClientRect()
       return Math.min(bounds.bottom, row.bottom) - Math.max(bounds.top, row.top) >= 28
-    }), 'saved sent letters stay reachable after a read failure')
+    }), 'saved sent mail stays reachable after a read failure')
     failureCode = ''
     await failure.getByRole('button').press('Enter')
     await failure.waitFor({ state: 'detached' })
     await window.evaluate(w => w.setContentSize(1180, 760))
-  } finally { methods['inbox/outgoing'] = outgoing }
+  } finally { methods['email/list'] = list }
 }
 
 export async function navigationRegressions({ app, main, formMatrix, shots, ...fixture }) {

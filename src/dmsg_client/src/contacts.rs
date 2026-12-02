@@ -2090,6 +2090,75 @@ impl Client {
     }
 }
 
+/// Read fresh identity evidence for the exact contact the person is reviewing.
+///
+/// # Errors
+/// Returns a lookup failure or a version conflict if the contact changes during the reads.
+pub async fn review_contact_identity<H: Hold>(
+    h: &H,
+    id: &str,
+    revision: &str,
+) -> Result<ContactSafetyReport> {
+    let bound = Unlocked::new(h).await?;
+    let link = bound
+        .with(|c| {
+            let entry = c.contact_get(id)?;
+            ensure(
+                !entry.deleted && entry.revision == revision,
+                Error::VersionConflict,
+            )?;
+            entry
+                .record
+                .dmsg
+                .ok_or_else(|| dmsg_types::invalid("dmsg contact"))
+        })
+        .await?;
+    let account = link
+        .account_id
+        .parse::<AccountId>()
+        .map_err(|_| Error::IntegrityFailed)?;
+    let owner = if let Some(handle) = link.pinned_handle {
+        Some(
+            crate::handle::resolve(&bound, &handle)
+                .await?
+                .ok_or(Error::NotFound)?
+                .owner_account
+                .to_string(),
+        )
+    } else {
+        None
+    };
+    // A transferred handle points to a different identity. Review that transfer first,
+    // then establish the new account's reset baseline in a separate review.
+    let reset = if owner
+        .as_ref()
+        .is_some_and(|owner| owner != &link.account_id)
+    {
+        None
+    } else {
+        let [(id, security)] = crate::client::read_peers_security(&bound, &[account])
+            .await?
+            .try_into()
+            .map_err(|_| Error::IntegrityFailed)?;
+        ensure(id == account, Error::IntegrityFailed)?;
+        security.pq.and_then(|pq| pq.content_root_reset_generation)
+    };
+    bound
+        .with(|c| {
+            ensure(
+                c.contact_get(id)?.revision == revision,
+                Error::VersionConflict,
+            )?;
+            let report = c.check_contact_safety(&link.account_id, owner.as_deref(), reset)?;
+            ensure(
+                report.contact_id.as_deref() == Some(id),
+                Error::VersionConflict,
+            )?;
+            Ok(report)
+        })
+        .await
+}
+
 /// Drain local LDK-sealed `contact-projection-job:*` entries to `InboxDO`,
 /// then perform monotonic cross-device reconciliation against remote `applied_contact_updated_at`.
 ///
@@ -2293,6 +2362,30 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[tokio::test]
+    async fn identity_review_requires_the_displayed_revision_and_a_linked_account() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let entry = c
+            .contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    nickname: "Studio".into(),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(matches!(
+            review_contact_identity(&c.hold(), &entry.id, "stale").await,
+            Err(Error::VersionConflict)
+        ));
+        assert!(matches!(
+            review_contact_identity(&c.hold(), &entry.id, &entry.revision).await,
+            Err(Error::InvalidInput(_))
+        ));
     }
 
     #[test]

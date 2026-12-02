@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { DropdownMenu } from 'bits-ui'
+  import { localeDir } from '../../shared/locales'
+  import Select from '../components/Select.svelte'
+  import { focusListRow } from '../components/list-keys'
   import Avatar from '../components/Avatar.svelte'
   import Checkbox from '../components/Checkbox.svelte'
   import Confirm from '../components/Confirm.svelte'
@@ -21,10 +25,10 @@
   import Pill from '../components/page/Pill.svelte'
   import TabBar from '../components/page/TabBar.svelte'
   import { toast } from '../components/toast.svelte'
-  import { buttonClass, cn } from '../components/ui'
-  import { t } from '../i18n/index.svelte'
-  import { call, errorText, onChange, single } from '../rpc'
-  import { onMount, untrack } from 'svelte'
+  import { buttonClass, cn, iconButtonClass, menuContentClass, menuItemClass } from '../components/ui'
+  import { locale, t } from '../i18n/index.svelte'
+  import { bridge, call, errorText, onChange, single } from '../rpc'
+  import { onMount, tick, untrack } from 'svelte'
 
   interface ExternalEmailEntry {
     address: string
@@ -109,7 +113,19 @@
   let loading = $state(true)
   let syncingProjection = $state(false)
   let error = $state('')
-  let generation = 0
+  let width = $state(0)
+  const compact = $derived(width > 0 && width < 740)
+  let reading = $state(false)
+  let detailPane = $state<HTMLElement>()
+  let ruleBusy = $state(false)
+  let rulesError = $state('')
+  let addressError = $state('')
+  let unblockRule = $state<{value: string; account: boolean} | null>(null)
+  const blockedAccounts = $derived([...new Set([...(projection?.effective_blocked_accounts ?? []), ...(projection?.standalone_blocked_accounts ?? [])])].filter(account =>
+    !hits.some(hit => hit.entry.record.blocked && hit.entry.record.dmsg?.account_id === account)))
+  let confirmEntry = $state<ContactEntry | null>(null)
+  let verifyOpen = $state(false)
+  let safetyEntry = $state.raw<ContactEntry | null>(null)
   let alive = true
 
   // Editor dialog state (preserved on error for zero-loss retry)
@@ -124,8 +140,11 @@
   let draftExternalEmails = $state<ExternalEmailEntry[]>([])
   let newExternalEmail = $state('')
   let draftNotes = $state('')
-  let draftError = $state('')
+  let draftFailure = $state.raw<unknown>(null)
   let saving = $state(false)
+  let limit = $state(200)
+  let hasMore = $state(false)
+  let loadingMore = $state(false)
 
   // Standalone external block form
   let newBlockedExternal = $state('')
@@ -140,13 +159,14 @@
   let safetyWarnings = $state<SafetyWarning[]>([])
   let safetyChecked = $state(false)
   let safetyBusy = $state(false)
+  let safetyError = $state.raw<unknown>(null)
 
   // vCard 4.0 export/import dialog
   let vcardOpen = $state(false)
   let vcardDraft = $state('')
-  let vcardExportText = $state('')
   let vcardBusy = $state(false)
   let vcardError = $state('')
+  let vcardExportText = $state('')
   let vcardResult = $state<{ total_cards: number; imported: number; updated: number; skipped: number } | null>(null)
 
   const selected = $derived(hits.find((h) => h.entry.id === selectedId)?.entry ?? null)
@@ -168,64 +188,86 @@
   function formatSources(src?: BlockSources): string {
     if (!src) return ''
     const parts: string[] = []
-    if (src.unified_contact) parts.push('contacts')
+    if (src.unified_contact) parts.push(t('contacts'))
     if (src.legacy_policy) parts.push('legacy')
     if (src.mobile_safety) parts.push('mobile')
     return parts.join(' · ')
   }
 
   const refresh = single(async () => {
-    const at = ++generation
-    if (!unlocked) {
-      hits = []
-      groups = []
-      projection = null
-      pendingJobs = 0
-      loading = false
-      return
-    }
+    if (!unlocked) return
+    const term = query, group = selectedGroup, currentTab = tab
+    const current = () => alive && unlocked && term === query && group === selectedGroup && currentTab === tab
     try {
-      const filter = selectedGroup ? { group: selectedGroup } : tab
-      const [found, grp, proj] = await Promise.all([
-        call<SearchHit[]>('contacts/search', { query, filter, limit: 200 }),
-        call<string[]>('contacts/groups'),
-        call<{ projection: ProjectionState; pending_jobs: number }>('contacts/projection')
-      ])
-      if (!alive || at !== generation) return
-      hits = found
-      groups = grp
-      projection = proj.projection
-      pendingJobs = proj.pending_jobs
+      const found = await call<SearchHit[]>('contacts/search', { query: term, filter: group ? { group } : currentTab, limit: limit + 1 })
+      if (!current()) return
+      hasMore = found.length > limit
+      hits = found.slice(0, limit)
       error = ''
-      if (selectedId && !found.some((h) => h.entry.id === selectedId)) {
+      if (!found.some(hit => hit.entry.id === selectedId)) {
         selectedId = found[0]?.entry.id ?? null
-      } else if (!selectedId && found[0]) {
-        selectedId = found[0].entry.id
+        reading = false
       }
     } catch (e) {
-      if (!alive || at !== generation) return
-      error = errorText(e)
+      if (current()) error = errorText(e)
     } finally {
-      if (alive && at === generation) loading = false
+      if (current()) loading = false
     }
+  })
+
+  const refreshRules = single(async () => {
+    const [groupResult, ruleResult] = await Promise.allSettled([
+      call<string[]>('contacts/groups'), call<{projection: ProjectionState; pending_jobs: number}>('contacts/projection')
+    ])
+    if (!alive || !unlocked) return
+    if (groupResult.status === 'fulfilled') groups = groupResult.value
+    if (ruleResult.status === 'fulfilled') {
+      projection = ruleResult.value.projection
+      pendingJobs = ruleResult.value.pending_jobs
+    }
+    const failed = [groupResult, ruleResult].find(result => result.status === 'rejected')
+    rulesError = failed?.status === 'rejected' ? errorText(failed.reason) : ''
   })
 
   $effect(() => {
-    void status?.account
-    void status?.state
     void tab
     void selectedGroup
     void query
+    if (!unlocked) return
+    loading = true
+    limit = 200
+    hits = []
+    reading = false
     untrack(() => void refresh())
   })
 
+  function refreshAll() {
+    return Promise.all([refresh(), refreshRules()])
+  }
+
   onMount(() => {
-    const off = onChange(['contacts/changed', 'session/changed'], () => void refresh())
-    return () => {
-      alive = false
-      off()
-    }
+    if (unlocked) void refreshRules()
+    const off = onChange(['contacts/changed', 'session/changed'], () => { if (unlocked) void refreshAll() })
+    return () => { alive = false; off() }
   })
+
+  async function selectContact(id: string) {
+    selectedId = id
+    reading = true
+    if (compact) { await tick(); detailPane?.focus() }
+  }
+
+  async function backToList() {
+    reading = false
+    await tick()
+    document.getElementById(`contact-${selectedId}`)?.focus()
+  }
+
+  function pickTab(value: string) {
+    selectedGroup = null
+    tab = value as typeof tab
+    reading = false
+  }
 
   function openNew() {
     editingEntry = null
@@ -237,8 +279,9 @@
     draftGroups = selectedGroup ? [selectedGroup] : []
     draftExternalEmails = []
     newExternalEmail = ''
+    addressError = ''
     draftNotes = ''
-    draftError = ''
+    draftFailure = null
     editorOpen = true
   }
 
@@ -252,14 +295,22 @@
     draftGroups = [...entry.record.groups]
     draftExternalEmails = entry.record.external_emails.map((e) => ({ ...e }))
     newExternalEmail = ''
+    addressError = ''
     draftNotes = entry.record.notes ?? ''
-    draftError = ''
+    draftFailure = null
     editorOpen = true
   }
 
   function addDraftEmail() {
     const addr = newExternalEmail.trim().toLowerCase()
-    if (!addr || !addr.includes('@')) return
+    if (!addr) return true
+    const input = document.getElementById('contact-email-input') as HTMLInputElement
+    if (!input.validity.valid || !addr.split('@')[1]?.includes('.')) {
+      addressError = t('contactEmailInvalid')
+      input.focus()
+      return false
+    }
+    addressError = ''
     if (!draftExternalEmails.some((e) => e.address === addr)) {
       draftExternalEmails = [
         ...draftExternalEmails,
@@ -267,19 +318,23 @@
       ]
     }
     newExternalEmail = ''
+    return true
   }
 
   async function saveDraft() {
+    if (saving || !addDraftEmail()) return
     saving = true
-    draftError = ''
+    draftFailure = null
     try {
+      const previous = editingEntry?.record.dmsg
+      const sameIdentity = previous?.account_id === draftAccountId.trim() && (previous?.pinned_handle ?? '') === draftPinnedHandle.trim().replace(/^@/, '')
       const dmsg = draftAccountId.trim()
         ? {
             account_id: draftAccountId.trim(),
             pinned_handle: draftPinnedHandle.trim().replace(/^@/, '') || null,
-            known_reset_generation: editingEntry?.record.dmsg?.known_reset_generation ?? null,
+            known_reset_generation: sameIdentity ? previous?.known_reset_generation ?? null : null,
             inbox_allow: draftInboxAllow,
-            verified_at: editingEntry?.record.dmsg?.verified_at ?? null
+            verified_at: sameIdentity ? previous?.verified_at ?? null : null
           }
         : null
       const saved = await call<ContactEntry>('contacts/upsert', {
@@ -296,12 +351,15 @@
           blocked: editingEntry?.record.blocked ?? false
         }
       })
+      if (!alive || !unlocked) return
+      if (!editingEntry) { tab = 'all'; query = '' }
       selectedId = saved.id
       editorOpen = false
-      toast(() => t('contactsSaved'))
-      void refresh()
+      toast(() => saved.conflict ? t('conflictTitle', {title: effectiveName(saved.record)}) : t('contactsSaved'))
+      await refreshAll()
+      if (selectedId === saved.id) reading = true
     } catch (e) {
-      draftError = errorText(e)
+      draftFailure = e
     } finally {
       saving = false
     }
@@ -313,6 +371,8 @@
     key: 'trust_screener' | 'auto_load_images',
     value: boolean
   ) {
+    if (ruleBusy) return
+    ruleBusy = true
     const updated = entry.record.external_emails.map((item, i) =>
       i === index ? { ...item, [key]: value } : item
     )
@@ -331,20 +391,25 @@
           blocked: entry.record.blocked
         }
       })
-      void refresh()
+      await refreshAll()
     } catch (e) {
-      toast(() => errorText(e))
-    }
+      if (alive) toast(() => errorText(e))
+    } finally { ruleBusy = false }
   }
 
   async function markVerified(entry: ContactEntry) {
-    try {
-      await call('contacts/mark_verified', { id: entry.id })
-      toast(() => t('contactsVerified'))
-      void refresh()
-    } catch (e) {
-      toast(() => errorText(e))
+    const report = await call<{warnings: SafetyWarning[]}>('contacts/check_safety', {id: entry.id, parent: entry.revision})
+    if (!alive || !unlocked) return
+    if (report.warnings.length) {
+      safetyError = null
+      safetyEntry = entry
+      safetyWarnings = report.warnings
+      safetyChecked = false
+      safetyDialogOpen = true
+      return
     }
+    await call('contacts/mark_verified', {id: entry.id, parent: entry.revision})
+    if (alive) { toast(() => t('contactsVerified')); await refresh() }
   }
 
   async function syncProjectionNow() {
@@ -355,8 +420,9 @@
       )
       projection = res.projection
       pendingJobs = res.pending_jobs
-      toast(() => t('contactsProjectionSynced'))
-      void refresh()
+      if (!alive) return
+      if (!pendingJobs) toast(() => t('contactsProjectionSynced'))
+      void refreshAll()
     } catch (e) {
       toast(() => errorText(e))
     } finally {
@@ -371,7 +437,7 @@
     try {
       await call('contacts/block_external', { rule, blocked: true })
       newBlockedExternal = ''
-      void refresh()
+      void refreshAll()
     } catch (e) {
       toast(() => errorText(e))
     } finally {
@@ -379,23 +445,16 @@
     }
   }
 
-  async function removeExternalBlock(rule: string) {
-    try {
-      await call('contacts/block_external', { rule, blocked: false })
-      void refresh()
-    } catch (e) {
-      toast(() => errorText(e))
-    }
-  }
-
   async function confirmSafetyPinUpdate() {
-    if (!selected || !safetyChecked) return
+    if (!safetyEntry || !safetyChecked) return
     safetyBusy = true
+    safetyError = null
     try {
       const transferWarn = safetyWarnings.find((w) => w.kind === 'handle_transferred')
       const resetWarn = safetyWarnings.find((w) => w.kind === 'content_root_reset')
       await call('contacts/confirm_identity_change', {
-        id: selected.id,
+        id: safetyEntry.id,
+        parent: safetyEntry.revision,
         new_account_id: transferWarn?.observed_account_id ?? null,
         new_pinned_handle: transferWarn?.pinned_handle ?? null,
         new_reset_generation: resetWarn?.observed_reset_generation ?? null
@@ -403,9 +462,9 @@
       safetyDialogOpen = false
       safetyWarnings = []
       safetyChecked = false
-      void refresh()
+      void refreshAll()
     } catch (e) {
-      toast(() => errorText(e))
+      if (alive) safetyError = e
     } finally {
       safetyBusy = false
     }
@@ -415,23 +474,23 @@
     vcardBusy = true
     vcardError = ''
     try {
-      const res = await call<{ vcard: string }>('contacts/export_vcard')
-      vcardExportText = res.vcard
-      if (res.vcard && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
-        const blob = new Blob([res.vcard], { type: 'text/vcard;charset=utf-8' })
-        const href = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = href
-        link.download = 'dmsg-contacts.vcf'
-        link.click()
-        URL.revokeObjectURL(href)
+      const result = await bridge(() => window.dmsg.exportVcard())
+      if (result !== null && alive) {
+        vcardExportText = result
+        toast(() => t('contactsVcardExported'))
       }
-      toast(() => t('contactsVcardExported'))
-    } catch (e) {
-      vcardError = errorText(e)
-    } finally {
-      vcardBusy = false
-    }
+    } catch (e) { if (alive) vcardError = errorText(e) }
+    finally { vcardBusy = false }
+  }
+
+  async function chooseVcard() {
+    vcardBusy = true
+    vcardError = ''
+    try {
+      const raw = await bridge(() => window.dmsg.pickVcard())
+      if (raw !== null && alive) { vcardDraft = raw; vcardResult = null }
+    } catch (e) { if (alive) vcardError = errorText(e) }
+    finally { vcardBusy = false }
   }
 
   async function importVcardNow() {
@@ -455,7 +514,7 @@
           skipped: res.skipped
         })
       )
-      void refresh()
+      void refreshAll()
     } catch (e) {
       vcardError = errorText(e)
     } finally {
@@ -483,72 +542,91 @@
   })
 </script>
 
+{#snippet blockRules()}
+        <div class="mx-auto mb-4 min-w-0 max-w-2xl border-b border-line p-3">
+          <h2 class="text-title-3 font-semibold text-ink">{t('contactsBlockExternalTitle')}</h2>
+          <div class="mt-2 grid gap-2">
+            <TextField
+              bind:value={newBlockedExternal} disabled={blockExternalBusy}
+              label={t('contactsBlockExternalTitle')}
+              hideLabel
+              placeholder={t('contactsBlockExternalPlaceholder')}
+              class="flex-1"
+            />
+            <button
+              type="button"
+              class={buttonClass('secondary', 'sm', 'justify-self-start')}
+              disabled={blockExternalBusy || !newBlockedExternal.trim()}
+              onclick={addExternalBlock}
+            >
+              {t('contactsBlockExternalAdd')}
+            </button>
+          </div>
+          {#if blockedExternalRules.length > 0}
+            <ul class="mt-3 divide-y divide-line rounded-lg border border-line">
+              {#each blockedExternalRules as rule (rule)}
+                <li class="flex items-center justify-between gap-2 px-3 py-2">
+                  <span class="min-w-0 break-all font-mono text-code text-ink" dir="ltr">{rule}</span>
+                  <button
+                    type="button"
+                    class={buttonClass('subtle', 'xs')}
+                    onclick={() => unblockRule = {value: rule, account: false}}
+                  >
+                    {t('contactsUnblockGlobal')}
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if blockedAccounts.length}
+            <h3 class="mt-4 text-callout font-medium">{t('contactsTabDmsg')}</h3>
+            <ul class="divide-y divide-line">
+              {#each blockedAccounts as account (account)}
+                <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <Id id={account} copyLabel={t('copy')} />
+                  <button class={buttonClass('subtle', 'xs')} onclick={() => unblockRule = {value: account, account: true}}>{t('contactsUnblockGlobal')}</button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+{/snippet}
+
 {#if !unlocked}
   <Locked {status} />
 {:else}
-  <div class="flex h-full min-h-0 min-w-0 bg-paper" data-testid="contacts-view">
-    <aside
-      class="flex shrink-0 flex-col border-e border-line bg-surface"
-      style="width: var(--pane, 288px)"
-    >
-      <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-        <h1 class="text-title-3 font-semibold text-ink">{t('contacts')}</h1>
-        <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            class={buttonClass('secondary', 'sm')}
-            onclick={() => {
-              vcardError = ''
-              vcardResult = null
-              vcardOpen = true
-            }}
-            data-testid="contacts-vcard"
-          >
-            {t('contactsVcard')}
-          </button>
-          <button
-            type="button"
-            class={buttonClass('primary', 'sm')}
-            onclick={openNew}
-            data-testid="contacts-new"
-          >
-            {t('contactsNew')}
-          </button>
-        </div>
+  <div bind:clientWidth={width} class="flex h-full min-h-0 min-w-0 flex-col bg-paper" data-testid="contacts-view">
+    <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-1.5">
+      {#if compact && reading}
+        <button class={buttonClass('subtle', 'sm')} onclick={backToList} data-testid="contact-back"><Icon name="back" class="rtl:rotate-180" />{t('contacts')}</button>
+      {:else if compact}
+        <div class="max-w-52"><Select value={tab} options={tabs.map(item => ({value: item.value, label: item.label}))} label={t('contacts')} onChange={pickTab} testid="contacts-filter" /></div>
+      {:else}
+        <TabBar value={tab} items={tabs} label={t('contacts')} testid="contacts-tab" onPick={pickTab} />
+      {/if}
+      <div class="ms-auto flex flex-wrap items-center gap-2">
+        <button class={buttonClass('secondary','sm')} onclick={() => { vcardError = ''; vcardResult = null; vcardExportText = ''; vcardOpen = true }} data-testid="contacts-vcard">{t('contactsVcard')}</button>
+        <button class={buttonClass('primary','sm')} onclick={openNew} data-testid="contacts-new"><Icon name="add" />{t('contactsNew')}</button>
       </div>
-
-      <div class="px-4 pb-2">
-        <TextField
-          bind:value={query}
-          label={t('contactsSearchPlaceholder')}
-          hideLabel
-          placeholder={t('contactsSearchPlaceholder')}
-          data-testid="contacts-search"
-        />
+    </header>
+    <div class="flex min-h-0 flex-1">
+    <aside class={cn('min-w-0 flex-col bg-surface', compact ? (reading ? 'hidden' : 'flex flex-1') : 'flex w-[min(var(--pane,288px),42%)] shrink-0 border-e border-line')}>
+      <div class="border-b border-line px-3 py-2">
+        <TextField type="search" bind:value={query} label={t('contactsSearchPlaceholder')} hideLabel placeholder={t('contactsSearchPlaceholder')} data-testid="contacts-search" />
       </div>
-
-      <TabBar
-        value={tab}
-        items={tabs}
-        label={t('contacts')}
-        testid="contacts-tab"
-        onPick={(next) => {
-          selectedGroup = null
-          tab = next as typeof tab
-        }}
-      />
 
       {#if groups.length > 0 && tab === 'all'}
-        <div class="flex flex-wrap gap-1.5 border-b border-line px-4 py-2">
+        <div class="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto border-b border-line px-3 py-2">
           {#each groups as grp (grp)}
             <button
               type="button"
               class={cn(
-                'rounded-md px-2 py-0.5 text-caption transition-colors',
+                'max-w-full truncate rounded-md px-2 py-1 text-caption transition-colors',
                 selectedGroup === grp
                   ? 'bg-forest text-on-forest'
                   : 'bg-wash text-muted hover:text-ink'
               )}
+              aria-pressed={selectedGroup === grp} title={grp}
               onclick={() => (selectedGroup = selectedGroup === grp ? null : grp)}
             >
               {grp}
@@ -557,6 +635,7 @@
         </div>
       {/if}
 
+      {#if rulesError}<Notice tone="warn">{rulesError}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={refreshRules}>{t('retry')}</button>{/snippet}</Notice>{/if}
       {#if pendingJobs > 0}
         <div class="border-b border-line px-3 py-2">
           <Notice tone="warn" testid="contacts-projection-pending">
@@ -576,10 +655,18 @@
       {/if}
 
       <div class="min-h-0 flex-1 overflow-y-auto">
+        {#if compact && tab === 'blocked'}{@render blockRules()}{/if}
+
         {#if loading}
           <div class="p-4"><Placeholder rows={5} /></div>
         {:else if error}
-          <div class="p-4"><Notice tone="danger">{error}</Notice></div>
+          <div class="p-4"><Notice tone="danger">{error}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={refresh}>{t('retry')}</button>{/snippet}</Notice></div>
+        {:else if !hits.length && (query.trim() || selectedGroup || tab !== 'all')}
+          <Empty icon="search" title={t(query.trim() || selectedGroup ? 'noResults' : 'contactsPickerEmpty')} testid="contacts-filter-empty">
+            {#snippet actions()}
+              {#if query.trim() || selectedGroup}<button class={buttonClass('secondary','sm')} onclick={() => { query = ''; selectedGroup = null }}>{t('clearSearch')}</button>{/if}
+            {/snippet}
+          </Empty>
         {:else if hits.length === 0}
           <Empty
             icon="profile"
@@ -594,7 +681,7 @@
             {/snippet}
           </Empty>
         {:else}
-          <ul class="divide-y divide-line" role="listbox" aria-label={t('contacts')}>
+          <ul data-list class="divide-y divide-line" aria-label={t('contacts')}>
             {#each hits as hit (hit.entry.id)}
               {@const rec = hit.entry.record}
               {@const name = effectiveName(rec)}
@@ -602,13 +689,13 @@
               <li>
                 <button
                   type="button"
-                  role="option"
-                  aria-selected={active}
+                  data-row onkeydown={focusListRow} tabindex={active || !selectedId ? 0 : -1}
+                  id={`contact-${hit.entry.id}`} aria-current={active ? 'true' : undefined}
                   class={cn(
-                    'flex min-h-14 w-full items-center gap-2.5 px-4 py-2 text-start outline-none transition-colors duration-100',
+                    'flex min-h-14 w-full items-center gap-2.5 px-4 py-2 text-start transition-colors duration-100',
                     active ? 'bg-pale text-ink' : 'hover:bg-wash text-ink-2'
                   )}
-                  onclick={() => (selectedId = hit.entry.id)}
+                  onclick={() => selectContact(hit.entry.id)}
                   data-testid={`contact-row-${hit.entry.id}`}
                 >
                   <Avatar id={rec.dmsg?.account_id ?? hit.entry.id} {name} size="md" person />
@@ -632,63 +719,28 @@
               </li>
             {/each}
           </ul>
+          {#if hasMore}<button class={buttonClass('subtle', 'sm', 'm-2')} disabled={loadingMore}
+            onclick={async () => { loadingMore = true; limit += 200; try { await refresh() } finally { loadingMore = false } }}>{t('more')}</button>{/if}
         {/if}
       </div>
     </aside>
 
-    <PaneHandle name="contacts" min={220} max={420} />
+    {#if !compact}<PaneHandle name="contacts" min={220} max={420} />{/if}
 
-    <section class="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">
-      {#if tab === 'blocked'}
-        <div class="mx-auto mb-6 max-w-2xl rounded-xl border border-line bg-surface p-5">
-          <h2 class="text-title-3 font-semibold text-ink">{t('contactsBlockExternalTitle')}</h2>
-          <div class="mt-3 flex gap-2">
-            <TextField
-              bind:value={newBlockedExternal}
-              label={t('contactsBlockExternalTitle')}
-              hideLabel
-              placeholder={t('contactsBlockExternalPlaceholder')}
-              class="flex-1"
-            />
-            <button
-              type="button"
-              class={buttonClass('secondary', 'sm')}
-              disabled={blockExternalBusy || !newBlockedExternal.trim()}
-              onclick={addExternalBlock}
-            >
-              {t('contactsBlockExternalAdd')}
-            </button>
-          </div>
-          {#if blockedExternalRules.length > 0}
-            <ul class="mt-3 divide-y divide-line rounded-lg border border-line">
-              {#each blockedExternalRules as rule (rule)}
-                <li class="flex items-center justify-between gap-2 px-3 py-2">
-                  <span class="font-mono text-code text-ink" dir="ltr">{rule}</span>
-                  <button
-                    type="button"
-                    class={buttonClass('subtle', 'xs')}
-                    onclick={() => removeExternalBlock(rule)}
-                  >
-                    {t('contactsUnblockGlobal')}
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      {/if}
+    <section bind:this={detailPane} tabindex="-1" aria-label={t('contacts')} class={cn('min-h-0 min-w-0 flex-1 overflow-y-auto p-5 outline-none [overflow-wrap:anywhere]', compact && !reading ? 'hidden' : '')}>
 
+      {#if !compact && tab === 'blocked'}{@render blockRules()}{/if}
       {#if selected}
         {@const rec = selected.record}
         {@const name = effectiveName(rec)}
         {@const sources = rec.dmsg ? projection?.blocked_accounts[rec.dmsg.account_id] : undefined}
-        <div class="mx-auto grid max-w-2xl gap-5" data-testid="contact-detail">
-          <header class="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line bg-surface p-5">
+        <div class="mx-auto grid max-w-2xl min-w-0 grid-cols-[minmax(0,1fr)] gap-6" data-testid="contact-detail">
+          <header class="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
             <div class="flex min-w-0 items-center gap-3.5">
               <Avatar id={rec.dmsg?.account_id ?? selected.id} {name} size="lg" person />
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="truncate text-title-2 font-semibold text-ink">{name}</h2>
+                  <h2 class="text-title-2 font-semibold text-ink">{name}</h2>
                   {#if rec.blocked}
                     <Pill tone="danger">{t('contactsTabBlocked')}</Pill>
                   {:else if rec.dmsg?.verified_at}
@@ -708,22 +760,22 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-2">
-              {#if rec.dmsg && go}
+            <div class="flex flex-wrap items-center gap-2">
+              {#if (rec.dmsg || rec.external_emails.length) && go && !rec.blocked}
                 <button
                   type="button"
                   class={buttonClass('primary', 'sm')}
-                  onclick={() => go(`/inbox?to=${encodeURIComponent(rec.dmsg!.account_id)}`)}
+                  onclick={() => go(`/inbox?to=${encodeURIComponent(rec.dmsg?.account_id ?? rec.external_emails[0].address)}`)}
                 >
-                  {t('contactsSendLetter')}
+                  <Icon name="mail" />{t('emailWrite')}
                 </button>
-                <button
+                {#if rec.dmsg}<button
                   type="button"
                   class={buttonClass('secondary', 'sm')}
                   onclick={() => go(`/channels?direct=${encodeURIComponent(rec.dmsg!.account_id)}`)}
                 >
                   {t('startConversation')}
-                </button>
+                </button>{/if}
               {/if}
               <button
                 type="button"
@@ -732,34 +784,21 @@
               >
                 {t('edit')}
               </button>
-              {#if rec.dmsg && !rec.dmsg.verified_at}
-                <button
-                  type="button"
-                  class={buttonClass('subtle', 'sm')}
-                  onclick={() => markVerified(selected)}
-                >
-                  {t('contactsMarkVerified')}
-                </button>
-              {/if}
-              <button
-                type="button"
-                class={buttonClass(rec.blocked ? 'secondary' : 'danger', 'sm')}
-                onclick={() => (blockConfirmOpen = true)}
-              >
-                {rec.blocked ? t('contactsUnblockGlobal') : t('contactsBlockGlobal')}
-              </button>
-              <button
-                type="button"
-                class={buttonClass('subtle', 'sm')}
-                onclick={() => (deleteConfirmOpen = true)}
-              >
-                {t('remove')}
-              </button>
+              <DropdownMenu.Root dir={localeDir(locale())}>
+                <DropdownMenu.Trigger class={iconButtonClass()} aria-label={t('moreActions')} title={t('moreActions')} data-testid="contact-more"><Icon name="more" /></DropdownMenu.Trigger>
+                <DropdownMenu.Portal><DropdownMenu.Content class={menuContentClass}>
+                  {#if rec.dmsg}
+                    <DropdownMenu.Item class={menuItemClass} onSelect={() => { confirmEntry = selected; verifyOpen = true }}>{t('contactsMarkVerified')}</DropdownMenu.Item>
+                  {/if}
+                  <DropdownMenu.Item class={menuItemClass} onSelect={() => { confirmEntry = selected; blockConfirmOpen = true }}>{t(rec.blocked ? 'contactsUnblockGlobal' : 'contactsBlockGlobal')}</DropdownMenu.Item>
+                  <DropdownMenu.Item class={cn(menuItemClass, 'text-danger')} onSelect={() => { confirmEntry = selected; deleteConfirmOpen = true }}>{t('remove')}</DropdownMenu.Item>
+                </DropdownMenu.Content></DropdownMenu.Portal>
+              </DropdownMenu.Root>
             </div>
           </header>
 
           {#if rec.dmsg}
-            <div class="grid gap-3 rounded-xl border border-line bg-surface p-5">
+            <div class="grid min-w-0 gap-3">
               <h3 class="text-title-3 font-semibold text-ink">{t('contactsTabDmsg')}</h3>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-callout text-muted">{t('contactsAccountId')}</span>
@@ -784,23 +823,22 @@
           {/if}
 
           {#if rec.external_emails.length > 0}
-            <div class="grid gap-3 rounded-xl border border-line bg-surface p-5">
+            <div class="grid min-w-0 gap-3">
               <h3 class="text-title-3 font-semibold text-ink">{t('contactsExternalEmails')}</h3>
               {#each rec.external_emails as email, idx (email.address)}
                 <div class="grid gap-2 rounded-lg border border-line bg-paper p-3">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-mono text-code text-ink" dir="ltr">{email.address}</span>
+                    {#if go && !rec.blocked}<button class={iconButtonClass('ghost', 'md', 'ms-auto shrink-0')} title={t('emailWrite')} aria-label={t('emailWrite') + ' · ' + email.address} onclick={() => go(`/inbox?to=${encodeURIComponent(email.address)}`)}><Icon name="mail" /></button>{/if}
                     <CopyButton value={email.address} label={t('copy')} />
                   </div>
                   <Switch
-                    checked={email.trust_screener}
-                    onCheckedChange={(v) => void toggleEmailRule(selected, idx, 'trust_screener', v)}
+                    disabled={ruleBusy} bind:checked={() => email.trust_screener, v => void toggleEmailRule(selected!, idx, 'trust_screener', v)}
                   >
                     <span class="text-callout text-ink-2">{t('contactsTrustScreener')}</span>
                   </Switch>
                   <Switch
-                    checked={email.auto_load_images}
-                    onCheckedChange={(v) => void toggleEmailRule(selected, idx, 'auto_load_images', v)}
+                    disabled={ruleBusy} bind:checked={() => email.auto_load_images, v => void toggleEmailRule(selected!, idx, 'auto_load_images', v)}
                   >
                     <span class="text-callout text-ink-2">{t('contactsAutoLoadImages')}</span>
                   </Switch>
@@ -809,8 +847,11 @@
             </div>
           {/if}
 
+          {#if rec.fields.length}
+            <dl class="grid gap-2">{#each rec.fields as field}<div><dt class="text-callout font-medium text-muted">{field.label}</dt><dd class="select-text whitespace-pre-wrap text-body" dir="auto">{field.value}</dd></div>{/each}</dl>
+          {/if}
           {#if rec.groups.length > 0 || rec.notes}
-            <div class="grid gap-3 rounded-xl border border-line bg-surface p-5">
+            <div class="grid min-w-0 gap-3">
               {#if rec.groups.length > 0}
                 <div>
                   <h3 class="text-callout font-medium text-muted">{t('contactsGroups')}</h3>
@@ -824,7 +865,7 @@
               {#if rec.notes}
                 <div>
                   <h3 class="text-callout font-medium text-muted">{t('contactsNotes')}</h3>
-                  <p class="mt-1 whitespace-pre-wrap text-body text-ink-2">{rec.notes}</p>
+                  <p class="mt-1 select-text whitespace-pre-wrap text-body text-ink-2">{rec.notes}</p>
                 </div>
               {/if}
             </div>
@@ -834,21 +875,23 @@
         <Empty icon="profile" title={t('contacts')} description={t('contactsSelectHint')} />
       {/if}
     </section>
+    </div>
   </div>
 
   <Dialog
-    bind:open={editorOpen}
+    bind:open={editorOpen} dismissible={!saving}
+    onOpenAutoFocus={e => { e.preventDefault(); document.getElementById('contact-nickname')?.focus() }}
     title={editingEntry ? t('contactsEdit') : t('contactsNew')}
     icon="profile"
     wide
     testid="contact-editor-dialog"
   >
-    <div class="grid gap-4">
-      {#if draftError}
-        <Notice tone="danger">{draftError}</Notice>
+    <fieldset class="grid min-w-0 gap-4" disabled={saving}>
+      {#if draftFailure}
+        <Notice tone="danger">{errorText(draftFailure)}</Notice>
       {/if}
       <TextField
-        bind:value={draftNickname}
+        id="contact-nickname" bind:value={draftNickname}
         label={t('contactsNickname')}
         hint={t('contactsNicknameHint')}
         data-testid="contact-nickname-input"
@@ -857,7 +900,7 @@
       <div class="grid gap-3 sm:grid-cols-2">
         <TextField bind:value={draftAccountId} label={t('contactsAccountId')} mono />
         <TextField
-          bind:value={draftPinnedHandle}
+          bind:value={draftPinnedHandle} disabled={!draftAccountId.trim()}
           label={t('contactsPinnedHandle')}
           hint={t('contactsPinnedHandleHint')}
           mono
@@ -870,13 +913,14 @@
       {/if}
       <div>
         <p class="mb-1.5 text-callout font-medium text-ink-2">{t('contactsGroups')}</p>
-        <TagInput bind:tags={draftGroups} placeholder={t('contactsGroupsPlaceholder')} />
+        <TagInput label={t('contactsGroups')} max={32} maxLength={64} bind:tags={draftGroups} placeholder={t('contactsGroupsPlaceholder')} />
       </div>
       <div class="grid gap-2">
         <p class="text-callout font-medium text-ink-2">{t('contactsExternalEmails')}</p>
         <div class="flex gap-2">
           <TextField
-            bind:value={newExternalEmail}
+            id="contact-email-input" bind:value={newExternalEmail} error={addressError}
+            oninput={() => addressError = ''} onkeydown={event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); addDraftEmail() } }}
             label={t('contactsExternalEmailAdd')}
             hideLabel
             type="email"
@@ -887,7 +931,7 @@
             type="button"
             class={buttonClass('secondary', 'sm')}
             onclick={addDraftEmail}
-            disabled={!newExternalEmail.trim().includes('@')}
+            disabled={!newExternalEmail.trim()}
           >
             {t('contactsExternalEmailAdd')}
           </button>
@@ -911,15 +955,15 @@
         {/if}
       </div>
       <TextArea bind:value={draftNotes} label={t('contactsNotes')} rows={3} />
-    </div>
+    </fieldset>
     {#snippet footer()}
-      <button type="button" class={buttonClass('secondary')} onclick={() => (editorOpen = false)}>
+      <button type="button" class={buttonClass('ghost', 'md', 'ms-auto')} disabled={saving} onclick={() => (editorOpen = false)}>
         {t('cancel')}
       </button>
       <button
         type="button"
         class={buttonClass('primary')}
-        disabled={saving}
+        disabled={saving || !(draftNickname.trim() || draftDisplayName.trim() || draftAccountId.trim() || newExternalEmail.trim() || draftExternalEmails.length)}
         onclick={saveDraft}
         data-testid="contact-save-btn"
       >
@@ -928,20 +972,32 @@
     {/snippet}
   </Dialog>
 
-  {#if selected}
+  <Confirm bind:open={() => unblockRule !== null, next => { if (!next) unblockRule = null }} title={t('contactsUnblockConfirmTitle')}
+    confirm={t('contactsUnblockGlobal')} focusCancel tone="warn" onReview={refreshAll}
+    onConfirm={async () => {
+      const rule = unblockRule
+      if (!rule) return
+      if (rule.account) await call('contacts/block_account', {account_id: rule.value, blocked: false})
+      else await call('contacts/block_external', {rule: rule.value, blocked: false})
+      if (alive) await refreshAll()
+    }}>
+    {#snippet body()}<bdi dir="ltr" class="select-text break-all font-mono text-code">{unblockRule?.value}</bdi>{/snippet}
+  </Confirm>
+  {#if confirmEntry}
+    {@const target = confirmEntry}
     <Confirm
       bind:open={blockConfirmOpen}
-      title={selected.record.blocked ? t('contactsUnblockConfirmTitle') : t('contactsBlockConfirmTitle')}
-      description={selected.record.blocked ? t('contactsUnblockConfirmBody') : t('contactsBlockConfirmBody')}
-      confirm={selected.record.blocked ? t('contactsUnblockGlobal') : t('contactsBlockGlobal')}
-      tone={selected.record.blocked ? 'warn' : 'danger'}
+      title={target.record.blocked ? t('contactsUnblockConfirmTitle') : t('contactsBlockConfirmTitle')}
+      description={target.record.blocked ? t('contactsUnblockConfirmBody') : t('contactsBlockConfirmBody')}
+      confirm={target.record.blocked ? t('contactsUnblockGlobal') : t('contactsBlockGlobal')}
+      tone={target.record.blocked ? 'warn' : 'danger'}
       focusCancel={true}
       onConfirm={async () => {
-        await call('contacts/set_blocked', { id: selected.id, blocked: !selected.record.blocked })
-        void refresh()
+        await call('contacts/set_blocked', { id: target.id, blocked: !target.record.blocked })
+        void refreshAll()
       }}
       onReview={() => refresh()}
-    />
+    >{#snippet body()}<p class="break-all text-body">{effectiveName(target.record)}</p>{/snippet}</Confirm>
     <Confirm
       bind:open={deleteConfirmOpen}
       title={t('contactsDeleteConfirmTitle')}
@@ -950,22 +1006,32 @@
       tone="danger"
       focusCancel={true}
       onConfirm={async () => {
-        await call('contacts/delete', { id: selected.id, parent: selected.revision })
+        await call('contacts/delete', { id: target.id, parent: target.revision })
         toast(() => t('contactsDeleted'))
-        void refresh()
+        void refreshAll()
       }}
       onReview={() => refresh()}
-    />
+    >{#snippet body()}<p class="break-all text-body">{effectiveName(target.record)}</p>{/snippet}</Confirm>
+    <Confirm bind:open={verifyOpen} title={t('contactsMarkVerified')} description={t('contactVerifyHint')} confirm={t('contactsMarkVerified')} tone="warn" focusCancel onConfirm={() => markVerified(target)} onReview={refresh}>
+      {#snippet body()}<p>{effectiveName(target.record)}</p><bdi dir="ltr" class="font-mono text-code">{target.record.dmsg?.account_id}</bdi>{/snippet}
+    </Confirm>
   {/if}
 
   <Dialog
-    bind:open={safetyDialogOpen}
+    bind:open={safetyDialogOpen} dismissible={!safetyBusy}
     title={t('contactsSafetyAlertTitle')}
     icon="warning"
     tone="danger"
     testid="contact-safety-dialog"
   >
     <div class="grid gap-3">
+      {#if safetyEntry}
+        <div>
+          <p class="text-body font-medium">{effectiveName(safetyEntry.record)}</p>
+          <bdi dir="ltr" class="select-text break-all font-mono text-code text-muted">{safetyEntry.record.dmsg?.account_id}</bdi>
+        </div>
+      {/if}
+      {#if safetyError}<Notice tone="danger">{errorText(safetyError)}</Notice>{/if}
       {#each safetyWarnings as w, idx (idx)}
         <Notice tone="danger">
           {#if w.kind === 'handle_transferred'}
@@ -987,7 +1053,7 @@
           {/if}
         </Notice>
       {/each}
-      <Checkbox bind:checked={safetyChecked}>
+      <Checkbox disabled={safetyBusy} bind:checked={safetyChecked}>
         <span class="text-callout text-ink">{t('contactsSafetyConfirmCheck')}</span>
       </Checkbox>
     </div>
@@ -995,9 +1061,9 @@
       <button
         type="button"
         class={buttonClass('secondary')}
-        onclick={() => (safetyDialogOpen = false)}
+        disabled={safetyBusy} onclick={() => (safetyDialogOpen = false)}
       >
-        {t('contactsSafetyStop')}
+        {t('cancel')}
       </button>
       <button
         type="button"
@@ -1011,7 +1077,7 @@
   </Dialog>
 
   <Dialog
-    bind:open={vcardOpen}
+    bind:open={vcardOpen} dismissible={!vcardBusy}
     title={t('contactsVcardTitle')}
     wide
     testid="contact-vcard-dialog"
@@ -1029,25 +1095,13 @@
           })}
         </Notice>
       {/if}
-      <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
-        <div class="text-callout text-ink">{t('contactsVcardExport')}</div>
-        <div class="flex items-center gap-2">
-          {#if vcardExportText}
-            <CopyButton value={vcardExportText} label={t('copy')} />
-          {/if}
-          <button
-            type="button"
-            class={buttonClass('secondary', 'sm')}
-            disabled={vcardBusy}
-            onclick={exportVcardNow}
-            data-testid="contacts-vcard-export"
-          >
-            {t('contactsVcardExport')}
-          </button>
-        </div>
+      <div class="flex flex-wrap gap-2">
+        <button class={buttonClass('secondary', 'sm')} disabled={vcardBusy} onclick={chooseVcard} data-testid="contacts-vcard-pick">{t('chooseFile')}</button>
+        <button class={buttonClass('subtle', 'sm')} disabled={vcardBusy} onclick={exportVcardNow} data-testid="contacts-vcard-export">{t('contactsVcardExport')}</button>
+        {#if vcardExportText}<CopyButton value={vcardExportText} label={t('copy')} />{/if}
       </div>
       <TextArea
-        bind:value={vcardDraft}
+        bind:value={vcardDraft} disabled={vcardBusy} oninput={() => { vcardResult = null; vcardError = '' }}
         label={t('contactsVcardImportLabel')}
         placeholder={t('contactsVcardImportPlaceholder')}
         rows={6}
@@ -1058,7 +1112,7 @@
       <button
         type="button"
         class={buttonClass('secondary')}
-        onclick={() => (vcardOpen = false)}
+        disabled={vcardBusy} onclick={() => (vcardOpen = false)}
       >
         {t('close')}
       </button>

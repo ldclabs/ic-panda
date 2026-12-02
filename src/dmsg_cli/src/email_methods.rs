@@ -11,7 +11,7 @@ use dmsg_client::email::{
     get_email, manage_email_alias, manage_email_domain, mark_email, outbound_status,
     screener_status, send_email, sync_emails, update_email_settings,
 };
-use dmsg_client::hold::Hold;
+use dmsg_client::hold::{Hold, Unlocked};
 use dmsg_types::{Error, Result};
 use serde_json::Value;
 
@@ -81,7 +81,23 @@ impl Daemon {
             "email/get" => {
                 let email_id = text(params, "email_id")?;
                 let allow_remote_images = params["allow_remote_images"].as_bool().unwrap_or(false);
-                let detail = get_email(&hold, &email_id, allow_remote_images).await?;
+                let bound = Unlocked::new(&hold).await?;
+                let detail = get_email(&bound, &email_id, allow_remote_images).await?;
+                if detail.blocked_remote_images > 0 && params["use_contact_image_rule"] == true {
+                    return bound
+                        .with(|c| {
+                            if c.email_contact_allows_images(&detail.summary)
+                                .unwrap_or(false)
+                            {
+                                let mut result = to_json(&c.email_get_local(&email_id, true)?);
+                                result["contact_images_allowed"] = Value::Bool(true);
+                                Ok(result)
+                            } else {
+                                Ok(to_json(&detail))
+                            }
+                        })
+                        .await;
+                }
                 Ok(to_json(&detail))
             }
             "email/search" => {

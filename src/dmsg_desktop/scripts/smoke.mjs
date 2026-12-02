@@ -67,7 +67,9 @@ import { createServer } from 'node:http'
 import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
+import { emailContactsFixture, emailContactsFlow } from './email-contacts-flow.mjs'
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { WebSocketServer } from 'ws'
 
 const token = 'desktop-smoke-token'
@@ -863,7 +865,10 @@ const methods = {
   },
   'device/revoke': (p) => {
     assert.equal(p.source, 'gui')
-    return created('d1'.repeat(32), 'device_revoke', { device_id: p.device, this_device: false })
+    const ticket = created(randomBytes(32).toString('hex'), 'device_revoke', { device_id: p.device, this_device: false })
+    ticket.created_at = Date.now()
+    ticket.expires_at = ticket.created_at + 600_000
+    return ticket
   },
   'device/capabilities': (p) => {
     assert.equal(p.source, 'gui')
@@ -1447,6 +1452,8 @@ const methods = {
   }
 }
 /** The events a method's success announces before its reply, as the daemon's `events_of` names them. */
+emailContactsFixture(methods, peer)
+
 const announced = {
   'vault/create': ['vault/changed'],
   'vault/edit': ['vault/changed'],
@@ -1908,6 +1915,13 @@ smoke: try {
     break smoke
   }
   await main.getByTestId('channel-list').waitFor()
+  const checkEmailContacts = () => emailContactsFlow({ app, main, methods, calls, hold, waitFor, shots, formMatrix, answer, picks, emit, setSession: value => { session = value } })
+  if (process.env.DMSG_DESKTOP_SMOKE === 'email-contacts') {
+    await checkEmailContacts()
+    assert.deepEqual(pageErrors, [])
+    console.log('Desktop email and contacts checks passed')
+    break smoke
+  }
   if (process.env.DMSG_DESKTOP_SMOKE === 'account-setup') {
     await accountSetupFlow(main)
     assert.deepEqual(pageErrors, [])
@@ -1970,7 +1984,7 @@ smoke: try {
     break smoke
   }
   if (process.env.DMSG_DESKTOP_SMOKE === 'letters') {
-    await lettersFlow({ app, main, shots, methods, calls, peer, emit, waitFor, formMatrix })
+    await lettersFlow({ main, shots, methods, calls, peer, hold })
     assert.deepEqual(pageErrors, [])
     break smoke
   }
@@ -2830,11 +2844,11 @@ smoke: try {
   await main.keyboard.press(`${mod}+k`)
   await waitFor(() => latest('app/activity'))
   await main.waitForSelector('[data-testid="palette"]')
-  await main.fill('[data-testid="palette-input"]', 'Inbox')
+  await main.fill('[data-testid="palette-input"]', 'Email')
   await main.screenshot({ path: join(shots, 'palette.png') })
   await main.keyboard.press('Enter')
   await main.waitForSelector('[data-testid="palette"]', { state: 'detached' })
-  assert.equal(await main.textContent('[data-testid="view-title"]'), 'Inbox')
+  assert.equal(await main.textContent('[data-testid="view-title"]'), 'Email')
   await main.keyboard.press(`${mod}+3`)
   await main.waitForSelector('[data-testid="view-title"] >> text=Vault')
   // Recovery alerts arrive off the security page, even while locked. They
@@ -3248,71 +3262,8 @@ smoke: try {
     process.exit(0)
   }
 
-  // Cached letters and sent items do not wait for either remote read.
-  const finishLetters = hold('inbox/list', (p) => p?.refresh !== false)
-  const finishPolicy = async () => emit('cache/changed', { kind: 'inbox-policy' })
-  await main.click('nav >> text=/Inbox|收件箱/')
-  await main.waitForSelector('[data-testid="letter"] >> text=A private letter')
-  await waitFor(() => held.get('inbox/list') && latest('inbox/policy'))
-  await main.click('[data-testid="inbox-sent"]')
-  await main.click('[data-testid="inbox-received"]')
-  await main.waitForSelector('[data-testid="letter"] >> text=A private letter')
-  // Editing rules from the cache is not reset by a late policy response.
-  await main.click('[data-testid="contact-rules"]')
-  await main.click('[data-testid="rules-free"]')
-  await finishPolicy()
-  await main.waitForSelector('[data-testid="rules-free"][data-state="checked"]')
-  await main.locator('[data-testid="rules-dialog"]').getByRole('button', { name: 'Cancel', exact: true }).click()
-  await finishLetters()
-  const policyReads = calls.filter((c) => c.method === 'inbox/policy').length
-  const remoteReads = calls.filter((c) => c.method === 'inbox/list' && c.params?.refresh !== false).length
-  const outgoingReads = calls.filter((c) => c.method === 'inbox/outgoing').length
-  emit('approval/changed')
-  await waitFor(() => calls.filter((c) => c.method === 'inbox/outgoing').length > outgoingReads)
-  assert.equal(calls.filter((c) => c.method === 'inbox/policy').length, policyReads)
-  assert.equal(calls.filter((c) => c.method === 'inbox/list' && c.params?.refresh !== false).length, remoteReads)
-  const remotePolicyReads = calls.filter((c) => c.method === 'inbox/policy' && c.params?.refresh !== false).length
-  emit('inbox/changed', { hint: true })
-  await waitFor(() => calls.filter((c) => c.method === 'inbox/policy' && c.params?.refresh !== false).length > remotePolicyReads)
-  await main.screenshot({ path: join(shots, 'inbox.png') })
-  await main.click('[data-testid="contact-rules"]')
-  await main.click('[data-testid="rules-free"]')
-  await main.click('[data-testid="rules-save"]')
-  await waitFor(() => latest('inbox/configure'))
-  assert.deepEqual(latest('inbox/configure').params, { mode: 'free' })
-  await main.waitForSelector('[data-testid="rules-dialog"]', { state: 'detached' })
-  // A lost send reply retries the same order; a slow old read cannot cross a lock.
-  const normalSend = methods['inbox/send']
-  let loseLetterReply = true
-  methods['inbox/send'] = (p) => {
-    if (loseLetterReply) { loseLetterReply = false; throw { code: 'EXECUTION_UNKNOWN', message: 'Reply lost' } }
-    return normalSend(p)
-  }
-  await main.click('[data-testid="letter-compose"]')
-  await main.fill('[data-testid="letter-recipient"]', peer)
-  await main.fill('[data-testid="letter-text"]', 'Retry this letter')
-  await main.click('[data-testid="letter-send"]')
-  await main.waitForSelector('[data-testid="letter-dialog"] >> text=The result is not confirmed yet')
-  const firstLetter = latest('inbox/send').params
-  assert.match(firstLetter.order, /^[0-9a-f]{64}$/)
-  await main.click('[data-testid="letter-send"]')
-  await main.waitForSelector('[data-testid="letter-dialog"]', { state: 'detached' })
-  assert.deepEqual(latest('inbox/send').params, firstLetter)
-  methods['inbox/send'] = normalSend
-  // Invalidation reloads the local cache; its late reply must also be dropped
-  // when the session locks, without requiring a fresh network read.
-  const finishOldLetters = hold('inbox/list')
-  emit('inbox/changed')
-  await waitFor(() => held.get('inbox/list'))
-  session = 'locked'
-  emit('session/changed', { state: 'locked' })
-  await main.waitForSelector('[data-testid="inbox-locked"]')
-  await finishOldLetters()
-  assert.equal(await main.locator('[data-testid="letter"]').count(), 0)
-  session = 'unlocked'
-  emit('session/changed', { state: 'unlocked' })
-  await main.waitForSelector('[data-testid="letter"] >> text=A private letter')
-
+  // Exercise the current mailbox, contacts and email settings on their normal routes.
+  await checkEmailContacts()
 
   // A slow usage read must not hold a later plan refresh behind it.
   const finishPlanUsage = hold('files/cloud_usage')
@@ -4502,6 +4453,7 @@ smoke: try {
   await main.waitForSelector('[data-testid="mail-messages"] >> text=Review the cache experiment')
   await finishAgentSync()
   await main.waitForSelector('[data-testid="mail-sync"]:not([disabled])')
+  assert.equal(await main.getByTestId('mail-push-toggle').getAttribute('role'), 'switch')
   await main.click('[data-testid="mail-push-toggle"]')
   await waitFor(() => latest('agent/mail_push_set')?.params.enabled === true)
   assert.deepEqual(latest('agent/mail_push_set').params, { agent: claude, enabled: true, source: 'gui' })
@@ -4512,6 +4464,7 @@ smoke: try {
   await main.waitForSelector('[data-testid="mail-detail"] >> text=Unread by Agent')
   assert.equal(await main.locator('[data-testid="mail-send"]').count(), 0)
   assert.ok(calls.filter((c) => c.method === 'ap/call' && c.params.tool === 'agent_protocols_mail_list').every((c) => !c.params.input.mark_read))
+  await formMatrix(app, main, shots, 'agent-mail-inspection', '[data-testid="agent-mail"]')
   await main.locator('[data-testid="agent-mail"]').screenshot({ path: join(shots, 'agent-mail.png') })
   await main.click('[data-testid="mail-folder"] [data-value="sent"]')
   await main.waitForSelector('[data-testid="mail-messages"] >> text=Experiment notes received')
@@ -5838,7 +5791,7 @@ smoke: try {
   // The panel stays as the person left it.
   await main.waitForSelector('[data-testid="channel-members"]')
   await main.screenshot({ path: join(shots, 'channels-ar.png') })
-  await main.keyboard.press(`${mod}+8`)
+  await main.keyboard.press(`${mod}+9`)
   await main.waitForSelector('[data-testid="wallet-deposits"]')
   await main.locator('[data-testid="wallet-deposits"]').screenshot({ path: join(shots, 'wallet-deposits-ar.png') })
   await main.waitForSelector(WALLET_CREATION_PAUSED ? '[data-testid="wallet-creation-paused"]' : '[data-testid="wallet-new-form"]')
@@ -5860,14 +5813,19 @@ smoke: try {
   await approval.waitForFunction(() => matchMedia('(prefers-color-scheme: dark)').matches)
   assert.equal(await readFile(join(profile, 'appearance'), 'utf8'), 'dark')
   await main.screenshot({ path: join(shots, 'appearance-dark.png') })
-  await main.keyboard.press(`${mod}+8`)
+  await main.keyboard.press(`${mod}+9`)
   await main.waitForSelector(WALLET_CREATION_PAUSED ? '[data-testid="wallet-creation-paused"]' : '[data-testid="wallet-new-form"]')
   await main.locator(WALLET_CREATION_PAUSED ? '[data-testid="wallet-creation-paused"]' : '[data-testid="wallet-new"]').screenshot({ path: join(shots, `wallet-${WALLET_CREATION_PAUSED ? 'creation-paused' : 'new'}-dark.png`) })
 
   // Revoking a device takes a hold: a short press decides nothing, a second's hold approves.
   // Re-select a fresh high-risk request: the intervening lock/unlock and queue
   // navigation can select a different request. Test the hold, not that selection.
-  await main.evaluate(async () => { const r = await window.dmsg.call('device/revoke',{device:'12'.repeat(32),source:'gui'}); await window.dmsg.openApproval(r.id) })
+  const freshRevoke = await main.evaluate(async () => {
+    const ticket = await window.dmsg.call('device/revoke', { device: '12'.repeat(32), source: 'gui' })
+    await window.dmsg.openApproval(ticket.id)
+    return ticket.id
+  })
+  await approval.waitForURL(url => url.hash === '#/approval/' + freshRevoke)
   await approval.waitForSelector('[data-testid="approve"] span.absolute', {state:'attached'})
   // The hold uses animation frames, which macOS may suspend in an occluded window.
   await app.evaluate(({ app }) => app.focus({ steal: true }))

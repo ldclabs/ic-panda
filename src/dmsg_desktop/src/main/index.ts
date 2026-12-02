@@ -28,6 +28,7 @@ import {
   Tray,
   type IpcMainInvokeEvent
 } from 'electron'
+import { createHash } from 'node:crypto'
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
@@ -443,6 +444,45 @@ async function pickSave(options: Electron.SaveDialogOptions): Promise<string | n
   const picked = await dialog.showSaveDialog(main!, options)
   return picked.canceled ? null : picked.filePath || null
 }
+
+// Native file dialogs may outlive the unlocked workspace that opened them.
+let mailFileSession = 0
+
+handle('dmsg:email-save-attachment', 'main', async (_event, id: string, index: number, digest: string) => {
+  const session = mailFileSession
+  const detail = await daemon.call('email/get', { email_id: id, allow_remote_images: false }) as {
+    attachments: { filename: string; sha256: string; size: number; data_b64?: string }[]
+  }
+  const file = detail.attachments[index]
+  if (session !== mailFileSession) return false
+  if (!file || file.sha256 !== digest || typeof file.data_b64 !== 'string') throw new DaemonError('NOT_FOUND', 'Attachment unavailable')
+  const bytes = Buffer.from(file.data_b64, 'base64url')
+  if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== digest) throw new DaemonError('INTEGRITY_FAILED', 'Attachment verification failed')
+  const name = basename(file.filename.replaceAll('\\', '/')).replace(/[\x00-\x1f]/g, '')
+  const path = await pickSave({ defaultPath: name && !/^\.+$/.test(name) ? name : 'attachment' })
+  if (!path || session !== mailFileSession) return false
+  await writeFile(path, bytes, { mode: 0o600 })
+  return true
+})
+
+handle('dmsg:contacts-export-vcard', 'main', async () => {
+  const session = mailFileSession
+  const path = await pickSave({ defaultPath: 'dmsg-contacts.vcf', filters: [{ name: 'vCard', extensions: ['vcf'] }] })
+  if (!path || session !== mailFileSession) return null
+  const { vcard } = await daemon.call('contacts/export_vcard', {}) as { vcard: string }
+  if (session !== mailFileSession) return null
+  await writeFile(path, vcard, { mode: 0o600 })
+  return vcard
+})
+
+handle('dmsg:contacts-pick-vcard', 'main', async () => {
+  const session = mailFileSession
+  const path = await pickFile({ filters: [{ name: 'vCard', extensions: ['vcf', 'vcard'] }] })
+  if (!path || session !== mailFileSession) return null
+  if ((await stat(path)).size > 8 * 1024 * 1024) throw new DaemonError('QUOTA_EXCEEDED', 'vCard exceeds 8 MiB')
+  const text = await readFile(path, 'utf8')
+  return session === mailFileSession ? text : null
+})
 
 handle('dmsg:call', 'any', (event, method: string, params: unknown) => {
   if (['notifications/settings_set', 'notifications/snooze', 'notifications/clear_recent', 'notifications/mark_read', 'notifications/mark_all_read'].includes(method)) trust(event, 'main')
@@ -1540,7 +1580,7 @@ function updateMenu() {
 }
 
 daemon.on('event', (event: DaemonEvent) => {
-  if (event.type === 'session/changed') closeBackup()
+  if (event.type === 'session/changed') { mailFileSession++; closeBackup() }
   if (event.type === 'session/changed' || event.type === 'resync') cancelImport()
   if (event.type === 'session/changed') { cancelAllPreviews(); dropSystemCopies(); void updates.sessionChanged() }
   broadcast('dmsg:event', event)
@@ -1554,6 +1594,7 @@ daemon.on('event', (event: DaemonEvent) => {
 // The tray follows the connection: the daemon's state once connected, else connecting again.
 daemon.on('state', () => {
   if (!daemon.connected) {
+    mailFileSession++
     cancelAllPreviews()
     closeBackup()
     cancelImport()

@@ -1321,6 +1321,53 @@ impl Client {
         })
     }
 
+    /// Whether the stored contact explicitly allows images from this authenticated sender.
+    /// Screener messages and blocked addresses or domains always require a per-message choice.
+    ///
+    /// # Errors
+    /// Returns a local contact, projection or storage read error.
+    pub fn email_contact_allows_images(&self, summary: &EmailMessageSummary) -> Result<bool> {
+        if summary.source != "smtp_inbound"
+            || !matches!(summary.folder.as_str(), "inbox" | "archive")
+            || summary.dmarc_pass != Some(true)
+            || !summary.spoof_warnings.is_empty()
+        {
+            return Ok(false);
+        }
+        let (_, from) = mime::parse_from_header(&summary.from);
+        let Ok(address) = crate::contacts::normalize_external_email(&from) else {
+            return Ok(false);
+        };
+        let domain = address
+            .rsplit_once('@')
+            .map(|(_, domain)| domain)
+            .unwrap_or("");
+        let projection = self.cached_contact_projection()?;
+        if projection
+            .blocked_external
+            .iter()
+            .chain(&projection.standalone_blocked_external)
+            .any(|rule| rule == &address || rule == domain)
+        {
+            return Ok(false);
+        }
+        let mut allowed = false;
+        for entry in self.contacts_list(false)? {
+            if let Some(rule) = entry
+                .record
+                .external_emails
+                .iter()
+                .find(|rule| rule.address == address)
+            {
+                if entry.record.blocked {
+                    return Ok(false);
+                }
+                allowed |= rule.auto_load_images;
+            }
+        }
+        Ok(allowed)
+    }
+
     /// Build a `VRK_g`-encrypted `EmailHeaderIndex` from a summary for multi-device sync.
     pub(crate) fn build_header_index(summary: &EmailMessageSummary) -> EmailHeaderIndex {
         EmailHeaderIndex {
@@ -1470,6 +1517,47 @@ pub(crate) fn decode_optional_pq_sig_pub(b64_str: Option<&str>) -> Result<Option
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn contact_image_rule_only_loads_for_an_allowed_authenticated_sender() {
+        use crate::contacts::{ContactInput, ExternalEmailEntry};
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, false, None);
+        let mut summary: EmailMessageSummary = serde_json::from_value(serde_json::json!({
+            "email_id": "mail", "folder": "inbox", "source": "smtp_inbound",
+            "from": "Studio <studio@example.org>", "subject": "", "snippet": "",
+            "date_ms": 1, "stored_at": 1, "read": true, "starred": false,
+            "has_attachments": false, "bytes": 0, "security_tier": "external_tls",
+            "pq_effective": false, "signature_verified": false, "post_quantum_signed": false,
+            "dmarc_pass": true
+        }))
+        .unwrap();
+        assert!(!client.email_contact_allows_images(&summary).unwrap());
+        client
+            .contact_upsert(
+                None,
+                None,
+                ContactInput {
+                    external_emails: vec![ExternalEmailEntry {
+                        address: "studio@example.org".into(),
+                        trust_screener: false,
+                        auto_load_images: true,
+                        pgp: None,
+                    }],
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(client.email_contact_allows_images(&summary).unwrap());
+        summary.folder = "screener".into();
+        assert!(!client.email_contact_allows_images(&summary).unwrap());
+        summary.folder = "inbox".into();
+        summary.dmarc_pass = Some(false);
+        assert!(!client.email_contact_allows_images(&summary).unwrap());
+        summary.dmarc_pass = Some(true);
+        client.contact_block_external("example.org", true).unwrap();
+        assert!(!client.email_contact_allows_images(&summary).unwrap());
+    }
 
     #[test]
     fn email_key_ring_init_rotation_and_payload_roundtrip() {

@@ -15,11 +15,12 @@
   let {
     tags = $bindable<string[]>([]),
     placeholder = '',
+    label,
     max = 20,
     maxLength,
     testid,
     class: className
-  }: { tags?: string[]; placeholder?: string; max?: number; maxLength?: number; testid?: string; class?: string } = $props()
+  }: { tags?: string[]; placeholder?: string; label?: string; max?: number; maxLength?: number; testid?: string; class?: string } = $props()
 
   let text = $state('')
   const chips = $derived.by(() => {
@@ -83,7 +84,7 @@
   <input
     bind:this={input}
     bind:value={text}
-    aria-label={t('tags')}
+    aria-label={label ?? t('tags')}
     class="h-6 min-w-24 flex-1 border-0 bg-transparent px-1 py-0 text-body shadow-none focus-visible:shadow-none focus-visible:ring-0"
     placeholder={tags.length ? '' : placeholder}
     disabled={tags.length >= max}
