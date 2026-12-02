@@ -151,15 +151,14 @@ fn main() {
     if let Some(pq_key) = &artifact.pq_cose_key {
         bundle["pq_cose_key"] = serde_json::json!(b64(pq_key));
     }
-    println!(
-        "{}",
-        serde_json::to_string_pretty(&serde_json::json!({
-            "bundle": bundle,
-            "file_hex": hex::encode(&file),
-            "root_der_hex": hex::encode(root),
-            "certified_at_ms": (at + 1_000).to_string(),
-            "pq_key_fingerprint_hex": receipt.pq_public_key_fingerprint.map(|h| hex::encode(*h)),
-        }))
-        .unwrap()
-    );
+    let mut output = serde_json::json!({
+        "bundle": bundle,
+        "file_hex": hex::encode(&file),
+        "root_der_hex": hex::encode(root),
+        "certified_at_ms": (at + 1_000).to_string(),
+    });
+    if let Some(pq_fp) = receipt.pq_public_key_fingerprint {
+        output["pq_key_fingerprint_hex"] = serde_json::json!(hex::encode(*pq_fp));
+    }
+    println!("{}", serde_json::to_string_pretty(&output).unwrap());
 }
