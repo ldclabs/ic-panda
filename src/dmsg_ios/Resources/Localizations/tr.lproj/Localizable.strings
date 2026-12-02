@@ -3070,6 +3070,8 @@
 	<string>Gönderilen mektuplar</string>
 	<key>Sent successfully</key>
 	<string>Başarıyla gönderildi</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>Gönderildi, ancak şu alıcılara teslim edilmedi: %@.</string>
 	<key>Server</key>
 	<string>Sunucu</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

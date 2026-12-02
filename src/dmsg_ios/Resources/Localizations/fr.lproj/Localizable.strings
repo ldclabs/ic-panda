@@ -3070,6 +3070,8 @@
 	<string>Lettres envoyées</string>
 	<key>Sent successfully</key>
 	<string>Envoyé avec succès</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>Envoyé, mais non remis à %@.</string>
 	<key>Server</key>
 	<string>Serveur</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

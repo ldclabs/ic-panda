@@ -161,6 +161,7 @@
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
     <string name="email_no_subject" formatted="false">"No subject"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
+    <string name="email_partly_delivered" formatted="true">"Inviato, ma non recapitato a %1$s."</string>
     <string name="email_paused" formatted="false">"In pausa"</string>
     <string name="email_pending_dns" formatted="false">"Pending DNS"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>

@@ -3070,6 +3070,8 @@
 	<string>خطوط بھیجے</string>
 	<key>Sent successfully</key>
 	<string>کامیابی سے بھیج دیا گیا</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>بھیج دیا گیا، لیکن %@ تک نہیں پہنچا۔</string>
 	<key>Server</key>
 	<string>سرور</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

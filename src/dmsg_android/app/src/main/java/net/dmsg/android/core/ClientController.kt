@@ -204,7 +204,9 @@ class ClientController internal constructor(private val application: Application
     fun cancelForHandoff(vararg keys: String): List<Job> = keys.mapNotNull { operations.cancel(it) }.also { updateOperations() }
     internal fun isWorking(key: String) = operations.running(key)
     fun notice(code: String) { mutable.update { it.copy(notice = code) } }
-    fun clearNotice() { mutable.update { it.copy(error = null, notice = null) } }
+    /** A notice already written for people, such as one naming recipients. */
+    fun noticeText(text: String) { mutable.update { it.copy(noticeText = text) } }
+    fun clearNotice() { mutable.update { it.copy(error = null, notice = null, noticeText = null) } }
     fun showError(code: String) { mutable.update { it.copy(error = code) } }
 
     fun start() {

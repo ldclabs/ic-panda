@@ -3228,6 +3228,7 @@ export default {
     "emailConfirmSafetyWarnings": "我已线下核验对方身份变更告警，仍继续发送",
     "emailAttachmentLimitHint": "25 MiB 以内直接附带；超大文件自动转为加密云链接。",
     "emailSentToast": "邮件已发送",
+    "emailPartlyDelivered": "已傳送，但未投遞給 {recipients}。",
     "emailSafetyOrPolicyBlocked": "受联系人安全告警或对方接收策略限制，发送已中止。",
     "emailRecipientKeyMissing": "对方尚未发布 dMsg 邮箱公钥。",
     "emailTabDomains": "自訂網域 (BYOD)",

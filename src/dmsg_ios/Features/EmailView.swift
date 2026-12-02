@@ -212,6 +212,17 @@ private func encodeEmailCompose(_ payload: EmailComposePayload) throws -> String
     return String(decoding: data, as: UTF8.self)
 }
 
+/// The dMsg recipients who refused a sent email, named as the sender knows them.
+private struct EmailSendResult: Decodable, Sendable {
+    struct Undelivered: Decodable, Sendable {
+        let recipient: String
+        let name: String?
+    }
+    let undelivered: [Undelivered]?
+
+    var missed: [String] { (undelivered ?? []).map { $0.name ?? $0.recipient } }
+}
+
 private func stripBasicHTML(_ html: String) -> String {
     var out = ""
     var inTag = false
@@ -766,8 +777,13 @@ struct EmailComposeSheet: View {
         )
         do {
             let json = try encodeEmailCompose(payload)
-            _ = try await engine.emailSendJson(inputJson: json)
-            model.notice = String(localized: "Email sent")
+            let sent = try await engine.emailSendJson(inputJson: json)
+            // The mail went out and sits in Sent; name the dMsg recipients who refused it.
+            let result: EmailSendResult? = try? model.decode(sent)
+            let missed = result?.missed ?? []
+            model.notice = missed.isEmpty
+                ? String(localized: "Email sent")
+                : String(localized: "Sent, but not delivered to \(missed.formatted(.list(type: .and))).")
             await onSent()
             dismiss()
         } catch {

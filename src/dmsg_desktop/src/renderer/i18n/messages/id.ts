@@ -3228,6 +3228,7 @@ export default {
     "emailConfirmSafetyWarnings": "I verified the recipient identity warning and want to send anyway",
     "emailAttachmentLimitHint": "Attachments up to 25 MiB inline; larger files use encrypted cloud links.",
     "emailSentToast": "Email sent",
+    "emailPartlyDelivered": "Terkirim, tetapi tidak sampai ke {recipients}.",
     "emailSafetyOrPolicyBlocked": "Sending paused by contact safety warning or recipient policy.",
     "emailRecipientKeyMissing": "Recipient has not published a dMsg Email key yet.",
     "emailTabDomains": "Custom Domains (BYOD)",

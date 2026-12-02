@@ -3070,6 +3070,8 @@
 	<string>ส่งจดหมายแล้ว</string>
 	<key>Sent successfully</key>
 	<string>ส่งสำเร็จแล้ว</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>ส่งแล้ว แต่ไม่ได้ส่งถึง %@</string>
 	<key>Server</key>
 	<string>เซิร์ฟเวอร์</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

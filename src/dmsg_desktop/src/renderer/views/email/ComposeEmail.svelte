@@ -11,7 +11,7 @@
   import TextField from '../../components/TextField.svelte'
   import { toast } from '../../components/toast.svelte'
   import { buttonClass } from '../../components/ui'
-  import { t } from '../../i18n/index.svelte'
+  import { locale, t } from '../../i18n/index.svelte'
   import { call, code, errorText } from '../../rpc'
   import { rememberedPlain, rememberPlain } from '../../view-memory'
 
@@ -172,7 +172,7 @@
     busy = true
     error = ''
     try {
-      await call('email/send', {
+      const result = await call<{ undelivered?: { recipient: string; name?: string }[] }>('email/send', {
         input: {
           from_address: resolvedFromAddress,
           to: toList,
@@ -186,7 +186,14 @@
         }
       })
       if (at !== generation) return
-      toast(() => t('emailSentToast'), { testid: 'email-sent-toast' })
+      // The mail went out and sits in Sent; name the dMsg recipients who refused it.
+      const missed = (result?.undelivered ?? []).map((r) => r.name || r.recipient)
+      if (missed.length) {
+        const recipients = new Intl.ListFormat(locale(), { type: 'conjunction' }).format(missed)
+        toast(() => t('emailPartlyDelivered', { recipients }), { ms: 10000, testid: 'email-partly-delivered-toast' })
+      } else {
+        toast(() => t('emailSentToast'), { testid: 'email-sent-toast' })
+      }
       toText = ''
       ccText = ''
       bccText = ''

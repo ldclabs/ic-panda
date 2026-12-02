@@ -3070,6 +3070,8 @@
 	<string>Thư đã gửi</string>
 	<key>Sent successfully</key>
 	<string>Đã gửi thành công</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>Đã gửi, nhưng không chuyển được tới %@.</string>
 	<key>Server</key>
 	<string>Máy chủ</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

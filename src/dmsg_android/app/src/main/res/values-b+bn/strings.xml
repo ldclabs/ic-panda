@@ -161,6 +161,7 @@
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
     <string name="email_no_subject" formatted="false">"No subject"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
+    <string name="email_partly_delivered" formatted="true">"পাঠানো হয়েছে, কিন্তু %1$s-এর কাছে পৌঁছায়নি।"</string>
     <string name="email_paused" formatted="false">"বিরতিতে"</string>
     <string name="email_pending_dns" formatted="false">"Pending DNS"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>

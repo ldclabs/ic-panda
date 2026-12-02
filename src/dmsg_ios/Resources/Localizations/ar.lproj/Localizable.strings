@@ -3070,6 +3070,8 @@
 	<string>الرسائل المُرسَلة</string>
 	<key>Sent successfully</key>
 	<string>تم الإرسال بنجاح</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>تم الإرسال، لكن لم يتم التسليم إلى %@.</string>
 	<key>Server</key>
 	<string>خادم</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

@@ -30,6 +30,7 @@ data class UiState(
     val epoch: Long = 0,
     val error: String? = null,
     val notice: String? = null,
+    val noticeText: String? = null,
     val dark: Boolean? = null,
     val dynamicColor: Boolean = false,
     val immediateLock: Boolean = false,

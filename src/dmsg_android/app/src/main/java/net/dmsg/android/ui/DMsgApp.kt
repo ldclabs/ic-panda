@@ -94,8 +94,9 @@ import kotlinx.coroutines.launch
     DisposableEffect(navigation.current, state.epoch, state.unlocked, state.concealed) {
         onDispose { snackbar.currentSnackbarData?.dismiss() }
     }
-    LaunchedEffect(state.error, state.notice) {
+    LaunchedEffect(state.error, state.notice, state.noticeText) {
         (state.error ?: state.notice)?.let { snackbar.showSnackbar(errorText(it)); client.clearNotice() }
+            ?: state.noticeText?.let { snackbar.showSnackbar(it, duration = SnackbarDuration.Long); client.clearNotice() }
     }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BackHandler(enabled = showEditor) { closeEditor() }

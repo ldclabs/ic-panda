@@ -228,6 +228,12 @@ fun parseEmailSummaries(value: JsonElement): List<EmailSummary> =
 fun parseEmailSearchSummaries(value: JsonElement): List<EmailSummary> =
     value.arrayRows().map { row -> parseEmailSummary(row["summary"] ?: row) }
 
+/** The dMsg recipients who refused a sent email, named as the sender knows them. */
+fun parseUndelivered(value: JsonElement): List<String> =
+    ((value as? JsonObject)?.get("undelivered") as? JsonArray)?.mapNotNull { item ->
+        (item as? JsonObject)?.let { it.text("name") ?: it.text("recipient") }
+    }.orEmpty()
+
 fun parseEmailCounts(value: JsonElement): EmailCounts {
     val row = value.objectValue()
     return EmailCounts(
@@ -394,12 +400,13 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
-    fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: () -> Unit) {
+    /** Sends the email; [onDone] receives the recipients who refused it, empty when all accepted. */
+    fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (undelivered: List<String>) -> Unit) {
         client.perform({ core ->
-            core.emailSendJson(encodeEmailComposeInput(input))
-        }, key = "email:send", onError = onError) {
+            parseUndelivered(core.emailSendJson(encodeEmailComposeInput(input)).decode())
+        }, key = "email:send", onError = onError) { undelivered ->
             browse(lastFolder, lastQuery, syncRemote = true)
-            onDone()
+            onDone(undelivered)
         }
     }
 

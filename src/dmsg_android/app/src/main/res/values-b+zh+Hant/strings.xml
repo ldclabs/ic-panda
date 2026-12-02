@@ -161,6 +161,7 @@
     <string name="email_no_recipient" formatted="false">"无收件人"</string>
     <string name="email_no_subject" formatted="false">"无主题"</string>
     <string name="email_not_verified" formatted="false">"未验签"</string>
+    <string name="email_partly_delivered" formatted="true">"已傳送，但未投遞給 %1$s。"</string>
     <string name="email_paused" formatted="false">"已暫停"</string>
     <string name="email_pending_dns" formatted="false">"等待 DNS 验证"</string>
     <string name="email_policy_and_keys" formatted="false">"接收原則與金鑰"</string>

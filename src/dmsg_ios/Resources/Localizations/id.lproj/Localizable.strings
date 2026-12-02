@@ -3070,6 +3070,8 @@
 	<string>Mengirim surat</string>
 	<key>Sent successfully</key>
 	<string>Berhasil dikirim</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>Terkirim, tetapi tidak sampai ke %@.</string>
 	<key>Server</key>
 	<string>Pelayan</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

@@ -440,10 +440,25 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 first["message"].as_str().unwrap_or_default(),
             ));
         }
-        undelivered = failed
-            .iter()
-            .map(|r| json!({ "recipient": r["recipient"], "code": r["code"] }))
-            .collect();
+        // Name each refused recipient as the sender knows it: contact, public name, or what was typed.
+        undelivered = h
+            .with(|c| {
+                Ok(failed
+                    .iter()
+                    .map(|r| {
+                        let recipient = r["recipient"].as_str().unwrap_or_default();
+                        let typed = resolved_accounts
+                            .iter()
+                            .find(|(_, acc)| acc.to_string() == recipient)
+                            .map(|(raw, _)| raw.as_str());
+                        let name = c
+                            .resolve_display_name(recipient, typed)
+                            .unwrap_or_else(|| recipient.to_string());
+                        json!({ "recipient": recipient, "name": name, "code": r["code"] })
+                    })
+                    .collect())
+            })
+            .await?;
         delivered_internal = Some(delivered);
     }
 

@@ -101,4 +101,14 @@ class EmailModelsTest {
         assertTrue(encoded.contains("\"@alice\""))
         assertEquals("Hello world & friends", stripBasicEmailHtml("<p>Hello <b>world</b> &amp; friends</p>"))
     }
+
+    @Test
+    fun namesRecipientsWhoRefusedASentEmail() {
+        val sent = Json.parseToJsonElement(
+            """{"email_id":"e1","undelivered":[{"recipient":"040g2081040g2081040g","name":"Alice","code":"FORBIDDEN"},{"recipient":"040g2081040g2017040g","code":"REKEY_REQUIRED"}]}""",
+        )
+        assertEquals(listOf("Alice", "040g2081040g2017040g"), parseUndelivered(sent))
+        assertEquals(emptyList<String>(), parseUndelivered(Json.parseToJsonElement("""{"email_id":"e2","undelivered":[]}""")))
+        assertEquals(emptyList<String>(), parseUndelivered(Json.parseToJsonElement("""{"email_id":"e3"}""")))
+    }
 }

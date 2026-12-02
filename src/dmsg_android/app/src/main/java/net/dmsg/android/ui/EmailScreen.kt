@@ -1,5 +1,6 @@
 package net.dmsg.android.ui
 
+import android.icu.text.ListFormatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
+import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
@@ -607,8 +609,13 @@ private fun EmailComposeDialog(
                             sending = false
                             error = it
                         },
-                        onDone = {
+                        onDone = { undelivered ->
                             sending = false
+                            // The mail went out and sits in Sent; name the dMsg recipients who refused it.
+                            if (undelivered.isNotEmpty()) {
+                                val names = ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)
+                                client.noticeText(str(R.string.email_partly_delivered, names))
+                            }
                             onSent()
                         },
                     )

@@ -3070,6 +3070,8 @@
 	<string>Inviato lettere</string>
 	<key>Sent successfully</key>
 	<string>Inviato correttamente</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>Inviato, ma non recapitato a %@.</string>
 	<key>Server</key>
 	<string>Server</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

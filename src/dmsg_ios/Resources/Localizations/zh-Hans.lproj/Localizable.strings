@@ -3070,6 +3070,8 @@
 	<string>已发出的信</string>
 	<key>Sent successfully</key>
 	<string>发送成功</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>已发送，但未投递给 %@。</string>
 	<key>Server</key>
 	<string>服务器</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

@@ -3070,6 +3070,8 @@
 	<string>送信された手紙</string>
 	<key>Sent successfully</key>
 	<string>送信完了</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>送信しましたが、%@ には配信されませんでした。</string>
 	<key>Server</key>
 	<string>サーバー</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

@@ -3070,6 +3070,8 @@
 	<string>Отправленные письма</string>
 	<key>Sent successfully</key>
 	<string>Успешно отправлено</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>Отправлено, но не доставлено: %@.</string>
 	<key>Server</key>
 	<string>Сервер</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

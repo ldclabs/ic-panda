@@ -3070,6 +3070,8 @@
 	<string>চিঠি পাঠিয়েছে</string>
 	<key>Sent successfully</key>
 	<string>সফলভাবে পাঠানো হয়েছে</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>পাঠানো হয়েছে, কিন্তু %@-এর কাছে পৌঁছায়নি।</string>
 	<key>Server</key>
 	<string>সার্ভার</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

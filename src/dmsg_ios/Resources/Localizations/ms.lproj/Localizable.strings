@@ -3070,6 +3070,8 @@
 	<string>Surat yang dihantar</string>
 	<key>Sent successfully</key>
 	<string>Berjaya dihantar</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>Dihantar, tetapi tidak sampai kepada %@.</string>
 	<key>Server</key>
 	<string>Pelayan</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>

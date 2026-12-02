@@ -3070,6 +3070,8 @@
 	<string>보낸 편지</string>
 	<key>Sent successfully</key>
 	<string>전송 완료</string>
+	<key>Sent, but not delivered to %@.</key>
+	<string>보냈지만 %@에게는 전달되지 않았습니다.</string>
 	<key>Server</key>
 	<string>서버</string>
 	<key>Service acceptance does not mean the recipient has read your letter.</key>
