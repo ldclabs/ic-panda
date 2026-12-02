@@ -38,6 +38,8 @@
 	<string>Hindi ma-verify ang isang record o device key. Ang iyong workspace ay hindi nabura.</string>
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>Tinutukoy ng isang reference ang isang field; hindi ito naglalaman ng lihim na halaga nito o Payagan ang pahintulot na basahin ito.</string>
+	<key>A single email supports at most 20 recipients.</key>
+	<string>A single email supports at most 20 recipients.</string>
 	<key>A snapshot contains an older credential</key>
 	<string>Ang isang snapshot ay naglalaman ng isang mas lumang kredensyal</string>
 	<key>A snapshot link is still active</key>
@@ -94,6 +96,8 @@
 	<string>Mga aksyon</string>
 	<key>Active</key>
 	<string>Aktibo</string>
+	<key>Active aliases</key>
+	<string>Active aliases</string>
 	<key>Active conversations</key>
 	<string>Mga aktibong pag-uusap</string>
 	<key>Active devices</key>
@@ -108,6 +112,8 @@
 	<string>Aktibidad sa device na ito</string>
 	<key>Add</key>
 	<string>Add</string>
+	<key>Add Cc / Bcc</key>
+	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Magdagdag ng device at patuloy na gamitin ang isang ito.</string>
 	<key>Add a passkey login</key>
@@ -116,6 +122,8 @@
 	<string>Magdagdag ng account</string>
 	<key>Add as new</key>
 	<string>Idagdag bilang bago</string>
+	<key>Add custom domain</key>
+	<string>Add custom domain</string>
 	<key>Add device</key>
 	<string>Magdagdag ng device</string>
 	<key>Add field</key>
@@ -134,6 +142,8 @@
 	<string>Magdagdag ng protector</string>
 	<key>Add receiving address</key>
 	<string>Magdagdag ng tumatanggap na address</string>
+	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
+	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
 	<key>Add the new address</key>
 	<string>Idagdag ang bagong address</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -164,18 +174,24 @@
 	<string>ID ng Agent</string>
 	<key>Agents</key>
 	<string>Mga agent</string>
+	<key>Alias type</key>
+	<string>Alias type</string>
 	<key>All</key>
 	<string>Lahat</string>
 	<key>All caught up</key>
 	<string>Nahuli lahat</string>
 	<key>All devices lost?</key>
 	<string>Nawala lahat ng device?</string>
+	<key>All emails in Trash will be permanently deleted from this device.</key>
+	<string>All emails in Trash will be permanently deleted from this device.</string>
 	<key>All files</key>
 	<string>Lahat ng mga file</string>
 	<key>All groups</key>
 	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Payagan ang mga alerto sa Mga Setting ng iOS para makatanggap ng mga notification ng system.</string>
+	<key>Allow and add contact</key>
+	<string>Allow and add contact</string>
 	<key>Allow another letter</key>
 	<string>Payagan ang isa pang liham</string>
 	<key>Allow delayed login takeover</key>
@@ -188,12 +204,16 @@
 	<string>Payagan ang pagtuklas sa malapit</string>
 	<key>Allow notifications to receive system alerts.</key>
 	<string>Payagan ang mga notification para makatanggap ng mga alerto ng system.</string>
+	<key>Allow once</key>
+	<string>Allow once</string>
 	<key>Allow this account to send another letter?</key>
 	<string>Payagan ang account na ito na magpadala ng isa pang liham?</string>
 	<key>Allowed</key>
 	<string>Pinayagan</string>
 	<key>Allowed account IDs, one per line</key>
 	<string>Mga pinapayagang account ID, isa bawat linya</string>
+	<key>Allowed sender prefixes</key>
+	<string>Allowed sender prefixes</string>
 	<key>Already here</key>
 	<string>Narito na</string>
 	<key>Already imported</key>
@@ -212,6 +232,8 @@
 	<string>Kailangan ng device ng administrator para i-publish ang profile na ito.</string>
 	<key>An empty replacement clears the saved value.</key>
 	<string>Mabubura ang naka-save na halaga kapag blangko ang ipinalit.</string>
+	<key>Annual creations</key>
+	<string>Annual creations</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Maaaring makuha ito ng sinumang may kumpletong link at kinakailangang password sa loob ng mga limitasyon nito.</string>
 	<key>Anyone with the link</key>
@@ -386,6 +408,8 @@
 	<string>Mga backup</string>
 	<key>Balance</key>
 	<string>Balanse</string>
+	<key>Bcc</key>
+	<string>Bcc</string>
 	<key>Best match</key>
 	<string>Pinakamalapit na tugma</string>
 	<key>Billing grace period</key>
@@ -398,6 +422,8 @@
 	<string>Itali ang workspace na ito sa iPhone na ito?</string>
 	<key>Bind workspace</key>
 	<string>Bind workspace</string>
+	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
+	<string>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>Pinoprotektahan ng binding ang lokal na workspace na ito kahit na pagkatapos ng isang bagong pag-login. Panatilihin ang isa pang awtorisadong device o isang path ng pagbawi bago ito baguhin.</string>
 	<key>Biometrics only</key>
@@ -414,6 +440,8 @@
 	<string>Block</string>
 	<key>Block contact</key>
 	<string>Block contact</string>
+	<key>Block globally</key>
+	<string>Block globally</string>
 	<key>Block this account</key>
 	<string>I-block ang account na ito</string>
 	<key>Blocked</key>
@@ -474,6 +502,10 @@
 	<string>Mga kakayahan, isa bawat linya</string>
 	<key>Cardholder</key>
 	<string>Cardholder</string>
+	<key>Catch-all (*@domain)</key>
+	<string>Catch-all (*@domain)</string>
+	<key>Cc</key>
+	<string>Cc</string>
 	<key>Chain</key>
 	<string>Kadena</string>
 	<key>Chain tip: block %llu</key>
@@ -576,6 +608,8 @@
 	<string>Pumili ng folder</string>
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>Piliin ang kaugnay na account para magpatuloy. Mananatiling napili ang kasalukuyang account hanggang pumili ka ng iba.</string>
+	<key>Choose outbound addresses</key>
+	<string>Choose outbound addresses</string>
 	<key>Choose password export</key>
 	<string>Piliin ang pag-export ng password</string>
 	<key>Choose screenshots</key>
@@ -650,6 +684,8 @@
 	<string>Nakumpleto</string>
 	<key>Completed downloads</key>
 	<string>Mga nakumpletong download</string>
+	<key>Compose</key>
+	<string>Compose</string>
 	<key>Configure a desktop file mapping</key>
 	<string>Mag-configure ng desktop file mapping</string>
 	<key>Configured on this device</key>
@@ -670,6 +706,8 @@
 	<string>Kumpirmahin lamang ang trabahong aktwal mong natapos. Itinatala nito ang iyong pahayag; hindi nito isinasagawa ang aksyon ng provider.</string>
 	<key>Confirm paper card</key>
 	<string>Kumpirmahin ang papel na card</string>
+	<key>Confirm recipient identity warning</key>
+	<string>Confirm recipient identity warning</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Kumpirmahin na pareho ang 6-digit na code sa tatanggap bago magpadala ng anumang detalye.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -728,6 +766,8 @@
 	<string>Ipagpatuloy ang backup na ito sa background</string>
 	<key>Continue this import in the account you originally selected.</key>
 	<string>Ipagpatuloy ang pag-import na ito sa account na orihinal mong pinili.</string>
+	<key>Continue to DNS records</key>
+	<string>Continue to DNS records</string>
 	<key>Continue with Internet Identity</key>
 	<string>Magpatuloy sa Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -764,6 +804,8 @@
 	<string>Kopyahin</string>
 	<key>Copy SHA-256</key>
 	<string>Kopyahin ang SHA-256</string>
+	<key>Copy TXT value</key>
+	<string>Copy TXT value</string>
 	<key>Copy account ID</key>
 	<string>Kopyahin ang account ID</string>
 	<key>Copy address</key>
@@ -828,6 +870,8 @@
 	<string>Gumawa ng hiwalay na account</string>
 	<key>Create agent</key>
 	<string>Lumikha ng agent</string>
+	<key>Create alias</key>
+	<string>Create alias</string>
 	<key>Create an administrator enrollment request</key>
 	<string>Gumawa ng kahilingan sa pagpapatala ng administrator</string>
 	<key>Create an agent identity</key>
@@ -890,6 +934,10 @@
 	<string>Nagtatapos ang kasalukuyang termino</string>
 	<key>Current version</key>
 	<string>Kasalukuyang bersyon</string>
+	<key>Custom</key>
+	<string>Custom</string>
+	<key>Custom Domains (BYOD)</key>
+	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>Iangkop ang mga field</string>
 	<key>Cvv</key>
@@ -904,6 +952,10 @@
 	<string>May pagbabago sa seguridad ng account na kailangan mong suriin.</string>
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>May serbisyong nangangailangan ng iyong pansin.</string>
+	<key>DNS issue</key>
+	<string>DNS issue</string>
+	<key>DNS records</key>
+	<string>DNS records</string>
 	<key>Database</key>
 	<string>Database</string>
 	<key>Date</key>
@@ -960,6 +1012,16 @@
 	<string>Patutunguhan</string>
 	<key>Destination folder</key>
 	<string>Destination folder</string>
+	<key>Destroy alias permanently?</key>
+	<string>Destroy alias permanently?</string>
+	<key>Destroy permanently</key>
+	<string>Destroy permanently</string>
+	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
+	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
+	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
+	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
 	<key>Details</key>
 	<string>Mga Detalye</string>
 	<key>Device</key>
@@ -1018,6 +1080,12 @@
 	<string>Display name</string>
 	<key>Documents</key>
 	<string>Mga dokumento</string>
+	<key>Domain</key>
+	<string>Domain</string>
+	<key>Domain DNS verified</key>
+	<string>Domain DNS verified</string>
+	<key>Domain unbound</key>
+	<string>Domain unbound</string>
 	<key>Done</key>
 	<string>Tapos na</string>
 	<key>Download encrypted copy in background</key>
@@ -1072,12 +1140,26 @@
 	<string>Na-edit</string>
 	<key>Email</key>
 	<string>Email</string>
+	<key>Email and domains</key>
+	<string>Email and domains</string>
+	<key>Email folder</key>
+	<string>Email folder</string>
+	<key>Email key published</key>
+	<string>Email key published</string>
+	<key>Email sent</key>
+	<string>Email sent</string>
+	<key>Empty Trash</key>
+	<string>Empty Trash</string>
+	<key>Empty Trash?</key>
+	<string>Empty Trash?</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>I-enable ang dMsg sa mga setting ng AutoFill</string>
 	<key>Enabled</key>
 	<string>Naka-enable</string>
 	<key>Encrypted backup</key>
 	<string>Naka-encrypt na backup</string>
+	<key>Encrypted dMsg emails and screened external mail appear here.</key>
+	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Maaaring i-download muli ang naka-encrypt na display data, naka-cache na attachment, at listahan ng cloud file. Mananatili ang vault, mga mensahe, lokal na library, at hindi pa naka-sync na gawain.</string>
 	<key>Encrypting</key>
@@ -1090,6 +1172,12 @@
 	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Pribadong workspace na may end-to-end encryption</string>
+	<key>End-to-end encrypted · Classic fallback</key>
+	<string>End-to-end encrypted · Classic fallback</string>
+	<key>End-to-end encrypted · OpenPGP</key>
+	<string>End-to-end encrypted · OpenPGP</string>
+	<key>End-to-end encrypted · Post-Quantum</key>
+	<string>End-to-end encrypted · Post-Quantum</string>
 	<key>Engine</key>
 	<string>Makina</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1144,10 +1232,16 @@
 	<string>I-export ang mga napiling item sa pag-log in sa AutoFill ng Password</string>
 	<key>External</key>
 	<string>External</string>
+	<key>External SMTP · Transport TLS only</key>
+	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
 	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Na-block ang panlabas na larawan</string>
+	<key>External receive policy</key>
+	<string>External receive policy</string>
+	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
+	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1220,6 +1314,8 @@
 	<string>Tinatapos ang pag-update ng seguridad. Maghihintay ang bagong nilalaman hanggang matapos.</string>
 	<key>First sync</key>
 	<string>Unang pag-sync</string>
+	<key>First-time external sender</key>
+	<string>First-time external sender</string>
 	<key>Folder</key>
 	<string>Mga folder</string>
 	<key>Folder name</key>
@@ -1374,6 +1470,8 @@
 	<string>Isinasagawa</string>
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>Naka-disable ang mga in-app na pagbili sa build na ito. Mananatiling available ang iyong kasalukuyang plano at paggamit.</string>
+	<key>Inbound only</key>
+	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Inbox</string>
 	<key>Inbox policy</key>
@@ -1494,6 +1592,16 @@
 	<string>Iniwan</string>
 	<key>Left out</key>
 	<string>Hindi isinama</string>
+	<key>Legacy</key>
+	<string>Legacy</string>
+	<key>Legacy dMsg encrypted letter</key>
+	<string>Legacy dMsg encrypted letter</string>
+	<key>Legacy letter</key>
+	<string>Legacy letter</string>
+	<key>Legacy outgoing body unavailable</key>
+	<string>Legacy outgoing body unavailable</string>
+	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
+	<string>Legacy outgoing letters only preserved recipient and delivery metadata.</string>
 	<key>Length</key>
 	<string>Ang haba</string>
 	<key>Let this device approve future requests</key>
@@ -1528,6 +1636,8 @@
 	<string>Mag-load pa</string>
 	<key>Load newer messages</key>
 	<string>Mag-load ng mas bagong mensahe</string>
+	<key>Load remote images once</key>
+	<string>Load remote images once</string>
 	<key>Loading the verified request…</key>
 	<string>Nilo-load ang na-verify na kahilingan…</string>
 	<key>Loading…</key>
@@ -1628,6 +1738,8 @@
 	<string>Inalis ang mensahe</string>
 	<key>Messages</key>
 	<string>Mga mensahe</string>
+	<key>Messages in Screener do not use your storage quota and expire after 14 days.</key>
+	<string>Messages in Screener do not use your storage quota and expire after 14 days.</string>
 	<key>Modified</key>
 	<string>Petsa ng pagbabago</string>
 	<key>Month</key>
@@ -1654,6 +1766,8 @@
 	<string>Ilipat ang lokal na file na ito sa Trash?</string>
 	<key>Move this secret to Trash?</key>
 	<string>Ilipat ang sikretong ito sa Basurahan?</string>
+	<key>Move to Inbox</key>
+	<string>Move to Inbox</string>
 	<key>Move to Trash</key>
 	<string>Ilipat sa Basura</string>
 	<key>Move to another folder</key>
@@ -1704,6 +1818,8 @@
 	<string>Network</string>
 	<key>Never</key>
 	<string>Hindi kailanman</string>
+	<key>New Email</key>
+	<string>New Email</string>
 	<key>New address</key>
 	<string>Bagong address</string>
 	<key>New contact</key>
@@ -1774,6 +1890,8 @@
 	<string>Walang mga dependency na naitala sa device na ito.</string>
 	<key>No eligible administrator device was found.</key>
 	<string>Walang nahanap na device ng administrator na may pahintulot na mag-apruba.</string>
+	<key>No emails here</key>
+	<string>No emails here</string>
 	<key>No favorites</key>
 	<string>Walang paborito</string>
 	<key>No fields or notes</key>
@@ -1812,6 +1930,8 @@
 	<string>Walang nahanap na mga pagbili para sa dMsg account na ito.</string>
 	<key>No recent use observed on this device</key>
 	<string>Walang naobserbahang kamakailang paggamit sa device na ito</string>
+	<key>No recipient</key>
+	<string>No recipient</string>
 	<key>No recovery request</key>
 	<string>Walang kahilingan sa pagbawi</string>
 	<key>No registered approval key</key>
@@ -1834,6 +1954,8 @@
 	<string>Walang snapshot</string>
 	<key>No snapshots on this device</key>
 	<string>Walang mga snapshot sa device na ito</string>
+	<key>No subject</key>
+	<string>No subject</string>
 	<key>No transfer was started.</key>
 	<string>Walang sinimulang paglilipat.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -1852,6 +1974,8 @@
 	<string>Hindi pa nagagawa; hinahango ito kapag inirehistro ng device na ito ang key nito.</string>
 	<key>Not registered</key>
 	<string>Hindi nakarehistro</string>
+	<key>Not verified</key>
+	<string>Not verified</string>
 	<key>Note</key>
 	<string>Tandaan</string>
 	<key>Notes</key>
@@ -1894,6 +2018,8 @@
 	<string>Naobserbahan sa device na ito</string>
 	<key>Off</key>
 	<string>Off</string>
+	<key>Off (dMsg only)</key>
+	<string>Off (dMsg only)</string>
 	<key>Old address</key>
 	<string>Lumang address</string>
 	<key>Omitted attachments</key>
@@ -1986,6 +2112,8 @@
 	<string>Buksan ang lihim</string>
 	<key>Open the original account to verify and finish this download.</key>
 	<string>Buksan ang orihinal na account para beripikahin at tapusin ang download na ito.</string>
+	<key>Open to Inbox</key>
+	<string>Open to Inbox</string>
 	<key>Open website</key>
 	<string>Buksan ang website</string>
 	<key>Open workspace</key>
@@ -1998,6 +2126,8 @@
 	<string>Opsyonal. Kapag hindi awtomatikong nakita ang kabilang device, halimbawa 192.168.1.20:52000.</string>
 	<key>Original folder</key>
 	<string>Orihinal na folder</string>
+	<key>Original outgoing body unavailable</key>
+	<string>Original outgoing body unavailable</string>
 	<key>Original revision</key>
 	<string>Orihinal na rebisyon</string>
 	<key>Other</key>
@@ -2064,6 +2194,8 @@
 	<string>Payment card</string>
 	<key>Payments</key>
 	<string>Mga pagbabayad</string>
+	<key>Pending DNS</key>
+	<string>Pending DNS</string>
 	<key>Pending account recovery</key>
 	<string>Nakabinbing pagbawi ng account</string>
 	<key>Pending backups</key>
@@ -2106,6 +2238,8 @@
 	<string>Tumuturo ang patakaran sa isang hindi available na field</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
+	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum lock</key>
 	<string>Post-quantum lock</string>
 	<key>Post-quantum protected</key>
@@ -2162,6 +2296,12 @@
 	<string>Principal</string>
 	<key>Privacy</key>
 	<string>Privacy</string>
+	<key>Privacy Aliases</key>
+	<string>Privacy Aliases</string>
+	<key>Privacy alias created</key>
+	<string>Privacy alias created</string>
+	<key>Privacy alias destroyed</key>
+	<string>Privacy alias destroyed</string>
 	<key>Privacy policy</key>
 	<string>Patakaran sa privacy</string>
 	<key>Private Key</key>
@@ -2222,6 +2362,8 @@
 	<string>I-publish</string>
 	<key>Publish a secret snapshot</key>
 	<string>Mag-publish ng isang lihim na snapshot</string>
+	<key>Publish email key</key>
+	<string>Publish email key</string>
 	<key>Publish profile</key>
 	<string>I-publish ang profile</string>
 	<key>Publish these details publicly?</key>
@@ -2250,6 +2392,10 @@
 	<string>Mabilis na i-unlock gamit ang %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Mabilis na pag-unlock gamit ang pagpapatunay ng system</string>
+	<key>Quota</key>
+	<string>Quota</string>
+	<key>Random</key>
+	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>Ilagay muli o i-paste ang teksto ng card (DMSG-PQK1-...) upang beripikahin ang iyong kopya bago isumite.</string>
 	<key>Read</key>
@@ -2268,6 +2414,8 @@
 	<string>Handa</string>
 	<key>Reason</key>
 	<string>Dahilan</string>
+	<key>Receive Policy and Keys</key>
+	<string>Receive Policy and Keys</string>
 	<key>Receive here</key>
 	<string>Tanggapin dito</string>
 	<key>Receive more</key>
@@ -2300,6 +2448,8 @@
 	<string>Account ID ng tatanggap</string>
 	<key>Recipient address</key>
 	<string>Address ng tatanggap</string>
+	<key>Recipients</key>
+	<string>Recipients</string>
 	<key>Reconcile original execution</key>
 	<string>Kumpirmahin ang resulta ng orihinal na gawain</string>
 	<key>Reconcile original operation</key>
@@ -2340,6 +2490,8 @@
 	<string>Nire-refresh ang mga backup…</string>
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>Hindi bina-back up ng pag-refresh ng listahan ang mga lokal na file. Piliin ang I-back up sa cloud para sa mga file na gusto mong protektahan.</string>
+	<key>Regenerate</key>
+	<string>Regenerate</string>
 	<key>Register a hardware approval key</key>
 	<string>Magrehistro ng hardware approval key</string>
 	<key>Register an SSH binding</key>
@@ -2366,6 +2518,8 @@
 	<string>Hindi available ang paalala</string>
 	<key>Reminders marked as read</key>
 	<string>Namarkahan bilang nabasa ang mga paalala</string>
+	<key>Remote images are blocked to protect your IP and privacy.</key>
+	<string>Remote images are blocked to protect your IP and privacy.</string>
 	<key>Removal date</key>
 	<string>Petsa ng pag-alis</string>
 	<key>Remove</key>
@@ -2394,6 +2548,8 @@
 	<string>Alisin ang lokal na data</string>
 	<key>Remove member</key>
 	<string>Alisin ang miyembro</string>
+	<key>Remove star</key>
+	<string>Remove star</string>
 	<key>Remove this account's data from this device?</key>
 	<string>Alisin ang data ng account na ito sa device na ito?</string>
 	<key>Remove this account's local data</key>
@@ -2668,6 +2824,8 @@
 	<string>Tungkulin</string>
 	<key>Rotate conversation keys</key>
 	<string>I-rotate ang mga key ng pag-uusap</string>
+	<key>Rotate email key</key>
+	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
 	<string>Mga checklist ng pag-ikot</string>
 	<key>Run</key>
@@ -2748,6 +2906,12 @@
 	<string>I-scan ang code na ito gamit ang device ng administrator para suriin ang kahilingan.</string>
 	<key>Scopes, one per line</key>
 	<string>Mga saklaw, isa bawat linya</string>
+	<key>Screener</key>
+	<string>Screener</string>
+	<key>Screener (Recommended)</key>
+	<string>Screener (Recommended)</string>
+	<key>Screener pool</key>
+	<string>Screener pool</string>
 	<key>Screenshots</key>
 	<string>Mga screenshot</string>
 	<key>Screenshots may contain private information.</key>
@@ -2760,6 +2924,8 @@
 	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Maghanap ng mga pag-uusap</string>
+	<key>Search email</key>
+	<string>Search email</string>
 	<key>Search everything</key>
 	<string>Hanapin sa lahat</string>
 	<key>Search files</key>
@@ -2806,6 +2972,8 @@
 	<string>Piliin ang lahat</string>
 	<key>Select an asset</key>
 	<string>Pumili ng asset</string>
+	<key>Select an email</key>
+	<string>Select an email</string>
 	<key>Select attachments to import</key>
 	<string>Pumili ng mga attachment na ii-import</string>
 	<key>Select attachments to share</key>
@@ -2860,6 +3028,8 @@
 	<string>Nagpadala</string>
 	<key>Sender account</key>
 	<string>Account ng nagpadala</string>
+	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
+	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
 	<key>Sending</key>
 	<string>Nagpapadala</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -2974,6 +3144,8 @@
 	<string>Mag-sign out sa mga device ng passkey na ito at magpatuloy</string>
 	<key>Sign the statement you reviewed</key>
 	<string>Lagdaan ang pahayag na iyong sinuri</string>
+	<key>Signature</key>
+	<string>Signature</string>
 	<key>Signatures collected</key>
 	<string>Mga nakolektang lagda</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3026,6 +3198,8 @@
 	<string>I-stage ang mga napiling file, pagkatapos ay pumili ng account at i-import ang mga ito sa dMsg.</string>
 	<key>Standard mode</key>
 	<string>Karaniwang mode</string>
+	<key>Star</key>
+	<string>Star</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Magsimula ng checklist mula sa pahina ng sanggunian ng field.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3068,6 +3242,8 @@
 	<string>Ang mga pagbili ng storage ay nangangailangan ng aktibong App Store na subscription.</string>
 	<key>Strict post-quantum active</key>
 	<string>Aktibo ang mahigpit na post-quantum</string>
+	<key>Subject</key>
+	<string>Subject</string>
 	<key>Subject Agent ID</key>
 	<string>Agent ID na saklaw</string>
 	<key>Submit report</key>
@@ -3394,6 +3570,8 @@
 	<string>Ginawa ang workspace na ito sa ibang iPhone at kinopya rito, halimbawa ng na-restore na backup o paglilipat ng device. Para protektahan ang iyong account, hindi ito kailanman kumikilos bilang lumang device: hindi ito naa-unlock dito, at walang binubura rito.</string>
 	<key>Title</key>
 	<string>Pamagat</string>
+	<key>To (@handle, account ID, or email)</key>
+	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
 	<string>Sa device</string>
 	<key>To replace the old iPhone instead, set the copy aside and sign in, then choose Replace the old iPhone on the copy; once this iPhone has joined, import the copy's files in Devices.</key>
@@ -3432,10 +3610,14 @@
 	<string>Paraan ng paglipat</string>
 	<key>Trash</key>
 	<string>Basura</string>
+	<key>Trash emptied</key>
+	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Walang laman ang basura</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
+	<key>Try another subject, sender or keyword.</key>
+	<string>Try another subject, sender or keyword.</string>
 	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
 	<string>Ang pag-off ng post-quantum lock ay magpapahintulot ng mga klasikong root sa hinaharap, na maaaring maglantad sa post-quantum history at mga naka-sync na channel key.</string>
 	<key>Two versions need your decision</key>
@@ -3454,6 +3636,12 @@
 	<string>Hindi available</string>
 	<key>Unbind</key>
 	<string>Alisin ang binding</string>
+	<key>Unbind domain</key>
+	<string>Unbind domain</string>
+	<key>Unbind domain?</key>
+	<string>Unbind domain?</string>
+	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
+	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
 	<key>Unblock</key>
 	<string>I-unblock</string>
 	<key>Unblock contact</key>
@@ -3464,6 +3652,8 @@
 	<string>Mga hindi kumpirmadong panukala</string>
 	<key>Unidentified app or website</key>
 	<string>Hindi kilalang app o website</string>
+	<key>Unknown sender</key>
+	<string>Unknown sender</string>
 	<key>Unknown state</key>
 	<string>Hindi kilalang estado</string>
 	<key>Unlimited</key>
@@ -3488,6 +3678,8 @@
 	<string>I-unlock ang iyong dMsg workspace</string>
 	<key>Unmute notifications</key>
 	<string>I-unmute ang mga notification</string>
+	<key>Unread</key>
+	<string>Unread</string>
 	<key>Unread messages</key>
 	<string>Hindi pa nababasa</string>
 	<key>Unread only</key>
@@ -3604,6 +3796,8 @@
 	<string>Na-save ang na-verify na attachment sa Files.</string>
 	<key>Verified package fingerprint</key>
 	<string>Na-verify na fingerprint ng package</string>
+	<key>Verify DNS</key>
+	<string>Verify DNS</string>
 	<key>Verify and finish</key>
 	<string>I-verify at tapusin</string>
 	<key>Verify card</key>
@@ -3754,6 +3948,10 @@
 	<string>Lumilitaw ang iyong mga awtorisadong channel pagkatapos ng pag-synchronize.</string>
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>Hindi ma-refresh ang iyong kasalukuyang karapatan. Subukang muli kapag available na ang serbisyo sa pag-verify.</string>
+	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
+	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
+	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>Ang iyong kasalukuyang plano ay pinamamahalaan sa labas ng App Store. Maghintay hanggang matapos ito bago magsimula ng App Store subscription.</string>
 	<key>Your decision applies only to this request.</key>
@@ -3778,6 +3976,8 @@
 	<string>Natapos na ang bayad mong membership. Nasa Free ka na ngayon.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Na-save ng password manager ang passkey, pero hindi nakumpirma ng dMsg ang pagpaparehistro. Subukang mag-login gamit ito bago gumawa ng isa pa.</string>
+	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
+	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>Nakabinbin pa ang nauna mong liham. Hilingin sa tatanggap na i-archive ito sa desktop o piliin ang “Payagan ang isa pang liham” sa menu ng liham sa iOS, saka subukang muli ang liham na ito.</string>
 	<key>Your purchase has been applied to this dMsg account.</key>

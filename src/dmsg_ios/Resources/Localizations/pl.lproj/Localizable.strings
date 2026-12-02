@@ -38,6 +38,8 @@
 	<string>Nie można zweryfikować klucza rekordu lub urządzenia. Twój obszar roboczy nie został usunięty.</string>
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>Odniesienie identyfikuje pole; nie zawiera tajnej wartości lub Zezwól na jej odczyt.</string>
+	<key>A single email supports at most 20 recipients.</key>
+	<string>A single email supports at most 20 recipients.</string>
 	<key>A snapshot contains an older credential</key>
 	<string>Migawka zawiera starsze poświadczenia</string>
 	<key>A snapshot link is still active</key>
@@ -94,6 +96,8 @@
 	<string>Działania</string>
 	<key>Active</key>
 	<string>Aktywny</string>
+	<key>Active aliases</key>
+	<string>Active aliases</string>
 	<key>Active conversations</key>
 	<string>Aktywne rozmowy</string>
 	<key>Active devices</key>
@@ -108,6 +112,8 @@
 	<string>Aktywność na tym urządzeniu</string>
 	<key>Add</key>
 	<string>Add</string>
+	<key>Add Cc / Bcc</key>
+	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Dodaj urządzenie i nadal korzystaj z tego.</string>
 	<key>Add a passkey login</key>
@@ -116,6 +122,8 @@
 	<string>Dodaj konto</string>
 	<key>Add as new</key>
 	<string>Dodaj jako nowy</string>
+	<key>Add custom domain</key>
+	<string>Add custom domain</string>
 	<key>Add device</key>
 	<string>Dodaj urządzenie</string>
 	<key>Add field</key>
@@ -134,6 +142,8 @@
 	<string>Dodaj klucz ochronny</string>
 	<key>Add receiving address</key>
 	<string>Dodaj adres odbiorcy</string>
+	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
+	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
 	<key>Add the new address</key>
 	<string>Dodaj nowy adres</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -164,18 +174,24 @@
 	<string>Identyfikator agenta</string>
 	<key>Agents</key>
 	<string>Agenci</string>
+	<key>Alias type</key>
+	<string>Alias type</string>
 	<key>All</key>
 	<string>Wszystkie</string>
 	<key>All caught up</key>
 	<string>Wszystko złapane</string>
 	<key>All devices lost?</key>
 	<string>Wszystkie urządzenia utracone?</string>
+	<key>All emails in Trash will be permanently deleted from this device.</key>
+	<string>All emails in Trash will be permanently deleted from this device.</string>
 	<key>All files</key>
 	<string>Wszystkie pliki</string>
 	<key>All groups</key>
 	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Zezwól na alerty w ustawieniach iOS, aby otrzymywać powiadomienia systemowe.</string>
+	<key>Allow and add contact</key>
+	<string>Allow and add contact</string>
 	<key>Allow another letter</key>
 	<string>Zezwól na kolejny list</string>
 	<key>Allow delayed login takeover</key>
@@ -188,12 +204,16 @@
 	<string>Zezwól na wykrywanie w pobliżu</string>
 	<key>Allow notifications to receive system alerts.</key>
 	<string>Zezwól na powiadomienia, aby otrzymywać alerty systemowe.</string>
+	<key>Allow once</key>
+	<string>Allow once</string>
 	<key>Allow this account to send another letter?</key>
 	<string>Zezwolić temu kontu na wysłanie kolejnego listu?</string>
 	<key>Allowed</key>
 	<string>Dozwolone</string>
 	<key>Allowed account IDs, one per line</key>
 	<string>Dozwolone identyfikatory kont, po jednym w wierszu</string>
+	<key>Allowed sender prefixes</key>
+	<string>Allowed sender prefixes</string>
 	<key>Already here</key>
 	<string>Już obecne</string>
 	<key>Already imported</key>
@@ -212,6 +232,8 @@
 	<string>Do opublikowania tego profilu wymagane jest urządzenie administratora.</string>
 	<key>An empty replacement clears the saved value.</key>
 	<string>Pusty zamiennik usunie zapisaną wartość.</string>
+	<key>Annual creations</key>
+	<string>Annual creations</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Każdy, kto ma pełny link i wymagane hasło, może je odzyskać w jego granicach.</string>
 	<key>Anyone with the link</key>
@@ -386,6 +408,8 @@
 	<string>Kopie zapasowe</string>
 	<key>Balance</key>
 	<string>Saldo</string>
+	<key>Bcc</key>
+	<string>Bcc</string>
 	<key>Best match</key>
 	<string>Najlepsze dopasowanie</string>
 	<key>Billing grace period</key>
@@ -398,6 +422,8 @@
 	<string>Powiązać ten obszar roboczy z tym iPhonem?</string>
 	<key>Bind workspace</key>
 	<string>Powiąż obszar roboczy</string>
+	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
+	<string>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>Powiązanie chroni ten lokalny obszar roboczy nawet po nowym zalogowaniu. Przed zmianą zachowaj inne autoryzowane urządzenie lub ścieżkę odzyskiwania.</string>
 	<key>Biometrics only</key>
@@ -414,6 +440,8 @@
 	<string>Block</string>
 	<key>Block contact</key>
 	<string>Block contact</string>
+	<key>Block globally</key>
+	<string>Block globally</string>
 	<key>Block this account</key>
 	<string>Zablokuj to konto</string>
 	<key>Blocked</key>
@@ -474,6 +502,10 @@
 	<string>Możliwości, po jednej na linię</string>
 	<key>Cardholder</key>
 	<string>Posiadacz karty</string>
+	<key>Catch-all (*@domain)</key>
+	<string>Catch-all (*@domain)</string>
+	<key>Cc</key>
+	<string>Cc</string>
 	<key>Chain</key>
 	<string>Łańcuch</string>
 	<key>Chain tip: block %llu</key>
@@ -576,6 +608,8 @@
 	<string>Wybierz folder</string>
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>Wybierz właściwe konto, aby kontynuować. Obecne konto pozostanie wybrane, dopóki nie wybierzesz innego.</string>
+	<key>Choose outbound addresses</key>
+	<string>Choose outbound addresses</string>
 	<key>Choose password export</key>
 	<string>Wybierz eksport hasła</string>
 	<key>Choose screenshots</key>
@@ -650,6 +684,8 @@
 	<string>Ukończono</string>
 	<key>Completed downloads</key>
 	<string>Ukończone pobrania</string>
+	<key>Compose</key>
+	<string>Compose</string>
 	<key>Configure a desktop file mapping</key>
 	<string>Skonfiguruj mapowanie plików pulpitu</string>
 	<key>Configured on this device</key>
@@ -670,6 +706,8 @@
 	<string>Potwierdzaj tylko te prace, które faktycznie ukończyłeś. Spowoduje to zarejestrowanie Twojego oświadczenia; nie wykonuje akcji dostawcy.</string>
 	<key>Confirm paper card</key>
 	<string>Potwierdź kartę papierową</string>
+	<key>Confirm recipient identity warning</key>
+	<string>Confirm recipient identity warning</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Potwierdź, że odbiorca widzi dokładnie ten 6-cyfrowy kod przed wysłaniem jakichkolwiek danych.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -728,6 +766,8 @@
 	<string>Kontynuuj tworzenie kopii zapasowej w tle</string>
 	<key>Continue this import in the account you originally selected.</key>
 	<string>Kontynuuj import na pierwotnie wybranym koncie.</string>
+	<key>Continue to DNS records</key>
+	<string>Continue to DNS records</string>
 	<key>Continue with Internet Identity</key>
 	<string>Kontynuuj z Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -764,6 +804,8 @@
 	<string>Kopiuj</string>
 	<key>Copy SHA-256</key>
 	<string>Kopiuj SHA-256</string>
+	<key>Copy TXT value</key>
+	<string>Copy TXT value</string>
 	<key>Copy account ID</key>
 	<string>Kopiuj ID konta</string>
 	<key>Copy address</key>
@@ -828,6 +870,8 @@
 	<string>Utwórz osobne konto</string>
 	<key>Create agent</key>
 	<string>Utwórz agenta</string>
+	<key>Create alias</key>
+	<string>Create alias</string>
 	<key>Create an administrator enrollment request</key>
 	<string>Utwórz żądanie rejestracji administratora</string>
 	<key>Create an agent identity</key>
@@ -890,6 +934,10 @@
 	<string>Obecna kadencja dobiega końca</string>
 	<key>Current version</key>
 	<string>Aktualna wersja</string>
+	<key>Custom</key>
+	<string>Custom</string>
+	<key>Custom Domains (BYOD)</key>
+	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>Dostosuj pola</string>
 	<key>Cvv</key>
@@ -904,6 +952,10 @@
 	<string>Zmiana bezpieczeństwa konta wymaga sprawdzenia.</string>
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>Usługa wymaga Twojej uwagi.</string>
+	<key>DNS issue</key>
+	<string>DNS issue</string>
+	<key>DNS records</key>
+	<string>DNS records</string>
 	<key>Database</key>
 	<string>Baza danych</string>
 	<key>Date</key>
@@ -960,6 +1012,16 @@
 	<string>Miejsce docelowe</string>
 	<key>Destination folder</key>
 	<string>Folder docelowy</string>
+	<key>Destroy alias permanently?</key>
+	<string>Destroy alias permanently?</string>
+	<key>Destroy permanently</key>
+	<string>Destroy permanently</string>
+	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
+	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
+	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
+	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
 	<key>Details</key>
 	<string>Szczegóły</string>
 	<key>Device</key>
@@ -1018,6 +1080,12 @@
 	<string>Display name</string>
 	<key>Documents</key>
 	<string>Dokumenty</string>
+	<key>Domain</key>
+	<string>Domain</string>
+	<key>Domain DNS verified</key>
+	<string>Domain DNS verified</string>
+	<key>Domain unbound</key>
+	<string>Domain unbound</string>
 	<key>Done</key>
 	<string>Gotowe</string>
 	<key>Download encrypted copy in background</key>
@@ -1072,12 +1140,26 @@
 	<string>Edytowane</string>
 	<key>Email</key>
 	<string>E-mail</string>
+	<key>Email and domains</key>
+	<string>Email and domains</string>
+	<key>Email folder</key>
+	<string>Email folder</string>
+	<key>Email key published</key>
+	<string>Email key published</string>
+	<key>Email sent</key>
+	<string>Email sent</string>
+	<key>Empty Trash</key>
+	<string>Empty Trash</string>
+	<key>Empty Trash?</key>
+	<string>Empty Trash?</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>Włącz dMsg w ustawieniach automatycznego wypełniania</string>
 	<key>Enabled</key>
 	<string>Włączono</string>
 	<key>Encrypted backup</key>
 	<string>Szyfrowana kopia zapasowa</string>
+	<key>Encrypted dMsg emails and screened external mail appear here.</key>
+	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Zaszyfrowane dane wyświetlania, załączniki w pamięci podręcznej i listy plików w chmurze można pobrać ponownie. Sejf, wiadomości, lokalna biblioteka i niezsynchronizowane zmiany zostaną zachowane.</string>
 	<key>Encrypting</key>
@@ -1090,6 +1172,12 @@
 	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Prywatna przestrzeń robocza z szyfrowaniem end-to-end</string>
+	<key>End-to-end encrypted · Classic fallback</key>
+	<string>End-to-end encrypted · Classic fallback</string>
+	<key>End-to-end encrypted · OpenPGP</key>
+	<string>End-to-end encrypted · OpenPGP</string>
+	<key>End-to-end encrypted · Post-Quantum</key>
+	<string>End-to-end encrypted · Post-Quantum</string>
 	<key>Engine</key>
 	<string>Silnik</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1144,10 +1232,16 @@
 	<string>Eksportuj wybrane elementy logowania do funkcji automatycznego uzupełniania haseł</string>
 	<key>External</key>
 	<string>External</string>
+	<key>External SMTP · Transport TLS only</key>
+	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
 	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Zablokowano zewnętrzny obraz</string>
+	<key>External receive policy</key>
+	<string>External receive policy</string>
+	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
+	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1220,6 +1314,8 @@
 	<string>Trwa kończenie aktualizacji zabezpieczeń. Nowe treści czekają na jej zakończenie.</string>
 	<key>First sync</key>
 	<string>Pierwsza synchronizacja</string>
+	<key>First-time external sender</key>
+	<string>First-time external sender</string>
 	<key>Folder</key>
 	<string>Foldery</string>
 	<key>Folder name</key>
@@ -1374,6 +1470,8 @@
 	<string>W toku</string>
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>W tej wersji zakupy w aplikacji są wyłączone. Twój obecny plan i sposób wykorzystania pozostają dostępne.</string>
+	<key>Inbound only</key>
+	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Skrzynka odbiorcza</string>
 	<key>Inbox policy</key>
@@ -1494,6 +1592,16 @@
 	<string>Pozostawione</string>
 	<key>Left out</key>
 	<string>Pominięte</string>
+	<key>Legacy</key>
+	<string>Legacy</string>
+	<key>Legacy dMsg encrypted letter</key>
+	<string>Legacy dMsg encrypted letter</string>
+	<key>Legacy letter</key>
+	<string>Legacy letter</string>
+	<key>Legacy outgoing body unavailable</key>
+	<string>Legacy outgoing body unavailable</string>
+	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
+	<string>Legacy outgoing letters only preserved recipient and delivery metadata.</string>
 	<key>Length</key>
 	<string>Długość</string>
 	<key>Let this device approve future requests</key>
@@ -1528,6 +1636,8 @@
 	<string>Załaduj więcej</string>
 	<key>Load newer messages</key>
 	<string>Załaduj nowsze wiadomości</string>
+	<key>Load remote images once</key>
+	<string>Load remote images once</string>
 	<key>Loading the verified request…</key>
 	<string>Ładowanie zweryfikowanego żądania…</string>
 	<key>Loading…</key>
@@ -1628,6 +1738,8 @@
 	<string>Wiadomość wycofana</string>
 	<key>Messages</key>
 	<string>Wiadomości</string>
+	<key>Messages in Screener do not use your storage quota and expire after 14 days.</key>
+	<string>Messages in Screener do not use your storage quota and expire after 14 days.</string>
 	<key>Modified</key>
 	<string>Data modyfikacji</string>
 	<key>Month</key>
@@ -1654,6 +1766,8 @@
 	<string>Przenieść ten plik lokalny do Kosza?</string>
 	<key>Move this secret to Trash?</key>
 	<string>Przenieść ten sekret do Kosza?</string>
+	<key>Move to Inbox</key>
+	<string>Move to Inbox</string>
 	<key>Move to Trash</key>
 	<string>Przenieś do Kosza</string>
 	<key>Move to another folder</key>
@@ -1704,6 +1818,8 @@
 	<string>Sieć</string>
 	<key>Never</key>
 	<string>Nigdy</string>
+	<key>New Email</key>
+	<string>New Email</string>
 	<key>New address</key>
 	<string>Nowy adres</string>
 	<key>New contact</key>
@@ -1774,6 +1890,8 @@
 	<string>Na tym urządzeniu nie zarejestrowano żadnych zależności.</string>
 	<key>No eligible administrator device was found.</key>
 	<string>Nie znaleziono urządzenia administratora uprawnionego do zatwierdzenia prośby.</string>
+	<key>No emails here</key>
+	<string>No emails here</string>
 	<key>No favorites</key>
 	<string>Brak ulubionych</string>
 	<key>No fields or notes</key>
@@ -1812,6 +1930,8 @@
 	<string>Nie znaleziono zakupów dla tego konta dMsg.</string>
 	<key>No recent use observed on this device</key>
 	<string>Nie zaobserwowano niedawnego użycia tego urządzenia</string>
+	<key>No recipient</key>
+	<string>No recipient</string>
 	<key>No recovery request</key>
 	<string>Brak żądania odzyskiwania</string>
 	<key>No registered approval key</key>
@@ -1834,6 +1954,8 @@
 	<string>Brak migawki</string>
 	<key>No snapshots on this device</key>
 	<string>Brak zrzutów ekranu na tym urządzeniu</string>
+	<key>No subject</key>
+	<string>No subject</string>
 	<key>No transfer was started.</key>
 	<string>Nie rozpoczęto żadnego transferu.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -1852,6 +1974,8 @@
 	<string>Jeszcze nie istnieje; zostanie wyprowadzony, gdy to urządzenie zarejestruje swój klucz.</string>
 	<key>Not registered</key>
 	<string>Niezarejestrowany</string>
+	<key>Not verified</key>
+	<string>Not verified</string>
 	<key>Note</key>
 	<string>Uwaga</string>
 	<key>Notes</key>
@@ -1894,6 +2018,8 @@
 	<string>Zaobserwowano na tym urządzeniu</string>
 	<key>Off</key>
 	<string>Off</string>
+	<key>Off (dMsg only)</key>
+	<string>Off (dMsg only)</string>
 	<key>Old address</key>
 	<string>Stary adres</string>
 	<key>Omitted attachments</key>
@@ -1986,6 +2112,8 @@
 	<string>Otwarty sekret</string>
 	<key>Open the original account to verify and finish this download.</key>
 	<string>Otwórz pierwotne konto, aby zweryfikować i ukończyć to pobieranie.</string>
+	<key>Open to Inbox</key>
+	<string>Open to Inbox</string>
 	<key>Open website</key>
 	<string>Otwórz witrynę</string>
 	<key>Open workspace</key>
@@ -1998,6 +2126,8 @@
 	<string>Opcjonalnie. Tylko gdy drugie urządzenie nie zostanie znalezione automatycznie, np. 192.168.1.20:52000.</string>
 	<key>Original folder</key>
 	<string>Pierwotny folder</string>
+	<key>Original outgoing body unavailable</key>
+	<string>Original outgoing body unavailable</string>
 	<key>Original revision</key>
 	<string>Wersja oryginalna</string>
 	<key>Other</key>
@@ -2064,6 +2194,8 @@
 	<string>Karta płatnicza</string>
 	<key>Payments</key>
 	<string>Płatności</string>
+	<key>Pending DNS</key>
+	<string>Pending DNS</string>
 	<key>Pending account recovery</key>
 	<string>Oczekujące odzyskiwanie konta</string>
 	<key>Pending backups</key>
@@ -2106,6 +2238,8 @@
 	<string>Zasada wskazuje na niedostępne pole</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
+	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum lock</key>
 	<string>Blokada postkwantowa</string>
 	<key>Post-quantum protected</key>
@@ -2162,6 +2296,12 @@
 	<string>Principal</string>
 	<key>Privacy</key>
 	<string>Prywatność</string>
+	<key>Privacy Aliases</key>
+	<string>Privacy Aliases</string>
+	<key>Privacy alias created</key>
+	<string>Privacy alias created</string>
+	<key>Privacy alias destroyed</key>
+	<string>Privacy alias destroyed</string>
 	<key>Privacy policy</key>
 	<string>Polityka prywatności</string>
 	<key>Private Key</key>
@@ -2222,6 +2362,8 @@
 	<string>Publikuj</string>
 	<key>Publish a secret snapshot</key>
 	<string>Opublikuj tajną migawkę</string>
+	<key>Publish email key</key>
+	<string>Publish email key</string>
 	<key>Publish profile</key>
 	<string>Opublikuj profil</string>
 	<key>Publish these details publicly?</key>
@@ -2250,6 +2392,10 @@
 	<string>Szybkie odblokowanie przez %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Szybkie odblokowanie dzięki uwierzytelnieniu systemu</string>
+	<key>Quota</key>
+	<string>Quota</string>
+	<key>Random</key>
+	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>Wpisz ponownie lub wklej tekst karty (DMSG-PQK1-...), aby zweryfikować kopię przed wysłaniem.</string>
 	<key>Read</key>
@@ -2268,6 +2414,8 @@
 	<string>Gotowe</string>
 	<key>Reason</key>
 	<string>Powód</string>
+	<key>Receive Policy and Keys</key>
+	<string>Receive Policy and Keys</string>
 	<key>Receive here</key>
 	<string>Odbierz tutaj</string>
 	<key>Receive more</key>
@@ -2300,6 +2448,8 @@
 	<string>Identyfikator konta odbiorcy</string>
 	<key>Recipient address</key>
 	<string>Adres odbiorcy</string>
+	<key>Recipients</key>
+	<string>Recipients</string>
 	<key>Reconcile original execution</key>
 	<string>Potwierdź wynik pierwotnego wykonania</string>
 	<key>Reconcile original operation</key>
@@ -2340,6 +2490,8 @@
 	<string>Odświeżanie kopii…</string>
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>Odświeżenie listy nie tworzy kopii plików lokalnych. Wybierz Zapisz kopię w chmurze dla plików, które chcesz chronić.</string>
+	<key>Regenerate</key>
+	<string>Regenerate</string>
 	<key>Register a hardware approval key</key>
 	<string>Zarejestruj klucz zatwierdzający sprzęt</string>
 	<key>Register an SSH binding</key>
@@ -2366,6 +2518,8 @@
 	<string>Przypomnienie niedostępne</string>
 	<key>Reminders marked as read</key>
 	<string>Oznaczono przypomnienia jako przeczytane</string>
+	<key>Remote images are blocked to protect your IP and privacy.</key>
+	<string>Remote images are blocked to protect your IP and privacy.</string>
 	<key>Removal date</key>
 	<string>Data trwałego usunięcia</string>
 	<key>Remove</key>
@@ -2394,6 +2548,8 @@
 	<string>Usuń dane lokalne</string>
 	<key>Remove member</key>
 	<string>Usuń członka</string>
+	<key>Remove star</key>
+	<string>Remove star</string>
 	<key>Remove this account's data from this device?</key>
 	<string>Usunąć dane tego konta z tego urządzenia?</string>
 	<key>Remove this account's local data</key>
@@ -2668,6 +2824,8 @@
 	<string>Rola</string>
 	<key>Rotate conversation keys</key>
 	<string>Zmień klucze konwersacji</string>
+	<key>Rotate email key</key>
+	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
 	<string>Listy kontrolne rotacji</string>
 	<key>Run</key>
@@ -2748,6 +2906,12 @@
 	<string>Zeskanuj ten kod urządzeniem administratora, aby sprawdzić prośbę.</string>
 	<key>Scopes, one per line</key>
 	<string>Zakresy, po jednym na linię</string>
+	<key>Screener</key>
+	<string>Screener</string>
+	<key>Screener (Recommended)</key>
+	<string>Screener (Recommended)</string>
+	<key>Screener pool</key>
+	<string>Screener pool</string>
 	<key>Screenshots</key>
 	<string>Zrzuty ekranu</string>
 	<key>Screenshots may contain private information.</key>
@@ -2760,6 +2924,8 @@
 	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Szukaj rozmów</string>
+	<key>Search email</key>
+	<string>Search email</string>
 	<key>Search everything</key>
 	<string>Szukaj wszędzie</string>
 	<key>Search files</key>
@@ -2806,6 +2972,8 @@
 	<string>Zaznacz wszystko</string>
 	<key>Select an asset</key>
 	<string>Wybierz aktywo</string>
+	<key>Select an email</key>
+	<string>Select an email</string>
 	<key>Select attachments to import</key>
 	<string>Wybierz załączniki do zaimportowania</string>
 	<key>Select attachments to share</key>
@@ -2860,6 +3028,8 @@
 	<string>Nadawca</string>
 	<key>Sender account</key>
 	<string>Konto nadawcy</string>
+	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
+	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
 	<key>Sending</key>
 	<string>Wysyłanie</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -2974,6 +3144,8 @@
 	<string>Wyloguj urządzenia tego klucza i kontynuuj</string>
 	<key>Sign the statement you reviewed</key>
 	<string>Podpisz oświadczenie, które sprawdziłeś</string>
+	<key>Signature</key>
+	<string>Signature</string>
 	<key>Signatures collected</key>
 	<string>Zebrane podpisy</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3026,6 +3198,8 @@
 	<string>Przygotuj wybrane pliki, następnie wybierz konto i zaimportuj je do dMsg.</string>
 	<key>Standard mode</key>
 	<string>Tryb standardowy</string>
+	<key>Star</key>
+	<string>Star</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Rozpocznij listę kontrolną od strony referencyjnej pola.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3068,6 +3242,8 @@
 	<string>Zakupy pamięci masowej wymagają aktywnej subskrypcji App Store.</string>
 	<key>Strict post-quantum active</key>
 	<string>Ścisła ochrona postkwantowa aktywna</string>
+	<key>Subject</key>
+	<string>Subject</string>
 	<key>Subject Agent ID</key>
 	<string>Identyfikator agenta podmiotu</string>
 	<key>Submit report</key>
@@ -3394,6 +3570,8 @@
 	<string>Ten obszar roboczy utworzono na innym iPhonie i skopiowano tutaj, na przykład z odtworzonej kopii zapasowej lub podczas przenoszenia danych. Aby chronić Twoje konto, nigdy nie działa jako stare urządzenie: nie odblokowuje się tutaj i nic w nim nie jest usuwane.</string>
 	<key>Title</key>
 	<string>Tytuł</string>
+	<key>To (@handle, account ID, or email)</key>
+	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
 	<string>Na urządzenie</string>
 	<key>To replace the old iPhone instead, set the copy aside and sign in, then choose Replace the old iPhone on the copy; once this iPhone has joined, import the copy's files in Devices.</key>
@@ -3432,10 +3610,14 @@
 	<string>Transport</string>
 	<key>Trash</key>
 	<string>Kosz</string>
+	<key>Trash emptied</key>
+	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Kosz jest pusty</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
+	<key>Try another subject, sender or keyword.</key>
+	<string>Try another subject, sender or keyword.</string>
 	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
 	<string>Wyłączenie blokady postkwantowej zezwala na przyszłe klasyczne korzenie, co może narazić historię postkwantową i zsynchronizowane klucze kanałów.</string>
 	<key>Two versions need your decision</key>
@@ -3454,6 +3636,12 @@
 	<string>Niedostępne</string>
 	<key>Unbind</key>
 	<string>Odłącz</string>
+	<key>Unbind domain</key>
+	<string>Unbind domain</string>
+	<key>Unbind domain?</key>
+	<string>Unbind domain?</string>
+	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
+	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
 	<key>Unblock</key>
 	<string>Odblokuj</string>
 	<key>Unblock contact</key>
@@ -3464,6 +3652,8 @@
 	<string>Niepotwierdzone propozycje</string>
 	<key>Unidentified app or website</key>
 	<string>Nierozpoznana aplikacja lub witryna</string>
+	<key>Unknown sender</key>
+	<string>Unknown sender</string>
 	<key>Unknown state</key>
 	<string>Nieznany stan</string>
 	<key>Unlimited</key>
@@ -3488,6 +3678,8 @@
 	<string>Odblokuj przestrzeń roboczą dMsg</string>
 	<key>Unmute notifications</key>
 	<string>Wyłącz wyciszenie powiadomień</string>
+	<key>Unread</key>
+	<string>Unread</string>
 	<key>Unread messages</key>
 	<string>Nieprzeczytane</string>
 	<key>Unread only</key>
@@ -3604,6 +3796,8 @@
 	<string>Zweryfikowany załącznik zapisany w Plikach.</string>
 	<key>Verified package fingerprint</key>
 	<string>Zweryfikowany odcisk palca paczki</string>
+	<key>Verify DNS</key>
+	<string>Verify DNS</string>
 	<key>Verify and finish</key>
 	<string>Sprawdź i zakończ</string>
 	<key>Verify card</key>
@@ -3754,6 +3948,10 @@
 	<string>Twoje autoryzowane kanały pojawią się po synchronizacji.</string>
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>Nie można odświeżyć Twojego bieżącego uprawnienia. Spróbuj ponownie, gdy usługa weryfikacji będzie dostępna.</string>
+	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
+	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
+	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>Twój bieżący plan jest zarządzany poza App Store. Przed rozpoczęciem subskrypcji App Store poczekaj, aż się zakończy.</string>
 	<key>Your decision applies only to this request.</key>
@@ -3778,6 +3976,8 @@
 	<string>Płatne członkostwo wygasło. Korzystasz teraz z Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Menedżer haseł zapisał klucz dostępu, ale dMsg nie mógł potwierdzić rejestracji. Spróbuj się nim zalogować przed utworzeniem kolejnego.</string>
+	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
+	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>Twój poprzedni list nadal oczekuje na obsługę. Poproś odbiorcę, aby zarchiwizował go w aplikacji komputerowej lub wybrał „Zezwól na kolejny list” w menu listu w iOS. Następnie ponów wysłanie tego listu.</string>
 	<key>Your purchase has been applied to this dMsg account.</key>

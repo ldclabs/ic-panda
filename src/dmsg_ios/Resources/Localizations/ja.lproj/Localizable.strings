@@ -38,6 +38,8 @@
 	<string>レコードまたはデバイス キーを検証できませんでした。ワークスペースは消去されていません。</string>
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>参照はフィールドを識別します。シークレット値は含まれておらず、読み取り権限も付与されていません。</string>
+	<key>A single email supports at most 20 recipients.</key>
+	<string>A single email supports at most 20 recipients.</string>
 	<key>A snapshot contains an older credential</key>
 	<string>スナップショットには古い認証情報が含まれています</string>
 	<key>A snapshot link is still active</key>
@@ -94,6 +96,8 @@
 	<string>操作</string>
 	<key>Active</key>
 	<string>アクティブ</string>
+	<key>Active aliases</key>
+	<string>Active aliases</string>
 	<key>Active conversations</key>
 	<string>活発な会話</string>
 	<key>Active devices</key>
@@ -108,6 +112,8 @@
 	<string>このデバイスでのアクティビティ</string>
 	<key>Add</key>
 	<string>追加</string>
+	<key>Add Cc / Bcc</key>
+	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
 	<string>このデバイスを使い続けながら、別のデバイスを追加します。</string>
 	<key>Add a passkey login</key>
@@ -116,6 +122,8 @@
 	<string>アカウントを追加</string>
 	<key>Add as new</key>
 	<string>新規追加</string>
+	<key>Add custom domain</key>
+	<string>Add custom domain</string>
 	<key>Add device</key>
 	<string>デバイスの追加</string>
 	<key>Add field</key>
@@ -134,6 +142,8 @@
 	<string>保護キーを追加</string>
 	<key>Add receiving address</key>
 	<string>受信アドレスを追加</string>
+	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
+	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
 	<key>Add the new address</key>
 	<string>新しいアドレスを追加</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -164,18 +174,24 @@
 	<string>エージェントID</string>
 	<key>Agents</key>
 	<string>エージェント</string>
+	<key>Alias type</key>
+	<string>Alias type</string>
 	<key>All</key>
 	<string>すべて</string>
 	<key>All caught up</key>
 	<string>全部追いついた</string>
 	<key>All devices lost?</key>
 	<string>すべてのデバイスを紛失しましたか?</string>
+	<key>All emails in Trash will be permanently deleted from this device.</key>
+	<string>All emails in Trash will be permanently deleted from this device.</string>
 	<key>All files</key>
 	<string>すべてのファイル</string>
 	<key>All groups</key>
 	<string>すべてのグループ</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>システム通知を受け取るには、iOSの設定で通知を許可してください。</string>
+	<key>Allow and add contact</key>
+	<string>Allow and add contact</string>
 	<key>Allow another letter</key>
 	<string>次の手紙を許可</string>
 	<key>Allow delayed login takeover</key>
@@ -188,12 +204,16 @@
 	<string>近くのデバイスからの検出を許可</string>
 	<key>Allow notifications to receive system alerts.</key>
 	<string>システムの通知を受け取るには、通知を許可してください。</string>
+	<key>Allow once</key>
+	<string>Allow once</string>
 	<key>Allow this account to send another letter?</key>
 	<string>このアカウントから次の手紙を受け取りますか？</string>
 	<key>Allowed</key>
 	<string>許可される</string>
 	<key>Allowed account IDs, one per line</key>
 	<string>許可されたアカウント ID (1 行に 1 つ)</string>
+	<key>Allowed sender prefixes</key>
+	<string>Allowed sender prefixes</string>
 	<key>Already here</key>
 	<string>既存</string>
 	<key>Already imported</key>
@@ -212,6 +232,8 @@
 	<string>このプロフィールの公開には管理者デバイスが必要です。</string>
 	<key>An empty replacement clears the saved value.</key>
 	<string>空の値で置き換えると、保存済みの値が消去されます。</string>
+	<key>Annual creations</key>
+	<string>Annual creations</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>完全なリンクと必要なパスワードを持っている人は誰でも、制限内でそれを取得できます。</string>
 	<key>Anyone with the link</key>
@@ -386,6 +408,8 @@
 	<string>バックアップ</string>
 	<key>Balance</key>
 	<string>残高</string>
+	<key>Bcc</key>
+	<string>Bcc</string>
 	<key>Best match</key>
 	<string>関連度順</string>
 	<key>Billing grace period</key>
@@ -398,6 +422,8 @@
 	<string>このワークスペースをこの iPhone にバインドしますか?</string>
 	<key>Bind workspace</key>
 	<string>バインドワークスペース</string>
+	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
+	<string>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>バインドにより、新規ログイン後でもこのローカル ワークスペースが保護されます。変更する前に、別の承認されたデバイスまたは回復パスを保持しておいてください。</string>
 	<key>Biometrics only</key>
@@ -414,6 +440,8 @@
 	<string>ブロック</string>
 	<key>Block contact</key>
 	<string>連絡先をブロック</string>
+	<key>Block globally</key>
+	<string>Block globally</string>
 	<key>Block this account</key>
 	<string>このアカウントをブロックする</string>
 	<key>Blocked</key>
@@ -474,6 +502,10 @@
 	<string>機能 (1 行に 1 つ)</string>
 	<key>Cardholder</key>
 	<string>カード所有者</string>
+	<key>Catch-all (*@domain)</key>
+	<string>Catch-all (*@domain)</string>
+	<key>Cc</key>
+	<string>Cc</string>
 	<key>Chain</key>
 	<string>チェーン</string>
 	<key>Chain tip: block %llu</key>
@@ -576,6 +608,8 @@
 	<string>フォルダを選択</string>
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>続行するには対象のアカウントを選択してください。別のアカウントを選ぶまで、現在のアカウントは変更されません。</string>
+	<key>Choose outbound addresses</key>
+	<string>Choose outbound addresses</string>
 	<key>Choose password export</key>
 	<string>パスワードのエクスポートを選択</string>
 	<key>Choose screenshots</key>
@@ -650,6 +684,8 @@
 	<string>完了</string>
 	<key>Completed downloads</key>
 	<string>完了したダウンロード</string>
+	<key>Compose</key>
+	<string>Compose</string>
 	<key>Configure a desktop file mapping</key>
 	<string>デスクトップファイルマッピングを構成する</string>
 	<key>Configured on this device</key>
@@ -670,6 +706,8 @@
 	<string>実際に完了した作業のみを確認してください。これはあなたの発言を記録します。プロバイダーのアクションは実行されません。</string>
 	<key>Confirm paper card</key>
 	<string>紙カードを確認</string>
+	<key>Confirm recipient identity warning</key>
+	<string>Confirm recipient identity warning</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>詳細を送信する前に、受信側にもこの6桁コードが一致して表示されていることを確認してください。</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -728,6 +766,8 @@
 	<string>このバックアップをバックグラウンドで続行します</string>
 	<key>Continue this import in the account you originally selected.</key>
 	<string>最初に選択したアカウントでこのインポートを続行します。</string>
+	<key>Continue to DNS records</key>
+	<string>Continue to DNS records</string>
 	<key>Continue with Internet Identity</key>
 	<string>Internet Identity で続行します</string>
 	<key>Continue with a passkey</key>
@@ -764,6 +804,8 @@
 	<string>コピー</string>
 	<key>Copy SHA-256</key>
 	<string>SHA-256をコピー</string>
+	<key>Copy TXT value</key>
+	<string>Copy TXT value</string>
 	<key>Copy account ID</key>
 	<string>アカウントIDをコピー</string>
 	<key>Copy address</key>
@@ -828,6 +870,8 @@
 	<string>別のアカウントを作成</string>
 	<key>Create agent</key>
 	<string>エージェントの作成</string>
+	<key>Create alias</key>
+	<string>Create alias</string>
 	<key>Create an administrator enrollment request</key>
 	<string>管理者登録リクエストを作成する</string>
 	<key>Create an agent identity</key>
@@ -890,6 +934,10 @@
 	<string>今期終了</string>
 	<key>Current version</key>
 	<string>現在のバージョン</string>
+	<key>Custom</key>
+	<string>Custom</string>
+	<key>Custom Domains (BYOD)</key>
+	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>フィールドをカスタマイズ</string>
 	<key>Cvv</key>
@@ -904,6 +952,10 @@
 	<string>アカウントのセキュリティ変更を確認してください。</string>
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>確認が必要なサービス項目があります。</string>
+	<key>DNS issue</key>
+	<string>DNS issue</string>
+	<key>DNS records</key>
+	<string>DNS records</string>
 	<key>Database</key>
 	<string>データベース</string>
 	<key>Date</key>
@@ -960,6 +1012,16 @@
 	<string>目的地</string>
 	<key>Destination folder</key>
 	<string>保存先フォルダー</string>
+	<key>Destroy alias permanently?</key>
+	<string>Destroy alias permanently?</string>
+	<key>Destroy permanently</key>
+	<string>Destroy permanently</string>
+	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
+	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
+	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
+	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
 	<key>Details</key>
 	<string>詳細</string>
 	<key>Device</key>
@@ -1018,6 +1080,12 @@
 	<string>表示名</string>
 	<key>Documents</key>
 	<string>ドキュメント</string>
+	<key>Domain</key>
+	<string>Domain</string>
+	<key>Domain DNS verified</key>
+	<string>Domain DNS verified</string>
+	<key>Domain unbound</key>
+	<string>Domain unbound</string>
 	<key>Done</key>
 	<string>完了</string>
 	<key>Download encrypted copy in background</key>
@@ -1072,12 +1140,26 @@
 	<string>編集済み</string>
 	<key>Email</key>
 	<string>電子メール</string>
+	<key>Email and domains</key>
+	<string>Email and domains</string>
+	<key>Email folder</key>
+	<string>Email folder</string>
+	<key>Email key published</key>
+	<string>Email key published</string>
+	<key>Email sent</key>
+	<string>Email sent</string>
+	<key>Empty Trash</key>
+	<string>Empty Trash</string>
+	<key>Empty Trash?</key>
+	<string>Empty Trash?</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>自動入力設定で dMsg を有効にする</string>
 	<key>Enabled</key>
 	<string>有効</string>
 	<key>Encrypted backup</key>
 	<string>暗号化されたバックアップ</string>
+	<key>Encrypted dMsg emails and screened external mail appear here.</key>
+	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>暗号化された表示データ、添付ファイルのキャッシュ、クラウドのファイル一覧は再ダウンロードできます。保管庫、メッセージ、ローカルのファイルライブラリ、未同期の変更は保持されます。</string>
 	<key>Encrypting</key>
@@ -1090,6 +1172,12 @@
 	<string>暗号化 ID が変更されました</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>エンドツーエンド暗号化されたプライベートワークスペース</string>
+	<key>End-to-end encrypted · Classic fallback</key>
+	<string>End-to-end encrypted · Classic fallback</string>
+	<key>End-to-end encrypted · OpenPGP</key>
+	<string>End-to-end encrypted · OpenPGP</string>
+	<key>End-to-end encrypted · Post-Quantum</key>
+	<string>End-to-end encrypted · Post-Quantum</string>
 	<key>Engine</key>
 	<string>エンジン</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1144,10 +1232,16 @@
 	<string>選択したログイン項目をパスワード自動入力にエクスポートします</string>
 	<key>External</key>
 	<string>外部メール</string>
+	<key>External SMTP · Transport TLS only</key>
+	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
 	<string>外部メール</string>
 	<key>External image blocked</key>
 	<string>外部画像をブロックしました</string>
+	<key>External receive policy</key>
+	<string>External receive policy</string>
+	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
+	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>外部送信者は DMARC が通過した場合のみスクリーナーをスキップします。</string>
 	<key>Failed</key>
@@ -1220,6 +1314,8 @@
 	<string>セキュリティ設定を更新中です。完了まで新しい内容の保存を待機します。</string>
 	<key>First sync</key>
 	<string>初回同期</string>
+	<key>First-time external sender</key>
+	<string>First-time external sender</string>
 	<key>Folder</key>
 	<string>フォルダー</string>
 	<key>Folder name</key>
@@ -1374,6 +1470,8 @@
 	<string>進行中</string>
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>このビルドではアプリ内購入が無効になっています。現在のプランと使用量は引き続きご利用いただけます。</string>
+	<key>Inbound only</key>
+	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>受信箱</string>
 	<key>Inbox policy</key>
@@ -1494,6 +1592,16 @@
 	<string>残置</string>
 	<key>Left out</key>
 	<string>除外</string>
+	<key>Legacy</key>
+	<string>Legacy</string>
+	<key>Legacy dMsg encrypted letter</key>
+	<string>Legacy dMsg encrypted letter</string>
+	<key>Legacy letter</key>
+	<string>Legacy letter</string>
+	<key>Legacy outgoing body unavailable</key>
+	<string>Legacy outgoing body unavailable</string>
+	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
+	<string>Legacy outgoing letters only preserved recipient and delivery metadata.</string>
 	<key>Length</key>
 	<string>長さ</string>
 	<key>Let this device approve future requests</key>
@@ -1528,6 +1636,8 @@
 	<string>さらにロードする</string>
 	<key>Load newer messages</key>
 	<string>新しいメッセージを読み込む</string>
+	<key>Load remote images once</key>
+	<string>Load remote images once</string>
 	<key>Loading the verified request…</key>
 	<string>検証されたリクエストをロードしています…</string>
 	<key>Loading…</key>
@@ -1628,6 +1738,8 @@
 	<string>メッセージが取り消されました</string>
 	<key>Messages</key>
 	<string>メッセージ</string>
+	<key>Messages in Screener do not use your storage quota and expire after 14 days.</key>
+	<string>Messages in Screener do not use your storage quota and expire after 14 days.</string>
 	<key>Modified</key>
 	<string>変更日時</string>
 	<key>Month</key>
@@ -1654,6 +1766,8 @@
 	<string>このローカル ファイルをゴミ箱に移動しますか?</string>
 	<key>Move this secret to Trash?</key>
 	<string>このシークレットをゴミ箱に移動しますか?</string>
+	<key>Move to Inbox</key>
+	<string>Move to Inbox</string>
 	<key>Move to Trash</key>
 	<string>ゴミ箱に移動</string>
 	<key>Move to another folder</key>
@@ -1704,6 +1818,8 @@
 	<string>ネットワーク</string>
 	<key>Never</key>
 	<string>なし</string>
+	<key>New Email</key>
+	<string>New Email</string>
 	<key>New address</key>
 	<string>新しいアドレス</string>
 	<key>New contact</key>
@@ -1774,6 +1890,8 @@
 	<string>このデバイスには依存関係が記録されていません。</string>
 	<key>No eligible administrator device was found.</key>
 	<string>承認できる管理者デバイスが見つかりません。</string>
+	<key>No emails here</key>
+	<string>No emails here</string>
 	<key>No favorites</key>
 	<string>お気に入りはありません</string>
 	<key>No fields or notes</key>
@@ -1812,6 +1930,8 @@
 	<string>この dMsg アカウントの購入履歴が見つかりません。</string>
 	<key>No recent use observed on this device</key>
 	<string>このデバイスでは最近の使用は確認されていません</string>
+	<key>No recipient</key>
+	<string>No recipient</string>
 	<key>No recovery request</key>
 	<string>復元リクエストはありません</string>
 	<key>No registered approval key</key>
@@ -1834,6 +1954,8 @@
 	<string>スナップショットがありません</string>
 	<key>No snapshots on this device</key>
 	<string>このデバイスにはスナップショットがありません</string>
+	<key>No subject</key>
+	<string>No subject</string>
 	<key>No transfer was started.</key>
 	<string>転送は開始されませんでした。</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -1852,6 +1974,8 @@
 	<string>まだありません。このデバイスがキーを登録するときに導出されます。</string>
 	<key>Not registered</key>
 	<string>未登録</string>
+	<key>Not verified</key>
+	<string>Not verified</string>
 	<key>Note</key>
 	<string>注記</string>
 	<key>Notes</key>
@@ -1894,6 +2018,8 @@
 	<string>このデバイスで観察された</string>
 	<key>Off</key>
 	<string>オフ</string>
+	<key>Off (dMsg only)</key>
+	<string>Off (dMsg only)</string>
 	<key>Old address</key>
 	<string>古いアドレス</string>
 	<key>Omitted attachments</key>
@@ -1986,6 +2112,8 @@
 	<string>公然の秘密</string>
 	<key>Open the original account to verify and finish this download.</key>
 	<string>元のアカウントを開き、このダウンロードの検証を完了してください。</string>
+	<key>Open to Inbox</key>
+	<string>Open to Inbox</string>
 	<key>Open website</key>
 	<string>Webサイトを開く</string>
 	<key>Open workspace</key>
@@ -1998,6 +2126,8 @@
 	<string>任意。相手のデバイスが自動で見つからない場合のみ入力します（例：192.168.1.20:52000）。</string>
 	<key>Original folder</key>
 	<string>元のフォルダ</string>
+	<key>Original outgoing body unavailable</key>
+	<string>Original outgoing body unavailable</string>
 	<key>Original revision</key>
 	<string>元のリビジョン</string>
 	<key>Other</key>
@@ -2064,6 +2194,8 @@
 	<string>支払いカード</string>
 	<key>Payments</key>
 	<string>支払い</string>
+	<key>Pending DNS</key>
+	<string>Pending DNS</string>
 	<key>Pending account recovery</key>
 	<string>保留中のアカウント復旧</string>
 	<key>Pending backups</key>
@@ -2106,6 +2238,8 @@
 	<string>ポリシーが使用できないフィールドを指しています</string>
 	<key>Port</key>
 	<string>ポート</string>
+	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
+	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum lock</key>
 	<string>耐量子ロック</string>
 	<key>Post-quantum protected</key>
@@ -2162,6 +2296,12 @@
 	<string>Principal</string>
 	<key>Privacy</key>
 	<string>プライバシー</string>
+	<key>Privacy Aliases</key>
+	<string>Privacy Aliases</string>
+	<key>Privacy alias created</key>
+	<string>Privacy alias created</string>
+	<key>Privacy alias destroyed</key>
+	<string>Privacy alias destroyed</string>
 	<key>Privacy policy</key>
 	<string>プライバシーポリシー</string>
 	<key>Private Key</key>
@@ -2222,6 +2362,8 @@
 	<string>発行する</string>
 	<key>Publish a secret snapshot</key>
 	<string>秘密のスナップショットを公開する</string>
+	<key>Publish email key</key>
+	<string>Publish email key</string>
 	<key>Publish profile</key>
 	<string>プロフィールを公開する</string>
 	<key>Publish these details publicly?</key>
@@ -2250,6 +2392,10 @@
 	<string>%@ でクイックロック解除</string>
 	<key>Quick unlock with system authentication</key>
 	<string>システム認証によるクイックロック解除</string>
+	<key>Quota</key>
+	<string>Quota</string>
+	<key>Random</key>
+	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>送信前に控えを確認するため、カード文字列（DMSG-PQK1-...）を再入力または貼り付けてください。</string>
 	<key>Read</key>
@@ -2268,6 +2414,8 @@
 	<string>実行可能</string>
 	<key>Reason</key>
 	<string>理由</string>
+	<key>Receive Policy and Keys</key>
+	<string>Receive Policy and Keys</string>
 	<key>Receive here</key>
 	<string>このデバイスで受信</string>
 	<key>Receive more</key>
@@ -2300,6 +2448,8 @@
 	<string>受信者のアカウントID</string>
 	<key>Recipient address</key>
 	<string>受信者のアドレス</string>
+	<key>Recipients</key>
+	<string>Recipients</string>
 	<key>Reconcile original execution</key>
 	<string>元の実行を調整する</string>
 	<key>Reconcile original operation</key>
@@ -2340,6 +2490,8 @@
 	<string>バックアップを更新中…</string>
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>一覧の更新では本機のファイルはバックアップされません。保護するファイルで「クラウドにバックアップ」を選んでください。</string>
+	<key>Regenerate</key>
+	<string>Regenerate</string>
 	<key>Register a hardware approval key</key>
 	<string>ハードウェア承認キーを登録する</string>
 	<key>Register an SSH binding</key>
@@ -2366,6 +2518,8 @@
 	<string>リマインダーを利用できません</string>
 	<key>Reminders marked as read</key>
 	<string>リマインダーを既読にしました</string>
+	<key>Remote images are blocked to protect your IP and privacy.</key>
+	<string>Remote images are blocked to protect your IP and privacy.</string>
 	<key>Removal date</key>
 	<string>削除予定日</string>
 	<key>Remove</key>
@@ -2394,6 +2548,8 @@
 	<string>ローカルデータを削除する</string>
 	<key>Remove member</key>
 	<string>メンバーの削除</string>
+	<key>Remove star</key>
+	<string>Remove star</string>
 	<key>Remove this account's data from this device?</key>
 	<string>このアカウントのデータをこのデバイスから削除しますか?</string>
 	<key>Remove this account's local data</key>
@@ -2668,6 +2824,8 @@
 	<string>役割</string>
 	<key>Rotate conversation keys</key>
 	<string>会話キーをローテーションする</string>
+	<key>Rotate email key</key>
+	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
 	<string>ローテーションのチェックリスト</string>
 	<key>Run</key>
@@ -2748,6 +2906,12 @@
 	<string>管理者デバイスでこのコードをスキャンして、リクエストを確認してください。</string>
 	<key>Scopes, one per line</key>
 	<string>スコープ、1 行に 1 つ</string>
+	<key>Screener</key>
+	<string>Screener</string>
+	<key>Screener (Recommended)</key>
+	<string>Screener (Recommended)</string>
+	<key>Screener pool</key>
+	<string>Screener pool</string>
 	<key>Screenshots</key>
 	<string>スクリーンショット</string>
 	<key>Screenshots may contain private information.</key>
@@ -2760,6 +2924,8 @@
 	<string>連絡先を検索</string>
 	<key>Search conversations</key>
 	<string>会話を検索</string>
+	<key>Search email</key>
+	<string>Search email</string>
 	<key>Search everything</key>
 	<string>すべて検索</string>
 	<key>Search files</key>
@@ -2806,6 +2972,8 @@
 	<string>すべて選択</string>
 	<key>Select an asset</key>
 	<string>資産を選択</string>
+	<key>Select an email</key>
+	<string>Select an email</string>
 	<key>Select attachments to import</key>
 	<string>インポートする添付ファイルを選択してください</string>
 	<key>Select attachments to share</key>
@@ -2860,6 +3028,8 @@
 	<string>送信者</string>
 	<key>Sender account</key>
 	<string>送信者アカウント</string>
+	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
+	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
 	<key>Sending</key>
 	<string>送信</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -2974,6 +3144,8 @@
 	<string>このパスキーのデバイスをログアウトして続ける</string>
 	<key>Sign the statement you reviewed</key>
 	<string>確認した声明に署名します</string>
+	<key>Signature</key>
+	<string>Signature</string>
 	<key>Signatures collected</key>
 	<string>集まった署名</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3026,6 +3198,8 @@
 	<string>選択したファイルをステージングし、アカウントを選択して dMsg にインポートします。</string>
 	<key>Standard mode</key>
 	<string>標準モード</string>
+	<key>Star</key>
+	<string>Star</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>フィールドのリファレンス ページからチェックリストを開始します。</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3068,6 +3242,8 @@
 	<string>ストレージを購入するには、有効な App Store サブスクリプションが必要です。</string>
 	<key>Strict post-quantum active</key>
 	<string>厳格な耐量子保護が有効</string>
+	<key>Subject</key>
+	<string>Subject</string>
 	<key>Subject Agent ID</key>
 	<string>サブジェクトエージェントID</string>
 	<key>Submit report</key>
@@ -3394,6 +3570,8 @@
 	<string>このワークスペースは別の iPhone で作成され、バックアップの復元やデバイスの移行などでここにコピーされました。アカウントを保護するため、古いデバイスとして動作することはありません。ここではロック解除されず、中身も消去されません。</string>
 	<key>Title</key>
 	<string>タイトル</string>
+	<key>To (@handle, account ID, or email)</key>
+	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
 	<string>転送先デバイス</string>
 	<key>To replace the old iPhone instead, set the copy aside and sign in, then choose Replace the old iPhone on the copy; once this iPhone has joined, import the copy's files in Devices.</key>
@@ -3432,10 +3610,14 @@
 	<string>転送経路</string>
 	<key>Trash</key>
 	<string>ゴミ箱</string>
+	<key>Trash emptied</key>
+	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>ゴミ箱が空です</string>
 	<key>Try another name, handle or email.</key>
 	<string>別の名前、ハンドル、またはメールを試してください。</string>
+	<key>Try another subject, sender or keyword.</key>
+	<string>Try another subject, sender or keyword.</string>
 	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
 	<string>耐量子ロックを解除すると今後のクラシックルート更新が可能になり、耐量子期間の履歴や同期済みチャンネル鍵がクラシック経路に露出する恐れがあります。</string>
 	<key>Two versions need your decision</key>
@@ -3454,6 +3636,12 @@
 	<string>利用できません</string>
 	<key>Unbind</key>
 	<string>バインドを解除</string>
+	<key>Unbind domain</key>
+	<string>Unbind domain</string>
+	<key>Unbind domain?</key>
+	<string>Unbind domain?</string>
+	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
+	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
 	<key>Unblock</key>
 	<string>ブロックを解除する</string>
 	<key>Unblock contact</key>
@@ -3464,6 +3652,8 @@
 	<string>未確認の提案</string>
 	<key>Unidentified app or website</key>
 	<string>識別できないアプリまたはウェブサイト</string>
+	<key>Unknown sender</key>
+	<string>Unknown sender</string>
 	<key>Unknown state</key>
 	<string>不明な状態</string>
 	<key>Unlimited</key>
@@ -3488,6 +3678,8 @@
 	<string>dMsg ワークスペースのロックを解除します</string>
 	<key>Unmute notifications</key>
 	<string>通知のミュートを解除</string>
+	<key>Unread</key>
+	<string>Unread</string>
 	<key>Unread messages</key>
 	<string>未読</string>
 	<key>Unread only</key>
@@ -3604,6 +3796,8 @@
 	<string>添付ファイルがファイルに保存されたことを確認しました。</string>
 	<key>Verified package fingerprint</key>
 	<string>検証されたパッケージのフィンガープリント</string>
+	<key>Verify DNS</key>
+	<string>Verify DNS</string>
 	<key>Verify and finish</key>
 	<string>確認して終了</string>
 	<key>Verify card</key>
@@ -3754,6 +3948,10 @@
 	<string>認証されたチャネルは同期後に表示されます。</string>
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>現在の資格を更新できませんでした。検証サービスが利用できるときに再試行してください。</string>
+	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
+	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
+	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>現在のプランは App Store の外で管理されています。 App Store サブスクリプションを開始する前に、終了するまで待ってください。</string>
 	<key>Your decision applies only to this request.</key>
@@ -3778,6 +3976,8 @@
 	<string>有料メンバーシップは終了しました。現在は Free プランです。</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>パスワードマネージャーにパスキーは保存されましたが、dMsgで登録を確認できませんでした。別のパスキーを作る前に、このパスキーでログインを試してください。</string>
+	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
+	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>前の手紙がまだ処理されていません。受信者にデスクトップでその手紙をアーカイブするか、iOS の手紙メニューで「次の手紙を許可」を選んでもらい、この手紙を再試行してください。</string>
 	<key>Your purchase has been applied to this dMsg account.</key>

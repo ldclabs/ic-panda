@@ -38,6 +38,8 @@
 	<string>تعذر التحقق من سجل أو مفتاح جهاز. لم يتم مسح مساحة عملك.</string>
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>يحدد المرجع حقلًا؛ ولا يحتوي على قيمته السرية ولا يمنح إذنًا لقراءتها.</string>
+	<key>A single email supports at most 20 recipients.</key>
+	<string>A single email supports at most 20 recipients.</string>
 	<key>A snapshot contains an older credential</key>
 	<string>لقطة تحتوي على بيانات اعتماد قديمة</string>
 	<key>A snapshot link is still active</key>
@@ -94,6 +96,8 @@
 	<string>الإجراءات</string>
 	<key>Active</key>
 	<string>نشط</string>
+	<key>Active aliases</key>
+	<string>Active aliases</string>
 	<key>Active conversations</key>
 	<string>المحادثات النشطة</string>
 	<key>Active devices</key>
@@ -108,6 +112,8 @@
 	<string>النشاط على هذا الجهاز</string>
 	<key>Add</key>
 	<string>إضافة</string>
+	<key>Add Cc / Bcc</key>
+	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
 	<string>أضف جهازًا واستمر في استخدام هذا الجهاز.</string>
 	<key>Add a passkey login</key>
@@ -116,6 +122,8 @@
 	<string>إضافة حساب</string>
 	<key>Add as new</key>
 	<string>إضافة عنصر جديد</string>
+	<key>Add custom domain</key>
+	<string>Add custom domain</string>
 	<key>Add device</key>
 	<string>إضافة جهاز</string>
 	<key>Add field</key>
@@ -134,6 +142,8 @@
 	<string>إضافة مفتاح حماية</string>
 	<key>Add receiving address</key>
 	<string>إضافة عنوان استلام</string>
+	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
+	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
 	<key>Add the new address</key>
 	<string>إضافة العنوان الجديد</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -164,18 +174,24 @@
 	<string>معرّف الوكيل</string>
 	<key>Agents</key>
 	<string>الوكلاء</string>
+	<key>Alias type</key>
+	<string>Alias type</string>
 	<key>All</key>
 	<string>الكل</string>
 	<key>All caught up</key>
 	<string>لا توجد طلبات معلّقة</string>
 	<key>All devices lost?</key>
 	<string>هل فقدت جميع الأجهزة؟</string>
+	<key>All emails in Trash will be permanently deleted from this device.</key>
+	<string>All emails in Trash will be permanently deleted from this device.</string>
 	<key>All files</key>
 	<string>كل الملفات</string>
 	<key>All groups</key>
 	<string>كل المجموعات</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>اسمح بالتنبيهات في إعدادات iOS لتلقي إشعارات النظام.</string>
+	<key>Allow and add contact</key>
+	<string>السماح وإضافة لجهات الاتصال</string>
 	<key>Allow another letter</key>
 	<string>السماح برسالة أخرى</string>
 	<key>Allow delayed login takeover</key>
@@ -188,12 +204,16 @@
 	<string>السماح بالاكتشاف القريب</string>
 	<key>Allow notifications to receive system alerts.</key>
 	<string>اسمح بالإشعارات لتلقي تنبيهات النظام.</string>
+	<key>Allow once</key>
+	<string>السماح مرة واحدة</string>
 	<key>Allow this account to send another letter?</key>
 	<string>هل تريد السماح لهذا الحساب بإرسال رسالة أخرى؟</string>
 	<key>Allowed</key>
 	<string>مسموح</string>
 	<key>Allowed account IDs, one per line</key>
 	<string>معرّفات الحسابات المسموح بها، واحد في كل سطر</string>
+	<key>Allowed sender prefixes</key>
+	<string>Allowed sender prefixes</string>
 	<key>Already here</key>
 	<string>موجودة مسبقًا</string>
 	<key>Already imported</key>
@@ -212,6 +232,8 @@
 	<string>يلزم جهاز مسؤول لنشر هذا الملف الشخصي.</string>
 	<key>An empty replacement clears the saved value.</key>
 	<string>سيؤدي البديل الفارغ إلى مسح القيمة المحفوظة.</string>
+	<key>Annual creations</key>
+	<string>Annual creations</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>يمكن لأي شخص يملك الرابط الكامل وكلمة المرور المطلوبة استرجاع المحتوى ضمن الحدود المحددة.</string>
 	<key>Anyone with the link</key>
@@ -386,6 +408,8 @@
 	<string>النسخ الاحتياطية</string>
 	<key>Balance</key>
 	<string>الرصيد</string>
+	<key>Bcc</key>
+	<string>Bcc</string>
 	<key>Best match</key>
 	<string>الأكثر مطابقة</string>
 	<key>Billing grace period</key>
@@ -398,6 +422,8 @@
 	<string>ربط مساحة العمل بهذا الـ iPhone؟</string>
 	<key>Bind workspace</key>
 	<string>ربط مساحة العمل</string>
+	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
+	<string>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>يحمي الربط مساحة العمل المحلية حتى بعد تسجيل دخول جديد. تأكد من وجود جهاز مخوّل آخر أو مسار استرداد قبل تغييره.</string>
 	<key>Biometrics only</key>
@@ -414,6 +440,8 @@
 	<string>حظر</string>
 	<key>Block contact</key>
 	<string>حظر جهة الاتصال</string>
+	<key>Block globally</key>
+	<string>حظر شامل</string>
 	<key>Block this account</key>
 	<string>حظر هذا الحساب</string>
 	<key>Blocked</key>
@@ -474,6 +502,10 @@
 	<string>الصلاحيات، واحدة في كل سطر</string>
 	<key>Cardholder</key>
 	<string>حامل البطاقة</string>
+	<key>Catch-all (*@domain)</key>
+	<string>Catch-all (*@domain)</string>
+	<key>Cc</key>
+	<string>Cc</string>
 	<key>Chain</key>
 	<string>السلسلة</string>
 	<key>Chain tip: block %llu</key>
@@ -576,6 +608,8 @@
 	<string>اختيار مجلد</string>
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>اختر الحساب المرتبط بالتذكير للمتابعة. سيبقى حسابك الحالي محددًا حتى تختار حسابًا آخر.</string>
+	<key>Choose outbound addresses</key>
+	<string>Choose outbound addresses</string>
 	<key>Choose password export</key>
 	<string>اختيار ملف تصدير كلمات المرور</string>
 	<key>Choose screenshots</key>
@@ -650,6 +684,8 @@
 	<string>مكتمل</string>
 	<key>Completed downloads</key>
 	<string>التنزيلات المكتملة</string>
+	<key>Compose</key>
+	<string>إنشاء رسالة</string>
 	<key>Configure a desktop file mapping</key>
 	<string>إعداد ربط ملفات الحاسوب</string>
 	<key>Configured on this device</key>
@@ -670,6 +706,8 @@
 	<string>أكّد فقط العمل الذي أنجزته فعليًا. يسجّل هذا إفادتك ولا ينفّذ الإجراء لدى المزود.</string>
 	<key>Confirm paper card</key>
 	<string>تأكيد البطاقة الورقية</string>
+	<key>Confirm recipient identity warning</key>
+	<string>Confirm recipient identity warning</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>تأكد من أن جهاز الاستقبال يعرض هذا الرمز المكون من 6 أرقام بالضبط قبل إرسال أي تفاصيل.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -728,6 +766,8 @@
 	<string>متابعة هذه النسخة الاحتياطية في الخلفية</string>
 	<key>Continue this import in the account you originally selected.</key>
 	<string>تابع هذا الاستيراد في الحساب الذي اخترته أولًا.</string>
+	<key>Continue to DNS records</key>
+	<string>Continue to DNS records</string>
 	<key>Continue with Internet Identity</key>
 	<string>المتابعة باستخدام Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -764,6 +804,8 @@
 	<string>نسخ</string>
 	<key>Copy SHA-256</key>
 	<string>نسخ SHA-256</string>
+	<key>Copy TXT value</key>
+	<string>Copy TXT value</string>
 	<key>Copy account ID</key>
 	<string>نسخ معرّف الحساب</string>
 	<key>Copy address</key>
@@ -828,6 +870,8 @@
 	<string>إنشاء حساب مستقل</string>
 	<key>Create agent</key>
 	<string>إنشاء وكيل</string>
+	<key>Create alias</key>
+	<string>Create alias</string>
 	<key>Create an administrator enrollment request</key>
 	<string>إنشاء طلب تسجيل للمسؤول</string>
 	<key>Create an agent identity</key>
@@ -890,6 +934,10 @@
 	<string>نهاية الفترة الحالية</string>
 	<key>Current version</key>
 	<string>النسخة الحالية</string>
+	<key>Custom</key>
+	<string>Custom</string>
+	<key>Custom Domains (BYOD)</key>
+	<string>النطاقات المخصصة (BYOD)</string>
 	<key>Customize fields</key>
 	<string>تخصيص الحقول</string>
 	<key>Cvv</key>
@@ -904,6 +952,10 @@
 	<string>هناك تغيير في أمان الحساب يحتاج إلى مراجعتك.</string>
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>هناك خدمة تحتاج إلى انتباهك.</string>
+	<key>DNS issue</key>
+	<string>DNS issue</string>
+	<key>DNS records</key>
+	<string>DNS records</string>
 	<key>Database</key>
 	<string>قاعدة البيانات</string>
 	<key>Date</key>
@@ -960,6 +1012,16 @@
 	<string>الوجهة</string>
 	<key>Destination folder</key>
 	<string>المجلد الوجهة</string>
+	<key>Destroy alias permanently?</key>
+	<string>Destroy alias permanently?</string>
+	<key>Destroy permanently</key>
+	<string>Destroy permanently</string>
+	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
+	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
+	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
+	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
 	<key>Details</key>
 	<string>التفاصيل</string>
 	<key>Device</key>
@@ -1018,6 +1080,12 @@
 	<string>اسم العرض</string>
 	<key>Documents</key>
 	<string>المستندات</string>
+	<key>Domain</key>
+	<string>Domain</string>
+	<key>Domain DNS verified</key>
+	<string>Domain DNS verified</string>
+	<key>Domain unbound</key>
+	<string>Domain unbound</string>
 	<key>Done</key>
 	<string>تم</string>
 	<key>Download encrypted copy in background</key>
@@ -1072,12 +1140,26 @@
 	<string>معدَّل</string>
 	<key>Email</key>
 	<string>البريد الإلكتروني</string>
+	<key>Email and domains</key>
+	<string>البريد والنطاقات</string>
+	<key>Email folder</key>
+	<string>Email folder</string>
+	<key>Email key published</key>
+	<string>Email key published</string>
+	<key>Email sent</key>
+	<string>Email sent</string>
+	<key>Empty Trash</key>
+	<string>إفراغ المهملات</string>
+	<key>Empty Trash?</key>
+	<string>Empty Trash?</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>تفعيل dMsg في إعدادات الملء التلقائي</string>
 	<key>Enabled</key>
 	<string>مفعّل</string>
 	<key>Encrypted backup</key>
 	<string>نسخة احتياطية مشفّرة</string>
+	<key>Encrypted dMsg emails and screened external mail appear here.</key>
+	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>يمكن تنزيل بيانات العرض المشفرة والمرفقات المخزنة مؤقتًا وقوائم الملفات السحابية مجددًا. يبقى المخزن والرسائل ومكتبة الملفات المحلية والعمل غير المتزامن محفوظًا.</string>
 	<key>Encrypting</key>
@@ -1090,6 +1172,12 @@
 	<string>تغيّرت هوية التشفير</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>مساحة عمل خاصة مشفّرة من طرف إلى طرف</string>
+	<key>End-to-end encrypted · Classic fallback</key>
+	<string>End-to-end encrypted · Classic fallback</string>
+	<key>End-to-end encrypted · OpenPGP</key>
+	<string>End-to-end encrypted · OpenPGP</string>
+	<key>End-to-end encrypted · Post-Quantum</key>
+	<string>تشفير طرف إلى طرف · مقاوم للكم</string>
 	<key>Engine</key>
 	<string>المحرّك</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1144,10 +1232,16 @@
 	<string>تصدير بيانات الدخول المختارة إلى الملء التلقائي لكلمات المرور</string>
 	<key>External</key>
 	<string>خارجي</string>
+	<key>External SMTP · Transport TLS only</key>
+	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
 	<string>البريد الخارجي</string>
 	<key>External image blocked</key>
 	<string>تم حظر صورة خارجية</string>
+	<key>External receive policy</key>
+	<string>External receive policy</string>
+	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
+	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>يتجاوز المرسلون الخارجيون الفرز فقط عند اجتياز DMARC.</string>
 	<key>Failed</key>
@@ -1220,6 +1314,8 @@
 	<string>جارٍ إكمال تحديث الأمان. ينتظر المحتوى الجديد حتى يكتمل.</string>
 	<key>First sync</key>
 	<string>المزامنة الأولى</string>
+	<key>First-time external sender</key>
+	<string>First-time external sender</string>
 	<key>Folder</key>
 	<string>المجلدات</string>
 	<key>Folder name</key>
@@ -1374,6 +1470,8 @@
 	<string>قيد التنفيذ</string>
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>عمليات الشراء داخل التطبيق معطلة في هذا الإصدار. تظل خطتك الحالية ومعلومات الاستخدام متاحة.</string>
+	<key>Inbound only</key>
+	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>صندوق الوارد</string>
 	<key>Inbox policy</key>
@@ -1494,6 +1592,16 @@
 	<string>متروكة</string>
 	<key>Left out</key>
 	<string>لم تُنقل</string>
+	<key>Legacy</key>
+	<string>Legacy</string>
+	<key>Legacy dMsg encrypted letter</key>
+	<string>Legacy dMsg encrypted letter</string>
+	<key>Legacy letter</key>
+	<string>Legacy letter</string>
+	<key>Legacy outgoing body unavailable</key>
+	<string>Legacy outgoing body unavailable</string>
+	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
+	<string>Legacy outgoing letters only preserved recipient and delivery metadata.</string>
 	<key>Length</key>
 	<string>الطول</string>
 	<key>Let this device approve future requests</key>
@@ -1528,6 +1636,8 @@
 	<string>تحميل المزيد</string>
 	<key>Load newer messages</key>
 	<string>تحميل رسائل أحدث</string>
+	<key>Load remote images once</key>
+	<string>Load remote images once</string>
 	<key>Loading the verified request…</key>
 	<string>جارٍ تحميل الطلب المتحقق منه…</string>
 	<key>Loading…</key>
@@ -1628,6 +1738,8 @@
 	<string>سُحبت الرسالة</string>
 	<key>Messages</key>
 	<string>الرسائل</string>
+	<key>Messages in Screener do not use your storage quota and expire after 14 days.</key>
+	<string>Messages in Screener do not use your storage quota and expire after 14 days.</string>
 	<key>Modified</key>
 	<string>تاريخ التعديل</string>
 	<key>Month</key>
@@ -1654,6 +1766,8 @@
 	<string>هل تريد نقل هذا الملف المحلي إلى السلة؟</string>
 	<key>Move this secret to Trash?</key>
 	<string>هل تريد نقل هذا السر إلى السلة؟</string>
+	<key>Move to Inbox</key>
+	<string>Move to Inbox</string>
 	<key>Move to Trash</key>
 	<string>نقل إلى المهملات</string>
 	<key>Move to another folder</key>
@@ -1704,6 +1818,8 @@
 	<string>الشبكة</string>
 	<key>Never</key>
 	<string>أبدًا</string>
+	<key>New Email</key>
+	<string>رسالة جديدة</string>
 	<key>New address</key>
 	<string>العنوان الجديد</string>
 	<key>New contact</key>
@@ -1774,6 +1890,8 @@
 	<string>لا توجد اعتماديات مسجلة على هذا الجهاز.</string>
 	<key>No eligible administrator device was found.</key>
 	<string>لم يُعثر على جهاز مسؤول مؤهل للموافقة.</string>
+	<key>No emails here</key>
+	<string>لا توجد رسائل هنا</string>
 	<key>No favorites</key>
 	<string>لا توجد مفضلات</string>
 	<key>No fields or notes</key>
@@ -1812,6 +1930,8 @@
 	<string>لم يتم العثور على مشتريات لحساب dMsg هذا.</string>
 	<key>No recent use observed on this device</key>
 	<string>لم يُلاحظ استخدام حديث على هذا الجهاز</string>
+	<key>No recipient</key>
+	<string>No recipient</string>
 	<key>No recovery request</key>
 	<string>لا يوجد طلب استرداد</string>
 	<key>No registered approval key</key>
@@ -1834,6 +1954,8 @@
 	<string>لا توجد لقطة</string>
 	<key>No snapshots on this device</key>
 	<string>لا توجد لقطات على هذا الجهاز</string>
+	<key>No subject</key>
+	<string>No subject</string>
 	<key>No transfer was started.</key>
 	<string>لم تبدأ أي عملية نقل.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -1852,6 +1974,8 @@
 	<string>لم يُنشأ بعد؛ يُشتق حين يسجّل هذا الجهاز مفتاحه.</string>
 	<key>Not registered</key>
 	<string>غير مسجّل</string>
+	<key>Not verified</key>
+	<string>Not verified</string>
 	<key>Note</key>
 	<string>ملاحظة</string>
 	<key>Notes</key>
@@ -1894,6 +2018,8 @@
 	<string>لوحظ على هذا الجهاز</string>
 	<key>Off</key>
 	<string>متوقف</string>
+	<key>Off (dMsg only)</key>
+	<string>Off (dMsg only)</string>
 	<key>Old address</key>
 	<string>العنوان القديم</string>
 	<key>Omitted attachments</key>
@@ -1986,6 +2112,8 @@
 	<string>فتح السر</string>
 	<key>Open the original account to verify and finish this download.</key>
 	<string>افتح الحساب الأصلي للتحقق من هذا التنزيل وإتمامه.</string>
+	<key>Open to Inbox</key>
+	<string>Open to Inbox</string>
 	<key>Open website</key>
 	<string>فتح الموقع</string>
 	<key>Open workspace</key>
@@ -1998,6 +2126,8 @@
 	<string>اختياري. فقط إذا لم يُعثر على الجهاز الآخر تلقائيًا، مثل 192.168.1.20:52000.</string>
 	<key>Original folder</key>
 	<string>المجلد الأصلي</string>
+	<key>Original outgoing body unavailable</key>
+	<string>Original outgoing body unavailable</string>
 	<key>Original revision</key>
 	<string>الإصدار الأصلي</string>
 	<key>Other</key>
@@ -2064,6 +2194,8 @@
 	<string>بطاقة دفع</string>
 	<key>Payments</key>
 	<string>المدفوعات</string>
+	<key>Pending DNS</key>
+	<string>Pending DNS</string>
 	<key>Pending account recovery</key>
 	<string>استرداد الحساب المعلّق</string>
 	<key>Pending backups</key>
@@ -2106,6 +2238,8 @@
 	<string>السياسة تشير إلى حقل غير متاح</string>
 	<key>Port</key>
 	<string>المنفذ</string>
+	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
+	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum lock</key>
 	<string>القفل ما بعد الكمّي</string>
 	<key>Post-quantum protected</key>
@@ -2162,6 +2296,12 @@
 	<string>الجهة الأساسية</string>
 	<key>Privacy</key>
 	<string>الخصوصية</string>
+	<key>Privacy Aliases</key>
+	<string>الأسماء المستعارة</string>
+	<key>Privacy alias created</key>
+	<string>Privacy alias created</string>
+	<key>Privacy alias destroyed</key>
+	<string>Privacy alias destroyed</string>
 	<key>Privacy policy</key>
 	<string>سياسة الخصوصية</string>
 	<key>Private Key</key>
@@ -2222,6 +2362,8 @@
 	<string>نشر</string>
 	<key>Publish a secret snapshot</key>
 	<string>نشر لقطة أسرار</string>
+	<key>Publish email key</key>
+	<string>Publish email key</string>
 	<key>Publish profile</key>
 	<string>نشر الملف الشخصي</string>
 	<key>Publish these details publicly?</key>
@@ -2250,6 +2392,10 @@
 	<string>فتح سريع باستخدام %@</string>
 	<key>Quick unlock with system authentication</key>
 	<string>فتح سريع بمصادقة النظام</string>
+	<key>Quota</key>
+	<string>Quota</string>
+	<key>Random</key>
+	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>أعد إدخال نص البطاقة أو لصقه (DMSG-PQK1-...) للتحقق من نسختك قبل الإرسال.</string>
 	<key>Read</key>
@@ -2268,6 +2414,8 @@
 	<string>جاهزة</string>
 	<key>Reason</key>
 	<string>السبب</string>
+	<key>Receive Policy and Keys</key>
+	<string>سياسة الاستقبال والمفاتيح</string>
 	<key>Receive here</key>
 	<string>الاستلام هنا</string>
 	<key>Receive more</key>
@@ -2300,6 +2448,8 @@
 	<string>معرّف حساب المستلم</string>
 	<key>Recipient address</key>
 	<string>عنوان المستلم</string>
+	<key>Recipients</key>
+	<string>Recipients</string>
 	<key>Reconcile original execution</key>
 	<string>مطابقة التنفيذ الأصلي</string>
 	<key>Reconcile original operation</key>
@@ -2340,6 +2490,8 @@
 	<string>جارٍ تحديث النسخ الاحتياطية…</string>
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>تحديث القائمة لا ينسخ الملفات المحلية احتياطياً. اختر النسخ الاحتياطي إلى السحابة للملفات التي تريد حمايتها.</string>
+	<key>Regenerate</key>
+	<string>Regenerate</string>
 	<key>Register a hardware approval key</key>
 	<string>تسجيل مفتاح موافقة عتادية</string>
 	<key>Register an SSH binding</key>
@@ -2366,6 +2518,8 @@
 	<string>التذكير غير متاح</string>
 	<key>Reminders marked as read</key>
 	<string>تم وضع علامة مقروء على التذكيرات</string>
+	<key>Remote images are blocked to protect your IP and privacy.</key>
+	<string>Remote images are blocked to protect your IP and privacy.</string>
 	<key>Removal date</key>
 	<string>تاريخ الإزالة</string>
 	<key>Remove</key>
@@ -2394,6 +2548,8 @@
 	<string>إزالة البيانات المحلية</string>
 	<key>Remove member</key>
 	<string>إزالة العضو</string>
+	<key>Remove star</key>
+	<string>Remove star</string>
 	<key>Remove this account's data from this device?</key>
 	<string>هل تريد إزالة بيانات هذا الحساب من هذا الجهاز؟</string>
 	<key>Remove this account's local data</key>
@@ -2668,6 +2824,8 @@
 	<string>الدور</string>
 	<key>Rotate conversation keys</key>
 	<string>تدوير مفاتيح المحادثة</string>
+	<key>Rotate email key</key>
+	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
 	<string>قوائم تدوير بيانات الاعتماد</string>
 	<key>Run</key>
@@ -2748,6 +2906,12 @@
 	<string>امسح هذا الرمز بجهاز مسؤول لمراجعة الطلب.</string>
 	<key>Scopes, one per line</key>
 	<string>النطاقات، واحد في كل سطر</string>
+	<key>Screener</key>
+	<string>الفرز</string>
+	<key>Screener (Recommended)</key>
+	<string>Screener (Recommended)</string>
+	<key>Screener pool</key>
+	<string>Screener pool</string>
 	<key>Screenshots</key>
 	<string>لقطات الشاشة</string>
 	<key>Screenshots may contain private information.</key>
@@ -2760,6 +2924,8 @@
 	<string>بحث في جهات الاتصال</string>
 	<key>Search conversations</key>
 	<string>البحث في المحادثات</string>
+	<key>Search email</key>
+	<string>البحث في البريد</string>
 	<key>Search everything</key>
 	<string>البحث في الكل</string>
 	<key>Search files</key>
@@ -2806,6 +2972,8 @@
 	<string>تحديد الكل</string>
 	<key>Select an asset</key>
 	<string>اختيار أصل</string>
+	<key>Select an email</key>
+	<string>اختر رسالة</string>
 	<key>Select attachments to import</key>
 	<string>اختر المرفقات للاستيراد</string>
 	<key>Select attachments to share</key>
@@ -2860,6 +3028,8 @@
 	<string>المرسل</string>
 	<key>Sender account</key>
 	<string>حساب المرسل</string>
+	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
+	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
 	<key>Sending</key>
 	<string>إرسال</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -2974,6 +3144,8 @@
 	<string>تسجيل خروج أجهزة مفتاح المرور هذا والمتابعة</string>
 	<key>Sign the statement you reviewed</key>
 	<string>توقيع الإفادة التي راجعتها</string>
+	<key>Signature</key>
+	<string>Signature</string>
 	<key>Signatures collected</key>
 	<string>التوقيعات المجمَّعة</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3026,6 +3198,8 @@
 	<string>جهّز الملفات المختارة ثم اختر حسابًا واستوردها في dMsg.</string>
 	<key>Standard mode</key>
 	<string>الوضع القياسي</string>
+	<key>Star</key>
+	<string>Star</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>ابدأ قائمة من صفحة مرجع الحقل.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3068,6 +3242,8 @@
 	<string>تتطلب مشتريات التخزين اشتراكًا نشطًا في App Store.</string>
 	<key>Strict post-quantum active</key>
 	<string>الحماية ما بعد الكمّية الصارمة مفعّلة</string>
+	<key>Subject</key>
+	<string>Subject</string>
 	<key>Subject Agent ID</key>
 	<string>معرّف الوكيل المستفيد</string>
 	<key>Submit report</key>
@@ -3394,6 +3570,8 @@
 	<string>أُنشئت مساحة العمل هذه على جهاز iPhone آخر ونُسخت إلى هنا، مثلًا باستعادة نسخة احتياطية أو بنقل الجهاز. لحماية حسابك لا تعمل أبدًا بصفتها الجهاز القديم: لا يُفتح قفلها هنا، ولا يُحذف شيء منها.</string>
 	<key>Title</key>
 	<string>العنوان</string>
+	<key>To (@handle, account ID, or email)</key>
+	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
 	<string>إلى الجهاز</string>
 	<key>To replace the old iPhone instead, set the copy aside and sign in, then choose Replace the old iPhone on the copy; once this iPhone has joined, import the copy's files in Devices.</key>
@@ -3432,10 +3610,14 @@
 	<string>قناة النقل</string>
 	<key>Trash</key>
 	<string>المهملات</string>
+	<key>Trash emptied</key>
+	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>سلة المهملات فارغة</string>
 	<key>Try another name, handle or email.</key>
 	<string>جرّب اسماً أو معرّفاً أو بريداً آخر.</string>
+	<key>Try another subject, sender or keyword.</key>
+	<string>Try another subject, sender or keyword.</string>
 	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
 	<string>إيقاف القفل ما بعد الكمّي يسمح بجذور كلاسيكية مستقبلًا، ما قد يعرّض السجل ما بعد الكمّي ومفاتيح القنوات المتزامنة.</string>
 	<key>Two versions need your decision</key>
@@ -3454,6 +3636,12 @@
 	<string>غير متاح</string>
 	<key>Unbind</key>
 	<string>إلغاء الربط</string>
+	<key>Unbind domain</key>
+	<string>Unbind domain</string>
+	<key>Unbind domain?</key>
+	<string>Unbind domain?</string>
+	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
+	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
 	<key>Unblock</key>
 	<string>إلغاء الحظر</string>
 	<key>Unblock contact</key>
@@ -3464,6 +3652,8 @@
 	<string>اقتراحات غير مؤكدة</string>
 	<key>Unidentified app or website</key>
 	<string>تطبيق أو موقع غير معروف</string>
+	<key>Unknown sender</key>
+	<string>Unknown sender</string>
 	<key>Unknown state</key>
 	<string>حالة غير معروفة</string>
 	<key>Unlimited</key>
@@ -3488,6 +3678,8 @@
 	<string>فتح قفل مساحة عمل dMsg</string>
 	<key>Unmute notifications</key>
 	<string>إلغاء كتم الإشعارات</string>
+	<key>Unread</key>
+	<string>غير مقروء</string>
 	<key>Unread messages</key>
 	<string>غير مقروءة</string>
 	<key>Unread only</key>
@@ -3604,6 +3796,8 @@
 	<string>تم التحقق من المرفق وحفظه في الملفات.</string>
 	<key>Verified package fingerprint</key>
 	<string>بصمة الحزمة المتحقق منها</string>
+	<key>Verify DNS</key>
+	<string>التحقق من DNS</string>
 	<key>Verify and finish</key>
 	<string>التحقق والإتمام</string>
 	<key>Verify card</key>
@@ -3754,6 +3948,10 @@
 	<string>تظهر القنوات المفوّضة بعد المزامنة.</string>
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>تعذّر تحديث استحقاقاتك. أعد المحاولة عند توفر خدمة التحقق.</string>
+	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
+	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
+	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>تُدار خطتك الحالية خارج App Store. انتظر انتهاءها قبل بدء اشتراك عبر App Store.</string>
 	<key>Your decision applies only to this request.</key>
@@ -3778,6 +3976,8 @@
 	<string>انتهت عضويتك المدفوعة. أنت الآن على خطة Free.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>حفظ مدير كلمات المرور مفتاح المرور، لكن dMsg لم يتمكن من تأكيد التسجيل. جرّب تسجيل الدخول به قبل إنشاء مفتاح آخر.</string>
+	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
+	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>لا تزال رسالتك السابقة قيد الانتظار. اطلب من المستلم أرشفتها على سطح المكتب أو اختيار «السماح برسالة أخرى» من قائمة الرسالة على iOS، ثم أعد محاولة إرسال هذه الرسالة.</string>
 	<key>Your purchase has been applied to this dMsg account.</key>

@@ -38,6 +38,8 @@
 	<string>기록이나 장치 키를 확인할 수 없습니다. 작업 공간이 지워지지 않았습니다.</string>
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>참조는 필드를 식별합니다. 여기에는 비밀 값이 포함되어 있지 않으며 이를 읽을 수 있는 권한도 부여되지 않습니다.</string>
+	<key>A single email supports at most 20 recipients.</key>
+	<string>A single email supports at most 20 recipients.</string>
 	<key>A snapshot contains an older credential</key>
 	<string>스냅샷에 이전 자격 증명이 포함되어 있습니다.</string>
 	<key>A snapshot link is still active</key>
@@ -94,6 +96,8 @@
 	<string>작업</string>
 	<key>Active</key>
 	<string>활성</string>
+	<key>Active aliases</key>
+	<string>Active aliases</string>
 	<key>Active conversations</key>
 	<string>활성 대화</string>
 	<key>Active devices</key>
@@ -108,6 +112,8 @@
 	<string>이 기기에서의 활동</string>
 	<key>Add</key>
 	<string>추가</string>
+	<key>Add Cc / Bcc</key>
+	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
 	<string>이 기기를 계속 사용하면서 다른 기기를 추가합니다.</string>
 	<key>Add a passkey login</key>
@@ -116,6 +122,8 @@
 	<string>계정 추가</string>
 	<key>Add as new</key>
 	<string>새 항목으로 추가</string>
+	<key>Add custom domain</key>
+	<string>Add custom domain</string>
 	<key>Add device</key>
 	<string>장치 추가</string>
 	<key>Add field</key>
@@ -134,6 +142,8 @@
 	<string>보호 키 추가</string>
 	<key>Add receiving address</key>
 	<string>수신 주소 추가</string>
+	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
+	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
 	<key>Add the new address</key>
 	<string>새 주소 추가</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -164,18 +174,24 @@
 	<string>에이전트 ID</string>
 	<key>Agents</key>
 	<string>에이전트</string>
+	<key>Alias type</key>
+	<string>Alias type</string>
 	<key>All</key>
 	<string>모두</string>
 	<key>All caught up</key>
 	<string>모두 따라잡았어</string>
 	<key>All devices lost?</key>
 	<string>모든 장치가 분실되었나요?</string>
+	<key>All emails in Trash will be permanently deleted from this device.</key>
+	<string>All emails in Trash will be permanently deleted from this device.</string>
 	<key>All files</key>
 	<string>모든 파일</string>
 	<key>All groups</key>
 	<string>모든 그룹</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>시스템 알림을 받으려면 iOS 설정에서 알림을 허용하세요.</string>
+	<key>Allow and add contact</key>
+	<string>Allow and add contact</string>
 	<key>Allow another letter</key>
 	<string>다음 편지 허용</string>
 	<key>Allow delayed login takeover</key>
@@ -188,12 +204,16 @@
 	<string>주변 기기 검색 허용</string>
 	<key>Allow notifications to receive system alerts.</key>
 	<string>시스템 알림을 받으려면 알림을 허용하세요.</string>
+	<key>Allow once</key>
+	<string>Allow once</string>
 	<key>Allow this account to send another letter?</key>
 	<string>이 계정이 다음 편지를 보내도록 허용할까요?</string>
 	<key>Allowed</key>
 	<string>허용됨</string>
 	<key>Allowed account IDs, one per line</key>
 	<string>허용되는 계정 ID는 한 줄에 하나씩입니다.</string>
+	<key>Allowed sender prefixes</key>
+	<string>Allowed sender prefixes</string>
 	<key>Already here</key>
 	<string>이미 있음</string>
 	<key>Already imported</key>
@@ -212,6 +232,8 @@
 	<string>이 프로필을 게시하려면 관리자 기기가 필요합니다.</string>
 	<key>An empty replacement clears the saved value.</key>
 	<string>빈 값으로 바꾸면 저장된 값이 지워집니다.</string>
+	<key>Annual creations</key>
+	<string>Annual creations</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>전체 링크와 필수 비밀번호를 아는 사람은 누구나 한도 내에서 링크를 검색할 수 있습니다.</string>
 	<key>Anyone with the link</key>
@@ -386,6 +408,8 @@
 	<string>백업</string>
 	<key>Balance</key>
 	<string>잔액</string>
+	<key>Bcc</key>
+	<string>Bcc</string>
 	<key>Best match</key>
 	<string>관련순</string>
 	<key>Billing grace period</key>
@@ -398,6 +422,8 @@
 	<string>이 작업 공간을 이 iPhone에 바인딩하시겠습니까?</string>
 	<key>Bind workspace</key>
 	<string>작업공간 바인딩</string>
+	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
+	<string>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>바인딩은 새로 로그인한 후에도 이 로컬 작업공간을 보호합니다. 변경하기 전에 다른 승인된 장치나 복구 경로를 유지하세요.</string>
 	<key>Biometrics only</key>
@@ -414,6 +440,8 @@
 	<string>차단</string>
 	<key>Block contact</key>
 	<string>연락처 차단</string>
+	<key>Block globally</key>
+	<string>Block globally</string>
 	<key>Block this account</key>
 	<string>이 계정을 차단하세요</string>
 	<key>Blocked</key>
@@ -474,6 +502,10 @@
 	<string>기능(한 줄에 하나씩)</string>
 	<key>Cardholder</key>
 	<string>카드홀더</string>
+	<key>Catch-all (*@domain)</key>
+	<string>Catch-all (*@domain)</string>
+	<key>Cc</key>
+	<string>Cc</string>
 	<key>Chain</key>
 	<string>체인</string>
 	<key>Chain tip: block %llu</key>
@@ -576,6 +608,8 @@
 	<string>폴더 선택</string>
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>계속하려면 해당 계정을 선택하세요. 다른 계정을 선택하기 전까지 현재 계정이 유지됩니다.</string>
+	<key>Choose outbound addresses</key>
+	<string>Choose outbound addresses</string>
 	<key>Choose password export</key>
 	<string>비밀번호 내보내기 선택</string>
 	<key>Choose screenshots</key>
@@ -650,6 +684,8 @@
 	<string>완료됨</string>
 	<key>Completed downloads</key>
 	<string>완료된 다운로드</string>
+	<key>Compose</key>
+	<string>Compose</string>
 	<key>Configure a desktop file mapping</key>
 	<string>데스크톱 파일 매핑 구성</string>
 	<key>Configured on this device</key>
@@ -670,6 +706,8 @@
 	<string>실제로 완료한 작업만 확인하세요. 여기에는 귀하의 진술이 기록됩니다. 공급자 작업을 실행하지 않습니다.</string>
 	<key>Confirm paper card</key>
 	<string>종이 카드 확인</string>
+	<key>Confirm recipient identity warning</key>
+	<string>Confirm recipient identity warning</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>세부 정보를 보내기 전에 수신 기기에 동일한 6자리 코드가 표시되는지 확인하세요.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -728,6 +766,8 @@
 	<string>이 백업을 백그라운드에서 계속하세요</string>
 	<key>Continue this import in the account you originally selected.</key>
 	<string>원래 선택한 계정에서 이 가져오기를 계속하세요.</string>
+	<key>Continue to DNS records</key>
+	<string>Continue to DNS records</string>
 	<key>Continue with Internet Identity</key>
 	<string>Internet Identity로 계속하기</string>
 	<key>Continue with a passkey</key>
@@ -764,6 +804,8 @@
 	<string>복사</string>
 	<key>Copy SHA-256</key>
 	<string>SHA-256 복사</string>
+	<key>Copy TXT value</key>
+	<string>Copy TXT value</string>
 	<key>Copy account ID</key>
 	<string>계정 ID 복사</string>
 	<key>Copy address</key>
@@ -828,6 +870,8 @@
 	<string>별도 계정 만들기</string>
 	<key>Create agent</key>
 	<string>에이전트 만들기</string>
+	<key>Create alias</key>
+	<string>Create alias</string>
 	<key>Create an administrator enrollment request</key>
 	<string>관리자 등록 요청 만들기</string>
 	<key>Create an agent identity</key>
@@ -890,6 +934,10 @@
 	<string>현재 기간 종료</string>
 	<key>Current version</key>
 	<string>현재 버전</string>
+	<key>Custom</key>
+	<string>Custom</string>
+	<key>Custom Domains (BYOD)</key>
+	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>필드 사용자화</string>
 	<key>Cvv</key>
@@ -904,6 +952,10 @@
 	<string>계정 보안 변경 사항을 확인해 주세요.</string>
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>확인이 필요한 서비스 항목이 있습니다.</string>
+	<key>DNS issue</key>
+	<string>DNS issue</string>
+	<key>DNS records</key>
+	<string>DNS records</string>
 	<key>Database</key>
 	<string>데이터베이스</string>
 	<key>Date</key>
@@ -960,6 +1012,16 @@
 	<string>목적지</string>
 	<key>Destination folder</key>
 	<string>대상 폴더</string>
+	<key>Destroy alias permanently?</key>
+	<string>Destroy alias permanently?</string>
+	<key>Destroy permanently</key>
+	<string>Destroy permanently</string>
+	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
+	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
+	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
+	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
 	<key>Details</key>
 	<string>세부정보</string>
 	<key>Device</key>
@@ -1018,6 +1080,12 @@
 	<string>표시 이름</string>
 	<key>Documents</key>
 	<string>문서</string>
+	<key>Domain</key>
+	<string>Domain</string>
+	<key>Domain DNS verified</key>
+	<string>Domain DNS verified</string>
+	<key>Domain unbound</key>
+	<string>Domain unbound</string>
 	<key>Done</key>
 	<string>완료</string>
 	<key>Download encrypted copy in background</key>
@@ -1072,12 +1140,26 @@
 	<string>편집됨</string>
 	<key>Email</key>
 	<string>이메일</string>
+	<key>Email and domains</key>
+	<string>Email and domains</string>
+	<key>Email folder</key>
+	<string>Email folder</string>
+	<key>Email key published</key>
+	<string>Email key published</string>
+	<key>Email sent</key>
+	<string>Email sent</string>
+	<key>Empty Trash</key>
+	<string>Empty Trash</string>
+	<key>Empty Trash?</key>
+	<string>Empty Trash?</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>자동완성 설정에서 dMsg 활성화</string>
 	<key>Enabled</key>
 	<string>활성화됨</string>
 	<key>Encrypted backup</key>
 	<string>암호화된 백업</string>
+	<key>Encrypted dMsg emails and screened external mail appear here.</key>
+	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>암호화된 표시 데이터, 첨부 파일 캐시 및 클라우드 파일 목록은 다시 다운로드할 수 있습니다. 보관함, 메시지, 로컬 파일 라이브러리 및 동기화되지 않은 작업은 유지됩니다.</string>
 	<key>Encrypting</key>
@@ -1090,6 +1172,12 @@
 	<string>암호화 신원 변경됨</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>종단 간 암호화된 개인 작업 공간</string>
+	<key>End-to-end encrypted · Classic fallback</key>
+	<string>End-to-end encrypted · Classic fallback</string>
+	<key>End-to-end encrypted · OpenPGP</key>
+	<string>End-to-end encrypted · OpenPGP</string>
+	<key>End-to-end encrypted · Post-Quantum</key>
+	<string>End-to-end encrypted · Post-Quantum</string>
 	<key>Engine</key>
 	<string>엔진</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1144,10 +1232,16 @@
 	<string>선택한 로그인 항목을 비밀번호 자동 완성으로 내보내기</string>
 	<key>External</key>
 	<string>외부 이메일</string>
+	<key>External SMTP · Transport TLS only</key>
+	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
 	<string>외부 이메일</string>
 	<key>External image blocked</key>
 	<string>외부 이미지 차단됨</string>
+	<key>External receive policy</key>
+	<string>External receive policy</string>
+	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
+	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>외부 발신자는 DMARC를 통과한 경우에만 스크리너를 건너뜁니다.</string>
 	<key>Failed</key>
@@ -1220,6 +1314,8 @@
 	<string>보안 설정을 업데이트하고 있습니다. 완료될 때까지 새 내용 저장을 기다립니다.</string>
 	<key>First sync</key>
 	<string>첫 동기화</string>
+	<key>First-time external sender</key>
+	<string>First-time external sender</string>
 	<key>Folder</key>
 	<string>폴더</string>
 	<key>Folder name</key>
@@ -1374,6 +1470,8 @@
 	<string>진행 중</string>
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>이 빌드에서는 인앱 구매가 비활성화됩니다. 현재 요금제와 사용량은 그대로 유지됩니다.</string>
+	<key>Inbound only</key>
+	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>받은편지함</string>
 	<key>Inbox policy</key>
@@ -1494,6 +1592,16 @@
 	<string>남겨 둠</string>
 	<key>Left out</key>
 	<string>제외됨</string>
+	<key>Legacy</key>
+	<string>Legacy</string>
+	<key>Legacy dMsg encrypted letter</key>
+	<string>Legacy dMsg encrypted letter</string>
+	<key>Legacy letter</key>
+	<string>Legacy letter</string>
+	<key>Legacy outgoing body unavailable</key>
+	<string>Legacy outgoing body unavailable</string>
+	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
+	<string>Legacy outgoing letters only preserved recipient and delivery metadata.</string>
 	<key>Length</key>
 	<string>길이</string>
 	<key>Let this device approve future requests</key>
@@ -1528,6 +1636,8 @@
 	<string>더 로드하기</string>
 	<key>Load newer messages</key>
 	<string>최신 메시지 더 보기</string>
+	<key>Load remote images once</key>
+	<string>Load remote images once</string>
 	<key>Loading the verified request…</key>
 	<string>확인된 요청 로드 중…</string>
 	<key>Loading…</key>
@@ -1628,6 +1738,8 @@
 	<string>메시지가 철회되었습니다.</string>
 	<key>Messages</key>
 	<string>메시지</string>
+	<key>Messages in Screener do not use your storage quota and expire after 14 days.</key>
+	<string>Messages in Screener do not use your storage quota and expire after 14 days.</string>
 	<key>Modified</key>
 	<string>수정한 날짜</string>
 	<key>Month</key>
@@ -1654,6 +1766,8 @@
 	<string>이 로컬 파일을 휴지통으로 이동하시겠습니까?</string>
 	<key>Move this secret to Trash?</key>
 	<string>이 비밀번호를 휴지통으로 이동하시겠습니까?</string>
+	<key>Move to Inbox</key>
+	<string>Move to Inbox</string>
 	<key>Move to Trash</key>
 	<string>휴지통으로 이동</string>
 	<key>Move to another folder</key>
@@ -1704,6 +1818,8 @@
 	<string>네트워크</string>
 	<key>Never</key>
 	<string>없음</string>
+	<key>New Email</key>
+	<string>New Email</string>
 	<key>New address</key>
 	<string>새 주소</string>
 	<key>New contact</key>
@@ -1774,6 +1890,8 @@
 	<string>이 장치에는 종속성이 기록되지 않았습니다.</string>
 	<key>No eligible administrator device was found.</key>
 	<string>승인 권한이 있는 관리자 기기를 찾을 수 없습니다.</string>
+	<key>No emails here</key>
+	<string>No emails here</string>
 	<key>No favorites</key>
 	<string>즐겨찾기 없음</string>
 	<key>No fields or notes</key>
@@ -1812,6 +1930,8 @@
 	<string>이 dMsg 계정의 구입 내역을 찾을 수 없습니다.</string>
 	<key>No recent use observed on this device</key>
 	<string>이 기기에서는 최근 사용이 관찰되지 않았습니다.</string>
+	<key>No recipient</key>
+	<string>No recipient</string>
 	<key>No recovery request</key>
 	<string>복구 요청 없음</string>
 	<key>No registered approval key</key>
@@ -1834,6 +1954,8 @@
 	<string>스냅샷 없음</string>
 	<key>No snapshots on this device</key>
 	<string>이 기기에는 스냅샷이 없습니다.</string>
+	<key>No subject</key>
+	<string>No subject</string>
 	<key>No transfer was started.</key>
 	<string>전송이 시작되지 않았습니다.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -1852,6 +1974,8 @@
 	<string>아직 없습니다. 이 장치가 키를 등록할 때 파생됩니다.</string>
 	<key>Not registered</key>
 	<string>등록되지 않음</string>
+	<key>Not verified</key>
+	<string>Not verified</string>
 	<key>Note</key>
 	<string>참고</string>
 	<key>Notes</key>
@@ -1894,6 +2018,8 @@
 	<string>이 기기에서 관찰됨</string>
 	<key>Off</key>
 	<string>꺼짐</string>
+	<key>Off (dMsg only)</key>
+	<string>Off (dMsg only)</string>
 	<key>Old address</key>
 	<string>이전 주소</string>
 	<key>Omitted attachments</key>
@@ -1986,6 +2112,8 @@
 	<string>비밀 공개</string>
 	<key>Open the original account to verify and finish this download.</key>
 	<string>원래 계정을 열어 이 다운로드를 검증하고 완료하세요.</string>
+	<key>Open to Inbox</key>
+	<string>Open to Inbox</string>
 	<key>Open website</key>
 	<string>웹사이트 열기</string>
 	<key>Open workspace</key>
@@ -1998,6 +2126,8 @@
 	<string>선택 사항. 다른 장치를 자동으로 찾지 못할 때만 입력합니다(예: 192.168.1.20:52000).</string>
 	<key>Original folder</key>
 	<string>원래 폴더</string>
+	<key>Original outgoing body unavailable</key>
+	<string>Original outgoing body unavailable</string>
 	<key>Original revision</key>
 	<string>원본 개정판</string>
 	<key>Other</key>
@@ -2064,6 +2194,8 @@
 	<string>결제 카드</string>
 	<key>Payments</key>
 	<string>결제</string>
+	<key>Pending DNS</key>
+	<string>Pending DNS</string>
 	<key>Pending account recovery</key>
 	<string>대기 중인 계정 복구</string>
 	<key>Pending backups</key>
@@ -2106,6 +2238,8 @@
 	<string>정책이 사용할 수 없는 필드를 가리킵니다.</string>
 	<key>Port</key>
 	<string>포트</string>
+	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
+	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum lock</key>
 	<string>양자 내성 잠금</string>
 	<key>Post-quantum protected</key>
@@ -2162,6 +2296,12 @@
 	<string>Principal</string>
 	<key>Privacy</key>
 	<string>개인 정보 보호</string>
+	<key>Privacy Aliases</key>
+	<string>Privacy Aliases</string>
+	<key>Privacy alias created</key>
+	<string>Privacy alias created</string>
+	<key>Privacy alias destroyed</key>
+	<string>Privacy alias destroyed</string>
 	<key>Privacy policy</key>
 	<string>개인 정보 보호 정책</string>
 	<key>Private Key</key>
@@ -2222,6 +2362,8 @@
 	<string>게시</string>
 	<key>Publish a secret snapshot</key>
 	<string>비밀 스냅샷 게시</string>
+	<key>Publish email key</key>
+	<string>Publish email key</string>
 	<key>Publish profile</key>
 	<string>프로필 게시</string>
 	<key>Publish these details publicly?</key>
@@ -2250,6 +2392,10 @@
 	<string>%@(으)로 빠른 잠금 해제</string>
 	<key>Quick unlock with system authentication</key>
 	<string>시스템 인증을 통한 빠른 잠금 해제</string>
+	<key>Quota</key>
+	<string>Quota</string>
+	<key>Random</key>
+	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>제출 전에 사본을 확인하려면 카드 텍스트(DMSG-PQK1-...)를 다시 입력하거나 붙여넣으세요.</string>
 	<key>Read</key>
@@ -2268,6 +2414,8 @@
 	<string>진행 가능</string>
 	<key>Reason</key>
 	<string>이유</string>
+	<key>Receive Policy and Keys</key>
+	<string>Receive Policy and Keys</string>
 	<key>Receive here</key>
 	<string>여기서 받기</string>
 	<key>Receive more</key>
@@ -2300,6 +2448,8 @@
 	<string>수취인 계정 ID</string>
 	<key>Recipient address</key>
 	<string>수취인 주소</string>
+	<key>Recipients</key>
+	<string>Recipients</string>
 	<key>Reconcile original execution</key>
 	<string>원래 실행 조정</string>
 	<key>Reconcile original operation</key>
@@ -2340,6 +2490,8 @@
 	<string>백업 새로 고치는 중…</string>
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>목록을 새로 고쳐도 로컬 파일은 백업되지 않습니다. 보호할 파일에서 클라우드에 백업을 선택하세요.</string>
+	<key>Regenerate</key>
+	<string>Regenerate</string>
 	<key>Register a hardware approval key</key>
 	<string>하드웨어 승인키 등록</string>
 	<key>Register an SSH binding</key>
@@ -2366,6 +2518,8 @@
 	<string>알림을 사용할 수 없음</string>
 	<key>Reminders marked as read</key>
 	<string>알림을 읽음으로 표시했습니다</string>
+	<key>Remote images are blocked to protect your IP and privacy.</key>
+	<string>Remote images are blocked to protect your IP and privacy.</string>
 	<key>Removal date</key>
 	<string>제거 예정일</string>
 	<key>Remove</key>
@@ -2394,6 +2548,8 @@
 	<string>로컬 데이터 제거</string>
 	<key>Remove member</key>
 	<string>회원 삭제</string>
+	<key>Remove star</key>
+	<string>Remove star</string>
 	<key>Remove this account's data from this device?</key>
 	<string>이 기기에서 이 계정의 데이터를 삭제하시겠습니까?</string>
 	<key>Remove this account's local data</key>
@@ -2668,6 +2824,8 @@
 	<string>역할</string>
 	<key>Rotate conversation keys</key>
 	<string>대화 키 회전</string>
+	<key>Rotate email key</key>
+	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
 	<string>순환 체크리스트</string>
 	<key>Run</key>
@@ -2748,6 +2906,12 @@
 	<string>관리자 기기로 이 코드를 스캔하여 요청을 검토하세요.</string>
 	<key>Scopes, one per line</key>
 	<string>범위(한 줄에 하나씩)</string>
+	<key>Screener</key>
+	<string>Screener</string>
+	<key>Screener (Recommended)</key>
+	<string>Screener (Recommended)</string>
+	<key>Screener pool</key>
+	<string>Screener pool</string>
 	<key>Screenshots</key>
 	<string>스크린샷</string>
 	<key>Screenshots may contain private information.</key>
@@ -2760,6 +2924,8 @@
 	<string>연락처 검색</string>
 	<key>Search conversations</key>
 	<string>대화 검색</string>
+	<key>Search email</key>
+	<string>Search email</string>
 	<key>Search everything</key>
 	<string>전체 검색</string>
 	<key>Search files</key>
@@ -2806,6 +2972,8 @@
 	<string>모두 선택</string>
 	<key>Select an asset</key>
 	<string>자산 선택</string>
+	<key>Select an email</key>
+	<string>Select an email</string>
 	<key>Select attachments to import</key>
 	<string>가져올 첨부파일 선택</string>
 	<key>Select attachments to share</key>
@@ -2860,6 +3028,8 @@
 	<string>보낸 사람</string>
 	<key>Sender account</key>
 	<string>보내는 사람 계정</string>
+	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
+	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
 	<key>Sending</key>
 	<string>보내는 중</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -2974,6 +3144,8 @@
 	<string>이 패스키의 기기를 로그아웃하고 계속</string>
 	<key>Sign the statement you reviewed</key>
 	<string>검토한 진술서에 서명</string>
+	<key>Signature</key>
+	<string>Signature</string>
 	<key>Signatures collected</key>
 	<string>수집된 서명</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3026,6 +3198,8 @@
 	<string>선택한 파일을 준비한 다음 계정을 선택하고 dMsg로 가져옵니다.</string>
 	<key>Standard mode</key>
 	<string>표준 모드</string>
+	<key>Star</key>
+	<string>Star</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>해당 필드의 참조 페이지에서 체크리스트를 시작하세요.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3068,6 +3242,8 @@
 	<string>스토리지를 구매하려면 활성 App Store 구독이 필요합니다.</string>
 	<key>Strict post-quantum active</key>
 	<string>엄격한 양자 내성 보호 활성</string>
+	<key>Subject</key>
+	<string>Subject</string>
 	<key>Subject Agent ID</key>
 	<string>주체 에이전트 ID</string>
 	<key>Submit report</key>
@@ -3394,6 +3570,8 @@
 	<string>이 작업 공간은 다른 iPhone에서 만들어져 백업 복원이나 기기 전송 등으로 여기에 복사되었습니다. 계정을 보호하기 위해 이전 기기로 동작하지 않습니다. 여기서 잠금 해제되지 않으며 그 안의 내용도 지워지지 않습니다.</string>
 	<key>Title</key>
 	<string>제목</string>
+	<key>To (@handle, account ID, or email)</key>
+	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
 	<string>대상 기기</string>
 	<key>To replace the old iPhone instead, set the copy aside and sign in, then choose Replace the old iPhone on the copy; once this iPhone has joined, import the copy's files in Devices.</key>
@@ -3432,10 +3610,14 @@
 	<string>전송 경로</string>
 	<key>Trash</key>
 	<string>휴지통</string>
+	<key>Trash emptied</key>
+	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>휴지통이 비어 있습니다.</string>
 	<key>Try another name, handle or email.</key>
 	<string>다른 이름, 핸들 또는 이메일을 시도해 보세요.</string>
+	<key>Try another subject, sender or keyword.</key>
+	<string>Try another subject, sender or keyword.</string>
 	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
 	<string>양자 내성 잠금을 해제하면 향후 클래식 루트 교체가 가능해져 양자 내성 기간의 기록과 동기화된 채널 키가 노출될 수 있습니다.</string>
 	<key>Two versions need your decision</key>
@@ -3454,6 +3636,12 @@
 	<string>사용 불가</string>
 	<key>Unbind</key>
 	<string>연결 해제</string>
+	<key>Unbind domain</key>
+	<string>Unbind domain</string>
+	<key>Unbind domain?</key>
+	<string>Unbind domain?</string>
+	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
+	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
 	<key>Unblock</key>
 	<string>차단 해제</string>
 	<key>Unblock contact</key>
@@ -3464,6 +3652,8 @@
 	<string>확인되지 않은 제안</string>
 	<key>Unidentified app or website</key>
 	<string>확인할 수 없는 앱 또는 웹사이트</string>
+	<key>Unknown sender</key>
+	<string>Unknown sender</string>
 	<key>Unknown state</key>
 	<string>알 수 없는 상태</string>
 	<key>Unlimited</key>
@@ -3488,6 +3678,8 @@
 	<string>dMsg 작업 공간 잠금 해제</string>
 	<key>Unmute notifications</key>
 	<string>알림 음소거 해제</string>
+	<key>Unread</key>
+	<string>Unread</string>
 	<key>Unread messages</key>
 	<string>읽지 않음</string>
 	<key>Unread only</key>
@@ -3604,6 +3796,8 @@
 	<string>확인된 첨부파일이 파일에 저장되었습니다.</string>
 	<key>Verified package fingerprint</key>
 	<string>확인된 패키지 지문</string>
+	<key>Verify DNS</key>
+	<string>Verify DNS</string>
 	<key>Verify and finish</key>
 	<string>확인하고 마무리하세요</string>
 	<key>Verify card</key>
@@ -3754,6 +3948,10 @@
 	<string>동기화 후 승인된 채널이 나타납니다.</string>
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>현재 자격을 새로 고칠 수 없습니다. 인증 서비스가 제공되면 다시 시도하세요.</string>
+	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
+	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
+	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>현재 계획은 App Store 외부에서 관리됩니다. App Store 구독을 시작하기 전에 끝날 때까지 기다리십시오.</string>
 	<key>Your decision applies only to this request.</key>
@@ -3778,6 +3976,8 @@
 	<string>유료 멤버십이 종료되었습니다. 현재 Free 요금제입니다.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>비밀번호 관리자가 패스키를 저장했지만 dMsg에서 등록을 확인하지 못했습니다. 다른 패스키를 만들기 전에 이 패스키로 로그인을 시도하세요.</string>
+	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
+	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>이전 편지가 아직 처리되지 않았습니다. 받는 사람에게 데스크톱에서 이전 편지를 보관하거나 iOS 편지 메뉴에서 “다음 편지 허용”을(를) 선택해 달라고 요청한 후 이 편지를 다시 보내세요.</string>
 	<key>Your purchase has been applied to this dMsg account.</key>

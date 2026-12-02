@@ -38,6 +38,8 @@
 	<string>Bir kayıt veya cihaz anahtarı doğrulanamadı. Çalışma alanınız silinmedi.</string>
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>Referans bir alanı tanımlar; gizli değerini içermez veya okunmasına izin vermez.</string>
+	<key>A single email supports at most 20 recipients.</key>
+	<string>A single email supports at most 20 recipients.</string>
 	<key>A snapshot contains an older credential</key>
 	<string>Anlık görüntü daha eski bir kimlik bilgisi içeriyor</string>
 	<key>A snapshot link is still active</key>
@@ -94,6 +96,8 @@
 	<string>İşlemler</string>
 	<key>Active</key>
 	<string>Aktif</string>
+	<key>Active aliases</key>
+	<string>Active aliases</string>
 	<key>Active conversations</key>
 	<string>Aktif konuşmalar</string>
 	<key>Active devices</key>
@@ -108,6 +112,8 @@
 	<string>Bu cihazdaki etkinlik</string>
 	<key>Add</key>
 	<string>Add</string>
+	<key>Add Cc / Bcc</key>
+	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
 	<string>Bir cihaz ekleyip bu cihazı kullanmaya devam edin.</string>
 	<key>Add a passkey login</key>
@@ -116,6 +122,8 @@
 	<string>Hesap ekle</string>
 	<key>Add as new</key>
 	<string>Yeni olarak ekle</string>
+	<key>Add custom domain</key>
+	<string>Add custom domain</string>
 	<key>Add device</key>
 	<string>Cihaz ekle</string>
 	<key>Add field</key>
@@ -134,6 +142,8 @@
 	<string>Koruyucu anahtar ekle</string>
 	<key>Add receiving address</key>
 	<string>Alıcı adresi ekle</string>
+	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
+	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
 	<key>Add the new address</key>
 	<string>Yeni adresi ekle</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -164,18 +174,24 @@
 	<string>Temsilci Kimliği</string>
 	<key>Agents</key>
 	<string>Temsilciler</string>
+	<key>Alias type</key>
+	<string>Alias type</string>
 	<key>All</key>
 	<string>Hepsi</string>
 	<key>All caught up</key>
 	<string>Hepsi yakalandı</string>
 	<key>All devices lost?</key>
 	<string>Tüm cihazlar mı kayboldu?</string>
+	<key>All emails in Trash will be permanently deleted from this device.</key>
+	<string>All emails in Trash will be permanently deleted from this device.</string>
 	<key>All files</key>
 	<string>Tüm dosyalar</string>
 	<key>All groups</key>
 	<string>All groups</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>Sistem bildirimlerini almak için iOS Ayarları’nda uyarılara izin verin.</string>
+	<key>Allow and add contact</key>
+	<string>Allow and add contact</string>
 	<key>Allow another letter</key>
 	<string>Başka bir mektuba izin ver</string>
 	<key>Allow delayed login takeover</key>
@@ -188,12 +204,16 @@
 	<string>Yakında keşfedilmeye izin ver</string>
 	<key>Allow notifications to receive system alerts.</key>
 	<string>Sistem uyarılarını almak için bildirimlere izin verin.</string>
+	<key>Allow once</key>
+	<string>Allow once</string>
 	<key>Allow this account to send another letter?</key>
 	<string>Bu hesabın başka bir mektup göndermesine izin verilsin mi?</string>
 	<key>Allowed</key>
 	<string>İzin verildi</string>
 	<key>Allowed account IDs, one per line</key>
 	<string>İzin verilen hesap kimlikleri, her satıra bir tane</string>
+	<key>Allowed sender prefixes</key>
+	<string>Allowed sender prefixes</string>
 	<key>Already here</key>
 	<string>Zaten vardı</string>
 	<key>Already imported</key>
@@ -212,6 +232,8 @@
 	<string>Bu profili yayımlamak için yönetici cihazı gerekir.</string>
 	<key>An empty replacement clears the saved value.</key>
 	<string>Boş bir yeni değer, kayıtlı değeri siler.</string>
+	<key>Annual creations</key>
+	<string>Annual creations</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Bağlantının tamamına ve gerekli parolaya sahip olan herkes, kendi sınırları dahilinde bu bağlantıyı geri alabilir.</string>
 	<key>Anyone with the link</key>
@@ -386,6 +408,8 @@
 	<string>Yedeklemeler</string>
 	<key>Balance</key>
 	<string>Bakiye</string>
+	<key>Bcc</key>
+	<string>Bcc</string>
 	<key>Best match</key>
 	<string>En iyi eşleşme</string>
 	<key>Billing grace period</key>
@@ -398,6 +422,8 @@
 	<string>Bu çalışma alanı bu iPhone'a bağlansın mı?</string>
 	<key>Bind workspace</key>
 	<string>Çalışma alanını bağla</string>
+	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
+	<string>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>Binding, bu yerel çalışma alanını yeni bir oturum açma sonrasında bile korur. Değiştirmeden önce başka bir yetkili cihazı veya kurtarma yolunu saklayın.</string>
 	<key>Biometrics only</key>
@@ -414,6 +440,8 @@
 	<string>Block</string>
 	<key>Block contact</key>
 	<string>Block contact</string>
+	<key>Block globally</key>
+	<string>Block globally</string>
 	<key>Block this account</key>
 	<string>Bu hesabı engelle</string>
 	<key>Blocked</key>
@@ -474,6 +502,10 @@
 	<string>Yetenekler, satır başına bir tane</string>
 	<key>Cardholder</key>
 	<string>Kart sahibi</string>
+	<key>Catch-all (*@domain)</key>
+	<string>Catch-all (*@domain)</string>
+	<key>Cc</key>
+	<string>Cc</string>
 	<key>Chain</key>
 	<string>Zincir</string>
 	<key>Chain tip: block %llu</key>
@@ -576,6 +608,8 @@
 	<string>Klasör seç</string>
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>Devam etmek için ilgili hesabı seçin. Başka bir hesap seçene kadar mevcut hesabınız seçili kalır.</string>
+	<key>Choose outbound addresses</key>
+	<string>Choose outbound addresses</string>
 	<key>Choose password export</key>
 	<string>Şifre dışa aktarmayı seçin</string>
 	<key>Choose screenshots</key>
@@ -650,6 +684,8 @@
 	<string>Tamamlandı</string>
 	<key>Completed downloads</key>
 	<string>Tamamlanan indirmeler</string>
+	<key>Compose</key>
+	<string>Compose</string>
 	<key>Configure a desktop file mapping</key>
 	<string>Masaüstü dosya eşlemesini yapılandırma</string>
 	<key>Configured on this device</key>
@@ -670,6 +706,8 @@
 	<string>Yalnızca gerçekten tamamladığınız işleri onaylayın. Bu, beyanınızı kaydeder; sağlayıcı eylemini yürütmez.</string>
 	<key>Confirm paper card</key>
 	<string>Kağıt kartı doğrula</string>
+	<key>Confirm recipient identity warning</key>
+	<string>Confirm recipient identity warning</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>Herhangi bir bilgi göndermeden önce alıcıda bu 6 haneli kodun göründüğünü doğrulayın.</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -728,6 +766,8 @@
 	<string>Bu yedeklemeye arka planda devam et</string>
 	<key>Continue this import in the account you originally selected.</key>
 	<string>Bu içe aktarma işlemine başlangıçta seçtiğiniz hesapta devam edin.</string>
+	<key>Continue to DNS records</key>
+	<string>Continue to DNS records</string>
 	<key>Continue with Internet Identity</key>
 	<string>Internet Identity ile devam edin</string>
 	<key>Continue with a passkey</key>
@@ -764,6 +804,8 @@
 	<string>Kopyala</string>
 	<key>Copy SHA-256</key>
 	<string>SHA-256 kopyala</string>
+	<key>Copy TXT value</key>
+	<string>Copy TXT value</string>
 	<key>Copy account ID</key>
 	<string>Hesap kimliğini kopyala</string>
 	<key>Copy address</key>
@@ -828,6 +870,8 @@
 	<string>Ayrı bir hesap oluştur</string>
 	<key>Create agent</key>
 	<string>Temsilci oluştur</string>
+	<key>Create alias</key>
+	<string>Create alias</string>
 	<key>Create an administrator enrollment request</key>
 	<string>Yönetici kayıt isteği oluşturma</string>
 	<key>Create an agent identity</key>
@@ -890,6 +934,10 @@
 	<string>Mevcut dönem sona eriyor</string>
 	<key>Current version</key>
 	<string>Güncel sürüm</string>
+	<key>Custom</key>
+	<string>Custom</string>
+	<key>Custom Domains (BYOD)</key>
+	<string>Custom Domains (BYOD)</string>
 	<key>Customize fields</key>
 	<string>Alanları özelleştir</string>
 	<key>Cvv</key>
@@ -904,6 +952,10 @@
 	<string>Hesap güvenliğindeki bir değişikliği incelemeniz gerekiyor.</string>
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>Bir hizmet ilginizi bekliyor.</string>
+	<key>DNS issue</key>
+	<string>DNS issue</string>
+	<key>DNS records</key>
+	<string>DNS records</string>
 	<key>Database</key>
 	<string>Veritabanı</string>
 	<key>Date</key>
@@ -960,6 +1012,16 @@
 	<string>Hedef</string>
 	<key>Destination folder</key>
 	<string>Hedef klasör</string>
+	<key>Destroy alias permanently?</key>
+	<string>Destroy alias permanently?</string>
+	<key>Destroy permanently</key>
+	<string>Destroy permanently</string>
+	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
+	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
+	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
+	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
 	<key>Details</key>
 	<string>Ayrıntılar</string>
 	<key>Device</key>
@@ -1018,6 +1080,12 @@
 	<string>Display name</string>
 	<key>Documents</key>
 	<string>Belgeler</string>
+	<key>Domain</key>
+	<string>Domain</string>
+	<key>Domain DNS verified</key>
+	<string>Domain DNS verified</string>
+	<key>Domain unbound</key>
+	<string>Domain unbound</string>
 	<key>Done</key>
 	<string>Bitti</string>
 	<key>Download encrypted copy in background</key>
@@ -1072,12 +1140,26 @@
 	<string>Düzenlendi</string>
 	<key>Email</key>
 	<string>E-posta</string>
+	<key>Email and domains</key>
+	<string>Email and domains</string>
+	<key>Email folder</key>
+	<string>Email folder</string>
+	<key>Email key published</key>
+	<string>Email key published</string>
+	<key>Email sent</key>
+	<string>Email sent</string>
+	<key>Empty Trash</key>
+	<string>Empty Trash</string>
+	<key>Empty Trash?</key>
+	<string>Empty Trash?</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>Otomatik Doldurma ayarlarında dMsg'yu etkinleştirin</string>
 	<key>Enabled</key>
 	<string>Etkin</string>
 	<key>Encrypted backup</key>
 	<string>Şifreli yedekleme</string>
+	<key>Encrypted dMsg emails and screened external mail appear here.</key>
+	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Şifreli görüntüleme verileri, önbellekteki ekler ve bulut dosya listeleri yeniden indirilebilir. Kasa, mesajlar, yerel dosya kitaplığı ve eşitlenmemiş çalışmalar korunur.</string>
 	<key>Encrypting</key>
@@ -1090,6 +1172,12 @@
 	<string>Encryption identity changed</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>Uçtan uca şifreli özel çalışma alanı</string>
+	<key>End-to-end encrypted · Classic fallback</key>
+	<string>End-to-end encrypted · Classic fallback</string>
+	<key>End-to-end encrypted · OpenPGP</key>
+	<string>End-to-end encrypted · OpenPGP</string>
+	<key>End-to-end encrypted · Post-Quantum</key>
+	<string>End-to-end encrypted · Post-Quantum</string>
 	<key>Engine</key>
 	<string>Motor</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1144,10 +1232,16 @@
 	<string>Seçilen oturum açma öğelerini Parola Otomatik Doldurma'ya aktarın</string>
 	<key>External</key>
 	<string>External</string>
+	<key>External SMTP · Transport TLS only</key>
+	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
 	<string>External email</string>
 	<key>External image blocked</key>
 	<string>Harici görsel engellendi</string>
+	<key>External receive policy</key>
+	<string>External receive policy</string>
+	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
+	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1220,6 +1314,8 @@
 	<string>Güvenlik güncellemesi tamamlanıyor. Yeni içerik tamamlanana kadar bekler.</string>
 	<key>First sync</key>
 	<string>İlk eşitleme</string>
+	<key>First-time external sender</key>
+	<string>First-time external sender</string>
 	<key>Folder</key>
 	<string>Klasörler</string>
 	<key>Folder name</key>
@@ -1374,6 +1470,8 @@
 	<string>Devam ediyor</string>
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>Bu yapıda uygulama içi satın almalar devre dışı bırakıldı. Mevcut planınız ve kullanımınız kullanılabilir durumda kalır.</string>
+	<key>Inbound only</key>
+	<string>Inbound only</string>
 	<key>Inbox</key>
 	<string>Gelen kutusu</string>
 	<key>Inbox policy</key>
@@ -1494,6 +1592,16 @@
 	<string>Geride bırakıldı</string>
 	<key>Left out</key>
 	<string>Atlandı</string>
+	<key>Legacy</key>
+	<string>Legacy</string>
+	<key>Legacy dMsg encrypted letter</key>
+	<string>Legacy dMsg encrypted letter</string>
+	<key>Legacy letter</key>
+	<string>Legacy letter</string>
+	<key>Legacy outgoing body unavailable</key>
+	<string>Legacy outgoing body unavailable</string>
+	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
+	<string>Legacy outgoing letters only preserved recipient and delivery metadata.</string>
 	<key>Length</key>
 	<string>Uzunluk</string>
 	<key>Let this device approve future requests</key>
@@ -1528,6 +1636,8 @@
 	<string>Daha fazlasını yükle</string>
 	<key>Load newer messages</key>
 	<string>Daha yeni mesajları yükle</string>
+	<key>Load remote images once</key>
+	<string>Load remote images once</string>
 	<key>Loading the verified request…</key>
 	<string>Doğrulanan istek yükleniyor…</string>
 	<key>Loading…</key>
@@ -1628,6 +1738,8 @@
 	<string>Mesaj geri çekildi</string>
 	<key>Messages</key>
 	<string>Mesajlar</string>
+	<key>Messages in Screener do not use your storage quota and expire after 14 days.</key>
+	<string>Messages in Screener do not use your storage quota and expire after 14 days.</string>
 	<key>Modified</key>
 	<string>Değiştirilme tarihi</string>
 	<key>Month</key>
@@ -1654,6 +1766,8 @@
 	<string>Bu yerel dosya Çöp Kutusu'na taşınsın mı?</string>
 	<key>Move this secret to Trash?</key>
 	<string>Bu sır Çöp Kutusu'na taşınsın mı?</string>
+	<key>Move to Inbox</key>
+	<string>Move to Inbox</string>
 	<key>Move to Trash</key>
 	<string>Çöp Kutusuna Taşı</string>
 	<key>Move to another folder</key>
@@ -1704,6 +1818,8 @@
 	<string>Ağ</string>
 	<key>Never</key>
 	<string>Hiç</string>
+	<key>New Email</key>
+	<string>New Email</string>
 	<key>New address</key>
 	<string>Yeni adres</string>
 	<key>New contact</key>
@@ -1774,6 +1890,8 @@
 	<string>Bu cihazda kayıtlı bağımlılık yok.</string>
 	<key>No eligible administrator device was found.</key>
 	<string>Onay vermeye yetkili bir yönetici cihazı bulunamadı.</string>
+	<key>No emails here</key>
+	<string>No emails here</string>
 	<key>No favorites</key>
 	<string>Favori yok</string>
 	<key>No fields or notes</key>
@@ -1812,6 +1930,8 @@
 	<string>Bu dMsg hesabı için satın alım bulunamadı.</string>
 	<key>No recent use observed on this device</key>
 	<string>Bu cihazda yakın zamanda kullanım gözlenmedi</string>
+	<key>No recipient</key>
+	<string>No recipient</string>
 	<key>No recovery request</key>
 	<string>Kurtarma isteği yok</string>
 	<key>No registered approval key</key>
@@ -1834,6 +1954,8 @@
 	<string>Anlık görüntü yok</string>
 	<key>No snapshots on this device</key>
 	<string>Bu cihazda anlık görüntü yok</string>
+	<key>No subject</key>
+	<string>No subject</string>
 	<key>No transfer was started.</key>
 	<string>Hiçbir aktarım başlatılmadı.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -1852,6 +1974,8 @@
 	<string>Henüz yok; bu cihaz anahtarını kaydettiğinde türetilir.</string>
 	<key>Not registered</key>
 	<string>Kayıtlı değil</string>
+	<key>Not verified</key>
+	<string>Not verified</string>
 	<key>Note</key>
 	<string>Not</string>
 	<key>Notes</key>
@@ -1894,6 +2018,8 @@
 	<string>Bu cihazda gözlemlendi</string>
 	<key>Off</key>
 	<string>Off</string>
+	<key>Off (dMsg only)</key>
+	<string>Off (dMsg only)</string>
 	<key>Old address</key>
 	<string>Eski adres</string>
 	<key>Omitted attachments</key>
@@ -1986,6 +2112,8 @@
 	<string>Sırrı aç</string>
 	<key>Open the original account to verify and finish this download.</key>
 	<string>Bu indirmeyi doğrulayıp tamamlamak için asıl hesabı açın.</string>
+	<key>Open to Inbox</key>
+	<string>Open to Inbox</string>
 	<key>Open website</key>
 	<string>Web sitesini aç</string>
 	<key>Open workspace</key>
@@ -1998,6 +2126,8 @@
 	<string>İsteğe bağlı. Yalnızca diğer cihaz otomatik bulunamazsa; örneğin 192.168.1.20:52000.</string>
 	<key>Original folder</key>
 	<string>Asıl klasör</string>
+	<key>Original outgoing body unavailable</key>
+	<string>Original outgoing body unavailable</string>
 	<key>Original revision</key>
 	<string>Orijinal revizyon</string>
 	<key>Other</key>
@@ -2064,6 +2194,8 @@
 	<string>Ödeme kartı</string>
 	<key>Payments</key>
 	<string>Ödemeler</string>
+	<key>Pending DNS</key>
+	<string>Pending DNS</string>
 	<key>Pending account recovery</key>
 	<string>Bekleyen hesap kurtarma</string>
 	<key>Pending backups</key>
@@ -2106,6 +2238,8 @@
 	<string>Politika kullanılamayan bir alanı işaret ediyor</string>
 	<key>Port</key>
 	<string>Port</string>
+	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
+	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum lock</key>
 	<string>Kuantum sonrası kilit</string>
 	<key>Post-quantum protected</key>
@@ -2162,6 +2296,12 @@
 	<string>Principal</string>
 	<key>Privacy</key>
 	<string>Gizlilik</string>
+	<key>Privacy Aliases</key>
+	<string>Privacy Aliases</string>
+	<key>Privacy alias created</key>
+	<string>Privacy alias created</string>
+	<key>Privacy alias destroyed</key>
+	<string>Privacy alias destroyed</string>
 	<key>Privacy policy</key>
 	<string>Gizlilik politikası</string>
 	<key>Private Key</key>
@@ -2222,6 +2362,8 @@
 	<string>Yayınla</string>
 	<key>Publish a secret snapshot</key>
 	<string>Gizli bir anlık görüntü yayınlayın</string>
+	<key>Publish email key</key>
+	<string>Publish email key</string>
 	<key>Publish profile</key>
 	<string>Profili yayınla</string>
 	<key>Publish these details publicly?</key>
@@ -2250,6 +2392,10 @@
 	<string>%@ ile hızlı kilit açma</string>
 	<key>Quick unlock with system authentication</key>
 	<string>Sistem kimlik doğrulamasıyla hızlı kilit açma</string>
+	<key>Quota</key>
+	<string>Quota</string>
+	<key>Random</key>
+	<string>Random</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>Göndermeden önce kopyanızı doğrulamak için kart metnini (DMSG-PQK1-...) yeniden girin veya yapıştırın.</string>
 	<key>Read</key>
@@ -2268,6 +2414,8 @@
 	<string>Hazır</string>
 	<key>Reason</key>
 	<string>Sebep</string>
+	<key>Receive Policy and Keys</key>
+	<string>Receive Policy and Keys</string>
 	<key>Receive here</key>
 	<string>Burada al</string>
 	<key>Receive more</key>
@@ -2300,6 +2448,8 @@
 	<string>Alıcı hesap kimliği</string>
 	<key>Recipient address</key>
 	<string>Alıcı adresi</string>
+	<key>Recipients</key>
+	<string>Recipients</string>
 	<key>Reconcile original execution</key>
 	<string>Orijinal yürütmeyi uzlaştırın</string>
 	<key>Reconcile original operation</key>
@@ -2340,6 +2490,8 @@
 	<string>Yedekler yenileniyor…</string>
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>Listeyi yenilemek yerel dosyaları yedeklemez. Korumak istediğiniz dosyalarda Buluta yedekle seçeneğini kullanın.</string>
+	<key>Regenerate</key>
+	<string>Regenerate</string>
 	<key>Register a hardware approval key</key>
 	<string>Donanım onay anahtarını kaydetme</string>
 	<key>Register an SSH binding</key>
@@ -2366,6 +2518,8 @@
 	<string>Hatırlatıcı kullanılamıyor</string>
 	<key>Reminders marked as read</key>
 	<string>Hatırlatıcılar okundu olarak işaretlendi</string>
+	<key>Remote images are blocked to protect your IP and privacy.</key>
+	<string>Remote images are blocked to protect your IP and privacy.</string>
 	<key>Removal date</key>
 	<string>Kaldırılma tarihi</string>
 	<key>Remove</key>
@@ -2394,6 +2548,8 @@
 	<string>Yerel verileri kaldır</string>
 	<key>Remove member</key>
 	<string>Üyeyi kaldır</string>
+	<key>Remove star</key>
+	<string>Remove star</string>
 	<key>Remove this account's data from this device?</key>
 	<string>Bu hesabın verileri bu cihazdan kaldırılsın mı?</string>
 	<key>Remove this account's local data</key>
@@ -2668,6 +2824,8 @@
 	<string>Rol</string>
 	<key>Rotate conversation keys</key>
 	<string>Konuşma anahtarlarını yenile</string>
+	<key>Rotate email key</key>
+	<string>Rotate email key</string>
 	<key>Rotation checklists</key>
 	<string>Rotasyon kontrol listeleri</string>
 	<key>Run</key>
@@ -2748,6 +2906,12 @@
 	<string>İsteği incelemek için bu kodu bir yönetici cihazıyla tarayın.</string>
 	<key>Scopes, one per line</key>
 	<string>Kapsamlar, her satıra bir tane</string>
+	<key>Screener</key>
+	<string>Screener</string>
+	<key>Screener (Recommended)</key>
+	<string>Screener (Recommended)</string>
+	<key>Screener pool</key>
+	<string>Screener pool</string>
 	<key>Screenshots</key>
 	<string>Ekran görüntüleri</string>
 	<key>Screenshots may contain private information.</key>
@@ -2760,6 +2924,8 @@
 	<string>Search contacts</string>
 	<key>Search conversations</key>
 	<string>Sohbet ara</string>
+	<key>Search email</key>
+	<string>Search email</string>
 	<key>Search everything</key>
 	<string>Her yerde ara</string>
 	<key>Search files</key>
@@ -2806,6 +2972,8 @@
 	<string>Tümünü seç</string>
 	<key>Select an asset</key>
 	<string>Varlık seç</string>
+	<key>Select an email</key>
+	<string>Select an email</string>
 	<key>Select attachments to import</key>
 	<string>İçe aktarılacak ekleri seçin</string>
 	<key>Select attachments to share</key>
@@ -2860,6 +3028,8 @@
 	<string>Gönderen</string>
 	<key>Sender account</key>
 	<string>Gönderen hesabı</string>
+	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
+	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
 	<key>Sending</key>
 	<string>Gönderme</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -2974,6 +3144,8 @@
 	<string>Bu geçiş anahtarının cihazlarından çıkış yap ve devam et</string>
 	<key>Sign the statement you reviewed</key>
 	<string>İncelediğiniz beyanı imzalayın</string>
+	<key>Signature</key>
+	<string>Signature</string>
 	<key>Signatures collected</key>
 	<string>Toplanan imzalar</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3026,6 +3198,8 @@
 	<string>Seçilen dosyaları hazırlayın, ardından bir hesap seçip dMsg'de içe aktarın.</string>
 	<key>Standard mode</key>
 	<string>Standart mod</string>
+	<key>Star</key>
+	<string>Star</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Bir alanın referans sayfasından bir kontrol listesi başlatın.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3068,6 +3242,8 @@
 	<string>Depolama alanı satın alımları etkin bir App Store aboneliği gerektirir.</string>
 	<key>Strict post-quantum active</key>
 	<string>Katı kuantum sonrası koruma etkin</string>
+	<key>Subject</key>
+	<string>Subject</string>
 	<key>Subject Agent ID</key>
 	<string>Konu Temsilcisi Kimliği</string>
 	<key>Submit report</key>
@@ -3394,6 +3570,8 @@
 	<string>Bu çalışma alanı başka bir iPhone’da oluşturuldu ve örneğin geri yüklenen bir yedekle ya da cihaz aktarımıyla buraya kopyalandı. Hesabınızı korumak için asla eski cihaz gibi davranmaz: burada kilidi açılmaz ve içindeki hiçbir şey silinmez.</string>
 	<key>Title</key>
 	<string>Başlık</string>
+	<key>To (@handle, account ID, or email)</key>
+	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
 	<string>Hedef cihaz</string>
 	<key>To replace the old iPhone instead, set the copy aside and sign in, then choose Replace the old iPhone on the copy; once this iPhone has joined, import the copy's files in Devices.</key>
@@ -3432,10 +3610,14 @@
 	<string>Aktarım yolu</string>
 	<key>Trash</key>
 	<string>Çöp kutusu</string>
+	<key>Trash emptied</key>
+	<string>Trash emptied</string>
 	<key>Trash is empty</key>
 	<string>Çöp kutusu boş</string>
 	<key>Try another name, handle or email.</key>
 	<string>Try another name, handle or email.</string>
+	<key>Try another subject, sender or keyword.</key>
+	<string>Try another subject, sender or keyword.</string>
 	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
 	<string>Kuantum sonrası kilidi kapatmak gelecekte klasik köklere izin verir ve kuantum sonrası geçmiş ile eşzamanlı kanal anahtarlarını açığa çıkarabilir.</string>
 	<key>Two versions need your decision</key>
@@ -3454,6 +3636,12 @@
 	<string>Kullanılamıyor</string>
 	<key>Unbind</key>
 	<string>Bağı kaldır</string>
+	<key>Unbind domain</key>
+	<string>Unbind domain</string>
+	<key>Unbind domain?</key>
+	<string>Unbind domain?</string>
+	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
+	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
 	<key>Unblock</key>
 	<string>Engellemeyi kaldır</string>
 	<key>Unblock contact</key>
@@ -3464,6 +3652,8 @@
 	<string>Onaylanmamış teklifler</string>
 	<key>Unidentified app or website</key>
 	<string>Tanımlanamayan uygulama veya site</string>
+	<key>Unknown sender</key>
+	<string>Unknown sender</string>
 	<key>Unknown state</key>
 	<string>Bilinmeyen durum</string>
 	<key>Unlimited</key>
@@ -3488,6 +3678,8 @@
 	<string>dMsg çalışma alanınızın kilidini açın</string>
 	<key>Unmute notifications</key>
 	<string>Bildirimlerin sesini aç</string>
+	<key>Unread</key>
+	<string>Unread</string>
 	<key>Unread messages</key>
 	<string>Okunmamış</string>
 	<key>Unread only</key>
@@ -3604,6 +3796,8 @@
 	<string>Doğrulanmış ek, Dosyalar'a kaydedildi.</string>
 	<key>Verified package fingerprint</key>
 	<string>Doğrulanmış paket parmak izi</string>
+	<key>Verify DNS</key>
+	<string>Verify DNS</string>
 	<key>Verify and finish</key>
 	<string>Doğrulayın ve tamamlayın</string>
 	<key>Verify card</key>
@@ -3754,6 +3948,10 @@
 	<string>Yetkili kanallarınız senkronizasyondan sonra görünür.</string>
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>Mevcut hakkınız yenilenemedi. Doğrulama hizmeti mevcut olduğunda yeniden deneyin.</string>
+	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
+	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
+	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>Mevcut planınız App Store dışında yönetiliyor. App Store aboneliğini başlatmadan önce aboneliğin bitmesini bekleyin.</string>
 	<key>Your decision applies only to this request.</key>
@@ -3778,6 +3976,8 @@
 	<string>Ücretli üyeliğiniz sona erdi. Artık Free kullanıyorsunuz.</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>Parola yöneticiniz geçiş anahtarını kaydetti, ancak dMsg kaydı doğrulayamadı. Başka bir anahtar oluşturmadan önce bununla giriş yapmayı deneyin.</string>
+	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
+	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>Önceki mektubunuz hâlâ bekliyor. Alıcıdan masaüstünde arşivlemesini veya iOS mektup menüsünde “Başka bir mektuba izin ver” seçmesini isteyin, ardından bu mektubu yeniden deneyin.</string>
 	<key>Your purchase has been applied to this dMsg account.</key>

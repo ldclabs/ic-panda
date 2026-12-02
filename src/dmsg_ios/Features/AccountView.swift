@@ -52,6 +52,9 @@ struct AccountView: View {
                         if model.recoveryWarning?.pending == true { Text("Account recovery is pending").font(.footnote).foregroundStyle(.orange) }
                     }
                 }.accessibilityIdentifier("account.security")
+                NavigationLink { EmailSettingsView() } label: {
+                    Label("Email and domains", systemImage: "envelope.badge")
+                }.accessibilityIdentifier("account.email-settings")
                 NavigationLink { DevicesView() } label: { Label("Authorized devices", glyph: .device) }.accessibilityIdentifier("account.devices")
                 NavigationLink { AccountsView() } label: { Label("Switch account", glyph: .account) }.accessibilityIdentifier("account.switch")
             } header: { Text("Account") }

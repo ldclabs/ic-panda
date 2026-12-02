@@ -21,6 +21,15 @@ struct MessagesView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSize
     @State private var creating = false
     @State private var writing: LetterDraft?
+    @State private var composingEmail = false
+    @State private var emailFolder: EmailFolderKind = .inbox
+    @State private var emails: [EmailSummaryData] = []
+    @State private var emailCounts: EmailCountsData?
+    @State private var emailScreener: ScreenerStatusData?
+    @State private var emailHits: [EmailSearchHitData] = []
+    @State private var loadingEmails = false
+    @State private var emailFailed = false
+    @State private var confirmingEmptyTrash = false
     @State private var inbox = InboxLoading()
     @State private var folder = LetterFolder.inbox
     @State private var unreadOnly = false
@@ -83,6 +92,7 @@ struct MessagesView: View {
                 }
                 Group {
                     if mode == 0 { channelRows }
+                    else if mode == 2 { emailRows }
                     else { letterRows }
                 }.plainListRows(selectable: listSelection != nil)
                 }
@@ -90,10 +100,14 @@ struct MessagesView: View {
                 .globalSearch(store: globalSearch, query: query, active: searchingAll)
                 // New, removed, reordered and newly read conversations animate, except with Reduce Motion.
                 .motion(Motion.move, value: channels.map { "\($0.id):\($0.unread)" })
-                .refreshable { if mode == 1 { await loadLetters(refresh: true) } else { await model.synchronize() } }
+                .refreshable {
+                    if mode == 2 { await loadEmails(syncRemote: true) }
+                    else if mode == 1 { await loadLetters(refresh: true) }
+                    else { await model.synchronize() }
+                }
                 .scopeBar { if !barInList && !searchingAll { bars } }
                 .privateScreen(.plain).navigationTitle("Messages")
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == 0 ? "Search messages" : "Search letters")
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == 0 ? "Search messages" : (mode == 2 ? "Search email" : "Search letters"))
                 .searchScopes($searchScope) {
                     Text("Current").tag(WorkspaceSearchScope.current)
                     Text("All").tag(WorkspaceSearchScope.all)
@@ -102,12 +116,25 @@ struct MessagesView: View {
                     ToolbarItem(placement: .topBarLeading) { ActivityButton() }
                     ToolbarItemGroup(placement: .primaryAction) {
                         if mode == 0 { Button("New conversation", systemImage: "plus") { creating = true } }
+                        else if mode == 2 { Button("Compose", systemImage: "square.and.pencil") { composingEmail = true }.accessibilityIdentifier("email.compose") }
                         else { Button("Write a letter", systemImage: "square.and.pencil") { writing = LetterDraft() }.accessibilityIdentifier("letters.compose") }
-                        NavigationLink { MessageSettingsView() } label: { Label("Message settings", systemImage: "ellipsis.circle") }.accessibilityIdentifier("messages.settings")
+                        if mode == 2 {
+                            NavigationLink { EmailSettingsView() } label: { Label("Email and domains", systemImage: "gearshape") }.accessibilityIdentifier("email.settings.link")
+                        } else {
+                            NavigationLink { MessageSettingsView() } label: { Label("Message settings", systemImage: "ellipsis.circle") }.accessibilityIdentifier("messages.settings")
+                        }
                     }
                 }
                 .task(id: searchKey) { await searchAll(searchKey) }
                 .task(id: letterSearchKey) { await searchLetters() }
+                .task(id: "\(mode):\(emailFolder.rawValue):\(trimmedQuery):\(model.epoch):\(model.concealed)") {
+                    guard mode == 2, !model.concealed else { return }
+                    if trimmedQuery.isEmpty {
+                        await loadEmails(syncRemote: false)
+                    } else {
+                        await searchEmails()
+                    }
+                }
                 .task(id: "\(mode):\(model.epoch):\(model.concealed)") {
                     guard !model.concealed else { return }
                     if mode == 0 {
@@ -116,6 +143,8 @@ struct MessagesView: View {
                             await model.checkChannels()
                             do { try await Task.sleep(for: .seconds(model.pollSeconds(60))) } catch { break }
                         }
+                    } else if mode == 2 {
+                        await loadEmails(syncRemote: true)
                     } else {
                         await loadLetters(refresh: false)
                         while !Task.isCancelled {
@@ -125,15 +154,22 @@ struct MessagesView: View {
                     }
                 }
                 .onChange(of: model.contentRevision) { _, _ in if mode == 1 { Task { await loadLetters(refresh: false) } } }
-                .onChange(of: model.inboxHints) { _, _ in if mode == 1 { Task { await loadLetters(refresh: true) } } }
+                .onChange(of: model.inboxHints) { _, _ in
+                    if mode == 1 { Task { await loadLetters(refresh: true) } }
+                    else if mode == 2 { Task { await loadEmails(syncRemote: true) } }
+                }
         } detail: { id in
-            if mode == 1, let id, id.hasPrefix("received:"), let letter = inbox.letters.first(where: { "received:" + $0.id == id }) {
+            if mode == 2, let id, id.hasPrefix("email:") {
+                let emailId = String(id.dropFirst("email:".count))
+                EmailDetailView(emailId: emailId) { await loadEmails(syncRemote: false) }.id(emailId)
+            } else if mode == 1, let id, id.hasPrefix("received:"), let letter = inbox.letters.first(where: { "received:" + $0.id == id }) {
                 InboxDetail(letter: letter) { await loadLetters(refresh: false) }.id(letter.id)
             } else if mode == 1, let letter = model.letters.history.first(where: { "sent:" + $0.id == id }) { SentLetterDetail(source: letter).id(letter.id) }
             else if mode == 0, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
                 ConversationView(channel: channel, at: target.sequence).id(id)
             } else if mode == 0, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
             else if id != nil && (mode == 0 && model.channels.isEmpty || mode == 1 && !inbox.known) { ProgressView("Loading…") }
+            else if mode == 2 { ContentUnavailableView("Select an email", systemImage: "envelope") }
             else if mode == 1 { ContentUnavailableView("Select a letter", image: AppGlyph.inbox.assetName) }
             else { ContentUnavailableView("Select a conversation", image: AppGlyph.channels.assetName) }
         }
@@ -143,12 +179,23 @@ struct MessagesView: View {
             if let draft { writing = draft; model.route.letterDraft = nil }
         }
         .onChange(of: folder) { _, _ in model.route.message = nil; limit = 50; unreadOnly = false }
+        .onChange(of: emailFolder) { _, _ in model.route.message = nil }
         .onChange(of: query) { _, value in
             limit = 50
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { searchScope = .current; hasFileOnly = false }
         }
         .sheet(isPresented: $creating) { NavigationStack { ConversationSetupView { model.route.message = $0 } } }
         .sheet(item: $writing) { draft in NavigationStack { LetterComposerView(draft: draft) } }
+        .sheet(isPresented: $composingEmail) {
+            NavigationStack {
+                EmailComposeSheet { await loadEmails(syncRemote: true) }
+            }
+        }
+        .confirmationDialog("Empty Trash?", isPresented: $confirmingEmptyTrash, titleVisibility: .visible) {
+            Button("Empty Trash", role: .destructive) { Task { await emptyEmailTrash() } }
+        } message: {
+            Text("All emails in Trash will be permanently deleted from this device.")
+        }
     }
 
     @ViewBuilder private var bars: some View {
@@ -156,6 +203,7 @@ struct MessagesView: View {
         VStack(spacing: 0) {
             BrowseScopes(title: "Messages", selection: $model.route.messagesMode, options: [
                 .init(value: 0, title: "Conversations", icon: AppGlyph.channels.image, identifier: "messages.mode.conversations", badge: model.unreadConversations),
+                .init(value: 2, title: "Email", icon: Image(systemName: "envelope"), identifier: "messages.mode.email", badge: emailCounts?.inboxUnread ?? 0),
                 .init(value: 1, title: "Letters", icon: AppGlyph.inbox.image, identifier: "messages.mode.letters", badge: model.unreadLetters),
             ]).font(.subheadline).padding(.bottom, 8)
             if mode == 0 && (!trimmedQuery.isEmpty || hasFileOnly) {
@@ -168,7 +216,42 @@ struct MessagesView: View {
                 }.font(.subheadline).padding(.horizontal, 16).padding(.bottom, 8)
             }
             if mode == 1 { letterFilters }
+            if mode == 2 { emailFilters }
         }
+    }
+
+    private var emailFilters: some View {
+        HStack(spacing: 6) {
+            Menu {
+                Picker("Folder", selection: $emailFolder) {
+                    ForEach(EmailFolderKind.allCases) { f in
+                        Label(f.title, systemImage: f.systemImage).tag(f)
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Text(emailFolder.title)
+                    if emailFolder == .screener, let count = emailCounts?.screener, count > 0 {
+                        Text(verbatim: "\(count)").font(.caption2.bold().monospacedDigit())
+                    }
+                    Image(systemName: "chevron.down").font(.footnote)
+                }
+                .browseTabShape(selected: true)
+            }
+            .accessibilityLabel("Email folder")
+            .accessibilityIdentifier("email.folder")
+
+            if emailFolder == .trash && !emails.isEmpty {
+                BrowseTab(selected: false) { confirmingEmptyTrash = true } label: {
+                    Text("Empty Trash")
+                }
+                .accessibilityIdentifier("email.empty-trash")
+            }
+            Spacer(minLength: 0)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     private var letterFilters: some View {
@@ -532,6 +615,95 @@ struct MessagesView: View {
             guard epoch == model.epoch, !Task.isCancelled else { throw CancellationError() }
             if case MobileError.Failure(let code) = error, code == "DEVICE_NOT_APPROVED" { model.report(error) }
             throw error
+        }
+    }
+
+    @ViewBuilder private var emailRows: some View {
+        let shown = trimmedQuery.isEmpty ? emails : emailHits.map(\.summary)
+        if emailFolder == .screener, let pool = emailScreener {
+            let used = ByteCountFormatter.string(fromByteCount: Int64(min(pool.usedBytes, UInt64(Int64.max))), countStyle: .binary)
+            let max = ByteCountFormatter.string(fromByteCount: Int64(min(pool.maxBytes, UInt64(Int64.max))), countStyle: .binary)
+            LabeledContent("Screener pool", value: "\(used) / \(max) · \(pool.usedCount)/\(pool.maxCount)")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if emailFailed {
+            SettingsLoadStatus(loading: false, failed: true) { Task { await loadEmails(syncRemote: true) } }
+        } else if loadingEmails && shown.isEmpty {
+            PlaceholderRows()
+        } else if shown.isEmpty {
+            ContentUnavailableView {
+                Label(trimmedQuery.isEmpty ? "No emails here" : "No results", systemImage: "envelope")
+            } description: {
+                Text(trimmedQuery.isEmpty
+                     ? "Encrypted dMsg emails and screened external mail appear here."
+                     : "Try another subject, sender or keyword.")
+            } actions: {
+                if trimmedQuery.isEmpty {
+                    Button("Compose") { composingEmail = true }.buttonStyle(.borderedProminent)
+                }
+            }
+        } else {
+            ForEach(shown) { item in
+                NavigationLink(value: "email:\(item.emailId)") {
+                    EmailRowView(item: item, selected: model.route.message == "email:\(item.emailId)")
+                }
+                .compactObjectRow()
+                .accessibilityIdentifier("email.row.\(item.emailId)")
+            }
+        }
+    }
+
+    private func loadEmails(syncRemote: Bool) async {
+        guard let engine = model.engine, !model.concealed else { return }
+        let epoch = model.epoch
+        loadingEmails = true
+        emailFailed = false
+        defer { if epoch == model.epoch { loadingEmails = false } }
+        do {
+            if syncRemote {
+                _ = try? await engine.emailsSync()
+                if let statusSnap = try? await engine.emailScreenerStatus() {
+                    emailScreener = try? model.decode(statusSnap)
+                }
+            }
+            async let listSnap = engine.emailsList(folder: emailFolder.rawValue)
+            async let countsSnap = engine.emailCounts()
+            let (rawList, rawCounts) = try await (listSnap, countsSnap)
+            let decodedList: [EmailSummaryData] = try await model.decodeInBackground(rawList)
+            let decodedCounts: EmailCountsData = try model.decode(rawCounts)
+            guard epoch == model.epoch, !Task.isCancelled else { return }
+            emails = decodedList
+            emailCounts = decodedCounts
+        } catch {
+            if epoch == model.epoch && !Task.isCancelled { emailFailed = true }
+        }
+    }
+
+    private func searchEmails() async {
+        guard let engine = model.engine, !model.concealed, !trimmedQuery.isEmpty else {
+            emailHits = []
+            return
+        }
+        let epoch = model.epoch
+        do {
+            let hits: [EmailSearchHitData] = try await model.decodeInBackground(
+                try await engine.emailsSearch(query: trimmedQuery, folder: emailFolder.rawValue, limit: 100)
+            )
+            if epoch == model.epoch && !Task.isCancelled { emailHits = hits }
+        } catch {
+            if epoch == model.epoch { emailHits = [] }
+        }
+    }
+
+    private func emptyEmailTrash() async {
+        guard let engine = model.engine else { return }
+        do {
+            _ = try await engine.emailEmptyTrash(beforeMs: nil)
+            model.notice = String(localized: "Trash emptied")
+            await loadEmails(syncRemote: false)
+        } catch {
+            model.report(error)
         }
     }
 }

@@ -38,6 +38,8 @@
 	<string>无法验证记录或设备钥匙。你的工作区并未被清除。</string>
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>引用用于定位字段，不包含字段的秘密值，也不授予读取权限。</string>
+	<key>A single email supports at most 20 recipients.</key>
+	<string>单封邮件最多支持 20 个收件人。</string>
 	<key>A snapshot contains an older credential</key>
 	<string>快照包含旧凭据</string>
 	<key>A snapshot link is still active</key>
@@ -94,6 +96,8 @@
 	<string>操作</string>
 	<key>Active</key>
 	<string>活跃</string>
+	<key>Active aliases</key>
+	<string>启用中的别名</string>
 	<key>Active conversations</key>
 	<string>活动会话</string>
 	<key>Active devices</key>
@@ -108,6 +112,8 @@
 	<string>本设备活动</string>
 	<key>Add</key>
 	<string>添加</string>
+	<key>Add Cc / Bcc</key>
+	<string>添加抄送 / 密送</string>
 	<key>Add a device and keep using this one.</key>
 	<string>添加设备后，仍可继续使用本机。</string>
 	<key>Add a passkey login</key>
@@ -116,6 +122,8 @@
 	<string>添加账号</string>
 	<key>Add as new</key>
 	<string>新增条目</string>
+	<key>Add custom domain</key>
+	<string>添加自定义域名</string>
 	<key>Add device</key>
 	<string>添加设备</string>
 	<key>Add field</key>
@@ -134,6 +142,8 @@
 	<string>添加保护钥匙</string>
 	<key>Add receiving address</key>
 	<string>添加收款地址</string>
+	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
+	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
 	<key>Add the new address</key>
 	<string>添加新地址</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -164,18 +174,24 @@
 	<string>Agent ID</string>
 	<key>Agents</key>
 	<string>智能体</string>
+	<key>Alias type</key>
+	<string>别名模式</string>
 	<key>All</key>
 	<string>全部</string>
 	<key>All caught up</key>
 	<string>暂时没有待处理请求</string>
 	<key>All devices lost?</key>
 	<string>所有设备都丢失了？</string>
+	<key>All emails in Trash will be permanently deleted from this device.</key>
+	<string>废纸篓中的所有邮件将从本设备永久删除。</string>
 	<key>All files</key>
 	<string>全部文件</string>
 	<key>All groups</key>
 	<string>全部分组</string>
 	<key>Allow alerts in iOS Settings to receive system notifications.</key>
 	<string>要接收系统通知，请在 iOS 设置中允许通知。</string>
+	<key>Allow and add contact</key>
+	<string>放行并加入联系人</string>
 	<key>Allow another letter</key>
 	<string>允许再次来信</string>
 	<key>Allow delayed login takeover</key>
@@ -188,12 +204,16 @@
 	<string>允许附近设备发现</string>
 	<key>Allow notifications to receive system alerts.</key>
 	<string>允许通知后，即可接收系统提醒。</string>
+	<key>Allow once</key>
+	<string>仅此次放行</string>
 	<key>Allow this account to send another letter?</key>
 	<string>允许此账号再次来信？</string>
 	<key>Allowed</key>
 	<string>已允许</string>
 	<key>Allowed account IDs, one per line</key>
 	<string>允许的账号 ID，每行一个</string>
+	<key>Allowed sender prefixes</key>
+	<string>允许发件前缀</string>
 	<key>Already here</key>
 	<string>本机已有</string>
 	<key>Already imported</key>
@@ -212,6 +232,8 @@
 	<string>发布此公开资料需要管理员设备。</string>
 	<key>An empty replacement clears the saved value.</key>
 	<string>空的替换值会清除已保存的内容。</string>
+	<key>Annual creations</key>
+	<string>年度创建限额</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>持有完整链接及所需密码的人，都可在限制范围内取回内容。</string>
 	<key>Anyone with the link</key>
@@ -386,6 +408,8 @@
 	<string>备份数量</string>
 	<key>Balance</key>
 	<string>余额</string>
+	<key>Bcc</key>
+	<string>密送</string>
 	<key>Best match</key>
 	<string>最佳匹配</string>
 	<key>Billing grace period</key>
@@ -398,6 +422,8 @@
 	<string>将此工作区绑定到本 iPhone？</string>
 	<key>Bind workspace</key>
 	<string>绑定工作区</string>
+	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
+	<string>绑定自有域名，用于加密收信与 DKIM 签名发信。</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>即使重新登录，本机绑定仍会保护此本地工作区。变更前，请确保有其他已授权设备或可用的恢复途径。</string>
 	<key>Biometrics only</key>
@@ -414,6 +440,8 @@
 	<string>屏蔽</string>
 	<key>Block contact</key>
 	<string>屏蔽联系人</string>
+	<key>Block globally</key>
+	<string>全局拉黑</string>
 	<key>Block this account</key>
 	<string>屏蔽此账号</string>
 	<key>Blocked</key>
@@ -474,6 +502,10 @@
 	<string>权限，每行一个</string>
 	<key>Cardholder</key>
 	<string>持卡人</string>
+	<key>Catch-all (*@domain)</key>
+	<string>全局捕获 (*@域名)</string>
+	<key>Cc</key>
+	<string>抄送</string>
 	<key>Chain</key>
 	<string>区块链</string>
 	<key>Chain tip: block %llu</key>
@@ -576,6 +608,8 @@
 	<string>选择文件夹</string>
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>选择提醒所属的账户以继续。在你选择之前，当前账户不会改变。</string>
+	<key>Choose outbound addresses</key>
+	<string>选择保留发件的地址</string>
 	<key>Choose password export</key>
 	<string>选择密码导出文件</string>
 	<key>Choose screenshots</key>
@@ -650,6 +684,8 @@
 	<string>已完成</string>
 	<key>Completed downloads</key>
 	<string>已完成的下载</string>
+	<key>Compose</key>
+	<string>写邮件</string>
 	<key>Configure a desktop file mapping</key>
 	<string>配置桌面文件映射</string>
 	<key>Configured on this device</key>
@@ -670,6 +706,8 @@
 	<string>只确认你实际完成的工作。这会记录你的声明，不会执行服务提供方的操作。</string>
 	<key>Confirm paper card</key>
 	<string>回读校验纸卡</string>
+	<key>Confirm recipient identity warning</key>
+	<string>确认收件人身份告警</string>
 	<key>Confirm that the receiver shows this exact 6-digit code before sending any details.</key>
 	<string>在发送任何信息前，请当面确认接收端显示的 6 位核对码完全一致。</string>
 	<key>Confirm the dMsg request you reviewed</key>
@@ -728,6 +766,8 @@
 	<string>在后台继续此备份</string>
 	<key>Continue this import in the account you originally selected.</key>
 	<string>请在最初选择的账号中继续此导入。</string>
+	<key>Continue to DNS records</key>
+	<string>下一步：配置 DNS</string>
 	<key>Continue with Internet Identity</key>
 	<string>使用 Internet Identity 登录</string>
 	<key>Continue with a passkey</key>
@@ -764,6 +804,8 @@
 	<string>复制</string>
 	<key>Copy SHA-256</key>
 	<string>复制 SHA-256</string>
+	<key>Copy TXT value</key>
+	<string>复制 TXT 值</string>
 	<key>Copy account ID</key>
 	<string>复制账号 ID</string>
 	<key>Copy address</key>
@@ -828,6 +870,8 @@
 	<string>创建独立账号</string>
 	<key>Create agent</key>
 	<string>创建 Agent</string>
+	<key>Create alias</key>
+	<string>创建隐私别名</string>
 	<key>Create an administrator enrollment request</key>
 	<string>创建管理员登记请求</string>
 	<key>Create an agent identity</key>
@@ -890,6 +934,10 @@
 	<string>当前周期截止</string>
 	<key>Current version</key>
 	<string>当前版本</string>
+	<key>Custom</key>
+	<string>自定义</string>
+	<key>Custom Domains (BYOD)</key>
+	<string>自定义域名 (BYOD)</string>
 	<key>Customize fields</key>
 	<string>自定义字段</string>
 	<key>Cvv</key>
@@ -904,6 +952,10 @@
 	<string>账户安全状态发生变化，请打开 dMsg 核对。</string>
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>有服务事项需要你查看。</string>
+	<key>DNS issue</key>
+	<string>DNS 异常</string>
+	<key>DNS records</key>
+	<string>DNS 记录</string>
 	<key>Database</key>
 	<string>数据库名</string>
 	<key>Date</key>
@@ -960,6 +1012,16 @@
 	<string>目标位置</string>
 	<key>Destination folder</key>
 	<string>目标文件夹</string>
+	<key>Destroy alias permanently?</key>
+	<string>永久销毁别名？</string>
+	<key>Destroy permanently</key>
+	<string>永久销毁</string>
+	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
+	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
+	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
+	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
 	<key>Details</key>
 	<string>详情</string>
 	<key>Device</key>
@@ -1018,6 +1080,12 @@
 	<string>显示名称</string>
 	<key>Documents</key>
 	<string>文档</string>
+	<key>Domain</key>
+	<string>域名</string>
+	<key>Domain DNS verified</key>
+	<string>域名 DNS 校验通过</string>
+	<key>Domain unbound</key>
+	<string>已解绑域名</string>
 	<key>Done</key>
 	<string>完成</string>
 	<key>Download encrypted copy in background</key>
@@ -1072,12 +1140,26 @@
 	<string>编辑</string>
 	<key>Email</key>
 	<string>邮箱</string>
+	<key>Email and domains</key>
+	<string>邮箱与域名</string>
+	<key>Email folder</key>
+	<string>邮箱文件夹</string>
+	<key>Email key published</key>
+	<string>邮箱密钥已发布</string>
+	<key>Email sent</key>
+	<string>邮件已发送</string>
+	<key>Empty Trash</key>
+	<string>清空废纸篓</string>
+	<key>Empty Trash?</key>
+	<string>清空废纸篓？</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>在自动填充设置中启用 dMsg</string>
 	<key>Enabled</key>
 	<string>已启用</string>
 	<key>Encrypted backup</key>
 	<string>加密备份</string>
+	<key>Encrypted dMsg emails and screened external mail appear here.</key>
+	<string>后量子加密 dMsg 邮件与筛选后的外部邮件将显示在这里。</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>加密的展示数据、附件缓存和云端文件目录可以重新下载。清理后保留保险库、消息、本地文件库和未同步的内容。</string>
 	<key>Encrypting</key>
@@ -1090,6 +1172,12 @@
 	<string>加密身份已变更</string>
 	<key>End-to-end encrypted private workspace</key>
 	<string>端到端加密的私密工作台</string>
+	<key>End-to-end encrypted · Classic fallback</key>
+	<string>端到端加密 · 经典降级</string>
+	<key>End-to-end encrypted · OpenPGP</key>
+	<string>端到端加密 · OpenPGP</string>
+	<key>End-to-end encrypted · Post-Quantum</key>
+	<string>端到端加密 · 后量子保护</string>
 	<key>Engine</key>
 	<string>数据库引擎</string>
 	<key>Enrolled biometrics changed. Register a replacement key before relying on this key.</key>
@@ -1144,10 +1232,16 @@
 	<string>将所选登录项导出到密码自动填充</string>
 	<key>External</key>
 	<string>外部邮箱</string>
+	<key>External SMTP · Transport TLS only</key>
+	<string>外部 SMTP · 仅传输层 TLS</string>
 	<key>External email</key>
 	<string>外部邮箱</string>
 	<key>External image blocked</key>
 	<string>已拦截外链图片</string>
+	<key>External receive policy</key>
+	<string>外部收信策略</string>
+	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
+	<string>外部收件人无法使用 dMsg 后量子端到端加密，未配置 OpenPGP 时将降级为 SMTP TLS。</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>仅当外部发件人通过 DMARC 校验时才跳过筛信箱。</string>
 	<key>Failed</key>
@@ -1220,6 +1314,8 @@
 	<string>正在完成安全设置更新；完成前暂缓保存新内容。</string>
 	<key>First sync</key>
 	<string>首次同步</string>
+	<key>First-time external sender</key>
+	<string>首次来信的外部发件人</string>
 	<key>Folder</key>
 	<string>文件夹</string>
 	<key>Folder name</key>
@@ -1374,6 +1470,8 @@
 	<string>进行中</string>
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>此版本暂不开放内购，仍可查看当前套餐和用量。</string>
+	<key>Inbound only</key>
+	<string>仅收信</string>
 	<key>Inbox</key>
 	<string>来信</string>
 	<key>Inbox policy</key>
@@ -1494,6 +1592,16 @@
 	<string>已留下</string>
 	<key>Left out</key>
 	<string>未传</string>
+	<key>Legacy</key>
+	<string>旧版信件</string>
+	<key>Legacy dMsg encrypted letter</key>
+	<string>旧版 dMsg 加密信件</string>
+	<key>Legacy letter</key>
+	<string>旧版信件</string>
+	<key>Legacy outgoing body unavailable</key>
+	<string>旧版发件正文未在本地保留</string>
+	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
+	<string>旧版外发信件仅保存收件人与投递状态。</string>
 	<key>Length</key>
 	<string>长度</string>
 	<key>Let this device approve future requests</key>
@@ -1528,6 +1636,8 @@
 	<string>加载更多</string>
 	<key>Load newer messages</key>
 	<string>加载较新消息</string>
+	<key>Load remote images once</key>
+	<string>本次加载远程图片</string>
 	<key>Loading the verified request…</key>
 	<string>正在加载已验证的请求…</string>
 	<key>Loading…</key>
@@ -1628,6 +1738,8 @@
 	<string>消息已撤回</string>
 	<key>Messages</key>
 	<string>消息</string>
+	<key>Messages in Screener do not use your storage quota and expire after 14 days.</key>
+	<string>筛选区邮件不占用存储配额，14 天未处理自动清理。</string>
 	<key>Modified</key>
 	<string>修改时间</string>
 	<key>Month</key>
@@ -1654,6 +1766,8 @@
 	<string>将这个本机文件移到回收站？</string>
 	<key>Move this secret to Trash?</key>
 	<string>将这个秘密移到回收站？</string>
+	<key>Move to Inbox</key>
+	<string>移回收件箱</string>
 	<key>Move to Trash</key>
 	<string>移到回收站</string>
 	<key>Move to another folder</key>
@@ -1704,6 +1818,8 @@
 	<string>网络</string>
 	<key>Never</key>
 	<string>从未</string>
+	<key>New Email</key>
+	<string>撰写新邮件</string>
 	<key>New address</key>
 	<string>新地址</string>
 	<key>New contact</key>
@@ -1774,6 +1890,8 @@
 	<string>此设备尚未记录依赖。</string>
 	<key>No eligible administrator device was found.</key>
 	<string>没有找到可批准此请求的管理员设备。</string>
+	<key>No emails here</key>
+	<string>暂无邮件</string>
 	<key>No favorites</key>
 	<string>暂无收藏</string>
 	<key>No fields or notes</key>
@@ -1812,6 +1930,8 @@
 	<string>未找到此 dMsg 账号的购买记录。</string>
 	<key>No recent use observed on this device</key>
 	<string>此设备近期未观察到使用记录</string>
+	<key>No recipient</key>
+	<string>无收件人</string>
 	<key>No recovery request</key>
 	<string>没有恢复请求</string>
 	<key>No registered approval key</key>
@@ -1834,6 +1954,8 @@
 	<string>没有快照</string>
 	<key>No snapshots on this device</key>
 	<string>此设备尚无快照</string>
+	<key>No subject</key>
+	<string>无主题</string>
 	<key>No transfer was started.</key>
 	<string>没有启动传输。</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -1852,6 +1974,8 @@
 	<string>尚未生成；本设备登记钥匙时才会派生。</string>
 	<key>Not registered</key>
 	<string>未注册</string>
+	<key>Not verified</key>
+	<string>未验签</string>
 	<key>Note</key>
 	<string>笔记</string>
 	<key>Notes</key>
@@ -1894,6 +2018,8 @@
 	<string>此设备上的观察结果</string>
 	<key>Off</key>
 	<string>关闭</string>
+	<key>Off (dMsg only)</key>
+	<string>关闭（仅限 dMsg）</string>
 	<key>Old address</key>
 	<string>旧地址</string>
 	<key>Omitted attachments</key>
@@ -1986,6 +2112,8 @@
 	<string>打开秘密条目</string>
 	<key>Open the original account to verify and finish this download.</key>
 	<string>请打开原账号，校验并完成此次下载。</string>
+	<key>Open to Inbox</key>
+	<string>直接进入收件箱</string>
 	<key>Open website</key>
 	<string>打开网站</string>
 	<key>Open workspace</key>
@@ -1998,6 +2126,8 @@
 	<string>可选。仅在无法自动找到另一台设备时填写，例如 192.168.1.20:52000。</string>
 	<key>Original folder</key>
 	<string>原文件夹</string>
+	<key>Original outgoing body unavailable</key>
+	<string>无法查看旧版发件正文</string>
 	<key>Original revision</key>
 	<string>原版本</string>
 	<key>Other</key>
@@ -2064,6 +2194,8 @@
 	<string>银行卡</string>
 	<key>Payments</key>
 	<string>付款</string>
+	<key>Pending DNS</key>
+	<string>等待 DNS 验证</string>
 	<key>Pending account recovery</key>
 	<string>待处理的账号恢复</string>
 	<key>Pending backups</key>
@@ -2106,6 +2238,8 @@
 	<string>策略引用了不可用的字段</string>
 	<key>Port</key>
 	<string>端口</string>
+	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
+	<string>后量子端到端加密（X-Wing + ML-DSA-65）。</string>
 	<key>Post-quantum lock</key>
 	<string>后量子防降级锁</string>
 	<key>Post-quantum protected</key>
@@ -2162,6 +2296,12 @@
 	<string>主体</string>
 	<key>Privacy</key>
 	<string>隐私</string>
+	<key>Privacy Aliases</key>
+	<string>隐私别名</string>
+	<key>Privacy alias created</key>
+	<string>隐私别名已创建</string>
+	<key>Privacy alias destroyed</key>
+	<string>隐私别名已永久销毁</string>
 	<key>Privacy policy</key>
 	<string>隐私政策</string>
 	<key>Private Key</key>
@@ -2222,6 +2362,8 @@
 	<string>发布</string>
 	<key>Publish a secret snapshot</key>
 	<string>发布秘密快照</string>
+	<key>Publish email key</key>
+	<string>发布邮箱密钥</string>
 	<key>Publish profile</key>
 	<string>发布资料</string>
 	<key>Publish these details publicly?</key>
@@ -2250,6 +2392,10 @@
 	<string>使用 %@ 快速解锁</string>
 	<key>Quick unlock with system authentication</key>
 	<string>使用系统验证快速解锁</string>
+	<key>Quota</key>
+	<string>配额</string>
+	<key>Random</key>
+	<string>随机生成</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>请重新输入或粘贴纸卡文本（DMSG-PQK1-...），校验无误后再提交。</string>
 	<key>Read</key>
@@ -2268,6 +2414,8 @@
 	<string>可进行</string>
 	<key>Reason</key>
 	<string>原因</string>
+	<key>Receive Policy and Keys</key>
+	<string>接收策略与密钥</string>
 	<key>Receive here</key>
 	<string>在本机接收</string>
 	<key>Receive more</key>
@@ -2300,6 +2448,8 @@
 	<string>收件人账号 ID</string>
 	<key>Recipient address</key>
 	<string>收款地址</string>
+	<key>Recipients</key>
+	<string>收件人</string>
 	<key>Reconcile original execution</key>
 	<string>核对原执行结果</string>
 	<key>Reconcile original operation</key>
@@ -2340,6 +2490,8 @@
 	<string>正在刷新备份…</string>
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>刷新列表不会备份本机文件。请对需要保护的文件选择“备份到云端”。</string>
+	<key>Regenerate</key>
+	<string>重新生成</string>
 	<key>Register a hardware approval key</key>
 	<string>注册硬件批准钥匙</string>
 	<key>Register an SSH binding</key>
@@ -2366,6 +2518,8 @@
 	<string>提醒不可用</string>
 	<key>Reminders marked as read</key>
 	<string>提醒已标为已读</string>
+	<key>Remote images are blocked to protect your IP and privacy.</key>
+	<string>已拦截远程图片以保护你的 IP 与隐私。</string>
 	<key>Removal date</key>
 	<string>移除日期</string>
 	<key>Remove</key>
@@ -2394,6 +2548,8 @@
 	<string>移除本机数据</string>
 	<key>Remove member</key>
 	<string>移除成员</string>
+	<key>Remove star</key>
+	<string>取消标星</string>
 	<key>Remove this account's data from this device?</key>
 	<string>从此设备移除此账号的数据？</string>
 	<key>Remove this account's local data</key>
@@ -2668,6 +2824,8 @@
 	<string>角色</string>
 	<key>Rotate conversation keys</key>
 	<string>轮换会话密钥</string>
+	<key>Rotate email key</key>
+	<string>轮换邮箱密钥</string>
 	<key>Rotation checklists</key>
 	<string>轮换清单</string>
 	<key>Run</key>
@@ -2748,6 +2906,12 @@
 	<string>请用有批准权限的管理员设备扫码，核对并处理请求。</string>
 	<key>Scopes, one per line</key>
 	<string>范围，每行一个</string>
+	<key>Screener</key>
+	<string>筛选区</string>
+	<key>Screener (Recommended)</key>
+	<string>筛选区（推荐）</string>
+	<key>Screener pool</key>
+	<string>筛选区暂存池</string>
 	<key>Screenshots</key>
 	<string>截图</string>
 	<key>Screenshots may contain private information.</key>
@@ -2760,6 +2924,8 @@
 	<string>搜索联系人</string>
 	<key>Search conversations</key>
 	<string>搜索对话</string>
+	<key>Search email</key>
+	<string>搜索邮件</string>
 	<key>Search everything</key>
 	<string>搜索全部内容</string>
 	<key>Search files</key>
@@ -2806,6 +2972,8 @@
 	<string>全选</string>
 	<key>Select an asset</key>
 	<string>选择资产</string>
+	<key>Select an email</key>
+	<string>选择一封邮件</string>
 	<key>Select attachments to import</key>
 	<string>选择要导入的附件</string>
 	<key>Select attachments to share</key>
@@ -2860,6 +3028,8 @@
 	<string>发件人</string>
 	<key>Sender account</key>
 	<string>发送者账号</string>
+	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
+	<string>发件人认证或显示名存在伪造风险，回复或点击链接前请务必核实。</string>
 	<key>Sending</key>
 	<string>发送</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -2974,6 +3144,8 @@
 	<string>退出此通行密钥的设备登录并继续</string>
 	<key>Sign the statement you reviewed</key>
 	<string>签署你已核对的声明</string>
+	<key>Signature</key>
+	<string>签名状态</string>
 	<key>Signatures collected</key>
 	<string>已收集的签名</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3026,6 +3198,8 @@
 	<string>暂存所选文件，然后在 dMsg 中选择账号导入。</string>
 	<key>Standard mode</key>
 	<string>标准模式</string>
+	<key>Star</key>
+	<string>标星</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>可在字段引用页开始一份清单。</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3068,6 +3242,8 @@
 	<string>购买存储包需要有效的 App Store 订阅。</string>
 	<key>Strict post-quantum active</key>
 	<string>严格抗量子已生效</string>
+	<key>Subject</key>
+	<string>主题</string>
 	<key>Subject Agent ID</key>
 	<string>目标 Agent ID</string>
 	<key>Submit report</key>
@@ -3394,6 +3570,8 @@
 	<string>此工作区创建于另一台 iPhone，经恢复备份或设备迁移等方式复制到了这里。为保护账号，它不会以旧设备的身份做任何事：不会在本机解锁，其中的内容也不会被删除。</string>
 	<key>Title</key>
 	<string>标题</string>
+	<key>To (@handle, account ID, or email)</key>
+	<string>收件人（@handle、账户 ID 或邮箱）</string>
 	<key>To device</key>
 	<string>目标设备</string>
 	<key>To replace the old iPhone instead, set the copy aside and sign in, then choose Replace the old iPhone on the copy; once this iPhone has joined, import the copy's files in Devices.</key>
@@ -3432,10 +3610,14 @@
 	<string>传输链路</string>
 	<key>Trash</key>
 	<string>回收站</string>
+	<key>Trash emptied</key>
+	<string>已清空废纸篓</string>
 	<key>Trash is empty</key>
 	<string>回收站为空</string>
 	<key>Try another name, handle or email.</key>
 	<string>尝试其他备注、Handle 或邮箱。</string>
+	<key>Try another subject, sender or keyword.</key>
+	<string>请尝试其他主题、发件人或关键词。</string>
 	<key>Turning off the post-quantum lock allows future classical roots, which can expose post-quantum history and synced channel keys.</key>
 	<string>解除防降级锁后若执行经典换根，此前后量子期历史内容与同步频道密钥将重新暴露于经典路径。</string>
 	<key>Two versions need your decision</key>
@@ -3454,6 +3636,12 @@
 	<string>暂不可用</string>
 	<key>Unbind</key>
 	<string>解绑</string>
+	<key>Unbind domain</key>
+	<string>解绑域名</string>
+	<key>Unbind domain?</key>
+	<string>解绑域名？</string>
+	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
+	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
 	<key>Unblock</key>
 	<string>取消屏蔽</string>
 	<key>Unblock contact</key>
@@ -3464,6 +3652,8 @@
 	<string>未确认提案</string>
 	<key>Unidentified app or website</key>
 	<string>无法识别的 App 或网站</string>
+	<key>Unknown sender</key>
+	<string>未知发件人</string>
 	<key>Unknown state</key>
 	<string>未知状态</string>
 	<key>Unlimited</key>
@@ -3488,6 +3678,8 @@
 	<string>解锁你的 dMsg 保险库</string>
 	<key>Unmute notifications</key>
 	<string>取消静音</string>
+	<key>Unread</key>
+	<string>未读</string>
 	<key>Unread messages</key>
 	<string>未读</string>
 	<key>Unread only</key>
@@ -3604,6 +3796,8 @@
 	<string>附件验证完成，已保存到文件库。</string>
 	<key>Verified package fingerprint</key>
 	<string>已验证的包指纹</string>
+	<key>Verify DNS</key>
+	<string>校验 DNS</string>
 	<key>Verify and finish</key>
 	<string>验证并完成</string>
 	<key>Verify card</key>
@@ -3754,6 +3948,10 @@
 	<string>同步后会显示你已加入的频道。</string>
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>无法刷新当前权益，请在验证服务可用后重试。</string>
+	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
+	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
+	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>当前套餐由 App Store 之外的渠道管理，请待其到期后再开通 App Store 订阅。</string>
 	<key>Your decision applies only to this request.</key>
@@ -3778,6 +3976,8 @@
 	<string>付费会员已结束，当前为 Free 方案。</string>
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>密码管理器已保存通行密钥，但 dMsg 尚未确认注册。请先尝试用它登录，再决定是否创建新的密钥。</string>
+	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
+	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>上一封信还在等待对方处理。请对方在桌面端归档旧信，或在 iOS 的来信菜单中选择“允许再次来信”，然后重试这封信。</string>
 	<key>Your purchase has been applied to this dMsg account.</key>
