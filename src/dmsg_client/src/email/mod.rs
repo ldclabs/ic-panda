@@ -427,6 +427,9 @@ pub(crate) struct CachedEmailItem {
     pub(crate) mek_b64: Option<String>,
     pub(crate) inline_ciphertext: Option<String>,
     pub(crate) auth_results: Option<serde_json::Value>,
+    /// Sender evidence `InboxDO` accepted, kept to verify a body decrypted later.
+    #[serde(default)]
+    pub(crate) evidence: Option<serde_json::Value>,
     pub(crate) cc: Vec<String>,
     pub(crate) bcc: Vec<String>,
     pub(crate) in_reply_to: Option<String>,
@@ -1197,6 +1200,9 @@ impl Client {
             message_id,
             in_reply_to: payload.in_reply_to.clone(),
             thread_id: payload.thread_id.clone(),
+            has_attachments: !payload.attachments.is_empty()
+                || !payload.cloud_attachments.is_empty(),
+            inline_ciphertext: None,
         }
     }
 }
@@ -1360,7 +1366,7 @@ mod tests {
         assert_eq!(opened.text, payload.text);
 
         // 4. VRK_g SentMeta & EmailHeaderIndex round-trip.
-        let sent_meta = Client::build_sent_meta(
+        let mut sent_meta = Client::build_sent_meta(
             &payload,
             vec!["secret@example.com".into()],
             &mek,
@@ -1370,6 +1376,8 @@ mod tests {
             true,
             None,
         );
+        // A short body without an upload travels inside SentMeta for other devices.
+        sent_meta.inline_ciphertext = Some(ByteBuf::from(ciphertext.clone()));
         let (rg, sealed_sent) = c
             .seal_vrk_email_record("dmsg/email-sent-meta/1", &sent_meta)
             .unwrap();
@@ -1378,6 +1386,15 @@ mod tests {
             .unwrap();
         assert_eq!(opened_sent.bcc, vec!["secret@example.com".to_string()]);
         assert_eq!(opened_sent.mek.as_slice(), mek.as_slice());
+        assert_eq!(opened_sent, sent_meta);
+        let reopened = c
+            .decrypt_email_payload(
+                &email_id,
+                &mek,
+                opened_sent.inline_ciphertext.as_deref().unwrap(),
+            )
+            .unwrap();
+        assert_eq!(reopened.text, payload.text);
 
         // 5. Save cached email + body, verify SearchCache finds Chinese pinyin & lock clears cache (SEC01).
         let summary = EmailMessageSummary {
@@ -1415,6 +1432,7 @@ mod tests {
             mek_b64: Some(b64(&mek[..])),
             inline_ciphertext: None,
             auth_results: None,
+            evidence: None,
             cc: Vec::new(),
             bcc: Vec::new(),
             in_reply_to: None,

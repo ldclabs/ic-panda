@@ -166,6 +166,12 @@ pub struct SentMeta {
     /// Optional thread identifier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread_id: Option<String>,
+    /// Whether the email carries native or cloud attachments.
+    #[serde(default)]
+    pub has_attachments: bool,
+    /// Sender copy of a short (`<= 4 KiB`) encrypted payload that has no `upload_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inline_ciphertext: Option<ByteBuf>,
 }
 
 /// Encrypted email header index record (`VRK_g`-encrypted in cloud `email_indices` stream).

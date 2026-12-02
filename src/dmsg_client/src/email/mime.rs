@@ -379,35 +379,50 @@ fn hex_val(b: u8) -> Option<u8> {
 pub fn decode_rfc2047(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut rest = input;
+    let mut after_word = false;
     while let Some(start) = rest.find("=?") {
-        out.push_str(&rest[..start]);
+        let gap = &rest[..start];
         let after = &rest[start + 2..];
-        let Some(end) = after.find("?=") else {
-            out.push_str(&rest[start..]);
-            return out;
-        };
-        let token = &after[..end];
-        let parts: Vec<&str> = token.splitn(3, '?').collect();
-        if parts.len() == 3 {
-            let enc = parts[1].to_ascii_uppercase();
-            let data = parts[2];
-            let decoded = match enc.as_str() {
-                "B" => BASE64_STD.decode(data).ok(),
-                "Q" => Some(decode_quoted_printable(data.replace('_', " ").as_bytes())),
-                _ => None,
-            };
-            if let Some(bytes) = decoded {
-                out.push_str(&String::from_utf8_lossy(&bytes));
-            } else {
-                out.push_str(&rest[start..start + 2 + end + 2]);
+        match decode_encoded_word(after) {
+            Some((text, consumed)) => {
+                // Whitespace between two adjacent encoded-words is not part of the text
+                // (RFC 2047 §6.2).
+                if !(after_word && gap.trim().is_empty()) {
+                    out.push_str(gap);
+                }
+                out.push_str(&text);
+                rest = &after[consumed..];
+                after_word = true;
             }
-        } else {
-            out.push_str(&rest[start..start + 2 + end + 2]);
+            None => {
+                out.push_str(gap);
+                out.push_str("=?");
+                rest = after;
+                after_word = false;
+            }
         }
-        rest = &after[end + 2..];
     }
     out.push_str(rest);
     out.trim().to_string()
+}
+
+/// Decode `charset?encoding?data?=` after an `=?`, returning the text and the bytes consumed.
+/// Q data may begin with `=XX`, so the closing `?=` is searched only after the encoding.
+fn decode_encoded_word(after: &str) -> Option<(String, usize)> {
+    let (charset, tail) = after.split_once('?')?;
+    let (encoding, payload) = tail.split_once('?')?;
+    if charset.is_empty() || charset.contains(char::is_whitespace) {
+        return None;
+    }
+    let end = payload.find("?=")?;
+    let data = &payload[..end];
+    let bytes = match encoding {
+        "B" | "b" => BASE64_STD.decode(data).ok()?,
+        "Q" | "q" => decode_quoted_printable(data.replace('_', " ").as_bytes()),
+        _ => return None,
+    };
+    let consumed = charset.len() + 1 + encoding.len() + 1 + end + 2;
+    Some((String::from_utf8_lossy(&bytes).into_owned(), consumed))
 }
 
 /// Strictly sanitize untrusted HTML email bodies using an allowlist tag & attribute filter.
@@ -804,6 +819,14 @@ mod tests {
         let parsed = parse_mime_email(raw.as_bytes());
         assert_eq!(parsed.from, "张三 <alice@example.com>");
         assert_eq!(parsed.subject, "Hello World ✓");
+        // Q data starting with `=XX`, adjacent encoded-words, and a malformed word.
+        assert_eq!(decode_rfc2047("=?UTF-8?Q?=E4=BD=A0=E5=A5=BD?="), "你好");
+        assert_eq!(
+            decode_rfc2047("=?UTF-8?B?5L2g?= =?UTF-8?Q?=E5=A5=BD?= world"),
+            "你好 world"
+        );
+        assert_eq!(decode_rfc2047("a =?bad b=?UTF-8?Q?x?="), "a =?bad bx");
+        assert_eq!(decode_rfc2047("=?UTF-8?Q?a?= =?bad"), "a =?bad");
         assert_eq!(parsed.text_body.as_deref(), Some("Hello = world!\r\n"));
         assert_eq!(parsed.attachments.len(), 1);
         assert_eq!(parsed.attachments[0].filename, "invoice.pdf");

@@ -497,7 +497,7 @@ fn command_body(
 const MAX_BODY: usize = 640 * 1024;
 
 /// The relay's error code mapped onto the client errors.
-fn relay_error(code: &str, message: &str) -> Error {
+pub(crate) fn relay_error(code: &str, message: &str) -> Error {
     match code {
         "NOT_FOUND" => Error::NotFound,
         "POLICY_STALE" => Error::PolicyStale,

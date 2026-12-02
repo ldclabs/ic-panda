@@ -134,7 +134,8 @@ export function isNoticePlan(value: unknown): value is NoticePlan {
 export function noticeRoute(target: NoticeTarget): string {
   switch (target.kind) {
     case 'channel': return `/channels?open=${target.id}`
-    case 'inbox': return target.id ? `/inbox?open=${target.id}` : '/inbox'
+    // Inbox targets are private letters, which the Email view lists as `legacy:<order>`.
+    case 'inbox': return target.id ? `/inbox?open=legacy:${target.id}` : '/inbox'
     case 'approval': return `/approvals?open=${target.id}`
     case 'recovery': return '/settings/recovery'
     case 'agent_mail': return `/agents/mail/${encodeURIComponent(target.id)}`

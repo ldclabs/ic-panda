@@ -342,6 +342,107 @@ pub(crate) struct DesiredContactProjection {
     pub(crate) allowed_external: Vec<String>,
 }
 
+impl DesiredContactProjection {
+    /// The `reconcile` snapshot of a `dmsg/inbox/projection/v1` payload.
+    fn reconcile(&self) -> Value {
+        json!({
+            "allow_accounts": self.allow_accounts,
+            "unified_blocked_accounts": self.unified_blocked_accounts,
+            "blocked_external": self.blocked_external,
+            "allowed_external": self.allowed_external,
+        })
+    }
+}
+
+/// Explicit changes sent beside a job's `reconcile` snapshot: standalone rules, and the
+/// rules a contact stopped owning, which the snapshot alone would keep on the server.
+#[derive(Debug, Default)]
+struct ProjectionOps {
+    block: Vec<String>,
+    unblock_all: Vec<String>,
+    clear_unified: Vec<String>,
+    allow_remove: Vec<String>,
+    blocked_external_add: Vec<String>,
+    blocked_external_remove: Vec<String>,
+    allowed_external_remove: Vec<String>,
+}
+
+impl ProjectionOps {
+    fn extend(&mut self, other: ProjectionOps) {
+        self.block.extend(other.block);
+        self.unblock_all.extend(other.unblock_all);
+        self.clear_unified.extend(other.clear_unified);
+        self.allow_remove.extend(other.allow_remove);
+        self.blocked_external_add.extend(other.blocked_external_add);
+        self.blocked_external_remove
+            .extend(other.blocked_external_remove);
+        self.allowed_external_remove
+            .extend(other.allowed_external_remove);
+    }
+
+    fn removes(&self) -> bool {
+        !(self.unblock_all.is_empty()
+            && self.clear_unified.is_empty()
+            && self.allow_remove.is_empty()
+            && self.blocked_external_remove.is_empty()
+            && self.allowed_external_remove.is_empty())
+    }
+
+    /// Add the ops to a `dmsg/inbox/projection/v1` payload; `InboxDO` applies them after `reconcile`.
+    fn write(&self, payload: &mut Value) {
+        let mut accounts = serde_json::Map::new();
+        for (key, list) in [
+            ("block", &self.block),
+            ("unblock_all_sources", &self.unblock_all),
+            ("clear_unified", &self.clear_unified),
+        ] {
+            if !list.is_empty() {
+                accounts.insert(key.into(), json!(list));
+            }
+        }
+        if !accounts.is_empty() {
+            payload["block_accounts"] = Value::Object(accounts);
+        }
+        if !self.allow_remove.is_empty() {
+            payload["allow_accounts"] = json!({ "remove": self.allow_remove });
+        }
+        let mut blocked = serde_json::Map::new();
+        if !self.blocked_external_add.is_empty() {
+            blocked.insert("add".into(), json!(self.blocked_external_add));
+        }
+        if !self.blocked_external_remove.is_empty() {
+            blocked.insert("remove".into(), json!(self.blocked_external_remove));
+        }
+        if !blocked.is_empty() {
+            payload["blocked_external"] = Value::Object(blocked);
+        }
+        if !self.allowed_external_remove.is_empty() {
+            payload["allowed_external"] = json!({ "remove": self.allowed_external_remove });
+        }
+    }
+
+    /// Remove the dropped rules from the cached server projection.
+    fn apply_removals(&self, meta: &mut ContactProjectionState) {
+        for acc in &self.unblock_all {
+            meta.blocked_accounts.remove(acc);
+        }
+        for acc in &self.clear_unified {
+            if let Some(sources) = meta.blocked_accounts.get_mut(acc) {
+                sources.unified_contact = false;
+            }
+        }
+        meta.blocked_accounts
+            .retain(|_, sources| sources.is_blocked());
+        meta.effective_blocked_accounts = meta.blocked_accounts.keys().cloned().collect();
+        meta.allow_accounts
+            .retain(|acc| !self.allow_remove.contains(acc));
+        meta.blocked_external
+            .retain(|rule| !self.blocked_external_remove.contains(rule));
+        meta.allowed_external
+            .retain(|rule| !self.allowed_external_remove.contains(rule));
+    }
+}
+
 /// Cached cloud execution projection mirrored locally under LDK encryption.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ContactProjectionState {
@@ -812,11 +913,16 @@ impl Client {
             "contact is not linked to a dMsg account".into(),
         ))?;
         if let Some(acc) = new_account_id {
-            dmsg.account_id = acc
+            let account_id = acc
                 .trim()
                 .parse::<AccountId>()
                 .map_err(|_| dmsg_types::invalid("new_account_id"))?
                 .to_string();
+            if account_id != dmsg.account_id {
+                // The old account's reset baseline says nothing about the new one.
+                dmsg.known_reset_generation = None;
+            }
+            dmsg.account_id = account_id;
         }
         if let Some(h) = new_pinned_handle {
             dmsg.pinned_handle = if h.trim().is_empty() {
@@ -853,64 +959,125 @@ impl Client {
     ) -> Result<ContactEntry> {
         self.keys()?;
         let now = crate::now_ms();
-        let existing = match id {
-            Some(existing_id) => Some(self.contact_get(existing_id)?),
-            None => None,
-        };
+        let existing = id
+            .map(|existing_id| self.contact_get(existing_id))
+            .transpose()?;
+        let active = self.contacts_list(false)?;
+        let (entry, ops) = self.store_contact(existing.as_ref(), parent, input, &active, now)?;
+        self.enqueue_reconcile_projection_job(now, &ops)?;
+        self.search_cache.invalidate_contacts();
+        Ok(entry)
+    }
+
+    /// Validate and write one contact revision, checking duplicates and the contact limit
+    /// against `active`; returns the entry and the projection ops its change implies.
+    fn store_contact(
+        &mut self,
+        existing: Option<&ContactEntry>,
+        parent: Option<&str>,
+        input: ContactInput,
+        active: &[ContactEntry],
+        now: u64,
+    ) -> Result<(ContactEntry, ProjectionOps)> {
         if existing.is_none() {
-            let count = self.contacts_list(false)?.len();
-            ensure(count < MAX_CONTACTS, Error::QuotaExceeded)?;
+            ensure(active.len() < MAX_CONTACTS, Error::QuotaExceeded)?;
         }
-
-        let contact_id = id.map(str::to_owned).unwrap_or_else(random_hex);
-        let rec = normalize_contact_input(contact_id.clone(), input, now)?;
-
-        // Prevent duplicate active contacts for the same dMsg AccountId.
-        if let Some(ref dmsg) = rec.dmsg {
-            for other in self.contacts_list(false)? {
-                if other.id != contact_id
+        let contact_id = existing.map_or_else(random_hex, |e| e.id.clone());
+        let mut rec = normalize_contact_input(contact_id.clone(), input, now)?;
+        let prev = existing.filter(|e| !e.deleted).map(|e| &e.record);
+        if let Some(ref mut link) = rec.dmsg {
+            // Prevent duplicate active contacts for the same dMsg AccountId.
+            let duplicate = active.iter().any(|other| {
+                other.id != contact_id
                     && other
                         .record
                         .dmsg
                         .as_ref()
-                        .is_some_and(|d| d.account_id == dmsg.account_id)
-                {
-                    return Err(Error::InvalidInput(
-                        "a contact for this dMsg account already exists".into(),
-                    ));
-                }
+                        .is_some_and(|d| d.account_id == link.account_id)
+            });
+            if duplicate {
+                return Err(Error::InvalidInput(
+                    "a contact for this dMsg account already exists".into(),
+                ));
+            }
+            // An in-person verification vouches only for the account it checked.
+            if prev
+                .and_then(|p| p.dmsg.as_ref())
+                .is_some_and(|p| p.account_id != link.account_id)
+            {
+                link.verified_at = None;
             }
         }
 
         let parent_rev = parent
             .map(str::to_owned)
-            .or_else(|| existing.as_ref().map(|e| e.revision.clone()));
+            .or_else(|| existing.map(|e| e.revision.clone()));
         let payload = Zeroizing::new(canonical(&rec));
         let (obj, conflict) =
             self.write(CONTACT_KIND, contact_id, parent_rev, false, &payload, None)?;
-        let entry = ContactEntry {
-            id: obj.id,
-            revision: obj.revision,
-            state: self.new_object_state().into(),
-            conflict,
-            deleted: false,
-            record: rec.clone(),
-        };
+        let ops = self.contact_change(prev, Some(&rec))?;
+        Ok((
+            ContactEntry {
+                id: obj.id,
+                revision: obj.revision,
+                state: self.new_object_state().into(),
+                conflict,
+                deleted: false,
+                record: rec,
+            },
+            ops,
+        ))
+    }
 
-        // Mirror local block change immediately into safety.rs and enqueue InboxDO projection job.
-        if let Some(ref dmsg) = rec.dmsg {
-            self.apply_unified_local_block(&dmsg.account_id, rec.blocked)?;
+    /// Mirror a contact's own block change into the local blocklist, and return the
+    /// projection ops for rules `prev` owned that `next` no longer owns.
+    fn contact_change(
+        &self,
+        prev: Option<&ContactRecord>,
+        next: Option<&ContactRecord>,
+    ) -> Result<ProjectionOps> {
+        let prev_account = prev.and_then(|r| r.dmsg.as_ref()).map(|d| &d.account_id);
+        let next_account = next.and_then(|r| r.dmsg.as_ref()).map(|d| &d.account_id);
+        let prev_blocked = prev.is_some_and(|r| r.blocked);
+        let next_blocked = next.is_some_and(|r| r.blocked);
+        let mut ops = ProjectionOps::default();
+        if next_blocked && let Some(acc) = next_account {
+            self.apply_unified_local_block(acc, true)?;
         }
-        let unblock_all = existing.as_ref().and_then(|prev| {
-            if prev.record.blocked && !rec.blocked {
-                prev.record.dmsg.as_ref().map(|d| d.account_id.clone())
-            } else {
-                None
+        if let Some(acc) = prev_account {
+            let still_owned = next_account == Some(acc);
+            if prev_blocked && !(still_owned && next_blocked) {
+                // Unblocking or dropping a blocked contact is an explicit global unblock.
+                self.apply_unified_local_block(acc, false)?;
+                ops.unblock_all.push(acc.clone());
             }
-        });
-        self.enqueue_reconcile_projection_job(now, unblock_all.as_deref())?;
-        self.search_cache.invalidate_contacts();
-        Ok(entry)
+            if !still_owned {
+                ops.allow_remove.push(acc.clone());
+                if !prev_blocked {
+                    ops.clear_unified.push(acc.clone());
+                }
+            }
+        }
+        let kept: BTreeSet<&str> = next
+            .map(|r| {
+                r.external_emails
+                    .iter()
+                    .map(|e| e.address.as_str())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let standalone = self
+            .cached_contact_projection()?
+            .standalone_blocked_external;
+        for email in prev.iter().flat_map(|r| &r.external_emails) {
+            if !kept.contains(email.address.as_str()) {
+                ops.allowed_external_remove.push(email.address.clone());
+                if !standalone.contains(&email.address) {
+                    ops.blocked_external_remove.push(email.address.clone());
+                }
+            }
+        }
+        Ok(ops)
     }
 
     /// Tombstone-delete a contact and enqueue a projection reconciliation job.
@@ -935,17 +1102,9 @@ impl Client {
             &payload,
             None,
         )?;
-        if rec.blocked
-            && let Some(ref dmsg) = rec.dmsg
-        {
-            self.apply_unified_local_block(&dmsg.account_id, false)?;
-        }
-        let unblock_all = if rec.blocked {
-            rec.dmsg.as_ref().map(|d| d.account_id.clone())
-        } else {
-            None
-        };
-        self.enqueue_reconcile_projection_job(now, unblock_all.as_deref())?;
+        let prev = (!existing.deleted).then_some(&existing.record);
+        let ops = self.contact_change(prev, None)?;
+        self.enqueue_reconcile_projection_job(now, &ops)?;
         self.search_cache.invalidate_contacts();
         Ok(ContactEntry {
             id: obj.id,
@@ -992,11 +1151,18 @@ impl Client {
             .map_err(|_| dmsg_types::invalid("account_id"))?
             .to_string();
         if let Some(existing) = self.contact_find_by_account(&canonical_id)? {
-            self.contact_set_blocked(&existing.id, blocked)?;
-            return Ok(());
+            if existing.record.blocked != blocked {
+                self.contact_set_blocked(&existing.id, blocked)?;
+                return Ok(());
+            }
+            if blocked {
+                return Ok(());
+            }
+            // An unblocked contact can still be blocked by another source: unblock it below.
         }
         let now = crate::now_ms();
         let mut meta = self.cached_contact_projection()?;
+        let mut ops = ProjectionOps::default();
         if blocked {
             ensure(
                 meta.standalone_blocked_accounts.len() < MAX_UNIFIED_BLOCKS
@@ -1005,18 +1171,15 @@ impl Client {
             )?;
             meta.standalone_blocked_accounts
                 .insert(canonical_id.clone());
+            ops.block.push(canonical_id.clone());
         } else {
             meta.standalone_blocked_accounts.remove(&canonical_id);
+            ops.unblock_all.push(canonical_id.clone());
         }
         self.workspace
             .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
         self.apply_unified_local_block(&canonical_id, blocked)?;
-        let unblock_all = if blocked {
-            None
-        } else {
-            Some(canonical_id.as_str())
-        };
-        self.enqueue_reconcile_projection_job(now, unblock_all)?;
+        self.enqueue_reconcile_projection_job(now, &ops)?;
         Ok(())
     }
 
@@ -1029,19 +1192,22 @@ impl Client {
         let norm = normalize_external_rule(rule)?;
         let now = crate::now_ms();
         let mut meta = self.cached_contact_projection()?;
+        let mut ops = ProjectionOps::default();
         if blocked {
             ensure(
                 meta.standalone_blocked_external.len() < MAX_EXTERNAL_RULES
                     || meta.standalone_blocked_external.contains(&norm),
                 Error::QuotaExceeded,
             )?;
-            meta.standalone_blocked_external.insert(norm);
+            meta.standalone_blocked_external.insert(norm.clone());
+            ops.blocked_external_add.push(norm);
         } else {
             meta.standalone_blocked_external.remove(&norm);
+            ops.blocked_external_remove.push(norm);
         }
         self.workspace
             .put_private(self.keys()?, PROJECTION_META_KEY, &meta)?;
-        self.enqueue_reconcile_projection_job(now, None)?;
+        self.enqueue_reconcile_projection_job(now, &ops)?;
         Ok(())
     }
 
@@ -1105,6 +1271,8 @@ impl Client {
         let mut unified_blocked = meta.standalone_blocked_accounts.clone();
         let mut blocked_external = meta.standalone_blocked_external.clone();
         let mut allowed_external = BTreeSet::new();
+        let mut owned_accounts = BTreeSet::new();
+        let mut owned_external = BTreeSet::new();
 
         for entry in self.contacts_list(true)? {
             max_updated_at = max_updated_at.max(entry.record.updated_at);
@@ -1112,6 +1280,7 @@ impl Client {
                 continue;
             }
             if let Some(ref dmsg) = entry.record.dmsg {
+                owned_accounts.insert(dmsg.account_id.clone());
                 if entry.record.blocked {
                     unified_blocked.insert(dmsg.account_id.clone());
                 } else if dmsg.inbox_allow {
@@ -1119,6 +1288,7 @@ impl Client {
                 }
             }
             for ext in &entry.record.external_emails {
+                owned_external.insert(ext.address.clone());
                 if entry.record.blocked {
                     blocked_external.insert(ext.address.clone());
                 } else if ext.trust_screener {
@@ -1126,6 +1296,33 @@ impl Client {
                 }
             }
         }
+
+        // The snapshot replaces the server's lists, so keep the rules no active contact owns:
+        // Screener decisions and other devices' standalone rules exist only there.
+        unified_blocked.extend(
+            meta.blocked_accounts
+                .iter()
+                .filter(|(acc, sources)| sources.unified_contact && !owned_accounts.contains(*acc))
+                .map(|(acc, _)| acc.clone()),
+        );
+        allow_accounts.extend(
+            meta.allow_accounts
+                .iter()
+                .filter(|acc| !owned_accounts.contains(*acc))
+                .cloned(),
+        );
+        blocked_external.extend(
+            meta.blocked_external
+                .iter()
+                .filter(|rule| !owned_external.contains(*rule))
+                .cloned(),
+        );
+        allowed_external.extend(
+            meta.allowed_external
+                .iter()
+                .filter(|rule| !owned_external.contains(*rule))
+                .cloned(),
+        );
 
         // Block always overrides allow.
         for b in &unified_blocked {
@@ -1144,36 +1341,30 @@ impl Client {
         })
     }
 
-    fn enqueue_reconcile_projection_job(
-        &self,
-        now: u64,
-        unblock_all_account: Option<&str>,
-    ) -> Result<()> {
+    fn enqueue_reconcile_projection_job(&self, now: u64, ops: &ProjectionOps) -> Result<()> {
+        let keys = self.keys()?;
+        // Later snapshots built before the next sync must not bring removed rules back.
+        if ops.removes() {
+            let mut meta = self.cached_contact_projection()?;
+            ops.apply_removals(&mut meta);
+            self.workspace
+                .put_private(keys, PROJECTION_META_KEY, &meta)?;
+        }
         let desired = self.desired_contact_projection()?;
         let contact_updated_at = desired.max_updated_at.max(now);
         let op_id = hex::encode(random_id());
         let mut payload = json!({
             "op_id": op_id,
             "contact_updated_at": contact_updated_at,
-            "reconcile": {
-                "allow_accounts": desired.allow_accounts,
-                "unified_blocked_accounts": desired.unified_blocked_accounts,
-                "blocked_external": desired.blocked_external,
-                "allowed_external": desired.allowed_external,
-            }
+            "reconcile": desired.reconcile(),
         });
-        if let Some(acc) = unblock_all_account {
-            payload["block_accounts"] = json!({
-                "unblock_all_sources": [acc]
-            });
-        }
+        ops.write(&mut payload);
         let job = ContactProjectionJob {
             op_id: op_id.clone(),
             contact_updated_at,
             payload,
             created_at: now,
         };
-        let keys = self.keys()?;
         self.workspace
             .put_private(keys, &format!("{PROJECTION_JOB_PREFIX}{op_id}"), &job)?;
         Ok(())
@@ -1185,6 +1376,17 @@ impl Client {
     ) -> Result<ContactProjectionState> {
         let keys = self.keys()?;
         let existing = self.cached_contact_projection()?;
+        // Standalone rules the server already holds travel with its snapshot from now on, so
+        // another device can remove them; only unconfirmed ones stay local.
+        let mut standalone_blocked_accounts = existing.standalone_blocked_accounts;
+        standalone_blocked_accounts.retain(|acc| {
+            !remote
+                .blocked_accounts
+                .get(acc)
+                .is_some_and(|sources| sources.unified_contact)
+        });
+        let mut standalone_blocked_external = existing.standalone_blocked_external;
+        standalone_blocked_external.retain(|rule| !remote.blocked_external.contains(rule));
         let merged = ContactProjectionState {
             applied_contact_updated_at: remote.applied_contact_updated_at,
             last_op_id: remote.last_op_id,
@@ -1193,8 +1395,8 @@ impl Client {
             effective_blocked_accounts: remote.effective_blocked_accounts,
             blocked_external: remote.blocked_external,
             allowed_external: remote.allowed_external,
-            standalone_blocked_external: existing.standalone_blocked_external,
-            standalone_blocked_accounts: existing.standalone_blocked_accounts,
+            standalone_blocked_external,
+            standalone_blocked_accounts,
         };
         self.workspace
             .put_private(keys, PROJECTION_META_KEY, &merged)?;
@@ -1413,6 +1615,16 @@ fn split_vcard_escaped_commas(raw: &str) -> Vec<String> {
         parts.push(trimmed);
     }
     parts
+}
+
+/// Cut imported notes to [`MAX_CONTACT_NOTES`] bytes on a character boundary.
+fn truncate_notes(mut notes: String) -> String {
+    let mut end = notes.len().min(MAX_CONTACT_NOTES);
+    while !notes.is_char_boundary(end) {
+        end -= 1;
+    }
+    notes.truncate(end);
+    notes
 }
 
 fn vcard_param_value(params: &[&str], key: &str) -> Option<String> {
@@ -1685,12 +1897,16 @@ impl Client {
     /// storage errors if the workspace is locked.
     pub fn import_contacts_vcard(&mut self, vcf: &str) -> Result<VcardImportResult> {
         ensure_valid(vcf.len() <= MAX_VCARD_IMPORT_BYTES, "vcard size")?;
+        let now = crate::now_ms();
         let cards = parse_vcards(vcf);
         let mut result = VcardImportResult {
             total_cards: cards.len(),
             ..Default::default()
         };
+        // One contact list and one projection job for the whole file, not one per card.
         let mut active = self.contacts_list(false)?;
+        let mut ops = ProjectionOps::default();
+        let mut written = false;
 
         for card in cards {
             let fn_name = card.fn_name.or(card.structured_name);
@@ -1735,10 +1951,7 @@ impl Client {
                     }
                 }
                 if rec.notes.is_none() {
-                    rec.notes = card.notes.map(|mut s| {
-                        s.truncate(MAX_CONTACT_NOTES);
-                        s
-                    });
+                    rec.notes = card.notes.map(truncate_notes);
                 }
                 if rec.dmsg.is_none()
                     && let Some(acct) = card.dmsg_account
@@ -1783,9 +1996,17 @@ impl Client {
                     fields: rec.fields,
                     blocked: rec.blocked,
                 };
-                match self.contact_upsert(Some(&existing.id), Some(&existing.revision), input) {
-                    Ok(updated) => {
+                match self.store_contact(
+                    Some(&existing),
+                    Some(&existing.revision),
+                    input,
+                    &active,
+                    now,
+                ) {
+                    Ok((updated, change)) => {
                         active[idx] = updated;
+                        ops.extend(change);
+                        written = true;
                         result.updated += 1;
                     }
                     Err(_) => result.skipped += 1,
@@ -1797,12 +2018,7 @@ impl Client {
                 }
                 let mut groups = card.groups;
                 groups.truncate(MAX_CONTACT_GROUPS);
-                let notes = card.notes.map(|mut s| {
-                    while s.len() > MAX_CONTACT_NOTES {
-                        s.pop();
-                    }
-                    s
-                });
+                let notes = card.notes.map(truncate_notes);
                 let external_emails = card
                     .emails
                     .into_iter()
@@ -1836,14 +2052,20 @@ impl Client {
                     fields,
                     blocked: false,
                 };
-                match self.contact_upsert(None, None, input) {
-                    Ok(created) => {
+                match self.store_contact(None, None, input, &active, now) {
+                    Ok((created, change)) => {
                         active.push(created);
+                        ops.extend(change);
+                        written = true;
                         result.imported += 1;
                     }
                     Err(_) => result.skipped += 1,
                 }
             }
+        }
+        if written {
+            self.enqueue_reconcile_projection_job(now, &ops)?;
+            self.search_cache.invalidate_contacts();
         }
         Ok(result)
     }
@@ -1890,42 +2112,41 @@ pub async fn sync_contact_projections<H: Hold>(h: &H) -> Result<ContactProjectio
     }
 
     let remote_val = bound.get(&path).await?;
-    let mut remote: ContactProjectionState =
+    let remote: ContactProjectionState =
         serde_json::from_value(remote_val).map_err(|_| Error::IntegrityFailed)?;
 
-    let maybe_reconcile = bound
+    // Apply the fresh snapshot first: the reconcile below must keep the rules it holds.
+    let (merged, maybe_reconcile) = bound
         .with(|c| {
+            let applied = remote.applied_contact_updated_at;
+            let merged = c.apply_remote_projection_snapshot(remote)?;
             let desired = c.desired_contact_projection()?;
-            if desired.max_updated_at > remote.applied_contact_updated_at {
+            if desired.max_updated_at > applied {
                 let op_id = hex::encode(random_id());
                 let payload = json!({
                     "op_id": op_id,
                     "contact_updated_at": desired.max_updated_at,
-                    "reconcile": {
-                        "allow_accounts": desired.allow_accounts,
-                        "unified_blocked_accounts": desired.unified_blocked_accounts,
-                        "blocked_external": desired.blocked_external,
-                        "allowed_external": desired.allowed_external,
-                    }
+                    "reconcile": desired.reconcile(),
                 });
-                Ok(Some((op_id, payload)))
+                Ok((merged, Some((op_id, payload))))
             } else {
-                Ok(None)
+                Ok((merged, None))
             }
         })
         .await?;
 
-    if let Some((op_id, payload)) = maybe_reconcile {
-        let req_bytes: [u8; 32] = hex::decode(&op_id)
-            .ok()
-            .and_then(|b| b.try_into().ok())
-            .ok_or(Error::IntegrityFailed)?;
-        let resp = bound
-            .post(&path, PROJECTION_ACTION, &payload, &Hash::new(req_bytes))
-            .await?;
-        remote = serde_json::from_value(resp).map_err(|_| Error::IntegrityFailed)?;
-    }
-
+    let Some((op_id, payload)) = maybe_reconcile else {
+        return Ok(merged);
+    };
+    let req_bytes: [u8; 32] = hex::decode(&op_id)
+        .ok()
+        .and_then(|b| b.try_into().ok())
+        .ok_or(Error::IntegrityFailed)?;
+    let resp = bound
+        .post(&path, PROJECTION_ACTION, &payload, &Hash::new(req_bytes))
+        .await?;
+    let remote: ContactProjectionState =
+        serde_json::from_value(resp).map_err(|_| Error::IntegrityFailed)?;
     bound
         .with(|c| c.apply_remote_projection_snapshot(remote))
         .await
@@ -2186,6 +2407,143 @@ mod tests {
         })
         .unwrap();
         assert!(c.blocked_accounts().unwrap().contains(&spammer_id));
+    }
+
+    #[test]
+    fn projection_snapshot_keeps_remote_rules_and_drops_only_owned_ones() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let screened = sample_account(0x33);
+        let allowed = sample_account(0x66);
+        let flagged = sample_account(0x77);
+        let moved_to = sample_account(0x22);
+
+        // Screener decisions and a mobile safety block exist only on the server.
+        let mut sources = BTreeMap::new();
+        sources.insert(
+            screened.clone(),
+            BlockSources {
+                legacy_policy: false,
+                unified_contact: true,
+                mobile_safety: false,
+            },
+        );
+        sources.insert(
+            flagged.clone(),
+            BlockSources {
+                legacy_policy: false,
+                unified_contact: false,
+                mobile_safety: true,
+            },
+        );
+        c.apply_remote_projection_snapshot(ContactProjectionState {
+            applied_contact_updated_at: 1,
+            last_op_id: None,
+            allow_accounts: vec![allowed.clone()],
+            blocked_accounts: sources,
+            effective_blocked_accounts: vec![screened.clone(), flagged.clone()],
+            blocked_external: vec!["junk@spam.test".into()],
+            allowed_external: vec!["friend@ok.test".into()],
+            standalone_blocked_external: BTreeSet::new(),
+            standalone_blocked_accounts: BTreeSet::new(),
+        })
+        .unwrap();
+        assert!(c.blocked_accounts().unwrap().contains(&flagged));
+
+        let link = |account_id: &str| DmsgContactLink {
+            account_id: account_id.to_string(),
+            pinned_handle: None,
+            known_reset_generation: None,
+            inbox_allow: true,
+            verified_at: Some(1_700_000_000_000),
+        };
+        let input = |nickname: &str, account_id: &str| ContactInput {
+            nickname: nickname.into(),
+            dmsg: Some(link(account_id)),
+            ..Default::default()
+        };
+        let entry = c
+            .contact_upsert(None, None, input("Carol", &flagged))
+            .unwrap();
+        // An edit that keeps the contact unblocked leaves the other source's block alone.
+        let entry = c
+            .contact_upsert(
+                Some(&entry.id),
+                Some(&entry.revision),
+                input("Carol W", &flagged),
+            )
+            .unwrap();
+        assert!(c.blocked_accounts().unwrap().contains(&flagged));
+        assert!(entry.record.dmsg.as_ref().unwrap().verified_at.is_some());
+
+        // Moving the contact to another account drops the old verification and rules.
+        let moved = c
+            .contact_upsert(
+                Some(&entry.id),
+                Some(&entry.revision),
+                input("Carol W", &moved_to),
+            )
+            .unwrap();
+        assert_eq!(moved.record.dmsg.as_ref().unwrap().verified_at, None);
+        assert!(c.blocked_accounts().unwrap().contains(&flagged));
+
+        let jobs = c.pending_contact_projection_jobs().unwrap();
+        let job = jobs
+            .iter()
+            .find(|job| job.payload["allow_accounts"]["remove"].is_array())
+            .expect("the move queues explicit removals");
+        assert_eq!(job.payload["allow_accounts"]["remove"], json!([flagged]));
+        assert_eq!(
+            job.payload["block_accounts"]["clear_unified"],
+            json!([flagged])
+        );
+        let reconcile = &job.payload["reconcile"];
+        assert_eq!(reconcile["unified_blocked_accounts"], json!([screened]));
+        let allow = reconcile["allow_accounts"].as_array().unwrap();
+        assert!(allow.contains(&json!(allowed)) && allow.contains(&json!(moved_to)));
+        assert!(!allow.contains(&json!(flagged)));
+        assert_eq!(reconcile["blocked_external"], json!(["junk@spam.test"]));
+        assert_eq!(reconcile["allowed_external"], json!(["friend@ok.test"]));
+    }
+
+    #[test]
+    fn vcard_import_cuts_multibyte_notes_and_queues_one_projection_job() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        c.contact_upsert(
+            None,
+            None,
+            ContactInput {
+                nickname: "Dana".into(),
+                external_emails: vec![ExternalEmailEntry {
+                    address: "dana@example.test".into(),
+                    trust_screener: false,
+                    auto_load_images: false,
+                    pgp: None,
+                }],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let before = c.pending_contact_projection_jobs().unwrap().len();
+
+        // 4,096 bytes ends inside the 3-byte "注": the cut must fall back a character.
+        let note = "注".repeat(2_000);
+        let vcf = format!(
+            "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Dana\r\nEMAIL:dana@example.test\r\nNOTE:{note}\r\nEND:VCARD\r\n\
+             BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Erin\r\nEMAIL:erin@example.test\r\nNOTE:{note}\r\nEND:VCARD\r\n"
+        );
+        let result = c.import_contacts_vcard(&vcf).unwrap();
+        assert_eq!((result.updated, result.imported), (1, 1));
+        for entry in c.contacts_list(false).unwrap() {
+            let notes = entry.record.notes.unwrap();
+            assert_eq!(notes.len(), 4_095);
+            assert!(notes.chars().all(|ch| ch == '注'));
+        }
+        assert_eq!(
+            c.pending_contact_projection_jobs().unwrap().len(),
+            before + 1
+        );
     }
 
     #[test]

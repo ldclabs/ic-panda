@@ -32,6 +32,8 @@ const CMD_EMAIL_DOMAIN: &str = "dmsg/email/domain/v1";
 const VRK_EMAIL_INDEX_DOMAIN: &str = "dmsg/email-header-index/1";
 const VRK_EMAIL_SENT_DOMAIN: &str = "dmsg/email-sent-meta/1";
 const EMAIL_CHUNK_SIZE: usize = 4 * 1024 * 1024;
+/// LDK-sealed `emails-sent` payloads not yet stored by the relay.
+const EMAIL_SENT_JOB_PREFIX: &str = "email-sent-job:";
 
 async fn post_signed_command<H: Hold>(
     h: &Unlocked<'_, H>,
@@ -306,6 +308,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
 
     let mut weakest_pq = !has_external;
     let mut delivered_internal: Option<Json> = None;
+    let mut undelivered: Vec<Json> = Vec::new();
     let mut inline_ciphertext: Option<String> = None;
     let mut source_upload_id: Option<String> = None;
 
@@ -414,15 +417,34 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             deliver_payload["source_upload_id"] = Json::String(up_id.clone());
         }
 
-        delivered_internal = Some(
-            post_signed_command(
-                &h,
-                "/v1/emails/deliver",
-                CMD_EMAIL_DELIVER,
-                &deliver_payload,
-            )
-            .await?,
-        );
+        let delivered = post_signed_command(
+            &h,
+            "/v1/emails/deliver",
+            CMD_EMAIL_DELIVER,
+            &deliver_payload,
+        )
+        .await?;
+        // The relay answers per recipient; a refused recipient is not an HTTP error.
+        let failed: Vec<&Json> = delivered["results"]
+            .as_array()
+            .ok_or(Error::IntegrityFailed)?
+            .iter()
+            .filter(|r| r["ok"].as_bool() != Some(true))
+            .collect();
+        if failed.len() == recipient_envelopes.len()
+            && !has_external
+            && let Some(first) = failed.first()
+        {
+            return Err(crate::cloud::relay_error(
+                first["code"].as_str().unwrap_or_default(),
+                first["message"].as_str().unwrap_or_default(),
+            ));
+        }
+        undelivered = failed
+            .iter()
+            .map(|r| json!({ "recipient": r["recipient"], "code": r["code"] }))
+            .collect();
+        delivered_internal = Some(delivered);
     }
 
     // Dispatch external SMTP recipients via POST /v1/emails/send-external (M1D-3).
@@ -482,52 +504,77 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             }
         };
 
-        // Ensure at least one address in `to` for RFC 5322 compliance if all external addresses were in Cc/Bcc.
-        let ext_to = if !external_to.is_empty() {
-            external_to
+        // The relay needs a To and writes it into the header every recipient sees. A Cc is
+        // visible anyway and may stand in; a Bcc never may, so Bcc-only mail goes one copy
+        // per address.
+        let batches = if !external_to.is_empty() {
+            vec![(external_to, external_cc, external_bcc)]
         } else if !external_cc.is_empty() {
-            external_cc.drain(..1).collect()
+            let to = external_cc.drain(..1).collect();
+            vec![(to, external_cc, external_bcc)]
         } else {
-            external_bcc.drain(..1).collect()
+            external_bcc
+                .into_iter()
+                .map(|addr| (vec![addr], Vec::new(), Vec::new()))
+                .collect()
         };
 
-        let mut ext_payload = json!({
-            "from_address": from_addr,
-            "to": ext_to,
-            "cc": external_cc,
-            "bcc": external_bcc,
-            "subject": input.subject,
-            "text": input.text,
-        });
         let is_privacy_alias = from_addr
             .strip_suffix("@dmsg.net")
             .is_some_and(|local| local.contains('-') || local.contains('.'));
-        if !is_privacy_alias
-            && let Some(ref dn) = input.from_display_name
-            && !dn.trim().is_empty()
-        {
-            ext_payload["from_display_name"] = Json::String(dn.trim().to_string());
-        }
-        if let Some(ref html) = input.html
-            && !html.trim().is_empty()
-        {
-            ext_payload["html"] = Json::String(html.clone());
-        }
-        if let Some(ref irt) = input.in_reply_to
-            && !irt.trim().is_empty()
-        {
-            ext_payload["in_reply_to"] = Json::String(irt.trim().to_string());
-        }
+        let mut external_results = Vec::with_capacity(batches.len());
+        for (to, cc, bcc) in batches {
+            let mut ext_payload = json!({
+                "from_address": from_addr,
+                "to": to,
+                "cc": cc,
+                "bcc": bcc,
+                "subject": input.subject,
+                "text": input.text,
+            });
+            if !is_privacy_alias
+                && let Some(ref dn) = input.from_display_name
+                && !dn.trim().is_empty()
+            {
+                ext_payload["from_display_name"] = Json::String(dn.trim().to_string());
+            }
+            if let Some(ref html) = input.html
+                && !html.trim().is_empty()
+            {
+                ext_payload["html"] = Json::String(html.clone());
+            }
+            if let Some(ref irt) = input.in_reply_to
+                && !irt.trim().is_empty()
+            {
+                ext_payload["in_reply_to"] = Json::String(irt.trim().to_string());
+            }
 
-        let ext_res = post_signed_command(
-            &h,
-            "/v1/emails/send-external",
-            CMD_EMAIL_SEND_EXTERNAL,
-            &ext_payload,
-        )
-        .await?;
-        external_message_id = ext_res["message_id"].as_str().map(str::to_string);
-        delivered_external = Some(ext_res);
+            let ext_res = post_signed_command(
+                &h,
+                "/v1/emails/send-external",
+                CMD_EMAIL_SEND_EXTERNAL,
+                &ext_payload,
+            )
+            .await?;
+            if external_message_id.is_none() {
+                external_message_id = ext_res["message_id"].as_str().map(str::to_string);
+            }
+            external_results.push(ext_res);
+        }
+        delivered_external = Some(if external_results.len() == 1 {
+            external_results.remove(0)
+        } else {
+            Json::Array(external_results)
+        });
+
+        // Keep the sender's own copy of a larger body that no internal delivery uploaded;
+        // without it only this device could read it. The mail is already sent, so a
+        // failed upload only costs other devices the body.
+        if source_upload_id.is_none() && ciphertext.len() > MAX_EMAIL_INLINE_BYTES {
+            source_upload_id = upload_email_ciphertext(raw_h, &h, &email_id, &ciphertext)
+                .await
+                .ok();
+        }
     }
 
     // Compute per-message security tier (weakest-link across all recipients + sender signature).
@@ -540,10 +587,15 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         EmailSecurityTier::DmsgE2eeClassic
     };
 
+    // A short body travels inside SentMeta, a longer one through its upload, so every
+    // device and a recovered account can open the Sent copy.
+    let sent_inline = (source_upload_id.is_none() && ciphertext.len() <= MAX_EMAIL_INLINE_BYTES)
+        .then(|| ciphertext.clone());
+
     // Persist VRK_g-encrypted SentMeta to cloud email_sent stream + local LDK cache!
-    let (root_gen, sent_cipher) = h
+    let sent_payload = h
         .with(|c| {
-            let meta = Client::build_sent_meta(
+            let mut meta = Client::build_sent_meta(
                 &payload,
                 input.bcc.clone(),
                 &mek,
@@ -553,7 +605,23 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 pq_effective,
                 external_message_id.clone(),
             );
-            let sealed = c.seal_vrk_email_record(VRK_EMAIL_SENT_DOMAIN, &meta)?;
+            meta.inline_ciphertext = sent_inline.clone().map(ByteBuf::from);
+            let (root_gen, sent_cipher) = c.seal_vrk_email_record(VRK_EMAIL_SENT_DOMAIN, &meta)?;
+            let mut sent_payload = json!({
+                "email_id": email_id,
+                "root_generation": root_gen,
+                "ciphertext": sent_cipher,
+                "bytes": ciphertext.len() as u64,
+            });
+            if let Some(ref up_id) = source_upload_id {
+                sent_payload["upload_id"] = Json::String(up_id.clone());
+            }
+            // Kept until the relay stores it, so a failed request is retried by the next sync.
+            c.workspace.put_private(
+                c.keys()?,
+                &format!("{EMAIL_SENT_JOB_PREFIX}{email_id}"),
+                &sent_payload,
+            )?;
 
             let summary = EmailMessageSummary {
                 email_id: email_id.clone(),
@@ -589,8 +657,9 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 email_key_gen: None,
                 wrapped_mek: None,
                 mek_b64: Some(b64(&mek[..])),
-                inline_ciphertext: inline_ciphertext.clone(),
+                inline_ciphertext: sent_inline.as_deref().map(b64),
                 auth_results: None,
+                evidence: None,
                 cc: payload.cc.clone(),
                 bcc: input.bcc.clone(),
                 in_reply_to: payload.in_reply_to.clone(),
@@ -606,35 +675,40 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                     cloud_attachments: payload.cloud_attachments.clone(),
                 },
             )?;
-            Ok(sealed)
+            Ok(sent_payload)
         })
         .await?;
-
-    let mut sent_payload = json!({
-        "email_id": email_id,
-        "root_generation": root_gen,
-        "ciphertext": sent_cipher,
-        "bytes": ciphertext.len() as u64,
-    });
-    if let Some(ref up_id) = source_upload_id {
-        sent_payload["upload_id"] = Json::String(up_id.clone());
-    }
-    let _ = post_signed_command(
-        &h,
-        &format!("/v1/inboxes/{}/emails-sent", h.account),
-        CMD_EMAIL_SENT,
-        &sent_payload,
-    )
-    .await;
+    let _ = post_sent_meta(&h, &email_id, &sent_payload).await;
 
     Ok(json!({
         "email_id": email_id,
         "security_tier": security_tier,
         "pq_effective": pq_effective,
         "delivery": delivered_internal,
+        "undelivered": undelivered,
         "external_delivery": delivered_external,
         "message_id": external_message_id,
     }))
+}
+
+/// Store a sealed `SentMeta` with the relay and drop its local retry job.
+async fn post_sent_meta<H: Hold>(
+    h: &Unlocked<'_, H>,
+    email_id: &str,
+    payload: &Json,
+) -> Result<()> {
+    post_signed_command(
+        h,
+        &format!("/v1/inboxes/{}/emails-sent", h.account),
+        CMD_EMAIL_SENT,
+        payload,
+    )
+    .await?;
+    h.with(|c| {
+        c.workspace
+            .delete_private(&format!("{EMAIL_SENT_JOB_PREFIX}{email_id}"))
+    })
+    .await
 }
 
 async fn upload_email_ciphertext<H: Hold>(
@@ -662,6 +736,7 @@ async fn upload_email_ciphertext<H: Hold>(
         "chunks": chunks.len(),
     }));
     let manifest_digest = hex::encode(*sha256(&manifest));
+    let digests: Vec<String> = staged_chunks.iter().map(|(d, _)| d.clone()).collect();
     let root_generation = h
         .with(|c| {
             for (digest, bytes) in &staged_chunks {
@@ -685,10 +760,15 @@ async fn upload_email_ciphertext<H: Hold>(
         management: None,
     };
     let base = format!("/v1/inboxes/{}", h.account);
-    crate::upload::upload(raw_h, &base, &plan, &manifest, 0, Source::Store, |_, _| {
-        Ok(())
-    })
-    .await?;
+    let uploaded =
+        crate::upload::upload(raw_h, &base, &plan, &manifest, 0, Source::Store, |_, _| {
+            Ok(())
+        })
+        .await;
+    // The staged chunks exist only for this upload; a retry encrypts the email again.
+    h.with(|c| c.workspace.store.delete_chunks(&digests))
+        .await?;
+    uploaded?;
     Ok(upload_id)
 }
 
@@ -735,6 +815,50 @@ fn concat_chunks(chunks: &[Vec<u8>]) -> Vec<u8> {
         out.extend_from_slice(c);
     }
     out
+}
+
+/// Check a delivered payload's `dmsg/email-sig/1` signature against the sender state
+/// certified by the `InboxDO` evidence, returning `(verified, post_quantum_signed)`.
+fn verify_delivered_signature(
+    trust: Option<&crate::evidence::Trust>,
+    evidence: Option<&Json>,
+    sender: Option<&str>,
+    stored_at: u64,
+    now: u64,
+    payload: &EmailPayload,
+) -> (bool, bool) {
+    let pq_pub = decode_optional_pq_sig_pub(payload.pq_sig_pub.as_deref())
+        .ok()
+        .flatten();
+    if let (Some(trust), Some(evidence), Some(sender), Some(sig_b64)) =
+        (trust, evidence, sender, payload.email_sig.as_deref())
+        && let Ok(sender_id) = sender.parse::<AccountId>()
+        && let Ok(ev) = serde_json::from_value::<Evidence>(evidence.clone())
+        && let Ok(sig_bytes) = unb64(sig_b64)
+        && let Ok(sec) = trust.account(&ev, &sender_id, stored_at, now)
+        && let Ok(sig) = verify_email_sig(
+            &sig_bytes,
+            &sec.snapshot,
+            &sec.devices,
+            Some(&sec.pq_commitments),
+            pq_pub.as_deref(),
+        )
+        && sig.claims.email_id == payload.email_id
+        && sig.claims.payload_canonical_sha256 == payload_canonical_sha256(payload)
+        && sig.claims.attachments_merkle_root
+            == compute_attachments_root(&payload.attachments, &payload.cloud_attachments)
+    {
+        (true, sig.post_quantum_signed)
+    } else {
+        (false, false)
+    }
+}
+
+/// The name shown for internal mail: the attested sender's contact or public name,
+/// else its account ID. The payload's own `from` is only the sender's claim.
+fn internal_sender_label(c: &Client, sender: &str) -> String {
+    c.resolve_display_name(sender, Some(sender))
+        .unwrap_or_else(|| sender.to_string())
 }
 
 /// Incrementally pull delivered emails, `VRK_g` `EmailHeaderIndex`, and `VRK_g` `SentMeta` from `InboxDO`.
@@ -803,6 +927,21 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
         let starred = val["starred"].as_bool().unwrap_or(false);
         let evidence_val = val["evidence"].clone();
 
+        // A mark or Screener move re-emits the row under a new cursor: keep the decrypted
+        // copy and take only the state the relay owns.
+        let cached = match h.with(|c| c.load_cached_email(email_id)).await? {
+            Some(mut item) if item.body_cached => {
+                item.summary.folder = folder;
+                item.summary.read = read;
+                item.summary.starred = starred;
+                item.summary.expires_at = expires_at;
+                h.with(|c| c.save_cached_email(&item)).await?;
+                synced_incoming += 1;
+                continue;
+            }
+            other => other,
+        };
+
         // Try to decrypt inline messages immediately; larger R2 messages stay lazy-loaded on open or decrypted if small.
         let maybe_inline: Option<Vec<u8>> =
             inline_ciphertext.as_deref().and_then(|s| unb64(s).ok());
@@ -850,44 +989,16 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                 }
 
                 // Verify sender certified evidence + daily dmsg/email-sig/1 signature!
-                let (sig_verified, pq_signed) = if source == "dmsg_internal"
-                    && let Some(ref sender_str) = sender_account
-                    && let Ok(sender_id) = sender_str.parse::<AccountId>()
-                    && let Some(ref payload) = decrypted
-                    && let Some(ref sig_b64) = payload.email_sig
-                    && let Ok(sig_bytes) = unb64(sig_b64)
-                    && let Ok(ev) = serde_json::from_value::<Evidence>(evidence_val.clone())
-                    && let Some(ref trust_ctx) = trust
-                    && let Ok(sec) = trust_ctx.account(&ev, &sender_id, stored_at, now_ms())
-                {
-                    let pq_pub = decode_optional_pq_sig_pub(payload.pq_sig_pub.as_deref())
-                        .ok()
-                        .flatten();
-                    match verify_email_sig(
-                        &sig_bytes,
-                        &sec.snapshot,
-                        &sec.devices,
-                        Some(&sec.pq_commitments),
-                        pq_pub.as_deref(),
-                    ) {
-                        Ok(verified_sig) => {
-                            let content_matches = verified_sig.claims.email_id == payload.email_id
-                                && verified_sig.claims.payload_canonical_sha256
-                                    == payload_canonical_sha256(payload)
-                                && verified_sig.claims.attachments_merkle_root
-                                    == compute_attachments_root(
-                                        &payload.attachments,
-                                        &payload.cloud_attachments,
-                                    );
-                            (
-                                content_matches,
-                                content_matches && verified_sig.post_quantum_signed,
-                            )
-                        }
-                        Err(_) => (false, false),
-                    }
-                } else {
-                    (false, false)
+                let (sig_verified, pq_signed) = match decrypted.as_ref() {
+                    Some(payload) if source == "dmsg_internal" => verify_delivered_signature(
+                        trust.as_ref(),
+                        Some(&evidence_val),
+                        sender_account.as_deref(),
+                        stored_at,
+                        now_ms(),
+                        payload,
+                    ),
+                    _ => (false, false),
                 };
 
                 let (
@@ -969,6 +1080,22 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                         Some(body),
                         warns,
                     )
+                } else if let Some(prev) = cached.as_ref() {
+                    // Keep the headers another device indexed until this one has the body.
+                    (
+                        prev.summary.from.clone(),
+                        prev.summary.to.clone(),
+                        prev.cc.clone(),
+                        prev.summary.subject.clone(),
+                        prev.summary.snippet.clone(),
+                        prev.summary.date_ms,
+                        prev.summary.has_attachments,
+                        prev.summary.thread_id.clone(),
+                        prev.in_reply_to.clone(),
+                        prev.message_id.clone(),
+                        None,
+                        prev.summary.spoof_warnings.clone(),
+                    )
                 } else {
                     let fallback_from = sender_account
                         .clone()
@@ -1003,6 +1130,14 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                 } else {
                     EmailSecurityTier::DmsgE2eeClassic
                 };
+                // The payload's `from` is the sender's own claim; name internal mail by the
+                // account `InboxDO` attested instead.
+                let from = match sender_account.as_deref() {
+                    Some(sender) if source == "dmsg_internal" => internal_sender_label(c, sender),
+                    _ => from,
+                };
+                let evidence = (source == "dmsg_internal" && !evidence_val.is_null())
+                    .then(|| evidence_val.clone());
 
                 let summary = EmailMessageSummary {
                     email_id: email_id.to_string(),
@@ -1048,6 +1183,7 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                     mek_b64: mek.as_ref().map(|k| b64(&k[..])),
                     inline_ciphertext: inline_ciphertext.clone(),
                     auth_results,
+                    evidence,
                     cc,
                     bcc: Vec::new(),
                     in_reply_to,
@@ -1110,7 +1246,12 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                 {
                     existing.summary.subject = idx.subject;
                     existing.summary.snippet = idx.snippet;
-                    existing.summary.from = idx.from;
+                    existing.summary.from = match existing.summary.sender_account.as_deref() {
+                        Some(sender) if existing.summary.source == "dmsg_internal" => {
+                            internal_sender_label(c, sender)
+                        }
+                        _ => idx.from,
+                    };
                     existing.summary.to = idx.to;
                     existing.summary.has_attachments = idx.has_attachments;
                     existing.summary.thread_id = idx.thread_id;
@@ -1169,7 +1310,7 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                         stored_at: entry["stored_at"].as_u64().unwrap_or(meta.date_ms),
                         read: true,
                         starred: false,
-                        has_attachments: meta.upload_id.is_some(),
+                        has_attachments: meta.has_attachments,
                         bytes: meta.bytes,
                         security_tier: parse_security_tier(&meta.security_tier),
                         pq_effective: meta.pq_effective,
@@ -1187,8 +1328,9 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                         email_key_gen: None,
                         wrapped_mek: None,
                         mek_b64: Some(b64(&meta.mek)),
-                        inline_ciphertext: None,
+                        inline_ciphertext: meta.inline_ciphertext.as_ref().map(|ct| b64(ct)),
                         auth_results: None,
+                        evidence: None,
                         cc: meta.cc,
                         bcc: meta.bcc,
                         in_reply_to: meta.in_reply_to,
@@ -1214,6 +1356,22 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     })
     .await?;
 
+    // 4. Retry Sent copies the relay has not stored yet.
+    let pending: Vec<Json> = h
+        .with(|c| {
+            c.workspace
+                .private_after(c.keys()?, EMAIL_SENT_JOB_PREFIX, "", 32)
+        })
+        .await?;
+    for job in pending {
+        let Some(email_id) = job["email_id"].as_str() else {
+            continue;
+        };
+        if post_sent_meta(&h, email_id, &job).await.is_err() {
+            break;
+        }
+    }
+
     Ok(json!({
         "synced_incoming": synced_incoming,
         "synced_sent": synced_sent,
@@ -1223,31 +1381,46 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
 
 /// Read an email detail, lazily fetching and decrypting R2 chunks on demand when not yet cached locally.
 pub async fn get_email<H: Hold>(
-    h: &H,
+    raw_h: &H,
     email_id: &str,
     allow_remote_images: bool,
 ) -> Result<EmailMessageDetail> {
-    let h = Unlocked::new(h).await?;
+    let h = Unlocked::new(raw_h).await?;
     let maybe_need_fetch = h
         .with(|c| {
             if email_id.starts_with("legacy:") || email_id.starts_with("legacy-sent:") {
                 return Ok(None);
             }
-            if let Some(cached) = c.load_cached_email(email_id)?
-                && !cached.body_cached
-                && let Some(upload_id) = cached.upload_id.clone()
-            {
-                return Ok(Some((cached, upload_id)));
-            }
-            Ok(None)
+            // Inbound SMTP mail always arrives as an upload; other mail may be inline.
+            Ok(c.load_cached_email(email_id)?.filter(|cached| {
+                !cached.body_cached
+                    && (cached.upload_id.is_some()
+                        || (cached.inline_ciphertext.is_some()
+                            && cached.summary.source != "smtp_inbound"))
+            }))
         })
         .await?;
 
-    if let Some((mut cached, upload_id)) = maybe_need_fetch {
-        let chunks = download_email_chunks(&h, &upload_id).await?;
+    if let Some(mut cached) = maybe_need_fetch {
+        let smtp = cached.summary.source == "smtp_inbound";
+        let inline = match cached.inline_ciphertext.as_deref() {
+            Some(ct) if !smtp => Some(unb64(ct)?),
+            _ => None,
+        };
+        let chunks = match (&inline, cached.upload_id.as_deref()) {
+            (None, Some(upload_id)) => download_email_chunks(&h, upload_id).await?,
+            (None, None) => return Err(Error::IntegrityFailed),
+            (Some(_), _) => Vec::new(),
+        };
+        let trust = if cached.summary.source == "dmsg_internal" {
+            raw_h.trust().await.ok()
+        } else {
+            None
+        };
         let header_wb = h
             .with(|c| {
-                let body = if cached.summary.source == "smtp_inbound" {
+                let body = if smtp {
+                    let upload_id = cached.upload_id.clone().ok_or(Error::IntegrityFailed)?;
                     let (gen_num, wrapped) =
                         match (cached.email_key_gen, cached.wrapped_mek.as_deref()) {
                             (Some(g), Some(w)) => (g, w),
@@ -1306,13 +1479,39 @@ pub async fn get_email<H: Hold>(
                     } else {
                         return Err(Error::IntegrityFailed);
                     };
-                    let ciphertext = concat_chunks(&chunks);
+                    let ciphertext = inline.unwrap_or_else(|| concat_chunks(&chunks));
                     let payload = c.decrypt_email_payload(email_id, &mek, &ciphertext)?;
-                    cached.summary.subject = payload.subject;
-                    cached.summary.snippet = make_snippet(&payload.text);
-                    cached.summary.from = payload.from;
-                    cached.summary.to = payload.to;
-                    cached.summary.has_attachments =
+                    let summary = &mut cached.summary;
+                    if summary.source == "dmsg_internal" {
+                        let (verified, pq_signed) = verify_delivered_signature(
+                            trust.as_ref(),
+                            cached.evidence.as_ref(),
+                            summary.sender_account.as_deref(),
+                            summary.stored_at,
+                            now_ms(),
+                            &payload,
+                        );
+                        summary.signature_verified = verified;
+                        summary.post_quantum_signed = pq_signed;
+                        summary.pq_effective = verified && pq_signed;
+                        summary.security_tier = if summary.pq_effective {
+                            EmailSecurityTier::DmsgE2eePq
+                        } else {
+                            EmailSecurityTier::DmsgE2eeClassic
+                        };
+                        summary.from = match summary.sender_account.as_deref() {
+                            Some(sender) => internal_sender_label(c, sender),
+                            None => payload.from.clone(),
+                        };
+                    } else {
+                        summary.from = payload.from.clone();
+                    }
+                    summary.subject = payload.subject;
+                    summary.snippet = make_snippet(&payload.text);
+                    summary.to = payload.to;
+                    summary.date_ms = payload.date_ms;
+                    summary.thread_id = payload.thread_id;
+                    summary.has_attachments =
                         !payload.attachments.is_empty() || !payload.cloud_attachments.is_empty();
                     cached.cc = payload.cc;
                     cached.in_reply_to = payload.in_reply_to;

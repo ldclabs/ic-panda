@@ -70,6 +70,15 @@ fn reply(data: serde_json::Value) -> Option<serde_json::Value> {
     Some(json!({"ok": true, "data": data}))
 }
 
+/// The contact projection read that ends every unlocked sync whose uploads are not paused.
+pub(super) fn projection_read(account: &str) -> (&'static str, String, Option<serde_json::Value>) {
+    (
+        "GET",
+        format!("/v1/inboxes/{account}/projection"),
+        reply(json!({"applied_contact_updated_at": 0})),
+    )
+}
+
 #[tokio::test]
 async fn a_stale_relay_root_cannot_replace_local_keys_or_consume_pending_changes() {
     let dir = TempDir::new();
@@ -1282,6 +1291,7 @@ async fn daily_reads_use_only_the_incremental_endpoint_and_never_advance_on_fail
     )];
     for _ in 0..20 {
         responses.push(("GET", path.clone(), reply(json!({"content_sync":1,"account":account,"entries":[],"through":42,"next_cursor":42,"end":true}))));
+        responses.push(projection_read(&account));
     }
     let server = scripted_relay(&mut client, responses).await;
     let error = sync(&client.hold()).await.unwrap_err();
@@ -1345,6 +1355,7 @@ async fn storage_quota_pauses_uploads_but_keeps_daily_reads_and_local_work() {
                 format!("{base}/vault"),
                 Some(json!({"ok":false,"error":{"code":"QUOTA_EXCEEDED"}})),
             ),
+            projection_read(&account),
             (
                 "GET",
                 format!("{base}/operations/{}", hex::encode(*job.request_id)),

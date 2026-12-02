@@ -323,6 +323,7 @@ async fn a_failed_close_does_not_fail_or_delay_subsequent_incremental_reads() {
         ("POST",format!("{base}/exports"),Some(json!({"ok":true,"data":{"content_sync":1,"account":account,"scope":"cloud_snapshot","export_id":id,"through":0,"counts":[],"expires_at":now_ms()+60000}}))),
         ("GET",format!("{base}/exports/{id}?after=0&limit=100"),Some(json!({"ok":true,"data":{"entries":[],"next_cursor":0,"inventory_end":true}}))),
         ("POST",format!("{base}/exports/{id}/close"),Some(json!({"ok":false,"error":{"code":"UNAVAILABLE"}}))),
+        crate::sync::tests::projection_read(&account),
         ("GET",format!("{base}/content/changes?after=0&limit=100"),Some(json!({"ok":true,"data":{"content_sync":1,"account":account,"through":0,"entries":[],"next_cursor":0,"end":true}}))),
     ]).await;
     assert!(

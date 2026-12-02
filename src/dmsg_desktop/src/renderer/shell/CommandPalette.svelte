@@ -234,7 +234,7 @@
     })
   )
 
-  // The inbox opens received letters by id; sent, pending and draft letters live elsewhere.
+  // The Email view lists received letters as `legacy:<order>` and sent ones as `legacy-sent:<order>`.
   const letterEntries = $derived(
     (hits?.letters ?? []).map((hit): Entry => ({
       label: (hit.snippet_spans?.map((s: HighlightSpan) => s.text).join('') || hit.display_name || shortId(hit.account)),
@@ -243,7 +243,7 @@
       icon: 'inbox',
       sender: hit.account,
       hint: hit.display_name || nameOf(hit.account, 'search') || shortId(hit.account),
-      run: () => go(`/inbox?open=${hit.id}`)
+      run: () => go(`/inbox?open=${hit.box_kind === 'sent' || hit.box_kind === 'pending' ? 'legacy-sent' : 'legacy'}:${hit.id}`)
     }))
   )
 
