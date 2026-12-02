@@ -6,7 +6,7 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
-## [2.0.0-beta.1] - 2026-12-02
+## [2.0.0] - 2026-12-02
 
 - Upgrade to post-quantum hybrid encryption (X-Wing) and signing (ML-DSA-65)
   across accounts, channels, inbox letters, device pairing and succession,
