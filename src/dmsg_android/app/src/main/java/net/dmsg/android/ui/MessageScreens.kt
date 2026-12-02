@@ -59,8 +59,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import net.dmsg.android.core.*
 import net.dmsg.core.MessageItem
 
-@Composable fun MessagesScreen(client: ClientController, state: UiState, select: (String) -> Unit, inbox: () -> Unit) {
+@Composable fun MessagesScreen(client: ClientController, state: UiState, select: (String) -> Unit, email: () -> Unit, inbox: () -> Unit) {
     val listing by client.messages.channels.state.collectAsStateWithLifecycle()
+    val emailCounts by client.email.counts.collectAsStateWithLifecycle()
     val drafts by client.messages.composers.collectAsStateWithLifecycle()
     val search by client.messages.directoryQuery.collectAsStateWithLifecycle()
     val hasFile by client.messages.directoryHasFile.collectAsStateWithLifecycle()
@@ -126,6 +127,7 @@ import net.dmsg.core.MessageItem
                         }
                     } else {
                         BrowseChoice(str(R.string.text_conversations_23a085e), true, badge = unreadConversations) {}
+                        BrowseChoice(str(R.string.email_title), false, badge = emailCounts.inboxUnread, onClick = email)
                         BrowseChoice(str(R.string.text_letters_cfbff5c), false, badge = unreadLetters, onClick = inbox)
                     }
                 }

@@ -257,7 +257,7 @@ import kotlinx.coroutines.launch
                             }
                         }
                     }
-                    FoldSafeWorkspace(fold, wide && (route in setOf("vault", "messages", "contacts", "files") || navigation.workspace == Workspace.ACCOUNT)) {
+                    FoldSafeWorkspace(fold, wide && (route in setOf("vault", "messages", "contacts", "email", "files") || navigation.workspace == Workspace.ACCOUNT)) {
                     Row(Modifier.fillMaxSize().testTag("workspace-content")) {
                         if (wide) WorkspaceNavigationRail(destinations, navigation.workspace.route, ::go, navBadges)
                         Scaffold(
@@ -281,7 +281,7 @@ import kotlinx.coroutines.launch
                                         else VaultScreen(client, ::select)
                                     }
                                     "messages" -> {
-                                        val list: @Composable () -> Unit = { MessagesScreen(client, state, ::select) { go("inbox") } }
+                                        val list: @Composable () -> Unit = { MessagesScreen(client, state, ::select, email = { go("email") }, inbox = { go("inbox") }) }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.text_choose_a_conversation_f1e5111), glyph = R.drawable.glyph_channels)
                                             else ConversationScreen(client, state, selected, page.sequence, threadSearch) { threadSearch = it }
@@ -289,6 +289,25 @@ import kotlinx.coroutines.launch
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (inConversation) detail() else list()
                                     }
+                                    "email" -> {
+                                        val list: @Composable () -> Unit = {
+                                            EmailScreen(
+                                                client = client,
+                                                state = state,
+                                                select = ::select,
+                                                openMessages = { client.navigation.back() },
+                                                openLetters = { go("inbox") },
+                                                openSettings = { go("email-settings") },
+                                            )
+                                        }
+                                        val detail: @Composable () -> Unit = {
+                                            if (selected.isEmpty()) EmptyState(str(R.string.email_select_prompt), icon = Icons.Outlined.MailOutline)
+                                            else EmailDetailScreen(client, state, selected)
+                                        }
+                                        if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
+                                        else if (selected.isNotEmpty()) detail() else list()
+                                    }
+                                    "email-settings" -> EmailSettingsScreen(client, state)
                                     "contacts" -> {
                                         val list: @Composable () -> Unit = { ContactsScreen(client, state, ::select) }
                                         val detail: @Composable () -> Unit = {
@@ -476,7 +495,7 @@ private data class PageKey(val workspace: Workspace, val depth: Int, val route: 
     val target = PageKey(navigation.workspace, navigation.stack.size, navigation.current)
     val currentTarget by rememberUpdatedState(target)
     val previous = navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.let { PageKey(navigation.workspace, navigation.stack.lastIndex, it) }
-    fun contentKey(page: PageKey): Any = if (itemPages && page.route.page in setOf("vault", "messages", "contacts")) page else page.workspace to page.route.page
+    fun contentKey(page: PageKey): Any = if (itemPages && page.route.page in setOf("vault", "messages", "contacts", "email")) page else page.workspace to page.route.page
     // A shared slot cannot show both routes. Keep it intact until back commits.
     val preview = previous?.takeIf { contentKey(it) != contentKey(target) }
     val pages = remember { SeekableTransitionState(target) }
@@ -569,6 +588,8 @@ private fun title(route: String) = when (route) {
     "vault-backup" -> str(R.string.vault_backup_title)
     "vault-history" -> str(R.string.text_version_history_8a6bf11); "vault-version" -> str(R.string.text_historical_version_119b50c); "vault-compare" -> str(R.string.text_compare_versions_9f9b2e0)
     "inbox" -> str(R.string.text_letters_cfbff5c)
+    "email" -> str(R.string.email_title)
+    "email-settings" -> str(R.string.email_and_domains)
     "contacts" -> str(R.string.contacts_title)
     "hardware" -> str(R.string.text_hardware_security_04e42f4); "recovery-policy" -> str(R.string.text_on_chain_recovery_dcf7d3f)
     "file-transfers" -> str(R.string.text_transfers_6fdfd95)

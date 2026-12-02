@@ -112,6 +112,7 @@ class ClientController internal constructor(private val application: Application
     val accountNames = accountNamesValue.asStateFlow()
     val letters = LetterCoordinator(this)
     val contacts = ContactsCoordinator(this)
+    val email = EmailCoordinator(this)
     val safety = SafetyCoordinator(this)
     val feedback = FeedbackCoordinator(this)
     val transfers = FileTransferCoordinator(this) { files }
@@ -278,7 +279,7 @@ class ClientController internal constructor(private val application: Application
         library.clear(); cloudFiles.clear(); fileLinks.clear(); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); fileWork.stop(clear = true); backgroundFiles.clear()
         approvals.clear()
         account.clear(); accountWorkspace.clear(); browserConnections.clear(); accountDeletion.clear(); wallets.clear(); agents.clear(); deviceTransfers.clear(); nearby.clear(); handovers.clear(); membership.clear(); purchases.clear(); notifications.clear(); profile.clear()
-        letters.clear(); contacts.clear(); safety.clear(); feedback.clear(); transfers.clear()
+        letters.clear(); contacts.clear(); email.clear(); safety.clear(); feedback.clear(); transfers.clear()
         vaultDrafts.clear()
         synchronization.stop(clear = true)
         mutable.update { UiState(starting = false, concealed = concealed, epoch = epoch, dark = it.dark, dynamicColor = it.dynamicColor, immediateLock = it.immediateLock) }
@@ -503,7 +504,7 @@ class ClientController internal constructor(private val application: Application
             messages.clear(before?.account, retainDrafts = retain)
             channels.clear(retainForms = retain); participants.clear()
             library.clear(retainForms = retain); cloudFiles.clear(retainBatch = retain); fileLinks.clear(retain); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); fileWork.stop(clear = !retain); backgroundFiles.clear(); approvals.clear(retainReceipts = retain); account.clear(retainForms = retain); accountWorkspace.clear(); browserConnections.clear(); accountDeletion.clear(retainDraft = retain); wallets.clear(retainForms = retain); agents.clear(retainForms = retain); incoming.clear(); deviceTransfers.clear(retainPlan = retain); nearby.clear(); handovers.clear(retainForms = retain); membership.clear(); purchases.clear(); notifications.clear(retainDraft = retain); profile.clear(retainForm = retain)
-            letters.clear(retain); contacts.clear(); safety.clear(retain); feedback.clear(retain)
+            letters.clear(retain); contacts.clear(); email.clear(); safety.clear(retain); feedback.clear(retain)
             if (retain) transfers.suspend() else transfers.clear()
         }
         if (before?.account != next.account || next.state != "unlocked") vaultDrafts.clear()
@@ -824,6 +825,7 @@ class ClientController internal constructor(private val application: Application
             "vault" -> vault.browse()
             "messages" -> messages.browse()
             "contacts" -> contacts.browse()
+            "email" -> email.browse(syncRemote = true)
             "inbox" -> letters.refresh()
             "files" -> library.browse(navigation.state.value.current.folder)
             "approvals" -> approvals.refresh()

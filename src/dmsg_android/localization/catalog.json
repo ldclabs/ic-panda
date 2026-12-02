@@ -10492,5 +10492,369 @@
   "contacts_recent_accounts": {
     "en": "Recent accounts",
     "ios": "Recent accounts"
+  },
+  "email_title": {
+    "en": "Email",
+    "ios": "Email"
+  },
+  "email_and_domains": {
+    "en": "Email and domains",
+    "ios": "Email and domains"
+  },
+  "email_screener": {
+    "en": "Screener",
+    "ios": "Screener"
+  },
+  "email_sent": {
+    "en": "Sent",
+    "ios": "Sent"
+  },
+  "email_archive": {
+    "en": "Archive",
+    "ios": "Archive"
+  },
+  "email_trash": {
+    "en": "Trash",
+    "ios": "Trash"
+  },
+  "email_search": {
+    "en": "Search email",
+    "ios": "Search email"
+  },
+  "email_compose": {
+    "en": "Compose",
+    "ios": "Compose"
+  },
+  "email_screener_pool": {
+    "en": "Screener pool",
+    "ios": "Screener pool"
+  },
+  "email_empty_trash": {
+    "en": "Empty Trash",
+    "ios": "Empty Trash"
+  },
+  "email_empty_trash_confirm_title": {
+    "en": "Empty Trash?",
+    "ios": "Empty Trash?"
+  },
+  "email_empty_trash_confirm_body": {
+    "en": "All emails in Trash will be permanently deleted from this device.",
+    "ios": "All emails in Trash will be permanently deleted from this device."
+  },
+  "email_empty_folder": {
+    "en": "No emails here",
+    "ios": "No emails here"
+  },
+  "email_empty_folder_body": {
+    "en": "Encrypted dMsg emails and screened external mail appear here.",
+    "ios": "Encrypted dMsg emails and screened external mail appear here."
+  },
+  "email_no_recipient": {
+    "en": "No recipient",
+    "ios": "No recipient"
+  },
+  "email_unknown_sender": {
+    "en": "Unknown sender",
+    "ios": "Unknown sender"
+  },
+  "email_legacy_letter": {
+    "en": "Legacy letter",
+    "ios": "Legacy letter"
+  },
+  "email_no_subject": {
+    "en": "No subject",
+    "ios": "No subject"
+  },
+  "email_legacy_unrecoverable_short": {
+    "en": "Legacy outgoing body unavailable",
+    "ios": "Legacy outgoing body unavailable"
+  },
+  "email_legacy_unrecoverable_title": {
+    "en": "Original outgoing body unavailable",
+    "ios": "Original outgoing body unavailable"
+  },
+  "email_legacy_unrecoverable_body": {
+    "en": "Legacy outgoing letters only preserved recipient and delivery metadata.",
+    "ios": "Legacy outgoing letters only preserved recipient and delivery metadata."
+  },
+  "email_select_prompt": {
+    "en": "Select an email",
+    "ios": "Select an email"
+  },
+  "email_star": {
+    "en": "Star",
+    "ios": "Star"
+  },
+  "email_remove_star": {
+    "en": "Remove star",
+    "ios": "Remove star"
+  },
+  "email_move_to_inbox": {
+    "en": "Move to Inbox",
+    "ios": "Move to Inbox"
+  },
+  "email_security_pq": {
+    "en": "End-to-end encrypted · Post-Quantum",
+    "ios": "End-to-end encrypted · Post-Quantum"
+  },
+  "email_security_classic": {
+    "en": "End-to-end encrypted · Classic fallback",
+    "ios": "End-to-end encrypted · Classic fallback"
+  },
+  "email_security_pgp": {
+    "en": "End-to-end encrypted · OpenPGP",
+    "ios": "End-to-end encrypted · OpenPGP"
+  },
+  "email_security_legacy": {
+    "en": "Legacy dMsg encrypted letter",
+    "ios": "Legacy dMsg encrypted letter"
+  },
+  "email_security_external": {
+    "en": "External SMTP · Transport TLS only",
+    "ios": "External SMTP · Transport TLS only"
+  },
+  "email_signature": {
+    "en": "Signature",
+    "ios": "Signature"
+  },
+  "email_not_verified": {
+    "en": "Not verified",
+    "ios": "Not verified"
+  },
+  "email_spoof_warning": {
+    "en": "Sender authentication or display name looks suspicious. Verify before replying or clicking links.",
+    "ios": "Sender authentication or display name looks suspicious. Verify before replying or clicking links."
+  },
+  "email_screener_title": {
+    "en": "First-time external sender",
+    "ios": "First-time external sender"
+  },
+  "email_screener_hint": {
+    "en": "Messages in Screener do not use your storage quota and expire after 14 days.",
+    "ios": "Messages in Screener do not use your storage quota and expire after 14 days."
+  },
+  "email_screener_allow_add": {
+    "en": "Allow and add contact",
+    "ios": "Allow and add contact"
+  },
+  "email_screener_allow_once": {
+    "en": "Allow once",
+    "ios": "Allow once"
+  },
+  "email_screener_block": {
+    "en": "Block globally",
+    "ios": "Block globally"
+  },
+  "email_remote_images_blocked": {
+    "en": "Remote images are blocked to protect your IP and privacy.",
+    "ios": "Remote images are blocked to protect your IP and privacy."
+  },
+  "email_load_remote_once": {
+    "en": "Load remote images once",
+    "ios": "Load remote images once"
+  },
+  "email_new_email": {
+    "en": "New Email",
+    "ios": "New Email"
+  },
+  "email_confirm_safety": {
+    "en": "Confirm recipient identity warning",
+    "ios": "Confirm recipient identity warning"
+  },
+  "email_to_placeholder": {
+    "en": "To (@handle, account ID, or email)",
+    "ios": "To (@handle, account ID, or email)"
+  },
+  "email_cc": {
+    "en": "Cc",
+    "ios": "Cc"
+  },
+  "email_bcc": {
+    "en": "Bcc",
+    "ios": "Bcc"
+  },
+  "email_add_cc_bcc": {
+    "en": "Add Cc / Bcc",
+    "ios": "Add Cc / Bcc"
+  },
+  "email_max_recipients": {
+    "en": "A single email supports at most 20 recipients.",
+    "ios": "A single email supports at most 20 recipients."
+  },
+  "email_mixed_external_notice": {
+    "en": "External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.",
+    "ios": "External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."
+  },
+  "email_pq_preview": {
+    "en": "Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).",
+    "ios": "Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."
+  },
+  "email_subject": {
+    "en": "Subject",
+    "ios": "Subject"
+  },
+  "email_downgrade_paid_notice": {
+    "en": "Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.",
+    "ios": "Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."
+  },
+  "email_downgrade_free_notice": {
+    "en": "Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.",
+    "ios": "Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."
+  },
+  "email_choose_outbound": {
+    "en": "Choose outbound addresses",
+    "ios": "Choose outbound addresses"
+  },
+  "email_custom_domains": {
+    "en": "Custom Domains (BYOD)",
+    "ios": "Custom Domains (BYOD)"
+  },
+  "email_custom_domains_hint": {
+    "en": "Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.",
+    "ios": "Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail."
+  },
+  "email_quota": {
+    "en": "Quota",
+    "ios": "Quota"
+  },
+  "email_inbound_only": {
+    "en": "Inbound only",
+    "ios": "Inbound only"
+  },
+  "email_pending_dns": {
+    "en": "Pending DNS",
+    "ios": "Pending DNS"
+  },
+  "email_dns_issue": {
+    "en": "DNS issue",
+    "ios": "DNS issue"
+  },
+  "email_catch_all": {
+    "en": "Catch-all (*@domain)",
+    "ios": "Catch-all (*@domain)"
+  },
+  "email_verify_dns": {
+    "en": "Verify DNS",
+    "ios": "Verify DNS"
+  },
+  "email_unbind_domain": {
+    "en": "Unbind domain",
+    "ios": "Unbind domain"
+  },
+  "email_unbind_domain_title": {
+    "en": "Unbind domain?",
+    "ios": "Unbind domain?"
+  },
+  "email_unbind_domain_body": {
+    "en": "Unbinding stops routing mail for this domain to your dMsg inbox.",
+    "ios": "Unbinding stops routing mail for this domain to your dMsg inbox."
+  },
+  "email_add_domain": {
+    "en": "Add custom domain",
+    "ios": "Add custom domain"
+  },
+  "email_privacy_aliases": {
+    "en": "Privacy Aliases",
+    "ios": "Privacy Aliases"
+  },
+  "email_alias_tombstone_hint": {
+    "en": "Destroyed aliases are permanently tombstoned so no one can re-register them.",
+    "ios": "Destroyed aliases are permanently tombstoned so no one can re-register them."
+  },
+  "email_active_aliases": {
+    "en": "Active aliases",
+    "ios": "Active aliases"
+  },
+  "email_annual_creations": {
+    "en": "Annual creations",
+    "ios": "Annual creations"
+  },
+  "email_paused": {
+    "en": "Paused",
+    "ios": "Paused"
+  },
+  "email_destroy_alias": {
+    "en": "Destroy permanently",
+    "ios": "Destroy permanently"
+  },
+  "email_destroy_alias_title": {
+    "en": "Destroy alias permanently?",
+    "ios": "Destroy alias permanently?"
+  },
+  "email_destroy_alias_body": {
+    "en": "Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.",
+    "ios": "Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it."
+  },
+  "email_create_alias": {
+    "en": "Create alias",
+    "ios": "Create alias"
+  },
+  "email_policy_and_keys": {
+    "en": "Receive Policy and Keys",
+    "ios": "Receive Policy and Keys"
+  },
+  "email_key_hint": {
+    "en": "Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.",
+    "ios": "Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."
+  },
+  "email_external_policy": {
+    "en": "External receive policy",
+    "ios": "External receive policy"
+  },
+  "email_external_off": {
+    "en": "Off (dMsg only)",
+    "ios": "Off (dMsg only)"
+  },
+  "email_external_screener": {
+    "en": "Screener (Recommended)",
+    "ios": "Screener (Recommended)"
+  },
+  "email_external_open": {
+    "en": "Open to Inbox",
+    "ios": "Open to Inbox"
+  },
+  "email_publish_key": {
+    "en": "Publish email key",
+    "ios": "Publish email key"
+  },
+  "email_rotate_key": {
+    "en": "Rotate email key",
+    "ios": "Rotate email key"
+  },
+  "email_domain_label": {
+    "en": "Domain",
+    "ios": "Domain"
+  },
+  "email_allowed_senders": {
+    "en": "Allowed sender prefixes",
+    "ios": "Allowed sender prefixes"
+  },
+  "email_dns_instructions": {
+    "en": "Add the TXT verification record and MX records at your DNS provider, then verify.",
+    "ios": "Add the TXT verification record and MX records at your DNS provider, then verify."
+  },
+  "email_domain_verified": {
+    "en": "Domain DNS verified",
+    "ios": "Domain DNS verified"
+  },
+  "email_continue_dns": {
+    "en": "Continue to DNS records",
+    "ios": "Continue to DNS records"
+  },
+  "email_alias_random": {
+    "en": "Random",
+    "ios": "Random"
+  },
+  "email_alias_custom": {
+    "en": "Custom",
+    "ios": "Custom"
+  },
+  "email_regenerate": {
+    "en": "Regenerate",
+    "ios": "Regenerate"
+  },
+  "email_alias_tombstone_warning": {
+    "en": "Destroyed aliases are permanently tombstoned and count toward your annual creation limit.",
+    "ios": "Destroyed aliases are permanently tombstoned and count toward your annual creation limit."
   }
 }

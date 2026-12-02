@@ -102,6 +102,97 @@
     <string name="device_content_signing" formatted="false">"內容簽署"</string>
     <string name="dynamic_color" formatted="false">"動態取色"</string>
     <string name="dynamic_color_detail" formatted="false">"顏色跟隨桌布。"</string>
+    <string name="email_active_aliases" formatted="false">"启用中的别名"</string>
+    <string name="email_add_cc_bcc" formatted="false">"添加抄送 / 密送"</string>
+    <string name="email_add_domain" formatted="false">"新增自訂網域"</string>
+    <string name="email_alias_custom" formatted="false">"自定义"</string>
+    <string name="email_alias_random" formatted="false">"随机生成"</string>
+    <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
+    <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
+    <string name="email_allowed_senders" formatted="false">"允许发件前缀"</string>
+    <string name="email_and_domains" formatted="false">"郵箱與網域"</string>
+    <string name="email_annual_creations" formatted="false">"年度创建限额"</string>
+    <string name="email_archive" formatted="false">"歸檔"</string>
+    <string name="email_bcc" formatted="false">"密送"</string>
+    <string name="email_catch_all" formatted="false">"全局捕获 (*@域名)"</string>
+    <string name="email_cc" formatted="false">"抄送"</string>
+    <string name="email_choose_outbound" formatted="false">"选择保留发件的地址"</string>
+    <string name="email_compose" formatted="false">"撰寫郵件"</string>
+    <string name="email_confirm_safety" formatted="false">"确认收件人身份告警"</string>
+    <string name="email_continue_dns" formatted="false">"下一步：配置 DNS"</string>
+    <string name="email_create_alias" formatted="false">"建立隱私別名"</string>
+    <string name="email_custom_domains" formatted="false">"自訂網域 (BYOD)"</string>
+    <string name="email_custom_domains_hint" formatted="false">"绑定自有域名，用于加密收信与 DKIM 签名发信。"</string>
+    <string name="email_destroy_alias" formatted="false">"永久销毁"</string>
+    <string name="email_destroy_alias_body" formatted="false">"Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it."</string>
+    <string name="email_destroy_alias_title" formatted="false">"永久销毁别名？"</string>
+    <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
+    <string name="email_dns_issue" formatted="false">"DNS 异常"</string>
+    <string name="email_domain_label" formatted="false">"域名"</string>
+    <string name="email_domain_verified" formatted="false">"域名 DNS 校验通过"</string>
+    <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
+    <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
+    <string name="email_empty_folder" formatted="false">"暂无邮件"</string>
+    <string name="email_empty_folder_body" formatted="false">"后量子加密 dMsg 邮件与筛选后的外部邮件将显示在这里。"</string>
+    <string name="email_empty_trash" formatted="false">"清空垃圾桶"</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"废纸篓中的所有邮件将从本设备永久删除。"</string>
+    <string name="email_empty_trash_confirm_title" formatted="false">"清空废纸篓？"</string>
+    <string name="email_external_off" formatted="false">"关闭（仅限 dMsg）"</string>
+    <string name="email_external_open" formatted="false">"直接进入收件箱"</string>
+    <string name="email_external_policy" formatted="false">"外部收信策略"</string>
+    <string name="email_external_screener" formatted="false">"筛选区（推荐）"</string>
+    <string name="email_inbound_only" formatted="false">"仅收信"</string>
+    <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
+    <string name="email_legacy_letter" formatted="false">"旧版信件"</string>
+    <string name="email_legacy_unrecoverable_body" formatted="false">"旧版外发信件仅保存收件人与投递状态。"</string>
+    <string name="email_legacy_unrecoverable_short" formatted="false">"旧版发件正文未在本地保留"</string>
+    <string name="email_legacy_unrecoverable_title" formatted="false">"无法查看旧版发件正文"</string>
+    <string name="email_load_remote_once" formatted="false">"本次加载远程图片"</string>
+    <string name="email_max_recipients" formatted="false">"单封邮件最多支持 20 个收件人。"</string>
+    <string name="email_mixed_external_notice" formatted="false">"外部收件人无法使用 dMsg 后量子端到端加密，未配置 OpenPGP 时将降级为 SMTP TLS。"</string>
+    <string name="email_move_to_inbox" formatted="false">"移回收件箱"</string>
+    <string name="email_new_email" formatted="false">"撰写新邮件"</string>
+    <string name="email_no_recipient" formatted="false">"无收件人"</string>
+    <string name="email_no_subject" formatted="false">"无主题"</string>
+    <string name="email_not_verified" formatted="false">"未验签"</string>
+    <string name="email_paused" formatted="false">"已暫停"</string>
+    <string name="email_pending_dns" formatted="false">"等待 DNS 验证"</string>
+    <string name="email_policy_and_keys" formatted="false">"接收原則與金鑰"</string>
+    <string name="email_pq_preview" formatted="false">"后量子端到端加密（X-Wing + ML-DSA-65）。"</string>
+    <string name="email_privacy_aliases" formatted="false">"隱私別名"</string>
+    <string name="email_publish_key" formatted="false">"发布邮箱密钥"</string>
+    <string name="email_quota" formatted="false">"配额"</string>
+    <string name="email_regenerate" formatted="false">"重新生成"</string>
+    <string name="email_remote_images_blocked" formatted="false">"已拦截远程图片以保护你的 IP 与隐私。"</string>
+    <string name="email_remove_star" formatted="false">"取消标星"</string>
+    <string name="email_rotate_key" formatted="false">"轮换邮箱密钥"</string>
+    <string name="email_screener" formatted="false">"篩選區"</string>
+    <string name="email_screener_allow_add" formatted="false">"放行并加入联系人"</string>
+    <string name="email_screener_allow_once" formatted="false">"仅此次放行"</string>
+    <string name="email_screener_block" formatted="false">"全局拉黑"</string>
+    <string name="email_screener_hint" formatted="false">"筛选区邮件不占用存储配额，14 天未处理自动清理。"</string>
+    <string name="email_screener_pool" formatted="false">"筛选区暂存池"</string>
+    <string name="email_screener_title" formatted="false">"首次来信的外部发件人"</string>
+    <string name="email_search" formatted="false">"搜尋郵件"</string>
+    <string name="email_security_classic" formatted="false">"端到端加密 · 经典降级"</string>
+    <string name="email_security_external" formatted="false">"外部 SMTP · 仅传输层 TLS"</string>
+    <string name="email_security_legacy" formatted="false">"旧版 dMsg 加密信件"</string>
+    <string name="email_security_pgp" formatted="false">"端到端加密 · OpenPGP"</string>
+    <string name="email_security_pq" formatted="false">"端到端加密 · 后量子保护"</string>
+    <string name="email_select_prompt" formatted="false">"选择一封邮件"</string>
+    <string name="email_sent" formatted="false">"已傳送"</string>
+    <string name="email_signature" formatted="false">"签名状态"</string>
+    <string name="email_spoof_warning" formatted="false">"发件人认证或显示名存在伪造风险，回复或点击链接前请务必核实。"</string>
+    <string name="email_star" formatted="false">"标星"</string>
+    <string name="email_subject" formatted="false">"主题"</string>
+    <string name="email_title" formatted="false">"郵箱"</string>
+    <string name="email_to_placeholder" formatted="false">"收件人（@handle、账户 ID 或邮箱）"</string>
+    <string name="email_trash" formatted="false">"回收站"</string>
+    <string name="email_unbind_domain" formatted="false">"解绑域名"</string>
+    <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_title" formatted="false">"解绑域名？"</string>
+    <string name="email_unknown_sender" formatted="false">"未知发件人"</string>
+    <string name="email_verify_dns" formatted="false">"驗證 DNS"</string>
     <string name="empty_folder" formatted="false">"此資料夾中沒有檔案"</string>
     <string name="file_moved_to_trash" formatted="false">"已移至垃圾桶"</string>
     <string name="file_name_rule" formatted="false">"名稱須為 1–255 個字元，且不能包含斜線或控制字元。"</string>

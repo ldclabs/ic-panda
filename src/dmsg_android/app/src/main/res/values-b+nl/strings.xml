@@ -102,6 +102,97 @@
     <string name="device_content_signing" formatted="false">"Inhoud ondertekenen"</string>
     <string name="dynamic_color" formatted="false">"Dynamische kleuren"</string>
     <string name="dynamic_color_detail" formatted="false">"De kleuren volgen je achtergrond."</string>
+    <string name="email_active_aliases" formatted="false">"Active aliases"</string>
+    <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
+    <string name="email_add_domain" formatted="false">"Add custom domain"</string>
+    <string name="email_alias_custom" formatted="false">"Custom"</string>
+    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
+    <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
+    <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
+    <string name="email_and_domains" formatted="false">"Email and domains"</string>
+    <string name="email_annual_creations" formatted="false">"Annual creations"</string>
+    <string name="email_archive" formatted="false">"Archief"</string>
+    <string name="email_bcc" formatted="false">"Bcc"</string>
+    <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
+    <string name="email_cc" formatted="false">"Cc"</string>
+    <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
+    <string name="email_compose" formatted="false">"Compose"</string>
+    <string name="email_confirm_safety" formatted="false">"Confirm recipient identity warning"</string>
+    <string name="email_continue_dns" formatted="false">"Continue to DNS records"</string>
+    <string name="email_create_alias" formatted="false">"Create alias"</string>
+    <string name="email_custom_domains" formatted="false">"Custom Domains (BYOD)"</string>
+    <string name="email_custom_domains_hint" formatted="false">"Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail."</string>
+    <string name="email_destroy_alias" formatted="false">"Destroy permanently"</string>
+    <string name="email_destroy_alias_body" formatted="false">"Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it."</string>
+    <string name="email_destroy_alias_title" formatted="false">"Destroy alias permanently?"</string>
+    <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
+    <string name="email_dns_issue" formatted="false">"DNS issue"</string>
+    <string name="email_domain_label" formatted="false">"Domain"</string>
+    <string name="email_domain_verified" formatted="false">"Domain DNS verified"</string>
+    <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
+    <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
+    <string name="email_empty_folder" formatted="false">"No emails here"</string>
+    <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
+    <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
+    <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
+    <string name="email_external_open" formatted="false">"Open to Inbox"</string>
+    <string name="email_external_policy" formatted="false">"External receive policy"</string>
+    <string name="email_external_screener" formatted="false">"Screener (Recommended)"</string>
+    <string name="email_inbound_only" formatted="false">"Inbound only"</string>
+    <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
+    <string name="email_legacy_letter" formatted="false">"Legacy letter"</string>
+    <string name="email_legacy_unrecoverable_body" formatted="false">"Legacy outgoing letters only preserved recipient and delivery metadata."</string>
+    <string name="email_legacy_unrecoverable_short" formatted="false">"Legacy outgoing body unavailable"</string>
+    <string name="email_legacy_unrecoverable_title" formatted="false">"Original outgoing body unavailable"</string>
+    <string name="email_load_remote_once" formatted="false">"Load remote images once"</string>
+    <string name="email_max_recipients" formatted="false">"A single email supports at most 20 recipients."</string>
+    <string name="email_mixed_external_notice" formatted="false">"External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."</string>
+    <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
+    <string name="email_new_email" formatted="false">"New Email"</string>
+    <string name="email_no_recipient" formatted="false">"No recipient"</string>
+    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_not_verified" formatted="false">"Not verified"</string>
+    <string name="email_paused" formatted="false">"Gepauzeerd"</string>
+    <string name="email_pending_dns" formatted="false">"Pending DNS"</string>
+    <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
+    <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
+    <string name="email_publish_key" formatted="false">"Publish email key"</string>
+    <string name="email_quota" formatted="false">"Quota"</string>
+    <string name="email_regenerate" formatted="false">"Regenerate"</string>
+    <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
+    <string name="email_remove_star" formatted="false">"Remove star"</string>
+    <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
+    <string name="email_screener" formatted="false">"Screener"</string>
+    <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
+    <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
+    <string name="email_screener_block" formatted="false">"Block globally"</string>
+    <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
+    <string name="email_screener_pool" formatted="false">"Screener pool"</string>
+    <string name="email_screener_title" formatted="false">"First-time external sender"</string>
+    <string name="email_search" formatted="false">"Search email"</string>
+    <string name="email_security_classic" formatted="false">"End-to-end encrypted · Classic fallback"</string>
+    <string name="email_security_external" formatted="false">"External SMTP · Transport TLS only"</string>
+    <string name="email_security_legacy" formatted="false">"Legacy dMsg encrypted letter"</string>
+    <string name="email_security_pgp" formatted="false">"End-to-end encrypted · OpenPGP"</string>
+    <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
+    <string name="email_select_prompt" formatted="false">"Select an email"</string>
+    <string name="email_sent" formatted="false">"Verzonden"</string>
+    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
+    <string name="email_star" formatted="false">"Star"</string>
+    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_title" formatted="false">"E-mail"</string>
+    <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
+    <string name="email_trash" formatted="false">"Prullenbak"</string>
+    <string name="email_unbind_domain" formatted="false">"Unbind domain"</string>
+    <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_title" formatted="false">"Unbind domain?"</string>
+    <string name="email_unknown_sender" formatted="false">"Unknown sender"</string>
+    <string name="email_verify_dns" formatted="false">"Verify DNS"</string>
     <string name="empty_folder" formatted="false">"Geen bestanden in deze map"</string>
     <string name="file_moved_to_trash" formatted="false">"Verplaatst naar prullenmand"</string>
     <string name="file_name_rule" formatted="false">"Gebruik een naam van 1–255 tekens zonder schuine strepen of besturingstekens."</string>
