@@ -10915,5 +10915,25 @@
     "tr": "Gönderildi, ancak şu alıcılara teslim edilmedi: %1$s.",
     "ur": "بھیج دیا گیا، لیکن %1$s تک نہیں پہنچا۔",
     "vi": "Đã gửi, nhưng không chuyển được tới %1$s."
+  },
+  "email_cloud_link_badge": {
+    "en": "Encrypted cloud link",
+    "ios": "Encrypted cloud link"
+  },
+  "email_attachment_limit_hint": {
+    "en": "Attachments up to 25 MiB inline; larger files use encrypted cloud links.",
+    "ios": "Attachments up to 25 MiB inline; larger files use encrypted cloud links."
+  },
+  "email_cloud_expires_after": {
+    "en": "Expires after",
+    "ios": "Expires after"
+  },
+  "email_cloud_30_days": {
+    "en": "30 days",
+    "ios": "30 days"
+  },
+  "email_cloud_over_100mib": {
+    "en": "Files over 100 MiB cannot be shared by link.",
+    "ios": "Files over 100 MiB cannot be shared by link."
   }
 }

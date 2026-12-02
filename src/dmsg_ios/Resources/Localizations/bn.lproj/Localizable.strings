@@ -334,6 +334,8 @@
 	<string>এই ডিভাইসে সংযুক্তি অনুপলব্ধ৷</string>
 	<key>Attachments</key>
 	<string>সংযুক্তি</string>
+	<key>Attachments up to 25 MiB inline; larger files use encrypted cloud links.</key>
+	<string>Attachments up to 25 MiB inline; larger files use encrypted cloud links.</string>
 	<key>Attestations</key>
 	<string>প্রত্যয়ন</string>
 	<key>Audience origins or Agent IDs, one per line</key>
@@ -1168,6 +1170,8 @@
 	<string>চালু</string>
 	<key>Encrypted backup</key>
 	<string>এনক্রিপ্ট করা ব্যাকআপ</string>
+	<key>Encrypted cloud link</key>
+	<string>Encrypted cloud link</string>
 	<key>Encrypted dMsg emails and screened external mail appear here.</key>
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>

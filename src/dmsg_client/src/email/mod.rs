@@ -59,6 +59,12 @@ pub(crate) const EMAIL_SENT_CURSOR_KEY: &str = "email-sent-cursor";
 
 /// Maximum inline attachment total before automatically upgrading to `ShareDO` cloud attachments (25 MiB).
 pub const EMAIL_CLOUD_ATTACHMENT_THRESHOLD: usize = MAX_EMAIL_NATIVE_BYTES;
+/// Maximum size of a single auto-converted encrypted `ShareDO` cloud attachment (100 MiB).
+pub const EMAIL_CLOUD_ATTACHMENT_MAX_BYTES: u64 = crate::files::MAX_FILE;
+/// Maximum number of 1 MiB ciphertext chunks for a 25 MiB email body.
+pub const EMAIL_MAX_CHUNKS: usize = MAX_EMAIL_NATIVE_BYTES / crate::files::CHUNK;
+/// Inline attachment raw-byte ceiling for external SMTP commands (which share the 256 KiB signed control envelope).
+pub const EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT: usize = 128 * 1024;
 
 /// Deterministic content object ID for the account's synced `EmailKeyRecord`.
 pub fn email_key_object(account: &str) -> String {
@@ -371,6 +377,76 @@ pub struct ComposeAttachmentInput {
     pub data_b64: String,
 }
 
+/// Library file reference attached when composing a new email.
+///
+/// Files within the native 25 MiB budget are embedded inline; files in the
+/// 25–100 MiB range (or overflowing the 25 MiB native email budget) are
+/// automatically published as encrypted `ShareDO` cloud attachments.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComposeLibraryAttachmentInput {
+    /// Library file ID.
+    pub file: String,
+    /// Optional immutable version ID (defaults to the file's current version).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+/// Planned delivery transport for one composer attachment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AttachmentDeliveryMode {
+    /// Embedded directly inside the encrypted email payload (<= 25 MiB budget).
+    Native,
+    /// Published as a fresh encrypted `ShareDO` cloud attachment link (up to 100 MiB).
+    Cloud,
+}
+
+/// Partition candidate attachment sizes between native inline delivery and
+/// automatic encrypted `ShareDO` cloud attachments.
+///
+/// Any single attachment over 100 MiB (`EMAIL_CLOUD_ATTACHMENT_MAX_BYTES`) fails
+/// with `Error::QuotaExceeded`. Single attachments over 25 MiB (25–100 MiB),
+/// attachments that would push the encoded `EmailPayload` over 25 MiB, or
+/// external SMTP attachments exceeding the signed control budget automatically
+/// route to `AttachmentDeliveryMode::Cloud`.
+pub fn plan_attachment_modes(
+    sizes: &[u64],
+    base_payload_bytes: usize,
+    has_external: bool,
+) -> Result<Vec<AttachmentDeliveryMode>> {
+    const PAYLOAD_HEADROOM: usize = 16 * 1024;
+    let payload_budget = MAX_EMAIL_NATIVE_BYTES.saturating_sub(PAYLOAD_HEADROOM);
+    let mut native_raw: u64 = 0;
+    let mut estimated_payload = base_payload_bytes;
+    let mut modes = Vec::with_capacity(sizes.len());
+
+    for &size in sizes {
+        ensure(
+            size <= EMAIL_CLOUD_ATTACHMENT_MAX_BYTES,
+            Error::QuotaExceeded,
+        )?;
+        if size > EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64 {
+            modes.push(AttachmentDeliveryMode::Cloud);
+            continue;
+        }
+        let raw_usize = usize::try_from(size).map_err(|_| Error::QuotaExceeded)?;
+        let encoded_cost = raw_usize.saturating_mul(4).div_ceil(3).saturating_add(512);
+        let fits_native = native_raw.saturating_add(size)
+            <= EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64
+            && estimated_payload.saturating_add(encoded_cost) <= payload_budget
+            && (!has_external
+                || native_raw.saturating_add(size)
+                    <= EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT as u64);
+        if fits_native {
+            native_raw = native_raw.saturating_add(size);
+            estimated_payload = estimated_payload.saturating_add(encoded_cost);
+            modes.push(AttachmentDeliveryMode::Native);
+        } else {
+            modes.push(AttachmentDeliveryMode::Cloud);
+        }
+    }
+    Ok(modes)
+}
+
 /// Input to [`operations::send_email`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComposeEmailInput {
@@ -404,12 +480,19 @@ pub struct ComposeEmailInput {
     /// Optional invitation token for a recipient in contacts-only mode.
     #[serde(default)]
     pub invitation: Option<String>,
-    /// Attachments to include (automatically routed to `ShareDO` if total > 25 MiB).
+    /// Raw attachments to include (automatically routed to `ShareDO` if 25–100 MiB or overflowing native budget).
     #[serde(default)]
     pub attachments: Vec<ComposeAttachmentInput>,
+    /// Library file references to include (<= 25 MiB inline; 25–100 MiB or overflow automatically published as `ShareDO` cloud attachments).
+    #[serde(default)]
+    pub library_attachments: Vec<ComposeLibraryAttachmentInput>,
     /// Pre-attached `ShareDO` cloud attachments.
     #[serde(default)]
     pub cloud_attachments: Vec<CloudAttachmentRef>,
+    /// Optional expiry lifetime in milliseconds for auto-created encrypted `ShareDO` cloud attachments
+    /// (defaults to 7 days `LINK_DEFAULT_MS`, maximum 30 days `LINK_MAX_MS`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloud_attachment_expires_in_ms: Option<u64>,
     /// Explicitly acknowledge hard-block contact safety warnings (handle transfer / root reset).
     #[serde(default)]
     pub confirm_safety_warnings: bool,
@@ -1348,18 +1431,26 @@ pub fn inbound_email_mek_info(recipient_id: &str, upload_id: &str, email_key_gen
     info
 }
 
-/// Decrypt ordered 4 MiB AES-256-GCM chunks written by the inbound SMTP edge into raw RFC 5322 bytes.
+/// Decrypt ordered 1 MiB AES-256-GCM chunks written by the inbound SMTP edge into raw RFC 5322 bytes.
 pub fn decrypt_inbound_chunks(
     mek: &Key,
     nonce_prefix: &[u8; 8],
     upload_id: &str,
     chunks: &[Vec<u8>],
 ) -> Result<Vec<u8>> {
-    ensure(!chunks.is_empty(), Error::IntegrityFailed)?;
+    ensure(
+        !chunks.is_empty() && chunks.len() <= EMAIL_MAX_CHUNKS,
+        Error::IntegrityFailed,
+    )?;
+    let max_chunk_cipher = crate::files::CHUNK + 16;
     let cipher = Aes256Gcm::new(mek.into());
     let mut out = Vec::new();
     let last_idx = chunks.len() - 1;
     for (idx, chunk) in chunks.iter().enumerate() {
+        ensure(
+            chunk.len() > 16 && chunk.len() <= max_chunk_cipher,
+            Error::IntegrityFailed,
+        )?;
         let chunk_index = u32::try_from(idx).map_err(|_| Error::IntegrityFailed)?;
         let is_final = idx == last_idx;
         let mut nonce_bytes = [0u8; 12];
@@ -1381,6 +1472,10 @@ pub fn decrypt_inbound_chunks(
                 },
             )
             .map_err(|_| Error::IntegrityFailed)?;
+        ensure(
+            out.len().saturating_add(plain.len()) <= MAX_EMAIL_NATIVE_BYTES,
+            Error::IntegrityFailed,
+        )?;
         out.extend_from_slice(&plain);
     }
     Ok(out)
@@ -1915,5 +2010,270 @@ mod tests {
             parsed.text_body.as_deref(),
             Some("Hello across two chunks!")
         );
+
+        // Chunks larger than 1 MiB + 16 B tag or more than 25 chunks are rejected.
+        let oversized = vec![vec![0u8; crate::files::CHUNK + 17]];
+        assert_eq!(
+            decrypt_inbound_chunks(&opened_mek, &opened_prefix, upload_id, &oversized),
+            Err(Error::IntegrityFailed)
+        );
+        let too_many = vec![vec![0u8; 32]; EMAIL_MAX_CHUNKS + 1];
+        assert_eq!(
+            decrypt_inbound_chunks(&opened_mek, &opened_prefix, upload_id, &too_many),
+            Err(Error::IntegrityFailed)
+        );
+    }
+
+    #[test]
+    fn plan_attachment_modes_routes_25_to_100_mib_and_overflow_to_cloud() {
+        const MIB: u64 = 1024 * 1024;
+        // 5 MiB native internal email stays inline.
+        assert_eq!(
+            plan_attachment_modes(&[5 * MIB], 1024, false).unwrap(),
+            vec![AttachmentDeliveryMode::Native]
+        );
+        // Single 26 MiB and 100 MiB attachments auto-convert to ShareDO cloud attachments.
+        assert_eq!(
+            plan_attachment_modes(&[26 * MIB, 100 * MIB], 1024, false).unwrap(),
+            vec![AttachmentDeliveryMode::Cloud, AttachmentDeliveryMode::Cloud]
+        );
+        // Cumulative overflow: first 15 MiB fits inline (20 MiB b64), second 10 MiB overflows 25 MiB encoded budget -> Cloud.
+        assert_eq!(
+            plan_attachment_modes(&[15 * MIB, 10 * MIB], 1024, false).unwrap(),
+            vec![
+                AttachmentDeliveryMode::Native,
+                AttachmentDeliveryMode::Cloud
+            ]
+        );
+        // External SMTP keeps tiny attachments inline and upgrades larger ones cleanly to Cloud.
+        assert_eq!(
+            plan_attachment_modes(&[1024, 256 * 1024], 1024, true).unwrap(),
+            vec![
+                AttachmentDeliveryMode::Native,
+                AttachmentDeliveryMode::Cloud
+            ]
+        );
+        // Over 100 MiB hard limit is rejected.
+        assert_eq!(
+            plan_attachment_modes(&[100 * MIB + 1], 1024, false),
+            Err(Error::QuotaExceeded)
+        );
+    }
+
+    #[tokio::test]
+    async fn send_email_auto_converts_26mib_library_attachment_to_encrypted_cloud_link() {
+        use std::sync::{
+            Arc, Mutex,
+            atomic::{AtomicUsize, Ordering::SeqCst},
+        };
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        crate::testing::relay_to(
+            &mut c,
+            &format!("http://{}", listener.local_addr().unwrap()),
+        );
+        crate::testing::warm(&mut c);
+        c.keys.as_mut().unwrap().pq_signing = None;
+
+        // Import a real 26 MiB file (25–100 MiB range) into the encrypted file library.
+        let big_size = 26 * 1024 * 1024usize;
+        let big_path = dir.path("deck-26mib.bin");
+        std::fs::write(&big_path, vec![0x5au8; big_size]).unwrap();
+        let imported = c
+            .files_import(&big_path, "root", true, &mut |_, _| {})
+            .unwrap();
+        let expected_sha = c
+            .library_manifest(&imported.file.id, Some(&imported.version))
+            .unwrap()
+            .2
+            .sha256;
+        let security = crate::testing::account_state(&c).security;
+
+        let share_chunks = Arc::new(AtomicUsize::new(0));
+        let uploaded_parts = Arc::new(AtomicUsize::new(0));
+        let reserved_plan: Arc<Mutex<Option<serde_json::Value>>> = Arc::new(Mutex::new(None));
+        let external_request: Arc<Mutex<Option<serde_json::Value>>> = Arc::new(Mutex::new(None));
+
+        let sc = share_chunks.clone();
+        let up = uploaded_parts.clone();
+        let rp = reserved_plan.clone();
+        let er = external_request.clone();
+        let issuer = security.snapshot.issuer.clone();
+        let devices = security.devices.clone();
+        let server = tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    break;
+                };
+                let sc = sc.clone();
+                let up = up.clone();
+                let rp = rp.clone();
+                let er = er.clone();
+                let issuer = issuer.clone();
+                let devices = devices.clone();
+                tokio::spawn(async move {
+                    let mut bytes = Vec::new();
+                    let header_end = loop {
+                        let mut buf = [0u8; 8192];
+                        let n = socket.read(&mut buf).await.unwrap_or(0);
+                        if n == 0 {
+                            return;
+                        }
+                        bytes.extend_from_slice(&buf[..n]);
+                        if let Some(pos) = bytes.windows(4).position(|b| b == b"\r\n\r\n") {
+                            break pos;
+                        }
+                    };
+                    let headers = String::from_utf8_lossy(&bytes[..header_end]).to_string();
+                    let content_len = headers
+                        .lines()
+                        .find_map(|l| {
+                            let lower = l.to_ascii_lowercase();
+                            lower
+                                .strip_prefix("content-length:")
+                                .and_then(|v| v.trim().parse::<usize>().ok())
+                        })
+                        .unwrap_or(0);
+                    let total_needed = header_end + 4 + content_len;
+                    while bytes.len() < total_needed {
+                        let mut buf = [0u8; 65536];
+                        let n = socket.read(&mut buf).await.unwrap_or(0);
+                        if n == 0 {
+                            return;
+                        }
+                        bytes.extend_from_slice(&buf[..n]);
+                    }
+                    let req_line: Vec<_> =
+                        headers.lines().next().unwrap().split_whitespace().collect();
+                    let method = req_line[0];
+                    let path = req_line[1];
+                    let body = &bytes[header_end + 4..total_needed];
+
+                    let (status, reply) = if method == "GET" && path.contains("/uploads/") {
+                        (
+                            404,
+                            json!({"ok": false, "error": {"code": "NOT_FOUND", "message": "not found"}}),
+                        )
+                    } else if method == "PUT" && path.contains("/chunks/") {
+                        up.fetch_add(1, SeqCst);
+                        (200, json!({"ok": true, "data": {}}))
+                    } else if method == "POST" && path.ends_with("/uploads") {
+                        let cmd: serde_json::Value = decode(body, MAX_RECORD).unwrap();
+                        let plan: serde_json::Value = crate::cloud::verify_command(
+                            cmd["cose_sign1"].as_str().unwrap(),
+                            &issuer,
+                            &devices,
+                            "dmsg/upload/reserve/v1",
+                        )
+                        .unwrap();
+                        let count = plan["chunks"].as_array().map_or(0, Vec::len);
+                        sc.store(count, SeqCst);
+                        *rp.lock().unwrap() = Some(plan.clone());
+                        (
+                            200,
+                            json!({"ok": true, "data": {
+                                "upload_id": plan["upload_id"],
+                                "status": "staging",
+                                "received": [],
+                                "missing_chunks": (0..count).collect::<Vec<_>>(),
+                                "manifest_received": false,
+                            }}),
+                        )
+                    } else if method == "POST" && path.ends_with("/uploads/finalize") {
+                        let plan = rp.lock().unwrap().clone().unwrap();
+                        (
+                            200,
+                            json!({"ok": true, "data": {
+                                "upload_id": plan["upload_id"],
+                                "object_id": plan["object_id"],
+                                "version_id": plan["version_id"],
+                                "digest": plan["manifest_digest"],
+                            }}),
+                        )
+                    } else if method == "POST" && path.ends_with("/shares") {
+                        let cmd: serde_json::Value = decode(body, MAX_RECORD).unwrap();
+                        let req: serde_json::Value = crate::cloud::verify_command(
+                            cmd["cose_sign1"].as_str().unwrap(),
+                            &issuer,
+                            &devices,
+                            "dmsg/share/create/v1",
+                        )
+                        .unwrap();
+                        (
+                            200,
+                            json!({"ok": true, "data": {
+                                "share_id": req["share_id"],
+                                "show_profile": false,
+                                "created_at": now_ms(),
+                            }}),
+                        )
+                    } else if method == "POST" && path == "/v1/emails/send-external" {
+                        let cmd: serde_json::Value = decode(body, MAX_RECORD).unwrap();
+                        let req: serde_json::Value = crate::cloud::verify_command(
+                            cmd["cose_sign1"].as_str().unwrap(),
+                            &issuer,
+                            &devices,
+                            "dmsg/email/send-external/v1",
+                        )
+                        .unwrap();
+                        *er.lock().unwrap() = Some(req);
+                        (
+                            200,
+                            json!({"ok": true, "data": {"message_id": "<cloud26m@example.test>"}}),
+                        )
+                    } else if method == "POST" && path.ends_with("/emails-sent") {
+                        (200, json!({"ok": true, "data": {}}))
+                    } else {
+                        panic!("unexpected HTTP request: {method} {path}");
+                    };
+                    let raw = reply.to_string();
+                    let resp = format!(
+                        "HTTP/1.1 {status} Test\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{raw}",
+                        raw.len()
+                    );
+                    let _ = socket.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+
+        let expires_in_ms = 14 * dmsg_types::DAY;
+        let input: ComposeEmailInput = serde_json::from_value(json!({
+            "from_address": "private-alias@dmsg.net",
+            "to": ["recipient@example.test"],
+            "subject": "Large deck",
+            "text": "Please review the attached deck.",
+            "library_attachments": [{"file": imported.file.id, "version": imported.version}],
+            "cloud_attachment_expires_in_ms": expires_in_ms,
+        }))
+        .unwrap();
+
+        let sent = send_email(&c.hold(), input).await.unwrap();
+        server.abort();
+        assert_eq!(share_chunks.load(SeqCst), 26);
+        assert_eq!(uploaded_parts.load(SeqCst), 27);
+
+        let clouds = sent["cloud_attachments"].as_array().unwrap();
+        assert_eq!(clouds.len(), 1);
+        assert_eq!(clouds[0]["filename"], "deck-26mib.bin");
+        assert_eq!(clouds[0]["size"], big_size as u64);
+        assert_eq!(clouds[0]["sha256"], expected_sha);
+        let share_url = clouds[0]["share_url"].as_str().unwrap();
+        assert!(share_url.contains("/s/") && share_url.contains('#'));
+
+        // External SMTP request embeds the encrypted ShareDO link instead of raw 26 MiB MIME.
+        let ext = external_request.lock().unwrap().clone().unwrap();
+        assert!(ext.get("raw_mime_b64").is_none());
+        assert!(ext["text"].as_str().unwrap().contains(share_url));
+
+        // Local Sent detail preserves the cloud attachment reference.
+        let sent_id = sent["email_id"].as_str().unwrap();
+        let detail = get_email(&c.hold(), sent_id, false).await.unwrap();
+        assert!(detail.summary.has_attachments);
+        assert!(detail.attachments.is_empty());
+        assert_eq!(detail.cloud_attachments.len(), 1);
+        assert_eq!(detail.cloud_attachments[0].share_url, share_url);
     }
 }

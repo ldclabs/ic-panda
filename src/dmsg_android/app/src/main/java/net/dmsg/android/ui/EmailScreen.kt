@@ -461,6 +461,9 @@ private fun EmailComposeDialog(
     var showCcBcc by remember { mutableStateOf(false) }
     var subject by remember { mutableStateOf(initialSubject) }
     var body by remember { mutableStateOf("") }
+    var attachments by remember { mutableStateOf<List<EmailLibraryAttachment>>(emptyList()) }
+    var cloudExpiryDays by remember { mutableStateOf(7) }
+    var pickingFiles by remember { mutableStateOf(false) }
     var confirmSafety by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
@@ -493,7 +496,18 @@ private fun EmailComposeDialog(
     val bccList = remember(bccText) { splitList(bccText) }
     val allRecipients = toList + ccList + bccList
     val externalCount = allRecipients.count { it.contains('@') && !it.lowercase().endsWith("@dmsg.net") }
-    val canSend = !sending && toList.isNotEmpty() && allRecipients.size <= 20 && (subject.isNotBlank() || body.isNotBlank())
+    val attachmentPlan = remember(attachments, subject, body, externalCount) {
+        classifyEmailAttachments(
+            items = attachments,
+            basePayloadBytes = subject.toByteArray().size + body.toByteArray().size,
+            hasExternal = externalCount > 0,
+        )
+    }
+    val canSend = !sending &&
+        toList.isNotEmpty() &&
+        allRecipients.size <= 20 &&
+        attachmentPlan.oversized.isEmpty() &&
+        (subject.isNotBlank() || body.isNotBlank() || attachments.isNotEmpty())
 
     AlertDialog(
         onDismissRequest = { if (!sending) onDismiss() },
@@ -585,6 +599,64 @@ private fun EmailComposeDialog(
                     label = { Text(str(R.string.text_message_373be16)) },
                     maxLines = 8,
                 )
+                attachments.forEachIndexed { idx, att ->
+                    val isCloud = idx < attachmentPlan.modes.size && attachmentPlan.modes[idx] == EmailAttachmentMode.CLOUD
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            if (isCloud) Icons.Outlined.Link else Icons.Outlined.AttachFile,
+                            null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(att.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val meta = if (isCloud) {
+                                "${formatEmailSizeBytes(att.size)} · ${str(R.string.email_cloud_link_badge)}"
+                            } else {
+                                formatEmailSizeBytes(att.size)
+                            }
+                            Text(
+                                text = meta,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isCloud) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(
+                            enabled = !sending,
+                            onClick = { attachments = attachments.filterNot { it.file == att.file && it.version == att.version } },
+                        ) {
+                            Icon(Icons.Outlined.Close, str(R.string.text_remove_78190c6))
+                        }
+                    }
+                }
+                if (attachmentPlan.cloudCount > 0) {
+                    Notice(text = str(R.string.email_attachment_limit_hint))
+                    Text(
+                        text = str(R.string.email_cloud_expires_after),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    BrowseScopes {
+                        BrowseChoice(label = str(R.string.text_1_day_2c85bc8), selected = cloudExpiryDays == 1) { cloudExpiryDays = 1 }
+                        BrowseChoice(label = str(R.string.text_7_days_bd55de3), selected = cloudExpiryDays == 7) { cloudExpiryDays = 7 }
+                        BrowseChoice(label = str(R.string.email_cloud_30_days), selected = cloudExpiryDays == 30) { cloudExpiryDays = 30 }
+                    }
+                }
+                OutlinedButton(
+                    enabled = !sending,
+                    onClick = {
+                        client.library.browse("root", search = "", discarded = false)
+                        pickingFiles = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.AttachFile, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(str(R.string.text_attach_from_files_d9fc92f))
+                }
             }
         },
         confirmButton = {
@@ -601,6 +673,12 @@ private fun EmailComposeDialog(
                             bcc = bccList,
                             subject = subject.trim(),
                             text = body,
+                            libraryAttachments = attachments,
+                            cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) {
+                                cloudExpiryDays.toULong() * 86_400_000uL
+                            } else {
+                                null
+                            },
                             inReplyTo = inReplyTo,
                             threadId = threadId,
                             confirmSafetyWarnings = confirmSafety,
@@ -654,6 +732,52 @@ private fun EmailComposeDialog(
             },
             confirmButton = {
                 TextButton(onClick = { pickTarget = null }) { Text(str(R.string.text_close_6cf4a77)) }
+            },
+        )
+    }
+
+    if (pickingFiles) {
+        val library by client.library.listing.state.collectAsStateWithLifecycle()
+        AlertDialog(
+            onDismissRequest = { pickingFiles = false },
+            title = { Text(str(R.string.text_attach_from_files_d9fc92f)) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ReadFeedback(library) { client.library.browse("root", search = "", discarded = false) }
+                    val files = library.valueOrNull()?.files.orEmpty()
+                    files.forEach { file ->
+                        val overLimit = file.size > EMAIL_CLOUD_ATTACHMENT_MAX_BYTES
+                        val already = attachments.any { it.file == file.id && it.version == file.version }
+                        ListRow(
+                            headline = file.name,
+                            supporting = if (overLimit) {
+                                "${formatEmailSizeBytes(file.size)} · ${str(R.string.email_cloud_over_100mib)}"
+                            } else {
+                                formatEmailSizeBytes(file.size)
+                            },
+                            enabled = !overLimit && !already,
+                        ) {
+                            attachments = attachments + EmailLibraryAttachment(
+                                file = file.id,
+                                version = file.version,
+                                name = file.name,
+                                size = file.size,
+                            )
+                            pickingFiles = false
+                        }
+                    }
+                    Text(
+                        text = str(R.string.email_attachment_limit_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickingFiles = false }) { Text(str(R.string.text_close_6cf4a77)) }
             },
         )
     }

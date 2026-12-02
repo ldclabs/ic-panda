@@ -128,6 +128,65 @@ data class ClaimedDomainResponse(
     val verifyTxt: DomainVerifyRecord? = null,
 )
 
+val EMAIL_NATIVE_ATTACHMENT_LIMIT: ULong = 25uL * 1024uL * 1024uL
+val EMAIL_CLOUD_ATTACHMENT_MAX_BYTES: ULong = 100uL * 1024uL * 1024uL
+val EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT: ULong = 128uL * 1024uL
+
+enum class EmailAttachmentMode { NATIVE, CLOUD }
+
+data class EmailLibraryAttachment(
+    val file: String,
+    val version: String,
+    val name: String,
+    val size: ULong,
+)
+
+data class EmailAttachmentPlan(
+    val modes: List<EmailAttachmentMode>,
+    val oversized: List<EmailLibraryAttachment>,
+    val cloudCount: Int,
+)
+
+fun classifyEmailAttachments(
+    items: List<EmailLibraryAttachment>,
+    basePayloadBytes: Int,
+    hasExternal: Boolean,
+): EmailAttachmentPlan {
+    val payloadBudget = EMAIL_NATIVE_ATTACHMENT_LIMIT - 16uL * 1024uL
+    val modes = ArrayList<EmailAttachmentMode>(items.size)
+    val oversized = ArrayList<EmailLibraryAttachment>()
+    var nativeRaw = 0uL
+    var estimatedPayload = basePayloadBytes.coerceAtLeast(0).toULong()
+    var cloudCount = 0
+
+    for (item in items) {
+        if (item.size > EMAIL_CLOUD_ATTACHMENT_MAX_BYTES) {
+            oversized.add(item)
+            modes.add(EmailAttachmentMode.CLOUD)
+            continue
+        }
+        if (item.size > EMAIL_NATIVE_ATTACHMENT_LIMIT) {
+            modes.add(EmailAttachmentMode.CLOUD)
+            cloudCount += 1
+            continue
+        }
+        val encodedCost = ((item.size * 4uL) + 2uL) / 3uL + 512uL
+        val fitsNative =
+            nativeRaw + item.size <= EMAIL_NATIVE_ATTACHMENT_LIMIT &&
+                estimatedPayload + encodedCost <= payloadBudget &&
+                (!hasExternal || nativeRaw + item.size <= EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT)
+        if (fitsNative) {
+            nativeRaw += item.size
+            estimatedPayload += encodedCost
+            modes.add(EmailAttachmentMode.NATIVE)
+        } else {
+            modes.add(EmailAttachmentMode.CLOUD)
+            cloudCount += 1
+        }
+    }
+    return EmailAttachmentPlan(modes = modes, oversized = oversized, cloudCount = cloudCount)
+}
+
 data class EmailComposeInput(
     val fromAddress: String? = null,
     val to: List<String>,
@@ -135,6 +194,8 @@ data class EmailComposeInput(
     val bcc: List<String> = emptyList(),
     val subject: String = "",
     val text: String = "",
+    val libraryAttachments: List<EmailLibraryAttachment> = emptyList(),
+    val cloudAttachmentExpiresInMs: ULong? = null,
     val inReplyTo: String? = null,
     val threadId: String? = null,
     val confirmSafetyWarnings: Boolean = false,
@@ -147,6 +208,17 @@ fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject 
     putJsonArray("bcc") { input.bcc.forEach { add(it) } }
     put("subject", input.subject)
     put("text", input.text)
+    if (input.libraryAttachments.isNotEmpty()) {
+        putJsonArray("library_attachments") {
+            input.libraryAttachments.forEach { att ->
+                add(buildJsonObject {
+                    put("file", att.file)
+                    put("version", att.version)
+                })
+            }
+        }
+    }
+    input.cloudAttachmentExpiresInMs?.let { put("cloud_attachment_expires_in_ms", it.toLong()) }
     input.inReplyTo?.let { put("in_reply_to", it) }
     input.threadId?.let { put("thread_id", it) }
     put("confirm_safety_warnings", input.confirmSafetyWarnings)

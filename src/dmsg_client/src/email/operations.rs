@@ -262,131 +262,18 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         !(is_privacy_alias && has_internal),
         "privacy aliases require SMTP recipients",
     )?;
-
-    let mut external_requests = Vec::new();
-    if has_external {
-        let from_addr = from_address.as_deref().ok_or(Error::IntegrityFailed)?;
-        // The relay needs a To and writes it into the header every recipient sees. A Cc is
-        // visible anyway and may stand in; a Bcc never may, so Bcc-only mail goes one copy
-        // per address.
-        let batches = if !external_to.is_empty() {
-            vec![(external_to, external_cc, external_bcc)]
-        } else if !external_cc.is_empty() {
-            let to = external_cc.drain(..1).collect();
-            vec![(to, external_cc, external_bcc)]
-        } else {
-            external_bcc
-                .into_iter()
-                .map(|addr| (vec![addr], Vec::new(), Vec::new()))
-                .collect()
-        };
-
-        for (to, cc, bcc) in batches {
-            let request =
-                mime::outbound_request(&input, from_addr, is_privacy_alias, &to, &cc, &bcc)?;
-            // Check the signed command size before any recipient sees the message.
-            h.signed(|c| {
-                c.signed_post(
-                    "/v1/emails/send-external",
-                    CMD_EMAIL_SEND_EXTERNAL,
-                    &request,
-                    &Hash::new(crate::crypto::random_id()),
-                )
-            })
-            .await?;
-            external_requests.push((
-                to.into_iter().chain(cc).chain(bcc).collect::<Vec<_>>(),
-                request,
-            ));
-        }
+    if let Some(expires_in) = input.cloud_attachment_expires_in_ms {
+        ensure_valid(
+            (1..=crate::library::link::LINK_MAX_MS).contains(&expires_in),
+            "cloud_attachment_expires_in_ms",
+        )?;
     }
-
-    // Build attachments and enforce 25 MiB native limit.
-    let mut attachments = Vec::with_capacity(input.attachments.len());
-    let mut total_attachment_bytes = 0usize;
-    for att in &input.attachments {
-        let raw = unb64(&att.data_b64)?;
-        total_attachment_bytes = total_attachment_bytes
-            .checked_add(raw.len())
-            .ok_or(Error::QuotaExceeded)?;
-        attachments.push(EmailAttachment {
-            filename: att.filename.clone(),
-            content_type: att.content_type.clone(),
-            size: raw.len() as u64,
-            sha256: hex::encode(*sha256(&raw)),
-            data_b64: Some(att.data_b64.clone()),
-        });
-    }
-    ensure(
-        total_attachment_bytes <= EMAIL_CLOUD_ATTACHMENT_THRESHOLD,
-        Error::QuotaExceeded,
-    )?;
-
-    let email_id = random_hex();
-    let date_ms = now_ms();
-    let sender_label = from_address
-        .clone()
-        .unwrap_or_else(|| h.account.to_string());
-
-    // Sign daily dmsg/email-sig/1 and encrypt payload under random 32-byte MEK (for internal delivery & SentMeta).
-    let (_, (payload, mek, ciphertext, sender_pq_signed)) = h
-        .signed(|c| {
-            let mut payload = EmailPayload {
-                v: 1,
-                email_id: email_id.clone(),
-                from: sender_label.clone(),
-                to: input.to.clone(),
-                cc: input.cc.clone(),
-                subject: input.subject.clone(),
-                text: input.text.clone(),
-                html: input.html.clone(),
-                date_ms,
-                in_reply_to: input.in_reply_to.clone(),
-                thread_id: input.thread_id.clone(),
-                attachments: attachments.clone(),
-                cloud_attachments: input.cloud_attachments.clone(),
-                email_sig: None,
-                pq_sig_pub: None,
-            };
-            let (sig_b64, pq_pub_b64) = c.sign_email_payload(&payload)?;
-            let security = c.fresh_state().ok_or(Error::PolicyStale)?;
-            let commitment = security
-                .pq_commitments
-                .get(&c.device_id()?)
-                .and_then(|k| k.sig_digest);
-            let pq_signed = match (pq_pub_b64.as_deref(), commitment) {
-                (Some(key), Some(expected)) => {
-                    ensure(
-                        crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &unb64(key)?)
-                            == expected,
-                        Error::IntegrityFailed,
-                    )?;
-                    true
-                }
-                (None, Some(_)) => return Err(Error::RekeyRequired),
-                _ => false,
-            };
-            payload.email_sig = Some(sig_b64);
-            payload.pq_sig_pub = pq_pub_b64;
-            let (mek, ciphertext) = c.encrypt_email_payload(&payload)?;
-            Ok((payload, mek, ciphertext, pq_signed))
-        })
-        .await?;
-
-    ensure(
-        ciphertext.len() <= MAX_EMAIL_NATIVE_BYTES,
-        Error::QuotaExceeded,
-    )?;
 
     let mut weakest_pq = !has_external;
-    let mut delivered_internal: Option<Json> = None;
-    let mut undelivered: Vec<Json> = Vec::new();
-    let mut inline_ciphertext: Option<String> = None;
-    let mut source_upload_id: Option<String> = None;
-    let mut stored_bytes = ciphertext.len() as u64;
-
+    let mut verified_recipients = Vec::new();
     if has_internal {
-        // Fetch certified security snapshots for all dMsg recipients and evaluate hard-block safety warnings!
+        // Fetch certified security snapshots and verify recipient keys + contact safety warnings
+        // before publishing any encrypted ShareDO cloud attachments.
         let account_ids: Vec<AccountId> = resolved_accounts.iter().map(|(_, a)| *a).collect();
         let peer_sec_map: BTreeMap<AccountId, crate::account::Security> =
             peers_security(&h, &account_ids)
@@ -428,7 +315,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         }
 
         // Fetch and verify every recipient's Tag 98 EmailKeyDescriptor against certified security!
-        let mut verified_recipients = Vec::with_capacity(resolved_accounts.len());
+        verified_recipients.reserve(resolved_accounts.len());
         let relay = h.with(|c| Ok(c.relay())).await?;
         for (_, acc) in &resolved_accounts {
             let peer_sec = peer_sec_map.get(acc).ok_or(Error::NotFound)?;
@@ -451,7 +338,126 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             weakest_pq &= verified.pq_effective && verified.post_quantum_signed;
             verified_recipients.push((*acc, verified));
         }
+    }
 
+    // Resolve inline and library attachments, automatically converting 25–100 MiB files (or
+    // files overflowing the native email / external control budget) into encrypted ShareDO links.
+    let (attachments, native_compose_attachments, cloud_attachments) =
+        resolve_compose_attachments(&h, &input, has_external).await?;
+
+    let mut external_requests = Vec::new();
+    if has_external {
+        let from_addr = from_address.as_deref().ok_or(Error::IntegrityFailed)?;
+        let external_input = ComposeEmailInput {
+            attachments: native_compose_attachments,
+            library_attachments: Vec::new(),
+            cloud_attachments: cloud_attachments.clone(),
+            ..input.clone()
+        };
+        // The relay needs a To and writes it into the header every recipient sees. A Cc is
+        // visible anyway and may stand in; a Bcc never may, so Bcc-only mail goes one copy
+        // per address.
+        let batches = if !external_to.is_empty() {
+            vec![(external_to, external_cc, external_bcc)]
+        } else if !external_cc.is_empty() {
+            let to = external_cc.drain(..1).collect();
+            vec![(to, external_cc, external_bcc)]
+        } else {
+            external_bcc
+                .into_iter()
+                .map(|addr| (vec![addr], Vec::new(), Vec::new()))
+                .collect()
+        };
+
+        for (to, cc, bcc) in batches {
+            let request = mime::outbound_request(
+                &external_input,
+                from_addr,
+                is_privacy_alias,
+                &to,
+                &cc,
+                &bcc,
+            )?;
+            // Check the signed command size before any recipient sees the message.
+            h.signed(|c| {
+                c.signed_post(
+                    "/v1/emails/send-external",
+                    CMD_EMAIL_SEND_EXTERNAL,
+                    &request,
+                    &Hash::new(crate::crypto::random_id()),
+                )
+            })
+            .await?;
+            external_requests.push((
+                to.into_iter().chain(cc).chain(bcc).collect::<Vec<_>>(),
+                request,
+            ));
+        }
+    }
+
+    let email_id = random_hex();
+    let date_ms = now_ms();
+    let sender_label = from_address
+        .clone()
+        .unwrap_or_else(|| h.account.to_string());
+
+    // Sign daily dmsg/email-sig/1 and encrypt payload under random 32-byte MEK (for internal delivery & SentMeta).
+    let (_, (payload, mek, ciphertext, sender_pq_signed)) = h
+        .signed(|c| {
+            let mut payload = EmailPayload {
+                v: 1,
+                email_id: email_id.clone(),
+                from: sender_label.clone(),
+                to: input.to.clone(),
+                cc: input.cc.clone(),
+                subject: input.subject.clone(),
+                text: input.text.clone(),
+                html: input.html.clone(),
+                date_ms,
+                in_reply_to: input.in_reply_to.clone(),
+                thread_id: input.thread_id.clone(),
+                attachments: attachments.clone(),
+                cloud_attachments: cloud_attachments.clone(),
+                email_sig: None,
+                pq_sig_pub: None,
+            };
+            let (sig_b64, pq_pub_b64) = c.sign_email_payload(&payload)?;
+            let security = c.fresh_state().ok_or(Error::PolicyStale)?;
+            let commitment = security
+                .pq_commitments
+                .get(&c.device_id()?)
+                .and_then(|k| k.sig_digest);
+            let pq_signed = match (pq_pub_b64.as_deref(), commitment) {
+                (Some(key), Some(expected)) => {
+                    ensure(
+                        crate::pqc::pq_sig_key_digest(crate::pqc::MLDSA65_SUITE, &unb64(key)?)
+                            == expected,
+                        Error::IntegrityFailed,
+                    )?;
+                    true
+                }
+                (None, Some(_)) => return Err(Error::RekeyRequired),
+                _ => false,
+            };
+            payload.email_sig = Some(sig_b64);
+            payload.pq_sig_pub = pq_pub_b64;
+            let (mek, ciphertext) = c.encrypt_email_payload(&payload)?;
+            Ok((payload, mek, ciphertext, pq_signed))
+        })
+        .await?;
+
+    ensure(
+        ciphertext.len() <= MAX_EMAIL_NATIVE_BYTES,
+        Error::QuotaExceeded,
+    )?;
+
+    let mut delivered_internal: Option<Json> = None;
+    let mut undelivered: Vec<Json> = Vec::new();
+    let mut inline_ciphertext: Option<String> = None;
+    let mut source_upload_id: Option<String> = None;
+    let mut stored_bytes = ciphertext.len() as u64;
+
+    if has_internal {
         // Upload > 4 KiB ciphertext to sender's InboxDO (ContentDO) once; <= 4 KiB travels inline!
         if ciphertext.len() <= MAX_EMAIL_INLINE_BYTES {
             inline_ciphertext = Some(b64(&ciphertext));
@@ -719,7 +725,256 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "undelivered": undelivered,
         "external_delivery": delivered_external,
         "message_id": external_message_id,
+        "cloud_attachments": payload.cloud_attachments,
     }))
+}
+
+struct TempAttachmentDir(std::path::PathBuf);
+
+impl Drop for TempAttachmentDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn sanitize_temp_filename(name: &str) -> String {
+    let base = std::path::Path::new(name)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("attachment")
+        .trim();
+    let cleaned: String = base
+        .chars()
+        .filter(|c| !c.is_control() && !matches!(c, '/' | '\\'))
+        .collect();
+    if cleaned.is_empty() || cleaned == "." || cleaned == ".." {
+        "attachment".into()
+    } else {
+        cleaned
+    }
+}
+
+async fn resolve_compose_attachments<H: Hold>(
+    h: &Unlocked<'_, H>,
+    input: &ComposeEmailInput,
+    has_external: bool,
+) -> Result<(
+    Vec<EmailAttachment>,
+    Vec<ComposeAttachmentInput>,
+    Vec<CloudAttachmentRef>,
+)> {
+    struct RawResolved {
+        filename: String,
+        content_type: String,
+        data_b64: String,
+        raw: Vec<u8>,
+    }
+
+    struct LibraryResolved {
+        file: String,
+        version: String,
+        filename: String,
+        content_type: String,
+        size: u64,
+        sha256: String,
+        local: bool,
+        has_backup: bool,
+    }
+
+    let mut raw_items = Vec::with_capacity(input.attachments.len());
+    for att in &input.attachments {
+        ensure_valid(!att.filename.trim().is_empty(), "filename")?;
+        let raw = unb64(&att.data_b64)?;
+        ensure(
+            raw.len() as u64 <= EMAIL_CLOUD_ATTACHMENT_MAX_BYTES,
+            Error::QuotaExceeded,
+        )?;
+        raw_items.push(RawResolved {
+            filename: att.filename.clone(),
+            content_type: att.content_type.clone(),
+            data_b64: att.data_b64.clone(),
+            raw,
+        });
+    }
+
+    let library_items: Vec<LibraryResolved> = if input.library_attachments.is_empty() {
+        Vec::new()
+    } else {
+        let reqs = input.library_attachments.clone();
+        h.with(|c| {
+            let mut out = Vec::with_capacity(reqs.len());
+            for item in &reqs {
+                let (_, version_rec, manifest) =
+                    c.library_manifest(&item.file, item.version.as_deref())?;
+                ensure(
+                    manifest.size <= EMAIL_CLOUD_ATTACHMENT_MAX_BYTES,
+                    Error::QuotaExceeded,
+                )?;
+                out.push(LibraryResolved {
+                    file: manifest.id,
+                    version: manifest.version,
+                    filename: manifest.name,
+                    content_type: manifest.mime,
+                    size: manifest.size,
+                    sha256: manifest.sha256,
+                    local: version_rec.local,
+                    has_backup: version_rec.backup.is_some(),
+                });
+            }
+            Ok(out)
+        })
+        .await?
+    };
+
+    let mut sizes = Vec::with_capacity(raw_items.len() + library_items.len());
+    for item in &raw_items {
+        sizes.push(item.raw.len() as u64);
+    }
+    for item in &library_items {
+        sizes.push(item.size);
+    }
+    let base_payload_bytes = input
+        .subject
+        .len()
+        .saturating_add(input.text.len())
+        .saturating_add(input.html.as_deref().map_or(0, str::len))
+        .saturating_add(input.cloud_attachments.len().saturating_mul(256));
+    let mut modes = plan_attachment_modes(&sizes, base_payload_bytes, has_external)?;
+
+    // Cloud-only library files (chunks freed locally but backed up) always publish via ShareDO
+    // so `share_link` streams their backup directly into a fresh encrypted edition.
+    for (idx, item) in library_items.iter().enumerate() {
+        if !item.local {
+            ensure(item.has_backup, Error::RecoveryIncomplete)?;
+            modes[raw_items.len() + idx] = AttachmentDeliveryMode::Cloud;
+        }
+    }
+
+    let terms = crate::library::link::LinkTerms {
+        expires_in_ms: input.cloud_attachment_expires_in_ms,
+        max_downloads: 0,
+        password: None,
+        show_profile: false,
+    };
+
+    let mut native_attachments = Vec::new();
+    let mut native_compose = Vec::new();
+    let mut cloud_attachments = input.cloud_attachments.clone();
+
+    for (item, mode) in raw_items.into_iter().zip(modes.iter().copied()) {
+        match mode {
+            AttachmentDeliveryMode::Native => {
+                native_attachments.push(EmailAttachment {
+                    filename: item.filename.clone(),
+                    content_type: item.content_type.clone(),
+                    size: item.raw.len() as u64,
+                    sha256: hex::encode(*sha256(&item.raw)),
+                    data_b64: Some(item.data_b64.clone()),
+                });
+                native_compose.push(ComposeAttachmentInput {
+                    filename: item.filename,
+                    content_type: item.content_type,
+                    data_b64: item.data_b64,
+                });
+            }
+            AttachmentDeliveryMode::Cloud => {
+                let sha_hex = hex::encode(*sha256(&item.raw));
+                let size = item.raw.len() as u64;
+                let dir = TempAttachmentDir(
+                    std::env::temp_dir().join(format!("dmsg-email-cloud-{}", random_hex())),
+                );
+                std::fs::create_dir_all(&dir.0)
+                    .map_err(|e| Error::Unavailable(format!("create temp attachment dir: {e}")))?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ =
+                        std::fs::set_permissions(&dir.0, std::fs::Permissions::from_mode(0o700));
+                }
+                let file_path = dir.0.join(sanitize_temp_filename(&item.filename));
+                std::fs::write(&file_path, &item.raw)
+                    .map_err(|e| Error::Unavailable(format!("write temp attachment: {e}")))?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ = std::fs::set_permissions(
+                        &file_path,
+                        std::fs::Permissions::from_mode(0o600),
+                    );
+                }
+                let imported =
+                    crate::library::import::file(h, &file_path, "root", true, &mut |_, _| {})
+                        .await?;
+                drop(dir);
+                let link = crate::library::link::share_link(
+                    h,
+                    &imported.file.id,
+                    Some(&imported.version),
+                    terms,
+                    &mut |_, _, _| {},
+                )
+                .await?;
+                cloud_attachments.push(CloudAttachmentRef {
+                    filename: item.filename,
+                    content_type: item.content_type,
+                    size,
+                    sha256: sha_hex,
+                    share_url: link.url.ok_or(Error::IntegrityFailed)?,
+                    expires_at: link.expires_at,
+                });
+            }
+        }
+    }
+
+    for (item, mode) in library_items
+        .into_iter()
+        .zip(modes[input.attachments.len()..].iter().copied())
+    {
+        match mode {
+            AttachmentDeliveryMode::Native => {
+                let bytes = crate::library::reading::saved_attachment_bytes(
+                    h,
+                    &item.file,
+                    &item.version,
+                    EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64,
+                )
+                .await?;
+                let data_b64 = b64(&bytes);
+                native_attachments.push(EmailAttachment {
+                    filename: item.filename.clone(),
+                    content_type: item.content_type.clone(),
+                    size: bytes.len() as u64,
+                    sha256: item.sha256,
+                    data_b64: Some(data_b64.clone()),
+                });
+                native_compose.push(ComposeAttachmentInput {
+                    filename: item.filename,
+                    content_type: item.content_type,
+                    data_b64,
+                });
+            }
+            AttachmentDeliveryMode::Cloud => {
+                let link = crate::library::link::share_link(
+                    h,
+                    &item.file,
+                    Some(&item.version),
+                    terms,
+                    &mut |_, _, _| {},
+                )
+                .await?;
+                cloud_attachments.push(CloudAttachmentRef {
+                    filename: item.filename,
+                    content_type: item.content_type,
+                    size: item.size,
+                    sha256: item.sha256,
+                    share_url: link.url.ok_or(Error::IntegrityFailed)?,
+                    expires_at: link.expires_at,
+                });
+            }
+        }
+    }
+
+    Ok((native_attachments, native_compose, cloud_attachments))
 }
 
 /// Store a sealed `SentMeta` with the relay and drop its local retry job.
@@ -755,6 +1010,10 @@ fn email_upload_plan(
             size: part.len() as u64,
         })
         .collect();
+    ensure(
+        !chunks.is_empty() && chunks.len() <= EMAIL_MAX_CHUNKS,
+        Error::QuotaExceeded,
+    )?;
     let manifest = canonical(&json!({
         "v": 1,
         "format": "dmsg-email/1",
@@ -823,30 +1082,26 @@ async fn download_email_chunks<H: Hold>(
     ensure(grant["upload_id"] == upload_id, Error::IntegrityFailed)?;
     let slots: Vec<crate::downloads::Slot> =
         serde_json::from_value(grant["chunks"].clone()).map_err(|_| Error::IntegrityFailed)?;
-    // MX encrypts 4 MiB plaintext chunks with a 16-byte tag; native uploads
-    // use the ordinary 1 MiB transport slots.
-    const MX_SLOT_BYTES: usize = 4 * 1024 * 1024 + 16;
-    let max_chunks = MAX_EMAIL_NATIVE_BYTES / CHUNK + 1;
     ensure(
-        !slots.is_empty() && slots.len() <= max_chunks,
+        !slots.is_empty() && slots.len() <= EMAIL_MAX_CHUNKS,
         Error::IntegrityFailed,
     )?;
     let mut total = 0u64;
     for slot in &slots {
         ensure(
-            slot.size > 0 && slot.size <= MX_SLOT_BYTES as u64,
+            slot.size > 0 && slot.size <= crate::cloud::MAX_CHUNK as u64,
             Error::IntegrityFailed,
         )?;
         total += slot.size;
     }
     ensure(
-        total <= (MAX_EMAIL_NATIVE_BYTES + max_chunks * 16) as u64,
+        total <= (MAX_EMAIL_NATIVE_BYTES + EMAIL_MAX_CHUNKS * 16) as u64,
         Error::IntegrityFailed,
     )?;
     let relay = h.with(|c| Ok(c.relay())).await?;
     let mut parts = Vec::with_capacity(slots.len());
     for slot in slots {
-        let fetch = relay.download_slot_bounded(&slot, &slot.digest, MX_SLOT_BYTES);
+        let fetch = relay.download_slot(&slot, &slot.digest);
         parts.push(relay.while_online(fetch).await?);
     }
     Ok(parts)

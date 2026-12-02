@@ -334,6 +334,8 @@
 	<string>此设备上没有该附件</string>
 	<key>Attachments</key>
 	<string>附件</string>
+	<key>Attachments up to 25 MiB inline; larger files use encrypted cloud links.</key>
+	<string>25 MiB 以内直接附带；25–100 MiB 超大文件自动转为加密云链接。</string>
 	<key>Attestations</key>
 	<string>声明签名</string>
 	<key>Audience origins or Agent IDs, one per line</key>
@@ -1168,6 +1170,8 @@
 	<string>已启用</string>
 	<key>Encrypted backup</key>
 	<string>加密备份</string>
+	<key>Encrypted cloud link</key>
+	<string>加密云链接</string>
 	<key>Encrypted dMsg emails and screened external mail appear here.</key>
 	<string>后量子加密 dMsg 邮件与筛选后的外部邮件将显示在这里。</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>

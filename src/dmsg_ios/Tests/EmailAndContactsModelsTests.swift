@@ -159,4 +159,38 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(entry.record.dmsg?.pinnedHandle, "alice")
         XCTAssertEqual(entry.record.externalEmails.first?.address, "alice@example.com")
     }
+
+    func testComposeAttachmentClassificationAndCloudPayloadEncoding() throws {
+        let mib: UInt64 = 1024 * 1024
+        let small = EmailComposeLibraryAttachment(file: "f1", version: "v1", name: "note.pdf", size: 5 * mib)
+        let big = EmailComposeLibraryAttachment(file: "f2", version: "v1", name: "deck.bin", size: 26 * mib)
+        let max = EmailComposeLibraryAttachment(file: "f3", version: "v1", name: "archive.zip", size: 100 * mib)
+        let over = EmailComposeLibraryAttachment(file: "f4", version: "v1", name: "huge.iso", size: 100 * mib + 1)
+
+        let plan = classifyEmailComposeAttachments([small, big, max], basePayloadBytes: 512, hasExternal: false)
+        XCTAssertEqual(plan.modes, [.native, .cloud, .cloud])
+        XCTAssertEqual(plan.cloudCount, 2)
+        XCTAssertTrue(plan.oversized.isEmpty)
+
+        let rejected = classifyEmailComposeAttachments([over], basePayloadBytes: 512, hasExternal: false)
+        XCTAssertEqual(rejected.oversized.count, 1)
+
+        let encoded = try encodeEmailCompose(
+            EmailComposePayload(
+                fromAddress: nil,
+                to: ["@alice"],
+                cc: [],
+                bcc: [],
+                subject: "Deck",
+                text: "Attached",
+                libraryAttachments: [EmailComposeLibraryAttachmentPayload(file: "f2", version: "v1")],
+                cloudAttachmentExpiresInMs: 7 * 86_400_000,
+                inReplyTo: nil,
+                threadId: nil,
+                confirmSafetyWarnings: false
+            )
+        )
+        XCTAssertTrue(encoded.contains("\"library_attachments\""))
+        XCTAssertTrue(encoded.contains("\"cloud_attachment_expires_in_ms\":604800000"))
+    }
 }

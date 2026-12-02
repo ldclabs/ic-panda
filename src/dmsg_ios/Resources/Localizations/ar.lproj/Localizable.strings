@@ -334,6 +334,8 @@
 	<string>المرفق غير متاح على هذا الجهاز</string>
 	<key>Attachments</key>
 	<string>المرفقات</string>
+	<key>Attachments up to 25 MiB inline; larger files use encrypted cloud links.</key>
+	<string>Attachments up to 25 MiB inline; larger files use encrypted cloud links.</string>
 	<key>Attestations</key>
 	<string>الإفادات الموقّعة</string>
 	<key>Audience origins or Agent IDs, one per line</key>
@@ -1168,6 +1170,8 @@
 	<string>مفعّل</string>
 	<key>Encrypted backup</key>
 	<string>نسخة احتياطية مشفّرة</string>
+	<key>Encrypted cloud link</key>
+	<string>Encrypted cloud link</string>
 	<key>Encrypted dMsg emails and screened external mail appear here.</key>
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>

@@ -334,6 +334,8 @@
 	<string>이 기기에서는 첨부파일을 사용할 수 없습니다.</string>
 	<key>Attachments</key>
 	<string>첨부 파일</string>
+	<key>Attachments up to 25 MiB inline; larger files use encrypted cloud links.</key>
+	<string>Attachments up to 25 MiB inline; larger files use encrypted cloud links.</string>
 	<key>Attestations</key>
 	<string>증명</string>
 	<key>Audience origins or Agent IDs, one per line</key>
@@ -1168,6 +1170,8 @@
 	<string>활성화됨</string>
 	<key>Encrypted backup</key>
 	<string>암호화된 백업</string>
+	<key>Encrypted cloud link</key>
+	<string>Encrypted cloud link</string>
 	<key>Encrypted dMsg emails and screened external mail appear here.</key>
 	<string>Encrypted dMsg emails and screened external mail appear here.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>

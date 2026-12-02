@@ -119,10 +119,15 @@
     <string name="email_and_domains" formatted="false">"Email and domains"</string>
     <string name="email_annual_creations" formatted="false">"Annual creations"</string>
     <string name="email_archive" formatted="false">"Lưu trữ"</string>
+    <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
     <string name="email_bcc" formatted="false">"Bcc"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
+    <string name="email_cloud_30_days" formatted="false">"30 ngày"</string>
+    <string name="email_cloud_expires_after" formatted="false">"Hết hạn sau"</string>
+    <string name="email_cloud_link_badge" formatted="false">"Encrypted cloud link"</string>
+    <string name="email_cloud_over_100mib" formatted="false">"Không thể chia sẻ tệp lớn hơn 100 MiB qua liên kết."</string>
     <string name="email_compose" formatted="false">"Compose"</string>
     <string name="email_confirm_safety" formatted="false">"Confirm recipient identity warning"</string>
     <string name="email_continue_dns" formatted="false">"Continue to DNS records"</string>

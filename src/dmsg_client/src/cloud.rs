@@ -1550,15 +1550,6 @@ impl Cloud {
         slot: &crate::downloads::Slot,
         digest: &str,
     ) -> Result<Vec<u8>> {
-        self.download_slot_bounded(slot, digest, MAX_CHUNK).await
-    }
-
-    pub(crate) async fn download_slot_bounded(
-        &self,
-        slot: &crate::downloads::Slot,
-        digest: &str,
-        max_bytes: usize,
-    ) -> Result<Vec<u8>> {
         let url = Url::parse(&slot.url).map_err(|_| Error::IntegrityFailed)?;
         let host = url.host_str().unwrap_or_default();
         let s3 = host
@@ -1584,7 +1575,7 @@ impl Cloud {
             Error::IntegrityFailed,
         )?;
         ensure(
-            slot.digest == digest && slot.size <= max_bytes as u64,
+            slot.digest == digest && slot.size <= MAX_CHUNK as u64,
             Error::IntegrityFailed,
         )?;
         let request = self

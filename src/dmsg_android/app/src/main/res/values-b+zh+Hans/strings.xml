@@ -119,10 +119,15 @@
     <string name="email_and_domains" formatted="false">"邮箱与域名"</string>
     <string name="email_annual_creations" formatted="false">"年度创建限额"</string>
     <string name="email_archive" formatted="false">"归档"</string>
+    <string name="email_attachment_limit_hint" formatted="false">"25 MiB 以内直接附带；25–100 MiB 超大文件自动转为加密云链接。"</string>
     <string name="email_bcc" formatted="false">"密送"</string>
     <string name="email_catch_all" formatted="false">"全局捕获 (*@域名)"</string>
     <string name="email_cc" formatted="false">"抄送"</string>
     <string name="email_choose_outbound" formatted="false">"选择保留发件的地址"</string>
+    <string name="email_cloud_30_days" formatted="false">"30 天"</string>
+    <string name="email_cloud_expires_after" formatted="false">"有效时长"</string>
+    <string name="email_cloud_link_badge" formatted="false">"加密云链接"</string>
+    <string name="email_cloud_over_100mib" formatted="false">"超过 100 MiB 的文件无法通过链接分享。"</string>
     <string name="email_compose" formatted="false">"写邮件"</string>
     <string name="email_confirm_safety" formatted="false">"确认收件人身份告警"</string>
     <string name="email_continue_dns" formatted="false">"下一步：配置 DNS"</string>

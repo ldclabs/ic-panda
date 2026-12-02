@@ -193,19 +193,89 @@ struct ScreenerStatusData: Decodable, Equatable, Sendable {
     }
 }
 
-private struct EmailComposePayload: Encodable, Sendable {
+struct EmailComposeLibraryAttachment: Equatable, Identifiable, Sendable {
+    let file: String
+    let version: String
+    let name: String
+    let size: UInt64
+    var id: String { "\(file):\(version)" }
+}
+
+enum EmailAttachmentDeliveryMode: Equatable, Sendable {
+    case native
+    case cloud
+}
+
+struct EmailAttachmentPlan: Equatable, Sendable {
+    let modes: [EmailAttachmentDeliveryMode]
+    let oversized: [EmailComposeLibraryAttachment]
+    let cloudCount: Int
+}
+
+let emailNativeAttachmentLimit: UInt64 = 25 * 1024 * 1024
+let emailCloudAttachmentMaxBytes: UInt64 = 100 * 1024 * 1024
+let emailExternalInlineAttachmentLimit: UInt64 = 128 * 1024
+
+func classifyEmailComposeAttachments(
+    _ items: [EmailComposeLibraryAttachment],
+    basePayloadBytes: Int,
+    hasExternal: Bool
+) -> EmailAttachmentPlan {
+    let payloadBudget = emailNativeAttachmentLimit - 16 * 1024
+    var modes: [EmailAttachmentDeliveryMode] = []
+    var oversized: [EmailComposeLibraryAttachment] = []
+    var nativeRaw: UInt64 = 0
+    var estimatedPayload = UInt64(max(0, basePayloadBytes))
+    var cloudCount = 0
+
+    for item in items {
+        if item.size > emailCloudAttachmentMaxBytes {
+            oversized.append(item)
+            modes.append(.cloud)
+            continue
+        }
+        if item.size > emailNativeAttachmentLimit {
+            modes.append(.cloud)
+            cloudCount += 1
+            continue
+        }
+        let encodedCost = ((item.size * 4) + 2) / 3 + 512
+        let fitsNative =
+            nativeRaw + item.size <= emailNativeAttachmentLimit
+            && estimatedPayload + encodedCost <= payloadBudget
+            && (!hasExternal || nativeRaw + item.size <= emailExternalInlineAttachmentLimit)
+        if fitsNative {
+            nativeRaw += item.size
+            estimatedPayload += encodedCost
+            modes.append(.native)
+        } else {
+            modes.append(.cloud)
+            cloudCount += 1
+        }
+    }
+    return EmailAttachmentPlan(modes: modes, oversized: oversized, cloudCount: cloudCount)
+}
+
+struct EmailComposeLibraryAttachmentPayload: Encodable, Equatable, Sendable {
+    let file: String
+    let version: String?
+}
+
+struct EmailComposePayload: Encodable, Sendable {
     let fromAddress: String?
     let to: [String]
     let cc: [String]
     let bcc: [String]
     let subject: String
     let text: String
+    let libraryAttachments: [EmailComposeLibraryAttachmentPayload]
+    let cloudAttachmentExpiresInMs: UInt64?
     let inReplyTo: String?
     let threadId: String?
     let confirmSafetyWarnings: Bool
 }
 
-private func encodeEmailCompose(_ payload: EmailComposePayload) throws -> String {
+func encodeEmailCompose(_ payload: EmailComposePayload) throws -> String {
     let encoder = JSONEncoder()
     encoder.keyEncodingStrategy = .convertToSnakeCase
     let data = try encoder.encode(payload)
@@ -605,6 +675,9 @@ struct EmailComposeSheet: View {
     @State private var showCcBcc = false
     @State private var subject = ""
     @State private var bodyText = ""
+    @State private var attachments: [EmailComposeLibraryAttachment] = []
+    @State private var cloudExpiryDays = 7
+    @State private var pickingAttachment = false
     @State private var confirmSafety = false
     @State private var pickingTarget: RecipientField?
     @State private var sending = false
@@ -628,8 +701,21 @@ struct EmailComposeSheet: View {
     private var externalCount: Int {
         allRecipients.filter { $0.contains("@") && !$0.lowercased().hasSuffix("@dmsg.net") }.count
     }
+    private var attachmentPlan: EmailAttachmentPlan {
+        classifyEmailComposeAttachments(
+            attachments,
+            basePayloadBytes: subject.utf8.count + bodyText.utf8.count,
+            hasExternal: externalCount > 0
+        )
+    }
     private var canSend: Bool {
-        !sending && !toList.isEmpty && allRecipients.count <= 20 && (!subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        !sending
+            && !toList.isEmpty
+            && allRecipients.count <= 20
+            && attachmentPlan.oversized.isEmpty
+            && (!subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !attachments.isEmpty)
     }
 
     var body: some View {
@@ -705,6 +791,59 @@ struct EmailComposeSheet: View {
                     .frame(minHeight: 160)
                     .accessibilityIdentifier("email.compose.body")
             }
+            Section {
+                ForEach(Array(attachments.enumerated()), id: \.element.id) { idx, att in
+                    let isCloud = idx < attachmentPlan.modes.count && attachmentPlan.modes[idx] == .cloud
+                    HStack(spacing: 8) {
+                        Image(systemName: isCloud ? "link" : "paperclip")
+                            .foregroundStyle(Theme.forest)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: att.name)
+                                .font(.body)
+                                .lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(verbatim: formatEmailBytes(att.size))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                if isCloud {
+                                    Text("Encrypted cloud link")
+                                        .font(.caption2.weight(.medium))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Theme.fill, in: Capsule())
+                                        .foregroundStyle(Theme.forest)
+                                }
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        Button(role: .destructive) {
+                            attachments.removeAll { $0.id == att.id }
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove")
+                    }
+                }
+                if attachmentPlan.cloudCount > 0 {
+                    Picker("Expires after", selection: $cloudExpiryDays) {
+                        Text("1 day").tag(1)
+                        Text("7 days").tag(7)
+                        Text("30 days").tag(30)
+                    }
+                }
+                Button("Attach file", systemImage: "paperclip") {
+                    pickingAttachment = true
+                }
+                .disabled(sending)
+                .accessibilityIdentifier("email.compose.attach")
+            } header: {
+                Text("Attachments")
+            } footer: {
+                Text("Attachments up to 25 MiB inline; larger files use encrypted cloud links.")
+            }
         }
         .privateScreen()
         .navigationTitle("New Email")
@@ -725,6 +864,31 @@ struct EmailComposeSheet: View {
         }
         .task {
             await loadFromChoices()
+        }
+        .sheet(isPresented: $pickingAttachment) {
+            NavigationStack {
+                AttachmentPicker(
+                    folder: "root",
+                    use: .attachment,
+                    attached: Set(attachments.map(\.file)),
+                    cancel: { pickingAttachment = false }
+                ) { file in
+                    pickingAttachment = false
+                    if file.size > emailCloudAttachmentMaxBytes {
+                        failure = String(localized: "Files over 100 MiB cannot be shared by link.")
+                        return
+                    }
+                    let next = EmailComposeLibraryAttachment(
+                        file: file.id,
+                        version: file.current,
+                        name: file.name,
+                        size: file.size
+                    )
+                    if !attachments.contains(where: { $0.id == next.id }) {
+                        attachments.append(next)
+                    }
+                }
+            }
         }
         .sheet(item: $pickingTarget) { target in
             NavigationStack {
@@ -771,6 +935,12 @@ struct EmailComposeSheet: View {
             bcc: bccList,
             subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
             text: bodyText,
+            libraryAttachments: attachments.map {
+                EmailComposeLibraryAttachmentPayload(file: $0.file, version: $0.version)
+            },
+            cloudAttachmentExpiresInMs: attachmentPlan.cloudCount > 0
+                ? UInt64(cloudExpiryDays) * 86_400_000
+                : nil,
             inReplyTo: inReplyTo,
             threadId: threadId,
             confirmSafetyWarnings: confirmSafety

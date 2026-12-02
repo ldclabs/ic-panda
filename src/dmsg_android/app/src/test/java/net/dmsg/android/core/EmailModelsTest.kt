@@ -93,13 +93,43 @@ class EmailModelsTest {
                 to = listOf("@alice", "bob@example.com"),
                 subject = "Hello",
                 text = "Post-quantum test",
+                libraryAttachments = listOf(
+                    EmailLibraryAttachment(file = "f1", version = "v1", name = "deck.bin", size = 26uL * 1024uL * 1024uL)
+                ),
+                cloudAttachmentExpiresInMs = 7uL * 86_400_000uL,
                 confirmSafetyWarnings = true,
             )
         )
         assertTrue(encoded.contains("\"from_address\":\"moss-9k4x@dmsg.net\""))
+        assertTrue(encoded.contains("\"library_attachments\":[{\"file\":\"f1\",\"version\":\"v1\"}]"))
+        assertTrue(encoded.contains("\"cloud_attachment_expires_in_ms\":604800000"))
         assertTrue(encoded.contains("\"confirm_safety_warnings\":true"))
         assertTrue(encoded.contains("\"@alice\""))
         assertEquals("Hello world & friends", stripBasicEmailHtml("<p>Hello <b>world</b> &amp; friends</p>"))
+
+        val mib = 1024uL * 1024uL
+        val plan = classifyEmailAttachments(
+            items = listOf(
+                EmailLibraryAttachment("f0", "v1", "small.pdf", 5uL * mib),
+                EmailLibraryAttachment("f1", "v1", "deck.bin", 26uL * mib),
+                EmailLibraryAttachment("f2", "v1", "archive.zip", 100uL * mib),
+            ),
+            basePayloadBytes = 512,
+            hasExternal = false,
+        )
+        assertEquals(
+            listOf(EmailAttachmentMode.NATIVE, EmailAttachmentMode.CLOUD, EmailAttachmentMode.CLOUD),
+            plan.modes,
+        )
+        assertEquals(2, plan.cloudCount)
+        assertTrue(plan.oversized.isEmpty())
+
+        val rejected = classifyEmailAttachments(
+            items = listOf(EmailLibraryAttachment("f3", "v1", "huge.iso", 100uL * mib + 1uL)),
+            basePayloadBytes = 512,
+            hasExternal = false,
+        )
+        assertEquals(1, rejected.oversized.size)
     }
 
     @Test
