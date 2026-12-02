@@ -57,7 +57,7 @@
   const pages: Record<string, () => Promise<{ default: Component<any> }>> = {
     [views.files.path]: () => import('../views/Files.svelte'),
     [views.channels.path]: () => import('../views/Channels.svelte'),
-    [views.inbox.path]: () => import('../views/Inbox.svelte'),
+    [views.inbox.path]: () => import('../views/Email.svelte'),
     [views.contacts.path]: () => import('../views/Contacts.svelte'),
     [views.reminders.path]: () => import('../views/Reminders.svelte'),
     [views.plan.path]: () => import('../views/Plan.svelte'),
@@ -312,7 +312,7 @@
       () => window.removeEventListener('online', online),
       () => narrowWindow.removeEventListener('change', onNarrow),
       onChange(['notifications/changed', 'resync'], loadReminders),
-      onChange(['approval/changed', 'sync/changed', 'sync/finished', 'channel/changed', 'channel/read', 'inbox/changed'], refresh),
+      onChange(['approval/changed', 'sync/changed', 'sync/finished', 'channel/changed', 'channel/read', 'inbox/changed', 'email/changed'], refresh),
       onChange(['sync/progress'], onProgress),
       onChange(['sync/finished'], () => messageDeliveries.resume()),
       onChange(['legacy/changed'], loadOffers),

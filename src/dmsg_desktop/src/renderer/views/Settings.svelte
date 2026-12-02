@@ -31,6 +31,7 @@
   import { lock, unlock, unlocking } from '../shell/session'
   import About from './About.svelte'
   import Devices from './Devices.svelte'
+  import EmailSettings from './EmailSettings.svelte'
   import FilesSettings from './files/FilesSettings.svelte'
   import Legacy from './Legacy.svelte'
   import LockSettings from './LockSettings.svelte'
@@ -440,6 +441,8 @@
           <Recovery {status} />
         {:else if part === 'devices'}
           <Devices {status} {go} />
+        {:else if part === 'email'}
+          <EmailSettings {status} {go} />
         {:else}
           {#key status.account}<Profile {status} />{/key}
         {/if}
