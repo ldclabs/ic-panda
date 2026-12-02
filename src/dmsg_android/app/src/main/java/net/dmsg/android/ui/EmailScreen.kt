@@ -201,7 +201,9 @@ fun EmailScreen(
                                     if (item.starred) Icon(Icons.Outlined.Star, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                                     if (item.securityTier == "dmsg_e2ee_classic") {
                                         Icon(Icons.Outlined.WarningAmber, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error)
-                                    } else if (item.securityTier == "external_tls") {
+                                    } else if (item.securityTier == "external_plain") {
+                                        Text(str(R.string.email_security_plain), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                    } else if (item.securityTier == "external_tls" || item.securityTier == "external_tls_pq") {
                                         Icon(Icons.Outlined.Public, null, Modifier.size(14.dp))
                                     }
                                 }
@@ -327,6 +329,8 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
                     "dmsg_e2ee_pq" -> Triple(str(R.string.email_security_pq), Icons.Outlined.VerifiedUser, MaterialTheme.colorScheme.primary)
                     "dmsg_e2ee_classic" -> Triple(str(R.string.email_security_classic), Icons.Outlined.WarningAmber, MaterialTheme.colorScheme.error)
                     "pgp_e2ee" -> Triple(str(R.string.email_security_pgp), Icons.Outlined.Key, MaterialTheme.colorScheme.primary)
+                    "external_plain" -> Triple(str(R.string.email_security_plain), Icons.Outlined.WarningAmber, MaterialTheme.colorScheme.error)
+                    "external_tls_pq" -> Triple("SMTP · PQ TLS", Icons.Outlined.Public, MaterialTheme.colorScheme.onSurfaceVariant)
                     "legacy_letter" -> Triple(str(R.string.email_security_legacy), Icons.Outlined.MailOutline, MaterialTheme.colorScheme.onSurfaceVariant)
                     else -> Triple(str(R.string.email_security_external), Icons.Outlined.Public, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -348,7 +352,11 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
                     }
                     LabelValue(str(R.string.email_signature), sigText, code = true)
                     detail.emailKeyGen?.let { gen -> LabelValue("EmailKey", "#$gen", code = true) }
-                    summary.dmarcPass?.let { pass -> LabelValue("DMARC", if (pass) "pass" else "fail") }
+                    if (detail.authentication.isEmpty()) {
+                        summary.dmarcPass?.let { pass -> LabelValue("DMARC", if (pass) "pass" else "fail") }
+                    } else {
+                        detail.authentication.forEach { (name, result) -> LabelValue(name, result) }
+                    }
                 }
             }
 

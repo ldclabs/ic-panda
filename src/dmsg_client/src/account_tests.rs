@@ -709,46 +709,12 @@ fn verified_account_cache_invalidation_and_single_consumption() {
     assert!(client.admission_cache.is_none());
 }
 
-fn certified_security_with_pq_batch(
+fn smtp_test_certificate(
     home: Principal,
-    account: &AccountId,
-    snapshot: &SecuritySnapshot,
-    pq_snapshot: Option<&PqSnapshot>,
+    root_tree: &ic_certification_v3::HashTree,
     now: u64,
-) -> (CertifiedBatch, Vec<u8>) {
-    use dmsg_types::CertifiedEntry;
-    use ic_certification_v3::{Certificate, HashTree, fork, labeled, leaf, pruned};
-
-    let sec_bytes = canonical(snapshot);
-    let pq_key = pq_leaf_key(account);
-    let (pq_val, root_tree, sec_witness, pq_witness) = match pq_snapshot {
-        Some(pq) => {
-            let pq_bytes = canonical(pq);
-            let sec_leaf = labeled(account.as_slice(), leaf(sec_bytes.clone()));
-            let pq_leaf = labeled(pq_key.as_slice(), leaf(pq_bytes.clone()));
-            let (full, sec_w, pq_w) = if account.as_slice() < pq_key.as_slice() {
-                (
-                    fork(sec_leaf.clone(), pq_leaf.clone()),
-                    fork(sec_leaf.clone(), pruned(pq_leaf.digest())),
-                    fork(pruned(sec_leaf.digest()), pq_leaf),
-                )
-            } else {
-                (
-                    fork(pq_leaf.clone(), sec_leaf.clone()),
-                    fork(pruned(pq_leaf.digest()), sec_leaf.clone()),
-                    fork(pq_leaf, pruned(sec_leaf.digest())),
-                )
-            };
-            (Some(pq_bytes.into()), full, sec_w, pq_w)
-        }
-        None => {
-            let sec_leaf = labeled(account.as_slice(), leaf(sec_bytes.clone()));
-            // Single-leaf RbTree: `sec_leaf` itself is a valid witness for both
-            // presence of `account` and certified absence of `pq/<account>`.
-            (None, sec_leaf.clone(), sec_leaf.clone(), sec_leaf)
-        }
-    };
-
+) -> (Vec<u8>, Vec<u8>) {
+    use ic_certification_v3::{Certificate, HashTree, fork, labeled, leaf};
     let mut nanos = now * 1_000_000;
     let mut time = Vec::new();
     loop {
@@ -780,12 +746,57 @@ fn certified_security_with_pq_batch(
         hex::decode("308182301d060d2b0601040182dc7c0503010201060c2b0601040182dc7c05030201036100")
             .unwrap();
     root.extend(key.public_key().serialize());
+    (
+        [vec![0xd9, 0xd9, 0xf7], canonical(&certificate)].concat(),
+        root,
+    )
+}
+
+fn certified_security_with_pq_batch(
+    home: Principal,
+    account: &AccountId,
+    snapshot: &SecuritySnapshot,
+    pq_snapshot: Option<&PqSnapshot>,
+    now: u64,
+) -> (CertifiedBatch, Vec<u8>) {
+    use dmsg_types::CertifiedEntry;
+    use ic_certification_v3::{fork, labeled, leaf, pruned};
+
+    let sec_bytes = canonical(snapshot);
+    let pq_key = pq_leaf_key(account);
+    let (pq_val, root_tree, sec_witness, pq_witness) = match pq_snapshot {
+        Some(pq) => {
+            let pq_bytes = canonical(pq);
+            let sec_leaf = labeled(account.as_slice(), leaf(sec_bytes.clone()));
+            let pq_leaf = labeled(pq_key.as_slice(), leaf(pq_bytes.clone()));
+            let (full, sec_w, pq_w) = if account.as_slice() < pq_key.as_slice() {
+                (
+                    fork(sec_leaf.clone(), pq_leaf.clone()),
+                    fork(sec_leaf.clone(), pruned(pq_leaf.digest())),
+                    fork(pruned(sec_leaf.digest()), pq_leaf),
+                )
+            } else {
+                (
+                    fork(pq_leaf.clone(), sec_leaf.clone()),
+                    fork(pruned(pq_leaf.digest()), sec_leaf.clone()),
+                    fork(pq_leaf, pruned(sec_leaf.digest())),
+                )
+            };
+            (Some(pq_bytes.into()), full, sec_w, pq_w)
+        }
+        None => {
+            let sec_leaf = labeled(account.as_slice(), leaf(sec_bytes.clone()));
+            // Single-leaf RbTree: `sec_leaf` itself is a valid witness for both
+            // presence of `account` and certified absence of `pq/<account>`.
+            (None, sec_leaf.clone(), sec_leaf.clone(), sec_leaf)
+        }
+    };
+
+    let (certificate, root) = smtp_test_certificate(home, &root_tree, now);
     let batch = CertifiedBatch {
         schema: 1,
         canister: home,
-        certificate: [vec![0xd9, 0xd9, 0xf7], canonical(&certificate)]
-            .concat()
-            .into(),
+        certificate: certificate.into(),
         entries: vec![
             CertifiedEntry {
                 key: account.as_slice().to_vec().into(),
@@ -1079,4 +1090,138 @@ fn pairing_carries_signed_pq_kem_and_respects_pq_lock_compatibility() {
     bad_packet.pq_kem.as_mut().unwrap().public_key[0] ^= 1;
     let bad_token = b64(&canonical(&bad_packet));
     assert!(admin.inspect_pairing_at(&bad_token, now).is_err());
+}
+
+#[test]
+fn smtp_recipient_proof_vector() {
+    use dmsg_protocol::email::{EmailKeyDescriptorPayload, sign_email_key_descriptor};
+    use dmsg_types::user::{Capability, DeviceInput, MLDSA65_SUITE, VaultWriteState};
+    use ic_certification_v3::{labeled, leaf};
+    use serde_json::json;
+    let now = 1_800_000_000_000u64;
+    let home = Principal::from_text("rrkah-fqaaa-aaaaa-aaaaq-cai").unwrap();
+    let account: AccountId = "040g2081040g2081040g".parse().unwrap();
+    let id = Hash::new([3; 32]);
+    let ed = ed25519_dalek::SigningKey::from_bytes(&[4; 32]);
+    let ml = [5; 32];
+    let pq_pub = crate::pqc::mldsa65_public(&ml);
+    let xwing = crate::pqc::xwing_public(&[0x39; 32]);
+    let devices = BTreeMap::from([(
+        id,
+        Device {
+            input: DeviceInput {
+                device_id: id,
+                signing_pub: ed.verifying_key().to_bytes().into(),
+                hpke_pub: id,
+                role: ControllerRole::Administrator,
+                capabilities: vec![
+                    Capability::ContentSign,
+                    Capability::VaultUnlock,
+                    Capability::RootManage,
+                ],
+            },
+            added_at: 0,
+            added_by: None,
+            revoked_at: None,
+            next_sequence: 0,
+        },
+    )]);
+    let commitments = BTreeMap::from([(
+        id,
+        DevicePqCommitment {
+            kem_suite: XWING_SUITE.into(),
+            kem_digest: pq_kem_key_digest(XWING_SUITE, &xwing),
+            sig_suite: Some(MLDSA65_SUITE.into()),
+            sig_digest: Some(dmsg_protocol::pq_sig_key_digest(MLDSA65_SUITE, &pq_pub)),
+        },
+    )]);
+    let snapshot = SecuritySnapshot {
+        issuer: format!("https://dmsg.test/u/{account}"),
+        home_cose: home,
+        schema: 5,
+        account_id: account,
+        home_user: home,
+        account_version: 1,
+        security_epoch: 1,
+        devices_root: digest("dmsg/devices/v1", &devices),
+        recovery_delay_ms: 86_400_000,
+        recovery_enabled: Some(true),
+        pending_recovery_digest: None,
+        content_root_generation: 1,
+        content_root_digest: Some(id),
+        vault_write_state: VaultWriteState::Ready,
+        principal_updated_at: None,
+    };
+    let pq = PqSnapshot {
+        schema: 1,
+        account_id: account,
+        home_user: home,
+        security_epoch: 1,
+        content_root_generation: 1,
+        pq_keys_root: pq_keys_root(&commitments),
+        pq_lock: true,
+        pq_root_strict: true,
+        pq_since_generation: Some(1),
+        offline_recovery_digest: None,
+        content_root_reset_generation: None,
+    };
+    let (batch, root) = certified_security_with_pq_batch(home, &account, &snapshot, Some(&pq), now);
+    let security = verify_security_with_pq(
+        home,
+        &account,
+        &batch,
+        devices.clone(),
+        Some(commitments.clone()),
+        &root,
+        now,
+    )
+    .unwrap();
+    let payload = EmailKeyDescriptorPayload {
+        v: 1,
+        account_id: account.to_string(),
+        email_key_gen: 1,
+        created_root_generation: 1,
+        bound_root_generation: 1,
+        email_xwing_pub: xwing.to_vec().into(),
+        pgp_cert_digest: None,
+        grace_prev_gen: None,
+        grace_until_ms: None,
+        issued_at_ms: now,
+    };
+    let descriptor =
+        sign_email_key_descriptor(&snapshot.issuer, &id, &payload, &ed, Some(&ml)).unwrap();
+    let classic = sign_email_key_descriptor(&snapshot.issuer, &id, &payload, &ed, None).unwrap();
+    let handle_proof = |version: u64| {
+        let handle = "alice";
+        let value = canonical(&dmsg_types::handle::HandleRecord {
+            handle: handle.into(),
+            display_handle: None,
+            owner_account: account,
+            version,
+            event_tip: id,
+        });
+        let mut tree = labeled(handle.as_bytes(), leaf(value.clone()));
+        let bucket = dmsg_protocol::handle_bucket(handle);
+        for bit in 0..dmsg_protocol::HANDLE_BUCKET_BITS {
+            tree = labeled(vec![((bucket >> bit) & 1) as u8], tree);
+        }
+        let (cert, _) = smtp_test_certificate(home, &tree, now);
+        json!({"canister":home.to_text(),"value":b64(&value),"witness":b64(&canonical(&tree)),"certificate":b64(&cert)})
+    };
+    let vector = json!({"now":now,"root_hex":hex::encode(root),"account":account.to_string(),"canister":home.to_text(),"issuer_namespace":"https://dmsg.test/u/",
+        "material":{"user_evidence":security.evidence,"descriptor_cose":b64(&descriptor),"pq_sig_pub":b64(&pq_pub),"handle_proof":handle_proof(1)},
+        "transferred_handle":handle_proof(2),"classic_descriptor":b64(&classic)});
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/vectors/client/smtp-recipient-v2.json");
+    if std::env::var_os("DMSG_WRITE_SMTP_VECTOR").is_some() {
+        std::fs::write(
+            &path,
+            format!("{}\n", serde_json::to_string_pretty(&vector).unwrap()),
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        vector,
+        serde_json::from_slice::<serde_json::Value>(&std::fs::read(path).unwrap()).unwrap()
+    );
 }

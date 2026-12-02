@@ -10609,6 +10609,10 @@
     "en": "Legacy dMsg encrypted letter",
     "ios": "Legacy dMsg encrypted letter"
   },
+  "email_security_plain": {
+    "en": "SMTP · Unencrypted connection",
+    "ios": "SMTP · Unencrypted connection"
+  },
   "email_security_external": {
     "en": "External SMTP · Transport TLS only",
     "ios": "External SMTP · Transport TLS only"

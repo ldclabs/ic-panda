@@ -1252,6 +1252,8 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>외부 이메일</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · 암호화되지 않은 연결</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>

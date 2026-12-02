@@ -124,6 +124,8 @@
         return { tone: 'warn', icon: 'warning', labelKey: 'emailSecurityDowngraded' }
       case 'pgp_e2ee':
         return { tone: 'ok', icon: 'key', labelKey: 'emailSecurityPgp' }
+      case 'external_plain':
+        return { tone: 'warn', icon: 'warning', labelKey: 'emailSecurityPlain' }
       case 'legacy_letter':
         return { tone: 'neutral', icon: 'inbox', labelKey: 'emailSecurityLegacy' }
       default:
@@ -598,7 +600,9 @@
                   {#if item.starred}
                     <Icon name="starred" class="size-3 shrink-0 text-gem" />
                   {/if}
-                  {#if item.security_tier === 'external_tls' || item.security_tier === 'dmsg_e2ee_classic'}
+                  {#if item.security_tier === 'external_plain'}
+                    <Pill tone="warn">{t('emailSecurityPlain')}</Pill>
+                  {:else if item.security_tier === 'external_tls' || item.security_tier === 'external_tls_pq' || item.security_tier === 'dmsg_e2ee_classic'}
                     <Icon
                       name={item.security_tier === 'dmsg_e2ee_classic' ? 'warning' : 'website'}
                       class={cn('size-3 shrink-0', item.security_tier === 'dmsg_e2ee_classic' ? 'text-warn' : 'text-faint')}
@@ -690,7 +694,7 @@
                       )}
                     />
                     <span class={sec.tone === 'ok' ? 'text-ok font-medium' : sec.tone === 'warn' ? 'text-warn font-medium' : 'text-muted'}>
-                      {t(sec.labelKey)}
+                      {s.security_tier === 'external_tls_pq' ? 'SMTP · PQ TLS' : t(sec.labelKey)}
                     </span>
                   </span>
                 {/snippet}

@@ -190,6 +190,7 @@
     <string name="email_security_external" formatted="false">"外部 SMTP · 仅传输层 TLS"</string>
     <string name="email_security_legacy" formatted="false">"旧版 dMsg 加密信件"</string>
     <string name="email_security_pgp" formatted="false">"端到端加密 · OpenPGP"</string>
+    <string name="email_security_plain" formatted="false">"SMTP · 连接未加密"</string>
     <string name="email_security_pq" formatted="false">"端到端加密 · 后量子保护"</string>
     <string name="email_select_prompt" formatted="false">"选择一封邮件"</string>
     <string name="email_sender" formatted="false">"发件人"</string>

@@ -3208,6 +3208,7 @@ const messages = {
     "emailSecurityPgp": "End-to-end encrypted · OpenPGP",
     "emailSecurityLegacy": "Legacy dMsg encrypted letter",
     "emailSecurityExternal": "External SMTP · Transport TLS only",
+    "emailSecurityPlain": "SMTP · Unencrypted connection",
     "emailDetailSignature": "Signature",
     "emailDetailUnverified": "Not verified",
     "emailSpoofWarningBanner": "Sender authentication or display name looks suspicious (possible spoofing or Punycode domain). Verify carefully before replying or clicking links.",

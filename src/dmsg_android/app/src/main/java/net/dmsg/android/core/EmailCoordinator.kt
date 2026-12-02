@@ -81,6 +81,7 @@ data class EmailDetail(
     val attachments: List<EmailAttachment> = emptyList(),
     val cloudAttachments: List<EmailCloudAttachment> = emptyList(),
     val emailKeyGen: UInt? = null,
+    val authentication: Map<String, String> = emptyMap(),
 )
 
 data class ScreenerStatus(
@@ -348,6 +349,9 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
         blockedRemoteImages = (row.unsigned("blocked_remote_images") ?: 0uL).toInt(),
         attachments = attachments,
         cloudAttachments = cloudAttachments,
+        authentication = (row["auth_results"] as? JsonObject)?.let { results ->
+            listOf("spf", "dkim", "dmarc").mapNotNull { key -> results.text(key)?.let { key.uppercase() to it } }.toMap()
+        }.orEmpty(),
         emailKeyGen = row.unsigned("email_key_gen")?.toUInt(),
     )
 }

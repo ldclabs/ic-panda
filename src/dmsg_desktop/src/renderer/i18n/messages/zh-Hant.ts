@@ -3194,6 +3194,7 @@ export default {
     "emailSecurityPgp": "端到端加密 · OpenPGP",
     "emailSecurityLegacy": "旧版 dMsg 加密信件",
     "emailSecurityExternal": "外部 SMTP · 仅传输层 TLS",
+    "emailSecurityPlain": "SMTP · 連線未加密",
     "emailDetailSignature": "签名状态",
     "emailDetailUnverified": "未验签",
     "emailSpoofWarningBanner": "发件人认证或显示名存在伪造风险（DMARC 未通过或 Punycode 仿冒域名），回复或点击链接前请务必核实。",

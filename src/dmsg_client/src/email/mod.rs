@@ -1409,6 +1409,29 @@ pub fn parse_security_tier(raw: &str) -> EmailSecurityTier {
     }
 }
 
+/// Materialize the final delivery trace after authentication of both the metadata and MIME.
+fn parse_inbound_mime(raw: &[u8], meta: &serde_json::Value) -> Result<ParsedMimeEmail> {
+    let field = |name: &str| {
+        meta[name]
+            .as_str()
+            .filter(|s| {
+                !s.is_empty()
+                    && s.len() <= 998
+                    && s.is_ascii()
+                    && !s.bytes().any(|b| b.is_ascii_control())
+            })
+            .ok_or(Error::IntegrityFailed)
+    };
+    let mut mime = format!(
+        "Return-Path: {}\r\nReceived: {}\r\n",
+        field("return_path")?,
+        field("received")?
+    )
+    .into_bytes();
+    mime.extend_from_slice(raw);
+    Ok(parse_mime_email(&mime))
+}
+
 /// Verify the final-block marker and size for every part before exposing MIME bytes.
 fn decrypt_inbound_chunks(
     keys: &InboundKeys,
@@ -1943,6 +1966,89 @@ mod tests {
             vector,
             serde_json::from_slice::<serde_json::Value>(&std::fs::read(path).unwrap()).unwrap()
         );
+    }
+
+    /// Exercise the normal delivery API against an isolated local provider. The provider
+    /// supplies the public SMTP test key, accepts this reader device and has two messages.
+    #[tokio::test]
+    #[ignore = "requires a loopback delivery provider with the SMTP test fixture"]
+    async fn read_local_smtp_deliveries_after_reopen() {
+        let origin = std::env::var("DMSG_SMTP_TEST_ORIGIN").expect("loopback origin");
+        let url = reqwest::Url::parse(&origin).unwrap();
+        assert_eq!(url.host_str(), Some("127.0.0.1"));
+        let registration =
+            std::env::var("DMSG_SMTP_TEST_READER_PATH").expect("reader registration path");
+        let endpoint = url.join(&registration).unwrap();
+        assert_eq!(endpoint.origin(), url.origin());
+        let dir = crate::testing::TempDir::new();
+        let mut client = crate::testing::unlocked(&dir.0, false, None);
+        let account = client.account().unwrap().id.to_string();
+        let (mut ring, _) = client.ensure_email_key_ring(false).unwrap();
+        ring.keys[0].xwing_seed = b64(&[0x39; 32]);
+        let id = email_key_object(&account);
+        let rev = client.current(&id).unwrap().0.revision;
+        client
+            .write(
+                EMAIL_KEY_KIND,
+                id,
+                Some(rev),
+                false,
+                &canonical(&ring),
+                None,
+            )
+            .unwrap();
+        let meta = &client.workspace.meta;
+        let reader = json!({"id":hex::encode(meta.device_id.as_slice()),"signing":hex::encode(meta.signing_pub.as_slice()),"hpke":hex::encode(meta.hpke_pub.as_slice())});
+        let registration = reqwest::Client::new()
+            .post(endpoint)
+            .json(&reader)
+            .send()
+            .await
+            .unwrap();
+        assert!(
+            registration.status().is_success(),
+            "reader registration: {}",
+            registration.status()
+        );
+        crate::testing::relay_to(&mut client, &origin);
+        crate::testing::warm(&mut client);
+        sync_emails(&client.hold()).await.unwrap();
+        let list = client.emails_list(Some("inbox")).unwrap();
+        assert_eq!(list.len(), 2);
+        let large = list
+            .iter()
+            .max_by_key(|i| i.bytes)
+            .unwrap()
+            .email_id
+            .clone();
+        let small = list
+            .iter()
+            .min_by_key(|i| i.bytes)
+            .unwrap()
+            .email_id
+            .clone();
+        assert_eq!(
+            client
+                .email_get_local(&small, false)
+                .unwrap()
+                .summary
+                .subject,
+            "inline fixture"
+        );
+        drop(client);
+        let mut reopened = crate::testing::reopen_fixture(&dir.0).unwrap();
+        crate::testing::relay_to(&mut reopened, &origin);
+        crate::testing::warm(&mut reopened);
+        let opened = get_email(&reopened.hold(), &large, false).await.unwrap();
+        assert_eq!(opened.summary.subject, "chunk fixture");
+        assert_eq!(
+            opened.summary.security_tier,
+            EmailSecurityTier::ExternalPlain
+        );
+        assert!(opened.text.len() > 24 * 1024 * 1024);
+        mark_email(&reopened.hold(), &small, None, Some(true), None)
+            .await
+            .unwrap();
     }
 
     #[test]

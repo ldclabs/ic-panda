@@ -1404,10 +1404,16 @@ async fn apply_incoming_page<H: Hold>(
                         ensure(bytes.len() <= inbound::INLINE_LIMIT, Error::IntegrityFailed)?;
                         let raw =
                             decrypt_inbound_chunks(&keys, &ctx, std::slice::from_ref(&bytes))?;
-                        parsed_external = Some(parse_mime_email(&raw));
+                        parsed_external = Some(parse_inbound_mime(
+                            &raw,
+                            auth_results.as_ref().ok_or(Error::IntegrityFailed)?,
+                        )?);
                     } else if let Some(parts) = &maybe_chunks {
                         let raw = decrypt_inbound_chunks(&keys, &ctx, parts)?;
-                        parsed_external = Some(parse_mime_email(&raw));
+                        parsed_external = Some(parse_inbound_mime(
+                            &raw,
+                            auth_results.as_ref().ok_or(Error::IntegrityFailed)?,
+                        )?);
                     }
                 } else {
                     if let Some(wrapped) = wrapped_mek.as_deref()
@@ -1785,7 +1791,10 @@ pub async fn get_email<H: Hold>(
                     )?;
                     let parts = inline.as_ref().map(std::slice::from_ref).unwrap_or(&chunks);
                     let raw_mime = decrypt_inbound_chunks(&keys, &ctx, parts)?;
-                    let parsed = parse_mime_email(&raw_mime);
+                    let parsed = parse_inbound_mime(
+                        &raw_mime,
+                        cached.auth_results.as_ref().ok_or(Error::IntegrityFailed)?,
+                    )?;
                     let text = parsed.text_body.unwrap_or_default();
                     cached.summary.subject = parsed.subject;
                     cached.summary.snippet = make_snippet(&text);

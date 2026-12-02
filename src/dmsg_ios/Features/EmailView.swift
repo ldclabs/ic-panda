@@ -130,6 +130,12 @@ struct EmailCloudAttachmentData: Decodable, Equatable, Identifiable, Sendable {
     var id: String { shareUrl }
 }
 
+struct EmailAuthResults: Decodable, Equatable, Sendable {
+    let spf: String?
+    let dkim: String?
+    let dmarc: String?
+}
+
 struct EmailDetailData: Decodable, Equatable, Sendable {
     let summary: EmailSummaryData
     let cc: [String]
@@ -141,11 +147,12 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     let blockedRemoteImages: Int
     let attachments: [EmailAttachmentData]
     let cloudAttachments: [EmailCloudAttachmentData]
+    let authResults: EmailAuthResults?
     let emailKeyGen: UInt64?
 
     private enum CodingKeys: String, CodingKey {
         case summary, cc, bcc, messageId, inReplyTo, text, sanitizedHtml
-        case blockedRemoteImages, attachments, cloudAttachments, emailKeyGen
+        case blockedRemoteImages, attachments, cloudAttachments, emailKeyGen, authResults
     }
 
     init(from decoder: Decoder) throws {
@@ -160,6 +167,7 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
         blockedRemoteImages = try c.decodeIfPresent(Int.self, forKey: .blockedRemoteImages) ?? 0
         attachments = try c.decodeIfPresent([EmailAttachmentData].self, forKey: .attachments) ?? []
         cloudAttachments = try c.decodeIfPresent([EmailCloudAttachmentData].self, forKey: .cloudAttachments) ?? []
+        authResults = try c.decodeIfPresent(EmailAuthResults.self, forKey: .authResults)
         emailKeyGen = try c.decodeIfPresent(UInt64.self, forKey: .emailKeyGen)
     }
 }
@@ -326,6 +334,10 @@ struct EmailSecurityDescriptor {
             return .init(label: "End-to-end encrypted · Classic fallback", systemImage: "exclamationmark.shield", tint: .orange)
         case "pgp_e2ee":
             return .init(label: "End-to-end encrypted · OpenPGP", systemImage: "key.fill", tint: Theme.forest)
+        case "external_plain":
+            return .init(label: "SMTP · Unencrypted connection", systemImage: "exclamationmark.triangle", tint: .orange)
+        case "external_tls_pq":
+            return .init(label: "SMTP · PQ TLS", systemImage: "globe", tint: .secondary)
         case "legacy_letter":
             return .init(label: "Legacy dMsg encrypted letter", systemImage: "tray.full", tint: .secondary)
         default:
@@ -396,7 +408,11 @@ struct EmailRowView: View {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.caption2)
                             .foregroundStyle(.orange)
-                    } else if item.securityTier == "external_tls" {
+                    } else if item.securityTier == "external_plain" {
+                        Label("SMTP · Unencrypted connection", systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                    } else if item.securityTier == "external_tls" || item.securityTier == "external_tls_pq" {
                         Image(systemName: "globe")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -469,7 +485,11 @@ struct EmailDetailView: View {
                                 Text(verbatim: "#\(gen)").font(.footnote.monospaced())
                             }
                         }
-                        if let dmarc = summary.dmarcPass {
+                        if let auth = detail.authResults {
+                            if let spf = auth.spf { LabeledContent("SPF", value: spf) }
+                            if let dkim = auth.dkim { LabeledContent("DKIM", value: dkim) }
+                            if let dmarc = auth.dmarc { LabeledContent("DMARC", value: dmarc) }
+                        } else if let dmarc = summary.dmarcPass {
                             LabeledContent("DMARC", value: dmarc ? "pass" : "fail")
                                 .font(.footnote)
                         }
