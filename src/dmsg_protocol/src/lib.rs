@@ -57,6 +57,9 @@ pub mod product_book;
 /// `dmsg-wallet/1` commitments, policy, addresses and cosigner verification.
 pub mod wallet;
 
+/// `dmsg-email/1` post-quantum email descriptors, daily sender signatures, and commitments.
+pub mod email;
+
 /// Offline COSE master-key pins for deployment tooling.
 #[cfg(feature = "cose-pins")]
 pub mod cose_pins;
