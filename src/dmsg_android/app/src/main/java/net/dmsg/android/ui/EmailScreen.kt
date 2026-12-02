@@ -451,6 +451,8 @@ private fun EmailComposeDialog(
     onDismiss: () -> Unit,
     onSent: () -> Unit,
 ) {
+    val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
+    var fromAddress by remember { mutableStateOf("") }
     var toText by remember { mutableStateOf(initialTo) }
     var ccText by remember { mutableStateOf("") }
     var bccText by remember { mutableStateOf("") }
@@ -461,6 +463,25 @@ private fun EmailComposeDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
     var pickTarget by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        if (settingsState.valueOrNull() == null) {
+            client.email.loadSettings()
+        }
+    }
+
+    val fromChoices = remember(settingsState) {
+        val cfg = settingsState.valueOrNull() ?: return@remember emptyList<String>()
+        buildList {
+            cfg.aliases.filter { it.status == "active" && it.outboundEnabled }.forEach {
+                add("${it.aliasNorm}@dmsg.net")
+            }
+            cfg.domains.filter { it.status == "active_full" && it.outboundEnabled }.forEach { d ->
+                val senders = d.senders.ifEmpty { listOf("me") }
+                senders.forEach { s -> add("$s@${d.domainNorm}") }
+            }
+        }
+    }
 
     fun splitList(raw: String): List<String> =
         raw.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
@@ -487,6 +508,23 @@ private fun EmailComposeDialog(
                         checked = confirmSafety,
                         change = { confirmSafety = it },
                     )
+                }
+                if (fromChoices.isNotEmpty()) {
+                    Text(
+                        text = str(R.string.email_sender),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    BrowseScopes {
+                        BrowseChoice(label = str(R.string.text_account_4ab56e9), selected = fromAddress.isEmpty()) {
+                            fromAddress = ""
+                        }
+                        fromChoices.forEach { addr ->
+                            BrowseChoice(label = addr, selected = fromAddress == addr) {
+                                fromAddress = addr
+                            }
+                        }
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedTextField(
@@ -555,6 +593,7 @@ private fun EmailComposeDialog(
                     error = null
                     client.email.send(
                         EmailComposeInput(
+                            fromAddress = fromAddress.ifEmpty { null },
                             to = toList,
                             cc = ccList,
                             bcc = bccList,

@@ -393,9 +393,7 @@ pub fn decode_rfc2047(input: &str) -> String {
             let data = parts[2];
             let decoded = match enc.as_str() {
                 "B" => BASE64_STD.decode(data).ok(),
-                "Q" => Some(decode_quoted_printable(
-                    data.replace('_', " ").as_bytes(),
-                )),
+                "Q" => Some(decode_quoted_printable(data.replace('_', " ").as_bytes())),
                 _ => None,
             };
             if let Some(bytes) = decoded {
@@ -833,10 +831,9 @@ mod tests {
         assert!(!san.html.contains("javascript:"));
         assert!(!san.html.contains("iframe"));
         assert!(!san.html.contains("data:"));
-        assert!(
-            san.html
-                .contains("<a href=\"https://dmsg.net\" rel=\"noopener noreferrer\" target=\"_blank\">ok</a>")
-        );
+        assert!(san.html.contains(
+            "<a href=\"https://dmsg.net\" rel=\"noopener noreferrer\" target=\"_blank\">ok</a>"
+        ));
 
         let warnings = detect_spoof_warnings(
             "\"support@apple.com\" <phish@xn--pple-43d.com>",

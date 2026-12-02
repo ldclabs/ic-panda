@@ -304,9 +304,7 @@ pub fn decode_email_sig_claims(bytes: &[u8]) -> Result<EmailSigClaims> {
             && attachments_root.len() == 32,
         Error::IntegrityFailed,
     )?;
-    let _parsed: AccountId = sender_account
-        .parse()
-        .map_err(|_| Error::IntegrityFailed)?;
+    let _parsed: AccountId = sender_account.parse().map_err(|_| Error::IntegrityFailed)?;
     let sender_device_id = Hash::new(
         device_id
             .as_slice()
@@ -686,7 +684,10 @@ pub fn verify_email_key_descriptor(
     if requires_pq_sig || parsed.slots.len() == 2 {
         ensure(parsed.slots.len() == 2, Error::IntegrityFailed)?;
         let pub_bytes = pq_sig_pub.ok_or(Error::IntegrityFailed)?;
-        ensure(pub_bytes.len() == MLDSA65_PUBLIC_LEN, Error::IntegrityFailed)?;
+        ensure(
+            pub_bytes.len() == MLDSA65_PUBLIC_LEN,
+            Error::IntegrityFailed,
+        )?;
         if let Some(expected_digest) = commitment.and_then(|c| c.sig_digest) {
             let suite = commitment
                 .and_then(|c| c.sig_suite.as_deref())
@@ -724,7 +725,10 @@ pub fn verify_email_key_descriptor(
         device_id,
         post_quantum_signed,
         pq_effective,
-        cose_digest: digest("dmsg/email-key-descriptor-digest/1", &Bytes::new(cose_bytes)),
+        cose_digest: digest(
+            "dmsg/email-key-descriptor-digest/1",
+            &Bytes::new(cose_bytes),
+        ),
     })
 }
 
@@ -802,7 +806,10 @@ pub fn verify_email_sig(
     if requires_pq_sig || parsed.slots.len() == 2 {
         ensure(parsed.slots.len() == 2, Error::IntegrityFailed)?;
         let pub_bytes = pq_sig_pub.ok_or(Error::IntegrityFailed)?;
-        ensure(pub_bytes.len() == MLDSA65_PUBLIC_LEN, Error::IntegrityFailed)?;
+        ensure(
+            pub_bytes.len() == MLDSA65_PUBLIC_LEN,
+            Error::IntegrityFailed,
+        )?;
         if let Some(expected_digest) = commitment.and_then(|c| c.sig_digest) {
             let suite = commitment
                 .and_then(|c| c.sig_suite.as_deref())

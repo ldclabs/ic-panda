@@ -10886,5 +10886,9 @@
     "en": "Paste vCard 3.0 / 4.0 (.vcf) content",
     "zh-Hans": "粘贴 vCard 3.0 / 4.0 (.vcf) 内容",
     "ios": "Paste vCard 3.0 / 4.0 (.vcf) content"
+  },
+  "email_sender": {
+    "en": "Sender",
+    "ios": "Sender"
   }
 }

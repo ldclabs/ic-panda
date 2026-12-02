@@ -3,9 +3,9 @@
 
 use super::*;
 use dmsg_client::email::{
-    ComposeEmailInput, decide_screener, email_settings, empty_trash, get_email,
-    manage_email_alias, manage_email_domain, mark_email, publish_email_key, screener_status,
-    send_email, sync_emails, update_email_settings,
+    ComposeEmailInput, decide_screener, email_settings, empty_trash, ensure_and_publish_email_key,
+    get_email, manage_email_alias, manage_email_domain, mark_email, outbound_status,
+    screener_status, send_email, sync_emails, update_email_settings,
 };
 
 #[uniffi::export]
@@ -61,8 +61,8 @@ impl MobileEngine {
 
     /// Compose and send a post-quantum end-to-end encrypted email from a JSON [`ComposeEmailInput`].
     pub async fn email_send_json(&self, input_json: String) -> Result<ObjectSnapshot> {
-        let input: ComposeEmailInput = serde_json::from_str(&input_json)
-            .map_err(|_| dmsg_types::invalid("email input"))?;
+        let input: ComposeEmailInput =
+            serde_json::from_str(&input_json).map_err(|_| dmsg_types::invalid("email input"))?;
         self.held_object(move |h| Box::pin(async move { send_email(h, input).await }))
             .await
     }
@@ -76,9 +76,9 @@ impl MobileEngine {
         starred: Option<bool>,
     ) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(async move {
-                mark_email(h, &email_id, folder.as_deref(), read, starred).await
-            })
+            Box::pin(
+                async move { mark_email(h, &email_id, folder.as_deref(), read, starred).await },
+            )
         })
         .await
     }
@@ -108,19 +108,18 @@ impl MobileEngine {
             .await
     }
 
-    /// Ensure/rotate the synced `EmailKeyRecord` and publish its signed `EmailKeyDescriptor`.
+    /// Ensure/rotate the synced `EmailKeyRecord`, wait for `SYNCED`, and publish its signed `EmailKeyDescriptor`.
     pub async fn email_publish_key(&self, rotate: bool) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(async move {
-                h.with(|c| {
-                    c.ensure_email_key_ring(rotate)?;
-                    Ok(())
-                })
-                .await?;
-                publish_email_key(h, None, None).await
-            })
+            Box::pin(async move { ensure_and_publish_email_key(h, rotate).await })
         })
         .await
+    }
+
+    /// Fetch external outbound quota and reputation status.
+    pub async fn email_outbound_status(&self) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { outbound_status(h).await }))
+            .await
     }
 
     /// Fetch external receive policy, privacy aliases, BYOD custom domains, and downgrade status.
@@ -171,9 +170,9 @@ impl MobileEngine {
         senders: Option<Vec<String>>,
     ) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
-            Box::pin(async move {
-                manage_email_domain(h, &action, &domain, catch_all, senders).await
-            })
+            Box::pin(
+                async move { manage_email_domain(h, &action, &domain, catch_all, senders).await },
+            )
         })
         .await
     }

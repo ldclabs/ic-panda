@@ -193,7 +193,10 @@ impl Daemon {
                     "pending_jobs": pending,
                 }))
             }
-            "contacts/names" => hold.with(|c| Ok(to_json(&c.contact_display_names()?))).await,
+            "contacts/names" => {
+                hold.with(|c| Ok(to_json(&c.contact_display_names()?)))
+                    .await
+            }
             "contacts/export_vcard" => {
                 hold.with(|c| Ok(json!({ "vcard": c.export_contacts_vcard()? })))
                     .await

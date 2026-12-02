@@ -105,7 +105,7 @@ pub struct ExternalPgpPin {
 pub struct ExternalEmailEntry {
     /// Normalized lowercase email address (`user@domain.tld`).
     pub address: String,
-    /// Allow bypassing the Screener when `dmsg-mx` confirms `DMARC=pass`.
+    /// Allow bypassing the Screener when the inbound SMTP edge confirms `DMARC=pass`.
     #[serde(default)]
     pub trust_screener: bool,
     /// Allow loading remote images automatically for this sender (default false).
@@ -363,7 +363,7 @@ pub struct ContactProjectionState {
     /// Blocked external emails and domains (normalized lowercase).
     #[serde(default)]
     pub blocked_external: Vec<String>,
-    /// Allowed external emails (must still pass `DMARC=pass` at `dmsg-mx`).
+    /// Allowed external emails (must still pass `DMARC=pass` at the inbound SMTP edge).
     #[serde(default)]
     pub allowed_external: Vec<String>,
     /// Standalone external block rules added outside a contact card.
@@ -402,9 +402,9 @@ pub fn normalize_external_email(raw: &str) -> Result<String> {
         "external email",
     )?;
     ensure_valid(
-        local.bytes().all(|b| {
-            b.is_ascii_alphanumeric() || b"!#$%&'*+/=?^_`{|}~.-".contains(&b)
-        }),
+        local
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+/=?^_`{|}~.-".contains(&b)),
         "external email local",
     )?;
     validate_domain_syntax(domain)?;
@@ -559,7 +559,10 @@ fn normalize_contact_input(
 }
 
 impl Client {
-    pub(crate) fn open_contact_row(&self, row: &ObjectRow) -> Result<(EncryptedObject, ContactRecord)> {
+    pub(crate) fn open_contact_row(
+        &self,
+        row: &ObjectRow,
+    ) -> Result<(EncryptedObject, ContactRecord)> {
         let obj = record(row)?;
         ensure(obj.kind == CONTACT_KIND, Error::NotFound)?;
         let plain = obj.open(self.environment(), self.roots()?)?;
@@ -627,10 +630,12 @@ impl Client {
             .parse::<AccountId>()
             .map_err(|_| dmsg_types::invalid("account_id"))?
             .to_string();
-        Ok(self
-            .contacts_list(false)?
-            .into_iter()
-            .find(|e| e.record.dmsg.as_ref().is_some_and(|d| d.account_id == canonical_id)))
+        Ok(self.contacts_list(false)?.into_iter().find(|e| {
+            e.record
+                .dmsg
+                .as_ref()
+                .is_some_and(|d| d.account_id == canonical_id)
+        }))
     }
 
     /// List all distinct group names used by active contacts, sorted alphabetically.
@@ -857,9 +862,7 @@ impl Client {
             ensure(count < MAX_CONTACTS, Error::QuotaExceeded)?;
         }
 
-        let contact_id = id
-            .map(str::to_owned)
-            .unwrap_or_else(random_hex);
+        let contact_id = id.map(str::to_owned).unwrap_or_else(random_hex);
         let rec = normalize_contact_input(contact_id.clone(), input, now)?;
 
         // Prevent duplicate active contacts for the same dMsg AccountId.
@@ -883,14 +886,8 @@ impl Client {
             .map(str::to_owned)
             .or_else(|| existing.as_ref().map(|e| e.revision.clone()));
         let payload = Zeroizing::new(canonical(&rec));
-        let (obj, conflict) = self.write(
-            CONTACT_KIND,
-            contact_id,
-            parent_rev,
-            false,
-            &payload,
-            None,
-        )?;
+        let (obj, conflict) =
+            self.write(CONTACT_KIND, contact_id, parent_rev, false, &payload, None)?;
         let entry = ContactEntry {
             id: obj.id,
             revision: obj.revision,
@@ -1006,7 +1003,8 @@ impl Client {
                     || meta.standalone_blocked_accounts.contains(&canonical_id),
                 Error::QuotaExceeded,
             )?;
-            meta.standalone_blocked_accounts.insert(canonical_id.clone());
+            meta.standalone_blocked_accounts
+                .insert(canonical_id.clone());
         } else {
             meta.standalone_blocked_accounts.remove(&canonical_id);
         }
@@ -1200,11 +1198,8 @@ impl Client {
         };
         self.workspace
             .put_private(keys, PROJECTION_META_KEY, &merged)?;
-        let effective_set: BTreeSet<String> = merged
-            .effective_blocked_accounts
-            .iter()
-            .cloned()
-            .collect();
+        let effective_set: BTreeSet<String> =
+            merged.effective_blocked_accounts.iter().cloned().collect();
         self.sync_unified_remote_blocks(&effective_set)?;
         Ok(merged)
     }
@@ -1538,7 +1533,8 @@ fn parse_vcards(vcf: &str) -> Vec<ParsedVcard> {
             "TEL" => {
                 let v = vcard_unescape(rhs).trim().to_string();
                 if !v.is_empty() {
-                    let label = vcard_param_value(&params, "TYPE").unwrap_or_else(|| "Phone".into());
+                    let label =
+                        vcard_param_value(&params, "TYPE").unwrap_or_else(|| "Phone".into());
                     card.fields.push(ContactField {
                         label,
                         kind: "phone".into(),
@@ -1590,7 +1586,8 @@ fn parse_vcards(vcf: &str) -> Vec<ParsedVcard> {
             "X-DMSG-FIELD" => {
                 let v = vcard_unescape(rhs).trim().to_string();
                 if !v.is_empty() {
-                    let label = vcard_param_value(&params, "LABEL").unwrap_or_else(|| "Field".into());
+                    let label =
+                        vcard_param_value(&params, "LABEL").unwrap_or_else(|| "Field".into());
                     let kind = vcard_param_value(&params, "KIND").unwrap_or_else(|| "text".into());
                     card.fields.push(ContactField {
                         label,
@@ -1985,7 +1982,10 @@ mod tests {
             )
             .unwrap();
 
-        assert_eq!(created.record.external_emails[0].address, "alice@company.com");
+        assert_eq!(
+            created.record.external_emails[0].address,
+            "alice@company.com"
+        );
         // Private nickname overrides any public fallback.
         assert_eq!(
             c.resolve_display_name(&alice_id, Some("Spoofed Public Name")),
@@ -1997,9 +1997,7 @@ mod tests {
         );
 
         // Search via SearchCache supports Chinese pinyin, T2S folding, email, and groups.
-        let pinyin_hits = c
-            .search_contacts("caiwu", ContactFilter::All, 20)
-            .unwrap();
+        let pinyin_hits = c.search_contacts("caiwu", ContactFilter::All, 20).unwrap();
         assert_eq!(pinyin_hits.len(), 1);
         assert_eq!(pinyin_hits[0].entry.id, created.id);
         assert!(!pinyin_hits[0].name_spans.is_empty());
@@ -2035,7 +2033,9 @@ mod tests {
         );
 
         // Tombstone delete removes from active list & search cache.
-        let deleted = c.contact_delete(&created.id, Some(&created.revision)).unwrap();
+        let deleted = c
+            .contact_delete(&created.id, Some(&created.revision))
+            .unwrap();
         assert!(deleted.deleted);
         assert!(c.contacts_list(false).unwrap().is_empty());
         assert!(
@@ -2264,11 +2264,19 @@ mod tests {
         assert_eq!(alice.record.display_name.as_deref(), Some("Alice Zhang"));
         assert_eq!(alice.record.notes.as_deref(), Some("第一行\n第二行; 备注"));
         assert_eq!(alice.record.groups, vec!["Finance, Q4", "核心团队"]);
-        assert_eq!(alice.record.dmsg.as_ref().unwrap().pinned_handle.as_deref(), Some("alice"));
+        assert_eq!(
+            alice.record.dmsg.as_ref().unwrap().pinned_handle.as_deref(),
+            Some("alice")
+        );
 
         let bob = list
             .iter()
-            .find(|c| c.record.external_emails.iter().any(|e| e.address == "bob@external.example"))
+            .find(|c| {
+                c.record
+                    .external_emails
+                    .iter()
+                    .any(|e| e.address == "bob@external.example")
+            })
             .unwrap();
         assert_eq!(bob.record.effective_name(), "Bob Doe");
 

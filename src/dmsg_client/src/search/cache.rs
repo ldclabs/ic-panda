@@ -180,7 +180,13 @@ impl CachedContactDoc {
             .record
             .fields
             .iter()
-            .map(|f| (f.label.clone(), f.value.clone(), PreparedText::new(&f.value)))
+            .map(|f| {
+                (
+                    f.label.clone(),
+                    f.value.clone(),
+                    PreparedText::new(&f.value),
+                )
+            })
             .collect();
         let notes = PreparedText::new(entry.record.notes.as_deref().unwrap_or(""));
         Self {
@@ -354,7 +360,9 @@ impl Client {
         for (id, doc) in loaded {
             guard.contacts.insert(id, doc);
         }
-        guard.contacts.retain(|id, _| live_ids.contains(id.as_str()));
+        guard
+            .contacts
+            .retain(|id, _| live_ids.contains(id.as_str()));
         let docs = metas
             .iter()
             .filter_map(|m| guard.contacts.get(&m.item).cloned())

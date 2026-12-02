@@ -10,7 +10,7 @@ use crate::hold::{Hold, Unlocked};
 use dmsg_types::user::{Capability, ControllerRole, VaultWriteState};
 
 const EMAIL_KEY_CHECKED_META: &str = "email-key-security-v1";
-const GRACE_WINDOW_MS: u64 = 7 * 24 * 60 * 60 * 1000;
+const GRACE_WINDOW_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// Pending `EmailKeyDescriptor` publish deferred until content sync confirms `EMAIL_KEY_KIND` is `SYNCED`.
 #[derive(Clone, Debug)]
@@ -114,12 +114,31 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
         .and_then(|c| c.sig_digest)
         .is_some();
 
+    let current_vault_devices: BTreeSet<String> = security
+        .devices
+        .iter()
+        .filter(|(_, d)| {
+            d.revoked_at.is_none() && d.input.capabilities.contains(&Capability::VaultUnlock)
+        })
+        .map(|(id, _)| hex::encode(id.as_slice()))
+        .collect();
+
     let needs_rotate = match &local_ring {
         None => false,
         Some(ring) => {
-            // Rotate email key on root reset or when strict PQ became active after key creation.
+            // Rotate email key on all 4 automatic EMAIL-D04 triggers:
+            // (1) VaultUnlock device revoked, (2) VaultUnlock capability removed,
+            // (3) recovery/content root reset, (4) classic -> strict PQ root upgrade.
+            // Adding a new device keeps prior VaultUnlock devices as a subset -> re-signs bound_root only!
             let active = ring.keys.iter().find(|k| k.r#gen == ring.current_gen);
             let created_root = active.map_or(0, |k| k.created_root_generation);
+            let vault_device_removed = active.is_some_and(|entry| {
+                !entry.vault_unlock_devices.is_empty()
+                    && entry
+                        .vault_unlock_devices
+                        .iter()
+                        .any(|id| !current_vault_devices.contains(id))
+            });
             let pq_upgrade_needed = security
                 .pq
                 .as_ref()
@@ -132,7 +151,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
                 .as_ref()
                 .and_then(|p| p.content_root_reset_generation)
                 .is_some_and(|reset_gen| created_root < reset_gen);
-            pq_upgrade_needed || reset_occurred
+            vault_device_removed || pq_upgrade_needed || reset_occurred
         }
     };
 
@@ -152,9 +171,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
     }
 
     let prev_gen = local_ring.as_ref().map(|r| r.current_gen);
-    let (ring, _) = h
-        .with(|c| c.ensure_email_key_ring(needs_rotate))
-        .await?;
+    let (ring, _) = h.with(|c| c.ensure_email_key_ring(needs_rotate)).await?;
     let stamp = email_key_stamp(&security, &device_id, ring.current_gen);
     let (grace_prev_gen, grace_until_ms) = if needs_rotate && let Some(prev) = prev_gen {
         (Some(prev), Some(now_ms() + GRACE_WINDOW_MS))

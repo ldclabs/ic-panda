@@ -17,9 +17,9 @@ pub use mime::{
     parse_from_header, parse_mime_email, sanitize_email_html,
 };
 pub use operations::{
-    decide_screener, email_settings, empty_trash, get_email, manage_email_alias,
-    manage_email_domain, mark_email, publish_email_key, screener_status, send_email, sync_emails,
-    update_email_settings,
+    decide_screener, email_settings, empty_trash, ensure_and_publish_email_key, get_email,
+    manage_email_alias, manage_email_domain, mark_email, outbound_status, publish_email_key,
+    screener_status, send_email, sync_emails, update_email_settings,
 };
 
 use crate::client::Client;
@@ -28,10 +28,14 @@ use crate::crypto::{Key, open, open_bytes, random_key, seal, seal_bytes};
 use crate::inbox::{INBOX_KEY, INBOX_PQ_KEY};
 use crate::now_ms;
 use crate::pqc::{
-    MLDSA65_PUBLIC_LEN, XWING_PUBLIC_LEN, XWingEnvelope, mldsa65_public, xwing_open, xwing_public,
-    xwing_seal, xwing_validate_public,
+    MLDSA65_PUBLIC_LEN, XWING_ENC_LEN, XWING_PUBLIC_LEN, XWingEnvelope, mldsa65_public, xwing_open,
+    xwing_open_info, xwing_public, xwing_seal, xwing_validate_public,
 };
 use crate::search::HighlightSpan;
+use aes_gcm::{
+    Aes256Gcm, Nonce,
+    aead::{Aead, KeyInit, Payload},
+};
 use dmsg_protocol::email::{
     EmailHeaderIndex, EmailKeyDescriptorPayload, EmailSigClaims, MAX_EMAIL_NATIVE_BYTES, SentMeta,
     email_attachments_merkle_root, email_envelope_info, sign_email_key_descriptor, sign_email_sig,
@@ -78,6 +82,10 @@ pub struct EmailKeyEntry {
     /// Optional retirement timestamp in Unix ms when rotated out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retired_at: Option<u64>,
+    /// Sorted hex device IDs holding `VaultUnlock` when this generation was minted
+    /// (used to trigger rotation if any device is revoked or loses `VaultUnlock`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vault_unlock_devices: Vec<String>,
 }
 
 /// Read-only legacy inbox key archived during migration from private letters (`INBOX_KEY`/`INBOX_PQ_KEY`).
@@ -311,7 +319,7 @@ pub struct EmailMessageDetail {
     /// Optional `Message-ID`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message_id: Option<String>,
-    /// Authentication-Results detail from trusted edge `dmsg-mx`, if external.
+    /// Authentication-Results detail from the trusted inbound SMTP edge, if external.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auth_results: Option<serde_json::Value>,
     /// Email key generation used to wrap this message's `MEK`.
@@ -368,6 +376,12 @@ pub struct ComposeAttachmentInput {
 /// Input to [`operations::send_email`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComposeEmailInput {
+    /// Optional sender address (`<handle>@dmsg.net`, `<alias>@dmsg.net`, or BYOD custom domain address).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_address: Option<String>,
+    /// Optional sender display name (automatically omitted when sending from a privacy alias).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_display_name: Option<String>,
     /// Primary recipients (dMsg `AccountId`, `@handle`, or external email address).
     pub to: Vec<String>,
     /// Optional CC recipients.
@@ -510,6 +524,7 @@ impl Client {
         let now = now_ms();
         let id = email_key_object(&account);
 
+        let vault_unlock_devices = self.active_vault_unlock_device_ids();
         let mut record = match self.email_key_record()? {
             Some(existing) if !rotate => {
                 let active = existing
@@ -540,6 +555,7 @@ impl Client {
                     xwing_seed: b64(&seed[..]),
                     created_at: now,
                     retired_at: None,
+                    vault_unlock_devices,
                 });
                 existing
             }
@@ -555,6 +571,7 @@ impl Client {
                         xwing_seed: b64(&seed[..]),
                         created_at: now,
                         retired_at: None,
+                        vault_unlock_devices,
                     }],
                     legacy_inbox_keys: legacy,
                     pgp_cert_digest: None,
@@ -579,6 +596,25 @@ impl Client {
         Ok((record, pub_key))
     }
 
+    fn active_vault_unlock_device_ids(&mut self) -> Vec<String> {
+        let Ok(security) = self.fresh() else {
+            return Vec::new();
+        };
+        let mut ids: Vec<String> = security
+            .devices
+            .iter()
+            .filter(|(_, d)| {
+                d.revoked_at.is_none()
+                    && d.input
+                        .capabilities
+                        .contains(&dmsg_types::user::Capability::VaultUnlock)
+            })
+            .map(|(id, _)| hex::encode(id.as_slice()))
+            .collect();
+        ids.sort();
+        ids
+    }
+
     fn collect_legacy_inbox_keys(&self) -> Result<Vec<LegacyInboxKeyEntry>> {
         let mut by_version: BTreeMap<u64, LegacyInboxKeyEntry> = BTreeMap::new();
         for row in self.workspace.store.objects_of_kind(INBOX_KEY)? {
@@ -586,14 +622,13 @@ impl Client {
                 && let Ok(plain) = rec.open(self.environment(), self.roots()?)
                 && let Ok(key) = decode::<crate::inbox::InboxKey>(&plain, MAX_RECORD)
             {
-                let entry =
-                    by_version
-                        .entry(key.version)
-                        .or_insert_with(|| LegacyInboxKeyEntry {
-                            version: key.version,
-                            classic_seed: None,
-                            pq_seed: None,
-                        });
+                let entry = by_version
+                    .entry(key.version)
+                    .or_insert_with(|| LegacyInboxKeyEntry {
+                        version: key.version,
+                        classic_seed: None,
+                        pq_seed: None,
+                    });
                 entry.classic_seed = Some(key.seed);
             }
         }
@@ -602,14 +637,13 @@ impl Client {
                 && let Ok(plain) = rec.open(self.environment(), self.roots()?)
                 && let Ok(key) = decode::<crate::inbox::InboxPqKey>(&plain, MAX_RECORD)
             {
-                let entry =
-                    by_version
-                        .entry(key.version)
-                        .or_insert_with(|| LegacyInboxKeyEntry {
-                            version: key.version,
-                            classic_seed: None,
-                            pq_seed: None,
-                        });
+                let entry = by_version
+                    .entry(key.version)
+                    .or_insert_with(|| LegacyInboxKeyEntry {
+                        version: key.version,
+                        classic_seed: None,
+                        pq_seed: None,
+                    });
                 entry.pq_seed = Some(key.seed);
             }
         }
@@ -693,21 +727,13 @@ impl Client {
         let ed_key = SigningKey::from_bytes(&keys.signing);
         let pq_seed = keys.pq_signing.as_deref();
         let pq_pub_b64 = pq_seed.map(|s| b64(&mldsa65_public(s)));
-        let cose = sign_email_key_descriptor(
-            &account.issuer,
-            &device_id,
-            &payload,
-            &ed_key,
-            pq_seed,
-        )?;
+        let cose =
+            sign_email_key_descriptor(&account.issuer, &device_id, &payload, &ed_key, pq_seed)?;
         Ok((b64(&cose), pq_pub_b64))
     }
 
     /// Sign daily sender claims (`dmsg/email-sig/1`, Tag 98 `COSE_Sign`) using this device's keys.
-    pub fn sign_email_payload(
-        &self,
-        payload: &EmailPayload,
-    ) -> Result<(String, Option<String>)> {
+    pub fn sign_email_payload(&self, payload: &EmailPayload) -> Result<(String, Option<String>)> {
         let account = self.account()?;
         let device_id = self.device_id()?;
         let claims = EmailSigClaims {
@@ -730,7 +756,10 @@ impl Client {
     }
 
     /// Encrypt a canonical CBOR `EmailPayload` under a fresh 32-byte random `MEK` (AES-256-GCM).
-    pub fn encrypt_email_payload(&self, payload: &EmailPayload) -> Result<(Zeroizing<Key>, Vec<u8>)> {
+    pub fn encrypt_email_payload(
+        &self,
+        payload: &EmailPayload,
+    ) -> Result<(Zeroizing<Key>, Vec<u8>)> {
         let mek = Zeroizing::new(random_key());
         let plain = canonical(payload);
         let aad = ("dmsg-email/1", payload.email_id.as_str());
@@ -784,6 +813,37 @@ impl Client {
         Err(Error::IntegrityFailed)
     }
 
+    /// Unwrap an external SMTP inbound 40-byte `(MEK[32], nonce_prefix[8])` X-Wing envelope
+    /// bound to `(recipient, upload_id, email_key_gen)`.
+    pub fn unwrap_inbound_email_mek(
+        &self,
+        upload_id: &str,
+        email_key_gen: u64,
+        wrapped_mek_b64: &str,
+    ) -> Result<(Zeroizing<Key>, [u8; 8])> {
+        let recipient = self.account()?.id.to_string();
+        let raw = unb64(wrapped_mek_b64)?;
+        ensure(raw.len() > XWING_ENC_LEN + 16, Error::IntegrityFailed)?;
+        let env = XWingEnvelope {
+            enc: raw[..XWING_ENC_LEN].to_vec(),
+            ciphertext: raw[XWING_ENC_LEN..].to_vec(),
+        };
+        let gen_u32 = u32::try_from(email_key_gen).map_err(|_| Error::IntegrityFailed)?;
+        let info = inbound_email_mek_info(&recipient, upload_id, gen_u32);
+        for seed in self.email_xwing_seeds(email_key_gen)? {
+            if let Ok(plain) = xwing_open_info(&seed, &env, &info)
+                && plain.len() == 40
+            {
+                let mut mek = Zeroizing::new([0u8; 32]);
+                let mut nonce_prefix = [0u8; 8];
+                mek.copy_from_slice(&plain[..32]);
+                nonce_prefix.copy_from_slice(&plain[32..40]);
+                return Ok((mek, nonce_prefix));
+            }
+        }
+        Err(Error::IntegrityFailed)
+    }
+
     /// Encrypt a `VRK_g`-scoped metadata record (`EmailHeaderIndex` or `SentMeta`) under the current root key.
     pub(crate) fn seal_vrk_email_record<T: Serialize>(
         &self,
@@ -831,7 +891,11 @@ impl Client {
         Ok(())
     }
 
-    pub(crate) fn save_cached_email_body(&self, email_id: &str, body: &CachedEmailBody) -> Result<()> {
+    pub(crate) fn save_cached_email_body(
+        &self,
+        email_id: &str,
+        body: &CachedEmailBody,
+    ) -> Result<()> {
         let key = format!("{EMAIL_BODY_PREFIX}{email_id}");
         self.workspace.put_private(self.keys()?, &key, body)?;
         Ok(())
@@ -860,14 +924,16 @@ impl Client {
 
         // Smoothly project legacy private letters into Inbox/Archive/Sent (read-only historical letters).
         for legacy in self.projected_legacy_letters()? {
-            if seen.insert(legacy.email_id.clone())
-                && folder.is_none_or(|f| legacy.folder == f)
-            {
+            if seen.insert(legacy.email_id.clone()) && folder.is_none_or(|f| legacy.folder == f) {
                 out.push(legacy);
             }
         }
 
-        out.sort_by(|a, b| b.date_ms.cmp(&a.date_ms).then_with(|| a.email_id.cmp(&b.email_id)));
+        out.sort_by(|a, b| {
+            b.date_ms
+                .cmp(&a.date_ms)
+                .then_with(|| a.email_id.cmp(&b.email_id))
+        });
         Ok(out)
     }
 
@@ -1052,12 +1118,14 @@ impl Client {
         }
 
         let cached = self.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
-        let body = self.load_cached_email_body(email_id)?.unwrap_or(CachedEmailBody {
-            text: cached.summary.snippet.clone(),
-            html: None,
-            attachments: Vec::new(),
-            cloud_attachments: Vec::new(),
-        });
+        let body = self
+            .load_cached_email_body(email_id)?
+            .unwrap_or(CachedEmailBody {
+                text: cached.summary.snippet.clone(),
+                html: None,
+                attachments: Vec::new(),
+                cloud_attachments: Vec::new(),
+            });
         let (sanitized_html, blocked_remote_images) = match body.html.as_deref() {
             Some(raw_html) => {
                 let san = sanitize_email_html(raw_html, allow_remote_images);
@@ -1159,6 +1227,58 @@ pub fn parse_security_tier(raw: &str) -> EmailSecurityTier {
     }
 }
 
+/// Build the HPKE `info`/AAD binding an external SMTP inbound MEK to `(recipient, upload_id, email_key_gen)`.
+pub fn inbound_email_mek_info(recipient_id: &str, upload_id: &str, email_key_gen: u32) -> Vec<u8> {
+    let prefix = b"dmsg/email-inbound-mek/v1";
+    let mut info = Vec::with_capacity(prefix.len() + recipient_id.len() + upload_id.len() + 8);
+    info.extend_from_slice(prefix);
+    info.push(0);
+    info.extend_from_slice(recipient_id.as_bytes());
+    info.push(0);
+    info.extend_from_slice(upload_id.as_bytes());
+    info.push(0);
+    info.extend_from_slice(&email_key_gen.to_be_bytes());
+    info
+}
+
+/// Decrypt ordered 4 MiB AES-256-GCM chunks written by the inbound SMTP edge into raw RFC 5322 bytes.
+pub fn decrypt_inbound_chunks(
+    mek: &Key,
+    nonce_prefix: &[u8; 8],
+    upload_id: &str,
+    chunks: &[Vec<u8>],
+) -> Result<Vec<u8>> {
+    ensure(!chunks.is_empty(), Error::IntegrityFailed)?;
+    let cipher = Aes256Gcm::new(mek.into());
+    let mut out = Vec::new();
+    let last_idx = chunks.len() - 1;
+    for (idx, chunk) in chunks.iter().enumerate() {
+        let chunk_index = u32::try_from(idx).map_err(|_| Error::IntegrityFailed)?;
+        let is_final = idx == last_idx;
+        let mut nonce_bytes = [0u8; 12];
+        nonce_bytes[..8].copy_from_slice(nonce_prefix);
+        nonce_bytes[8..12].copy_from_slice(&chunk_index.to_be_bytes());
+        let nonce = Nonce::from(nonce_bytes);
+        let mut aad = Vec::with_capacity(upload_id.len() + 26);
+        aad.extend_from_slice(b"dmsg/email-chunk/v1\0");
+        aad.extend_from_slice(upload_id.as_bytes());
+        aad.push(0);
+        aad.extend_from_slice(&chunk_index.to_be_bytes());
+        aad.push(u8::from(is_final));
+        let plain = cipher
+            .decrypt(
+                &nonce,
+                Payload {
+                    msg: chunk.as_slice(),
+                    aad: &aad,
+                },
+            )
+            .map_err(|_| Error::IntegrityFailed)?;
+        out.extend_from_slice(&plain);
+    }
+    Ok(out)
+}
+
 /// Verify that a decoded ML-DSA-65 public key has exact length `MLDSA65_PUBLIC_LEN`.
 pub(crate) fn decode_optional_pq_sig_pub(b64_str: Option<&str>) -> Result<Option<Vec<u8>>> {
     let Some(s) = b64_str else {
@@ -1199,7 +1319,8 @@ mod tests {
         assert!(!desc_b64.is_empty());
 
         // 3. Encrypt payload, wrap MEK to gen=1 (historical!) AND gen=2 (active), unwrap both!
-        let email_id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".to_string();
+        let email_id =
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".to_string();
         let mut payload = EmailPayload {
             v: 1,
             email_id: email_id.clone(),
@@ -1208,7 +1329,9 @@ mod tests {
             cc: Vec::new(),
             subject: "后量子加密邮件测试".into(),
             text: "Hello from dmsg-email/1!".into(),
-            html: Some("<p>Hi <script>evil()</script><img src=\"https://tracker.test/p.gif\"></p>".into()),
+            html: Some(
+                "<p>Hi <script>evil()</script><img src=\"https://tracker.test/p.gif\"></p>".into(),
+            ),
             date_ms: 1_800_000_000_000,
             in_reply_to: None,
             thread_id: Some("thread-1".into()),
@@ -1318,7 +1441,13 @@ mod tests {
         let detail = c.email_get_local(&email_id, false).unwrap();
         assert_eq!(detail.blocked_remote_images, 1);
         assert!(!detail.sanitized_html.as_deref().unwrap().contains("script"));
-        assert!(!detail.sanitized_html.as_deref().unwrap().contains("tracker.test"));
+        assert!(
+            !detail
+                .sanitized_html
+                .as_deref()
+                .unwrap()
+                .contains("tracker.test")
+        );
 
         // 6. Legacy outgoing letter with empty text projects as legacy_body_unrecoverable = true.
         let keys = c.keys().unwrap();
@@ -1340,5 +1469,71 @@ mod tests {
             .unwrap();
         assert!(legacy_sent.legacy_body_unrecoverable);
         assert_eq!(legacy_sent.security_tier, EmailSecurityTier::LegacyLetter);
+    }
+
+    #[test]
+    fn external_smtp_chunked_inbound_unwrap_and_decrypt_roundtrip() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let (_, xwing_pub) = c.ensure_email_key_ring(false).unwrap();
+
+        let upload_id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let mek = random_key();
+        let nonce_prefix = [0x11u8, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
+        let mut sealed_plain = [0u8; 40];
+        sealed_plain[..32].copy_from_slice(&mek);
+        sealed_plain[32..40].copy_from_slice(&nonce_prefix);
+        let info = inbound_email_mek_info(&me, upload_id, 1);
+        let env = crate::pqc::xwing_seal_info(&xwing_pub, &sealed_plain, &info).unwrap();
+        let mut raw_wrapped = env.enc;
+        raw_wrapped.extend_from_slice(&env.ciphertext);
+        let wrapped_b64 = b64(&raw_wrapped);
+
+        let raw_mime = b"From: External Sender <ext@example.com>\r\nTo: alice@dmsg.net\r\nSubject: External PQ Test\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello across two chunks!";
+        let mid = raw_mime.len() / 2;
+        let cipher = Aes256Gcm::new((&mek).into());
+        let mut encrypted_chunks = Vec::new();
+        for (idx, part) in [raw_mime[..mid].to_vec(), raw_mime[mid..].to_vec()]
+            .into_iter()
+            .enumerate()
+        {
+            let mut nonce_bytes = [0u8; 12];
+            nonce_bytes[..8].copy_from_slice(&nonce_prefix);
+            nonce_bytes[8..12].copy_from_slice(&(idx as u32).to_be_bytes());
+            let mut aad = Vec::new();
+            aad.extend_from_slice(b"dmsg/email-chunk/v1\0");
+            aad.extend_from_slice(upload_id.as_bytes());
+            aad.push(0);
+            aad.extend_from_slice(&(idx as u32).to_be_bytes());
+            aad.push(u8::from(idx == 1));
+            let ct = cipher
+                .encrypt(
+                    &Nonce::from(nonce_bytes),
+                    Payload {
+                        msg: &part,
+                        aad: &aad,
+                    },
+                )
+                .unwrap();
+            encrypted_chunks.push(ct);
+        }
+
+        let (opened_mek, opened_prefix) = c
+            .unwrap_inbound_email_mek(upload_id, 1, &wrapped_b64)
+            .unwrap();
+        assert_eq!(*opened_mek, mek);
+        assert_eq!(opened_prefix, nonce_prefix);
+
+        let plaintext =
+            decrypt_inbound_chunks(&opened_mek, &opened_prefix, upload_id, &encrypted_chunks)
+                .unwrap();
+        assert_eq!(plaintext.as_slice(), raw_mime.as_slice());
+        let parsed = parse_mime_email(&plaintext);
+        assert_eq!(parsed.subject, "External PQ Test");
+        assert_eq!(
+            parsed.text_body.as_deref(),
+            Some("Hello across two chunks!")
+        );
     }
 }

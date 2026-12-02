@@ -145,7 +145,7 @@
 	<key>Add receiving address</key>
 	<string>新增收款地址</string>
 	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
-	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
+	<string>請在您的 DNS 服務商處新增 TXT 驗證記錄與 MX 記錄，然後再點擊驗證。</string>
 	<key>Add the new address</key>
 	<string>新增新地址</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -1025,11 +1025,11 @@
 	<key>Destroy permanently</key>
 	<string>永久销毁</string>
 	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
-	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<string>銷毀後的別名會被永久封存，且計入您的年度建立上限。</string>
 	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
-	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<string>銷毀後的別名會被永久封存，任何人都無法重新註冊。</string>
 	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
-	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
+	<string>銷毀別名後會將其永久封存，任何人都無法重新註冊或再用該地址接收郵件。</string>
 	<key>Details</key>
 	<string>詳情</string>
 	<key>Device</key>
@@ -3673,7 +3673,7 @@
 	<key>Unbind domain?</key>
 	<string>解绑域名？</string>
 	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
-	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
+	<string>解綁後，寄往該網域的郵件將不再路由至您的 dMsg 收件匣。</string>
 	<key>Unblock</key>
 	<string>取消封鎖</string>
 	<key>Unblock contact</key>
@@ -3981,9 +3981,9 @@
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>無法重新整理當前權益，請在驗證服務可用後重試。</string>
 	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
-	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<string>您目前的方案不包含外部寄信別名或自訂網域。現有地址仍可繼續接收外部郵件。</string>
 	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
-	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
+	<string>您目前方案的可用別名或網域配額減少。現有地址仍可正常收信，請選擇保留哪些地址用於寄信。</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>當前套餐由 App Store 之外的渠道管理，請待其到期後再開通 App Store 訂閱。</string>
 	<key>Your decision applies only to this request.</key>
@@ -4009,7 +4009,7 @@
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>密碼管理器已儲存通行密鑰，但 dMsg 尚未確認註冊。請先嘗試用它登入，再決定是否建立新的密鑰。</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
-	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
+	<string>您的後量子信箱金鑰（X-Wing + ML-DSA-65）獨立於工作階段金鑰輪換，歷史加密郵件始終保持可讀。</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>上一封信還在等待對方處理。請對方在桌面端歸檔舊信，或在 iOS 的來信選單中選擇「允許再次來信」，然後重試這封信。</string>
 	<key>Your purchase has been applied to this dMsg account.</key>

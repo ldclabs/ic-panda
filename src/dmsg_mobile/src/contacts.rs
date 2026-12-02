@@ -62,8 +62,8 @@ impl MobileEngine {
         parent: Option<String>,
         input_json: String,
     ) -> Result<ObjectSnapshot> {
-        let input: ContactInput = serde_json::from_str(&input_json)
-            .map_err(|_| dmsg_types::invalid("contact input"))?;
+        let input: ContactInput =
+            serde_json::from_str(&input_json).map_err(|_| dmsg_types::invalid("contact input"))?;
         self.held_object(move |h| {
             Box::pin(async move {
                 h.with(|c| c.contact_upsert(id.as_deref(), parent.as_deref(), input))

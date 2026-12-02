@@ -71,6 +71,8 @@ data class EmailCloudAttachment(
 
 data class EmailDetail(
     val summary: EmailSummary,
+    val cc: List<String> = emptyList(),
+    val bcc: List<String> = emptyList(),
     val messageId: String? = null,
     val inReplyTo: String? = null,
     val text: String = "",
@@ -127,6 +129,7 @@ data class ClaimedDomainResponse(
 )
 
 data class EmailComposeInput(
+    val fromAddress: String? = null,
     val to: List<String>,
     val cc: List<String> = emptyList(),
     val bcc: List<String> = emptyList(),
@@ -138,6 +141,7 @@ data class EmailComposeInput(
 )
 
 fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject {
+    input.fromAddress?.takeIf { it.isNotBlank() }?.let { put("from_address", it) }
     putJsonArray("to") { input.to.forEach { add(it) } }
     putJsonArray("cc") { input.cc.forEach { add(it) } }
     putJsonArray("bcc") { input.bcc.forEach { add(it) } }
@@ -202,9 +206,19 @@ fun parseEmailSummary(value: JsonElement): EmailSummary {
         signatureVerified = row.flag("signature_verified", false),
         postQuantumSigned = row.flag("post_quantum_signed", false),
         dmarcPass = (row["dmarc_pass"] as? JsonPrimitive)?.booleanOrNull,
-        spoofWarnings = (row["spoof_warnings"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
+        spoofWarnings = (row["spoof_warnings"] as? JsonArray)?.mapNotNull { item ->
+            when (item) {
+                is JsonPrimitive -> item.contentOrNull
+                is JsonObject -> {
+                    val kind = item.text("kind") ?: return@mapNotNull null
+                    val detail = item.text("domain") ?: item.text("sender") ?: item.text("actual_address")
+                    if (detail.isNullOrBlank()) kind else "$kind:$detail"
+                }
+                else -> null
+            }
+        }.orEmpty(),
         legacyBodyUnrecoverable = row.flag("legacy_body_unrecoverable", false),
-        sizeBytes = row.unsigned("size_bytes") ?: 0uL,
+        sizeBytes = row.unsigned("bytes") ?: row.unsigned("size_bytes") ?: 0uL,
     )
 }
 
@@ -247,6 +261,8 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
     }
     return EmailDetail(
         summary = parseEmailSummary(row["summary"] ?: error("INTEGRITY_FAILED")),
+        cc = (row["cc"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
+        bcc = (row["bcc"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
         messageId = row.text("message_id"),
         inReplyTo = row.text("in_reply_to"),
         text = row.text("text").orEmpty(),
@@ -260,12 +276,15 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
 
 fun parseScreenerStatus(value: JsonElement): ScreenerStatus {
     val row = value.objectValue()
+    val ttlDays = row.unsigned("ttl_ms")?.let { ms ->
+        ((ms / 86_400_000uL).toInt()).coerceAtLeast(1)
+    } ?: (row.unsigned("ttl_days") ?: 14uL).toInt()
     return ScreenerStatus(
         usedBytes = row.unsigned("used_bytes") ?: 0uL,
         maxBytes = row.unsigned("max_bytes") ?: 0uL,
         usedCount = (row.unsigned("used_count") ?: 0uL).toInt(),
         maxCount = (row.unsigned("max_count") ?: 0uL).toInt(),
-        ttlDays = (row.unsigned("ttl_days") ?: 14uL).toInt(),
+        ttlDays = ttlDays,
     )
 }
 

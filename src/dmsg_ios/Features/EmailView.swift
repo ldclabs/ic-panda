@@ -24,6 +24,14 @@ enum EmailFolderKind: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
+struct EmailSpoofWarningData: Decodable, Equatable, Sendable {
+    let kind: String
+    let domain: String?
+    let displayName: String?
+    let actualAddress: String?
+    let sender: String?
+}
+
 struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let emailId: String
     let threadId: String?
@@ -32,7 +40,6 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let mailFrom: String?
     let senderAccount: String?
     let to: [String]
-    let cc: [String]
     let rcptTo: String?
     let subject: String
     let snippet: String
@@ -44,10 +51,42 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let signatureVerified: Bool
     let postQuantumSigned: Bool
     let dmarcPass: Bool?
-    let spoofWarnings: [String]
+    let spoofWarnings: [EmailSpoofWarningData]
     let legacyBodyUnrecoverable: Bool
-    let sizeBytes: UInt64
+    let bytes: UInt64
     var id: String { emailId }
+
+    private enum CodingKeys: String, CodingKey {
+        case emailId, threadId, folder, from, mailFrom, senderAccount, to, rcptTo
+        case subject, snippet, dateMs, read, starred, hasAttachments
+        case securityTier, signatureVerified, postQuantumSigned, dmarcPass
+        case spoofWarnings, legacyBodyUnrecoverable, bytes
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        emailId = try c.decode(String.self, forKey: .emailId)
+        threadId = try c.decodeIfPresent(String.self, forKey: .threadId)
+        folder = try c.decodeIfPresent(String.self, forKey: .folder) ?? "inbox"
+        from = try c.decodeIfPresent(String.self, forKey: .from) ?? ""
+        mailFrom = try c.decodeIfPresent(String.self, forKey: .mailFrom)
+        senderAccount = try c.decodeIfPresent(String.self, forKey: .senderAccount)
+        to = try c.decodeIfPresent([String].self, forKey: .to) ?? []
+        rcptTo = try c.decodeIfPresent(String.self, forKey: .rcptTo)
+        subject = try c.decodeIfPresent(String.self, forKey: .subject) ?? ""
+        snippet = try c.decodeIfPresent(String.self, forKey: .snippet) ?? ""
+        dateMs = try c.decodeIfPresent(UInt64.self, forKey: .dateMs) ?? 0
+        read = try c.decodeIfPresent(Bool.self, forKey: .read) ?? true
+        starred = try c.decodeIfPresent(Bool.self, forKey: .starred) ?? false
+        hasAttachments = try c.decodeIfPresent(Bool.self, forKey: .hasAttachments) ?? false
+        securityTier = try c.decodeIfPresent(String.self, forKey: .securityTier) ?? "external_tls"
+        signatureVerified = try c.decodeIfPresent(Bool.self, forKey: .signatureVerified) ?? false
+        postQuantumSigned = try c.decodeIfPresent(Bool.self, forKey: .postQuantumSigned) ?? false
+        dmarcPass = try c.decodeIfPresent(Bool.self, forKey: .dmarcPass)
+        spoofWarnings = try c.decodeIfPresent([EmailSpoofWarningData].self, forKey: .spoofWarnings) ?? []
+        legacyBodyUnrecoverable = try c.decodeIfPresent(Bool.self, forKey: .legacyBodyUnrecoverable) ?? false
+        bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
+    }
 
     var displaySender: String {
         if folder == "sent" {
@@ -93,6 +132,8 @@ struct EmailCloudAttachmentData: Decodable, Equatable, Identifiable, Sendable {
 
 struct EmailDetailData: Decodable, Equatable, Sendable {
     let summary: EmailSummaryData
+    let cc: [String]
+    let bcc: [String]
     let messageId: String?
     let inReplyTo: String?
     let text: String
@@ -100,7 +141,27 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     let blockedRemoteImages: Int
     let attachments: [EmailAttachmentData]
     let cloudAttachments: [EmailCloudAttachmentData]
-    let emailKeyGen: UInt32?
+    let emailKeyGen: UInt64?
+
+    private enum CodingKeys: String, CodingKey {
+        case summary, cc, bcc, messageId, inReplyTo, text, sanitizedHtml
+        case blockedRemoteImages, attachments, cloudAttachments, emailKeyGen
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        summary = try c.decode(EmailSummaryData.self, forKey: .summary)
+        cc = try c.decodeIfPresent([String].self, forKey: .cc) ?? []
+        bcc = try c.decodeIfPresent([String].self, forKey: .bcc) ?? []
+        messageId = try c.decodeIfPresent(String.self, forKey: .messageId)
+        inReplyTo = try c.decodeIfPresent(String.self, forKey: .inReplyTo)
+        text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        sanitizedHtml = try c.decodeIfPresent(String.self, forKey: .sanitizedHtml)
+        blockedRemoteImages = try c.decodeIfPresent(Int.self, forKey: .blockedRemoteImages) ?? 0
+        attachments = try c.decodeIfPresent([EmailAttachmentData].self, forKey: .attachments) ?? []
+        cloudAttachments = try c.decodeIfPresent([EmailCloudAttachmentData].self, forKey: .cloudAttachments) ?? []
+        emailKeyGen = try c.decodeIfPresent(UInt64.self, forKey: .emailKeyGen)
+    }
 }
 
 struct EmailSearchHitData: Decodable, Equatable, Identifiable, Sendable {
@@ -114,10 +175,26 @@ struct ScreenerStatusData: Decodable, Equatable, Sendable {
     let maxBytes: UInt64
     let usedCount: Int
     let maxCount: Int
-    let ttlDays: Int
+    let ttlMs: UInt64
+
+    var ttlDays: Int { max(1, Int(ttlMs / 86_400_000)) }
+
+    private enum CodingKeys: String, CodingKey {
+        case usedBytes, maxBytes, usedCount, maxCount, ttlMs
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        usedBytes = try c.decodeIfPresent(UInt64.self, forKey: .usedBytes) ?? 0
+        maxBytes = try c.decodeIfPresent(UInt64.self, forKey: .maxBytes) ?? 0
+        usedCount = try c.decodeIfPresent(Int.self, forKey: .usedCount) ?? 0
+        maxCount = try c.decodeIfPresent(Int.self, forKey: .maxCount) ?? 0
+        ttlMs = try c.decodeIfPresent(UInt64.self, forKey: .ttlMs) ?? (14 * 86_400_000)
+    }
 }
 
 private struct EmailComposePayload: Encodable, Sendable {
+    let fromAddress: String?
     let to: [String]
     let cc: [String]
     let bcc: [String]
@@ -509,6 +586,8 @@ struct EmailComposeSheet: View {
 
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var fromAddress = ""
+    @State private var fromChoices: [String] = []
     @State private var toText = ""
     @State private var ccText = ""
     @State private var bccText = ""
@@ -548,6 +627,16 @@ struct EmailComposeSheet: View {
                 Section {
                     NoticeBar(text: failure)
                     Toggle("Confirm recipient identity warning", isOn: $confirmSafety)
+                }
+            }
+            if !fromChoices.isEmpty {
+                Section {
+                    Picker("Sender", selection: $fromAddress) {
+                        Text("Account").tag("")
+                        ForEach(fromChoices, id: \.self) { addr in
+                            Text(verbatim: addr).tag(addr)
+                        }
+                    }
                 }
             }
             Section {
@@ -623,6 +712,9 @@ struct EmailComposeSheet: View {
             if toText.isEmpty && !initialTo.isEmpty { toText = initialTo }
             if subject.isEmpty && !initialSubject.isEmpty { subject = initialSubject }
         }
+        .task {
+            await loadFromChoices()
+        }
         .sheet(item: $pickingTarget) { target in
             NavigationStack {
                 EmailContactPickerSheet { picked in
@@ -641,12 +733,28 @@ struct EmailComposeSheet: View {
         }
     }
 
+    private func loadFromChoices() async {
+        guard let engine = model.engine else { return }
+        if let settings: EmailSettingsData = try? await model.decodeInBackground(try await engine.emailSettingsGet()) {
+            var list: [String] = []
+            for a in settings.aliases where a.status == "active" && a.outboundEnabled {
+                list.append("\(a.aliasNorm)@dmsg.net")
+            }
+            for d in settings.domains where d.status == "active_full" && d.outboundEnabled {
+                let senders = d.senders.isEmpty ? ["me"] : d.senders
+                for s in senders { list.append("\(s)@\(d.domainNorm)") }
+            }
+            fromChoices = list
+        }
+    }
+
     private func send() async {
         guard let engine = model.engine, canSend else { return }
         sending = true
         failure = nil
         defer { sending = false }
         let payload = EmailComposePayload(
+            fromAddress: fromAddress.isEmpty ? nil : fromAddress,
             to: toList,
             cc: ccList,
             bcc: bccList,

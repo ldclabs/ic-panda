@@ -186,6 +186,7 @@
     <string name="email_security_pgp" formatted="false">"End-to-end encrypted · OpenPGP"</string>
     <string name="email_security_pq" formatted="false">"تشفير طرف إلى طرف · مقاوم للكم"</string>
     <string name="email_select_prompt" formatted="false">"اختر رسالة"</string>
+    <string name="email_sender" formatted="false">"المرسل"</string>
     <string name="email_sent" formatted="false">"تم الإرسال"</string>
     <string name="email_signature" formatted="false">"Signature"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>

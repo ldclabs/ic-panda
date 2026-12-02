@@ -113,8 +113,8 @@
     <string name="email_add_domain" formatted="false">"新增自訂網域"</string>
     <string name="email_alias_custom" formatted="false">"自定义"</string>
     <string name="email_alias_random" formatted="false">"随机生成"</string>
-    <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
-    <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
+    <string name="email_alias_tombstone_hint" formatted="false">"銷毀後的別名會被永久封存，任何人都無法重新註冊。"</string>
+    <string name="email_alias_tombstone_warning" formatted="false">"銷毀後的別名會被永久封存，且計入您的年度建立上限。"</string>
     <string name="email_allowed_senders" formatted="false">"允许发件前缀"</string>
     <string name="email_and_domains" formatted="false">"郵箱與網域"</string>
     <string name="email_annual_creations" formatted="false">"年度创建限额"</string>
@@ -130,14 +130,14 @@
     <string name="email_custom_domains" formatted="false">"自訂網域 (BYOD)"</string>
     <string name="email_custom_domains_hint" formatted="false">"绑定自有域名，用于加密收信与 DKIM 签名发信。"</string>
     <string name="email_destroy_alias" formatted="false">"永久销毁"</string>
-    <string name="email_destroy_alias_body" formatted="false">"Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it."</string>
+    <string name="email_destroy_alias_body" formatted="false">"銷毀別名後會將其永久封存，任何人都無法重新註冊或再用該地址接收郵件。"</string>
     <string name="email_destroy_alias_title" formatted="false">"永久销毁别名？"</string>
-    <string name="email_dns_instructions" formatted="false">"Add the TXT verification record and MX records at your DNS provider, then verify."</string>
+    <string name="email_dns_instructions" formatted="false">"請在您的 DNS 服務商處新增 TXT 驗證記錄與 MX 記錄，然後再點擊驗證。"</string>
     <string name="email_dns_issue" formatted="false">"DNS 异常"</string>
     <string name="email_domain_label" formatted="false">"域名"</string>
     <string name="email_domain_verified" formatted="false">"域名 DNS 校验通过"</string>
-    <string name="email_downgrade_free_notice" formatted="false">"Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses."</string>
-    <string name="email_downgrade_paid_notice" formatted="false">"Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending."</string>
+    <string name="email_downgrade_free_notice" formatted="false">"您目前的方案不包含外部寄信別名或自訂網域。現有地址仍可繼續接收外部郵件。"</string>
+    <string name="email_downgrade_paid_notice" formatted="false">"您目前方案的可用別名或網域配額減少。現有地址仍可正常收信，請選擇保留哪些地址用於寄信。"</string>
     <string name="email_empty_folder" formatted="false">"暂无邮件"</string>
     <string name="email_empty_folder_body" formatted="false">"后量子加密 dMsg 邮件与筛选后的外部邮件将显示在这里。"</string>
     <string name="email_empty_trash" formatted="false">"清空垃圾桶"</string>
@@ -148,7 +148,7 @@
     <string name="email_external_policy" formatted="false">"外部收信策略"</string>
     <string name="email_external_screener" formatted="false">"筛选区（推荐）"</string>
     <string name="email_inbound_only" formatted="false">"仅收信"</string>
-    <string name="email_key_hint" formatted="false">"Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable."</string>
+    <string name="email_key_hint" formatted="false">"您的後量子信箱金鑰（X-Wing + ML-DSA-65）獨立於工作階段金鑰輪換，歷史加密郵件始終保持可讀。"</string>
     <string name="email_legacy_letter" formatted="false">"旧版信件"</string>
     <string name="email_legacy_unrecoverable_body" formatted="false">"旧版外发信件仅保存收件人与投递状态。"</string>
     <string name="email_legacy_unrecoverable_short" formatted="false">"旧版发件正文未在本地保留"</string>
@@ -186,6 +186,7 @@
     <string name="email_security_pgp" formatted="false">"端到端加密 · OpenPGP"</string>
     <string name="email_security_pq" formatted="false">"端到端加密 · 后量子保护"</string>
     <string name="email_select_prompt" formatted="false">"选择一封邮件"</string>
+    <string name="email_sender" formatted="false">"發件人"</string>
     <string name="email_sent" formatted="false">"已傳送"</string>
     <string name="email_signature" formatted="false">"签名状态"</string>
     <string name="email_spoof_warning" formatted="false">"发件人认证或显示名存在伪造风险，回复或点击链接前请务必核实。"</string>
@@ -195,7 +196,7 @@
     <string name="email_to_placeholder" formatted="false">"收件人（@handle、账户 ID 或邮箱）"</string>
     <string name="email_trash" formatted="false">"回收站"</string>
     <string name="email_unbind_domain" formatted="false">"解绑域名"</string>
-    <string name="email_unbind_domain_body" formatted="false">"Unbinding stops routing mail for this domain to your dMsg inbox."</string>
+    <string name="email_unbind_domain_body" formatted="false">"解綁後，寄往該網域的郵件將不再路由至您的 dMsg 收件匣。"</string>
     <string name="email_unbind_domain_title" formatted="false">"解绑域名？"</string>
     <string name="email_unknown_sender" formatted="false">"未知发件人"</string>
     <string name="email_verify_dns" formatted="false">"驗證 DNS"</string>

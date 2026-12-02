@@ -15,10 +15,10 @@ mod bonjour;
 mod channels;
 mod commands;
 mod contacts_methods;
-mod email_methods;
 mod daemon;
 mod display;
 mod doctor;
+mod email_methods;
 #[cfg(target_os = "macos")]
 mod enclave;
 mod event_commands;

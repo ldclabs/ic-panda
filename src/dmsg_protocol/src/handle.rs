@@ -152,7 +152,8 @@ pub const RESERVED_BRAND_PREFIX: &str = "dmsg";
 /// existing active handles or frozen legacy reservations invalid.
 pub fn is_reserved_handle(handle: &str) -> bool {
     let prefix = RESERVED_BRAND_PREFIX.as_bytes();
-    if handle.len() >= prefix.len() && handle.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix)
+    if handle.len() >= prefix.len()
+        && handle.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix)
     {
         return true;
     }

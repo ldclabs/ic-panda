@@ -186,6 +186,7 @@
     <string name="email_security_pgp" formatted="false">"End-to-end encrypted · OpenPGP"</string>
     <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
+    <string name="email_sender" formatted="false">"Mittente"</string>
     <string name="email_sent" formatted="false">"Inviato"</string>
     <string name="email_signature" formatted="false">"Signature"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>

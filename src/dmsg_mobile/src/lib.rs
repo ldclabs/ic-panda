@@ -12,8 +12,8 @@ pub use google::{
 };
 mod connect;
 mod contacts;
-mod email;
 mod content;
+mod email;
 pub use content::ChannelMemberChange;
 mod diagnostics;
 mod draft_lock;

@@ -7,16 +7,16 @@
 use crate::daemon::Daemon;
 use crate::params::{number, optional, parse, text, to_json};
 use dmsg_client::email::{
-    ComposeEmailInput, decide_screener, email_settings, empty_trash, get_email,
-    manage_email_alias, manage_email_domain, mark_email, publish_email_key, screener_status,
-    send_email, sync_emails, update_email_settings,
+    ComposeEmailInput, decide_screener, email_settings, empty_trash, ensure_and_publish_email_key,
+    get_email, manage_email_alias, manage_email_domain, mark_email, outbound_status,
+    screener_status, send_email, sync_emails, update_email_settings,
 };
 use dmsg_client::hold::Hold;
 use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 15] = [
+pub(crate) const METHODS: [&str; 16] = [
     "email/list",
     "email/counts",
     "email/get",
@@ -32,6 +32,7 @@ pub(crate) const METHODS: [&str; 15] = [
     "email/settings_update",
     "email/alias",
     "email/domain",
+    "email/outbound_status",
 ];
 
 /// The events a method's success announces to connected desktop windows.
@@ -87,8 +88,14 @@ impl Daemon {
                 let query = optional(params, "query", text)?.unwrap_or_default();
                 let folder = optional(params, "folder", text)?;
                 let limit = optional(params, "limit", number::<usize>)?.unwrap_or(100);
-                hold.with(|c| Ok(to_json(&c.search_emails(&query, folder.as_deref(), limit)?)))
-                    .await
+                hold.with(|c| {
+                    Ok(to_json(&c.search_emails(
+                        &query,
+                        folder.as_deref(),
+                        limit,
+                    )?))
+                })
+                .await
             }
             "email/sync" => sync_emails(&hold).await,
             "email/send" => {
@@ -115,13 +122,9 @@ impl Daemon {
             }
             "email/publish_key" => {
                 let rotate = params["rotate"].as_bool().unwrap_or(false);
-                hold.with(|c| {
-                    c.ensure_email_key_ring(rotate)?;
-                    Ok(())
-                })
-                .await?;
-                publish_email_key(&hold, None, None).await
+                ensure_and_publish_email_key(&hold, rotate).await
             }
+            "email/outbound_status" => outbound_status(&hold).await,
             "email/settings_get" => email_settings(&hold).await,
             "email/settings_update" => {
                 let external_policy = optional(params, "external_policy", text)?;

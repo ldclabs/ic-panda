@@ -19,6 +19,7 @@ use serde_json::{Value as Json, json};
 
 const CMD_EMAIL_KEY: &str = "dmsg/email/key/v1";
 const CMD_EMAIL_DELIVER: &str = "dmsg/email/deliver/v1";
+const CMD_EMAIL_SEND_EXTERNAL: &str = "dmsg/email/send-external/v1";
 const CMD_EMAIL_SCREENER: &str = "dmsg/email/screener/v1";
 const CMD_EMAIL_MARK: &str = "dmsg/email/mark/v1";
 const CMD_EMAIL_INDEX: &str = "dmsg/email/index/v1";
@@ -76,8 +77,85 @@ pub async fn publish_email_key<H: Hold>(
     .await
 }
 
+/// Ensure (or emergency-rotate) `EmailKeyRecord`, sync it to `AccountDO` (`SYNCED`),
+/// and ONLY THEN publish the signed `EmailKeyDescriptor` (strictly preserving synced-before-publish).
+pub async fn ensure_and_publish_email_key<H: Hold>(raw_h: &H, rotate: bool) -> Result<Json> {
+    let h = Unlocked::new(raw_h).await?;
+    h.with(|c| {
+        c.ensure_email_key_ring(rotate)?;
+        Ok(())
+    })
+    .await?;
+    let _ = crate::sync::sync(raw_h).await?;
+    let synced = h
+        .with(|c| {
+            let id = email_key_object(&h.account.to_string());
+            let (row, _) = c.current(&id)?;
+            Ok(row.state == crate::store::SYNCED)
+        })
+        .await?;
+    ensure(
+        synced,
+        Error::Unavailable("email key ring is not synced yet".into()),
+    )?;
+    publish_email_key(raw_h, None, None).await
+}
+
+/// Fetch external outbound quota and reputation status (`GET /v1/inboxes/:account/outbound-status`).
+pub async fn outbound_status<H: Hold>(h: &H) -> Result<Json> {
+    let h = Unlocked::new(h).await?;
+    h.get(&format!("/v1/inboxes/{}/outbound-status", h.account))
+        .await
+}
+
+fn is_external_email_address(raw: &str) -> bool {
+    let trimmed = raw.trim().to_ascii_lowercase();
+    let Some((local, domain)) = trimmed.rsplit_once('@') else {
+        return false;
+    };
+    if local.is_empty()
+        || domain.is_empty()
+        || !domain.contains('.')
+        || trimmed.contains(char::is_whitespace)
+    {
+        return false;
+    }
+    if domain == "dmsg.net" {
+        // Privacy aliases on @dmsg.net contain `-` or `.` and route externally.
+        let base = local.split('+').next().unwrap_or(local);
+        return base.contains('-') || base.contains('.');
+    }
+    true
+}
+
+fn extract_dmsg_handle_candidate(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().to_ascii_lowercase();
+    let candidate = if let Some(rest) = trimmed.strip_prefix('@') {
+        rest
+    } else {
+        let local = trimmed.strip_suffix("@dmsg.net")?;
+        let base = local.split('+').next().unwrap_or(local);
+        if base.contains('-') || base.contains('.') {
+            return None;
+        }
+        base
+    };
+    if !candidate.is_empty()
+        && candidate.len() <= 19
+        && !candidate.starts_with('_')
+        && candidate
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    {
+        Some(candidate.to_string())
+    } else {
+        None
+    }
+}
+
 /// Compose, verify recipients, encrypt, upload (inline or `InboxDO` `ContentDO` R2 chunks),
-/// deliver (`POST /v1/emails/deliver`), and write `VRK_g`-encrypted `SentMeta`.
+/// deliver internal (`POST /v1/emails/deliver`) and/or external (`POST /v1/emails/send-external`),
+/// and write `VRK_g`-encrypted `SentMeta`.
 pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<Json> {
     let h = Unlocked::new(raw_h).await?;
     ensure_valid(!input.to.is_empty(), "to")?;
@@ -94,92 +172,76 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "recipients",
     )?;
 
-    // Resolve dMsg AccountId recipients (supporting direct AccountId or matching encrypted contact handle/address).
-    let resolved_accounts: Vec<(String, AccountId)> = h
-        .with(|c| {
-            let mut out = Vec::new();
-            let mut seen = BTreeSet::new();
-            for raw in &all_recipients {
-                let acc = if let Some(parsed) = parse_account_recipient(raw) {
-                    parsed
-                } else {
-                    let clean = raw.trim().trim_start_matches('@').to_ascii_lowercase();
-                    let found = c.contacts_list(false)?.into_iter().find_map(|entry| {
-                        let dmsg = entry.record.dmsg.as_ref()?;
-                        let handle_match = dmsg
-                            .pinned_handle
-                            .as_deref()
-                            .is_some_and(|h| h.eq_ignore_ascii_case(&clean) || format!("{h}@dmsg.net") == clean);
-                        if handle_match || dmsg.account_id == clean {
-                            dmsg.account_id.parse::<AccountId>().ok()
-                        } else {
-                            None
-                        }
-                    });
-                    found.ok_or_else(|| Error::InvalidInput(format!("unresolved recipient: {raw}")))?
-                };
-                if seen.insert(acc) {
-                    out.push((raw.clone(), acc));
-                }
+    // Partition recipients into internal dMsg accounts vs external SMTP addresses.
+    let mut resolved_accounts: Vec<(String, AccountId)> = Vec::new();
+    let mut seen_accounts: BTreeSet<AccountId> = BTreeSet::new();
+    let mut external_to: Vec<String> = Vec::new();
+    let mut external_cc: Vec<String> = Vec::new();
+    let mut external_bcc: Vec<String> = Vec::new();
+    let mut unresolved_handles: Vec<(String, String)> = Vec::new();
+
+    let local_contacts = h.with(|c| c.contacts_list(false)).await?;
+    let resolve_local = |raw: &str| -> Option<AccountId> {
+        if let Some(parsed) = parse_account_recipient(raw) {
+            return Some(parsed);
+        }
+        let clean = raw.trim().trim_start_matches('@').to_ascii_lowercase();
+        local_contacts.iter().find_map(|entry| {
+            let dmsg = entry.record.dmsg.as_ref()?;
+            let handle_match = dmsg.pinned_handle.as_deref().is_some_and(|h| {
+                h.eq_ignore_ascii_case(&clean) || format!("{h}@dmsg.net") == clean
+            });
+            if handle_match || dmsg.account_id == clean {
+                dmsg.account_id.parse::<AccountId>().ok()
+            } else {
+                None
             }
-            Ok(out)
         })
-        .await?;
+    };
 
-    // Fetch certified security snapshots for all dMsg recipients and evaluate hard-block safety warnings!
-    let account_ids: Vec<AccountId> = resolved_accounts.iter().map(|(_, a)| *a).collect();
-    let peer_sec_map: BTreeMap<AccountId, crate::account::Security> =
-        peers_security(raw_h, &account_ids)
-            .await?
-            .into_iter()
-            .collect();
-
-    if !input.confirm_safety_warnings {
-        let safety_issues: Vec<ContactSafetyReport> = h
-            .with(|c| {
-                let mut reports = Vec::new();
-                for (_, acc) in &resolved_accounts {
-                    let observed_reset = peer_sec_map
-                        .get(acc)
-                        .and_then(|s| s.pq.as_ref())
-                        .and_then(|p| p.content_root_reset_generation);
-                    let report = c.check_contact_safety(&acc.to_string(), None, observed_reset)?;
-                    if report.blocked || !report.warnings.is_empty() {
-                        reports.push(report);
-                    }
+    for (bucket, list) in [(0u8, &input.to), (1u8, &input.cc), (2u8, &input.bcc)] {
+        for raw in list {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if is_external_email_address(trimmed) {
+                let norm = trimmed.to_ascii_lowercase();
+                match bucket {
+                    0 => external_to.push(norm),
+                    1 => external_cc.push(norm),
+                    _ => external_bcc.push(norm),
                 }
-                Ok(reports)
-            })
-            .await?;
-        if !safety_issues.is_empty() {
-            return Err(Error::Forbidden);
+            } else if let Some(acc) = resolve_local(trimmed) {
+                if seen_accounts.insert(acc) {
+                    resolved_accounts.push((trimmed.to_string(), acc));
+                }
+            } else if let Some(handle) = extract_dmsg_handle_candidate(trimmed) {
+                unresolved_handles.push((trimmed.to_string(), handle));
+            } else {
+                return Err(Error::InvalidInput(format!(
+                    "unresolved recipient: {trimmed}"
+                )));
+            }
         }
     }
 
-    // Fetch and verify every recipient's Tag 98 EmailKeyDescriptor against certified security!
-    let mut verified_recipients = Vec::with_capacity(resolved_accounts.len());
-    let mut weakest_pq = true;
-    for (_, acc) in &resolved_accounts {
-        let peer_sec = peer_sec_map.get(acc).ok_or(Error::NotFound)?;
-        let desc_json = h.get(&format!("/public/inboxes/{acc}/email-key")).await?;
-        let cose_b64 = desc_json["cose_sign"]
-            .as_str()
-            .ok_or(Error::IntegrityFailed)?;
-        let cose_bytes = unb64(cose_b64)?;
-        let pq_sig_pub = decode_optional_pq_sig_pub(desc_json["pq_sig_pub"].as_str())?;
-        let verified = verify_email_key_descriptor(
-            &cose_bytes,
-            &peer_sec.snapshot,
-            &peer_sec.devices,
-            peer_sec.pq.as_ref(),
-            Some(&peer_sec.pq_commitments),
-            pq_sig_pub.as_deref(),
-        )?;
-        weakest_pq &= verified.pq_effective && verified.post_quantum_signed;
-        verified_recipients.push((*acc, verified));
+    // Resolve unknown @handle / <handle>@dmsg.net recipients against certified dmsg_handle canister.
+    for (raw, handle) in unresolved_handles {
+        let rec = crate::handle::resolve(raw_h, &handle)
+            .await?
+            .ok_or(Error::NotFound)?;
+        if seen_accounts.insert(rec.owner_account) {
+            resolved_accounts.push((raw, rec.owner_account));
+        }
     }
 
-    // Build attachments and enforce 25 MiB native limit (overflow requires ShareDO cloud attachments).
+    let has_internal = !resolved_accounts.is_empty();
+    let has_external =
+        !external_to.is_empty() || !external_cc.is_empty() || !external_bcc.is_empty();
+    ensure_valid(has_internal || has_external, "recipients")?;
+
+    // Build attachments and enforce 25 MiB native limit.
     let mut attachments = Vec::with_capacity(input.attachments.len());
     let mut total_attachment_bytes = 0usize;
     for att in &input.attachments {
@@ -202,9 +264,13 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
 
     let email_id = random_hex();
     let date_ms = now_ms();
-    let sender_label = h.account.to_string();
+    let sender_label = input
+        .from_address
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| h.account.to_string());
 
-    // Sign daily dmsg/email-sig/1 and encrypt payload under random 32-byte MEK.
+    // Sign daily dmsg/email-sig/1 and encrypt payload under random 32-byte MEK (for internal delivery & SentMeta).
     let (payload, mek, ciphertext, sender_pq_signed) = h
         .with(|c| {
             let mut payload = EmailPayload {
@@ -238,65 +304,237 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         Error::QuotaExceeded,
     )?;
 
-    // Upload > 4 KiB ciphertext to sender's InboxDO (ContentDO) once; <= 4 KiB travels inline!
-    let (inline_ciphertext, source_upload_id) = if ciphertext.len() <= MAX_EMAIL_INLINE_BYTES {
-        (Some(b64(&ciphertext)), None)
-    } else {
-        let upload_id = upload_email_ciphertext(raw_h, &h, &email_id, &ciphertext).await?;
-        (None, Some(upload_id))
-    };
+    let mut weakest_pq = !has_external;
+    let mut delivered_internal: Option<Json> = None;
+    let mut inline_ciphertext: Option<String> = None;
+    let mut source_upload_id: Option<String> = None;
 
-    // Wrap per-recipient MEK with X-Wing bound to (recipient, email_id, email_key_gen).
-    let mut recipient_envelopes = Vec::with_capacity(verified_recipients.len());
-    for (acc, verified) in &verified_recipients {
-        let acc_str = acc.to_string();
-        let wrapped = Client::wrap_email_mek(
-            &verified.payload.email_xwing_pub,
-            &acc_str,
-            &email_id,
-            verified.payload.email_key_gen,
-            &mek,
-        )?;
-        let mut entry = json!({
-            "recipient": acc_str,
-            "email_key_gen": verified.payload.email_key_gen,
-            "wrapped_mek": wrapped,
-        });
-        if let Some(ref inv) = input.invitation {
-            entry["invitation"] = Json::String(inv.clone());
+    if has_internal {
+        // Fetch certified security snapshots for all dMsg recipients and evaluate hard-block safety warnings!
+        let account_ids: Vec<AccountId> = resolved_accounts.iter().map(|(_, a)| *a).collect();
+        let peer_sec_map: BTreeMap<AccountId, crate::account::Security> =
+            peers_security(raw_h, &account_ids)
+                .await?
+                .into_iter()
+                .collect();
+
+        if !input.confirm_safety_warnings {
+            let safety_issues: Vec<ContactSafetyReport> = h
+                .with(|c| {
+                    let mut reports = Vec::new();
+                    for (_, acc) in &resolved_accounts {
+                        let observed_reset = peer_sec_map
+                            .get(acc)
+                            .and_then(|s| s.pq.as_ref())
+                            .and_then(|p| p.content_root_reset_generation);
+                        let report =
+                            c.check_contact_safety(&acc.to_string(), None, observed_reset)?;
+                        if report.blocked || !report.warnings.is_empty() {
+                            reports.push(report);
+                        }
+                    }
+                    Ok(reports)
+                })
+                .await?;
+            if !safety_issues.is_empty() {
+                return Err(Error::Forbidden);
+            }
         }
-        recipient_envelopes.push(entry);
-    }
 
-    let content_digest = hex::encode(*sha256(&ciphertext));
-    let dedup_key = hex::encode(
-        *email_dedup_key(
+        // Fetch and verify every recipient's Tag 98 EmailKeyDescriptor against certified security!
+        let mut verified_recipients = Vec::with_capacity(resolved_accounts.len());
+        for (_, acc) in &resolved_accounts {
+            let peer_sec = peer_sec_map.get(acc).ok_or(Error::NotFound)?;
+            let desc_json = h.get(&format!("/public/inboxes/{acc}/email-key")).await?;
+            let cose_b64 = desc_json["cose_sign"]
+                .as_str()
+                .ok_or(Error::IntegrityFailed)?;
+            let cose_bytes = unb64(cose_b64)?;
+            let pq_sig_pub = decode_optional_pq_sig_pub(desc_json["pq_sig_pub"].as_str())?;
+            let verified = verify_email_key_descriptor(
+                &cose_bytes,
+                &peer_sec.snapshot,
+                &peer_sec.devices,
+                peer_sec.pq.as_ref(),
+                Some(&peer_sec.pq_commitments),
+                pq_sig_pub.as_deref(),
+            )?;
+            weakest_pq &= verified.pq_effective && verified.post_quantum_signed;
+            verified_recipients.push((*acc, verified));
+        }
+
+        // Upload > 4 KiB ciphertext to sender's InboxDO (ContentDO) once; <= 4 KiB travels inline!
+        if ciphertext.len() <= MAX_EMAIL_INLINE_BYTES {
+            inline_ciphertext = Some(b64(&ciphertext));
+        } else {
+            source_upload_id =
+                Some(upload_email_ciphertext(raw_h, &h, &email_id, &ciphertext).await?);
+        }
+
+        // Wrap per-recipient MEK with X-Wing bound to (recipient, email_id, email_key_gen).
+        let mut recipient_envelopes = Vec::with_capacity(verified_recipients.len());
+        for (acc, verified) in &verified_recipients {
+            let acc_str = acc.to_string();
+            let wrapped = Client::wrap_email_mek(
+                &verified.payload.email_xwing_pub,
+                &acc_str,
+                &email_id,
+                verified.payload.email_key_gen,
+                &mek,
+            )?;
+            let mut entry = json!({
+                "recipient": acc_str,
+                "email_key_gen": verified.payload.email_key_gen,
+                "wrapped_mek": wrapped,
+            });
+            if let Some(ref inv) = input.invitation {
+                entry["invitation"] = Json::String(inv.clone());
+            }
+            recipient_envelopes.push(entry);
+        }
+
+        let content_digest = hex::encode(*sha256(&ciphertext));
+        let dedup_key = hex::encode(*email_dedup_key(
             &h.account.to_string(),
             "dmsg_internal",
             &h.account.to_string(),
             &content_digest,
-        ),
-    );
+        ));
 
-    let mut deliver_payload = json!({
-        "email_id": email_id,
-        "dedup_key": dedup_key,
-        "bytes": ciphertext.len() as u64,
-        "recipients": recipient_envelopes,
-    });
-    if let Some(ref inline) = inline_ciphertext {
-        deliver_payload["inline_ciphertext"] = Json::String(inline.clone());
-    }
-    if let Some(ref up_id) = source_upload_id {
-        deliver_payload["source_upload_id"] = Json::String(up_id.clone());
+        let mut deliver_payload = json!({
+            "email_id": email_id,
+            "dedup_key": dedup_key,
+            "bytes": ciphertext.len() as u64,
+            "recipients": recipient_envelopes,
+        });
+        if let Some(ref inline) = inline_ciphertext {
+            deliver_payload["inline_ciphertext"] = Json::String(inline.clone());
+        }
+        if let Some(ref up_id) = source_upload_id {
+            deliver_payload["source_upload_id"] = Json::String(up_id.clone());
+        }
+
+        delivered_internal = Some(
+            post_signed_command(
+                &h,
+                "/v1/emails/deliver",
+                CMD_EMAIL_DELIVER,
+                &deliver_payload,
+            )
+            .await?,
+        );
     }
 
-    let delivered =
-        post_signed_command(&h, "/v1/emails/deliver", CMD_EMAIL_DELIVER, &deliver_payload).await?;
+    // Dispatch external SMTP recipients via POST /v1/emails/send-external (M1D-3).
+    let mut delivered_external: Option<Json> = None;
+    let mut external_message_id: Option<String> = None;
+    if has_external {
+        let from_addr = match input
+            .from_address
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(explicit) => explicit.to_ascii_lowercase(),
+            None => {
+                // Fall back to first outbound-enabled BYOD domain or active handle cached in settings.
+                let cached_from = h
+                    .with(|c| {
+                        let cached = c.workspace.store.meta::<Json>(EMAIL_SETTINGS_CACHE_KEY)?;
+                        Ok(cached.and_then(|s| {
+                            s["domains"]
+                                .as_array()
+                                .and_then(|arr| {
+                                    arr.iter().find_map(|d| {
+                                        if d["outbound_enabled"].as_bool() == Some(true) {
+                                            let dom = d["domain_norm"].as_str()?;
+                                            let sender = d["senders"]
+                                                .as_array()
+                                                .and_then(|xs| xs.first())
+                                                .and_then(|v| v.as_str())
+                                                .unwrap_or("me");
+                                            Some(format!("{sender}@{dom}"))
+                                        } else {
+                                            None
+                                        }
+                                    })
+                                })
+                                .or_else(|| {
+                                    s["aliases"].as_array().and_then(|arr| {
+                                        arr.iter().find_map(|a| {
+                                            if a["outbound_enabled"].as_bool() == Some(true) {
+                                                let alias = a["alias_norm"].as_str()?;
+                                                Some(format!("{alias}@dmsg.net"))
+                                            } else {
+                                                None
+                                            }
+                                        })
+                                    })
+                                })
+                        }))
+                    })
+                    .await?;
+                cached_from.ok_or_else(|| {
+                    Error::InvalidInput(
+                        "from_address is required for external email recipients".into(),
+                    )
+                })?
+            }
+        };
+
+        // Ensure at least one address in `to` for RFC 5322 compliance if all external addresses were in Cc/Bcc.
+        let ext_to = if !external_to.is_empty() {
+            external_to
+        } else if !external_cc.is_empty() {
+            external_cc.drain(..1).collect()
+        } else {
+            external_bcc.drain(..1).collect()
+        };
+
+        let mut ext_payload = json!({
+            "from_address": from_addr,
+            "to": ext_to,
+            "cc": external_cc,
+            "bcc": external_bcc,
+            "subject": input.subject,
+            "text": input.text,
+        });
+        let is_privacy_alias = from_addr
+            .strip_suffix("@dmsg.net")
+            .is_some_and(|local| local.contains('-') || local.contains('.'));
+        if !is_privacy_alias
+            && let Some(ref dn) = input.from_display_name
+            && !dn.trim().is_empty()
+        {
+            ext_payload["from_display_name"] = Json::String(dn.trim().to_string());
+        }
+        if let Some(ref html) = input.html
+            && !html.trim().is_empty()
+        {
+            ext_payload["html"] = Json::String(html.clone());
+        }
+        if let Some(ref irt) = input.in_reply_to
+            && !irt.trim().is_empty()
+        {
+            ext_payload["in_reply_to"] = Json::String(irt.trim().to_string());
+        }
+
+        let ext_res = post_signed_command(
+            &h,
+            "/v1/emails/send-external",
+            CMD_EMAIL_SEND_EXTERNAL,
+            &ext_payload,
+        )
+        .await?;
+        external_message_id = ext_res["message_id"].as_str().map(str::to_string);
+        delivered_external = Some(ext_res);
+    }
 
     // Compute per-message security tier (weakest-link across all recipients + sender signature).
-    let pq_effective = weakest_pq && sender_pq_signed;
-    let security_tier = if pq_effective {
+    let pq_effective = has_internal && !has_external && weakest_pq && sender_pq_signed;
+    let security_tier = if !has_internal {
+        EmailSecurityTier::ExternalTls
+    } else if pq_effective {
         EmailSecurityTier::DmsgE2eePq
     } else {
         EmailSecurityTier::DmsgE2eeClassic
@@ -313,7 +551,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 ciphertext.len() as u64,
                 security_tier,
                 pq_effective,
-                None,
+                external_message_id.clone(),
             );
             let sealed = c.seal_vrk_email_record(VRK_EMAIL_SENT_DOMAIN, &meta)?;
 
@@ -337,8 +575,8 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 bytes: ciphertext.len() as u64,
                 security_tier,
                 pq_effective,
-                signature_verified: true,
-                post_quantum_signed: sender_pq_signed,
+                signature_verified: has_internal,
+                post_quantum_signed: has_internal && sender_pq_signed,
                 dmarc_pass: None,
                 expires_at: None,
                 thread_id: payload.thread_id.clone(),
@@ -356,7 +594,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 cc: payload.cc.clone(),
                 bcc: input.bcc.clone(),
                 in_reply_to: payload.in_reply_to.clone(),
-                message_id: None,
+                message_id: external_message_id.clone(),
                 body_cached: true,
             })?;
             c.save_cached_email_body(
@@ -393,7 +631,9 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "email_id": email_id,
         "security_tier": security_tier,
         "pq_effective": pq_effective,
-        "delivery": delivered,
+        "delivery": delivered_internal,
+        "external_delivery": delivered_external,
+        "message_id": external_message_id,
     }))
 }
 
@@ -445,34 +685,26 @@ async fn upload_email_ciphertext<H: Hold>(
         management: None,
     };
     let base = format!("/v1/inboxes/{}", h.account);
-    crate::upload::upload(
-        raw_h,
-        &base,
-        &plan,
-        &manifest,
-        0,
-        Source::Store,
-        |_, _| Ok(()),
-    )
+    crate::upload::upload(raw_h, &base, &plan, &manifest, 0, Source::Store, |_, _| {
+        Ok(())
+    })
     .await?;
     Ok(upload_id)
 }
 
-async fn download_email_ciphertext<H: Hold>(
+async fn download_email_chunks<H: Hold>(
     h: &Unlocked<'_, H>,
     upload_id: &str,
-) -> Result<Vec<u8>> {
+) -> Result<Vec<Vec<u8>>> {
     let grant = h
         .get(&format!(
             "/v1/inboxes/{}/objects/{upload_id}/download",
             h.account
         ))
         .await?;
-    let chunks = grant["chunks"]
-        .as_array()
-        .ok_or(Error::IntegrityFailed)?;
+    let chunks = grant["chunks"].as_array().ok_or(Error::IntegrityFailed)?;
     let http = reqwest::Client::new();
-    let mut assembled = Vec::new();
+    let mut parts = Vec::with_capacity(chunks.len());
     for chunk in chunks {
         let url = chunk["url"].as_str().ok_or(Error::IntegrityFailed)?;
         let expected_digest = chunk["digest"].as_str().ok_or(Error::IntegrityFailed)?;
@@ -491,9 +723,18 @@ async fn download_email_ciphertext<H: Hold>(
             bytes.len() == expected_size && hex::encode(*sha256(&bytes)) == expected_digest,
             Error::IntegrityFailed,
         )?;
-        assembled.extend_from_slice(&bytes);
+        parts.push(bytes.to_vec());
     }
-    Ok(assembled)
+    Ok(parts)
+}
+
+fn concat_chunks(chunks: &[Vec<u8>]) -> Vec<u8> {
+    let total: usize = chunks.iter().map(Vec::len).sum();
+    let mut out = Vec::with_capacity(total);
+    for c in chunks {
+        out.extend_from_slice(c);
+    }
+    out
 }
 
 /// Incrementally pull delivered emails, `VRK_g` `EmailHeaderIndex`, and `VRK_g` `SentMeta` from `InboxDO`.
@@ -503,7 +744,10 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     let (cursor, idx_cursor, sent_cursor) = h
         .with(|c| {
             Ok((
-                c.workspace.store.meta::<u64>(EMAIL_CURSOR_KEY)?.unwrap_or(0),
+                c.workspace
+                    .store
+                    .meta::<u64>(EMAIL_CURSOR_KEY)?
+                    .unwrap_or(0),
                 c.workspace
                     .store
                     .meta::<u64>(EMAIL_INDEX_CURSOR_KEY)?
@@ -535,7 +779,10 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
             continue;
         };
         let folder = val["folder"].as_str().unwrap_or("inbox").to_string();
-        let source = val["source"].as_str().unwrap_or("dmsg_internal").to_string();
+        let source = val["source"]
+            .as_str()
+            .unwrap_or("dmsg_internal")
+            .to_string();
         let sender_account = val["sender_account"].as_str().map(str::to_string);
         let mail_from = val["mail_from"].as_str().map(str::to_string);
         let rcpt_to = val["rcpt_to"].as_str().map(str::to_string);
@@ -556,26 +803,51 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
         let starred = val["starred"].as_bool().unwrap_or(false);
         let evidence_val = val["evidence"].clone();
 
-        // Try to decrypt inline messages immediately; larger R2 messages stay lazy-loaded on open or decrypted if needed.
-        let mut maybe_ciphertext: Option<Vec<u8>> = inline_ciphertext
-            .as_deref()
-            .and_then(|s| unb64(s).ok());
-        if maybe_ciphertext.is_none()
+        // Try to decrypt inline messages immediately; larger R2 messages stay lazy-loaded on open or decrypted if small.
+        let maybe_inline: Option<Vec<u8>> =
+            inline_ciphertext.as_deref().and_then(|s| unb64(s).ok());
+        let maybe_chunks: Option<Vec<Vec<u8>>> = if maybe_inline.is_none()
             && let Some(ref up_id) = upload_id
             && bytes_len <= 256 * 1024
         {
-            maybe_ciphertext = download_email_ciphertext(&h, up_id).await.ok();
-        }
+            download_email_chunks(&h, up_id).await.ok()
+        } else {
+            None
+        };
 
         let writeback = h
             .with(|c| {
-                let mek = wrapped_mek
-                    .as_deref()
-                    .and_then(|w| c.unwrap_email_mek(email_id, email_key_gen, w).ok());
-                let decrypted = match (&mek, &maybe_ciphertext) {
-                    (Some(k), Some(ct)) => c.decrypt_email_payload(email_id, k, ct).ok(),
-                    _ => None,
-                };
+                let mut mek: Option<Zeroizing<Key>> = None;
+                let mut decrypted: Option<EmailPayload> = None;
+                let mut parsed_external: Option<ParsedMimeEmail> = None;
+
+                if source == "smtp_inbound" {
+                    if let (Some(up_id), Some(wrapped), Some(chunks)) = (
+                        upload_id.as_deref(),
+                        wrapped_mek.as_deref(),
+                        maybe_chunks.as_deref(),
+                    ) && let Ok((k, nonce_prefix)) =
+                        c.unwrap_inbound_email_mek(up_id, email_key_gen, wrapped)
+                    {
+                        if let Ok(raw_mime) =
+                            decrypt_inbound_chunks(&k, &nonce_prefix, up_id, chunks)
+                        {
+                            parsed_external = Some(parse_mime_email(&raw_mime));
+                        }
+                        mek = Some(k);
+                    }
+                } else {
+                    mek = wrapped_mek
+                        .as_deref()
+                        .and_then(|w| c.unwrap_email_mek(email_id, email_key_gen, w).ok());
+                    let ct_buf = maybe_inline
+                        .clone()
+                        .or_else(|| maybe_chunks.as_deref().map(concat_chunks));
+                    decrypted = match (&mek, &ct_buf) {
+                        (Some(k), Some(ct)) => c.decrypt_email_payload(email_id, k, ct).ok(),
+                        _ => None,
+                    };
+                }
 
                 // Verify sender certified evidence + daily dmsg/email-sig/1 signature!
                 let (sig_verified, pq_signed) = if source == "dmsg_internal"
@@ -607,7 +879,10 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                                         &payload.attachments,
                                         &payload.cloud_attachments,
                                     );
-                            (content_matches, content_matches && verified_sig.post_quantum_signed)
+                            (
+                                content_matches,
+                                content_matches && verified_sig.post_quantum_signed,
+                            )
                         }
                         Err(_) => (false, false),
                     }
@@ -615,56 +890,110 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                     (false, false)
                 };
 
-                let (from, to, cc, subject, snippet, date_ms, has_attachments, thread_id, in_reply_to, body_opt, spoof_warnings) =
-                    if let Some(payload) = decrypted {
-                        let warns = if source == "smtp_inbound" {
-                            detect_spoof_warnings(&payload.from, mail_from.as_deref(), dmarc_pass)
-                        } else {
-                            Vec::new()
-                        };
-                        let body = CachedEmailBody {
-                            text: payload.text.clone(),
-                            html: payload.html.clone(),
-                            attachments: payload.attachments.clone(),
-                            cloud_attachments: payload.cloud_attachments.clone(),
-                        };
-                        (
-                            payload.from,
-                            payload.to,
-                            payload.cc,
-                            payload.subject,
-                            make_snippet(&payload.text),
-                            payload.date_ms,
-                            !body.attachments.is_empty() || !body.cloud_attachments.is_empty(),
-                            payload.thread_id,
-                            payload.in_reply_to,
-                            Some(body),
-                            warns,
-                        )
-                    } else {
-                        let fallback_from = sender_account
-                            .clone()
-                            .or_else(|| mail_from.clone())
-                            .unwrap_or_default();
-                        let warns = if source == "smtp_inbound" {
-                            detect_spoof_warnings(&fallback_from, mail_from.as_deref(), dmarc_pass)
-                        } else {
-                            Vec::new()
-                        };
-                        (
-                            fallback_from,
-                            vec![rcpt_to.clone().unwrap_or_else(|| h.account.to_string())],
-                            Vec::new(),
-                            String::new(),
-                            String::new(),
-                            stored_at,
-                            upload_id.is_some(),
-                            None,
-                            None,
-                            None,
-                            warns,
-                        )
+                let (
+                    from,
+                    to,
+                    cc,
+                    subject,
+                    snippet,
+                    date_ms,
+                    has_attachments,
+                    thread_id,
+                    in_reply_to,
+                    message_id,
+                    body_opt,
+                    spoof_warnings,
+                ) = if let Some(payload) = decrypted {
+                    let body = CachedEmailBody {
+                        text: payload.text.clone(),
+                        html: payload.html.clone(),
+                        attachments: payload.attachments.clone(),
+                        cloud_attachments: payload.cloud_attachments.clone(),
                     };
+                    (
+                        payload.from,
+                        payload.to,
+                        payload.cc,
+                        payload.subject,
+                        make_snippet(&payload.text),
+                        payload.date_ms,
+                        !body.attachments.is_empty() || !body.cloud_attachments.is_empty(),
+                        payload.thread_id,
+                        payload.in_reply_to,
+                        None,
+                        Some(body),
+                        Vec::new(),
+                    )
+                } else if let Some(parsed) = parsed_external {
+                    let text = parsed.text_body.unwrap_or_default();
+                    let from_str = if !parsed.from.is_empty() {
+                        parsed.from
+                    } else {
+                        mail_from.clone().unwrap_or_default()
+                    };
+                    let to_list = if !parsed.to.is_empty() {
+                        parsed.to
+                    } else {
+                        vec![rcpt_to.clone().unwrap_or_else(|| h.account.to_string())]
+                    };
+                    let warns = detect_spoof_warnings(&from_str, mail_from.as_deref(), dmarc_pass);
+                    let attachments: Vec<EmailAttachment> = parsed
+                        .attachments
+                        .into_iter()
+                        .map(|a| EmailAttachment {
+                            filename: a.filename,
+                            content_type: a.content_type,
+                            size: a.data.len() as u64,
+                            sha256: hex::encode(*sha256(&a.data)),
+                            data_b64: Some(b64(&a.data)),
+                        })
+                        .collect();
+                    let has_att = !attachments.is_empty();
+                    let body = CachedEmailBody {
+                        text: text.clone(),
+                        html: parsed.html_body,
+                        attachments,
+                        cloud_attachments: Vec::new(),
+                    };
+                    (
+                        from_str,
+                        to_list,
+                        parsed.cc,
+                        parsed.subject,
+                        make_snippet(&text),
+                        stored_at,
+                        has_att,
+                        None,
+                        parsed.in_reply_to,
+                        parsed.message_id,
+                        Some(body),
+                        warns,
+                    )
+                } else {
+                    let fallback_from = sender_account
+                        .clone()
+                        .or_else(|| mail_from.clone())
+                        .unwrap_or_default();
+                    let warns = if source == "smtp_inbound" {
+                        detect_spoof_warnings(&fallback_from, mail_from.as_deref(), dmarc_pass)
+                    } else {
+                        Vec::new()
+                    };
+                    (
+                        fallback_from,
+                        vec![rcpt_to.clone().unwrap_or_else(|| h.account.to_string())],
+                        Vec::new(),
+                        String::new(),
+                        String::new(),
+                        stored_at,
+                        upload_id.is_some(),
+                        None,
+                        None,
+                        None,
+                        None,
+                        warns,
+                    )
+                };
 
                 let pq_effective = source == "dmsg_internal" && sig_verified && pq_signed;
                 let security_tier = if source == "smtp_inbound" {
@@ -722,7 +1051,7 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                     cc,
                     bcc: Vec::new(),
                     in_reply_to,
-                    message_id: None,
+                    message_id,
                     body_cached: body_opt.is_some(),
                 })?;
                 Ok(maybe_wb)
@@ -771,7 +1100,8 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                 let Some(ct) = entry["ciphertext"].as_str() else {
                     continue;
                 };
-                let Ok(idx) = c.open_vrk_email_record::<EmailHeaderIndex>(VRK_EMAIL_INDEX_DOMAIN, rg, ct)
+                let Ok(idx) =
+                    c.open_vrk_email_record::<EmailHeaderIndex>(VRK_EMAIL_INDEX_DOMAIN, rg, ct)
                 else {
                     continue;
                 };
@@ -816,7 +1146,8 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                     let Some(ct) = entry["ciphertext"].as_str() else {
                         continue;
                     };
-                    let Ok(meta) = c.open_vrk_email_record::<SentMeta>(VRK_EMAIL_SENT_DOMAIN, rg, ct)
+                    let Ok(meta) =
+                        c.open_vrk_email_record::<SentMeta>(VRK_EMAIL_SENT_DOMAIN, rg, ct)
                     else {
                         continue;
                     };
@@ -913,79 +1244,107 @@ pub async fn get_email<H: Hold>(
         .await?;
 
     if let Some((mut cached, upload_id)) = maybe_need_fetch {
-        let ciphertext = download_email_ciphertext(&h, &upload_id).await?;
-        h.with(|c| {
-            let mek = if let Some(ref mek_b64) = cached.mek_b64 {
-                let raw = unb64(mek_b64)?;
-                let arr: [u8; 32] = raw.try_into().map_err(|_| Error::IntegrityFailed)?;
-                Zeroizing::new(arr)
-            } else if let (Some(gen_num), Some(wrapped)) =
-                (cached.email_key_gen, &cached.wrapped_mek)
-            {
-                c.unwrap_email_mek(email_id, gen_num, wrapped)?
-            } else {
-                return Err(Error::IntegrityFailed);
-            };
+        let chunks = download_email_chunks(&h, &upload_id).await?;
+        let header_wb = h
+            .with(|c| {
+                let body = if cached.summary.source == "smtp_inbound" {
+                    let (gen_num, wrapped) =
+                        match (cached.email_key_gen, cached.wrapped_mek.as_deref()) {
+                            (Some(g), Some(w)) => (g, w),
+                            _ => return Err(Error::IntegrityFailed),
+                        };
+                    let (mek, nonce_prefix) =
+                        c.unwrap_inbound_email_mek(&upload_id, gen_num, wrapped)?;
+                    cached.mek_b64 = Some(b64(&mek[..]));
+                    let raw_mime =
+                        decrypt_inbound_chunks(&mek, &nonce_prefix, &upload_id, &chunks)?;
+                    let parsed = parse_mime_email(&raw_mime);
+                    let text = parsed.text_body.unwrap_or_default();
+                    cached.summary.subject = parsed.subject;
+                    cached.summary.snippet = make_snippet(&text);
+                    if !parsed.from.is_empty() {
+                        cached.summary.from = parsed.from.clone();
+                    }
+                    if !parsed.to.is_empty() {
+                        cached.summary.to = parsed.to;
+                    }
+                    cached.summary.spoof_warnings = detect_spoof_warnings(
+                        &cached.summary.from,
+                        cached.summary.mail_from.as_deref(),
+                        cached.summary.dmarc_pass,
+                    );
+                    cached.cc = parsed.cc;
+                    cached.in_reply_to = parsed.in_reply_to;
+                    cached.message_id = parsed.message_id;
+                    let attachments: Vec<EmailAttachment> = parsed
+                        .attachments
+                        .into_iter()
+                        .map(|a| EmailAttachment {
+                            filename: a.filename,
+                            content_type: a.content_type,
+                            size: a.data.len() as u64,
+                            sha256: hex::encode(*sha256(&a.data)),
+                            data_b64: Some(b64(&a.data)),
+                        })
+                        .collect();
+                    cached.summary.has_attachments = !attachments.is_empty();
+                    CachedEmailBody {
+                        text,
+                        html: parsed.html_body,
+                        attachments,
+                        cloud_attachments: Vec::new(),
+                    }
+                } else {
+                    let mek = if let Some(ref mek_b64) = cached.mek_b64 {
+                        let raw = unb64(mek_b64)?;
+                        let arr: [u8; 32] = raw.try_into().map_err(|_| Error::IntegrityFailed)?;
+                        Zeroizing::new(arr)
+                    } else if let (Some(gen_num), Some(wrapped)) =
+                        (cached.email_key_gen, &cached.wrapped_mek)
+                    {
+                        c.unwrap_email_mek(email_id, gen_num, wrapped)?
+                    } else {
+                        return Err(Error::IntegrityFailed);
+                    };
+                    let ciphertext = concat_chunks(&chunks);
+                    let payload = c.decrypt_email_payload(email_id, &mek, &ciphertext)?;
+                    cached.summary.subject = payload.subject;
+                    cached.summary.snippet = make_snippet(&payload.text);
+                    cached.summary.from = payload.from;
+                    cached.summary.to = payload.to;
+                    cached.summary.has_attachments =
+                        !payload.attachments.is_empty() || !payload.cloud_attachments.is_empty();
+                    cached.cc = payload.cc;
+                    cached.in_reply_to = payload.in_reply_to;
+                    CachedEmailBody {
+                        text: payload.text,
+                        html: payload.html,
+                        attachments: payload.attachments,
+                        cloud_attachments: payload.cloud_attachments,
+                    }
+                };
 
-            // Decrypt either native dmsg-email/1 CBOR or raw RFC 5322 MIME (from external SMTP dmsg-mx).
-            let body = if let Ok(payload) = c.decrypt_email_payload(email_id, &mek, &ciphertext) {
-                cached.summary.subject = payload.subject;
-                cached.summary.snippet = make_snippet(&payload.text);
-                cached.summary.from = payload.from;
-                cached.summary.to = payload.to;
-                cached.summary.has_attachments =
-                    !payload.attachments.is_empty() || !payload.cloud_attachments.is_empty();
-                cached.cc = payload.cc;
-                cached.in_reply_to = payload.in_reply_to;
-                CachedEmailBody {
-                    text: payload.text,
-                    html: payload.html,
-                    attachments: payload.attachments,
-                    cloud_attachments: payload.cloud_attachments,
-                }
-            } else {
-                // External SMTP raw MIME bytes decrypted directly under MEK.
-                let parsed = parse_mime_email(&ciphertext);
-                let text = parsed.text_body.unwrap_or_default();
-                cached.summary.subject = parsed.subject;
-                cached.summary.snippet = make_snippet(&text);
-                if !parsed.from.is_empty() {
-                    cached.summary.from = parsed.from.clone();
-                }
-                cached.summary.spoof_warnings = detect_spoof_warnings(
-                    &cached.summary.from,
-                    cached.summary.mail_from.as_deref(),
-                    cached.summary.dmarc_pass,
-                );
-                cached.cc = parsed.cc;
-                cached.in_reply_to = parsed.in_reply_to;
-                cached.message_id = parsed.message_id;
-                let attachments: Vec<EmailAttachment> = parsed
-                    .attachments
-                    .into_iter()
-                    .map(|a| EmailAttachment {
-                        filename: a.filename,
-                        content_type: a.content_type,
-                        size: a.data.len() as u64,
-                        sha256: hex::encode(*sha256(&a.data)),
-                        data_b64: Some(b64(&a.data)),
-                    })
-                    .collect();
-                cached.summary.has_attachments = !attachments.is_empty();
-                CachedEmailBody {
-                    text,
-                    html: parsed.html_body,
-                    attachments,
-                    cloud_attachments: Vec::new(),
-                }
-            };
+                cached.body_cached = true;
+                c.save_cached_email_body(email_id, &body)?;
+                c.save_cached_email(&cached)?;
+                let idx = Client::build_header_index(&cached.summary);
+                Ok(c.seal_vrk_email_record(VRK_EMAIL_INDEX_DOMAIN, &idx).ok())
+            })
+            .await?;
 
-            cached.body_cached = true;
-            c.save_cached_email_body(email_id, &body)?;
-            c.save_cached_email(&cached)?;
-            Ok(())
-        })
-        .await?;
+        if let Some((rg, ct)) = header_wb {
+            let _ = post_signed_command(
+                &h,
+                &format!("/v1/inboxes/{}/emails-index", h.account),
+                CMD_EMAIL_INDEX,
+                &json!({
+                    "email_id": email_id,
+                    "root_generation": rg,
+                    "ciphertext": ct,
+                }),
+            )
+            .await;
+        }
     }
 
     h.with(|c| c.email_get_local(email_id, allow_remote_images))
@@ -1000,10 +1359,7 @@ pub async fn decide_screener<H: Hold>(
     allow_sender: Option<bool>,
 ) -> Result<Json> {
     validate_email_id(email_id)?;
-    ensure_valid(
-        matches!(decision, "allow" | "block" | "delete"),
-        "decision",
-    )?;
+    ensure_valid(matches!(decision, "allow" | "block" | "delete"), "decision")?;
     let h = Unlocked::new(h).await?;
     let mut payload = json!({
         "email_id": email_id,

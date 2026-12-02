@@ -53,7 +53,10 @@ impl Client {
         Ok(())
     }
 
-    pub(crate) fn sync_unified_remote_blocks(&self, remote_effective: &BTreeSet<String>) -> Result<()> {
+    pub(crate) fn sync_unified_remote_blocks(
+        &self,
+        remote_effective: &BTreeSet<String>,
+    ) -> Result<()> {
         let mut value: Blocks = self
             .workspace
             .private(self.keys()?, BLOCKS)?

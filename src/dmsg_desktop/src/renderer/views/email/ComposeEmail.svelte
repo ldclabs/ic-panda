@@ -160,6 +160,12 @@
     else bccText = append(bccText)
   }
 
+  const resolvedFromAddress = $derived.by<string | undefined>(() => {
+    if (fromIdentity.startsWith('alias:')) return `${fromIdentity.slice('alias:'.length)}@dmsg.net`
+    if (fromIdentity.startsWith('domain:')) return fromIdentity.slice('domain:'.length)
+    return undefined
+  })
+
   async function send() {
     if (!canSend) return
     const at = generation
@@ -168,6 +174,7 @@
     try {
       await call('email/send', {
         input: {
+          from_address: resolvedFromAddress,
           to: toList,
           cc: ccList,
           bcc: bccList,
