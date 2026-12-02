@@ -5,6 +5,46 @@ independently of the desktop and CLI release. TestFlight build numbers are
 tracked separately. Build and device-test evidence is recorded in
 [`VALIDATION.md`](VALIDATION.md).
 
+## 2.0.0
+
+### Build 44 — 2026-12-02
+
+- Upgrade to post-quantum hybrid encryption (X-Wing) and signing (ML-DSA-65).
+  Devices automatically register post-quantum keys once the account home
+  supports them, upgrade the content root when every vault device is ready,
+  and show each channel's live post-quantum protection status while staying
+  compatible with older clients during rollout.
+- Manage post-quantum recovery in account security settings: configure delayed
+  login takeover and content recovery separately, generate and verify an
+  offline PQ Recovery Kit paper card (`DMSG-PQK1-...`), enable the one-way
+  post-quantum lock once all authorized devices have post-quantum keys, or
+  reset the content root after takeover if earlier history is unreachable.
+- On iOS 26 and later, upgrade Secure Enclave workspace protection to hybrid
+  post-quantum ML-KEM-768 + P-256 (falling back to P-256 on earlier versions),
+  with an in-place Upgrade hardware protection option that preserves existing
+  bindings without unbinding. Devices without a passcode stay on the
+  login-only path when creating new bindings.
+- Check for App Store updates automatically (with a dismissible prompt at most
+  every 12 hours in production builds) and manually from About dMsg, with an
+  update indicator when a newer release is available.
+- Route documents opened or shared from other apps into dMsg for review, and
+  select multiple pending files to import or send together in one Nearby Share
+  batch. Sent copies are cleared without removing pending imports, ready files
+  stay actionable if another import is interrupted, and discard confirmation
+  lists the files to remove. Nearby Share (including Apple AWDL) negotiates
+  post-quantum key exchange between updated devices while staying compatible
+  with older clients.
+- Open the QR code scanner only when requested instead of prompting for camera
+  access upfront, keeping manual entry and paste immediately available across
+  invitations, pairing, handover, Nearby Share and one-time codes, with a
+  shared framed scanner, localized guidance and cancellation.
+- Remove paid-contact inbox rules and paid letter flows; inbox receiving rules
+  now cover closed, selected accounts and free letters, while existing free
+  policies, letters and retired approvals continue to work safely.
+- Access-code sample workspaces skip automatic hardware binding and
+  fast-unlock enrollment prompts so demo devices can open them without system
+  authentication, and interrupted sample setups remain retryable.
+
 ## 1.3.2
 
 ### Build 43 — 2026-11-30

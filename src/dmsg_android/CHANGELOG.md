@@ -2,6 +2,41 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.0.0
+
+### Build 14 — 2026-12-02
+
+- Upgrade to post-quantum hybrid encryption (X-Wing) and signing (ML-DSA-65).
+  Devices automatically register post-quantum keys once the account home
+  supports them, upgrade the content root when every vault device is ready,
+  and show each channel's live post-quantum protection status while staying
+  compatible with older clients during rollout.
+- Manage post-quantum recovery in security settings: configure delayed login
+  takeover and content recovery separately, generate and verify an offline
+  PQ Recovery Kit paper card (`DMSG-PQK1-...`), enable the one-way
+  post-quantum lock once all authorized devices have post-quantum keys, or
+  reset the content root after takeover if earlier history is unreachable.
+- Upgrade hardware-bound workspace protection from RSA-2048 to hardware-backed
+  256-bit AES-GCM (StrongBox preferred with TEE fallback) while keeping
+  existing bindings readable, and upgrade existing bindings in place without
+  unbinding. Devices without hardware Keystore or a screen lock now report
+  their status accurately and avoid showing false binding-key warnings.
+- Check for app updates automatically (with a dismissible store prompt at most
+  every 12 hours in production builds) and manually from About dMsg, including
+  an update badge announced to TalkBack. Updates open Google Play on GMS
+  builds or the official release page on direct builds.
+- Select multiple files shared from other apps to import or send together in
+  one Nearby Share batch; sent copies are cleared without removing pending
+  imports, and ready files stay actionable if another file's import is
+  interrupted. Nearby Share automatically uses post-quantum key exchange
+  between updated devices while staying compatible with older clients.
+- Remove paid-contact inbox rules and paid letter flows; inbox receiving rules
+  now cover closed, selected accounts and free letters, while existing free
+  policies, letters and retired approvals continue to work safely.
+- Access-code sample workspaces skip automatic hardware binding and
+  fast-unlock enrollment prompts so demo devices can open them without system
+  authentication, and interrupted sample setups remain retryable.
+
 ## 1.1.0
 
 ### Build 13 — 2026-11-30

@@ -6,6 +6,46 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.0.0-beta.1] - 2026-12-02
+
+- Upgrade to post-quantum hybrid encryption (X-Wing) and signing (ML-DSA-65)
+  across accounts, channels, inbox letters, device pairing and succession,
+  Nearby Share (including Apple AWDL), `dmsg-connect` and MCP events, while
+  staying compatible with older clients during rollout. Devices register
+  post-quantum keys automatically once the account home supports them (or on
+  demand with `dmsg device ensure-pq-keys`).
+- Upgrade the content root to post-quantum encryption once every
+  vault-unlocking device has registered a post-quantum key (resuming
+  automatically if interrupted, or with `dmsg account upgrade-pq-root`).
+  Channel member views and `dmsg channel pq-status <id>` show live certified
+  post-quantum protection status for the current channel.
+- Formal attestations dual-sign with Ed25519 and ML-DSA-65 once a device
+  registers its post-quantum signing key and export verifiable
+  `dmsg-attestation/2` bundles.
+- Configure delayed login takeover and content recovery separately in
+  Recovery settings or with `dmsg account pq-recovery`. Generate and verify an
+  offline PQ Recovery Kit paper card (`DMSG-PQK1-...`, `dmsg recovery
+  generate-pq-kit`, never saved to disk), supply it when completing recovery
+  (`dmsg recovery complete --pq-kit`), enable the one-way post-quantum lock
+  once all authorized devices have post-quantum keys, or reset the content
+  root after takeover (`dmsg recovery reset-content-root --confirm`) if
+  earlier history is unreachable.
+- On macOS 26+, Secure Enclave workspace binding upgrades to hybrid
+  post-quantum ML-KEM-768 + P-256 (falling back to P-256 on earlier macOS
+  versions), with an in-place Upgrade hardware protection option
+  (`dmsg device migrate-binding`) that preserves existing bindings without
+  unbinding. Windows Hello now supports hardware-protected native wallets.
+- Reserve system names and `dmsg`-prefixed names from new handle
+  registration. Names displays a reserved-by-the-system status without quotes
+  or a Register action, and saved pending registrations are rechecked before
+  spending a fee.
+- Remove paid-contact inbox rules, paid letter escrow and refund flows, new
+  `payment_offer` device permission grants and their CLI commands
+  (`dmsg payment`, `dmsg inbox pay`, `dmsg inbox escrow`, `dmsg inbox refund`,
+  `dmsg inbox configure paid` and `dmsg inbox send --pay`). Existing free
+  inbox policies, historical letters and retired approvals continue to work
+  without blocking the approval queue.
+
 ## [1.6.4] - 2026-11-30
 
 - If dMsg cannot access the macOS Keychain while unlocking or switching
@@ -1099,6 +1139,7 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.0.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/1.6.4...2.0.0-beta.1
 [1.6.4]: https://github.com/ldclabs/ic-panda/compare/1.6.3...1.6.4
 [1.6.3]: https://github.com/ldclabs/ic-panda/compare/1.6.2...1.6.3
 [1.6.2]: https://github.com/ldclabs/ic-panda/compare/1.6.1...1.6.2
