@@ -6,7 +6,7 @@ This document explains keys, storage and recovery from public client and caniste
 
 ## 1. Scope
 
-Service-account login, device authorization, content decryption and formal attestation are separate permissions. Login identities and handles are not content keys. Clients generate content roots; daily content operations do not invoke vetKD. Only a replacement device completing previously enabled recovery can request recovery derivation.
+Service-account login, device authorization, content decryption and formal attestation are separate permissions. Login identities and handles are not content keys. Clients generate content roots; daily content operations do not invoke vetKD. Delayed login takeover is configured independently from content recovery (`None`, offline post-quantum recovery kit, or legacy `VetKdClassic`); only a replacement device completing takeover while `VetKdClassic` was previously enabled can request vetKD recovery derivation.
 
 Clients also support a standalone workspace without login. It uses independent keys and hardware protection, or a local password on supported desktop hosts, without cloud or account-canister calls. References below to homes, device approvals and on-chain recovery concern service accounts; standalone mode is described in §5.1.
 
@@ -19,11 +19,12 @@ A `.dmsgvault` backup contains ordinary vault entries and linked attachments, ex
 | Rust client (desktop daemon / mobile core) | Login, unlock, encryption/decryption, root wrapping, approval/execution and sync | Holds unlocked keys in memory; CLI/desktop obtain display plaintext through loopback and owner credentials. Binary/runtime are trusted endpoints |
 | Workspace (SQLite) | Key envelopes, encrypted objects/chunks, sealed records, sync jobs and runtime metadata | Private payload encryption does not hide every index or state |
 | OS credential store | Owner credential, fast-unlock key or Secure Enclave handle, device-bound slot, resident Agent ID copies, hint token | Stores what opens the workspace and what resident services need while locked; with `secure_storage = "file"` the owner credential is an owner-readable file and there is no fast unlock, device binding, resident Agent ID or Secure Enclave key |
-| Secure Enclave (macOS) | Agreement keys for fast unlock and device binding, approval keys, wallet cosigner keys | Private keys cannot be exported and are used only with `secure_storage = "system"`; every use needs presence (Touch ID or the Mac password; fingerprint-only keys accept only Touch ID) |
+| Secure Enclave (macOS / iOS) | Agreement/KEM keys for fast unlock and device binding (`se-hybrid-v1` on macOS/iOS 26+, `se-p256-v1` on earlier versions), approval keys, wallet cosigner keys | Private keys cannot be exported and are used only with `secure_storage = "system"` on macOS; every use needs presence (biometrics or device passcode/password; fingerprint-only keys accept only biometrics) |
 | TPM 2.0 and Windows Hello (Windows) | TPM: workspace hardware anchors and Passkey login keys; Windows Hello: one user key for fast unlock, device binding and high-risk confirmation | With `secure_storage = "system"`, enrollment requires both at daemon startup. Existing workspace anchors still get checked; TPM keys cannot be exported and sign without asking; every Windows Hello use needs the face, a fingerprint or the PIN, with no fingerprint-only keys, approval keys or wallet cosigner keys |
+| Android Keystore (Android) | Hardware-backed AES-256-GCM key (`aes-gcm-256-v1`; legacy `rsa-oaep-v1` readable and upgradable in place) for fast unlock and device binding | Non-exportable hardware key; hardware security level and per-use user authentication are verified |
 | Bridge (connect.dmsg.net) | Relays web requests, keeps local operation index and result-unsealing keys | No account/device keys; requests/results are sealed from the relay |
-| `dmsg_user` (account home) | AccountId, bindings, devices, approval keys and hardware policy, root commitments, recovery, receipts and unlock secrets | Stores public keys, commitments and `master_secret`, not plaintext content roots or RootBundle bodies; approval keys only as public keys |
-| `dmsg_cose` | Content-root vetKD public key and recovery derivation | Derives the current generation only for the completed-recovery device until rotation, returning transport-encrypted results; not ordinary content decryption |
+| `dmsg_user` (account home) | AccountId, bindings, devices, approval keys and hardware policy, root commitments, recovery, receipts, unlock secrets, and per-device PQ public keys/policy (`pq/<account>` leaf) | Stores public keys, commitments and `master_secret`, not plaintext content roots, RootBundle bodies or offline PQ recovery seeds; approval keys only as public keys |
+| `dmsg_cose` | Content-root vetKD public key and legacy recovery derivation | Derives the current generation only for the completed-recovery device until rotation when `VetKdClassic` was enabled, returning transport-encrypted results; unused under `None` or `OfflinePqKit`, and not ordinary content decryption |
 | `dmsg_handle` / `dmsg_commerce` | Name ownership / commerce entitlement contract | Hold no content keys; name ownership or payment does not grant decryption |
 | Public cloud service | Authenticated access, ciphertext storage/delivery, online channel/object control | Client checks identity, authority and integrity; encryption alone does not prove latest or complete history |
 
@@ -50,8 +51,8 @@ AEAD prevents keyless ciphertext tampering, not refusal to deliver, hidden recor
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `unlock_secret` | User home: `digest("dmsg/unlock-secret/v1", (master_secret, account_id, device_id))`, issued only by login Principal for nonrevoked devices | Derives local unlock key |
 | Local unlock key `LUK` | `HKDF(unlock_secret, ["dmsg/local-unlock/2", name])`, daemon memory only | Wraps LDK |
-| Fast-unlock key `K_fast` | macOS: `HKDF(ECDH(Secure Enclave key, software peer), ["dmsg/fast-unlock/1", name])`, storing only the SE handle and peer public key; Windows: `HKDF(Windows Hello's RSASSA-PKCS1-v1_5 signature over a random challenge, "dmsg/windows-hello/v1")`, then derived for the same `name`, storing the key name, public-key fingerprint and challenge; other platforms: random 32 bytes in OS credentials | Second LDK wrap, enabled by default after login unlock |
-| Device-bound secret `S` | Default on hardware-capable platforms: a Secure Enclave key-agreement secret (on Windows, a secret derived from a Windows Hello signature); the credential-store slot `<name>:device-bound` holds the handle and peer public key (the challenge on Windows); `K_login = HKDF(LUK‖S, …)`, `K_fast = HKDF(S, …)` | Replaces the wrap under the LUK alone, so every unlock needs this device's hardware |
+| Fast-unlock key `K_fast` | macOS / iOS: derived from Secure Enclave hybrid ML-KEM-768 + P-256 (`se-hybrid-v1` on OS 26+) or Secure Enclave P-256 ECDH (`se-p256-v1`), storing only the SE handle and peer/ciphertext context; Android: hardware-backed Android Keystore AES-256-GCM (`aes-gcm-256-v1`, legacy `rsa-oaep-v1` read-only decodable); Windows: `HKDF(Windows Hello's RSASSA-PKCS1-v1_5 signature over a random challenge, "dmsg/windows-hello/v1")`, then derived for the same `name`, storing the key name, public-key fingerprint and challenge; other platforms: random 32 bytes in OS credentials | Second LDK wrap, enabled by default after login unlock |
+| Device-bound secret `S` | Default on hardware-capable platforms: Secure Enclave `se-hybrid-v1` / `se-p256-v1` secret, Android Keystore `aes-gcm-256-v1` secret, or Windows Hello signature-derived secret; the credential-store slot `<name>:device-bound` holds the handle and peer context (or challenge on Windows); `K_login = HKDF(LUK‖S, …)`, `K_fast = HKDF(S, …)` | Replaces the wrap under the LUK alone, so every unlock needs this device's hardware; existing slots upgrade in place without unbinding |
 | Approval key | Optional, macOS: a Secure Enclave P-256 signing key, at most one registered per device; handle sealed under the LDK, public key registered in the user home | Signs an approval's hardware commitment `dmsg/hardware-approval/v1`; required for the purposes the account's policy names |
 | Provisional key | Random 32 bytes before binding, stored in plaintext in workspace | Protects new device keys before content exists |
 | `LocalDataKey` / `LDK` | Client-generated random 32 bytes | Seals device private keys, roots, file jobs and operation journals |
@@ -59,28 +60,34 @@ AEAD prevents keyless ciphertext tampering, not refusal to deliver, hidden recor
 | Object-version key | Random 32 bytes per `write()` | Encrypts vault items, channel-key records and other payloads |
 | File-version key | Random 32 bytes per new import | Encrypts chunks of one version; stored in encrypted manifest |
 | Device signing seed | Random 32 bytes, LDK-sealed | Ed25519 account approvals, documents, root bundles and cloud commands |
-| Device HPKE seed | Random 32 bytes, LDK-sealed | X25519 root envelopes, channel epochs and web requests |
+| Device HPKE seed | Random 32 bytes, LDK-sealed | Classical X25519 root envelopes, channel epochs, inbox letters and web requests (legacy compatibility) |
+| Device PQ KEM seed (`pq_hpke`) | Random 32-byte raw X-Wing seed (`draft-connolly-cfrg-xwing-kem`), LDK-sealed in `device_pq`; 1,216-byte public key registered in `dmsg_user` | Hybrid post-quantum X-Wing envelopes for `RootBundle v4`, channel epochs, inbox letters v2, `dmsg-connect` v2 and MCP Events v2 |
+| Device PQ signing seed (`pq_signing`) | Random 32-byte ML-DSA-65 seed (FIPS 204), LDK-sealed in `device_pq`; 1,952-byte public key registered with proof of possession (`dmsg/pq-sig-key-pop/1`) | Dual-signing formal attestations alongside Ed25519 (`dmsg-attestation/2`) |
+| Offline PQ Recovery Kit (`DMSG-PQK1-...`) | Random 16-byte `kit_id` + 32-byte raw X-Wing `rk_seed`, formatted as 88 Crockford Base32 characters (22 × 4 groups) with a 48-bit checksum; never persisted on disk; only `(kit_id, suite, rk_pub)` and its commitment digest are registered on-chain | Post-quantum offline asymmetric content-root recovery in `RootBundle v4` |
 | Login key | II uses a client-generated session key; Passkey uses an independent hardware P-256 key and short-lived delegation | Separate from content keys; see [II](protocol/login-v1.md) / [Passkey](protocol/passkey-v1_zh.md) |
 | Controller key | Random 32 bytes in a vault entry | Local Agent Delegation signing, synced under the root |
 | Hosted Agent ID seed | Random 32 bytes in a vault entry whose ID its label determines; a resident Agent ID keeps a copy in the credential store | The Agent ID's Ed25519 signatures; while locked only resident Agent IDs sign |
 | Wallet cosigner key | macOS: a Secure Enclave P-256 key; otherwise a software P-256 key sealed under the LDK and declared non-hardware | Multisig wallet cosigning; see the [wallet contract](protocol/wallet.md) |
-| vetKD derived public key | COSE fixed-context public key; client checks name/fingerprint | IBE recovery-envelope encryption |
+| vetKD derived public key | COSE fixed-context public key; client checks name/fingerprint | Legacy `VetKdClassic` IBE recovery-envelope encryption |
 
 The service-account protection chain is: login unlock material or hardware fast unlock → LDK → device keys and content roots → object-version keys → content. A file manifest also contains its chunk FileKey. Device binding adds a hardware secret to the LDK unlock requirements.
 Like legacy `myIV`, `unlock_secret` is a canister-held secret: subnet node operators can read it, controller/SNS upgrades can expose `master_secret`, and API boundary nodes relay it as an ordinary query response in plaintext. These parties also need a device workspace copy for it to be useful; with device binding on, a copy made after binding also needs this Mac's Secure Enclave. `master_secret` has no rotation mechanism. Issuance depends on login Principal, not a device signature, which would let someone with a stolen workspace use its device key to fetch the secret.
 
 ## 4. Primitives, encoding and context
 
-Implementation starts in `dmsg_client`'s [crypto.rs](../src/dmsg_client/src/crypto.rs) and [codec.rs](../src/dmsg_client/src/codec.rs); [`tests/vectors/client/`](../tests/vectors/client/README.md) defines the bytes.
+Implementation starts in `dmsg_client`'s [crypto.rs](../src/dmsg_client/src/crypto.rs), [pqc.rs](../src/dmsg_client/src/pqc.rs) and [codec.rs](../src/dmsg_client/src/codec.rs), sharing commitment and validation rules with `dmsg_protocol`'s [pqc.rs](../src/dmsg_protocol/src/pqc.rs); [`tests/vectors/client/`](../tests/vectors/client/README.md) defines the bytes.
 
 | Purpose | Parameters |
 | --------------------- | ---------------------------------------------------------------------------------------------- |
 | Randomness | OS randomness (`getrandom`); keys/local object IDs default to 32 bytes |
 | Symmetric encryption | AES-256-GCM, 96-bit nonce, 128-bit tag; untagged COSE_Encrypt0 |
 | Local derivation `D(K,C)` | HKDF-SHA-256, 32 zero-byte salt, info=`CBOR(C)`, 32-byte output |
-| HPKE | X25519 / HKDF-SHA-256 / AES-256-GCM Base mode; context is both info and AAD |
-| IBE | `ic-vetkeys` BLS12-381 IBE; COSE-derived public key and identity `CBOR([AccountId, generation])` |
+| Classical HPKE | X25519 / HKDF-SHA-256 / AES-256-GCM Base mode; context is both info and AAD |
+| Hybrid PQ HPKE (`xwing-hkdf-sha256-aes256gcm`) | X-Wing KEM (`0x647a`, ML-KEM-768 + X25519, `draft-connolly-cfrg-xwing-kem`) / HKDF-SHA-256 / AES-256-GCM Base mode; 32-byte raw seed, 1,216-byte public key, 1,120-byte `enc`; context is both info and AAD |
+| IBE (legacy `VetKdClassic`) | `ic-vetkeys` BLS12-381 IBE; COSE-derived public key and identity `CBOR([AccountId, generation])` |
 | Device signature | Ed25519, with purpose-specific signing structure |
+| PQ device signature (`ml-dsa-65`) | FIPS 204 / RFC 9964 ML-DSA-65 (empty context; 32-byte seed, 1,952-byte public key, 3,309-byte signature), paired with Ed25519 in `dmsg-attestation/2` |
+| Offline PQ Recovery Kit (`DMSG-PQK1-...`) | 1-byte version (`1`) + 16-byte `kit_id` + 32-byte raw X-Wing seed + 6-byte SHA-256 checksum (`dmsg/pq-recovery-kit-card/1`), Crockford Base32 |
 | Approval-key signature | P-256 ECDSA-SHA256 over a 32-byte digest, 64-byte `r‖s`, low S only |
 | Digest | SHA-256; Agent events use SHA3-256 |
 | Serialization | Canonical CBOR; JSON fields specify hex, unpadded base64url or Xid text |
@@ -126,9 +133,9 @@ A service account uses a bound II or Passkey identity to obtain `unlock_secret` 
 
 | Local protection | Implementation and boundary |
 | --- | --- |
-| Apple hardware | Secure Enclave P-256 key agreement, with system user-presence verification for each unlock |
+| Apple hardware | On macOS 26+ and iOS 26+, Secure Enclave hybrid ML-KEM-768 + P-256 (`se-hybrid-v1`), combining `SHA-256("dmsg/se-hybrid-v1" ‖ mlkem_ss ‖ p256_ss ‖ p256_pub ‖ mlkem_ct)` under one evaluated `LAContext`; falls back to Secure Enclave P-256 (`se-p256-v1`) on earlier OS versions. Existing `se-p256-v1` bindings upgrade in place (`migrate-binding` / "Upgrade hardware protection") without unbinding |
 | Windows hardware | A secret derived from Windows Hello's deterministic signature over a random challenge, checked twice by a new binding; every unlock needs the face, a fingerprint or the PIN. The anchor is in the TPM 2.0; clearing the TPM or resetting Windows Hello loses the keys |
-| Android hardware | Android Keystore RSA-OAEP wraps a random secret; hardware security level and per-use authentication are checked |
+| Android hardware | Android Keystore hardware-backed AES-256-GCM (`aes-gcm-256-v1`) wraps a random secret; hardware security level and per-use authentication are checked. Legacy `rsa-oaep-v1` bindings remain readable and upgrade in place to `aes-gcm-256-v1` without unbinding |
 | Credential-store compatibility without hardware | Random 32-byte fast-unlock key, without user-presence assurance; requires login again 30 days after the last login unlock |
 | `secure_storage = "file"` | No fast unlock |
 
@@ -142,7 +149,7 @@ Service-account workspaces live at `<home>/<environment>/accounts/<account>/`, u
 
 | Data | At-rest protection |
 | ---------------------------------------------------------------------------- | ------------------------------------------------ |
-| Device signing/HPKE seeds, current/historical roots | LDK-sealed |
+| Device signing/HPKE seeds, device PQ KEM/signing seeds (`device_pq`), current/historical roots | LDK-sealed (offline PQ Recovery Kit seeds are never written to disk) |
 | Vault titles, tags, item types, bodies, hidden fields and controller private keys | Object-version encryption in `objects` / `chunks` |
 | Library folders, names and version manifests including file keys | LDK-sealed; indexed in memory while unlocked |
 | Library chunks | Per-version FileKey encryption, stored in `blobs/` by ciphertext SHA-256 |
@@ -195,44 +202,75 @@ File requests ([contract](protocol/cloud.md)) let people with no account upload 
 
 ## 8. Content roots, rotation and recovery
 
-### 8.1 RootBundle v3
+### 8.1 RootBundle v3 and v4
 
-Each generation wraps for active `VaultUnlock` devices, plus its vetKD recovery identity only when on-chain recovery is enabled. Legacy v2 bundles remain readable. Exact bytes are in the [account/root contract](protocol/account_root.md):
+Each generation wraps for active `VaultUnlock` devices, plus either an offline post-quantum recovery envelope (`OfflinePqKit`) or a legacy vetKD recovery envelope (`VetKdClassic`) when configured (the two are mutually exclusive). Legacy v2/v3 bundles remain readable during rollout. Exact bytes are in the [account/root contract](protocol/account_root.md):
 
 ```text
-device_envelope = HPKE.Seal(device.hpke_pub, VRK_g, ["dmsg/device-root/1", environment, account, g, device_id])
-recovery_envelope = IBE.Encrypt(dpk, CBOR([AccountId, g]), VRK_g)
-previous  = E(VRK_g, VRK_{g-1}, ["dmsg/previous-root/1", account, g, g-1, previous.digest])
-commitment = SHA256(HKDF(VRK_g, ["dmsg/root-commitment/1"]))
+// RootBundle v3 (classical)
+device_envelope_v3 = HPKE.Seal(device.hpke_pub, VRK_g, ["dmsg/device-root/1", environment, account, g, device_id])
+recovery_envelope  = IBE.Encrypt(dpk, CBOR([AccountId, g]), VRK_g)
+previous           = E(VRK_g, VRK_{g-1}, ["dmsg/previous-root/1", account, g, g-1, previous.digest])
+commitment         = SHA256(HKDF(VRK_g, ["dmsg/root-commitment/1"]))
+
+// RootBundle v4 (dmsg-root-v4: hybrid post-quantum / mixed-rollout compatible)
+device_envelope_v4 = XWing/HPKE.Seal(recipient_pub, VRK_g,
+                       ["dmsg/device-root/2", suite, environment, AccountId, g, device_id])
+offline_recovery   = XWing.Seal(rk_pub, VRK_g,
+                       ["dmsg/offline-recovery/1", "xwing-hkdf-sha256-aes256gcm", environment, AccountId, g, kit_id])
+recipients_v3      = digest("dmsg/root-recipients/3",
+                       (sorted (device_id, suite, pub_digest), g, has_vetkd_recovery, offline_recovery_digest))
+signature_v4       = Ed25519(signer, digest("dmsg/root-bundle/4", body))
 ```
 
-On-chain `ContentRootRef` binds `recipients_digest` (sorted recipient IDs, generation and recovery mode), `body_digest` and `bundle_digest`. `CommitRoot` recomputes the current recipient set and requires the approver to be included. Revoked/non-VaultUnlock devices receive no new root; unapproved devices cannot be inserted. Rotation reserves, wraps, uploads and CAS-commits without chain-key derivation.
+In `RootBundle v4`, `pub_digest` is `digest("dmsg/pq-kem-key/1", (suite, pq_pub))` for X-Wing recipients or `sha256(hpke_pub)` for classical X25519 recipients during mixed-client rollout, and `offline_recovery_digest` is `digest("dmsg/pq-recovery-kit-pub/1", (kit_id, suite, rk_pub))`. On-chain `ContentRootRef` binds `recipients_digest`, `body_digest` and `bundle_digest`. `CommitRoot` recomputes the current recipient set and requires the approver to be included. Revoked/non-VaultUnlock devices receive no new root; unapproved devices cannot be inserted. Rotation reserves, wraps, uploads and CAS-commits without chain-key derivation.
 
-### 8.2 Recovery scope
+Upgraded devices automatically register their X-Wing KEM and ML-DSA-65 signing keys once the account home supports PQ. Once every active `VaultUnlock` device holds a certified X-Wing key, an administrator device silently upgrades the content root to `dmsg-root-v4` during sync (or on demand via `upgrade-pq-root`).
 
-New accounts start with on-chain recovery off; existing accounts retain their policy. Security settings submit one device approval and automatically rotate the root after a mode change, pausing writes until completion. Disabling cancels pending recovery and rejects takeover and derivation. Previously delivered keys and copied content cannot be recalled. Device-approved migration and encrypted cloud backups remain available while recovery is off.
+### 8.2 Post-quantum recovery policy, `pq_lock` and content-root reset
+
+Delayed login takeover (`recovery_enabled`, configurable 1–7 day waiting period) is decoupled from **content recovery mode**:
+
+- `None`: login takeover can restore account authority after the waiting period, but no recovery envelope is sealed into the content root.
+- `OfflinePqKit`: the client generates a random 16-byte `kit_id` and 32-byte raw X-Wing seed (`DMSG-PQK1-...` paper card), verifies user readback before submitting the policy change, registers only `(kit_id, suite, rk_pub)` on-chain, and never writes `rk_seed` to disk. Offline recovery becomes ready only after both the policy commitment and a `dmsg-root-v4` bundle sealing `offline_recovery` have committed.
+- `VetKdClassic`: legacy BLS12-381 IBE recovery via `dmsg_cose`; requires delayed login takeover to be enabled and is mutually exclusive with `OfflinePqKit` and `pq_lock`.
+
+On-chain strict post-quantum root tracking (`pq_root_strict` and `pq_since_generation`) is enforced by `dmsg_user` on `CommitRoot`:
+
+- `pq_root_strict` becomes `true` (and `pq_since_generation` records the first contiguous strict generation) only when a `dmsg-root-v4` root commits with certified X-Wing envelopes for every active `VaultUnlock` device, zero classical device envelopes, and no `VetKdClassic` envelope.
+- Committing any classical root or `VetKdClassic` envelope resets `pq_root_strict = false` and clears `pq_since_generation`, because the `previous` root chain would expose earlier roots to classical decryption.
+- **One-way `pq_lock`**: Once every `VaultUnlock` device has registered a certified X-Wing key and `VetKdClassic` is disabled, an administrator can enable `pq_lock`. While `pq_lock = true`, `dmsg_user` rejects classical root commits, `VetKdClassic` policies, and adding or granting `VaultUnlock` to any device without a certified X-Wing key (enforced atomically via the optional `pq_public_key` field on `AddDevice` / `AddSuccessor`). Turning `pq_lock` off later requires a high-risk approval carrying an explicit history-exposure warning.
+- **Post-takeover content-root reset**: If all authorized devices are lost while content recovery is `None` or the offline paper card is lost, a device that completed delayed login takeover can invoke `ResetContentRoot`, permanently abandoning unreadable earlier encrypted history and starting a fresh content root while preserving `AccountId` and identity control.
+
+### 8.3 Recovery scope
+
+New accounts start with delayed login takeover and content recovery off; existing accounts retain their policy. Security settings submit one device approval and automatically rotate the root after a mode change, pausing writes until completion. Disabling takeover cancels pending recovery and rejects takeover and vetKD derivation. Previously delivered keys and copied content cannot be recalled. Device-approved migration and encrypted cloud backups remain available while recovery is off.
 
 | Situation | Recoverable scope |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Local data remains and a bound login is accessible | `unlock_secret` opens local content and device keys; with device binding on, this Mac's Secure Enclave slot is needed too |
+| Local data remains and a bound login is accessible | `unlock_secret` opens local content and device keys; with device binding on, this device's hardware slot (`se-hybrid-v1` / `se-p256-v1`, `aes-gcm-256-v1`, or Windows Hello) is needed too |
 | Local data remains with fast unlock enabled | Hardware-presence unlock keeps local content accessible after II expiry; plain credential-store keys require login again after 30 days |
 | Device-bound slot lost or invalid (such as a fingerprint-only key after the fingerprints change) | This copy no longer opens and does not fall back to the old wrap; reset the workspace and recover the content as a new device through pairing or recovery |
 | New device with an administrator device available | Administrator approves pairing in the approval center (high-risk) and rotates; the new device downloads and opens its envelope. If the account requires hardware approval, the administrator device's approval key is needed too |
 | Hardware approval required and a device's approval key lost | That device cannot perform protected operations; it can make a new key and token locally for an administrator device with a key to register; with no usable key left, only previously enabled login recovery remains |
-| All devices lost, a bound login retained, recovery enabled beforehand | Request recovery → waiting period (default 3 days, cancellable by any old device) → replace devices/bindings, retire every approval key and turn hardware approval off → one vetKD derivation opens recovery envelope → rotate |
+| All devices lost, bound login retained, `OfflinePqKit` enabled beforehand | Request recovery → waiting period (default 3 days, cancellable by any old device) → complete takeover supplying the `DMSG-PQK1-...` paper card → X-Wing decapsulates `offline_recovery` locally without calling vetKD → rotate |
+| All devices lost, bound login retained, `VetKdClassic` enabled beforehand | Request recovery → waiting period (default 3 days, cancellable by any old device) → replace devices/bindings, retire every approval key and turn hardware approval off → one vetKD derivation opens recovery envelope → rotate |
+| All devices lost, bound login retained, takeover enabled with content recovery `None` (or lost paper card) | Complete delayed login takeover → invoke `ResetContentRoot` to establish a fresh content root while retaining `AccountId` and identity control; earlier encrypted history is permanently unrecoverable |
 | All authorized devices lost with recovery off | A login cannot recover content; an independent backup restores only its exported content |
 | Bound logins and all devices lost | Account control is unrecoverable; content backups can still import into another workspace |
 | dMsg service unavailable | Read accessible local content or import a `.dmsgvault` into a standalone workspace; this does not recover on-chain control or unbacked cloud content |
 
-Only the device registered by `complete_recovery` may derive the current generation. Before rotation, a new approval may derive again, consuming daily execution count; rotation removes that authority. When recovery is enabled, the waiting period mitigates stolen II: no device response during the delay exposes content.
+Under legacy `VetKdClassic`, only the device registered by `complete_recovery` may derive the current generation; before rotation, a new approval may derive again (consuming daily execution count), and rotation removes that authority. When delayed takeover is enabled, the waiting period mitigates stolen logins: no device response during the delay exposes account control (and content, if a recovery envelope is present and accessible).
 
-Sources: [root.rs](../src/dmsg_client/src/root.rs), [client account.rs](../src/dmsg_client/src/account.rs), [account.rs](../src/dmsg_user/src/account.rs), [recovery.rs](../src/dmsg_user/src/recovery.rs), [COSE](../src/dmsg_cose/README.md).
+Sources: [root.rs](../src/dmsg_client/src/root.rs), [pqc.rs](../src/dmsg_client/src/pqc.rs), [client account.rs](../src/dmsg_client/src/account.rs), [account.rs](../src/dmsg_user/src/account.rs), [user pqc.rs](../src/dmsg_user/src/pqc.rs), [recovery.rs](../src/dmsg_user/src/recovery.rs), [COSE](../src/dmsg_cose/README.md).
 
 ## 9. On-chain permissions
 
 `dmsg_user` verifies actual caller login binding, device signature/state/sequence, security epoch, expiry, role and entry-point capability such as `RootManage`, `FormalApprove` or `WalletApprove` (legacy `PaymentOffer` is kept only for decoding existing devices and cannot be newly granted). Cloud `ContentSign` and `VaultUnlock` govern ciphertext writes/reads respectively; root envelopes likewise include only active VaultUnlock devices, enforcing revocation cryptographically for new roots. Changes to devices, bindings, the recovery delay and execution policy, approval keys and the hardware policy advance security_epoch and clear candidate roots, invalidating approvals in flight. Recipient changes, recovery mode changes or login recovery mark the committed root `RekeyRequired`; other bindings/capabilities do not require rotation. On-chain changes do not themselves re-encrypt client history.
 
 Security evidence uses certified values: `SecuritySnapshot` schema 5 includes explicit `recovery_enabled`; legacy accounts without it retain enabled recovery and schema 4. The leaf uses the single raw AccountId path; `devices_root = digest("dmsg/devices/v1", devices)` for the full device map; plus `recovery_delay_ms`, `pending_recovery_digest`, root generation/digests, `vault_write_state` and `principal_updated_at`. Match device records to the commitment before using public keys. Certificate time may lead the local clock by at most 10 seconds, and now must be before certificate time +60 seconds.
+
+Post-quantum account state and per-device PQ public keys live in dedicated stable memories (`memory(11)` and `memory(12)`) and certify under an independent tree path `b"pq/" || AccountId[12]` (`PqSnapshot`, `PQ_SNAPSHOT_SCHEMA = 1`), leaving legacy `SecuritySnapshot` (schema 4/5), `Device` and `devices_root` byte-identical for pre-PQ readers. `PqSnapshot` commits `pq_keys_root = digest("dmsg/pq-keys/v1", active_device_pq_commitments)`, `pq_lock`, `pq_root_strict`, `pq_since_generation`, `offline_recovery_digest` and `content_root_reset_generation`. `SetDevicePqKey` validates the 1,216-byte X-Wing public key directly in canister wasm (checking FIPS 203 §7.2 12-bit polynomial coefficients `< 3329` and a nonzero X25519 tail); `SetDevicePqSigningKey` verifies an ML-DSA-65 proof of possession over `digest("dmsg/pq-sig-key-pop/1", (home, account_id, device_id, suite, public_key))`.
 
 Hardware approval is verified only in the user home's device-approval check; exact encoding is in the [account contract](protocol/account_root.md#approval-keys):
 
@@ -245,23 +283,30 @@ Approval.hardware = { key_id, signature = P256(approval_key, H) }
 - A purpose the account's policy requires needs a valid proof by the currently registered key; a proof that comes along otherwise is verified too. Only account state decides what is required, so once on, old clients (Candid without the `hardware` field) are refused.
 - Purposes: `AccountControl` (approval keys, both policies, recovery delay, login bindings), `DeviceControl` (adding and revoking devices, changing capabilities) and `PrincipalControl` (enabling the Agent principal, registering and retiring controllers) are always included once on; `Payment` (cash checkout and PANDA subscription application approvals, `AuthorizeHandle`) and `Attestation` (`attest`, `attest_app_action`, third-party authentication) are optional. Root rotation, recovery disputes, the principal display document, controller renames and compromise marks, multisig wallet approvals and recovery derivation are not protected.
 - Registration needs the new key's proof of possession over `digest("dmsg/approval-key/v1", (home, account, device_id, public_key))`, and one key cannot be registered to two devices. Any active device manages its own key; registering or retiring another device's key needs an administrator. Revoking a device retires its key. Turning the policy on needs a valid proof from the approving device itself.
-- Approval keys and the policy live in account state and are returned by `AccountInfo`; they are not in `Device`, `devices_root` or the security leaf, so cloud and `dmsg_directory` security evidence is unchanged. The user home's stable layout is schema 18, with in-place upgrades from 14–17; stable-layout and security-leaf versions are distinct.
+- Approval keys and the policy live in account state and are returned by `AccountInfo`; they are not in `Device`, `devices_root` or the security leaf, so cloud and `dmsg_directory` security evidence is unchanged. The user home's stable layout is schema 20, with in-place upgrades from 14–19; stable-layout and security-leaf versions are distinct.
 
 ## 10. Device signatures, formal attestation and external requests
 
-The device Ed25519 key signs COSE Sig_structure with kid equal to its RFC 9679 thumbprint, then approves `(statement, origin, signature)` under `dmsg/attest/v1`. User-home `attest` / `attest_app_action` verifies, charges monthly allowance and stores a schema 2 certified receipt. Artifacts are standard tagged COSE_Sign1 and public-only COSE_Key. Without a receipt, a signature proves mathematical validity, not dMsg authorization.
+The device Ed25519 key signs COSE Sig_structure with kid equal to its RFC 9679 thumbprint, then approves `(statement, origin, signature)` under `dmsg/attest/v1`. Once a device has registered a certified ML-DSA-65 signing key, formal attestations dual-sign with both Ed25519 and ML-DSA-65 as a tagged hybrid `COSE_Sign` (`dmsg-attestation/2`), exporting both Ed25519 and ML-DSA-65 AKP public `COSE_Key`s and storing a schema 3 certified receipt (while classical `dmsg-attestation/1` tagged `COSE_Sign1` and schema 2 receipts remain valid). User-home `attest` / `attest_app_action` verifies, charges monthly allowance and stores the certified receipt. Without a receipt, a signature proves mathematical validity, not dMsg authorization.
 
-Web requests use [dmsg-connect/1](protocol/connect-v1.md), sections 6.2 and 6.4. The bridge encrypts `COSE_Sign1(ConnectRequest)` with a random cek, HPKE-Base-wrapped for every unrevoked account device with `FormalApprove`:
+Channel epochs, inbox letters, web requests, MCP Events and Nearby Share negotiate hybrid X-Wing envelopes when recipient devices carry certified PQ keys, falling back to classical X25519 for legacy devices during rollout:
+
+- **Channels (`dmsg-channel-client/3`)**: Epoch and history payloads seal per device using X-Wing (`ChannelPqEnvelope`, `v = 2`, 1,120-byte `enc`) for PQ-capable devices and classical HPKE for legacy devices. Live channel PQ status (`channel_pq_status`) reports effective anti-HNDL protection only when every current member has certified `pq_root_strict == true`, every active `ContentSign` device holds a certified X-Wing key, the active epoch's envelopes are all X-Wing-sized (`>= 1,120` bytes), and each member's `pq_since_generation` remained unbroken across that epoch.
+- **Inbox letters (`dmsg/inbox-envelope/2`)**: Single-layer binary CBOR X-Wing envelopes bound to `("dmsg/inbox-envelope/2", suite, sender, recipient, order, version)` when the recipient holds a certified PQ key.
+- **MCP Events (`dmsg/mcp-event/2`)**: Relay-sealed with X-Wing under `("dmsg/mcp-event/2", suite, account, device, id, seq)` for PQ-enrolled devices (classical HPKE fallback otherwise) and signature-checked before LDK storage.
+- **Nearby Share (`dmsg-nearby-share/2`)**: 4-frame ephemeral X-Wing handshake with backward-compatible v1 discovery fallback; see [nearby_share.md](protocol/nearby_share.md).
+- **Web requests ([dmsg-connect/1](protocol/connect-v1.md), sections 6.2 and 6.4)**: The bridge encrypts `COSE_Sign1(ConnectRequest)` with a random cek, wrapped for every unrevoked account device with `FormalApprove` (using v2 `XWing` when the device holds a certified PQ key, or classical HPKE Base mode otherwise):
 
 ```text
 aad        = ["dmsg/connect-request/v1", account_id, pairing_id, request_id]
 ciphertext = AES-256-GCM(cek, nonce, COSE_Sign1(ConnectRequest), aad)
-wrapped    = HPKE.Seal(device.hpke_pub, cek, info = aad = ["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])
+wrapped_v1 = HPKE.Seal(device.hpke_pub, cek, info = aad = ["dmsg/connect-wrap/v1", account_id, pairing_id, request_id, device_id])
+wrapped_v2 = XWing/HPKE.Seal(recipient_pub, cek, info = aad = ["dmsg/connect-wrap/v2", suite, account_id, pairing_id, request_id, device_id])
 sealed     = HPKE-Auth.Seal(skS = responding_device_hpke_private_key, pkR = result_key, ConnectResponse,
                             info = aad = ["dmsg/connect-response/v1", account_id, pairing_id, request_id, version, device_id])
 ```
 
-Locked devices retain original envelopes, opening and checking pairing grants/page signatures only after unlock before approval. Replies use HPKE Auth to the bridge's per-operation non-exportable result key: relays cannot read them and parties without the responding device HPKE key cannot forge them. Page origin is a pairing-key-signed bridge claim displayed after registration checks, not cryptographic origin proof. MCP Events are likewise relay-sealed to device HPKE keys and signature-checked before LDK storage. II requests a 30-day target-restricted delegation including ledgers. Passkey uses an independent 12-hour parent delegation and a restricted local session; see the respective login contracts. Signatures prove device approval of fixed data, not that a human read it.
+Locked devices retain original envelopes, opening and checking pairing grants/page signatures only after unlock before approval. Replies use HPKE Auth to the bridge's per-operation non-exportable result key: relays cannot read them and parties without the responding device HPKE key cannot forge them. Page origin is a pairing-key-signed bridge claim displayed after registration checks, not cryptographic origin proof. II requests a 30-day target-restricted delegation including ledgers. Passkey uses an independent 12-hour parent delegation and a restricted local session; see the respective login contracts. Signatures prove device approval of fixed data, not that a human read it.
 
 Where the account requires an approval key (section 9), the person answers once: without holding the client lock, the daemon obtains presence through the approval key (an evaluated Secure Enclave `LAContext`), then assembles the approval, signs Ed25519, and signs `H` with the same answer, so waiting for the person holds no device sequence and no second prompt appears. Formal attestations the account protects likewise ask before signing. Without a registered key on this device, a protected operation is refused locally before submission (`APPROVAL_KEY_REQUIRED`). Once the policy is on, a device without a usable key can make a key locally and sign a `dmsg-approval-key/1` token with its proof of possession; an administrator device with a key checks the device ID and approves the registration. Hardware approval means a stolen device software key and login together cannot immediately perform protected operations, but previously enabled login recovery can still take over after its waiting period, during which any old device can dispute it. It proves that the registered key took part in the approval, not the model of hardware holding it or the person's intent.
 
@@ -277,11 +322,12 @@ Full commands and platform limits are in the [integration guide](../tests/dmsg_i
 
 | Topic | Evidence |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primitives/encoding | [crypto.rs](../src/dmsg_client/src/crypto.rs), [codec.rs](../src/dmsg_client/src/codec.rs), [client vectors](../tests/vectors/client/README.md) |
+| Primitives/encoding | [crypto.rs](../src/dmsg_client/src/crypto.rs), [pqc.rs](../src/dmsg_client/src/pqc.rs), [protocol pqc.rs](../src/dmsg_protocol/src/pqc.rs), [codec.rs](../src/dmsg_client/src/codec.rs), [client vectors](../tests/vectors/client/README.md) |
+| Post-quantum cryptography and vectors | [pqc.rs](../src/dmsg_client/src/pqc.rs), [user pqc.rs](../src/dmsg_user/src/pqc.rs), [pqc-xwing-v1.json](../tests/vectors/client/pqc-xwing-v1.json), [pqc-recovery-kit-v1.json](../tests/vectors/client/pqc-recovery-kit-v1.json), [pqc-attestation-v2.json](../tests/vectors/client/pqc-attestation-v2.json), [nearby_share.md](protocol/nearby_share.md) |
 | Local keys/content/files/roots | [workspace.rs](../src/dmsg_client/src/workspace.rs), [content.rs](../src/dmsg_client/src/content.rs), [files.rs](../src/dmsg_client/src/files.rs), [library](../src/dmsg_client/src/library), [root.rs](../src/dmsg_client/src/root.rs) |
 | Storage/locking | [store.rs](../src/dmsg_client/src/store.rs), [client.rs](../src/dmsg_client/src/client.rs), [daemon.rs](../src/dmsg_cli/src/daemon.rs) |
-| Accounts/devices/recovery/root commit | [User types](../src/dmsg_types/src/user.rs), [account.rs](../src/dmsg_user/src/account.rs), [recovery.rs](../src/dmsg_user/src/recovery.rs), [client account.rs](../src/dmsg_client/src/account.rs) |
+| Accounts/devices/recovery/root commit | [User types](../src/dmsg_types/src/user.rs), [account.rs](../src/dmsg_user/src/account.rs), [user pqc.rs](../src/dmsg_user/src/pqc.rs), [recovery.rs](../src/dmsg_user/src/recovery.rs), [client account.rs](../src/dmsg_client/src/account.rs) |
 | Recovery derivation/attestation | [COSE types](../src/dmsg_types/src/cose.rs), [COSE API](../src/dmsg_cose/src/api.rs), [attest.rs](../src/dmsg_client/src/attest.rs), [protocol](protocol/README.md) |
 | Web requests | [connect.rs](../src/dmsg_client/src/connect.rs), [dmsg-connect/1](protocol/connect-v1.md) |
-| Hardware approval/device binding | [hardware.rs](../src/dmsg_protocol/src/hardware.rs), [approval_key.rs](../src/dmsg_client/src/approval_key.rs), [workspace.rs](../src/dmsg_client/src/workspace.rs), [enclave.rs](../src/dmsg_cli/src/enclave.rs), [Enclave.swift](../src/dmsg_cli/swift/Enclave.swift), [account contract](protocol/account_root.md) |
+| Hardware approval/device binding | [hardware.rs](../src/dmsg_protocol/src/hardware.rs), [approval_key.rs](../src/dmsg_client/src/approval_key.rs), [workspace.rs](../src/dmsg_client/src/workspace.rs), [enclave.rs](../src/dmsg_cli/src/enclave.rs), [Enclave.swift](../src/dmsg_cli/swift/Enclave.swift), [AppleSecurity.swift](../src/dmsg_ios/Platform/AppleSecurity.swift), [AndroidSecurity.kt](../src/dmsg_android/app/src/main/java/net/dmsg/android/platform/AndroidSecurity.kt), [account contract](protocol/account_root.md) |
 | Tests | `dmsg_client`'s `*_tests.rs` and `vectors.rs`, `dmsg_user`'s [tests.rs](../src/dmsg_user/src/tests.rs), [hardware.rs](../tests/dmsg_integration/tests/control_plane/hardware.rs), [desktop.rs](../tests/dmsg_integration/tests/desktop.rs), [test-dmsg-hardware-upgrade.sh](../scripts/test-dmsg-hardware-upgrade.sh) |
