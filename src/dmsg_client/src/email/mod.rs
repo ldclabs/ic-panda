@@ -2408,11 +2408,29 @@ mod tests {
 
     #[tokio::test]
     async fn send_email_auto_converts_26mib_library_attachment_to_encrypted_cloud_link() {
+        use crate::hold::Hold;
         use std::sync::{
             Arc, Mutex,
             atomic::{AtomicUsize, Ordering::SeqCst},
         };
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        // Re-encrypting and uploading the file can outlast one security snapshot on CI.
+        // Supply fresh fixture evidence at client steps since this relay has no IC replica.
+        struct RelayClient(Mutex<Client>);
+
+        impl Hold for RelayClient {
+            async fn with<T: Send>(
+                &self,
+                step: impl FnOnce(&mut Client) -> Result<T> + Send,
+            ) -> Result<T> {
+                let mut client = self.0.lock().unwrap();
+                if client.fresh_state().is_none() {
+                    crate::testing::warm(&mut client);
+                }
+                step(&mut client)
+            }
+        }
 
         let dir = crate::testing::TempDir::new();
         let mut c = crate::testing::unlocked(&dir.0, false, None);
@@ -2421,7 +2439,6 @@ mod tests {
             &mut c,
             &format!("http://{}", listener.local_addr().unwrap()),
         );
-        crate::testing::warm(&mut c);
         c.keys.as_mut().unwrap().pq_signing = None;
 
         // Import a real 26 MiB file (25–100 MiB range) into the encrypted file library.
@@ -2596,7 +2613,8 @@ mod tests {
         }))
         .unwrap();
 
-        let sent = send_email(&c.hold(), input).await.unwrap();
+        let client = RelayClient(Mutex::new(c));
+        let sent = send_email(&client, input).await.unwrap();
         server.abort();
         assert_eq!(share_chunks.load(SeqCst), 26);
         assert_eq!(uploaded_parts.load(SeqCst), 27);
@@ -2616,7 +2634,7 @@ mod tests {
 
         // Local Sent detail preserves the cloud attachment reference.
         let sent_id = sent["email_id"].as_str().unwrap();
-        let detail = get_email(&c.hold(), sent_id, false).await.unwrap();
+        let detail = get_email(&client, sent_id, false).await.unwrap();
         assert!(detail.summary.has_attachments);
         assert!(detail.attachments.is_empty());
         assert_eq!(detail.cloud_attachments.len(), 1);
