@@ -6,6 +6,35 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.1.0-beta.1] - 2026-12-03
+
+- Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
+  for native dMsg mail encrypted with X-Wing + AES-256-GCM and dual-signed
+  with Ed25519 + ML-DSA-65 against ICP-certified recipient public keys,
+  alongside external SMTP mail for `@dmsg.net` addresses, permanent privacy
+  aliases and verified custom domains (BYOD).
+- Route unknown external and dMsg senders into a 14-day Screener before
+  allowing or blocking them. Open authenticated inline and chunked inbound
+  SMTP envelopes with sanitized HTML rendering, attachment saving,
+  trusted-sender remote image preferences and negotiated SMTP transport plus
+  local SPF/DKIM/DMARC badges. Attachments between 25 MiB and 100 MiB
+  automatically convert to encrypted cloud links, sent mail reports which
+  dMsg recipients refused delivery and clarifies uncertain external delivery,
+  reply drafts and sender identities stay scoped to each message, and narrow
+  windows use a full-width reading pane.
+- Manage `@dmsg.net` receiving rules, permanent privacy aliases, custom
+  domain verification (BYOD) and outgoing sender addresses in Email settings.
+  The daemon automatically syncs and rotates the account's signed
+  post-quantum email key descriptor when vault-unlocking devices change,
+  retries inbound copies whose key generation has not yet synced and isolates
+  unreadable inbound entries without stalling the mailbox.
+- Add an end-to-end encrypted Contacts workspace synced across authorized
+  devices with a unified blocklist across mail and inbox, identity-change
+  verification against current certified evidence, contact picker integration
+  in email compose and vCard 4.0 import/export.
+- Refresh welcome, workspace and plan copy for dMsg 2.0 and update Agent
+  Protocols integration to 0.14.0.
+
 ## [2.0.0] - 2026-12-02
 
 - Upgrade to post-quantum hybrid encryption (X-Wing) and signing (ML-DSA-65)
@@ -1139,6 +1168,8 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.1.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.0.0...2.1.0-beta.1
+[2.0.0]: https://github.com/ldclabs/ic-panda/compare/1.6.4...2.0.0
 [2.0.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/1.6.4...2.0.0-beta.1
 [1.6.4]: https://github.com/ldclabs/ic-panda/compare/1.6.3...1.6.4
 [1.6.3]: https://github.com/ldclabs/ic-panda/compare/1.6.2...1.6.3

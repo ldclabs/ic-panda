@@ -2,6 +2,32 @@
 
 The app version and build number are set in [app/build.gradle.kts](app/build.gradle.kts).
 
+## 2.1.0
+
+### Build 15 — 2026-12-03
+
+- Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
+  for native dMsg mail encrypted with X-Wing + AES-256-GCM and signed with
+  Ed25519 + ML-DSA-65 against ICP-certified recipient public keys, alongside
+  external SMTP mail for `@dmsg.net` addresses, permanent privacy aliases and
+  verified custom domains (BYOD).
+- Review unknown senders in a 14-day Screener before allowing or blocking
+  them, read sanitized HTML messages and attachments, choose the outgoing
+  sender address when composing, auto-convert 25–100 MiB attachments into
+  encrypted cloud links, inspect negotiated SMTP transport and SPF/DKIM/DMARC
+  warnings (kept readable at large font scales) and see which dMsg recipients
+  refused a sent message.
+- Manage receiving rules, permanent privacy aliases and custom domain
+  verification in Email settings. Accounts automatically rotate their signed
+  post-quantum email key descriptor when vault-unlocking devices change,
+  retry inbound copies whose key generation has not yet synced and isolate
+  unreadable inbound entries without stalling the mailbox.
+- Add an end-to-end encrypted Contacts workspace synced across authorized
+  devices with a unified blocklist, contact picker integration in email
+  compose, identity-change verification and vCard 4.0 import/export.
+- Refresh welcome and plan copy for dMsg 2.0 and bundle the updated offline
+  privacy policy across all 23 localizations.
+
 ## 2.0.0
 
 ### Build 14 — 2026-12-02
