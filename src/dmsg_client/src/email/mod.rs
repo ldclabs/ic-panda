@@ -2567,4 +2567,76 @@ mod tests {
         assert_eq!(good.summary.dmarc_pass, Some(false));
         assert_eq!(good.summary.subject, "Auth check");
     }
+
+    #[tokio::test]
+    async fn smtp_inbound_sync_retries_a_generation_the_key_ring_has_not_synced() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let (ring, xwing_pub) = c.ensure_email_key_ring(false).unwrap();
+        let email_id = "44".repeat(32);
+        let ctx = InboundContext {
+            recipient: &me,
+            email_id: &email_id,
+            generation: ring.current_gen + 1,
+        };
+        let secret = random_key();
+        let env = xwing_seal_info(&xwing_pub, secret.as_slice(), &ctx.kem_info()).unwrap();
+        let keys = InboundKeys::derive(&secret);
+        let page = json!({
+            "ok": true,
+            "data": {
+                "entries": [{
+                    "cursor": 1,
+                    "value": {
+                        "email_id": email_id,
+                        "folder": "inbox",
+                        "source": "smtp_inbound",
+                        "suite": inbound::SUITE,
+                        "email_key_gen": ctx.generation,
+                        "wrapped_mek": b64(&[env.enc, env.ciphertext].concat()),
+                        "sealed_meta": b64(&keys.seal_meta(&ctx, b"{}").unwrap()),
+                        "inline_ciphertext": b64(&keys.seal_chunk(&ctx, 0, true, b"x").unwrap()),
+                        "bytes": 17,
+                        "stored_at": 1000,
+                        "read": false,
+                        "starred": false,
+                    }
+                }],
+                "next_cursor": 1
+            }
+        });
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        crate::testing::relay_to(&mut c, &format!("http://{addr}"));
+        crate::testing::warm(&mut c);
+        let server = tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let page = page.to_string();
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 4096];
+                    let _ = socket.read(&mut buf).await;
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{page}",
+                        page.len()
+                    );
+                    let _ = socket.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+
+        use crate::hold::Hold;
+        let hold = c.hold();
+        let synced = sync_emails(&hold).await;
+        server.abort();
+        assert!(matches!(synced, Err(Error::RecoveryIncomplete)));
+        assert!(
+            hold.with(|c| c.load_cached_email(&email_id))
+                .await
+                .unwrap()
+                .is_none()
+        );
+    }
 }

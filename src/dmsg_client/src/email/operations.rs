@@ -1442,7 +1442,8 @@ async fn apply_incoming_page<H: Hold>(
                 let mut transport = EmailSecurityTier::ExternalPlain;
                 let mut inbound_unrecoverable = false;
                 if source == "smtp_inbound" {
-                    // Isolate unreadable, rotated-out or newer-suite copies so one entry never stalls sync.
+                    // Isolate unreadable, rotated-out or newer-suite copies so one entry never stalls
+                    // sync. A generation newer than the local key ring has not synced yet: retry it.
                     match open_smtp_inbound(
                         c,
                         &h.account.to_string(),
@@ -1465,6 +1466,14 @@ async fn apply_incoming_page<H: Hold>(
                             }
                             auth_results = Some(opened.meta);
                             parsed_external = opened.parsed;
+                        }
+                        Err(Error::RecoveryIncomplete)
+                            if c.email_key_record()
+                                .ok()
+                                .flatten()
+                                .is_none_or(|ring| email_key_gen > ring.current_gen) =>
+                        {
+                            return Err(Error::RecoveryIncomplete);
                         }
                         Err(_) => {
                             inbound_unrecoverable = true;
