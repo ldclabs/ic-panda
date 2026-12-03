@@ -100,6 +100,7 @@ it('links the verified signer to the permanent profile and marks an absent origi
 it('reports hybrid post-quantum signature details when verified with ML-DSA-65', async () => {
   vi.mocked(verifyBundle).mockResolvedValue({
     ...result,
+    pqKeyFingerprint: new Uint8Array(32).fill(43),
     postQuantum: true
   })
   pick('bundle')
@@ -110,6 +111,25 @@ it('reports hybrid post-quantum signature details when verified with ML-DSA-65',
   expect(target.querySelector('details')).toHaveTextContent(
     'Hybrid post-quantum (Ed25519 + ML-DSA-65)'
   )
+})
+
+it('names a verified hybrid signature as hybrid even when its receipt binding fails', async () => {
+  // `postQuantum` also requires the binding; the signature scheme does not.
+  vi.mocked(verifyBundle).mockResolvedValue({
+    ...result,
+    valid: false,
+    failed: ['binding'],
+    binding: false,
+    pqKeyFingerprint: new Uint8Array(32).fill(43),
+    postQuantum: false
+  })
+  pick('bundle')
+  await verify()
+  expect(target.querySelector('.checks')).toHaveTextContent(
+    'Hybrid post-quantum signature (Ed25519 + ML-DSA-65)'
+  )
+  expect(target.querySelector('.checks')).not.toHaveTextContent('Classical')
+  expect(target.querySelector('details')).not.toHaveTextContent('Classical')
 })
 
 it.each(['signature', 'binding', 'evidence'] as const)(

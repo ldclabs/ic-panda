@@ -62,7 +62,7 @@
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@noble/post-quantum": "^0.7.1",
-    "agent-protocols": "0.13.0",
+    "agent-protocols": "0.14.0",
     "canonicalize": "^4.0.0",
     "cborg": "^6.2.1"
   },

@@ -198,7 +198,7 @@ function membershipTable(membership, zh) {
     inboundOnly
       ? zh
         ? `${count}（仅收信）`
-        : `${count} (inbound)`
+        : `${count} (inbound only)`
       : String(count)
   return (
     `${zh ? '公开价格核对日期' : 'Public pricing checked'}: ${membership.checkedAt}\n\n${heading}\n| --- | ---: | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |\n` +
@@ -531,7 +531,7 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
         category: plan.usd ? 'Annual membership' : 'Free plan',
         price: String(plan.usd),
         priceCurrency: 'USD',
-        description: `${plan.storage} ${plan.unit} encrypted cloud storage, ${plan.devices} active devices, ${plan.agentIds} hosted Agent IDs, ${plan.emailAliases} email aliases & ${plan.customDomains} custom domains${plan.emailInboundOnly ? ' (inbound only)' : ''}${plan.fileRequests ? ', file requests' : ''}`
+        description: `${plan.storage} ${plan.unit} encrypted cloud storage, ${plan.devices} active devices, ${plan.agentIds} hosted Agent IDs, email aliases: ${plan.emailAliases}, custom domains: ${plan.customDomains}${plan.emailInboundOnly ? ' (inbound only)' : ''}${plan.fileRequests ? ', file requests' : ''}`
       })),
       featureList: [
         'Post-quantum hybrid encryption (X-Wing: ML-KEM-768 + X25519) with AES-256-GCM across vault, files, channels and native email',

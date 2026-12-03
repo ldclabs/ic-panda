@@ -70,10 +70,14 @@
         }[report.content]
   )
 
+  // The scheme of the signature that verified. `postQuantum` also needs the
+  // receipt binding; the ML-DSA-65 key fingerprint is set whenever a hybrid
+  // signature verifies.
+  const hybrid = $derived(report?.pqKeyFingerprint !== undefined)
   const signatureText = $derived(
     !report || !report.signature
       ? ''
-      : report.postQuantum
+      : hybrid
         ? $t('Hybrid post-quantum signature (Ed25519 + ML-DSA-65)')
         : $t('Classical Ed25519 signature')
   )
@@ -283,7 +287,7 @@
                   {#if report.signature}
                     <div
                       ><dt>{$t('Signature scheme')}</dt><dd
-                        >{report.postQuantum
+                        >{hybrid
                           ? $t('Hybrid post-quantum (Ed25519 + ML-DSA-65)')
                           : $t('Classical (Ed25519)')}</dd
                       ></div

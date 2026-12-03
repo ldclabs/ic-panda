@@ -11,7 +11,7 @@
     "@icp-sdk/core": "^6.1.0",
     "@icp-sdk/signer": "^6.0.0",
     "@icp-sdk/vetkeys": "^0.7.0",
-    "@ldclabs/cose-ts": "^1.7.0",
+    "@ldclabs/cose-ts": "^1.8.0",
     "@ldclabs/ic_oss_ts": "^1.3.0",
     "@noble/hashes": "^2.3.0",
     "cborg": "^6.2.1",

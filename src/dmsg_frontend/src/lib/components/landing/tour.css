@@ -486,28 +486,6 @@ html[dir='rtl'] .home .tour-progress {
   font-size: 13px;
   font-weight: 550;
 }
-.home .tp-seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper-2);
-}
-.home .tp-seg span {
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 450;
-  white-space: nowrap;
-  color: var(--muted);
-}
-.home .tp-seg span.on {
-  font-weight: 600;
-  color: var(--ink);
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(16, 37, 31, 0.14);
-}
 .home :is(.tp-letters, .tp-requests, .tp-agents > ul) {
   padding: 0;
   list-style: none;

@@ -111,8 +111,6 @@
     { id: 'trust', label: 'Post-quantum & trust' },
     { id: 'membership', label: 'Pricing' }
   ] as const
-  // The browser sharing sub-block belongs to Mail & sharing in the header.
-  const SECTIONS = [...navigation.map((item) => item.id), 'collaboration']
   // Four 2.0 pillars in page order.
   const benefits = [
     {
@@ -238,11 +236,10 @@
     },
     {
       title: 'Revocation cannot erase copies already received.',
-      text: 'Revoking a link, device or agent rotates keys for future content, but cannot wipe downloaded files, screenshots or plaintext already read.'
+      text: 'Revoking a device rotates keys for future content; revoking a link or agent stops new access. Neither can wipe downloaded files, screenshots or plaintext already read.'
     }
   ]
   let section = $state('')
-  const current = $derived(section === 'collaboration' ? 'mail' : section)
   const questions = $derived<{ id?: string; q: string; a: string[] }[]>([
     {
       q: $t('Can I use dMsg on my own without a team or AI agent?'),
@@ -261,7 +258,9 @@
       ]
     },
     {
-      q: $t('How is dMsg Email different from conventional encrypted email providers?'),
+      q: $t(
+        'How is dMsg Email different from conventional encrypted email providers?'
+      ),
       a: [
         $t(
           'Conventional encrypted email services typically host recipient public keys in their own database, making seamless discovery hard without trusting the provider not to swap keys. dMsg verifies each recipient’s X-Wing encryption key against ICP-certified account state, rotates your EmailKey automatically when a lost device is revoked, signs every native message with per-device Ed25519 + ML-DSA-65 keys backed by ICP evidence, disables external SMTP permanently if a handle changes hands, and converts 25–100 MiB attachments into signed encrypted cloud links.'
@@ -277,7 +276,9 @@
       ]
     },
     {
-      q: $t('What does post-quantum encryption cover—and what remains visible?'),
+      q: $t(
+        'What does post-quantum encryption cover—and what remains visible?'
+      ),
       a: [
         $t(
           'Hybrid X-Wing (ML-KEM-768 + X25519) with AES-256-GCM and hybrid Ed25519 + ML-DSA-65 signatures protect vault records, local and backed-up files, browser file requests, shared snapshots, private channels, encrypted contacts and native dMsg emails between authorized endpoints. Encryption does not hide operational metadata (sizes, timestamps, device/network context, required public records or external SMTP routing headers), and current protocols do not implement MLS or Double Ratchet.'
@@ -285,7 +286,9 @@
       ]
     },
     {
-      q: $t('What can a connected AI agent read or execute, and how are tokens protected?'),
+      q: $t(
+        'What can a connected AI agent read or execute, and how are tokens protected?'
+      ),
       a: [
         $t(
           'An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS—the agent never receives it. Autonomous Agent Mail stays strictly separate from your personal human email inbox, and any plaintext you allow an external AI client to read is also governed by its own data policies.'
@@ -305,7 +308,9 @@
       ]
     },
     {
-      q: $t('What happens when I revoke a device, share link or agent permission?'),
+      q: $t(
+        'What happens when I revoke a device, share link or agent permission?'
+      ),
       a: [
         $t(
           'Revoking a decrypting device triggers content-root and EmailKey rotation so future vault updates and incoming mail cannot be decrypted by the revoked device. Revoking a share link, file-request link or agent capability stops new authorizations under the corresponding protocol rules. Revocation cannot erase files, screenshots or plaintext someone or an external agent has already saved.'
@@ -313,7 +318,9 @@
       ]
     },
     {
-      q: $t('Why does dMsg use the Internet Computer (ICP), and who governs upgrades?'),
+      q: $t(
+        'Why does dMsg use the Internet Computer (ICP), and who governs upgrades?'
+      ),
       a: [
         $t(
           'dMsg uses ICP canisters for verifiable account and device authority, certified public-key discovery for email and identity documents, and membership entitlements—never to store private messages, emails or files on-chain. Mainnet control canisters list the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai) as sole controller, so upgrades require a public DAO proposal and vote. Governance itself is a trusted party, while desktop/mobile releases and cloud ciphertext delivery operate outside that on-chain vote.'
@@ -423,7 +430,9 @@
     clearTimeout(copyTimer)
   })
 
-  // The header marks the section in the middle of the screen.
+  // The header marks the section in the middle of the screen. Only the
+  // sections are observed: an anchor inside one, such as #collaboration, is
+  // marked by its section.
   onMount(() => {
     const compact = matchMedia('(max-width: 1280px)')
     const updateNav = () => {
@@ -446,7 +455,7 @@
       },
       { rootMargin: '-45% 0px -50% 0px' }
     )
-    for (const id of SECTIONS) {
+    for (const { id } of navigation) {
       const target = document.getElementById(id)
       if (target) observer.observe(target)
     }
@@ -472,10 +481,7 @@
 {/snippet}
 
 <div class="dmsg-site home">
-  <div
-    class="scroll-sentinel"
-    bind:this={scrollSentinel}
-    aria-hidden="true"
+  <div class="scroll-sentinel" bind:this={scrollSentinel} aria-hidden="true"
   ></div>
   <a class="skip" href="#main">{$t('Skip to content')}</a>
   <header class="site-header" class:scrolled>
@@ -511,7 +517,7 @@
           {#each navigation as item}
             <a
               href="#{item.id}"
-              aria-current={current === item.id ? 'location' : undefined}
+              aria-current={section === item.id ? 'location' : undefined}
               onclick={closeMenu}>{$t(item.label)}</a
             >
           {/each}
@@ -626,7 +632,13 @@
             ></article
           >
         </div>
-        <div class="sub-head" use:reveal>
+        <!-- Keeps links to the former desktop section working. -->
+        <div
+          class="sub-head story-anchor"
+          id="desktop"
+          tabindex="-1"
+          use:reveal
+        >
           <h3>{$t('Inside the dMsg workspace.')}</h3>
           <p
             >{$t(
@@ -649,10 +661,10 @@
         </ul>
         <Demo
           id="files"
-          title={$t('Try the local file library vs. explicit cloud backup demo')}
-          label={$t(
-            'Interactive example · sample files · nothing is uploaded'
+          title={$t(
+            'Try the local file library vs. explicit cloud backup demo'
           )}
+          label={$t('Interactive example · sample files · nothing is uploaded')}
         >
           <p class="demo-intro"
             >{$t(
@@ -727,6 +739,7 @@
               type="button"
               role="tab"
               id="mail-tab-native"
+              aria-controls="mail-panel-native"
               aria-selected={mailMode === 'native'}
               tabindex={mailMode === 'native' ? 0 : -1}
               onclick={() => selectMailMode('native')}
@@ -740,6 +753,7 @@
               type="button"
               role="tab"
               id="mail-tab-external"
+              aria-controls="mail-panel-external"
               aria-selected={mailMode === 'external'}
               tabindex={mailMode === 'external' ? 0 : -1}
               onclick={() => selectMailMode('external')}
@@ -753,6 +767,7 @@
             {@const item = MAIL_MODES[mode as MailMode]}
             <div
               role="tabpanel"
+              id="mail-panel-{mode}"
               aria-labelledby="mail-tab-{mode}"
               hidden={mailMode !== mode}
               tabindex={mailMode === mode ? 0 : undefined}
@@ -766,9 +781,7 @@
                 >
                 <dl class="mail-facts">
                   {#each item.rows as row}
-                    <div
-                      ><dt>{$t(row.term)}</dt><dd>{$t(row.detail)}</dd></div
-                    >
+                    <div><dt>{$t(row.term)}</dt><dd>{$t(row.detail)}</dd></div>
                   {/each}
                 </dl>
               </div>
@@ -1026,7 +1039,9 @@
           <article use:reveal style:--i={0}
             ><h3
               ><Glyph name="lock" size={22} /><span
-                >{$t('Hybrid post-quantum encryption (X-Wing + AES-256-GCM)')}</span
+                >{$t(
+                  'Hybrid post-quantum encryption (X-Wing + AES-256-GCM)'
+                )}</span
               ></h3
             ><p
               >{$t(
@@ -1082,7 +1097,7 @@
               ></h3
             ><p
               >{$t(
-                'Formal attestations and daily native emails carry hybrid Ed25519 + ML-DSA-65 signatures paired with ICP authorization evidence—verifiable years later in your browser without uploading the original file.'
+                'Formal attestations carry hybrid Ed25519 + ML-DSA-65 signatures paired with ICP authorization evidence—verifiable years later in your browser without uploading the original file.'
               )}</p
             ><a class="text-link" href="/_/verify"
               >{$t('Open the local signature verifier')}<Glyph
@@ -1126,7 +1141,9 @@
           <article use:reveal style:--i={1}
             ><h3
               ><Glyph name="refresh" size={22} /><span
-                >{$t('Prepare recovery—including an offline PQ Recovery Kit')}</span
+                >{$t(
+                  'Prepare recovery—including an offline PQ Recovery Kit'
+                )}</span
               ></h3
             ><p
               >{$t(
@@ -1336,8 +1353,7 @@
           ><g mask="url(#closing-cut)"
             ><path d={MARK.post} /><path d={MARK.dome} /></g
           ><path class="closing-gem" d={MARK.gem} /></svg
-        ><p class="kicker"
-          >{$t('Post-Quantum E2EE · Public On-Chain Rules')}</p
+        ><p class="kicker">{$t('Post-Quantum E2EE · Public On-Chain Rules')}</p
         ><h2 id="closing-title"
           >{$t('Keep your workspace encrypted.')}<br />{$t(
             'Grant access on your terms.'
