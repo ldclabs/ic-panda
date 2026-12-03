@@ -160,6 +160,45 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(entry.record.externalEmails.first?.address, "alice@example.com")
     }
 
+    func testReplyAndTransportKeepTheOriginalIdentityAcrossFolders() throws {
+        let sent = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","source":"sent","folder":"archive","from":"studio-7c@dmsg.net","to":["a@studio.example","b@studio.example"]}"#.utf8))
+        XCTAssertTrue(sent.outgoing)
+        XCTAssertEqual(sent.replyTo, "a@studio.example, b@studio.example")
+        XCTAssertEqual(sent.replyFrom, "studio-7c@dmsg.net")
+        let incoming = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","from":"Display name","mail_from":"mail@studio.example","rcpt_to":"studio-7c+review@dmsg.net"}"#.utf8))
+        XCTAssertEqual(incoming.replyTo, "mail@studio.example")
+        let author = try decoder.decode(EmailSummaryData.self, from: Data(#"{"email_id":"m","from":"Ada <ada@studio.example>","mail_from":"bounce@delivery.example"}"#.utf8))
+        XCTAssertEqual(author.authorDisplayName, "Ada")
+        XCTAssertEqual(author.replyTo, "ada@studio.example")
+        XCTAssertEqual(EmailDraft.replyIdentity(incoming.replyFrom), "studio-7c@dmsg.net")
+        var draft = EmailDraft()
+        XCTAssertFalse(draft.external("@ada"))
+        XCTAssertFalse(draft.external("ada+work@dmsg.net"))
+        XCTAssertTrue(draft.external("studio-7c+work@dmsg.net"))
+        XCTAssertTrue(draft.external("ada@studio.example"))
+        draft.fromAddress = "studio-7c@dmsg.net"
+        XCTAssertTrue(draft.external("ada@dmsg.net"))
+        XCTAssertFalse(draft.external("@ada"))
+        XCTAssertEqual(EmailDraft.addresses("@ada； alice@example.com，bob@example.com"), ["@ada", "alice@example.com", "bob@example.com"])
+    }
+
+    func testOnlyCompleteAddressesAndVerifiedAttachmentsCanBeUsed() throws {
+        XCTAssertTrue(validContactEmail("ada+studio@design.example"))
+        for value in ["@ada", "ada@", "ada@localhost", "bad space@example.com", "a@-invalid.example"] {
+            XCTAssertFalse(validContactEmail(value), value)
+        }
+        let hex = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"
+        func attachment(_ bytes: String, _ size: UInt64, _ digest: String) -> EmailAttachmentData {
+            EmailAttachmentData(filename: "notes.txt", contentType: "text/plain", size: size, sha256: digest, dataB64: bytes)
+        }
+        XCTAssertEqual(try attachment("SGVsbG8", 5, hex).verifiedDocument().data, Data("Hello".utf8))
+        XCTAssertThrowsError(try attachment("SGVsbG8", 4, hex).verifiedDocument())
+        XCTAssertThrowsError(try attachment("SGVsbG8", 5, "wrong").verifiedDocument())
+        XCTAssertNil(emailWebURL("file:///private/example"))
+        XCTAssertNil(emailWebURL("https://visible.example@other.example/"))
+        XCTAssertNotNil(emailWebURL("https://studio.example/s/fixture#key"))
+    }
+
     func testComposeAttachmentClassificationAndCloudPayloadEncoding() throws {
         let mib: UInt64 = 1024 * 1024
         let small = EmailComposeLibraryAttachment(file: "f1", version: "v1", name: "note.pdf", size: 5 * mib)

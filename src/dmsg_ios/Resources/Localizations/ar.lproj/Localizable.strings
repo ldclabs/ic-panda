@@ -41,7 +41,7 @@
 	<key>A reference identifies a field; it does not contain its secret value or grant permission to read it.</key>
 	<string>يحدد المرجع حقلًا؛ ولا يحتوي على قيمته السرية ولا يمنح إذنًا لقراءتها.</string>
 	<key>A single email supports at most 20 recipients.</key>
-	<string>A single email supports at most 20 recipients.</string>
+	<string>يمكن إرسال الرسالة الواحدة إلى 20 مستلمًا كحد أقصى.</string>
 	<key>A snapshot contains an older credential</key>
 	<string>لقطة تحتوي على بيانات اعتماد قديمة</string>
 	<key>A snapshot link is still active</key>
@@ -99,7 +99,7 @@
 	<key>Active</key>
 	<string>نشط</string>
 	<key>Active aliases</key>
-	<string>Active aliases</string>
+	<string>العناوين المستعارة النشطة</string>
 	<key>Active conversations</key>
 	<string>المحادثات النشطة</string>
 	<key>Active devices</key>
@@ -115,7 +115,7 @@
 	<key>Add</key>
 	<string>إضافة</string>
 	<key>Add Cc / Bcc</key>
-	<string>Add Cc / Bcc</string>
+	<string>إضافة نسخة أو نسخة مخفية</string>
 	<key>Add a device and keep using this one.</key>
 	<string>أضف جهازًا واستمر في استخدام هذا الجهاز.</string>
 	<key>Add a passkey login</key>
@@ -125,7 +125,7 @@
 	<key>Add as new</key>
 	<string>إضافة عنصر جديد</string>
 	<key>Add custom domain</key>
-	<string>Add custom domain</string>
+	<string>إضافة نطاق</string>
 	<key>Add device</key>
 	<string>إضافة جهاز</string>
 	<key>Add field</key>
@@ -145,7 +145,7 @@
 	<key>Add receiving address</key>
 	<string>إضافة عنوان استلام</string>
 	<key>Add the TXT verification record and MX records at your DNS provider, then verify.</key>
-	<string>Add the TXT verification record and MX records at your DNS provider, then verify.</string>
+	<string>أضف سجل التحقق TXT وسجلات MX لدى مزوّد DNS، ثم تحقّق منها.</string>
 	<key>Add the new address</key>
 	<string>إضافة العنوان الجديد</string>
 	<key>Add trusted dMsg accounts and external email contacts.</key>
@@ -177,15 +177,15 @@
 	<key>Agents</key>
 	<string>الوكلاء</string>
 	<key>Alias type</key>
-	<string>Alias type</string>
+	<string>نوع الاسم المستعار</string>
 	<key>All</key>
 	<string>الكل</string>
 	<key>All caught up</key>
 	<string>لا توجد طلبات معلّقة</string>
 	<key>All devices lost?</key>
 	<string>هل فقدت جميع الأجهزة؟</string>
-	<key>All emails in Trash will be permanently deleted from this device.</key>
-	<string>All emails in Trash will be permanently deleted from this device.</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>هل تريد حذف كل الرسائل في سلة مهملات هذا الحساب نهائيًا؟</string>
 	<key>All files</key>
 	<string>كل الملفات</string>
 	<key>All groups</key>
@@ -215,7 +215,7 @@
 	<key>Allowed account IDs, one per line</key>
 	<string>معرّفات الحسابات المسموح بها، واحد في كل سطر</string>
 	<key>Allowed sender prefixes</key>
-	<string>Allowed sender prefixes</string>
+	<string>بادئات عناوين الإرسال المسموح بها</string>
 	<key>Already here</key>
 	<string>موجودة مسبقًا</string>
 	<key>Already imported</key>
@@ -235,7 +235,7 @@
 	<key>An empty replacement clears the saved value.</key>
 	<string>سيؤدي البديل الفارغ إلى مسح القيمة المحفوظة.</string>
 	<key>Annual creations</key>
-	<string>Annual creations</string>
+	<string>العناوين المُنشأة هذا العام</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>يمكن لأي شخص يملك الرابط الكامل وكلمة المرور المطلوبة استرجاع المحتوى ضمن الحدود المحددة.</string>
 	<key>Anyone with the link</key>
@@ -413,7 +413,7 @@
 	<key>Balance</key>
 	<string>الرصيد</string>
 	<key>Bcc</key>
-	<string>Bcc</string>
+	<string>نسخة مخفية</string>
 	<key>Best match</key>
 	<string>الأكثر مطابقة</string>
 	<key>Billing grace period</key>
@@ -427,7 +427,7 @@
 	<key>Bind workspace</key>
 	<string>ربط مساحة العمل</string>
 	<key>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</key>
-	<string>Bind your own domain for encrypted inbound reception and DKIM-signed outbound mail.</string>
+	<string>اربط نطاقك لاستقبال بريد مشفّر وإرسال رسائل موقّعة باستخدام DKIM.</string>
 	<key>Binding protects this local workspace even after a new login. Keep another authorized device or a recovery path before changing it.</key>
 	<string>يحمي الربط مساحة العمل المحلية حتى بعد تسجيل دخول جديد. تأكد من وجود جهاز مخوّل آخر أو مسار استرداد قبل تغييره.</string>
 	<key>Biometrics only</key>
@@ -507,9 +507,9 @@
 	<key>Cardholder</key>
 	<string>حامل البطاقة</string>
 	<key>Catch-all (*@domain)</key>
-	<string>Catch-all (*@domain)</string>
+	<string>استلام جميع عناوين النطاق</string>
 	<key>Cc</key>
-	<string>Cc</string>
+	<string>نسخة</string>
 	<key>Chain</key>
 	<string>السلسلة</string>
 	<key>Chain tip: block %llu</key>
@@ -613,7 +613,7 @@
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>اختر الحساب المرتبط بالتذكير للمتابعة. سيبقى حسابك الحالي محددًا حتى تختار حسابًا آخر.</string>
 	<key>Choose outbound addresses</key>
-	<string>Choose outbound addresses</string>
+	<string>اختيار عناوين الإرسال</string>
 	<key>Choose password export</key>
 	<string>اختيار ملف تصدير كلمات المرور</string>
 	<key>Choose screenshots</key>
@@ -771,7 +771,7 @@
 	<key>Continue this import in the account you originally selected.</key>
 	<string>تابع هذا الاستيراد في الحساب الذي اخترته أولًا.</string>
 	<key>Continue to DNS records</key>
-	<string>Continue to DNS records</string>
+	<string>عرض سجلات DNS</string>
 	<key>Continue with Internet Identity</key>
 	<string>المتابعة باستخدام Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -811,7 +811,7 @@
 	<key>Copy SHA-256</key>
 	<string>نسخ SHA-256</string>
 	<key>Copy TXT value</key>
-	<string>Copy TXT value</string>
+	<string>نسخ قيمة TXT</string>
 	<key>Copy account ID</key>
 	<string>نسخ معرّف الحساب</string>
 	<key>Copy address</key>
@@ -877,7 +877,7 @@
 	<key>Create agent</key>
 	<string>إنشاء وكيل</string>
 	<key>Create alias</key>
-	<string>Create alias</string>
+	<string>إنشاء اسم مستعار</string>
 	<key>Create an administrator enrollment request</key>
 	<string>إنشاء طلب تسجيل للمسؤول</string>
 	<key>Create an agent identity</key>
@@ -941,7 +941,7 @@
 	<key>Current version</key>
 	<string>النسخة الحالية</string>
 	<key>Custom</key>
-	<string>Custom</string>
+	<string>مخصص</string>
 	<key>Custom Domains (%lld / %lld)</key>
 	<string>النطاقات المخصصة (%lld / %lld)</string>
 	<key>Custom Domains (BYOD)</key>
@@ -963,9 +963,9 @@
 	<key>DMSG_NOTIFICATION_SERVICE</key>
 	<string>هناك خدمة تحتاج إلى انتباهك.</string>
 	<key>DNS issue</key>
-	<string>DNS issue</string>
+	<string>مشكلة في DNS</string>
 	<key>DNS records</key>
-	<string>DNS records</string>
+	<string>سجلات DNS</string>
 	<key>Database</key>
 	<string>قاعدة البيانات</string>
 	<key>Date</key>
@@ -1023,15 +1023,15 @@
 	<key>Destination folder</key>
 	<string>المجلد الوجهة</string>
 	<key>Destroy alias permanently?</key>
-	<string>Destroy alias permanently?</string>
+	<string>هل تريد حذف العنوان المستعار نهائيًا؟</string>
 	<key>Destroy permanently</key>
-	<string>Destroy permanently</string>
+	<string>حذف نهائي</string>
 	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
-	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<string>يبقى الاسم المحذوف محسوبًا ضمن حد الإنشاء السنوي ولا يمكن استخدامه مجددًا.</string>
 	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
-	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
+	<string>لا يمكن تسجيل العنوان المستعار مجددًا بعد حذفه.</string>
 	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
-	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
+	<string>بعد الحذف، لن يتمكن أحد من تسجيل هذا الاسم مجددًا أو استقبال بريد عليه.</string>
 	<key>Details</key>
 	<string>التفاصيل</string>
 	<key>Device</key>
@@ -1093,9 +1093,9 @@
 	<key>Domain</key>
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
-	<string>Domain DNS verified</string>
+	<string>تم التحقق من DNS للنطاق</string>
 	<key>Domain unbound</key>
-	<string>Domain unbound</string>
+	<string>تم إلغاء ربط النطاق</string>
 	<key>Done</key>
 	<string>تم</string>
 	<key>Download encrypted copy in background</key>
@@ -1155,15 +1155,15 @@
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
-	<string>Email key published</string>
+	<string>تم نشر مفتاح البريد</string>
 	<key>Email sent</key>
-	<string>Email sent</string>
+	<string>تم إرسال الرسالة</string>
 	<key>EmailKey</key>
 	<string>EmailKey</string>
 	<key>Empty Trash</key>
 	<string>إفراغ المهملات</string>
 	<key>Empty Trash?</key>
-	<string>Empty Trash?</string>
+	<string>هل تريد إفراغ المهملات؟</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>تفعيل dMsg في إعدادات الملء التلقائي</string>
 	<key>Enabled</key>
@@ -1171,9 +1171,9 @@
 	<key>Encrypted backup</key>
 	<string>نسخة احتياطية مشفّرة</string>
 	<key>Encrypted cloud link</key>
-	<string>Encrypted cloud link</string>
+	<string>رابط مشفّر</string>
 	<key>Encrypted dMsg emails and screened external mail appear here.</key>
-	<string>Encrypted dMsg emails and screened external mail appear here.</string>
+	<string>ستظهر الرسائل الواردة هنا.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>يمكن تنزيل بيانات العرض المشفرة والمرفقات المخزنة مؤقتًا وقوائم الملفات السحابية مجددًا. يبقى المخزن والرسائل ومكتبة الملفات المحلية والعمل غير المتزامن محفوظًا.</string>
 	<key>Encrypting</key>
@@ -1187,9 +1187,9 @@
 	<key>End-to-end encrypted private workspace</key>
 	<string>مساحة عمل خاصة مشفّرة من طرف إلى طرف</string>
 	<key>End-to-end encrypted · Classic fallback</key>
-	<string>End-to-end encrypted · Classic fallback</string>
+	<string>تشفير تقليدي من طرف إلى طرف</string>
 	<key>End-to-end encrypted · OpenPGP</key>
-	<string>End-to-end encrypted · OpenPGP</string>
+	<string>تشفير OpenPGP من طرف إلى طرف</string>
 	<key>End-to-end encrypted · Post-Quantum</key>
 	<string>تشفير طرف إلى طرف · مقاوم للكم</string>
 	<key>Engine</key>
@@ -1255,13 +1255,13 @@
 	<key>SMTP · Unencrypted connection</key>
 	<string>SMTP · اتصال غير مشفّر</string>
 	<key>External SMTP · Transport TLS only</key>
-	<string>External SMTP · Transport TLS only</string>
+	<string>بريد SMTP خارجي · تشفير النقل عبر TLS</string>
 	<key>External email</key>
 	<string>البريد الخارجي</string>
 	<key>External image blocked</key>
 	<string>تم حظر صورة خارجية</string>
 	<key>External receive policy</key>
-	<string>External receive policy</string>
+	<string>سياسة استقبال البريد الخارجي</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
@@ -1495,7 +1495,7 @@
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>عمليات الشراء داخل التطبيق معطلة في هذا الإصدار. تظل خطتك الحالية ومعلومات الاستخدام متاحة.</string>
 	<key>Inbound only</key>
-	<string>Inbound only</string>
+	<string>للاستلام فقط</string>
 	<key>Inbox</key>
 	<string>صندوق الوارد</string>
 	<key>Inbox policy</key>
@@ -1617,15 +1617,15 @@
 	<key>Left out</key>
 	<string>لم تُنقل</string>
 	<key>Legacy</key>
-	<string>Legacy</string>
+	<string>الإصدار القديم</string>
 	<key>Legacy dMsg encrypted letter</key>
-	<string>Legacy dMsg encrypted letter</string>
+	<string>رسالة dMsg قديمة مشفّرة</string>
 	<key>Legacy letter</key>
-	<string>Legacy letter</string>
+	<string>خطاب قديم</string>
 	<key>Legacy outgoing body unavailable</key>
-	<string>Legacy outgoing body unavailable</string>
+	<string>نص الخطاب القديم المرسل غير متاح</string>
 	<key>Legacy outgoing letters only preserved recipient and delivery metadata.</key>
-	<string>Legacy outgoing letters only preserved recipient and delivery metadata.</string>
+	<string>احتفظت الخطابات المرسلة سابقًا ببيانات المستلم والتسليم فقط.</string>
 	<key>Length</key>
 	<string>الطول</string>
 	<key>Let this device approve future requests</key>
@@ -1661,7 +1661,7 @@
 	<key>Load newer messages</key>
 	<string>تحميل رسائل أحدث</string>
 	<key>Load remote images once</key>
-	<string>Load remote images once</string>
+	<string>تحميل الصور هذه المرة</string>
 	<key>Loading the verified request…</key>
 	<string>جارٍ تحميل الطلب المتحقق منه…</string>
 	<key>Loading…</key>
@@ -1795,7 +1795,7 @@
 	<key>Move this secret to Trash?</key>
 	<string>هل تريد نقل هذا السر إلى السلة؟</string>
 	<key>Move to Inbox</key>
-	<string>Move to Inbox</string>
+	<string>نقل إلى الوارد</string>
 	<key>Move to Trash</key>
 	<string>نقل إلى المهملات</string>
 	<key>Move to another folder</key>
@@ -1961,7 +1961,7 @@
 	<key>No recent use observed on this device</key>
 	<string>لم يُلاحظ استخدام حديث على هذا الجهاز</string>
 	<key>No recipient</key>
-	<string>No recipient</string>
+	<string>لا يوجد مستلم</string>
 	<key>No recovery request</key>
 	<string>لا يوجد طلب استرداد</string>
 	<key>No registered approval key</key>
@@ -1985,7 +1985,7 @@
 	<key>No snapshots on this device</key>
 	<string>لا توجد لقطات على هذا الجهاز</string>
 	<key>No subject</key>
-	<string>No subject</string>
+	<string>بلا موضوع</string>
 	<key>No transfer was started.</key>
 	<string>لم تبدأ أي عملية نقل.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -2005,7 +2005,7 @@
 	<key>Not registered</key>
 	<string>غير مسجّل</string>
 	<key>Not verified</key>
-	<string>Not verified</string>
+	<string>هوية غير مؤكدة</string>
 	<key>Note</key>
 	<string>ملاحظة</string>
 	<key>Notes</key>
@@ -2049,7 +2049,7 @@
 	<key>Off</key>
 	<string>متوقف</string>
 	<key>Off (dMsg only)</key>
-	<string>Off (dMsg only)</string>
+	<string>إيقاف (dMsg فقط)</string>
 	<key>Old address</key>
 	<string>العنوان القديم</string>
 	<key>Omitted attachments</key>
@@ -2143,7 +2143,7 @@
 	<key>Open the original account to verify and finish this download.</key>
 	<string>افتح الحساب الأصلي للتحقق من هذا التنزيل وإتمامه.</string>
 	<key>Open to Inbox</key>
-	<string>Open to Inbox</string>
+	<string>السماح بالوصول إلى الوارد</string>
 	<key>Open website</key>
 	<string>فتح الموقع</string>
 	<key>Open workspace</key>
@@ -2157,7 +2157,7 @@
 	<key>Original folder</key>
 	<string>المجلد الأصلي</string>
 	<key>Original outgoing body unavailable</key>
-	<string>Original outgoing body unavailable</string>
+	<string>النص الأصلي غير متاح</string>
 	<key>Original revision</key>
 	<string>الإصدار الأصلي</string>
 	<key>Other</key>
@@ -2227,7 +2227,7 @@
 	<key>Payments</key>
 	<string>المدفوعات</string>
 	<key>Pending DNS</key>
-	<string>Pending DNS</string>
+	<string>بانتظار التحقق من DNS</string>
 	<key>Pending account recovery</key>
 	<string>استرداد الحساب المعلّق</string>
 	<key>Pending backups</key>
@@ -2335,9 +2335,9 @@
 	<key>Privacy Aliases (%lld / %lld)</key>
 	<string>الأسماء المستعارة الخاصة (%lld / %lld)</string>
 	<key>Privacy alias created</key>
-	<string>Privacy alias created</string>
+	<string>تم إنشاء الاسم المستعار</string>
 	<key>Privacy alias destroyed</key>
-	<string>Privacy alias destroyed</string>
+	<string>حُذف العنوان المستعار</string>
 	<key>Privacy policy</key>
 	<string>سياسة الخصوصية</string>
 	<key>Private Key</key>
@@ -2399,7 +2399,7 @@
 	<key>Publish a secret snapshot</key>
 	<string>نشر لقطة أسرار</string>
 	<key>Publish email key</key>
-	<string>Publish email key</string>
+	<string>نشر مفتاح البريد</string>
 	<key>Publish profile</key>
 	<string>نشر الملف الشخصي</string>
 	<key>Publish these details publicly?</key>
@@ -2431,7 +2431,7 @@
 	<key>Quota</key>
 	<string>Quota</string>
 	<key>Random</key>
-	<string>Random</string>
+	<string>عشوائية</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>أعد إدخال نص البطاقة أو لصقه (DMSG-PQK1-...) للتحقق من نسختك قبل الإرسال.</string>
 	<key>Read</key>
@@ -2485,7 +2485,7 @@
 	<key>Recipient address</key>
 	<string>عنوان المستلم</string>
 	<key>Recipients</key>
-	<string>Recipients</string>
+	<string>المستلمون</string>
 	<key>Reconcile original execution</key>
 	<string>مطابقة التنفيذ الأصلي</string>
 	<key>Reconcile original operation</key>
@@ -2527,7 +2527,7 @@
 	<key>Refreshing this list does not back up local files. Choose Back up to cloud for the files you want to protect.</key>
 	<string>تحديث القائمة لا ينسخ الملفات المحلية احتياطياً. اختر النسخ الاحتياطي إلى السحابة للملفات التي تريد حمايتها.</string>
 	<key>Regenerate</key>
-	<string>Regenerate</string>
+	<string>توليد من جديد</string>
 	<key>Register a hardware approval key</key>
 	<string>تسجيل مفتاح موافقة عتادية</string>
 	<key>Register an SSH binding</key>
@@ -2555,7 +2555,7 @@
 	<key>Reminders marked as read</key>
 	<string>تم وضع علامة مقروء على التذكيرات</string>
 	<key>Remote images are blocked to protect your IP and privacy.</key>
-	<string>Remote images are blocked to protect your IP and privacy.</string>
+	<string>حُظرت الصور الخارجية لحماية عنوان IP وخصوصيتك.</string>
 	<key>Removal date</key>
 	<string>تاريخ الإزالة</string>
 	<key>Remove</key>
@@ -2585,7 +2585,7 @@
 	<key>Remove member</key>
 	<string>إزالة العضو</string>
 	<key>Remove star</key>
-	<string>Remove star</string>
+	<string>إزالة النجمة</string>
 	<key>Remove this account's data from this device?</key>
 	<string>هل تريد إزالة بيانات هذا الحساب من هذا الجهاز؟</string>
 	<key>Remove this account's local data</key>
@@ -2861,7 +2861,7 @@
 	<key>Rotate conversation keys</key>
 	<string>تدوير مفاتيح المحادثة</string>
 	<key>Rotate email key</key>
-	<string>Rotate email key</string>
+	<string>تدوير مفتاح البريد</string>
 	<key>Rotation checklists</key>
 	<string>قوائم تدوير بيانات الاعتماد</string>
 	<key>Run</key>
@@ -2945,7 +2945,7 @@
 	<key>Screener</key>
 	<string>الفرز</string>
 	<key>Screener (Recommended)</key>
-	<string>Screener (Recommended)</string>
+	<string>تصفية (موصى بها)</string>
 	<key>Screener pool</key>
 	<string>Screener pool</string>
 	<key>Screenshots</key>
@@ -3065,7 +3065,7 @@
 	<key>Sender account</key>
 	<string>حساب المرسل</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
-	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<string>توجد شبهة في مصادقة المرسل أو اسمه الظاهر. تحقّق من هويته قبل الرد أو فتح الروابط.</string>
 	<key>Sending</key>
 	<string>إرسال</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
@@ -3185,7 +3185,7 @@
 	<key>Sign the statement you reviewed</key>
 	<string>توقيع الإفادة التي راجعتها</string>
 	<key>Signature</key>
-	<string>Signature</string>
+	<string>التوقيع</string>
 	<key>Signatures collected</key>
 	<string>التوقيعات المجمَّعة</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3239,7 +3239,7 @@
 	<key>Standard mode</key>
 	<string>الوضع القياسي</string>
 	<key>Star</key>
-	<string>Star</string>
+	<string>إضافة نجمة</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>ابدأ قائمة من صفحة مرجع الحقل.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3283,7 +3283,7 @@
 	<key>Strict post-quantum active</key>
 	<string>الحماية ما بعد الكمّية الصارمة مفعّلة</string>
 	<key>Subject</key>
-	<string>Subject</string>
+	<string>الموضوع</string>
 	<key>Subject Agent ID</key>
 	<string>معرّف الوكيل المستفيد</string>
 	<key>Submit report</key>
@@ -3651,7 +3651,7 @@
 	<key>Trash</key>
 	<string>المهملات</string>
 	<key>Trash emptied</key>
-	<string>Trash emptied</string>
+	<string>تم إفراغ المهملات</string>
 	<key>Trash is empty</key>
 	<string>سلة المهملات فارغة</string>
 	<key>Try another name, handle or email.</key>
@@ -3677,11 +3677,11 @@
 	<key>Unbind</key>
 	<string>إلغاء الربط</string>
 	<key>Unbind domain</key>
-	<string>Unbind domain</string>
+	<string>إلغاء ربط النطاق</string>
 	<key>Unbind domain?</key>
-	<string>Unbind domain?</string>
+	<string>هل تريد إلغاء ربط النطاق؟</string>
 	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
-	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
+	<string>ستتوقف إحالة بريد هذا النطاق إلى صندوق الوارد في dMsg.</string>
 	<key>Unblock</key>
 	<string>إلغاء الحظر</string>
 	<key>Unblock contact</key>
@@ -3693,7 +3693,7 @@
 	<key>Unidentified app or website</key>
 	<string>تطبيق أو موقع غير معروف</string>
 	<key>Unknown sender</key>
-	<string>Unknown sender</string>
+	<string>مرسل غير معروف</string>
 	<key>Unknown state</key>
 	<string>حالة غير معروفة</string>
 	<key>Unlimited</key>
@@ -3989,9 +3989,9 @@
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>تعذّر تحديث استحقاقاتك. أعد المحاولة عند توفر خدمة التحقق.</string>
 	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
-	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<string>يستمر الاستلام على عناوينك الحالية. لا تتضمن خطتك الإرسال من الأسماء المستعارة والنطاقات المخصصة.</string>
 	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
-	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
+	<string>تسمح خطتك الحالية بعدد أقل من العناوين المستعارة أو النطاقات النشطة. ستواصل استقبال البريد. اختر العناوين التي ستستخدمها للإرسال.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
 	<string>تُدار خطتك الحالية خارج App Store. انتظر انتهاءها قبل بدء اشتراك عبر App Store.</string>
 	<key>Your decision applies only to this request.</key>
@@ -4017,7 +4017,7 @@
 	<key>Your password manager saved the passkey, but dMsg could not confirm registration. Try signing in with it before creating another passkey.</key>
 	<string>حفظ مدير كلمات المرور مفتاح المرور، لكن dMsg لم يتمكن من تأكيد التسجيل. جرّب تسجيل الدخول به قبل إنشاء مفتاح آخر.</string>
 	<key>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</key>
-	<string>Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.</string>
+	<string>مفتاح البريد المقاوم للحوسبة الكمّية (X-Wing + ML-DSA-65) مستقل عن تحديث مفاتيح الجلسة، لذا يمكنك مواصلة قراءة البريد المشفّر السابق.</string>
 	<key>Your previous letter is still pending. Ask the recipient to archive it on desktop or choose “Allow another letter” in the letter menu on iOS, then retry this letter.</key>
 	<string>لا تزال رسالتك السابقة قيد الانتظار. اطلب من المستلم أرشفتها على سطح المكتب أو اختيار «السماح برسالة أخرى» من قائمة الرسالة على iOS، ثم أعد محاولة إرسال هذه الرسالة.</string>
 	<key>Your purchase has been applied to this dMsg account.</key>
@@ -4178,5 +4178,63 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>To</key>
+	<string>إلى</string>
+	<key>Starred</key>
+	<string>مميّزة بنجمة</string>
+	<key>@handle or email</key>
+	<string>اسم مستخدم يبدأ بـ @ أو بريد إلكتروني</string>
+	<key>Check Sent</key>
+	<string>عرض المرسلة</string>
+	<key>I checked Sent</key>
+	<string>راجعت البريد المرسل</string>
+	<key>Delete this email?</key>
+	<string>هل تريد حذف هذه الرسالة؟</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>يتلقى المستلمون الخارجيون هذه الرسالة عبر SMTP.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>تُرسل الملفات التي تتجاوز حد الرسالة كروابط مشفّرة. الحد الأقصى للملف 100 MiB.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>رُفض الإرسال. راجع هوية المستلمين وأذونات الإرسال.</string>
+	<key>View formatted message</key>
+	<string>عرض الرسالة المنسّقة</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP الوارد</string>
+	<key>Any connection</key>
+	<string>أي اتصال</string>
+	<key>Require TLS</key>
+	<string>اشتراط TLS</string>
+	<key>Require post-quantum TLS</key>
+	<string>اشتراط TLS المقاوم للحوسبة الكمّية</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>يتعذّر تسليم رسائل المرسلين الذين لا يستوفون هذا الشرط.</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>تعذّر التحقق من الهوية. أعد المحاولة عند الاتصال.</string>
+	<key>Verify identity</key>
+	<string>التحقق من الهوية</string>
+	<key>Import results</key>
+	<string>نتائج الاستيراد</string>
+	<key>Imported</key>
+	<string>تم استيرادها</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>احفظ نسخة من جهات الاتصال كملف vCard.</string>
+	<key>Allow future emails from this sender</key>
+	<string>السماح دائمًا لهذا المرسل</string>
+	<key>Choose an available sender to reply.</key>
+	<string>اختر عنوان إرسال متاحًا.</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>عند استخدام اسم مستعار للخصوصية، أدخل عنوان بريد لكل مستلم.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>يتحقق dMsg من مفاتيح التشفير لكل مستلم عند الإرسال.</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>لم يتأكد الإرسال. راجع البريد المرسل قبل إرسال هذه الرسالة مجددًا.</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
+	<key>SPF</key>
+	<string>SPF</string>
+	<key>Choose vCard file</key>
+	<string>اختيار ملف</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · TLS مقاوم للحوسبة الكمّية</string>
 </dict>
 </plist>

@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 @preconcurrency import DMsgCore
 
 enum EmailFolderKind: String, CaseIterable, Identifiable, Hashable {
@@ -36,6 +37,7 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let emailId: String
     let threadId: String?
     let folder: String
+    let source: String
     let from: String
     let mailFrom: String?
     let senderAccount: String?
@@ -44,7 +46,7 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let subject: String
     let snippet: String
     let dateMs: UInt64
-    let read: Bool
+    var read: Bool
     let starred: Bool
     let hasAttachments: Bool
     let securityTier: String
@@ -57,7 +59,7 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     var id: String { emailId }
 
     private enum CodingKeys: String, CodingKey {
-        case emailId, threadId, folder, from, mailFrom, senderAccount, to, rcptTo
+        case emailId, threadId, folder, source, from, mailFrom, senderAccount, to, rcptTo
         case subject, snippet, dateMs, read, starred, hasAttachments
         case securityTier, signatureVerified, postQuantumSigned, dmarcPass
         case spoofWarnings, legacyBodyUnrecoverable, bytes
@@ -67,6 +69,7 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         emailId = try c.decode(String.self, forKey: .emailId)
         threadId = try c.decodeIfPresent(String.self, forKey: .threadId)
+        source = try c.decodeIfPresent(String.self, forKey: .source) ?? ""
         folder = try c.decodeIfPresent(String.self, forKey: .folder) ?? "inbox"
         from = try c.decodeIfPresent(String.self, forKey: .from) ?? ""
         mailFrom = try c.decodeIfPresent(String.self, forKey: .mailFrom)
@@ -88,8 +91,35 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
     }
 
+    var outgoing: Bool { source == "sent" || folder == "sent" }
+    var correspondentAccount: String? {
+        if !outgoing { return senderAccount }
+        guard let recipient = to.first, validMessageAccount(recipient) else { return nil }
+        return recipient
+    }
+    var legacy: Bool { securityTier == "legacy_letter" || emailId.hasPrefix("legacy:") }
+    // The SMTP envelope may name a bounce mailbox. Prefer the visible author for a reply.
+    var authorMailbox: String? {
+        let raw = from.trimmingCharacters(in: .whitespacesAndNewlines)
+        if validContactEmail(raw) { return raw }
+        guard raw.hasSuffix(">"), let start = raw.lastIndex(of: "<") else { return nil }
+        let address = String(raw[raw.index(after: start)..<raw.index(before: raw.endIndex)])
+        return validContactEmail(address) ? address : nil
+    }
+    var authorDisplayName: String? {
+        guard authorMailbox != nil, let start = from.lastIndex(of: "<") else { return nil }
+        let name = from[..<start].trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"")))
+        return name.isEmpty ? nil : name
+    }
+    var replyTo: String {
+        if outgoing { return to.joined(separator: ", ") }
+        let address = [senderAccount, authorMailbox, mailFrom].compactMap { $0 }.first { !$0.isEmpty }
+        return address ?? (from.hasPrefix("@") || validMessageAccount(from) ? from : "")
+    }
+    var replyFrom: String { outgoing ? from : rcptTo ?? "" }
+
     var displaySender: String {
-        if folder == "sent" {
+        if outgoing {
             let first = to.first ?? ""
             return first.isEmpty ? String(localized: "No recipient") : first
         }
@@ -120,6 +150,7 @@ struct EmailAttachmentData: Decodable, Equatable, Identifiable, Sendable {
     let contentType: String
     let size: UInt64
     let sha256: String
+    let dataB64: String?
     var id: String { "\(sha256):\(filename)" }
 }
 
@@ -137,7 +168,7 @@ struct EmailAuthResults: Decodable, Equatable, Sendable {
 }
 
 struct EmailDetailData: Decodable, Equatable, Sendable {
-    let summary: EmailSummaryData
+    var summary: EmailSummaryData
     let cc: [String]
     let bcc: [String]
     let messageId: String?
@@ -348,16 +379,17 @@ struct EmailSecurityDescriptor {
 
 struct EmailRowView: View {
     let item: EmailSummaryData
-    var selected = false
+    @Environment(SessionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let sender = item.displaySender
+        let sender = item.correspondentAccount.flatMap { model.people.people[$0]?.name }
+            ?? (!item.outgoing && item.spoofWarnings.isEmpty ? item.authorDisplayName : nil) ?? item.displaySender
         let header = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         HStack(alignment: .top, spacing: 10) {
-            Avatar(sender, seed: item.senderAccount ?? item.from, kind: .person)
+            Avatar(sender, seed: item.correspondentAccount ?? item.displaySender, kind: .person)
             VStack(alignment: .leading, spacing: 2) {
                 header {
                     HStack(spacing: 5) {
@@ -366,9 +398,9 @@ struct EmailRowView: View {
                         }
                         Text(verbatim: sender)
                             .font(item.read ? .body : .body.weight(.semibold))
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     }
-                    Spacer(minLength: 4)
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
                     Text(listDateText(Date(timeIntervalSince1970: Double(item.dateMs) / 1000)))
                         .rowSubtitle()
                         .fixedSize(horizontal: true, vertical: false)
@@ -376,8 +408,8 @@ struct EmailRowView: View {
                 HStack(spacing: 6) {
                     Text(verbatim: item.displaySubject)
                         .font(item.read ? .subheadline : .subheadline.weight(.medium))
-                        .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.primary))
-                        .lineLimit(1)
+                        .foregroundStyle(.primary)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     if item.securityTier == "legacy_letter" {
                         Text("Legacy")
                             .font(.caption2.weight(.medium))
@@ -395,12 +427,12 @@ struct EmailRowView: View {
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     Spacer(minLength: 4)
                     if item.hasAttachments {
-                        Image(systemName: "paperclip")
+                        Image(systemName: "paperclip").accessibilityLabel("Attachments")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                     if item.starred {
-                        Image(systemName: "star.fill")
+                        Image(systemName: "star.fill").accessibilityLabel("Starred")
                             .font(.caption2)
                             .foregroundStyle(.orange)
                     }
@@ -433,38 +465,45 @@ struct EmailDetailView: View {
     let onChanged: () async -> Void
     @Environment(SessionModel.self) private var model
     @State private var detail: EmailDetailData?
-    @State private var loading = false
     @State private var failed = false
     @State private var busy = false
     @State private var allowRemoteImages = false
     @State private var showSecurityDetails = false
     @State private var replying = false
 
-    private var isLegacy: Bool { emailId.hasPrefix("legacy") }
+    @Environment(\.openURL) private var openURL
+    @State private var automaticallyMarked = false
+    @State private var confirmingBlock = false
+    @State private var confirmingDelete = false
+    @State private var showingHTML = false
+    @State private var document: MailDocument?
+    @State private var exportName = ""
+    @State private var exporting = false
+    @State private var showRecipients = false
 
     var body: some View {
         List {
             if failed {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
-            } else if loading && detail == nil {
+            } else if detail == nil {
                 ProgressView("Loading…")
             } else if let detail {
                 let summary = detail.summary
                 let sec = EmailSecurityDescriptor.forTier(summary.securityTier)
+                let name = summary.correspondentAccount.flatMap { model.people.people[$0]?.name }
+                    ?? (!summary.outgoing ? summary.authorDisplayName : nil) ?? summary.displaySender
 
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(verbatim: summary.displaySubject)
                             .font(.title3.weight(.semibold))
                         HStack(spacing: 8) {
-                            Avatar(summary.displaySender, seed: summary.senderAccount ?? summary.from, kind: .person)
+                            Avatar(name, seed: summary.correspondentAccount ?? summary.displaySender, kind: .person)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: summary.displaySender)
+                                Text(verbatim: name)
                                     .font(.body.weight(.medium))
-                                if let rcpt = summary.rcptTo, !rcpt.isEmpty {
-                                    Text(verbatim: "→ \(rcpt)")
-                                        .font(.footnote.monospaced())
-                                        .foregroundStyle(.secondary)
+                                if !summary.outgoing, let address = summary.authorMailbox, name != address {
+                                    Text(verbatim: address).rowSubtitle().textSelection(.enabled)
                                         .environment(\.layoutDirection, .leftToRight)
                                 }
                                 Text(Date(timeIntervalSince1970: Double(summary.dateMs) / 1000), format: .dateTime)
@@ -473,6 +512,14 @@ struct EmailDetailView: View {
                             }
                         }
                     }
+                    DisclosureGroup("Recipients", isExpanded: $showRecipients) {
+                        addressRow("Sender", [summary.from])
+                        addressRow("To", summary.to.isEmpty ? [summary.rcptTo ?? ""] : summary.to)
+                        if let rcpt = summary.rcptTo, !summary.to.contains(rcpt) { addressRow("Recipient address", [rcpt]) }
+                        addressRow("Cc", detail.cc)
+                        addressRow("Bcc", detail.bcc)
+                    }
+
                 }
 
                 Section {
@@ -511,31 +558,27 @@ struct EmailDetailView: View {
 
                 if summary.folder == "screener" {
                     Section {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("First-time external sender")
-                                .font(.headline)
-                            Text("Messages in Screener do not use your storage quota and expire after 14 days.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                            SettingsAction("Allow and add contact", systemImage: "checkmark.circle", prominent: true, working: busy) {
-                                Task { await decideScreener("allow", allowSender: true) }
-                            }
-                            SettingsAction("Allow once", systemImage: "tray.and.arrow.down", working: busy) {
-                                Task { await decideScreener("allow", allowSender: false) }
-                            }
-                            SettingsAction("Block globally", systemImage: "hand.raised", role: .destructive, working: busy) {
-                                Task { await decideScreener("block", allowSender: false) }
-                            }
+                        SettingsAction("Allow once", systemImage: "tray.and.arrow.down", prominent: true) {
+                            Task { await decideScreener("allow", allowSender: false) }
                         }
-                    }
+                        SettingsAction("Allow future emails from this sender", systemImage: "person.badge.checkmark") {
+                            Task { await decideScreener("allow", allowSender: true) }
+                        }
+                        Button("Block globally", systemImage: "hand.raised", role: .destructive) { confirmingBlock = true }
+                        Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                    } header: { Text("Screener") }
+                    .disabled(busy)
                 }
 
                 if detail.blockedRemoteImages > 0 && !allowRemoteImages {
                     Section {
                         NoticeBar(text: String(localized: "Remote images are blocked to protect your IP and privacy."))
                         Button("Load remote images once") {
-                            allowRemoteImages = true
-                            Task { await load() }
+                            Task {
+                                allowRemoteImages = true
+                                await load()
+                                if allowRemoteImages { showingHTML = true }
+                            }
                         }
                     }
                 }
@@ -551,40 +594,32 @@ struct EmailDetailView: View {
                         let readable = !detail.text.isEmpty
                             ? detail.text
                             : (detail.sanitizedHtml.map(stripBasicHTML) ?? "—")
-                        Text(verbatim: readable.isEmpty ? "—" : readable)
-                            .textSelection(.enabled)
+                        if !readable.isEmpty, readable != "—" { Text(verbatim: readable).textSelection(.enabled) }
+                        if detail.sanitizedHtml?.isEmpty == false {
+                            Button("View formatted message", systemImage: "doc.richtext") { showingHTML = true }
+                        }
                     }
                 }
 
                 if !detail.attachments.isEmpty || !detail.cloudAttachments.isEmpty {
                     Section("Attachments") {
-                        ForEach(detail.attachments) { att in
-                            LabeledContent {
-                                Text(verbatim: formatEmailBytes(att.size))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            } label: {
-                                Label(att.filename, systemImage: "paperclip")
+                        ForEach(Array(detail.attachments.enumerated()), id: \.offset) { _, attachment in
+                            Button { Task { await export(attachment) } } label: {
+                                attachmentLabel(attachment.filename, attachment.size, "square.and.arrow.down")
                             }
+                            .disabled(attachment.dataB64 == nil || busy)
                         }
                         ForEach(detail.cloudAttachments) { cloud in
-                            LabeledContent {
-                                Text(verbatim: formatEmailBytes(cloud.size))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            } label: {
-                                Label(cloud.filename, systemImage: "link")
+                            if let url = emailWebURL(cloud.shareUrl) {
+                                Link(destination: url) { attachmentLabel(cloud.filename, cloud.size, "link") }
+                            } else {
+                                attachmentLabel(cloud.filename, cloud.size, "link.badge.plus").foregroundStyle(.secondary)
                             }
                         }
                     }
                 }
 
-                Section {
-                    SettingsAction("Reply", systemImage: "arrowshape.turn.up.left", prominent: true) {
-                        replying = true
-                    }
-                    .accessibilityIdentifier("email.reply")
-                }
+
             }
         }
         .privateScreen()
@@ -592,37 +627,63 @@ struct EmailDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("email.detail")
         .toolbar {
-            if let summary = detail?.summary, !isLegacy {
-                ToolbarItem(placement: .primaryAction) {
+            if let summary = detail?.summary, !summary.legacy, summary.folder != "screener" {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if !summary.replyTo.isEmpty {
+                        Button("Reply", systemImage: "arrowshape.turn.up.left") { replying = true }
+                            .disabled(busy).accessibilityIdentifier("email.reply")
+                    }
                     Menu("Actions", systemImage: "ellipsis.circle") {
                         Button(LocalizedStringKey(summary.starred ? "Remove star" : "Star"), systemImage: summary.starred ? "star.slash" : "star") {
                             Task { await mark(folder: nil, read: nil, starred: !summary.starred) }
                         }
-                        Button(LocalizedStringKey(summary.folder == "archive" ? "Move to Inbox" : "Archive"), systemImage: "archivebox") {
-                            Task { await mark(folder: summary.folder == "archive" ? "inbox" : "archive", read: nil, starred: nil) }
+                        Button(LocalizedStringKey(["archive", "trash"].contains(summary.folder) ? "Move to Inbox" : "Archive"), systemImage: "archivebox") {
+                            Task { await mark(folder: ["archive", "trash"].contains(summary.folder) ? "inbox" : "archive", read: nil, starred: nil) }
                         }
                         Button(LocalizedStringKey(summary.read ? "Mark as unread" : "Mark as read"), systemImage: "envelope.open") {
                             Task { await mark(folder: nil, read: !summary.read, starred: nil) }
                         }
-                        Button("Delete", systemImage: "trash", role: .destructive) {
-                            Task { await mark(folder: "trash", read: nil, starred: nil) }
+                        if summary.folder != "trash" {
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                Task { await mark(folder: "trash", read: nil, starred: nil) }
+                            }
                         }
                     }
                     .disabled(busy)
                 }
             }
         }
-        .task(id: "\(emailId):\(allowRemoteImages):\(model.epoch)") {
+        .task(id: "\(emailId):\(model.epoch)") {
             await load()
         }
+        .fileExporter(isPresented: $exporting, document: document, contentType: .data, defaultFilename: exportName) { result in
+            document = nil
+            if case .failure(let error) = result { model.report(error) }
+        }
+        .sheet(isPresented: $showingHTML) {
+            NavigationStack {
+                if let html = detail?.sanitizedHtml {
+                    MailHTMLView(html: html) { url in openURL(url) }
+                        .navigationTitle("Message").navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showingHTML = false } } }
+                }
+            }
+        }
+        .confirmationDialog("Block globally", isPresented: $confirmingBlock, titleVisibility: .visible) {
+            Button("Block globally", role: .destructive) { Task { await decideScreener("block", allowSender: false) } }
+        } message: { Text(verbatim: detail?.summary.displaySender ?? "") }
+        .confirmationDialog("Delete this email?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { Task { await decideScreener("delete", allowSender: false) } }
+        } message: { Text(verbatim: detail?.summary.displaySubject ?? "") }
         .sheet(isPresented: $replying) {
             if let summary = detail?.summary {
-                let target = summary.senderAccount ?? summary.mailFrom ?? summary.from
                 let subj = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
                 NavigationStack {
                     EmailComposeSheet(
-                        initialTo: target,
+                        initialTo: summary.replyTo,
+                        initialFrom: summary.replyFrom,
                         initialSubject: subj,
+                        replyDraftID: emailId,
                         inReplyTo: detail?.messageId ?? summary.emailId,
                         threadId: summary.threadId ?? summary.emailId
                     ) {
@@ -633,34 +694,71 @@ struct EmailDetailView: View {
         }
     }
 
-    private func load() async {
-        guard let engine = model.engine, !model.concealed else { return }
+    @ViewBuilder private func addressRow(_ label: LocalizedStringKey, _ addresses: [String]) -> some View {
+        let values = addresses.filter { !$0.isEmpty }
+        if !values.isEmpty {
+            VStack(alignment: .leading) {
+                Text(label).font(.footnote).foregroundStyle(.secondary)
+                Text(verbatim: values.joined(separator: ", ")).textSelection(.enabled)
+            }
+        }
+    }
+
+    private func attachmentLabel(_ name: String, _ size: UInt64, _ icon: String) -> some View {
+        Label {
+            VStack(alignment: .leading) {
+                Text(verbatim: name)
+                Text(verbatim: formatEmailBytes(size)).rowSubtitle()
+            }
+        } icon: { Image(systemName: icon) }
+    }
+
+    private func export(_ attachment: EmailAttachmentData) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
         let epoch = model.epoch
-        loading = true
+        do {
+            let verified = try await Task.detached { try attachment.verifiedDocument() }.value
+            guard epoch == model.epoch, !model.concealed else { return }
+            document = verified
+            exportName = (attachment.filename as NSString).lastPathComponent
+            exporting = true
+        } catch { model.report(error) }
+    }
+
+    private func load() async {
+        guard let engine = model.mailContactsEngine, !model.concealed else { return }
+        let epoch = model.epoch
         failed = false
-        defer { if epoch == model.epoch { loading = false } }
         do {
             let loaded: EmailDetailData = try model.decode(
                 try await engine.emailGet(emailId: emailId, allowRemoteImages: allowRemoteImages)
             )
-            guard epoch == model.epoch else { return }
+            guard epoch == model.epoch, !Task.isCancelled else { return }
             detail = loaded
-            if !loaded.summary.read && !isLegacy && loaded.summary.folder == "inbox" {
-                _ = try? await engine.emailMark(emailId: emailId, folder: nil, read: true, starred: nil)
+            if !automaticallyMarked && !loaded.summary.read && !loaded.summary.legacy && loaded.summary.folder == "inbox" {
+                automaticallyMarked = true
+                _ = try await engine.emailMark(emailId: emailId, folder: nil, read: true, starred: nil)
+                guard epoch == model.epoch, !Task.isCancelled else { return }
+                detail?.summary.read = true
                 await onChanged()
             }
         } catch {
-            if epoch == model.epoch { failed = true }
+            if epoch == model.epoch, !Task.isCancelled {
+                if detail == nil { failed = true } else { allowRemoteImages = false; model.report(error) }
+            }
         }
     }
 
     private func mark(folder: String?, read: Bool?, starred: Bool?) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
         do {
             _ = try await engine.emailMark(emailId: emailId, folder: folder, read: read, starred: starred)
-            await load()
+            automaticallyMarked = true
+            if folder != nil { model.route.message = nil } else { await load() }
             await onChanged()
         } catch {
             model.report(error)
@@ -668,11 +766,13 @@ struct EmailDetailView: View {
     }
 
     private func decideScreener(_ decision: String, allowSender: Bool) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
         do {
             _ = try await engine.emailScreenerDecide(emailId: emailId, decision: decision, allowSender: allowSender)
+            model.route.message = nil
+            if allowSender || decision == "block" { model.noteContactsChanged() }
             model.notice = String(localized: "Saved")
             await onChanged()
         } catch {
@@ -681,27 +781,62 @@ struct EmailDetailView: View {
     }
 }
 
+struct EmailDraft: Equatable {
+    var fromAddress = ""
+    var toText = ""
+    var ccText = ""
+    var bccText = ""
+    var subject = ""
+    var bodyText = ""
+    var attachments: [EmailComposeLibraryAttachment] = []
+    var cloudExpiryDays = 7
+    var uncertain = false
+
+    static func addresses(_ text: String) -> [String] {
+        text.components(separatedBy: CharacterSet(charactersIn: ",;，；、\n"))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    static func replyIdentity(_ raw: String) -> String {
+        let parts = raw.lowercased().split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return "" }
+        if parts[1] == "dmsg.net", let base = parts[0].split(separator: "+").first,
+           base.contains("-") || base.contains(".") { return "\(base)@dmsg.net" }
+        return raw.lowercased()
+    }
+
+    static func privacyAlias(_ address: String) -> Bool {
+        guard address.hasSuffix("@dmsg.net") else { return false }
+        let base = address.dropLast("@dmsg.net".count).prefix { $0 != "+" }
+        return base.contains("-") || base.contains(".")
+    }
+
+    func external(_ raw: String) -> Bool {
+        let address = raw.lowercased()
+        guard !address.hasPrefix("@"), address.contains("@") else { return false }
+        return !address.hasSuffix("@dmsg.net") || Self.privacyAlias(address) || Self.privacyAlias(fromAddress)
+    }
+}
+
 struct EmailComposeSheet: View {
     var initialTo = ""
+    var initialFrom = ""
     var initialSubject = ""
+    var replyDraftID: String? = nil
     var inReplyTo: String? = nil
     var threadId: String? = nil
     let onSent: () async -> Void
 
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var fromAddress = ""
+    @State private var draft = EmailDraft()
+    @State private var workspace: UInt64?
     @State private var fromChoices: [String] = []
-    @State private var toText = ""
-    @State private var ccText = ""
-    @State private var bccText = ""
+    @State private var choicesFailed = false
     @State private var showCcBcc = false
-    @State private var subject = ""
-    @State private var bodyText = ""
-    @State private var attachments: [EmailComposeLibraryAttachment] = []
-    @State private var cloudExpiryDays = 7
+    @State private var discarding = false
     @State private var pickingAttachment = false
-    @State private var confirmSafety = false
+    @State private var completed = false
     @State private var pickingTarget: RecipientField?
     @State private var sending = false
     @State private var failure: String?
@@ -711,34 +846,41 @@ struct EmailComposeSheet: View {
         var id: String { rawValue }
     }
 
-    private func splitList(_ raw: String) -> [String] {
-        raw.split(whereSeparator: { $0 == "," || $0 == ";" || $0 == "\n" })
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+    private var draftKey: String { replyDraftID.map { "reply:" + $0 } ?? "to:" + initialTo }
+    private var initialDraft: EmailDraft {
+        EmailDraft(fromAddress: EmailDraft.replyIdentity(initialFrom), toText: initialTo, subject: initialSubject)
     }
-
-    private var toList: [String] { splitList(toText) }
-    private var ccList: [String] { splitList(ccText) }
-    private var bccList: [String] { splitList(bccText) }
+    private var dirty: Bool { workspace != nil && draft != initialDraft }
+    private var toList: [String] { EmailDraft.addresses(draft.toText) }
+    private var ccList: [String] { EmailDraft.addresses(draft.ccText) }
+    private var bccList: [String] { EmailDraft.addresses(draft.bccText) }
     private var allRecipients: [String] { toList + ccList + bccList }
-    private var externalCount: Int {
-        allRecipients.filter { $0.contains("@") && !$0.lowercased().hasSuffix("@dmsg.net") }.count
+    private var externalCount: Int { allRecipients.filter(draft.external).count }
+    private var invalidAddress: Bool {
+        allRecipients.contains { value in
+            if value.hasPrefix("@") { return value.count == 1 || value.dropFirst().contains("@") }
+            return value.contains("@") && !validContactEmail(value)
+        }
     }
+    private var incompatibleAlias: Bool {
+        EmailDraft.privacyAlias(draft.fromAddress) && allRecipients.contains { !draft.external($0) }
+    }
+    private var availableFrom: Bool { draft.fromAddress.isEmpty || fromChoices.contains(draft.fromAddress) }
     private var attachmentPlan: EmailAttachmentPlan {
         classifyEmailComposeAttachments(
-            attachments,
-            basePayloadBytes: subject.utf8.count + bodyText.utf8.count,
+            draft.attachments,
+            basePayloadBytes: draft.subject.utf8.count + draft.bodyText.utf8.count,
             hasExternal: externalCount > 0
         )
     }
     private var canSend: Bool {
-        !sending
+        workspace != nil && !sending && !draft.uncertain && availableFrom && !incompatibleAlias && !invalidAddress
             && !toList.isEmpty
             && allRecipients.count <= 20
             && attachmentPlan.oversized.isEmpty
-            && (!subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || !bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || !attachments.isEmpty)
+            && (!draft.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !draft.bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !draft.attachments.isEmpty)
     }
 
     var body: some View {
@@ -746,76 +888,72 @@ struct EmailComposeSheet: View {
             if let failure {
                 Section {
                     NoticeBar(text: failure)
-                    Toggle("Confirm recipient identity warning", isOn: $confirmSafety)
+
                 }
             }
-            if !fromChoices.isEmpty {
+            if draft.uncertain {
                 Section {
-                    Picker("Sender", selection: $fromAddress) {
+                    NoticeBar(text: String(localized: "Delivery is unconfirmed. Check Sent before sending again."))
+                    Button("Check Sent") {
+                        model.emailDrafts[draftKey] = draft
+                        model.route.messagesMode = 2
+                        model.route.emailFolder = .sent
+                        model.route.message = nil
+                        model.selectedTab = .messages
+                        dismiss()
+                    }
+                    Button("I checked Sent") { draft.uncertain = false }
+                }
+            }
+            if !fromChoices.isEmpty || !draft.fromAddress.isEmpty || choicesFailed {
+                Section {
+                    Picker("Sender", selection: $draft.fromAddress) {
                         Text("Account").tag("")
+                        if !availableFrom { Text(verbatim: draft.fromAddress).tag(draft.fromAddress) }
                         ForEach(fromChoices, id: \.self) { addr in
                             Text(verbatim: addr).tag(addr)
                         }
                     }
+                    if !availableFrom { Text("Choose an available sender to reply.").rowSubtitle() }
+                    if choicesFailed { SettingsLoadStatus(loading: false, failed: true) { Task { await loadFromChoices() } } }
                 }
             }
             Section {
-                HStack {
-                    TextField("To (@handle, account ID, or email)", text: $toText)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .environment(\.layoutDirection, .leftToRight)
-                        .accessibilityIdentifier("email.compose.to")
-                    Button { pickingTarget = .to } label: {
-                        Image(systemName: "person.crop.circle.badge.plus")
-                    }
-                    .accessibilityLabel("Pick from contacts")
-                }
+                recipientField("To", text: $draft.toText, field: .to)
                 if showCcBcc {
-                    HStack {
-                        TextField("Cc", text: $ccText)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .environment(\.layoutDirection, .leftToRight)
-                        Button { pickingTarget = .cc } label: {
-                            Image(systemName: "person.crop.circle.badge.plus")
-                        }
-                    }
-                    HStack {
-                        TextField("Bcc", text: $bccText)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .environment(\.layoutDirection, .leftToRight)
-                        Button { pickingTarget = .bcc } label: {
-                            Image(systemName: "person.crop.circle.badge.plus")
-                        }
-                    }
+                    recipientField("Cc", text: $draft.ccText, field: .cc)
+                    recipientField("Bcc", text: $draft.bccText, field: .bcc)
                 } else {
                     Button("Add Cc / Bcc") { showCcBcc = true }
                         .font(.footnote)
                 }
-            } header: {
-                Text("Recipients")
             } footer: {
                 if allRecipients.count > 20 {
                     Text("A single email supports at most 20 recipients.")
                         .foregroundStyle(.red)
+                } else if invalidAddress {
+                    Text("Enter a valid email address.").foregroundStyle(.red)
+                } else if incompatibleAlias {
+                    Text("Use an email address for each recipient when sending from a privacy alias.")
                 } else if externalCount > 0 {
-                    Text("External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.")
+                    Text("External recipients receive this message by email (SMTP).")
                 } else if !allRecipients.isEmpty {
-                    Text("Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).")
+                    Text("dMsg checks recipient keys before sending.")
                         .foregroundStyle(Theme.forest)
                 }
             }
-            Section("Message") {
-                TextField("Subject", text: $subject)
-                    .accessibilityIdentifier("email.compose.subject")
-                TextEditor(text: $bodyText)
-                    .frame(minHeight: 160)
-                    .accessibilityIdentifier("email.compose.body")
+            Section {
+                SettingsField("Subject") {
+                    TextField("Subject", text: $draft.subject, prompt: Text(verbatim: "")).accessibilityIdentifier("email.compose.subject")
+                }
+                SettingsField("Message") {
+                    TextEditor(text: $draft.bodyText)
+                        .frame(minHeight: 140)
+                        .accessibilityIdentifier("email.compose.body")
+                }
             }
             Section {
-                ForEach(Array(attachments.enumerated()), id: \.element.id) { idx, att in
+                ForEach(Array(draft.attachments.enumerated()), id: \.element.id) { idx, att in
                     let isCloud = idx < attachmentPlan.modes.count && attachmentPlan.modes[idx] == .cloud
                     HStack(spacing: 8) {
                         Image(systemName: isCloud ? "link" : "paperclip")
@@ -841,7 +979,7 @@ struct EmailComposeSheet: View {
                         }
                         Spacer(minLength: 4)
                         Button(role: .destructive) {
-                            attachments.removeAll { $0.id == att.id }
+                            draft.attachments.removeAll { $0.id == att.id }
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
@@ -851,7 +989,7 @@ struct EmailComposeSheet: View {
                     }
                 }
                 if attachmentPlan.cloudCount > 0 {
-                    Picker("Expires after", selection: $cloudExpiryDays) {
+                    Picker("Expires after", selection: $draft.cloudExpiryDays) {
                         Text("1 day").tag(1)
                         Text("7 days").tag(7)
                         Text("30 days").tag(30)
@@ -865,25 +1003,37 @@ struct EmailComposeSheet: View {
             } header: {
                 Text("Attachments")
             } footer: {
-                Text("Attachments up to 25 MiB inline; larger files use encrypted cloud links.")
+                Text("Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.")
             }
         }
+        .disabled(sending)
         .privateScreen()
         .navigationTitle("New Email")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button("Cancel") { if dirty { discarding = true } else { dismiss() } }.disabled(sending)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Send") { Task { await send() } }
+                Button { Task { await send() } } label: { if sending { ProgressView("Sending") } else { Text("Send") } }
                     .disabled(!canSend)
                     .accessibilityIdentifier("email.compose.send")
             }
         }
+        .background(DraftDismissGuard(blocked: dirty || sending) { if !sending { discarding = true } })
+        .confirmationDialog("Leave this form?", isPresented: $discarding, titleVisibility: .visible) {
+            Button("Keep draft and leave") { model.emailDrafts[draftKey] = draft; dismiss() }
+            Button("Discard draft", role: .destructive) { completed = true; model.emailDrafts[draftKey] = nil; dismiss() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Your draft stays until this workspace locks. Nothing is submitted.") }
         .onAppear {
-            if toText.isEmpty && !initialTo.isEmpty { toText = initialTo }
-            if subject.isEmpty && !initialSubject.isEmpty { subject = initialSubject }
+            guard workspace == nil else { return }
+            workspace = model.viewGeneration
+            draft = model.emailDrafts[draftKey] ?? initialDraft
+            showCcBcc = !draft.ccText.isEmpty || !draft.bccText.isEmpty
+        }
+        .onChange(of: draft) { _, value in
+            if workspace == model.viewGeneration, !completed { model.emailDrafts[draftKey] = value == initialDraft ? nil : value }
         }
         .task {
             await loadFromChoices()
@@ -893,7 +1043,7 @@ struct EmailComposeSheet: View {
                 AttachmentPicker(
                     folder: "root",
                     use: .attachment,
-                    attached: Set(attachments.map(\.file)),
+                    attached: Set(draft.attachments.map(\.file)),
                     cancel: { pickingAttachment = false }
                 ) { file in
                     pickingAttachment = false
@@ -907,8 +1057,8 @@ struct EmailComposeSheet: View {
                         name: file.name,
                         size: file.size
                     )
-                    if !attachments.contains(where: { $0.id == next.id }) {
-                        attachments.append(next)
+                    if !draft.attachments.contains(where: { $0.id == next.id }) {
+                        draft.attachments.append(next)
                     }
                 }
             }
@@ -917,24 +1067,43 @@ struct EmailComposeSheet: View {
             NavigationStack {
                 EmailContactPickerSheet { picked in
                     let append: (String) -> String = { current in
-                        var items = splitList(current)
-                        if !items.contains(picked) { items.append(picked) }
+                        var items = EmailDraft.addresses(current)
+                        if !items.contains(where: { $0.caseInsensitiveCompare(picked) == .orderedSame }) { items.append(picked) }
                         return items.joined(separator: ", ")
                     }
                     switch target {
-                    case .to: toText = append(toText)
-                    case .cc: ccText = append(ccText)
-                    case .bcc: bccText = append(bccText)
+                    case .to: draft.toText = append(draft.toText)
+                    case .cc: draft.ccText = append(draft.ccText)
+                    case .bcc: draft.bccText = append(draft.bccText)
                     }
                 }
             }
         }
     }
 
+    private func recipientField(_ title: LocalizedStringKey, text: Binding<String>, field: RecipientField) -> some View {
+        SettingsField(title) {
+            HStack {
+                TextField(title, text: text, prompt: field == .to ? Text("@handle or email") : Text(verbatim: ""), axis: .vertical)
+                    .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityLabel(title).accessibilityIdentifier("email.compose." + field.rawValue)
+                Button { pickingTarget = field } label: { Image(systemName: "person.crop.circle.badge.plus") }
+                    .frame(minWidth: 44, minHeight: 44).buttonStyle(.borderless)
+                    .accessibilityLabel(Text("Pick from contacts") + Text(verbatim: " · ") + Text(title))
+            }
+        }
+    }
+
     private func loadFromChoices() async {
-        guard let engine = model.engine else { return }
-        if let settings: EmailSettingsData = try? await model.decodeInBackground(try await engine.emailSettingsGet()) {
-            var list: [String] = []
+        guard let engine = model.mailContactsEngine else { return }
+        choicesFailed = false
+        var list: [String] = []
+        let original = initialDraft.fromAddress
+        if original.hasSuffix("@dmsg.net"), !EmailDraft.privacyAlias(original) { list.append(original) }
+        do {
+            let settings: EmailSettingsData = try await model.decodeInBackground(try await engine.emailSettingsGet())
+            guard !Task.isCancelled, workspace == model.viewGeneration else { return }
             for a in settings.aliases where a.status == "active" && a.outboundEnabled {
                 list.append("\(a.aliasNorm)@dmsg.net")
             }
@@ -942,45 +1111,56 @@ struct EmailComposeSheet: View {
                 let senders = d.senders.isEmpty ? ["me"] : d.senders
                 for s in senders { list.append("\(s)@\(d.domainNorm)") }
             }
-            fromChoices = list
+        } catch {
+            guard !Task.isCancelled, workspace == model.viewGeneration else { return }
+            choicesFailed = true
         }
+        fromChoices = list
     }
 
     private func send() async {
-        guard let engine = model.engine, canSend else { return }
+        guard let engine = model.mailContactsEngine, canSend else { return }
         sending = true
         failure = nil
         defer { sending = false }
         let payload = EmailComposePayload(
-            fromAddress: fromAddress.isEmpty ? nil : fromAddress,
+            fromAddress: draft.fromAddress.isEmpty ? nil : draft.fromAddress,
             to: toList,
             cc: ccList,
             bcc: bccList,
-            subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
-            text: bodyText,
-            libraryAttachments: attachments.map {
+            subject: draft.subject.trimmingCharacters(in: .whitespacesAndNewlines),
+            text: draft.bodyText,
+            libraryAttachments: draft.attachments.map {
                 EmailComposeLibraryAttachmentPayload(file: $0.file, version: $0.version)
             },
             cloudAttachmentExpiresInMs: attachmentPlan.cloudCount > 0
-                ? UInt64(cloudExpiryDays) * 86_400_000
+                ? UInt64(draft.cloudExpiryDays) * 86_400_000
                 : nil,
             inReplyTo: inReplyTo,
             threadId: threadId,
-            confirmSafetyWarnings: confirmSafety
+            confirmSafetyWarnings: false
         )
         do {
             let json = try encodeEmailCompose(payload)
             let sent = try await engine.emailSendJson(inputJson: json)
             // The mail went out and sits in Sent; name the dMsg recipients who refused it.
+            guard workspace == model.viewGeneration else { return }
+            completed = true
+            model.emailDrafts[draftKey] = nil
             let result: EmailSendResult? = try? model.decode(sent)
             let missed = result?.missed ?? []
             model.notice = missed.isEmpty
                 ? String(localized: "Email sent")
                 : String(localized: "Sent, but not delivered to \(missed.formatted(.list(type: .and))).")
-            await onSent()
             dismiss()
+            await onSent()
         } catch {
-            failure = error.localizedDescription
+            guard workspace == model.viewGeneration else { return }
+            if case MobileError.Failure(let code) = error, ["EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING"].contains(code) {
+                draft.uncertain = true
+            } else if case MobileError.Failure("FORBIDDEN") = error {
+                failure = String(localized: "Sending was refused. Review recipient identities and your sending permissions.")
+            } else { failure = InboxLoading.message(error) }
         }
     }
 }
@@ -991,11 +1171,15 @@ private struct EmailContactPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var hits: [ContactSearchHitData] = []
-    @State private var loading = false
+    @State private var loading = true
+    @State private var failed = false
+    @State private var projection: ContactProjectionData?
 
     var body: some View {
         List {
-            if loading && hits.isEmpty {
+            if failed {
+                SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
+            } else if loading && hits.isEmpty {
                 ProgressView("Loading…")
             } else if hits.isEmpty {
                 ContentUnavailableView {
@@ -1004,20 +1188,15 @@ private struct EmailContactPickerSheet: View {
             } else {
                 ForEach(hits) { hit in
                     let rec = hit.entry.record
-                    if let target = rec.dmsg?.accountId ?? rec.externalEmails.first?.address {
-                        Button {
-                            onPick(target)
-                            dismiss()
-                        } label: {
-                            HStack(spacing: 10) {
-                                Avatar(rec.effectiveName, seed: rec.dmsg?.accountId ?? hit.entry.id, kind: .person)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: rec.effectiveName).font(.body.weight(.medium))
-                                    Text(verbatim: rec.subtitle).rowSubtitle().lineLimit(1)
-                                }
+                    let addresses = targets(rec)
+                    if addresses.count > 1 {
+                        DisclosureGroup {
+                            ForEach(addresses, id: \.self) { address in
+                                Button { pick(address) } label: { Text(verbatim: address) }
                             }
-                        }
-                        .foregroundStyle(.primary)
+                        } label: { person(rec, id: hit.id) }
+                    } else if let address = addresses.first {
+                        Button { pick(address) } label: { person(rec, id: hit.id) }.foregroundStyle(.primary)
                     }
                 }
             }
@@ -1036,17 +1215,43 @@ private struct EmailContactPickerSheet: View {
         }
     }
 
+    private func targets(_ record: ContactRecordData) -> [String] {
+        var targets = record.externalEmails.map(\.address).filter { projection?.blocks($0) != true }
+        if let account = record.dmsg?.accountId, projection?.effectiveBlockedAccounts.contains(account) != true {
+            targets.insert(account, at: 0)
+        }
+        return targets
+    }
+
+    private func person(_ record: ContactRecordData, id: String) -> some View {
+        HStack(spacing: 10) {
+            Avatar(record.effectiveName, seed: record.dmsg?.accountId ?? id, kind: .person)
+            VStack(alignment: .leading) {
+                Text(verbatim: record.effectiveName).font(.body.weight(.medium))
+                Text(verbatim: record.subtitle).rowSubtitle()
+            }
+        }
+    }
+
+    private func pick(_ target: String) { onPick(target); dismiss() }
+
     private func load() async {
-        guard let engine = model.engine else { return }
+        guard let engine = model.mailContactsEngine, !model.concealed else { return }
+        let request = query
+        let epoch = model.epoch
         loading = true
-        defer { loading = false }
+        failed = false
+        hits = []
         do {
+            let env: ContactProjectionEnvelope = try model.decode(try await engine.contactProjectionStatus())
             let all: [ContactSearchHitData] = try await model.decodeInBackground(
-                try await engine.contactsSearch(query: query, filterKind: "all", group: nil, limit: 50)
-            )
-            hits = all.filter { !$0.entry.record.blocked }
+                try await engine.contactsSearch(query: request, filterKind: "all", group: nil, limit: 50))
+            guard request == query, epoch == model.epoch, !Task.isCancelled else { return }
+            projection = env.projection
+            hits = all.filter { !$0.entry.record.blocked && !targets($0.entry.record).isEmpty }
+            loading = false
         } catch {
-            hits = []
+            if request == query, epoch == model.epoch, !Task.isCancelled { failed = true; loading = false }
         }
     }
 }

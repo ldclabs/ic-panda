@@ -71,6 +71,7 @@ struct BrowseScopes<Value: Hashable>: View {
     @Binding var selection: Value
     let options: [Option]
     @Environment(\.dynamicTypeSize) private var textSize
+    @State private var choosingScope = false
 
     var body: some View {
         if textSize.isAccessibilitySize { menu }
@@ -107,17 +108,7 @@ struct BrowseScopes<Value: Hashable>: View {
     private var menu: some View {
         let current = options.first { $0.value == selection } ?? options[0]
         let otherUnread = options.filter { $0.value != selection }.reduce(0) { $0 + $1.badge }
-        return Menu {
-            Picker(title, selection: $selection) {
-                ForEach(options, id: \.value) { option in
-                    if option.badge > 0 {
-                        (Text(option.title) + Text(verbatim: " (\(option.badge.formatted()))")).tag(option.value)
-                    } else {
-                        Text(option.title).tag(option.value)
-                    }
-                }
-            }
-        } label: {
+        return Button { choosingScope = true } label: {
             HStack(spacing: 8) {
                 Text(current.title).fixedSize(horizontal: false, vertical: true)
                 if otherUnread > 0 {
@@ -129,6 +120,18 @@ struct BrowseScopes<Value: Hashable>: View {
                 }
                 Image(systemName: "chevron.down").font(.callout).accessibilityHidden(true)
             }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 8)
-        }.accessibilityIdentifier(current.identifier)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier(current.identifier)
+        .confirmationDialog(title, isPresented: $choosingScope, titleVisibility: .visible) {
+            ForEach(options, id: \.value) { option in
+                Button { selection = option.value } label: {
+                    if option.badge > 0 {
+                        Text(option.title) + Text(verbatim: " (\(option.badge.formatted()))")
+                    } else { Text(option.title) }
+                }.accessibilityIdentifier(option.identifier + ".choice")
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }

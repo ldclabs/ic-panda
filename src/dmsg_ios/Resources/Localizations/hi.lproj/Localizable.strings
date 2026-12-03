@@ -113,7 +113,7 @@
 	<key>Activity on this device</key>
 	<string>इस डिवाइस पर गतिविधि</string>
 	<key>Add</key>
-	<string>Add</string>
+	<string>जोड़ें</string>
 	<key>Add Cc / Bcc</key>
 	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
@@ -184,8 +184,8 @@
 	<string>सभी को पकड़ लिया गया</string>
 	<key>All devices lost?</key>
 	<string>सभी उपकरण खो गए?</string>
-	<key>All emails in Trash will be permanently deleted from this device.</key>
-	<string>All emails in Trash will be permanently deleted from this device.</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>इस खाते के ट्रैश में मौजूद सभी संदेश स्थायी रूप से मिटाएँ?</string>
 	<key>All files</key>
 	<string>सभी फ़ाइलें</string>
 	<key>All groups</key>
@@ -975,7 +975,7 @@
 	<key>Delegations</key>
 	<string>प्रतिनिधिमंडल</string>
 	<key>Delete</key>
-	<string>Delete</string>
+	<string>हटाएँ</string>
 	<key>Delete account</key>
 	<string>खाता हटाएँ</string>
 	<key>Delete cloud backup</key>
@@ -1087,7 +1087,7 @@
 	<key>Dismiss this observation?</key>
 	<string>इस अवलोकन को ख़ारिज करें?</string>
 	<key>Display name</key>
-	<string>Display name</string>
+	<string>प्रदर्शन नाम</string>
 	<key>Documents</key>
 	<string>दस्तावेज़</string>
 	<key>Domain</key>
@@ -1241,7 +1241,7 @@
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>यदि आप क्लाउड कॉपी चाहते हैं तो चयनित फ़ाइल संस्करण का स्पष्ट रूप से बैकअप लें।</string>
 	<key>Export</key>
-	<string>Export</string>
+	<string>निर्यात करें</string>
 	<key>Export encrypted backup</key>
 	<string>एन्क्रिप्टेड बैकअप निर्यात करें</string>
 	<key>Export the selected login items to Password AutoFill</key>
@@ -1617,7 +1617,7 @@
 	<key>Left out</key>
 	<string>छोड़े गए</string>
 	<key>Legacy</key>
-	<string>Legacy</string>
+	<string>पुराना संस्करण</string>
 	<key>Legacy dMsg encrypted letter</key>
 	<string>Legacy dMsg encrypted letter</string>
 	<key>Legacy letter</key>
@@ -1985,7 +1985,7 @@
 	<key>No snapshots on this device</key>
 	<string>इस डिवाइस पर कोई स्नैपशॉट नहीं</string>
 	<key>No subject</key>
-	<string>No subject</string>
+	<string>कोई विषय नहीं</string>
 	<key>No transfer was started.</key>
 	<string>कोई ट्रांसफ़र शुरू नहीं हुआ।</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -2047,7 +2047,7 @@
 	<key>Observed on this device</key>
 	<string>इस डिवाइस पर देखा गया</string>
 	<key>Off</key>
-	<string>Off</string>
+	<string>बंद</string>
 	<key>Off (dMsg only)</key>
 	<string>Off (dMsg only)</string>
 	<key>Old address</key>
@@ -2055,7 +2055,7 @@
 	<key>Omitted attachments</key>
 	<string>छोड़े गए अटैचमेंट</string>
 	<key>On</key>
-	<string>On</string>
+	<string>चालू</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>अधिकृत डिवाइस पर, स्वीकृतियाँ खोलें और इस डिवाइस की पूर्ण फ़िंगरप्रिंट, भूमिका और अनुमतियों की समीक्षा करें। स्कैनिंग कभी भी स्वतः स्वीकृत नहीं होती।</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -2431,7 +2431,7 @@
 	<key>Quota</key>
 	<string>Quota</string>
 	<key>Random</key>
-	<string>Random</string>
+	<string>यादृच्छिक</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>सबमिट करने से पहले अपनी प्रति सत्यापित करने के लिए कार्ड टेक्स्ट (DMSG-PQK1-...) फिर से दर्ज करें या पेस्ट करें।</string>
 	<key>Read</key>
@@ -2485,7 +2485,7 @@
 	<key>Recipient address</key>
 	<string>प्राप्तकर्ता का पता</string>
 	<key>Recipients</key>
-	<string>Recipients</string>
+	<string>प्राप्तकर्ता</string>
 	<key>Reconcile original execution</key>
 	<string>मूल निष्पादन का मिलान करें</string>
 	<key>Reconcile original operation</key>
@@ -3185,7 +3185,7 @@
 	<key>Sign the statement you reviewed</key>
 	<string>आपके द्वारा समीक्षा किए गए कथन पर हस्ताक्षर करें</string>
 	<key>Signature</key>
-	<string>Signature</string>
+	<string>हस्ताक्षर</string>
 	<key>Signatures collected</key>
 	<string>एकत्र किए गए हस्ताक्षर</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3239,7 +3239,7 @@
 	<key>Standard mode</key>
 	<string>मानक मोड</string>
 	<key>Star</key>
-	<string>Star</string>
+	<string>सितारा</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>किसी फ़ील्ड के संदर्भ पृष्ठ से एक चेकलिस्ट प्रारंभ करें।</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3283,7 +3283,7 @@
 	<key>Strict post-quantum active</key>
 	<string>सख्त पोस्ट-क्वांटम सुरक्षा सक्रिय</string>
 	<key>Subject</key>
-	<string>Subject</string>
+	<string>विषय</string>
 	<key>Subject Agent ID</key>
 	<string>विषय एजेंट आईडी</string>
 	<key>Submit report</key>
@@ -4178,5 +4178,63 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>To</key>
+	<string>प्रति</string>
+	<key>Starred</key>
+	<string>तारांकित</string>
+	<key>@handle or email</key>
+	<string>@नाम या ईमेल</string>
+	<key>Check Sent</key>
+	<string>भेजे गए मेल देखें</string>
+	<key>I checked Sent</key>
+	<string>मैंने भेजे गए मेल देख लिए हैं</string>
+	<key>Delete this email?</key>
+	<string>यह ईमेल हटाएँ?</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>बाहरी प्राप्तकर्ताओं को यह संदेश SMTP से मिलता है।</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>संदेश की सीमा से बड़ी फ़ाइलें एन्क्रिप्टेड लिंक के रूप में भेजी जाती हैं। हर फ़ाइल की सीमा 100 MiB है।</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>भेजने से इनकार किया गया। प्राप्तकर्ताओं की पहचान और भेजने की अपनी अनुमतियाँ जाँचें।</string>
+	<key>View formatted message</key>
+	<string>स्वरूपित संदेश देखें</string>
+	<key>Incoming SMTP</key>
+	<string>इनकमिंग SMTP</string>
+	<key>Any connection</key>
+	<string>कोई भी कनेक्शन</string>
+	<key>Require TLS</key>
+	<string>TLS आवश्यक</string>
+	<key>Require post-quantum TLS</key>
+	<string>पोस्ट-क्वांटम TLS आवश्यक</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>इस शर्त को पूरा न करने वाले प्रेषक मेल नहीं पहुँचा सकते।</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>पहचान की जाँच नहीं हो सकी। कनेक्ट होने पर फिर कोशिश करें।</string>
+	<key>Verify identity</key>
+	<string>पहचान सत्यापित करें</string>
+	<key>Import results</key>
+	<string>आयात परिणाम</string>
+	<key>Imported</key>
+	<string>आयातित</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>अपने संपर्कों की एक प्रति vCard फ़ाइल में सहेजें।</string>
+	<key>Allow future emails from this sender</key>
+	<string>इस प्रेषक को हमेशा अनुमति दें</string>
+	<key>Choose an available sender to reply.</key>
+	<string>भेजने के लिए उपलब्ध पता चुनें।</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>निजी उपनाम का उपयोग करते समय हर प्राप्तकर्ता का ईमेल पता दर्ज करें।</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>भेजते समय dMsg हर प्राप्तकर्ता की एन्क्रिप्शन कुंजियाँ जाँचता है।</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>भेजने की पुष्टि नहीं हुई है। दोबारा भेजने से पहले भेजे गए संदेश देखें।</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
+	<key>SPF</key>
+	<string>SPF</string>
+	<key>Choose vCard file</key>
+	<string>एक फ़ाइल चुनें</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

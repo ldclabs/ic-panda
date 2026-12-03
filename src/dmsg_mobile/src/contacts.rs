@@ -2,7 +2,10 @@
 //! and `InboxDO` execution projection sync (M1a).
 
 use super::*;
-use dmsg_client::contacts::{ContactFilter, ContactInput, sync_contact_projections};
+use dmsg_client::contacts::{
+    ContactFilter, ContactInput, ContactSafetyWarning, review_contact_identity,
+    sync_contact_projections,
+};
 
 fn parse_contact_filter(kind: &str, group: Option<String>) -> Result<ContactFilter> {
     match kind {
@@ -136,6 +139,71 @@ impl MobileEngine {
     pub async fn contact_mark_verified(&self, id: String) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
             Box::pin(async move { h.with(|c| c.contact_mark_verified(&id)).await })
+        })
+        .await
+    }
+
+    /// Fetch current peer evidence for the revision displayed on the review sheet.
+    pub async fn contact_review_identity(
+        &self,
+        id: String,
+        revision: String,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { review_contact_identity(h, &id, &revision).await })
+        })
+        .await
+    }
+
+    /// Apply only the evidence the user reviewed, while the same contact revision is active.
+    pub async fn contact_accept_review(
+        &self,
+        id: String,
+        revision: String,
+        warnings_json: String,
+    ) -> Result<ObjectSnapshot> {
+        let reviewed: Vec<ContactSafetyWarning> = serde_json::from_str(&warnings_json)
+            .map_err(|_| dmsg_types::invalid("contact warnings"))?;
+        self.held_object(move |h| {
+            Box::pin(async move {
+                let current = review_contact_identity(h, &id, &revision).await?;
+                ensure(!current.blocked, Error::Forbidden)?;
+                ensure(current.warnings == reviewed, Error::VersionConflict)?;
+                h.with(|c| {
+                    ensure(
+                        c.contact_get(&id)?.revision == revision,
+                        Error::VersionConflict,
+                    )?;
+                    match reviewed.as_slice() {
+                        [] => c.contact_mark_verified(&id),
+                        [
+                            ContactSafetyWarning::HandleTransferred {
+                                observed_account_id,
+                                pinned_handle,
+                                ..
+                            },
+                        ] => c.contact_confirm_identity_change(
+                            &id,
+                            Some(observed_account_id),
+                            Some(pinned_handle),
+                            None,
+                        ),
+                        [
+                            ContactSafetyWarning::ContentRootReset {
+                                observed_reset_generation,
+                                ..
+                            },
+                        ] => c.contact_confirm_identity_change(
+                            &id,
+                            None,
+                            None,
+                            Some(*observed_reset_generation),
+                        ),
+                        _ => Err(Error::VersionConflict),
+                    }
+                })
+                .await
+            })
         })
         .await
     }

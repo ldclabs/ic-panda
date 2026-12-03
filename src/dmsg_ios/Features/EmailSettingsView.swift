@@ -10,6 +10,8 @@ struct EmailAliasItemData: Decodable, Equatable, Identifiable, Sendable {
 
 struct EmailDomainItemData: Decodable, Equatable, Identifiable, Sendable {
     let domainNorm: String
+    let verifyToken: String?
+    let dnsRecords: DomainDnsRecordsData?
     let status: String
     let catchAll: Bool
     let senders: [String]
@@ -19,6 +21,7 @@ struct EmailDomainItemData: Decodable, Equatable, Identifiable, Sendable {
 
 struct EmailSettingsData: Decodable, Equatable, Sendable {
     let externalPolicy: String
+    let inboundTls: String?
     let outboundAllowed: Bool
     let aliasLimit: Int
     let aliasAnnualCap: Int
@@ -36,10 +39,14 @@ struct DomainVerifyRecordData: Decodable, Equatable, Sendable {
 }
 
 struct DomainDnsRecordsData: Decodable, Equatable, Sendable {
+    struct MX: Decodable, Equatable, Sendable { let priority: Int; let host: String }
     let verifyTxt: DomainVerifyRecordData?
+    let mx: [MX]?
 }
 
-struct ClaimedDomainResponseData: Decodable, Equatable, Sendable {
+struct ClaimedDomainResponseData: Decodable, Equatable, Identifiable, Sendable {
+    var id: String { domainNorm }
+    let verifyToken: String?
     let domainNorm: String
     let dnsRecords: DomainDnsRecordsData?
 }
@@ -50,7 +57,10 @@ struct EmailSettingsView: View {
     @State private var loading = false
     @State private var failed = false
     @State private var busy = false
+    @State private var publishingKey: Bool?
     @State private var showAddDomain = false
+    @State private var resumeDomain: ClaimedDomainResponseData?
+    @State private var rotate = false
     @State private var showAddAlias = false
     @State private var showOutboundPicker = false
     @State private var unbindTarget: String?
@@ -67,7 +77,8 @@ struct EmailSettingsView: View {
         List {
             if failed {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await refresh() } }
-            } else if loading && settings == nil {
+            }
+            if loading && settings == nil && !failed {
                 ProgressView("Loading…")
             } else if let settings {
                 if settings.excessAliases > 0 || settings.excessDomains > 0 {
@@ -81,6 +92,27 @@ struct EmailSettingsView: View {
                             }
                         }
                     }
+                }
+
+                Section {
+                    Picker("External receive policy", selection: Binding(
+                        get: { settings.externalPolicy },
+                        set: { next in Task { await updatePolicy(next) } }
+                    )) {
+                        Text("Off (dMsg only)").tag("external_off")
+                        Text("Screener (Recommended)").tag("external_screener")
+                        Text("Open to Inbox").tag("external_open")
+                    }
+                    .disabled(busy)
+                }
+                if let tls = settings.inboundTls {
+                    Section {
+                        Picker("Incoming SMTP", selection: Binding(get: { tls }, set: { next in Task { await updateTLS(next) } })) {
+                            Text("Any connection").tag("any")
+                            Text("Require TLS").tag("tls")
+                            Text("Require post-quantum TLS").tag("pq_tls")
+                        }.disabled(busy)
+                    } footer: { Text("Senders that cannot meet this requirement cannot deliver mail.") }
                 }
 
                 Section {
@@ -105,9 +137,13 @@ struct EmailSettingsView: View {
                             ))
                             .disabled(busy)
                             HStack(spacing: 12) {
-                                if domain.status == "pending_verify" || domain.status == "suspended_dns" {
+                                if domain.status != "active_full" {
                                     Button("Verify DNS") {
-                                        Task { await verifyDomain(domain.domainNorm) }
+                                        if let records = domain.dnsRecords {
+                                            resumeDomain = ClaimedDomainResponseData(verifyToken: domain.verifyToken, domainNorm: domain.domainNorm, dnsRecords: records)
+                                        } else if let saved = model.domainSetupRecords[domain.domainNorm], saved.verifyToken == domain.verifyToken {
+                                            resumeDomain = saved
+                                        } else { Task { await verifyDomain(domain.domainNorm) } }
                                     }
                                     .buttonStyle(.borderless)
                                     .disabled(busy)
@@ -168,24 +204,16 @@ struct EmailSettingsView: View {
                     Text("Destroyed aliases are permanently tombstoned so no one can re-register them.")
                 }
 
+
                 Section {
-                    Picker("External receive policy", selection: Binding(
-                        get: { settings.externalPolicy },
-                        set: { next in Task { await updatePolicy(next) } }
-                    )) {
-                        Text("Off (dMsg only)").tag("external_off")
-                        Text("Screener (Recommended)").tag("external_screener")
-                        Text("Open to Inbox").tag("external_open")
-                    }
-                    .disabled(busy)
-                    SettingsAction("Publish email key", systemImage: "key", working: busy) {
+                    SettingsAction("Publish email key", systemImage: "key", working: publishingKey == false) {
                         Task { await publishKey(rotate: false) }
-                    }
-                    SettingsAction("Rotate email key", systemImage: "arrow.triangle.2.circlepath", working: busy) {
-                        Task { await publishKey(rotate: true) }
-                    }
+                    }.disabled(busy)
+                    SettingsAction("Rotate email key", systemImage: "arrow.triangle.2.circlepath", working: publishingKey == true) {
+                        rotate = true
+                    }.disabled(busy)
                 } header: {
-                    Text("Receive Policy and Keys")
+                    Text("EmailKey")
                 } footer: {
                     Text("Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.")
                 }
@@ -204,6 +232,12 @@ struct EmailSettingsView: View {
                 AddDomainWizardSheet { await refresh() }
             }
         }
+        .sheet(item: $resumeDomain) { claimed in
+            NavigationStack { AddDomainWizardSheet(resume: claimed) { await refresh() } }
+        }
+        .confirmationDialog("Rotate email key", isPresented: $rotate, titleVisibility: .visible) {
+            Button("Rotate email key") { Task { await publishKey(rotate: true) } }
+        } message: { Text("Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.") }
         .sheet(isPresented: $showAddAlias) {
             NavigationStack {
                 CreateAliasSheet { await refresh() }
@@ -248,21 +282,21 @@ struct EmailSettingsView: View {
     }
 
     private func refresh() async {
-        guard let engine = model.engine, !model.concealed else { return }
+        guard let engine = model.mailContactsEngine, !model.concealed else { return }
         let epoch = model.epoch
         loading = true
         failed = false
         defer { if epoch == model.epoch { loading = false } }
         do {
             let loaded: EmailSettingsData = try model.decode(try await engine.emailSettingsGet())
-            if epoch == model.epoch { settings = loaded }
+            if epoch == model.epoch, !Task.isCancelled { settings = loaded }
         } catch {
-            if epoch == model.epoch { failed = true }
+            if epoch == model.epoch, !Task.isCancelled { failed = true }
         }
     }
 
     private func updateDomainCatchAll(_ domain: String, catchAll: Bool) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
         do {
@@ -274,12 +308,12 @@ struct EmailSettingsView: View {
     }
 
     private func verifyDomain(_ domain: String) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
         do {
-            _ = try await engine.emailDomainManage(action: "verify", domain: domain, catchAll: nil, senders: nil)
-            model.notice = String(localized: "Domain DNS verified")
+            let result: EmailDomainItemData = try model.decode(try await engine.emailDomainManage(action: "verify", domain: domain, catchAll: nil, senders: nil))
+            model.notice = result.status == "active_full" ? String(localized: "Domain DNS verified") : String(localized: "Inbound only")
             await refresh()
         } catch {
             model.report(error)
@@ -287,11 +321,12 @@ struct EmailSettingsView: View {
     }
 
     private func unbindDomain(_ domain: String) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false; unbindTarget = nil }
         do {
             _ = try await engine.emailDomainManage(action: "unbind", domain: domain, catchAll: nil, senders: nil)
+            model.domainSetupRecords[domain] = nil
             model.notice = String(localized: "Domain unbound")
             await refresh()
         } catch {
@@ -300,7 +335,7 @@ struct EmailSettingsView: View {
     }
 
     private func toggleAlias(_ alias: String, active: Bool) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
         do {
@@ -312,7 +347,7 @@ struct EmailSettingsView: View {
     }
 
     private func destroyAlias(_ alias: String) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false; destroyAliasTarget = nil }
         do {
@@ -325,7 +360,7 @@ struct EmailSettingsView: View {
     }
 
     private func updatePolicy(_ next: String) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
         do {
@@ -337,10 +372,21 @@ struct EmailSettingsView: View {
         }
     }
 
-    private func publishKey(rotate: Bool) async {
-        guard let engine = model.engine, !busy else { return }
+    private func updateTLS(_ value: String) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
+        do {
+            _ = try await engine.emailInboundTlsUpdate(inboundTls: value)
+            await refresh()
+        } catch { model.report(error) }
+    }
+
+    private func publishKey(rotate: Bool) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        busy = true
+        publishingKey = rotate
+        defer { busy = false; publishingKey = nil }
         do {
             _ = try await engine.emailPublishKey(rotate: rotate)
             model.notice = String(localized: "Email key published")
@@ -359,6 +405,13 @@ private struct AddDomainWizardSheet: View {
     @State private var catchAll = true
     @State private var sendersText = "me"
     @State private var claimed: ClaimedDomainResponseData?
+    @State private var verifiedStatus = ""
+
+    init(resume: ClaimedDomainResponseData? = nil, onDone: @escaping () async -> Void) {
+        self.onDone = onDone
+        _claimed = State(initialValue: resume)
+        _step = State(initialValue: resume == nil ? 1 : 2)
+    }
     @State private var busy = false
     @State private var failure: String?
 
@@ -399,8 +452,11 @@ private struct AddDomainWizardSheet: View {
                             CopyButton("Copy TXT value", value: txt.value)
                         }
                     }
-                    LabeledContent("MX 10", value: "mx1.dmsg.net").font(.footnote.monospaced())
-                    LabeledContent("MX 20", value: "mx2.dmsg.net").font(.footnote.monospaced())
+                    ForEach(claimed.dnsRecords?.mx ?? [], id: \.host) { record in
+                        LabeledContent {
+                            HStack { Text(verbatim: record.host); IDCopyButton(value: record.host, label: "Copy") }
+                        } label: { Text(verbatim: "MX " + String(record.priority)) }
+                    }
                 } header: {
                     Text("DNS records")
                 } footer: {
@@ -413,24 +469,26 @@ private struct AddDomainWizardSheet: View {
                 }
             } else {
                 Section {
-                    Label("Domain DNS verified", systemImage: "checkmark.circle.fill")
+                    Label(verifiedStatus == "active_full" ? "Domain DNS verified" : "Inbound only", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Theme.forest)
                     SettingsAction("Done", prominent: true) { dismiss() }
                 }
             }
         }
         .privateScreen()
+        .disabled(busy)
+        .interactiveDismissDisabled(busy)
         .navigationTitle("Add custom domain")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Close") { dismiss() }
+                Button("Close") { dismiss() }.disabled(busy)
             }
         }
     }
 
     private func claim() async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         failure = nil
         defer { busy = false }
@@ -446,6 +504,7 @@ private struct AddDomainWizardSheet: View {
                     senders: senders
                 )
             )
+            model.domainSetupRecords[res.domainNorm] = res
             claimed = res
             step = 2
             await onDone()
@@ -455,12 +514,13 @@ private struct AddDomainWizardSheet: View {
     }
 
     private func verify(_ domainNorm: String) async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         failure = nil
         defer { busy = false }
         do {
-            _ = try await engine.emailDomainManage(action: "verify", domain: domainNorm, catchAll: nil, senders: nil)
+            let updated: EmailDomainItemData = try model.decode(try await engine.emailDomainManage(action: "verify", domain: domainNorm, catchAll: nil, senders: nil))
+            verifiedStatus = updated.status
             step = 3
             await onDone()
         } catch {
@@ -519,11 +579,13 @@ private struct CreateAliasSheet: View {
             }
         }
         .privateScreen()
+        .disabled(busy)
+        .interactiveDismissDisabled(busy)
         .navigationTitle("Create alias")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button("Cancel") { dismiss() }.disabled(busy)
             }
         }
         .onAppear {
@@ -532,7 +594,7 @@ private struct CreateAliasSheet: View {
     }
 
     private func create() async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         failure = nil
         defer { busy = false }
@@ -571,7 +633,7 @@ private struct SelectOutboundAddressesSheet: View {
                                 if on && pickedAliases.count < settings.aliasLimit { pickedAliases.insert(alias.aliasNorm) }
                                 else if !on { pickedAliases.remove(alias.aliasNorm) }
                             }
-                        ))
+                        )).disabled(!pickedAliases.contains(alias.aliasNorm) && pickedAliases.count >= settings.aliasLimit)
                     }
                 }
             }
@@ -584,7 +646,7 @@ private struct SelectOutboundAddressesSheet: View {
                                 if on && pickedDomains.count < settings.domainLimit { pickedDomains.insert(domain.domainNorm) }
                                 else if !on { pickedDomains.remove(domain.domainNorm) }
                             }
-                        ))
+                        )).disabled(!pickedDomains.contains(domain.domainNorm) && pickedDomains.count >= settings.domainLimit)
                     }
                 }
             }
@@ -595,11 +657,13 @@ private struct SelectOutboundAddressesSheet: View {
             }
         }
         .privateScreen()
+        .disabled(busy)
+        .interactiveDismissDisabled(busy)
         .navigationTitle("Choose outbound addresses")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button("Cancel") { dismiss() }.disabled(busy)
             }
         }
         .onAppear {
@@ -609,7 +673,7 @@ private struct SelectOutboundAddressesSheet: View {
     }
 
     private func save() async {
-        guard let engine = model.engine, !busy else { return }
+        guard let engine = model.mailContactsEngine, !busy else { return }
         busy = true
         defer { busy = false }
         do {

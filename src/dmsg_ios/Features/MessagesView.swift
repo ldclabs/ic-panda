@@ -22,11 +22,17 @@ struct MessagesView: View {
     @State private var creating = false
     @State private var writing: LetterDraft?
     @State private var composingEmail = false
-    @State private var emailFolder: EmailFolderKind = .inbox
+    private var emailFolder: EmailFolderKind { model.route.emailFolder }
     @State private var emails: [EmailSummaryData] = []
     @State private var emailCounts: EmailCountsData?
     @State private var emailScreener: ScreenerStatusData?
-    @State private var emailHits: [EmailSearchHitData] = []
+    @State private var loadedEmailKey: EmailListKey?
+    @State private var emailRead = 0
+    @State private var emailSyncFailed = false
+    @State private var emptyingTrash = false
+    private var emailListKey: EmailListKey {
+        EmailListKey(folder: emailFolder, query: trimmedQuery, epoch: model.epoch, visible: mode == 2 && !searchingAll && !model.concealed)
+    }
     @State private var loadingEmails = false
     @State private var emailFailed = false
     @State private var confirmingEmptyTrash = false
@@ -127,13 +133,9 @@ struct MessagesView: View {
                 }
                 .task(id: searchKey) { await searchAll(searchKey) }
                 .task(id: letterSearchKey) { await searchLetters() }
-                .task(id: "\(mode):\(emailFolder.rawValue):\(trimmedQuery):\(model.epoch):\(model.concealed)") {
-                    guard mode == 2, !model.concealed else { return }
-                    if trimmedQuery.isEmpty {
-                        await loadEmails(syncRemote: false)
-                    } else {
-                        await searchEmails()
-                    }
+                .task(id: emailListKey) {
+                    guard emailListKey.visible else { return }
+                    await loadEmails(syncRemote: false)
                 }
                 .task(id: "\(mode):\(model.epoch):\(model.concealed)") {
                     guard !model.concealed else { return }
@@ -144,7 +146,7 @@ struct MessagesView: View {
                             do { try await Task.sleep(for: .seconds(model.pollSeconds(60))) } catch { break }
                         }
                     } else if mode == 2 {
-                        await loadEmails(syncRemote: true)
+                        await synchronizeMail()
                     } else {
                         await loadLetters(refresh: false)
                         while !Task.isCancelled {
@@ -179,7 +181,6 @@ struct MessagesView: View {
             if let draft { writing = draft; model.route.letterDraft = nil }
         }
         .onChange(of: folder) { _, _ in model.route.message = nil; limit = 50; unreadOnly = false }
-        .onChange(of: emailFolder) { _, _ in model.route.message = nil }
         .onChange(of: query) { _, value in
             limit = 50
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { searchScope = .current; hasFileOnly = false }
@@ -194,7 +195,7 @@ struct MessagesView: View {
         .confirmationDialog("Empty Trash?", isPresented: $confirmingEmptyTrash, titleVisibility: .visible) {
             Button("Empty Trash", role: .destructive) { Task { await emptyEmailTrash() } }
         } message: {
-            Text("All emails in Trash will be permanently deleted from this device.")
+            Text("Permanently delete all messages in this account’s Trash?")
         }
     }
 
@@ -223,7 +224,10 @@ struct MessagesView: View {
     private var emailFilters: some View {
         HStack(spacing: 6) {
             Menu {
-                Picker("Folder", selection: $emailFolder) {
+                Picker("Folder", selection: Binding(get: { emailFolder }, set: { next in
+                    model.route.message = nil
+                    model.route.emailFolder = next
+                })) {
                     ForEach(EmailFolderKind.allCases) { f in
                         Label(f.title, systemImage: f.systemImage).tag(f)
                     }
@@ -238,10 +242,10 @@ struct MessagesView: View {
                 }
                 .browseTabShape(selected: true)
             }
-            .accessibilityLabel("Email folder")
+            .accessibilityLabel("Email folder").accessibilityValue(Text(emailFolder.title))
             .accessibilityIdentifier("email.folder")
 
-            if emailFolder == .trash && !emails.isEmpty {
+            if emailFolder == .trash && (emailCounts?.trash ?? 0) > 0 {
                 BrowseTab(selected: false) { confirmingEmptyTrash = true } label: {
                     Text("Empty Trash")
                 }
@@ -619,7 +623,8 @@ struct MessagesView: View {
     }
 
     @ViewBuilder private var emailRows: some View {
-        let shown = trimmedQuery.isEmpty ? emails : emailHits.map(\.summary)
+        let current = loadedEmailKey == emailListKey
+        let shown = current ? emails : []
         if emailFolder == .screener, let pool = emailScreener {
             let used = ByteCountFormatter.string(fromByteCount: Int64(min(pool.usedBytes, UInt64(Int64.max))), countStyle: .binary)
             let max = ByteCountFormatter.string(fromByteCount: Int64(min(pool.maxBytes, UInt64(Int64.max))), countStyle: .binary)
@@ -627,77 +632,89 @@ struct MessagesView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        if emailFailed {
-            SettingsLoadStatus(loading: false, failed: true) { Task { await loadEmails(syncRemote: true) } }
-        } else if loadingEmails && shown.isEmpty {
+        if emailSyncFailed {
+            SettingsLoadStatus(loading: false, failed: true) { Task { await synchronizeMail() } }
+        }
+        if current && emailFailed {
+            SettingsLoadStatus(loading: false, failed: true) { Task { await loadEmails(syncRemote: false) } }
+        } else if !current || loadingEmails && shown.isEmpty {
             PlaceholderRows(identifier: "email.loading")
         } else if shown.isEmpty {
             ContentUnavailableView {
-                Label(trimmedQuery.isEmpty ? "No emails here" : "No results", systemImage: "envelope")
+                Label(trimmedQuery.isEmpty ? "No emails here" : "No results", systemImage: emailFolder.systemImage)
             } description: {
-                Text(trimmedQuery.isEmpty
-                     ? "Encrypted dMsg emails and screened external mail appear here."
-                     : "Try another subject, sender or keyword.")
+                if !trimmedQuery.isEmpty { Text("Try another subject, sender or keyword.") }
+                else if emailFolder == .inbox { Text("Encrypted dMsg emails and screened external mail appear here.") }
+                else { Text(emailFolder.title) }
             } actions: {
-                if trimmedQuery.isEmpty {
+                if trimmedQuery.isEmpty && [.inbox, .sent].contains(emailFolder) {
                     Button("Compose") { composingEmail = true }.buttonStyle(.borderedProminent)
                 }
             }
         } else {
             ForEach(shown) { item in
                 NavigationLink(value: "email:\(item.emailId)") {
-                    EmailRowView(item: item, selected: model.route.message == "email:\(item.emailId)")
+                    EmailRowView(item: item)
                 }
+                .tag("email:" + item.emailId)
                 .compactObjectRow()
                 .accessibilityIdentifier("email.row.\(item.emailId)")
             }
         }
     }
 
-    private func loadEmails(syncRemote: Bool) async {
-        guard let engine = model.engine, !model.concealed else { return }
+    private func synchronizeMail() async {
+        guard let engine = model.mailContactsEngine, mode == 2, !model.concealed else { return }
         let epoch = model.epoch
-        loadingEmails = true
-        emailFailed = false
-        defer { if epoch == model.epoch { loadingEmails = false } }
         do {
-            if syncRemote {
-                _ = try? await engine.emailsSync()
-                if let statusSnap = try? await engine.emailScreenerStatus() {
-                    emailScreener = try? model.decode(statusSnap)
-                }
+            _ = try await engine.emailsSync()
+            guard epoch == model.epoch, mode == 2, !Task.isCancelled else { return }
+            emailSyncFailed = false
+            if let status = try? await engine.emailScreenerStatus(), epoch == model.epoch, !Task.isCancelled {
+                emailScreener = try? model.decode(status)
             }
-            async let listSnap = engine.emailsList(folder: emailFolder.rawValue)
-            async let countsSnap = engine.emailCounts()
-            let (rawList, rawCounts) = try await (listSnap, countsSnap)
-            let decodedList: [EmailSummaryData] = try await model.decodeInBackground(rawList)
-            let decodedCounts: EmailCountsData = try model.decode(rawCounts)
-            guard epoch == model.epoch, !Task.isCancelled else { return }
-            emails = decodedList
-            emailCounts = decodedCounts
         } catch {
-            if epoch == model.epoch && !Task.isCancelled { emailFailed = true }
+            guard epoch == model.epoch, mode == 2, !Task.isCancelled else { return }
+            emailSyncFailed = true
         }
+        await loadEmails(syncRemote: false)
     }
 
-    private func searchEmails() async {
-        guard let engine = model.engine, !model.concealed, !trimmedQuery.isEmpty else {
-            emailHits = []
-            return
-        }
-        let epoch = model.epoch
+    private func loadEmails(syncRemote: Bool) async {
+        if syncRemote { await synchronizeMail(); return }
+        let key = emailListKey
+        guard key.visible, let engine = model.mailContactsEngine else { return }
+        emailRead += 1
+        let request = emailRead
+        loadingEmails = true
+        defer { if request == emailRead { loadingEmails = false } }
         do {
-            let hits: [EmailSearchHitData] = try await model.decodeInBackground(
-                try await engine.emailsSearch(query: trimmedQuery, folder: emailFolder.rawValue, limit: 100)
-            )
-            if epoch == model.epoch && !Task.isCancelled { emailHits = hits }
+            let items: [EmailSummaryData]
+            if key.query.isEmpty {
+                items = try await model.decodeInBackground(try await engine.emailsList(folder: key.folder.rawValue))
+            } else {
+                let hits: [EmailSearchHitData] = try await model.decodeInBackground(
+                    try await engine.emailsSearch(query: key.query, folder: key.folder.rawValue, limit: 100))
+                items = hits.map(\.summary)
+            }
+            guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
+            model.people.request(items.compactMap(\.correspondentAccount), model: model)
+            emails = items
+            loadedEmailKey = key
+            emailFailed = false
+            let counts: EmailCountsData = try model.decode(try await engine.emailCounts())
+            if key == emailListKey, request == emailRead, !Task.isCancelled { emailCounts = counts }
         } catch {
-            if epoch == model.epoch { emailHits = [] }
+            guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
+            loadedEmailKey = key
+            emailFailed = true
         }
     }
 
     private func emptyEmailTrash() async {
-        guard let engine = model.engine else { return }
+        guard let engine = model.mailContactsEngine, !emptyingTrash else { return }
+        emptyingTrash = true
+        defer { emptyingTrash = false }
         do {
             _ = try await engine.emailEmptyTrash(beforeMs: nil)
             model.notice = String(localized: "Trash emptied")
@@ -710,6 +727,13 @@ struct MessagesView: View {
 
 /// A conversation in the list: bold while it has unread messages. Its time does
 /// not tick, so the list stays still.
+private struct EmailListKey: Equatable {
+    let folder: EmailFolderKind
+    let query: String
+    let epoch: UInt64
+    let visible: Bool
+}
+
 private struct ChannelRow: View {
     let channel: ChannelItem
     @Environment(SessionModel.self) private var model
@@ -804,7 +828,7 @@ private struct InboxPolicyHint: View {
                 if model.uiTesting { mode = "closed"; return }
                 struct Policy: Decodable { let mode: String }
                 do {
-                    guard let engine = model.engine else { return }
+                    guard let engine = model.mailContactsEngine else { return }
                     let policy: Policy? = try model.decode(try await engine.inboxPolicy())
                     if epoch == model.epoch, !Task.isCancelled { mode = policy?.mode ?? "closed" }
                 } catch { /* Unknown policy stays unknown; settings offers retry. */ }

@@ -14,7 +14,7 @@ final class SessionModel {
     private(set) var epoch: UInt64 = 0 { didSet { messageSending.reset(); letters.suspend(); feedback.suspend(); vaultEditing.suspend(); people.suspend(); resetFilePresentation() } }
     // Background invalidates reads through epoch while retaining this workspace's forms.
     private(set) var viewGeneration: UInt64 = 0 { didSet {
-        settingsDrafts = [:]; attachmentDrafts = [:]; replyDrafts = [:]; queuingChannels = []; composerQueue = ComposerQueue()
+        domainSetupRecords.removeAll(); emailDrafts.removeAll(); settingsDrafts = [:]; attachmentDrafts = [:]; replyDrafts = [:]; queuingChannels = []; composerQueue = ComposerQueue()
         letters.reset(); feedback.reset(); vaultEditing.reset(); people.reset(); thumbnails.reset()
     } }
     var lifecycle = SessionLifecycle.inactive
@@ -47,6 +47,7 @@ final class SessionModel {
     private(set) var contactsRevision: UInt64 = 0
 
     func noteContactsChanged() {
+        people.invalidate()
         contactsRevision &+= 1
         profileRevision &+= 1
         contentRevision &+= 1
@@ -86,6 +87,8 @@ final class SessionModel {
     private(set) var accountIdentities: [String: LocalAccountIdentity] = [:]
     private(set) var deviceLabels: [String: String] = [:]
     let messageSending = MessageSending()
+    var domainSetupRecords: [String: ClaimedDomainResponseData] = [:]
+    var emailDrafts: [String: EmailDraft] = [:]
     let letters = LetterWorkspace()
     let feedback = FeedbackWorkspace()
     let vaultEditing = VaultEditing()
@@ -2013,6 +2016,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 
 /// See `SessionModel.route`.
 struct WorkspaceRoute: Equatable {
+    var emailFolder: EmailFolderKind = .inbox
     var vaultItem: String?
     var messagesMode = 0 {
         didSet {

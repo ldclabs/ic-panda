@@ -125,7 +125,7 @@
 	<key>Add as new</key>
 	<string>Ajouter une entrée</string>
 	<key>Add custom domain</key>
-	<string>Add custom domain</string>
+	<string>Ajouter un domaine</string>
 	<key>Add device</key>
 	<string>Ajouter un appareil</string>
 	<key>Add field</key>
@@ -177,15 +177,15 @@
 	<key>Agents</key>
 	<string>Agents</string>
 	<key>Alias type</key>
-	<string>Alias type</string>
+	<string>Type d’alias</string>
 	<key>All</key>
 	<string>Tout</string>
 	<key>All caught up</key>
 	<string>Tout est à jour</string>
 	<key>All devices lost?</key>
 	<string>Tous les appareils sont perdus ?</string>
-	<key>All emails in Trash will be permanently deleted from this device.</key>
-	<string>All emails in Trash will be permanently deleted from this device.</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Supprimer définitivement tous les messages de la corbeille de ce compte ?</string>
 	<key>All files</key>
 	<string>Tous les fichiers</string>
 	<key>All groups</key>
@@ -207,7 +207,7 @@
 	<key>Allow notifications to receive system alerts.</key>
 	<string>Autorisez les notifications pour recevoir les alertes système.</string>
 	<key>Allow once</key>
-	<string>Allow once</string>
+	<string>Autoriser cette fois</string>
 	<key>Allow this account to send another letter?</key>
 	<string>Autoriser ce compte à envoyer un autre courrier ?</string>
 	<key>Allowed</key>
@@ -413,7 +413,7 @@
 	<key>Balance</key>
 	<string>Solde</string>
 	<key>Bcc</key>
-	<string>Bcc</string>
+	<string>Cci</string>
 	<key>Best match</key>
 	<string>Pertinence</string>
 	<key>Billing grace period</key>
@@ -445,7 +445,7 @@
 	<key>Block contact</key>
 	<string>Bloquer le contact</string>
 	<key>Block globally</key>
-	<string>Block globally</string>
+	<string>Bloquer partout</string>
 	<key>Block this account</key>
 	<string>Bloquer ce compte</string>
 	<key>Blocked</key>
@@ -507,7 +507,7 @@
 	<key>Cardholder</key>
 	<string>Titulaire</string>
 	<key>Catch-all (*@domain)</key>
-	<string>Catch-all (*@domain)</string>
+	<string>Recevoir toutes les adresses du domaine</string>
 	<key>Cc</key>
 	<string>Cc</string>
 	<key>Chain</key>
@@ -613,7 +613,7 @@
 	<key>Choose its account to continue. Your current account will stay selected until you choose another.</key>
 	<string>Choisissez le compte associé pour continuer. Votre compte actuel reste sélectionné tant que vous n’en choisissez pas un autre.</string>
 	<key>Choose outbound addresses</key>
-	<string>Choose outbound addresses</string>
+	<string>Choisir les adresses d’envoi</string>
 	<key>Choose password export</key>
 	<string>Choisir un export de mots de passe</string>
 	<key>Choose screenshots</key>
@@ -689,7 +689,7 @@
 	<key>Completed downloads</key>
 	<string>Téléchargements terminés</string>
 	<key>Compose</key>
-	<string>Compose</string>
+	<string>Écrire</string>
 	<key>Configure a desktop file mapping</key>
 	<string>Configurer un mappage de fichiers sur l’ordinateur</string>
 	<key>Configured on this device</key>
@@ -771,7 +771,7 @@
 	<key>Continue this import in the account you originally selected.</key>
 	<string>Continuez l’importation dans le compte choisi initialement.</string>
 	<key>Continue to DNS records</key>
-	<string>Continue to DNS records</string>
+	<string>Voir les enregistrements DNS</string>
 	<key>Continue with Internet Identity</key>
 	<string>Continuer avec Internet Identity</string>
 	<key>Continue with a passkey</key>
@@ -877,7 +877,7 @@
 	<key>Create agent</key>
 	<string>Créer un agent</string>
 	<key>Create alias</key>
-	<string>Create alias</string>
+	<string>Créer un alias</string>
 	<key>Create an administrator enrollment request</key>
 	<string>Créer une demande d’inscription pour un administrateur</string>
 	<key>Create an agent identity</key>
@@ -941,11 +941,11 @@
 	<key>Current version</key>
 	<string>Version actuelle</string>
 	<key>Custom</key>
-	<string>Custom</string>
+	<string>Personnalisé</string>
 	<key>Custom Domains (%lld / %lld)</key>
 	<string>Custom Domains (%lld / %lld)</string>
 	<key>Custom Domains (BYOD)</key>
-	<string>Custom Domains (BYOD)</string>
+	<string>Domaines personnalisés</string>
 	<key>Customize fields</key>
 	<string>Personnaliser les champs</string>
 	<key>Cvv</key>
@@ -1025,13 +1025,13 @@
 	<key>Destroy alias permanently?</key>
 	<string>Destroy alias permanently?</string>
 	<key>Destroy permanently</key>
-	<string>Destroy permanently</string>
+	<string>Supprimer définitivement</string>
 	<key>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</key>
-	<string>Destroyed aliases are permanently tombstoned and count toward your annual creation limit.</string>
+	<string>Un alias supprimé ne peut plus être utilisé et reste compté dans votre quota annuel.</string>
 	<key>Destroyed aliases are permanently tombstoned so no one can re-register them.</key>
 	<string>Destroyed aliases are permanently tombstoned so no one can re-register them.</string>
 	<key>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</key>
-	<string>Destroying an alias permanently tombstones it so no one can re-register it or receive future mail on it.</string>
+	<string>Après suppression, personne ne pourra réenregistrer cet alias ni y recevoir de messages.</string>
 	<key>Details</key>
 	<string>Détails</string>
 	<key>Device</key>
@@ -1093,9 +1093,9 @@
 	<key>Domain</key>
 	<string>Domain</string>
 	<key>Domain DNS verified</key>
-	<string>Domain DNS verified</string>
+	<string>DNS du domaine vérifié</string>
 	<key>Domain unbound</key>
-	<string>Domain unbound</string>
+	<string>Domaine dissocié</string>
 	<key>Done</key>
 	<string>Terminée</string>
 	<key>Download encrypted copy in background</key>
@@ -1155,15 +1155,15 @@
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
-	<string>Email key published</string>
+	<string>Clé de messagerie publiée</string>
 	<key>Email sent</key>
-	<string>Email sent</string>
+	<string>Message envoyé</string>
 	<key>EmailKey</key>
 	<string>EmailKey</string>
 	<key>Empty Trash</key>
-	<string>Empty Trash</string>
+	<string>Vider la corbeille</string>
 	<key>Empty Trash?</key>
-	<string>Empty Trash?</string>
+	<string>Vider la corbeille ?</string>
 	<key>Enable dMsg in AutoFill settings</key>
 	<string>Activer dMsg dans les réglages AutoFill</string>
 	<key>Enabled</key>
@@ -1171,9 +1171,9 @@
 	<key>Encrypted backup</key>
 	<string>Sauvegarde chiffrée</string>
 	<key>Encrypted cloud link</key>
-	<string>Encrypted cloud link</string>
+	<string>Lien chiffré</string>
 	<key>Encrypted dMsg emails and screened external mail appear here.</key>
-	<string>Encrypted dMsg emails and screened external mail appear here.</string>
+	<string>Les messages reçus s’afficheront ici.</string>
 	<key>Encrypted display data, attachment copies and cloud file lists can be downloaded again. Clearing keeps your vault, messages, library files and unsynced work.</key>
 	<string>Les données d’affichage chiffrées, les pièces jointes en cache et les listes cloud peuvent être téléchargées à nouveau. Le coffre, les messages, la bibliothèque locale et les modifications non synchronisées sont conservés.</string>
 	<key>Encrypting</key>
@@ -1187,9 +1187,9 @@
 	<key>End-to-end encrypted private workspace</key>
 	<string>Espace de travail privé chiffré de bout en bout</string>
 	<key>End-to-end encrypted · Classic fallback</key>
-	<string>End-to-end encrypted · Classic fallback</string>
+	<string>Chiffrement de bout en bout classique</string>
 	<key>End-to-end encrypted · OpenPGP</key>
-	<string>End-to-end encrypted · OpenPGP</string>
+	<string>Chiffrement de bout en bout OpenPGP</string>
 	<key>End-to-end encrypted · Post-Quantum</key>
 	<string>End-to-end encrypted · Post-Quantum</string>
 	<key>Engine</key>
@@ -1241,13 +1241,13 @@
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>Sauvegardez explicitement la version sélectionnée si vous souhaitez une copie cloud.</string>
 	<key>Export</key>
-	<string>Export</string>
+	<string>Exporter</string>
 	<key>Export encrypted backup</key>
 	<string>Exporter une sauvegarde chiffrée</string>
 	<key>Export the selected login items to Password AutoFill</key>
 	<string>Exporter les identifiants sélectionnés vers AutoFill</string>
 	<key>Export vCard (.vcf)</key>
-	<string>Export vCard (.vcf)</string>
+	<string>Exporter au format vCard (.vcf)</string>
 	<key>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</key>
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
@@ -1255,7 +1255,7 @@
 	<key>SMTP · Unencrypted connection</key>
 	<string>SMTP · Connexion non chiffrée</string>
 	<key>External SMTP · Transport TLS only</key>
-	<string>External SMTP · Transport TLS only</string>
+	<string>SMTP externe · Chiffrement du transport TLS</string>
 	<key>External email</key>
 	<string>E-mail externe</string>
 	<key>External image blocked</key>
@@ -1483,7 +1483,7 @@
 	<key>Import selected secrets</key>
 	<string>Importer les secrets sélectionnés</string>
 	<key>Import vCard</key>
-	<string>Import vCard</string>
+	<string>Importer les contacts</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Les pièces jointes importées restent sur cet appareil et héritent des autorisations d’accès de ce dossier.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1495,7 +1495,7 @@
 	<key>In-app purchases are disabled in this build. Your current plan and usage remain available.</key>
 	<string>Les achats intégrés sont désactivés dans cette version. Votre offre actuelle et votre utilisation restent consultables.</string>
 	<key>Inbound only</key>
-	<string>Inbound only</string>
+	<string>Réception uniquement</string>
 	<key>Inbox</key>
 	<string>Boîte de réception</string>
 	<key>Inbox policy</key>
@@ -1617,9 +1617,9 @@
 	<key>Left out</key>
 	<string>Laissés de côté</string>
 	<key>Legacy</key>
-	<string>Legacy</string>
+	<string>Ancienne version</string>
 	<key>Legacy dMsg encrypted letter</key>
-	<string>Legacy dMsg encrypted letter</string>
+	<string>Ancien message dMsg chiffré</string>
 	<key>Legacy letter</key>
 	<string>Legacy letter</string>
 	<key>Legacy outgoing body unavailable</key>
@@ -1661,7 +1661,7 @@
 	<key>Load newer messages</key>
 	<string>Charger des messages plus récents</string>
 	<key>Load remote images once</key>
-	<string>Load remote images once</string>
+	<string>Charger les images cette fois</string>
 	<key>Loading the verified request…</key>
 	<string>Chargement de la demande vérifiée…</string>
 	<key>Loading…</key>
@@ -1795,7 +1795,7 @@
 	<key>Move this secret to Trash?</key>
 	<string>Placer ce secret dans la corbeille ?</string>
 	<key>Move to Inbox</key>
-	<string>Move to Inbox</string>
+	<string>Déplacer vers la réception</string>
 	<key>Move to Trash</key>
 	<string>Mettre à la corbeille</string>
 	<key>Move to another folder</key>
@@ -1847,7 +1847,7 @@
 	<key>Never</key>
 	<string>Jamais</string>
 	<key>New Email</key>
-	<string>New Email</string>
+	<string>Nouveau message</string>
 	<key>New address</key>
 	<string>Nouvelle adresse</string>
 	<key>New contact</key>
@@ -1919,7 +1919,7 @@
 	<key>No eligible administrator device was found.</key>
 	<string>Aucun appareil administrateur habilité à approuver cette demande.</string>
 	<key>No emails here</key>
-	<string>No emails here</string>
+	<string>Aucun message dans ce dossier</string>
 	<key>No favorites</key>
 	<string>Aucun favori</string>
 	<key>No fields or notes</key>
@@ -1947,7 +1947,7 @@
 	<key>No matching accounts</key>
 	<string>Aucun résultat correspondant</string>
 	<key>No matching contacts</key>
-	<string>No matching contacts</string>
+	<string>Aucun contact correspondant</string>
 	<key>No matching results</key>
 	<string>Aucun résultat correspondant</string>
 	<key>No messages</key>
@@ -1985,7 +1985,7 @@
 	<key>No snapshots on this device</key>
 	<string>Aucun instantané sur cet appareil</string>
 	<key>No subject</key>
-	<string>No subject</string>
+	<string>Sans objet</string>
 	<key>No transfer was started.</key>
 	<string>Aucun transfert n’a été lancé.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -2005,7 +2005,7 @@
 	<key>Not registered</key>
 	<string>Non enregistrée</string>
 	<key>Not verified</key>
-	<string>Not verified</string>
+	<string>Identité non vérifiée</string>
 	<key>Note</key>
 	<string>Remarque</string>
 	<key>Notes</key>
@@ -2049,7 +2049,7 @@
 	<key>Off</key>
 	<string>Désactivé</string>
 	<key>Off (dMsg only)</key>
-	<string>Off (dMsg only)</string>
+	<string>Désactivée (dMsg uniquement)</string>
 	<key>Old address</key>
 	<string>Ancienne adresse</string>
 	<key>Omitted attachments</key>
@@ -2143,7 +2143,7 @@
 	<key>Open the original account to verify and finish this download.</key>
 	<string>Ouvrez le compte d’origine pour vérifier et terminer ce téléchargement.</string>
 	<key>Open to Inbox</key>
-	<string>Open to Inbox</string>
+	<string>Accepter en boîte de réception</string>
 	<key>Open website</key>
 	<string>Ouvrir le site web</string>
 	<key>Open workspace</key>
@@ -2157,7 +2157,7 @@
 	<key>Original folder</key>
 	<string>Dossier d’origine</string>
 	<key>Original outgoing body unavailable</key>
-	<string>Original outgoing body unavailable</string>
+	<string>Texte original indisponible</string>
 	<key>Original revision</key>
 	<string>Révision d’origine</string>
 	<key>Other</key>
@@ -2213,7 +2213,7 @@
 	<key>Paste the request the new device shows, check what it asks for, then confirm its device ID.</key>
 	<string>Collez la demande affichée par le nouvel appareil, vérifiez ce qu’elle demande, puis confirmez son identifiant d’appareil.</string>
 	<key>Paste vCard 3.0 / 4.0 (.vcf) content</key>
-	<string>Paste vCard 3.0 / 4.0 (.vcf) content</string>
+	<string>Contenu vCard 3.0 ou 4.0</string>
 	<key>Pause notifications</key>
 	<string>Suspendre les notifications</string>
 	<key>Pause this agent</key>
@@ -2249,7 +2249,7 @@
 	<key>Phrase</key>
 	<string>Phrase secrète</string>
 	<key>Pick from contacts</key>
-	<string>Pick from contacts</string>
+	<string>Choisir parmi les contacts</string>
 	<key>Pin</key>
 	<string>PIN</string>
 	<key>Place the QR code inside the frame.</key>
@@ -2331,11 +2331,11 @@
 	<key>Privacy</key>
 	<string>Confidentialité</string>
 	<key>Privacy Aliases</key>
-	<string>Privacy Aliases</string>
+	<string>Alias privés</string>
 	<key>Privacy Aliases (%lld / %lld)</key>
 	<string>Privacy Aliases (%lld / %lld)</string>
 	<key>Privacy alias created</key>
-	<string>Privacy alias created</string>
+	<string>Alias privé créé</string>
 	<key>Privacy alias destroyed</key>
 	<string>Privacy alias destroyed</string>
 	<key>Privacy policy</key>
@@ -2431,7 +2431,7 @@
 	<key>Quota</key>
 	<string>Quota</string>
 	<key>Random</key>
-	<string>Random</string>
+	<string>Aléatoire</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>Saisissez ou collez de nouveau le texte de la carte (DMSG-PQK1-...) pour vérifier votre copie avant d’envoyer.</string>
 	<key>Read</key>
@@ -2485,7 +2485,7 @@
 	<key>Recipient address</key>
 	<string>Adresse du destinataire</string>
 	<key>Recipients</key>
-	<string>Recipients</string>
+	<string>Destinataires</string>
 	<key>Reconcile original execution</key>
 	<string>Vérifier l’exécution initiale</string>
 	<key>Reconcile original operation</key>
@@ -2943,9 +2943,9 @@
 	<key>Scopes, one per line</key>
 	<string>Périmètres, un par ligne</string>
 	<key>Screener</key>
-	<string>Screener</string>
+	<string>À examiner</string>
 	<key>Screener (Recommended)</key>
-	<string>Screener (Recommended)</string>
+	<string>Filtrer (recommandé)</string>
 	<key>Screener pool</key>
 	<string>Screener pool</string>
 	<key>Screenshots</key>
@@ -3239,7 +3239,7 @@
 	<key>Standard mode</key>
 	<string>Mode standard</string>
 	<key>Star</key>
-	<string>Star</string>
+	<string>Ajouter aux favoris</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Démarrez une liste depuis la page de référence d’un champ.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3283,7 +3283,7 @@
 	<key>Strict post-quantum active</key>
 	<string>Mode post-quantique strict actif</string>
 	<key>Subject</key>
-	<string>Subject</string>
+	<string>Sujet</string>
 	<key>Subject Agent ID</key>
 	<string>Identifiant de l’agent bénéficiaire</string>
 	<key>Submit report</key>
@@ -3651,7 +3651,7 @@
 	<key>Trash</key>
 	<string>Corbeille</string>
 	<key>Trash emptied</key>
-	<string>Trash emptied</string>
+	<string>Corbeille vidée</string>
 	<key>Trash is empty</key>
 	<string>La corbeille est vide</string>
 	<key>Try another name, handle or email.</key>
@@ -3677,11 +3677,11 @@
 	<key>Unbind</key>
 	<string>Délier</string>
 	<key>Unbind domain</key>
-	<string>Unbind domain</string>
+	<string>Dissocier le domaine</string>
 	<key>Unbind domain?</key>
 	<string>Unbind domain?</string>
 	<key>Unbinding stops routing mail for this domain to your dMsg inbox.</key>
-	<string>Unbinding stops routing mail for this domain to your dMsg inbox.</string>
+	<string>Les e-mails de ce domaine ne seront plus acheminés vers votre boîte de réception dMsg.</string>
 	<key>Unblock</key>
 	<string>Débloquer</string>
 	<key>Unblock contact</key>
@@ -3693,7 +3693,7 @@
 	<key>Unidentified app or website</key>
 	<string>App ou site web non identifié</string>
 	<key>Unknown sender</key>
-	<string>Unknown sender</string>
+	<string>Expéditeur inconnu</string>
 	<key>Unknown state</key>
 	<string>État inconnu</string>
 	<key>Unlimited</key>
@@ -3837,7 +3837,7 @@
 	<key>Verified package fingerprint</key>
 	<string>Empreinte vérifiée du paquet</string>
 	<key>Verify DNS</key>
-	<string>Verify DNS</string>
+	<string>Vérifier le DNS</string>
 	<key>Verify and finish</key>
 	<string>Vérifier et terminer</string>
 	<key>Verify card</key>
@@ -3989,7 +3989,7 @@
 	<key>Your current entitlement could not be refreshed. Retry when the verification service is available.</key>
 	<string>Impossible d’actualiser vos droits. Réessayez lorsque le service de vérification sera disponible.</string>
 	<key>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</key>
-	<string>Your current plan does not include external outbound aliases or custom domains. Inbound mail keeps arriving on existing addresses.</string>
+	<string>La réception continue sur vos adresses existantes. Votre forfait ne permet plus l’envoi depuis vos alias et domaines personnalisés.</string>
 	<key>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</key>
 	<string>Your current plan has fewer active alias or domain slots. Inbound mail keeps arriving; select which addresses remain enabled for sending.</string>
 	<key>Your current plan is managed outside the App Store. Wait until it ends before starting an App Store subscription.</key>
@@ -4178,5 +4178,63 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>To</key>
+	<string>À</string>
+	<key>Starred</key>
+	<string>Avec étoile</string>
+	<key>@handle or email</key>
+	<string>@identifiant ou adresse e-mail</string>
+	<key>Check Sent</key>
+	<string>Voir les messages envoyés</string>
+	<key>I checked Sent</key>
+	<string>J’ai vérifié les messages envoyés</string>
+	<key>Delete this email?</key>
+	<string>Supprimer cet e-mail ?</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Les destinataires externes reçoivent ce message par SMTP.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Les fichiers dépassant la limite du message sont envoyés par lien chiffré. Maximum de 100 Mio par fichier.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Envoi refusé. Vérifiez l’identité des destinataires et vos droits d’envoi.</string>
+	<key>View formatted message</key>
+	<string>Afficher le message mis en forme</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP entrant</string>
+	<key>Any connection</key>
+	<string>Toute connexion</string>
+	<key>Require TLS</key>
+	<string>Exiger TLS</string>
+	<key>Require post-quantum TLS</key>
+	<string>Exiger TLS post-quantique</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Les expéditeurs qui ne remplissent pas cette condition ne pourront pas vous envoyer de courrier.</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Impossible de vérifier l’identité. Réessayez une fois connecté.</string>
+	<key>Verify identity</key>
+	<string>Vérifier l’identité</string>
+	<key>Import results</key>
+	<string>Résultat de l’importation</string>
+	<key>Imported</key>
+	<string>Importés</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Enregistrez une copie de vos contacts au format vCard.</string>
+	<key>Allow future emails from this sender</key>
+	<string>Toujours autoriser cet expéditeur</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Choisissez une adresse d’envoi disponible.</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Avec un alias privé, indiquez une adresse e-mail pour chaque destinataire.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>À l’envoi, dMsg vérifie les clés de chiffrement de chaque destinataire.</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>L’envoi n’est pas confirmé. Consultez les messages envoyés avant de renvoyer cet e-mail.</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
+	<key>SPF</key>
+	<string>SPF</string>
+	<key>Choose vCard file</key>
+	<string>Choisir un fichier</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · TLS post-quantique</string>
 </dict>
 </plist>

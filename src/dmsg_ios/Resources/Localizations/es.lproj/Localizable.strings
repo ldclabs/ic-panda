@@ -184,8 +184,8 @@
 	<string>Todo al día</string>
 	<key>All devices lost?</key>
 	<string>¿Has perdido todos los dispositivos?</string>
-	<key>All emails in Trash will be permanently deleted from this device.</key>
-	<string>All emails in Trash will be permanently deleted from this device.</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>¿Eliminar definitivamente todos los mensajes de la papelera de esta cuenta?</string>
 	<key>All files</key>
 	<string>Todos los archivos</string>
 	<key>All groups</key>
@@ -445,7 +445,7 @@
 	<key>Block contact</key>
 	<string>Bloquear contacto</string>
 	<key>Block globally</key>
-	<string>Block globally</string>
+	<string>Bloquear globalmente</string>
 	<key>Block this account</key>
 	<string>Bloquear esta cuenta</string>
 	<key>Blocked</key>
@@ -1241,7 +1241,7 @@
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>Haz una copia de seguridad explícita de la versión seleccionada si quieres una copia en la nube.</string>
 	<key>Export</key>
-	<string>Export</string>
+	<string>Exportar</string>
 	<key>Export encrypted backup</key>
 	<string>Exportar copia cifrada</string>
 	<key>Export the selected login items to Password AutoFill</key>
@@ -1617,7 +1617,7 @@
 	<key>Left out</key>
 	<string>Omitidos</string>
 	<key>Legacy</key>
-	<string>Legacy</string>
+	<string>Versión anterior</string>
 	<key>Legacy dMsg encrypted letter</key>
 	<string>Legacy dMsg encrypted letter</string>
 	<key>Legacy letter</key>
@@ -1985,7 +1985,7 @@
 	<key>No snapshots on this device</key>
 	<string>No hay instantáneas en este dispositivo</string>
 	<key>No subject</key>
-	<string>No subject</string>
+	<string>Sin asunto</string>
 	<key>No transfer was started.</key>
 	<string>No se inició ninguna transferencia.</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -2431,7 +2431,7 @@
 	<key>Quota</key>
 	<string>Quota</string>
 	<key>Random</key>
-	<string>Random</string>
+	<string>Aleatoria</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>Vuelve a escribir o pegar el texto de la tarjeta (DMSG-PQK1-...) para verificar tu copia antes de enviar.</string>
 	<key>Read</key>
@@ -2485,7 +2485,7 @@
 	<key>Recipient address</key>
 	<string>Dirección del destinatario</string>
 	<key>Recipients</key>
-	<string>Recipients</string>
+	<string>Destinatarios</string>
 	<key>Reconcile original execution</key>
 	<string>Conciliar ejecución original</string>
 	<key>Reconcile original operation</key>
@@ -3185,7 +3185,7 @@
 	<key>Sign the statement you reviewed</key>
 	<string>Firmar la declaración que has revisado</string>
 	<key>Signature</key>
-	<string>Signature</string>
+	<string>Firma</string>
 	<key>Signatures collected</key>
 	<string>Firmas reunidas</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3239,7 +3239,7 @@
 	<key>Standard mode</key>
 	<string>Modo estándar</string>
 	<key>Star</key>
-	<string>Star</string>
+	<string>Destacar</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Inicia una lista desde la página de referencia de un campo.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3283,7 +3283,7 @@
 	<key>Strict post-quantum active</key>
 	<string>Modo poscuántico estricto activo</string>
 	<key>Subject</key>
-	<string>Subject</string>
+	<string>Asunto</string>
 	<key>Subject Agent ID</key>
 	<string>ID del agente destinatario</string>
 	<key>Submit report</key>
@@ -4178,5 +4178,63 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>To</key>
+	<string>Para</string>
+	<key>Starred</key>
+	<string>Destacado</string>
+	<key>@handle or email</key>
+	<string>@usuario o correo</string>
+	<key>Check Sent</key>
+	<string>Ver enviados</string>
+	<key>I checked Sent</key>
+	<string>Ya revisé los enviados</string>
+	<key>Delete this email?</key>
+	<string>¿Eliminar este correo?</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Los destinatarios externos recibirán el mensaje por SMTP.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Los archivos que superen el límite del mensaje se enviarán como enlaces cifrados. Máximo de 100 MiB por archivo.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Envío rechazado. Revisa la identidad de los destinatarios y tus permisos de envío.</string>
+	<key>View formatted message</key>
+	<string>Ver mensaje con formato</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP entrante</string>
+	<key>Any connection</key>
+	<string>Cualquier conexión</string>
+	<key>Require TLS</key>
+	<string>Exigir TLS</string>
+	<key>Require post-quantum TLS</key>
+	<string>Exigir TLS poscuántico</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Los remitentes que no cumplan este requisito no podrán entregar correo.</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>No se pudo verificar la identidad. Inténtalo de nuevo con conexión.</string>
+	<key>Verify identity</key>
+	<string>Verificar identidad</string>
+	<key>Import results</key>
+	<string>Resultados de importación</string>
+	<key>Imported</key>
+	<string>Importados</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Guarda una copia de tus contactos en un archivo vCard.</string>
+	<key>Allow future emails from this sender</key>
+	<string>Permitir siempre a este remitente</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Selecciona una dirección de envío disponible.</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Con un alias privado, introduce una dirección de correo para cada destinatario.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>Al enviar, dMsg comprueba las claves de cifrado de cada destinatario.</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>El envío no está confirmado. Revisa los mensajes enviados antes de volver a enviarlo.</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
+	<key>SPF</key>
+	<string>SPF</string>
+	<key>Choose vCard file</key>
+	<string>Elegir un archivo</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

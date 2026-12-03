@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 @preconcurrency import DMsgCore
 
 enum ContactScope: String, CaseIterable, Identifiable, Hashable {
@@ -24,6 +25,12 @@ struct ContactExternalEmail: Codable, Equatable, Identifiable, Sendable {
     let address: String
     var trustScreener: Bool
     var autoLoadImages: Bool
+    struct PgpPin: Codable, Equatable, Sendable {
+        let primaryFpr: String
+        let trust: String
+        let certCached: [UInt8]?
+    }
+    var pgp: PgpPin?
     var id: String { address }
 }
 
@@ -118,7 +125,7 @@ struct ContactProjectionEnvelope: Decodable, Equatable, Sendable {
     let pendingJobs: Int
 }
 
-struct ContactSafetyWarningData: Decodable, Equatable, Identifiable, Sendable {
+struct ContactSafetyWarningData: Codable, Equatable, Identifiable, Sendable {
     let kind: String
     let pinnedHandle: String?
     let expectedAccountId: String?
@@ -140,6 +147,26 @@ struct VcardImportResultData: Decodable, Equatable, Sendable {
     let imported: Int
     let updated: Int
     let skipped: Int
+}
+
+extension ContactProjectionData {
+    func blocks(_ address: String) -> Bool {
+        let address = address.lowercased()
+        let domain = address.split(separator: "@").last.map(String.init)
+        return blockedExternal.contains { $0 == address || $0 == domain }
+    }
+}
+
+func validContactEmail(_ address: String) -> Bool {
+    let parts = address.split(separator: "@", omittingEmptySubsequences: false)
+    guard parts.count == 2, !parts[0].isEmpty, parts[0].utf8.count <= 64, address.utf8.count <= 254,
+          parts[0].allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "!#$%&'*+/=?^_`{|}~.-".contains($0)) })
+    else { return false }
+    let labels = parts[1].split(separator: ".", omittingEmptySubsequences: false)
+    return labels.count > 1 && labels.allSatisfy { label in
+        !label.isEmpty && label.utf8.count <= 63 && label.first != "-" && label.last != "-" &&
+            label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+    }
 }
 
 private func encodeContactInput(_ input: ContactInputPayload) throws -> String {
@@ -167,6 +194,8 @@ struct ContactsView: View {
     @State private var activeGroup: String?
     @State private var query = ""
     @State private var hits: [ContactSearchHitData] = []
+    @State private var loadedKey: String?
+    @State private var readNumber = 0
     @State private var groups: [String] = []
     @State private var projection: ContactProjectionData?
     @State private var pendingJobs = 0
@@ -177,14 +206,22 @@ struct ContactsView: View {
     @State private var vcardSheet = false
     @State private var newBlockedRule = ""
     @State private var addingRule = false
+    @State private var unblockTarget: String?
 
     private var reloadKey: String {
         "\(model.epoch):\(model.contactsRevision):\(scope.rawValue):\(activeGroup ?? ""):\(query):\(model.concealed)"
     }
 
+    private var otherBlockedAccounts: [String] {
+        (projection?.effectiveBlockedAccounts ?? []).filter { account in
+            !hits.contains { $0.entry.record.dmsg?.accountId == account } &&
+                (query.isEmpty || account.localizedCaseInsensitiveContains(query))
+        }
+    }
+
     private var blockedExternalRules: [String] {
         let merged = Set((projection?.blockedExternal ?? []) + (projection?.standaloneBlockedExternal ?? []))
-        return merged.sorted()
+        return merged.filter { query.isEmpty || $0.localizedCaseInsensitiveContains(query) }.sorted()
     }
 
     var body: some View {
@@ -219,6 +256,7 @@ struct ContactsView: View {
                             Button("Block") {
                                 Task { await addExternalBlock() }
                             }
+                            .buttonStyle(.borderless)
                             .disabled(addingRule || newBlockedRule.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
                         ForEach(blockedExternalRules, id: \.self) { rule in
@@ -227,26 +265,34 @@ struct ContactsView: View {
                                     .font(.footnote.monospaced())
                                     .environment(\.layoutDirection, .leftToRight)
                                 Spacer()
-                                Button("Unblock") {
-                                    Task { await removeExternalBlock(rule) }
-                                }
-                                .buttonStyle(.borderless)
+                                if projection?.standaloneBlockedExternal.contains(rule) == true {
+                                    Button("Unblock") { Task { await removeExternalBlock(rule) } }.buttonStyle(.borderless)
+                                } else { Text("Contacts").rowSubtitle() }
                             }
+                        }
+                    }
+                }
+                if scope == .blocked {
+                    ForEach(otherBlockedAccounts, id: \.self) { account in
+                        VStack(alignment: .leading) {
+                            Text(verbatim: account).font(.body.monospaced()).textSelection(.enabled)
+                            Button("Unblock") { unblockTarget = account }.buttonStyle(.borderless)
                         }
                     }
                 }
                 if failed {
                     SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
                         .plainListRows(selectable: false)
-                } else if loading && hits.isEmpty {
+                } else if loadedKey != reloadKey || loading && hits.isEmpty {
                     PlaceholderRows(identifier: "contacts.loading").plainListRows(selectable: false)
-                } else if hits.isEmpty {
+                } else if hits.isEmpty && (scope != .blocked || blockedExternalRules.isEmpty && otherBlockedAccounts.isEmpty) {
                     ContentUnavailableView {
-                        Label(query.isEmpty ? "No contacts" : "No results", glyph: .profile)
+                        Label(scope == .blocked && query.isEmpty ? "No blocked accounts" : (query.isEmpty && activeGroup == nil ? "No contacts" : "No results"), glyph: .profile)
                     } description: {
-                        Text(query.isEmpty ? "Add trusted dMsg accounts and external email contacts." : "Try another name, handle or email.")
+                        if !query.isEmpty { Text("Try another name, handle or email.") }
+                        else if scope != .blocked { Text("Add trusted dMsg accounts and external email contacts.") }
                     } actions: {
-                        if query.isEmpty {
+                        if query.isEmpty && scope == .all && activeGroup == nil {
                             Button("New contact") { creating = true }
                                 .buttonStyle(.borderedProminent)
                         }
@@ -279,6 +325,18 @@ struct ContactsView: View {
                 guard !model.concealed else { return }
                 await load()
             }
+            .confirmationDialog("Unblock contact", isPresented: Binding(get: { unblockTarget != nil },
+                set: { if !$0 { unblockTarget = nil } }), titleVisibility: .visible, presenting: unblockTarget) { target in
+                Button("Unblock contact") {
+                    Task {
+                        guard let engine = model.mailContactsEngine else { return }
+                        do {
+                            _ = try await engine.contactBlockAccount(accountId: target, blocked: false)
+                            model.noteContactsChanged()
+                        } catch { model.report(error) }
+                    }
+                }
+            } message: { target in Text(verbatim: target) }
             .sheet(isPresented: $vcardSheet) {
                 NavigationStack {
                     ContactVcardSheet {
@@ -296,7 +354,7 @@ struct ContactsView: View {
             }
         } detail: { selectedId in
             if let selectedId {
-                ContactDetailView(contactId: selectedId, projection: projection)
+                ContactDetailView(contactId: selectedId, projection: projection).id(selectedId)
             } else {
                 ContentUnavailableView("Contacts", image: AppGlyph.profile.assetName)
             }
@@ -357,8 +415,8 @@ struct ContactsView: View {
                 HStack(spacing: 6) {
                     Text(verbatim: entry.record.effectiveName)
                         .font(.body.weight(.medium))
-                        .lineLimit(1)
-                    if entry.record.dmsg?.verifiedAt != nil {
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    if entry.record.dmsg?.verifiedAt != nil && !entry.record.blocked {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.footnote)
                             .foregroundStyle(Theme.forest)
@@ -385,49 +443,49 @@ struct ContactsView: View {
         .compactObjectRow()
 
         if selectable {
-            rowContent.tag(entry.id)
+            rowContent.tag(entry.id).accessibilityIdentifier("contacts.row." + entry.id)
         } else {
-            NavigationLink(value: entry.id) { rowContent }
+            NavigationLink(value: entry.id) { rowContent }.accessibilityIdentifier("contacts.row." + entry.id)
         }
     }
 
     private func load(syncRemote: Bool = false) async {
-        guard let engine = model.engine, model.unlocked else { return }
-        let epoch = model.epoch
+        guard let engine = model.mailContactsEngine, !model.concealed else { return }
+        let key = reloadKey
+        readNumber += 1
+        let request = readNumber
         loading = true
         failed = false
-        defer { if epoch == model.epoch { loading = false } }
+        defer { if request == readNumber { loading = false } }
         do {
-            if syncRemote {
-                let env: ContactProjectionEnvelope = try model.decode(try await engine.syncContactProjections())
-                guard epoch == model.epoch else { return }
-                projection = env.projection
-                pendingJobs = env.pendingJobs
-            } else {
-                let env: ContactProjectionEnvelope = try model.decode(try await engine.contactProjectionStatus())
-                guard epoch == model.epoch else { return }
-                projection = env.projection
-                pendingJobs = env.pendingJobs
+            let result: [ContactSearchHitData] = try await model.decodeInBackground(
+                try await engine.contactsSearch(query: query.trimmingCharacters(in: .whitespacesAndNewlines),
+                    filterKind: activeGroup == nil ? scope.rawValue : "group", group: activeGroup, limit: 200))
+            let availableGroups = try await engine.contactGroups()
+            guard key == reloadKey, request == readNumber, !Task.isCancelled else { return }
+            hits = result.filter { hit in
+                switch scope {
+                case .dmsg: hit.entry.record.dmsg != nil
+                case .external: !hit.entry.record.externalEmails.isEmpty
+                default: true
+                }
             }
-            let filterKind = activeGroup != nil ? "group" : scope.rawValue
-            let searchSnap = try await engine.contactsSearch(
-                query: query.trimmingCharacters(in: .whitespacesAndNewlines),
-                filterKind: filterKind,
-                group: activeGroup,
-                limit: 200
-            )
-            let loadedHits: [ContactSearchHitData] = try await model.decodeInBackground(searchSnap)
-            let loadedGroups = try await engine.contactGroups()
-            guard epoch == model.epoch, !Task.isCancelled else { return }
-            hits = loadedHits
-            groups = loadedGroups
+            groups = availableGroups
+            loadedKey = key
+            let env: ContactProjectionEnvelope = try model.decode(syncRemote ?
+                try await engine.syncContactProjections() : try await engine.contactProjectionStatus())
+            guard key == reloadKey, request == readNumber, !Task.isCancelled else { return }
+            projection = env.projection
+            pendingJobs = env.pendingJobs
         } catch {
-            if epoch == model.epoch, !Task.isCancelled { failed = true }
+            guard key == reloadKey, request == readNumber, !Task.isCancelled else { return }
+            if syncRemote && loadedKey == key { model.report(error) }
+            else { loadedKey = key; failed = true }
         }
     }
 
     private func syncProjection() async {
-        guard let engine = model.engine, !syncingProjection else { return }
+        guard let engine = model.mailContactsEngine, !syncingProjection else { return }
         syncingProjection = true
         defer { syncingProjection = false }
         do {
@@ -442,9 +500,10 @@ struct ContactsView: View {
     }
 
     private func addExternalBlock() async {
-        guard let engine = model.engine else { return }
-        let rule = newBlockedRule.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !rule.isEmpty else { return }
+        guard let engine = model.mailContactsEngine else { return }
+        let typed = newBlockedRule.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let rule = typed.hasPrefix("@") ? String(typed.dropFirst()) : typed
+        guard !rule.isEmpty, !addingRule else { return }
         addingRule = true
         defer { addingRule = false }
         do {
@@ -459,7 +518,7 @@ struct ContactsView: View {
     }
 
     private func removeExternalBlock(_ rule: String) async {
-        guard let engine = model.engine else { return }
+        guard let engine = model.mailContactsEngine else { return }
         do {
             let env: ContactProjectionEnvelope = try model.decode(try await engine.contactBlockExternal(rule: rule, blocked: false))
             projection = env.projection
@@ -480,11 +539,17 @@ struct ContactDetailView: View {
     @State private var failed = false
     @State private var working = false
     @State private var editing = false
-    @State private var writingLetter = false
+    @State private var writingTo: String?
+    @State private var reviewFailed = false
     @State private var confirmingBlock = false
     @State private var confirmingDelete = false
     @State private var safetyReport: ContactSafetyReportData?
     @State private var showingSafety = false
+
+    private var isBlocked: Bool {
+        guard let record = entry?.record else { return false }
+        return record.blocked || record.dmsg.map { projection?.effectiveBlockedAccounts.contains($0.accountId) == true } == true
+    }
 
     var body: some View {
         List {
@@ -503,14 +568,14 @@ struct ContactDetailView: View {
                                 Text(verbatim: dn).rowSubtitle()
                             }
                             HStack(spacing: 8) {
-                                if rec.blocked {
+                                if isBlocked {
                                     Text("Blocked")
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
                                         .background(Theme.badgeRed, in: Capsule())
-                                } else if rec.dmsg?.verifiedAt != nil {
+                                } else if rec.dmsg?.verifiedAt != nil && safetyReport?.warnings.isEmpty != false {
                                     Label("Verified", systemImage: "checkmark.seal.fill")
                                         .font(.footnote)
                                         .foregroundStyle(Theme.forest)
@@ -524,13 +589,13 @@ struct ContactDetailView: View {
                     }
                     .padding(.vertical, 4)
                     if let dmsg = rec.dmsg {
-                        Button("Write a letter", systemImage: "square.and.pencil") { writingLetter = true }
-                            .disabled(working)
-                        if dmsg.verifiedAt == nil {
-                            Button("Mark as verified", systemImage: "checkmark.shield") {
-                                Task { await markVerified(entry.id) }
-                            }
-                            .disabled(working)
+                        Button("Compose", systemImage: "square.and.pencil") { writingTo = dmsg.accountId }
+                            .disabled(working || isBlocked || safetyReport?.warnings.isEmpty == false)
+                        Button("Verify identity", systemImage: "checkmark.shield") {
+                            Task { await review(entry, present: true) }
+                        }.disabled(working || isBlocked)
+                        if reviewFailed {
+                            Text("Identity could not be checked. Try again when connected.").rowSubtitle()
                         }
                     }
                 }
@@ -573,20 +638,21 @@ struct ContactDetailView: View {
                         ForEach(Array(rec.externalEmails.enumerated()), id: \.element.address) { index, item in
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
-                                    Text(verbatim: item.address)
-                                        .font(.footnote.monospaced())
-                                        .environment(\.layoutDirection, .leftToRight)
+                                    Button { writingTo = item.address } label: {
+                                        Label { Text(verbatim: item.address) } icon: { Image(systemName: "envelope") }
+                                    }.buttonStyle(.borderless).disabled(isBlocked || working || projection?.blocks(item.address) == true)
+                                    .accessibilityHint("Compose")
                                     Spacer()
                                     IDCopyButton(value: item.address, label: "Copy")
                                 }
                                 Toggle("Bypass Screener", isOn: Binding(
                                     get: { item.trustScreener },
                                     set: { val in Task { await updateEmailRule(entry, index: index, trustScreener: val, autoLoadImages: item.autoLoadImages) } }
-                                ))
+                                )).disabled(working)
                                 Toggle("Auto-load remote images", isOn: Binding(
                                     get: { item.autoLoadImages },
                                     set: { val in Task { await updateEmailRule(entry, index: index, trustScreener: item.trustScreener, autoLoadImages: val) } }
-                                ))
+                                )).disabled(working)
                             }
                             .padding(.vertical, 2)
                         }
@@ -609,10 +675,21 @@ struct ContactDetailView: View {
                     }
                 }
 
+                if entry.conflict {
+                    NoticeBar(text: String(localized: "Saved as a separate version. Review sync conflicts."))
+                }
+                if !rec.fields.isEmpty {
+                    Section("Details") {
+                        ForEach(Array(rec.fields.enumerated()), id: \.offset) { _, field in
+                            LabeledContent(field.label) { Text(verbatim: field.value).textSelection(.enabled) }
+                        }
+                    }
+                }
+
                 Section {
                     SettingsAction(
-                        rec.blocked ? "Unblock contact" : "Block contact",
-                        role: rec.blocked ? nil : .destructive,
+                        isBlocked ? "Unblock contact" : "Block contact",
+                        role: isBlocked ? nil : .destructive,
                         working: working
                     ) {
                         confirmingBlock = true
@@ -648,37 +725,33 @@ struct ContactDetailView: View {
                 }
             }
         }
-        .sheet(isPresented: $writingLetter) {
-            if let accountId = entry?.record.dmsg?.accountId {
-                NavigationStack {
-                    LetterComposerView(recipient: accountId)
-                }
-            }
+        .sheet(isPresented: Binding(get: { writingTo != nil }, set: { if !$0 { writingTo = nil } })) {
+            if let writingTo { NavigationStack { EmailComposeSheet(initialTo: writingTo) {} } }
         }
         .sheet(isPresented: $showingSafety) {
-            if let entry, let report = safetyReport, !report.warnings.isEmpty {
+            if let entry, let report = safetyReport {
                 NavigationStack {
                     ContactSafetySheet(entry: entry, warnings: report.warnings) { updated in
                         self.entry = updated
                         self.safetyReport = nil
                         model.noteContactsChanged()
-                    }
+                    }.id(entry.revision)
                 }
             }
         }
         .confirmationDialog(
-            entry?.record.blocked == true ? "Unblock contact" : "Block contact",
+            isBlocked ? "Unblock contact" : "Block contact",
             isPresented: $confirmingBlock,
             titleVisibility: .visible
         ) {
             if let entry {
-                Button(entry.record.blocked ? "Unblock contact" : "Block contact", role: entry.record.blocked ? nil : .destructive) {
-                    Task { await setBlocked(entry.id, blocked: !entry.record.blocked) }
+                Button(isBlocked ? "Unblock contact" : "Block contact", role: isBlocked ? nil : .destructive) {
+                    Task { await setBlocked(entry, blocked: !isBlocked) }
                 }
                 Button("Cancel", role: .cancel) {}
             }
         } message: {
-            Text(entry?.record.blocked == true
+            Text(isBlocked
                  ? "This removes this contact from every block source and lets messages arrive again."
                  : "This blocks mail, Screener deliveries and channel invitations from this contact across all devices.")
         }
@@ -693,53 +766,52 @@ struct ContactDetailView: View {
     }
 
     private func load() async {
-        guard let engine = model.engine, model.unlocked else { return }
+        guard let engine = model.mailContactsEngine, model.unlocked else { return }
         let epoch = model.epoch
         loading = true
         failed = false
         defer { if epoch == model.epoch { loading = false } }
         do {
             let loaded: ContactEntryData? = try model.decode(try await engine.contactGet(id: contactId))
-            guard epoch == model.epoch else { return }
+            guard epoch == model.epoch, !Task.isCancelled else { return }
             entry = loaded
-            if let dmsg = loaded?.record.dmsg {
-                let report: ContactSafetyReportData = try model.decode(
-                    try await engine.contactCheckSafety(
-                        accountId: dmsg.accountId,
-                        resolvedHandleOwner: nil,
-                        observedResetGeneration: nil
-                    )
-                )
-                guard epoch == model.epoch else { return }
-                safetyReport = report
-                if !report.warnings.isEmpty { showingSafety = true }
+            safetyReport = nil
+            if let loaded, loaded.record.dmsg != nil { await review(loaded, present: false) }
+        } catch {
+            if epoch == model.epoch, !Task.isCancelled { failed = true }
+        }
+    }
+
+    private func review(_ current: ContactEntryData, present: Bool) async {
+        guard let engine = model.mailContactsEngine else { return }
+        let epoch = model.epoch
+        let revision = current.revision
+        if present { working = true }
+        defer { if present { working = false } }
+        do {
+            let report: ContactSafetyReportData = try model.decode(try await engine.contactReviewIdentity(id: current.id, revision: revision))
+            guard epoch == model.epoch, revision == entry?.revision, !Task.isCancelled else { return }
+            reviewFailed = false
+            safetyReport = report
+            if present || !report.warnings.isEmpty { showingSafety = true }
+        } catch {
+            if epoch == model.epoch, revision == entry?.revision, !Task.isCancelled {
+                reviewFailed = true
+                if present { model.report(error) }
             }
-        } catch {
-            if epoch == model.epoch { failed = true }
         }
     }
 
-    private func markVerified(_ id: String) async {
-        guard let engine = model.engine, !working else { return }
+    private func setBlocked(_ current: ContactEntryData, blocked: Bool) async {
+        guard let engine = model.mailContactsEngine, !working else { return }
         working = true
         defer { working = false }
         do {
-            let updated: ContactEntryData = try model.decode(try await engine.contactMarkVerified(id: id))
-            entry = updated
-            model.notice = String(localized: "Saved")
-            model.noteContactsChanged()
-        } catch {
-            model.report(error)
-        }
-    }
-
-    private func setBlocked(_ id: String, blocked: Bool) async {
-        guard let engine = model.engine, !working else { return }
-        working = true
-        defer { working = false }
-        do {
-            let updated: ContactEntryData = try model.decode(try await engine.contactSetBlocked(id: id, blocked: blocked))
-            entry = updated
+            if !blocked, !current.record.blocked, let account = current.record.dmsg?.accountId {
+                _ = try await engine.contactBlockAccount(accountId: account, blocked: false)
+            } else {
+                entry = try model.decode(try await engine.contactSetBlocked(id: current.id, blocked: blocked))
+            }
             model.notice = String(localized: "Saved")
             model.noteContactsChanged()
         } catch {
@@ -748,12 +820,13 @@ struct ContactDetailView: View {
     }
 
     private func deleteContact(_ current: ContactEntryData) async {
-        guard let engine = model.engine, !working else { return }
+        guard let engine = model.mailContactsEngine, !working else { return }
         working = true
         defer { working = false }
         do {
-            _ = try await engine.contactDelete(id: current.id, parent: current.revision)
-            model.route.contact = nil
+            let result: ContactEntryData = try model.decode(try await engine.contactDelete(id: current.id, parent: current.revision))
+            if result.conflict { model.notice = String(localized: "Saved as a separate version. Review sync conflicts.") }
+            else { model.route.contact = nil }
             model.noteContactsChanged()
         } catch {
             model.report(error)
@@ -766,7 +839,10 @@ struct ContactDetailView: View {
         trustScreener: Bool,
         autoLoadImages: Bool
     ) async {
-        guard let engine = model.engine else { return }
+        guard let engine = model.mailContactsEngine else { return }
+        guard !working else { return }
+        working = true
+        defer { working = false }
         var emails = current.record.externalEmails
         guard index < emails.count else { return }
         emails[index].trustScreener = trustScreener
@@ -786,7 +862,8 @@ struct ContactDetailView: View {
             let updated: ContactEntryData = try model.decode(
                 try await engine.contactUpsertJson(id: current.id, parent: current.revision, inputJson: json)
             )
-            entry = updated
+            if updated.conflict { model.notice = String(localized: "Saved as a separate version. Review sync conflicts.") }
+            else { entry = updated }
             model.noteContactsChanged()
         } catch {
             model.report(error)
@@ -809,6 +886,7 @@ private struct ContactEditorView: View {
     @State private var newEmail = ""
     @State private var notes: String
     @State private var saving = false
+    @State private var discarding = false
     @State private var failure: String?
 
     init(entry: ContactEntryData?, onSaved: @escaping (ContactEntryData) -> Void) {
@@ -825,6 +903,21 @@ private struct ContactEditorView: View {
         _notes = State(initialValue: rec?.notes ?? "")
     }
 
+    private var pendingEmail: String { newEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    private var dirty: Bool {
+        let rec = entry?.record
+        return nickname != (rec?.nickname ?? "") || displayName != (rec?.displayName ?? "") ||
+            groupsText != (rec?.groups.joined(separator: ", ") ?? "") || accountId != (rec?.dmsg?.accountId ?? "") ||
+            pinnedHandle != (rec?.dmsg?.pinnedHandle ?? "") || inboxAllow != (rec?.dmsg?.inboxAllow ?? true) ||
+            externalEmails != (rec?.externalEmails ?? []) || !newEmail.isEmpty || notes != (rec?.notes ?? "")
+    }
+    private var canSave: Bool {
+        let identified = [nickname, displayName, accountId, pendingEmail].contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return (identified || !externalEmails.isEmpty) && (accountId.isEmpty || validMessageAccount(accountId)) &&
+            (pendingEmail.isEmpty || validContactEmail(pendingEmail)) &&
+            (pinnedHandle.isEmpty || !accountId.isEmpty) && dirty && !saving
+    }
+
     var body: some View {
         Form {
             if let failure {
@@ -832,17 +925,17 @@ private struct ContactEditorView: View {
             }
             Section("Identity") {
                 SettingsField("Private nickname") {
-                    TextField("Private nickname", text: $nickname)
+                    TextField("Private nickname", text: $nickname, prompt: Text(verbatim: "")).accessibilityIdentifier("contacts.editor.nickname")
                 }
                 SettingsField("Display name") {
-                    TextField("Display name", text: $displayName)
+                    TextField("Display name", text: $displayName, prompt: Text(verbatim: ""))
                 }
                 SettingsField("Groups") {
                     TextField("Team, Family", text: $groupsText)
                 }
             }
             Section("dMsg") {
-                MessageAccountInput(title: "Account ID", account: $accountId, identifier: "contact.account")
+                MessageAccountInput(title: "Account ID", account: $accountId, identifier: "contact.account", required: !pinnedHandle.isEmpty)
                 SettingsField("Handle") {
                     TextField("alice", text: $pinnedHandle)
                         .textInputAutocapitalization(.never)
@@ -856,13 +949,16 @@ private struct ContactEditorView: View {
             Section("External email") {
                 HStack(spacing: 8) {
                     TextField("alice@example.com", text: $newEmail)
+                        .accessibilityIdentifier("contacts.editor.pendingEmail")
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .environment(\.layoutDirection, .leftToRight)
                     Button("Add") { addEmail() }
-                        .disabled(!newEmail.contains("@"))
+                        .buttonStyle(.borderless)
+                        .disabled(!validContactEmail(pendingEmail))
                 }
+                if !pendingEmail.isEmpty && !validContactEmail(pendingEmail) { Text("Enter a valid email address.").rowSubtitle() }
                 ForEach(externalEmails) { item in
                     HStack {
                         Text(verbatim: item.address)
@@ -887,18 +983,22 @@ private struct ContactEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button("Cancel") { if dirty { discarding = true } else { dismiss() } }.disabled(saving)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
-                    .disabled(saving)
+                Button { Task { await save() } } label: { if saving { ProgressView("Saving…") } else { Text("Save") } }
+                    .disabled(!canSave)
             }
+        }
+        .background(DraftDismissGuard(blocked: dirty || saving) { if !saving { discarding = true } })
+        .confirmationDialog("Discard unsaved changes?", isPresented: $discarding, titleVisibility: .visible) {
+            Button("Discard", role: .destructive) { dismiss() }
         }
     }
 
     private func addEmail() {
         let addr = newEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard addr.contains("@") else { return }
+        guard validContactEmail(addr) else { return }
         if !externalEmails.contains(where: { $0.address == addr }) {
             externalEmails.append(ContactExternalEmail(address: addr, trustScreener: false, autoLoadImages: false))
         }
@@ -906,22 +1006,24 @@ private struct ContactEditorView: View {
     }
 
     private func save() async {
-        guard let engine = model.engine, !saving else { return }
+        guard let engine = model.mailContactsEngine, canSave else { return }
+        if !pendingEmail.isEmpty { addEmail() }
         saving = true
         failure = nil
         defer { saving = false }
         let trimmedAccount = accountId.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedHandle = pinnedHandle.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "")
         let parsedGroups = groupsText
-            .split(separator: ",")
+            .split(whereSeparator: { ",，、".contains($0) })
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
+        let sameIdentity = trimmedAccount == entry?.record.dmsg?.accountId && trimmedHandle == (entry?.record.dmsg?.pinnedHandle ?? "")
         let dmsg: ContactDmsgLink? = trimmedAccount.isEmpty ? nil : ContactDmsgLink(
             accountId: trimmedAccount,
             pinnedHandle: trimmedHandle.isEmpty ? nil : trimmedHandle,
-            knownResetGeneration: entry?.record.dmsg?.knownResetGeneration,
+            knownResetGeneration: sameIdentity ? entry?.record.dmsg?.knownResetGeneration : nil,
             inboxAllow: inboxAllow,
-            verifiedAt: entry?.record.dmsg?.verifiedAt
+            verifiedAt: sameIdentity ? entry?.record.dmsg?.verifiedAt : nil
         )
         let trimmedDisplay = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -940,6 +1042,7 @@ private struct ContactEditorView: View {
             let saved: ContactEntryData = try model.decode(
                 try await engine.contactUpsertJson(id: entry?.id, parent: entry?.revision, inputJson: json)
             )
+            if saved.conflict { model.notice = String(localized: "Saved as a separate version. Review sync conflicts.") }
             onSaved(saved)
             dismiss()
         } catch {
@@ -960,6 +1063,10 @@ private struct ContactSafetySheet: View {
     var body: some View {
         Form {
             Section {
+                if warnings.isEmpty, let link = entry.record.dmsg {
+                    FingerprintRow(title: "Account ID", value: link.accountId)
+                    if let handle = link.pinnedHandle { LabeledContent("Handle", value: "@" + handle) }
+                }
                 ForEach(warnings) { warning in
                     VStack(alignment: .leading, spacing: 6) {
                         if warning.kind == "handle_transferred" {
@@ -995,17 +1102,17 @@ private struct ContactSafetySheet: View {
                             .stroke(Color.red, lineWidth: 1)
                     )
                 }
-                Toggle("I verified this contact out-of-band", isOn: $acknowledged)
+                Toggle("I verified this contact out-of-band", isOn: $acknowledged).accessibilityIdentifier("contacts.identity.acknowledge")
             }
             Section {
-                SettingsAction("Update pinned identity", role: .destructive, working: working) {
+                SettingsAction(warnings.isEmpty ? "Mark as verified" : "Update pinned identity", role: warnings.isEmpty ? nil : .destructive, working: working) {
                     Task { await confirm() }
                 }
                 .disabled(!acknowledged || working)
             }
         }
         .privateScreen()
-        .navigationTitle("Security warning")
+        .navigationTitle(warnings.isEmpty ? "Verify identity" : "Security warning")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -1015,20 +1122,15 @@ private struct ContactSafetySheet: View {
     }
 
     private func confirm() async {
-        guard let engine = model.engine, acknowledged, !working else { return }
+        guard let engine = model.mailContactsEngine, acknowledged, !working else { return }
         working = true
         defer { working = false }
-        let transfer = warnings.first { $0.kind == "handle_transferred" }
-        let reset = warnings.first { $0.kind == "content_root_reset" }
         do {
+            let encoder = JSONEncoder()
+            encoder.keyEncodingStrategy = .convertToSnakeCase
+            let json = String(decoding: try encoder.encode(warnings), as: UTF8.self)
             let updated: ContactEntryData = try model.decode(
-                try await engine.contactConfirmIdentityChange(
-                    id: entry.id,
-                    newAccountId: transfer?.observedAccountId,
-                    newPinnedHandle: transfer?.pinnedHandle,
-                    newResetGeneration: reset?.observedResetGeneration
-                )
-            )
+                try await engine.contactAcceptReview(id: entry.id, revision: entry.revision, warningsJson: json))
             onConfirmed(updated)
             dismiss()
         } catch {
@@ -1042,35 +1144,23 @@ private struct ContactVcardSheet: View {
     @Environment(\.dismiss) private var dismiss
     let onImported: () -> Void
 
-    @State private var exported = ""
+    @State private var document: MailDocument?
+    @State private var exporting = false
+    @State private var importingFile = false
     @State private var importText = ""
     @State private var working = false
-    @State private var statusText: String?
+    @State private var importResult: VcardImportResultData?
+    @State private var importFailure: String?
 
     var body: some View {
         Form {
-            if let statusText {
-                Section {
-                    Text(statusText)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
             Section {
-                SettingsAction("Export vCard (.vcf)", working: working) {
+                SettingsAction("Export vCard (.vcf)", systemImage: "square.and.arrow.up", working: working) {
                     Task { await exportVcard() }
                 }
-                if !exported.isEmpty {
-                    ShareLink(item: exported) {
-                        Label("Share vCard", systemImage: "square.and.arrow.up")
-                    }
-                }
-            } header: {
-                Text("Export")
-            } footer: {
-                Text("Exports active encrypted contacts in RFC 6350 vCard 4.0 format.")
-            }
+            } header: { Text("Export") } footer: { Text("Save a copy of your contacts as a vCard file.") }
             Section {
+                Button("Choose vCard file", systemImage: "doc") { importingFile = true }
                 TextField("Paste vCard 3.0 / 4.0 (.vcf) content", text: $importText, axis: .vertical)
                     .lineLimit(5...12)
                     .textInputAutocapitalization(.never)
@@ -1080,11 +1170,35 @@ private struct ContactVcardSheet: View {
                     Task { await importVcard() }
                 }
                 .disabled(working || importText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let importFailure { NoticeBar(text: importFailure) }
             } header: {
                 Text("Import")
             }
+            if let result = importResult {
+                Section("Import results") {
+                    LabeledContent("Imported", value: result.imported.formatted())
+                    LabeledContent("Updated", value: result.updated.formatted())
+                    LabeledContent("Skipped", value: result.skipped.formatted())
+                }
+            }
         }
         .privateScreen()
+        .disabled(working)
+        .interactiveDismissDisabled(working)
+        .fileExporter(isPresented: $exporting, document: document, contentType: .vCard, defaultFilename: "Contacts.vcf") { result in
+            document = nil
+            if case .failure(let error) = result { model.report(error) }
+        }
+        .fileImporter(isPresented: $importingFile, allowedContentTypes: [.vCard]) { result in
+            switch result {
+            case .success(let url): Task { await readFile(url) }
+            case .failure(let error): model.report(error)
+            }
+        }
+        .onChange(of: importText) { _, text in
+            if !text.isEmpty { importResult = nil }
+            importFailure = nil
+        }
         .navigationTitle("vCard 4.0")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -1095,22 +1209,46 @@ private struct ContactVcardSheet: View {
     }
 
     private func exportVcard() async {
-        guard let engine = model.engine, !working else { return }
+        guard let engine = model.mailContactsEngine, !working else { return }
         working = true
         defer { working = false }
         do {
             let vcf = try await engine.contactsExportVcard()
-            exported = vcf
-            UIPasteboard.general.string = vcf
-            statusText = String(localized: "Copied vCard 4.0 to clipboard.")
+            guard !model.concealed else { return }
+            document = MailDocument(data: Data(vcf.utf8))
+            exporting = true
         } catch {
             model.report(error)
         }
     }
 
+    private func readFile(_ url: URL) async {
+        guard !working else { return }
+        working = true
+        defer { working = false }
+        let epoch = model.epoch
+        do {
+            let text = try await Task.detached {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let handle = try FileHandle(forReadingFrom: url)
+                defer { try? handle.close() }
+                let cap = 8 * 1024 * 1024
+                var data = Data()
+                while let chunk = try handle.read(upToCount: 64 * 1024), !chunk.isEmpty {
+                    guard data.count + chunk.count <= cap else { throw CocoaError(.fileReadTooLarge) }
+                    data.append(chunk)
+                }
+                guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+                return text
+            }.value
+            if epoch == model.epoch, !model.concealed { importText = text }
+        } catch { model.report(error) }
+    }
+
     private func importVcard() async {
         let trimmed = importText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let engine = model.engine, !trimmed.isEmpty, !working else { return }
+        guard let engine = model.mailContactsEngine, !trimmed.isEmpty, !working else { return }
         working = true
         defer { working = false }
         do {
@@ -1118,10 +1256,10 @@ private struct ContactVcardSheet: View {
                 try await engine.contactsImportVcard(vcard: trimmed)
             )
             importText = ""
-            statusText = "\(result.imported) / \(result.updated) / \(result.skipped)"
+            importResult = result
             onImported()
         } catch {
-            model.report(error)
+            importFailure = InboxLoading.message(error)
         }
     }
 }

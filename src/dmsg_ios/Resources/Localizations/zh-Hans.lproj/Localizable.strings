@@ -184,8 +184,8 @@
 	<string>暂时没有待处理请求</string>
 	<key>All devices lost?</key>
 	<string>所有设备都丢失了？</string>
-	<key>All emails in Trash will be permanently deleted from this device.</key>
-	<string>废纸篓中的所有邮件将从本设备永久删除。</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>永久删除此账户废纸篓中的全部邮件？</string>
 	<key>All files</key>
 	<string>全部文件</string>
 	<key>All groups</key>
@@ -4178,5 +4178,63 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>To</key>
+	<string>收件人</string>
+	<key>Starred</key>
+	<string>已加星标</string>
+	<key>@handle or email</key>
+	<string>@用户名或邮箱地址</string>
+	<key>Check Sent</key>
+	<string>查看已发送</string>
+	<key>I checked Sent</key>
+	<string>我已检查已发送邮件</string>
+	<key>Delete this email?</key>
+	<string>删除这封邮件？</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>外部收件人将通过 SMTP 收到邮件。</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>超出邮件容量的文件会转为加密链接。单个文件最大 100 MiB。</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>发送被拒绝。请核对收件人身份和你的发件权限。</string>
+	<key>View formatted message</key>
+	<string>查看排版后的邮件</string>
+	<key>Incoming SMTP</key>
+	<string>入站 SMTP</string>
+	<key>Any connection</key>
+	<string>允许所有连接</string>
+	<key>Require TLS</key>
+	<string>要求 TLS</string>
+	<key>Require post-quantum TLS</key>
+	<string>要求后量子 TLS</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>不满足此条件的发件服务器将无法投递邮件。</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>暂时无法核对身份。联网后可重试。</string>
+	<key>Verify identity</key>
+	<string>核对身份</string>
+	<key>Import results</key>
+	<string>导入结果</string>
+	<key>Imported</key>
+	<string>已导入</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>将联系人副本存为 vCard 文件。</string>
+	<key>Allow future emails from this sender</key>
+	<string>以后允许此发件人来信</string>
+	<key>Choose an available sender to reply.</key>
+	<string>请选择可用的发件地址。</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>使用隐私别名时，每位收件人都需要填写邮箱地址。</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>发送时，dMsg 会逐一检查收件人的加密密钥。</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>发送结果尚未确认。再次发送前，请先查看「已发送」。</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
+	<key>SPF</key>
+	<string>SPF</string>
+	<key>Choose vCard file</key>
+	<string>选择文件</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · 后量子 TLS</string>
 </dict>
 </plist>

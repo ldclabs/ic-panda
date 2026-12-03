@@ -1,0 +1,148 @@
+import Foundation
+@preconcurrency import DMsgCore
+
+extension SessionModel {
+    var mailContactsEngine: MobileEngine? {
+        #if DEBUG
+        if uiTesting && ProcessInfo.processInfo.arguments.contains("--ui-mail-contacts") {
+            return MailContactFixtures.shared
+        }
+        #endif
+        return engine
+    }
+}
+
+#if DEBUG
+/// Only the mail and contacts screens use this offline UI-test engine.
+private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
+    static let shared = MailContactFixtures(noHandle: .init())
+    private let mailbox = Mailbox()
+    private let recipient = "040g2081040g2081040g"
+
+    private actor Mailbox {
+        var read = false
+        var inbox = "inbox"
+        var screened = "screener"
+        var savedContact: String?
+        func saveContact(_ json: String) { savedContact = json }
+        func mark(_ id: String, _ folder: String?, _ value: Bool?) {
+            if id == "mail-in" { if let value { read = value }; if let folder { inbox = folder } }
+            if id == "mail-screen", let folder { screened = folder }
+        }
+    }
+
+    private func snapshot(_ value: Any) throws -> ObjectSnapshot {
+        let data = try JSONSerialization.data(withJSONObject: value)
+        return ObjectSnapshot(generation: 0, json: String(decoding: data, as: UTF8.self))
+    }
+
+    private var record: [String: Any] {
+        ["format": "dmsg-contact/1", "contact_id": "ada", "nickname": "Ada Chen", "groups": ["Studio"],
+         "dmsg": ["account_id": recipient, "pinned_handle": "ada", "inbox_allow": true],
+         "external_emails": ["ada@studio.example", "design@studio.example"].map {
+             ["address": $0, "trust_screener": false, "auto_load_images": false] as [String: Any]
+         }, "fields": [], "blocked": false, "updated_at": 1]
+    }
+
+    private var entry: [String: Any] {
+        ["id": "ada", "revision": "v1", "state": "synced", "conflict": false, "deleted": false, "record": record]
+    }
+
+    private func summaries() async -> [[String: Any]] {
+        let (inbox, screened, read) = await (mailbox.inbox, mailbox.screened, mailbox.read)
+        return [("mail-in", inbox, "Friday design review"), ("mail-screen", screened, "First introduction"),
+                ("mail-out", "sent", "Latest notes"), ("legacy-out:1", "sent", "")]
+            .map { id, folder, subject in
+                ["email_id": id, "folder": folder, "source": id == "mail-out" ? "external_outbound" : "smtp_inbound",
+                 "from": folder == "sent" ? "studio-7c@dmsg.net" : "Ada <ada@studio.example>",
+                 "mail_from": "ada@studio.example", "rcpt_to": "studio-7c@dmsg.net",
+                 "to": [folder == "sent" ? "ada@studio.example" : "studio-7c@dmsg.net"],
+                 "subject": subject, "snippet": "The revised notes are ready for review.", "date_ms": 1796256000000,
+                 "read": id != "mail-in" || read, "has_attachments": id == "mail-in",
+                 "security_tier": id.hasPrefix("legacy") ? "legacy_letter" : "external_tls",
+                 "legacy_body_unrecoverable": id.hasPrefix("legacy")]
+            }
+    }
+
+    override func emailsList(folder: String?) async throws -> ObjectSnapshot {
+        try snapshot(await summaries().filter { $0["folder"] as? String == folder })
+    }
+    override func emailsSearch(query: String, folder: String?, limit: UInt32) async throws -> ObjectSnapshot {
+        try snapshot(await summaries().filter {
+            (folder == nil || $0["folder"] as? String == folder) && ($0["subject"] as? String)?.localizedCaseInsensitiveContains(query) == true
+        }.map { ["summary": $0, "score": 1] })
+    }
+    override func emailsSync() async throws -> ObjectSnapshot { try snapshot([:]) }
+    override func emailCounts() async throws -> ObjectSnapshot {
+        try snapshot(["inbox": 1, "inbox_unread": await mailbox.read ? 0 : 1, "archive": 0, "screener": 1, "sent": 2, "trash": 0])
+    }
+    override func emailScreenerStatus() async throws -> ObjectSnapshot { try snapshot(["used_count": 1, "max_count": 50, "max_bytes": 26214400]) }
+    override func emailGet(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
+        guard let summary = await summaries().first(where: { $0["email_id"] as? String == emailId }) else { throw MobileError.Failure(code: "NOT_FOUND") }
+        return try snapshot(["summary": summary, "sanitized_html": "<p>The revised notes are ready for <b>review</b>.</p>", "message_id": "<review@studio.example>",
+                             "cc": ["team@studio.example"], "text": "The revised notes are ready for review.",
+                             "attachments": [["filename": "notes.txt", "content_type": "text/plain", "size": 5,
+                                              "data_b64": "SGVsbG8", "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"]]])
+    }
+    override func emailMark(emailId: String, folder: String?, read: Bool?, starred: Bool?) async throws -> ObjectSnapshot {
+        await mailbox.mark(emailId, folder, read)
+        return try snapshot([:])
+    }
+    override func emailScreenerDecide(emailId: String, decision: String, allowSender: Bool?) async throws -> ObjectSnapshot {
+        await mailbox.mark(emailId, decision == "allow" ? "inbox" : "removed", nil)
+        return try snapshot([:])
+    }
+    override func emailEmptyTrash(beforeMs: UInt64?) async throws -> ObjectSnapshot { try snapshot([:]) }
+    override func emailSendJson(inputJson: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "OFFLINE") }
+    override func emailSettingsGet() async throws -> ObjectSnapshot {
+        try snapshot(["inbound_tls": "tls", "external_policy": "external_screener", "outbound_allowed": true, "alias_limit": 3, "alias_annual_cap": 10,
+                      "alias_annual_used": 1, "domain_limit": 1, "excess_aliases": 0, "excess_domains": 0,
+                      "aliases": [["alias_norm": "studio-7c", "status": "active", "outbound_enabled": true]],
+                      "domains": [["domain_norm": "studio.example", "status": "pending_verify", "catch_all": false,
+                                   "senders": ["me"], "outbound_enabled": false, "verify_token": "fixture-token",
+                                   "dns_records": ["verify_txt": ["host": "_dmsg-verify.studio.example", "value": "fixture-verification"],
+                                                   "mx": [["priority": 10, "host": "mx1.example"]]] as [String: Any]]]])
+    }
+    override func contactsSearch(query: String, filterKind: String, group: String?, limit: UInt32) async throws -> ObjectSnapshot {
+        let matches = filterKind != "blocked" && (query.isEmpty || String(describing: record).localizedCaseInsensitiveContains(query))
+        return try snapshot(matches ? [["entry": entry, "score": 1]] : [])
+    }
+    override func contactGroups() async throws -> [String] { ["Studio"] }
+    override func contactGet(id: String) async throws -> ObjectSnapshot {
+        if id == "new", let json = await mailbox.savedContact { return ObjectSnapshot(generation: 0, json: json) }
+        return try snapshot(entry)
+    }
+    override func contactUpsertJson(id: String?, parent: String?, inputJson: String) async throws -> ObjectSnapshot {
+        guard var record = try JSONSerialization.jsonObject(with: Data(inputJson.utf8)) as? [String: Any] else { throw CocoaError(.fileReadCorruptFile) }
+        record["format"] = "dmsg-contact/1"
+        record["contact_id"] = id ?? "new"
+        record["updated_at"] = 2
+        let result = try snapshot(["id": id ?? "new", "revision": "v2", "state": "synced", "conflict": false, "deleted": false, "record": record] as [String: Any])
+        await mailbox.saveContact(result.json)
+        return result
+    }
+    override func contactReviewIdentity(id: String, revision: String) async throws -> ObjectSnapshot {
+        try snapshot(["contact_id": id, "blocked": false, "warnings": []])
+    }
+    override func contactAcceptReview(id: String, revision: String, warningsJson: String) async throws -> ObjectSnapshot { try snapshot(entry) }
+    override func contactSetBlocked(id: String, blocked: Bool) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func contactBlockAccount(accountId: String, blocked: Bool) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func contactBlockExternal(rule: String, blocked: Bool) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func contactDelete(id: String, parent: String?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailAliasManage(action: String, alias: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailPublishKey(rotate: Bool) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailSettingsUpdate(externalPolicy: String?, outboundAliases: [String]?, outboundDomains: [String]?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailInboundTlsUpdate(inboundTls: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailDomainManage(action: String, domain: String, catchAll: Bool?, senders: [String]?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func contactProjectionStatus() async throws -> ObjectSnapshot {
+        try snapshot(["pending_jobs": 0, "projection": ["applied_contact_updated_at": 1, "allow_accounts": [],
+                      "blocked_accounts": [:], "effective_blocked_accounts": [], "blocked_external": [],
+                      "allowed_external": [], "standalone_blocked_accounts": [], "standalone_blocked_external": []] as [String: Any]])
+    }
+    override func syncContactProjections() async throws -> ObjectSnapshot { try await contactProjectionStatus() }
+    override func contactsExportVcard() async throws -> String { "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada\r\nEND:VCARD\r\n" }
+    override func contactsImportVcard(vcard: String) async throws -> ObjectSnapshot {
+        try snapshot(["total_cards": 1, "imported": 1, "updated": 0, "skipped": 0])
+    }
+}
+#endif

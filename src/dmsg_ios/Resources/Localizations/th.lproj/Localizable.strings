@@ -113,7 +113,7 @@
 	<key>Activity on this device</key>
 	<string>กิจกรรมบนอุปกรณ์นี้</string>
 	<key>Add</key>
-	<string>Add</string>
+	<string>เพิ่ม</string>
 	<key>Add Cc / Bcc</key>
 	<string>Add Cc / Bcc</string>
 	<key>Add a device and keep using this one.</key>
@@ -184,8 +184,8 @@
 	<string>ทั้งหมดตามทัน</string>
 	<key>All devices lost?</key>
 	<string>อุปกรณ์ทั้งหมดสูญหาย?</string>
-	<key>All emails in Trash will be permanently deleted from this device.</key>
-	<string>All emails in Trash will be permanently deleted from this device.</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>ลบข้อความทั้งหมดในถังขยะของบัญชีนี้อย่างถาวรหรือไม่</string>
 	<key>All files</key>
 	<string>ไฟล์ทั้งหมด</string>
 	<key>All groups</key>
@@ -975,7 +975,7 @@
 	<key>Delegations</key>
 	<string>การมอบหมาย</string>
 	<key>Delete</key>
-	<string>Delete</string>
+	<string>ลบ</string>
 	<key>Delete account</key>
 	<string>ลบบัญชี</string>
 	<key>Delete cloud backup</key>
@@ -1087,7 +1087,7 @@
 	<key>Dismiss this observation?</key>
 	<string>ยกเลิกข้อสังเกตนี้ใช่ไหม</string>
 	<key>Display name</key>
-	<string>Display name</string>
+	<string>ชื่อที่แสดง</string>
 	<key>Documents</key>
 	<string>เอกสาร</string>
 	<key>Domain</key>
@@ -1241,7 +1241,7 @@
 	<key>Explicitly back up the selected file version if you want a cloud copy.</key>
 	<string>สำรองข้อมูลเวอร์ชันไฟล์ที่เลือกอย่างชัดเจนหากคุณต้องการสำเนาบนคลาวด์</string>
 	<key>Export</key>
-	<string>Export</string>
+	<string>ส่งออก</string>
 	<key>Export encrypted backup</key>
 	<string>ส่งออกข้อมูลสำรองที่เข้ารหัส</string>
 	<key>Export the selected login items to Password AutoFill</key>
@@ -1617,7 +1617,7 @@
 	<key>Left out</key>
 	<string>ข้าม</string>
 	<key>Legacy</key>
-	<string>Legacy</string>
+	<string>รุ่นเก่า</string>
 	<key>Legacy dMsg encrypted letter</key>
 	<string>Legacy dMsg encrypted letter</string>
 	<key>Legacy letter</key>
@@ -1985,7 +1985,7 @@
 	<key>No snapshots on this device</key>
 	<string>ไม่มีสแนปชอตบนอุปกรณ์นี้</string>
 	<key>No subject</key>
-	<string>No subject</string>
+	<string>ไม่มีวิชา</string>
 	<key>No transfer was started.</key>
 	<string>ไม่ได้เริ่มการถ่ายโอน</string>
 	<key>Nobody can send more files through it. Files already received stay.</key>
@@ -2047,7 +2047,7 @@
 	<key>Observed on this device</key>
 	<string>สังเกตได้จากอุปกรณ์นี้</string>
 	<key>Off</key>
-	<string>Off</string>
+	<string>ปิด</string>
 	<key>Off (dMsg only)</key>
 	<string>Off (dMsg only)</string>
 	<key>Old address</key>
@@ -2055,7 +2055,7 @@
 	<key>Omitted attachments</key>
 	<string>ไฟล์แนบที่ข้าม</string>
 	<key>On</key>
-	<string>On</string>
+	<string>เปิด</string>
 	<key>On the authorized device, open Approvals and review this device's full fingerprint, role and permissions. Scanning never approves automatically.</key>
 	<string>บนอุปกรณ์ที่ได้รับอนุญาต ให้เปิดการอนุมัติและตรวจสอบลายนิ้วมือ บทบาท และสิทธิ์ทั้งหมดของอุปกรณ์นี้ การสแกนจะไม่อนุมัติโดยอัตโนมัติ</string>
 	<key>On the device being replaced, open Devices → Replace a device → Review a request, scan or paste this request and enter this device's ID. Then check authorization here.</key>
@@ -2431,7 +2431,7 @@
 	<key>Quota</key>
 	<string>Quota</string>
 	<key>Random</key>
-	<string>Random</string>
+	<string>สุ่ม</string>
 	<key>Re-enter or paste the card text (DMSG-PQK1-...) to verify your copy before submitting.</key>
 	<string>กรอกหรือวางข้อความบนการ์ด (DMSG-PQK1-...) อีกครั้งเพื่อตรวจสอบสำเนาของคุณก่อนส่ง</string>
 	<key>Read</key>
@@ -2485,7 +2485,7 @@
 	<key>Recipient address</key>
 	<string>ที่อยู่ผู้รับ</string>
 	<key>Recipients</key>
-	<string>Recipients</string>
+	<string>ผู้รับ</string>
 	<key>Reconcile original execution</key>
 	<string>ยืนยันผลการดำเนินการเดิม</string>
 	<key>Reconcile original operation</key>
@@ -3185,7 +3185,7 @@
 	<key>Sign the statement you reviewed</key>
 	<string>ลงนามในคำชี้แจงที่คุณตรวจสอบ</string>
 	<key>Signature</key>
-	<string>Signature</string>
+	<string>ลายเซ็น</string>
 	<key>Signatures collected</key>
 	<string>ลายเซ็นที่รวบรวมแล้ว</string>
 	<key>Signatures from cosigners %@ no longer match their current keys and were set aside; they need to sign again.</key>
@@ -3239,7 +3239,7 @@
 	<key>Standard mode</key>
 	<string>โหมดมาตรฐาน</string>
 	<key>Star</key>
-	<string>Star</string>
+	<string>ดาว</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>เริ่มรายการตรวจสอบจากหน้าอ้างอิงของฟิลด์</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3283,7 +3283,7 @@
 	<key>Strict post-quantum active</key>
 	<string>เปิดใช้การป้องกันหลังควอนตัมแบบเข้มงวดแล้ว</string>
 	<key>Subject</key>
-	<string>Subject</string>
+	<string>เรื่อง</string>
 	<key>Subject Agent ID</key>
 	<string>รหัสเอเจนต์เรื่อง</string>
 	<key>Submit report</key>
@@ -4178,5 +4178,63 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>To</key>
+	<string>ถึง</string>
+	<key>Starred</key>
+	<string>ติดดาว</string>
+	<key>@handle or email</key>
+	<string>@ชื่อผู้ใช้หรืออีเมล</string>
+	<key>Check Sent</key>
+	<string>ตรวจสอบเมลที่ส่ง</string>
+	<key>I checked Sent</key>
+	<string>ตรวจสอบเมลที่ส่งแล้ว</string>
+	<key>Delete this email?</key>
+	<string>ลบอีเมลนี้หรือไม่</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>ผู้รับภายนอกจะได้รับข้อความนี้ผ่าน SMTP</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>ไฟล์ที่เกินขีดจำกัดของข้อความจะส่งเป็นลิงก์ที่เข้ารหัส ไฟล์ละไม่เกิน 100 MiB</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>การส่งถูกปฏิเสธ โปรดตรวจสอบตัวตนของผู้รับและสิทธิ์การส่ง</string>
+	<key>View formatted message</key>
+	<string>ดูข้อความที่จัดรูปแบบ</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP ขาเข้า</string>
+	<key>Any connection</key>
+	<string>ทุกการเชื่อมต่อ</string>
+	<key>Require TLS</key>
+	<string>ต้องใช้ TLS</string>
+	<key>Require post-quantum TLS</key>
+	<string>ต้องใช้ TLS แบบหลังควอนตัม</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>ผู้ส่งที่ไม่เป็นไปตามข้อกำหนดนี้จะส่งเมลไม่ได้</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>ตรวจสอบตัวตนไม่ได้ โปรดลองอีกครั้งเมื่อเชื่อมต่อแล้ว</string>
+	<key>Verify identity</key>
+	<string>ยืนยันตัวตน</string>
+	<key>Import results</key>
+	<string>ผลการนำเข้า</string>
+	<key>Imported</key>
+	<string>นำเข้าแล้ว</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>บันทึกสำเนารายชื่อเป็นไฟล์ vCard</string>
+	<key>Allow future emails from this sender</key>
+	<string>อนุญาตผู้ส่งนี้เสมอ</string>
+	<key>Choose an available sender to reply.</key>
+	<string>เลือกที่อยู่ผู้ส่งที่ใช้งานได้</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>เมื่อใช้นามแฝงส่วนตัว ให้ระบุที่อยู่อีเมลของผู้รับทุกคน</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>ขณะส่ง dMsg จะตรวจสอบกุญแจเข้ารหัสของผู้รับแต่ละคน</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>ยังยืนยันการส่งไม่ได้ โปรดตรวจสอบกล่องส่งแล้วก่อนส่งข้อความนี้อีกครั้ง</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
+	<key>SPF</key>
+	<string>SPF</string>
+	<key>Choose vCard file</key>
+	<string>เลือกไฟล์</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

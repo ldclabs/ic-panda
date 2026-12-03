@@ -208,11 +208,18 @@ struct GlobalSearchResponse: Decodable, Sendable {
     let letters: [LetterSearchHit]
     let files: [GlobalFileHit]
 
+    // The shared response supplies the original workspace sections. Mail and contacts
+    // use their own local indexes and can fail independently.
+    private enum CodingKeys: String, CodingKey { case query, vault, channels, messages, letters, files }
+    var emails: [EmailSearchHitData] = []
+    var contacts: [ContactSearchHitData] = []
+    var incomplete: [String] = []
+
     var folders: [GlobalFileHit] { files.filter(\.isFolder) }
     var regularFiles: [GlobalFileHit] { files.filter { !$0.isFolder } }
 
     var isEmpty: Bool {
-        vault.isEmpty && channels.isEmpty && messages.isEmpty && letters.isEmpty && files.isEmpty
+        vault.isEmpty && channels.isEmpty && messages.isEmpty && letters.isEmpty && files.isEmpty && emails.isEmpty && contacts.isEmpty
     }
 }
 
@@ -241,12 +248,28 @@ extension SessionModel {
                 .filter { $0.trashedAt == nil && $0.name.localizedCaseInsensitiveContains(trimmed) }
                 .prefix(Int(limit))
                 .map { GlobalFileHit(id: $0.id, kind: "folder", folder: $0.parent ?? "root", name: $0.name, path: $0.path, status: "folder") }
-            return GlobalSearchResponse(query: trimmed, vault: Array(vaultMatches), channels: [], messages: [], letters: [], files: folderMatches + fileMatches)
+            let result = GlobalSearchResponse(query: trimmed, vault: Array(vaultMatches), channels: [], messages: [], letters: [], files: folderMatches + fileMatches)
+            return try await includeMailAndContacts(result, scopes: scopes, limit: limit)
         }
         #endif
         guard let engine else { throw MobileError.Failure(code: "UNAVAILABLE") }
         let snapshot = try await engine.globalSearch(query: trimmed, scopes: scopes, limit: limit)
-        return try await decodeInBackground(snapshot)
+        return try await includeMailAndContacts(decodeInBackground(snapshot), scopes: scopes, limit: limit)
+    }
+
+    private func includeMailAndContacts(_ result: GlobalSearchResponse, scopes: [String], limit: UInt32) async throws -> GlobalSearchResponse {
+        guard scopes.isEmpty, !localAccount, let engine = mailContactsEngine else { return result }
+        async let emails = engine.emailsSearch(query: result.query, folder: nil, limit: limit)
+        async let contacts = engine.contactsSearch(query: result.query, filterKind: "all", group: nil, limit: limit)
+        var combined = result
+        do {
+            let matches: [EmailSearchHitData] = try await decodeInBackground(emails)
+            combined.emails = matches.filter { !$0.summary.legacy }
+        } catch { combined.incomplete.append(String(localized: "Email")) }
+        do { combined.contacts = try await decodeInBackground(contacts) }
+        catch { combined.incomplete.append(String(localized: "Contacts")) }
+        try Task.checkCancellation()
+        return combined
     }
 
     func loadFileTags() async {

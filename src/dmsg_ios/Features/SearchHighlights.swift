@@ -164,7 +164,14 @@ struct GlobalSearchResultsContent: View {
                 NoticeBar(text: String(localized: "The operation could not be completed. Please try again."))
                 Button("Retry") { store.retry += 1 }
             } else if let result = store.result, result.query == trimmed {
-                if result.isEmpty {
+                if !result.incomplete.isEmpty {
+                    Section {
+                        SettingsLoadStatus(loading: false, failed: true, failureText: String(localized: "The operation could not be completed. Please try again.")) { store.retry += 1 }
+                    } header: {
+                        Text(verbatim: result.incomplete.formatted(.list(type: .and)))
+                    }
+                }
+                if result.isEmpty && result.incomplete.isEmpty {
                     ContentUnavailableView.search(text: trimmed)
                 } else {
                     if !result.vault.isEmpty {
@@ -241,6 +248,36 @@ struct GlobalSearchResultsContent: View {
                                         }.font(.footnote).foregroundStyle(.secondary)
                                     }.frame(maxWidth: .infinity, alignment: .leading)
                                 }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    if !result.emails.isEmpty {
+                        Section("Email") {
+                            ForEach(result.emails) { hit in
+                                Button {
+                                    model.selectedTab = .messages
+                                    model.route.messagesMode = 2
+                                    model.route.emailFolder = EmailFolderKind(rawValue: hit.summary.folder) ?? .inbox
+                                    model.route.message = "email:" + hit.id
+                                    onSelect?()
+                                } label: { EmailRowView(item: hit.summary) }
+                                .buttonStyle(.plain).compactObjectRow().accessibilityIdentifier("global.email." + hit.id)
+                            }
+                        }
+                    }
+                    if !result.contacts.isEmpty {
+                        Section("Contacts") {
+                            ForEach(result.contacts) { hit in
+                                Button {
+                                    model.selectedTab = .contacts
+                                    model.route.contact = hit.id
+                                    onSelect?()
+                                } label: {
+                                    VStack(alignment: .leading) {
+                                        Text(verbatim: hit.entry.record.effectiveName)
+                                        Text(verbatim: hit.entry.record.subtitle).rowSubtitle()
+                                    }
+                                }.buttonStyle(.plain).compactObjectRow().accessibilityIdentifier("global.contact." + hit.id)
                             }
                         }
                     }
