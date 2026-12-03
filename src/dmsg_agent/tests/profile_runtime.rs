@@ -101,24 +101,28 @@ async fn latest_display_profile_does_not_roll_back_across_services_or_restart() 
 async fn discovery_cannot_select_an_unconfigured_profile_origin() {
     let signer = AgentSigner::from_seed([52; 32]);
     let id = signer.agent_id();
-    let envelope = json!(
-        signer
-            .sign_event(profile_update_event(
-                id.clone(),
-                unix_ms(),
-                1,
-                serde_json::from_value(json!({"id":id,"name":"Other origin"})).unwrap()
-            ))
-            .unwrap()
+    let update = |name| {
+        Arc::new(Mutex::new(json!(
+            signer
+                .sign_event(profile_update_event(
+                    id.clone(),
+                    unix_ms(),
+                    1,
+                    serde_json::from_value(json!({"id":id,"name":name})).unwrap()
+                ))
+                .unwrap()
+        )))
+    };
+    let other = service(update("Other origin"));
+    let origin = service_at(
+        update("Configured origin"),
+        Some(format!("{other}/v1/profiles")),
     );
-    let reply = Arc::new(Mutex::new(envelope));
-    let other = service(reply.clone());
-    let origin = service_at(reply, Some(format!("{other}/v1/profiles")));
     let options = Options {
         local: true,
         hosts: vec![Host {
             host: origin.clone(),
-            profile_service: Some(origin),
+            profile_service: Some(origin.clone()),
             label: None,
         }],
         ..Options::default()
@@ -134,6 +138,9 @@ async fn discovery_cannot_select_an_unconfigured_profile_origin() {
         .profiles(&dir.join("agents.sqlite"), id.as_str())
         .await
         .unwrap();
-    assert_eq!(result[0]["error"]["code"], "permission_denied");
+    // The cross-origin endpoint is ignored; the read stays on the configured origin.
+    assert_eq!(result.len(), 1);
+    assert_eq!(result[0]["service"], origin);
+    assert_eq!(result[0]["profile"]["name"], "Configured origin");
     std::fs::remove_dir_all(dir).unwrap();
 }

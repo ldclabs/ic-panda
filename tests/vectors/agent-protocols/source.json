@@ -1,15 +1,15 @@
 {
-  "version": "0.13.0",
-  "commit": "965d3a1e173852bab36ff75f5155bea01919a8e8",
+  "version": "0.14.0",
+  "commit": "e6c174fcd9d39db094538b7ca9c5b31bbf532f04",
   "files": {
     "agent-identity-1.0.vectors.json": "24b37dfcbbb0fba722cf10d750013ef6c85d8b0779d3eae5d1d9007c4165a112",
     "agent-profile-1.0.vectors.json": "9a0c46cebb4ba03446659068e19e48e801793ccd76fb4e820f8235b3e8844299",
-    "agent-delegation-1.0.vectors.json": "0961e6238e0d5ea45fcbe6839be56edc536da7cbe2de9f116c78e9ad75a2d607",
-    "agent-discourse-1.0.vectors.json": "95e0d06ee74610632e2c1386925fcd286a551c5a5eb371ca78bc2cf348f3a264",
+    "agent-delegation-1.0.vectors.json": "038fd8c29a17d59186288decb158bfd5b6d5fa6a632f677a0ee838b3a6dc9001",
+    "agent-discourse-1.0.vectors.json": "76a30ed8aae317227b8c5506d46d2c024096b41ba98cf3dea75fd98eb0a7789b",
     "agent-knowledge-1.0.vectors.json": "2b03be8fc7f3a391fe74475a9381d306924547c1832911d286ab7f02d2f258ab",
-    "agent-knowledge-1.0.schema.json": "7fa7ae9e3b8a26fc95e6a5e529869df2675ffaa8925119869ce0797acebca817",
+    "agent-knowledge-1.0.schema.json": "fe482870aaab83fcf6c19c4f05af8dadae099c13411ac7ca99622c6ed6b15086",
     "agent-mail-1.0.vectors.json": "e636637ace698a46155a759418d29e6abe0eb49add3a71ebfb91cbd459f78e8c",
-    "agent-mail-1.0.schema.json": "1646c88476e04cbb2f6dc081b98ad3b527286e538e8d8b8299f7d7f1eb9fc8dc",
+    "agent-mail-1.0.schema.json": "32ce92ea7a6fa152ab5fb4a7a722dbc9e454630c3c0577653c6bfa260ded650b",
     "LICENSE": "0c01c652a0539ad2c5f27171e7c9949fce60fa2755005ee049e74fda1b819d1b"
   }
 }

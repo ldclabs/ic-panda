@@ -420,7 +420,10 @@
       "\\.\\-",
       "^$",
       "[a-z]",
-      "\\n\\t"
+      "\\n\\t",
+      "^a\\\\$",
+      "^a\\\\\\\\$",
+      "[$]"
     ],
     "invalid": [
       "\\d+",
@@ -438,6 +441,8 @@
       "[a[b]]",
       "a^b",
       "a$b",
+      "^a\\$",
+      "^a\\\\\\$",
       "\\1",
       "{2}",
       "a{x}",
@@ -568,6 +573,33 @@
         "pattern": "^a$"
       },
       "value": "a ",
+      "valid": false
+    },
+    {
+      "name": "escaped backslash before end 'a\\\\'",
+      "schema": {
+        "type": "string",
+        "pattern": "^a\\\\$"
+      },
+      "value": "a\\",
+      "valid": true
+    },
+    {
+      "name": "escaped backslash before end 'a\\\\\\n'",
+      "schema": {
+        "type": "string",
+        "pattern": "^a\\\\$"
+      },
+      "value": "a\\\n",
+      "valid": false
+    },
+    {
+      "name": "escaped backslash before end 'a'",
+      "schema": {
+        "type": "string",
+        "pattern": "^a\\\\$"
+      },
+      "value": "a",
       "valid": false
     },
     {

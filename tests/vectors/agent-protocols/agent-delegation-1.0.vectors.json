@@ -1,6 +1,6 @@
 {
   "protocol": "agent-delegation/1.0",
-  "description": "Normative Agent Delegation 1.0 test vectors. Every principal document marked valid MUST pass principal document validation (Sections 4 and 5.1) and every document marked invalid MUST be rejected; delegation IDs and audiences MUST be accepted and rejected as listed; and every acceptance case MUST produce its expected outcome. Controller registration challenge shapes, request shapes, and proof signatures MUST produce the listed validity outcomes; owner authorization, binding, and expiry remain provider checks in Section 4.3.",
+  "description": "Normative Agent Delegation 1.0 test vectors. Every principal document marked valid MUST pass principal document validation (Sections 4 and 5) and every document marked invalid MUST be rejected; delegation IDs and audiences MUST be accepted and rejected as listed; and every acceptance case MUST produce its expected outcome. Controller registration challenge shapes, request shapes, and proof signatures MUST produce the listed validity outcomes; owner authorization, binding, and expiry remain provider checks in Section 4.3.",
   "delegation_ids": {
     "valid": [
       "del_01J8ZM7A3G2T9B4Q6X8R0N1P2Q",

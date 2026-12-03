@@ -433,13 +433,8 @@ impl Runtime {
         }
         let mut found = Vec::new();
         for service in services {
+            // The SDK ignores a cross-origin discovery endpoint and keeps the default paths here.
             let client = ProfileClient::discover_with_client(&service, self.http.clone()).await;
-            if service_origin(client.profiles_url()).ok().as_deref() != Some(service.as_str()) {
-                found.push(
-                    json!({"service":service,"error":ToolError::from(SdkError::PermissionDenied)}),
-                );
-                continue;
-            }
             let read = match client.latest_profile_update(&id).await {
                 Ok(envelope) => pins
                     .observe(&envelope, &id)
