@@ -82,9 +82,9 @@ dependencies = [
 
 [[package]]
 name = "agent-protocols"
-version = "0.13.0"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "652d263c424ce24e5d68205e060755776d08d0a367c3c46535f93b6377aebb03"
+checksum = "73d692080d75324929ef81e8a6f6797919a8273ec602fb47188a9053da7f0508"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek 3.0.0",
@@ -94,10 +94,11 @@ dependencies = [
  "rand 0.10.4",
  "reqwest",
  "serde",
- "serde_jcs 0.2.0",
+ "serde_jcs",
  "serde_json",
  "sha3 0.12.0",
  "thiserror 2.0.18",
+ "tokio",
  "url",
  "zeroize",
 ]
@@ -2613,7 +2614,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_bytes",
- "serde_jcs 0.4.0",
+ "serde_jcs",
  "serde_json",
  "sha1 0.11.0",
  "sha2 0.11.3",
@@ -2809,7 +2810,7 @@ dependencies = [
  "ripemd",
  "serde",
  "serde_bytes",
- "serde_jcs 0.4.0",
+ "serde_jcs",
  "serde_json",
  "sha2 0.11.3",
  "sha3 0.12.0",
@@ -3490,16 +3491,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
-]
-
-[[package]]
-name = "fraction"
-version = "0.17.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e246562084dde8ebbcc943b261c406ce4f68e5032ec28029a251a47d6a295500"
-dependencies = [
- "num",
- "num-bigint 0.4.8",
 ]
 
 [[package]]
@@ -4750,81 +4741,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ic_dmsg_minter"
-version = "3.2.0"
-dependencies = [
- "candid",
- "cbor2",
- "ic-cdk",
- "ic-stable-structures",
- "icrc-ledger-types",
- "serde",
- "serde_bytes",
-]
-
-[[package]]
-name = "ic_message"
-version = "3.2.0"
-dependencies = [
- "candid",
- "cbor2",
- "ic-canister-sig-creation",
- "ic-cdk",
- "ic-cdk-management-canister 0.3.0",
- "ic-cdk-timers",
- "ic-certification 4.0.1",
- "ic-dummy-getrandom-for-wasm",
- "ic-ed25519",
- "ic-stable-structures",
- "ic_cose_types",
- "ic_message_types",
- "icrc-ledger-types",
- "lib_dummy_getrandom",
- "num-traits",
- "serde",
- "serde_bytes",
- "sha2 0.11.3",
-]
-
-[[package]]
-name = "ic_message_channel"
-version = "3.2.0"
-dependencies = [
- "candid",
- "cbor2",
- "ic-cdk",
- "ic-cdk-management-canister 0.3.0",
- "ic-dummy-getrandom-for-wasm",
- "ic-oss-types",
- "ic-stable-structures",
- "ic_cose_types",
- "ic_message_types",
- "lib_dummy_getrandom",
- "serde",
- "serde_bytes",
- "sha2 0.11.3",
-]
-
-[[package]]
-name = "ic_message_profile"
-version = "3.2.0"
-dependencies = [
- "candid",
- "cbor2",
- "ic-cdk",
- "ic-cdk-management-canister 0.3.0",
- "ic-dummy-getrandom-for-wasm",
- "ic-oss-types",
- "ic-stable-structures",
- "ic_cose_types",
- "ic_message_types",
- "lib_dummy_getrandom",
- "serde",
- "serde_bytes",
- "sha2 0.11.3",
-]
-
-[[package]]
 name = "ic_message_types"
 version = "3.2.0"
 dependencies = [
@@ -5392,21 +5308,22 @@ dependencies = [
 
 [[package]]
 name = "jsonschema"
-version = "0.61.2"
+version = "0.64.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0e37f27df77c7887edbc5f5a59ecd8e5ec4a669319266ec1b61068667a603183"
+checksum = "c6721332ada72b7f5856796590e1b2f99983663135c59dd8e151989f4d7ecdb3"
 dependencies = [
  "ahash",
  "bytecount",
  "data-encoding",
  "email_address",
  "fancy-regex",
- "fraction",
  "getrandom 0.3.4",
  "itoa",
  "jsonschema-regex",
  "jsonschema-value",
+ "num-bigint 0.4.8",
  "num-cmp",
+ "num-integer",
  "num-traits",
  "percent-encoding",
  "referencing",
@@ -5420,22 +5337,21 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-regex"
-version = "0.61.2"
+version = "0.64.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e41151614b6c927e21982be8bef5a26741ae5a0ae6a781eedee2aa930a980e6"
+checksum = "8d513bd86526493cd60c1ff718e3d648289fb4f95e47f897bbecb1cae42d4ff2"
 dependencies = [
  "regex-syntax",
 ]
 
 [[package]]
 name = "jsonschema-value"
-version = "0.61.2"
+version = "0.64.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1515b9a91134ef67d7bac95c2d76fbc7e383c4c55ee544204ceec8088f881fef"
+checksum = "74afb691bf8e8dbd9b4aba7734be50012862ac330497c0d77df58509d48963db"
 dependencies = [
  "ahash",
  "bytecount",
- "fraction",
  "getrandom 0.3.4",
  "memchr",
  "num-cmp",
@@ -6897,9 +6813,9 @@ dependencies = [
 
 [[package]]
 name = "referencing"
-version = "0.61.2"
+version = "0.64.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a028057ef852c58a42d75e09da87b5e733f4030f4c7411728955e4f87203a577"
+checksum = "eaa17476671ba3b2a03813bd53e8bc71bfa749a617abf5ab6f7fbdbbd6bbae63"
 dependencies = [
  "ahash",
  "fluent-uri",
@@ -7275,12 +7191,6 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "ryu-js"
-version = "0.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6518fc26bced4d53678a22d6e423e9d8716377def84545fe328236e3af070e7f"
-
-[[package]]
-name = "ryu-js"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
@@ -7597,22 +7507,11 @@ dependencies = [
 
 [[package]]
 name = "serde_jcs"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3a60f3fda61525e439ef6d67422118f11e986566997d9021c56867ad814a0aa"
-dependencies = [
- "ryu-js 0.2.2",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "serde_jcs"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4966857b5b2e83ae3cee6ce41480b800b3bf7a74597cf4a1ee47c5d4d63ed002"
 dependencies = [
- "ryu-js 1.0.4",
+ "ryu-js",
  "serde",
  "serde-transcode",
  "serde_json",
@@ -8392,7 +8291,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

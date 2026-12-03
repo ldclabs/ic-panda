@@ -386,9 +386,7 @@ Rules (`src/main/policy.ts`):
   credentials; no content roots are loaded. Clicks resolve the original account
   and item, require explicit account switching/unlock, and reread business state.
   Closing the window retains the tray presenter; fully quitting stops local
-  system presentation while the daemon may continue synchronization. See the
-  [notification validation record](docs/notifications-validation.md) for native
-  OS and remote-provider limits.
+  system presentation while the daemon may continue synchronization.
 - Legacy migration opens the old site (`https://dmsg.net/legacy` or
   `https://panda.fans/legacy`) only with an offer (`#pair=`). Pairing and archive
   reads wait for an unlocked account. Before then, the page explains whether
@@ -657,7 +655,6 @@ pnpm --dir src/dmsg_desktop package:dir   # the unpacked app only
   and require its Developer ID for subsequent updates. The app includes a
   provisioned, same-team FSKit extension for secret-file mounts on macOS 27.
   Existing Keychain items may prompt for permission when first read by Yiwen.
-  See the [transition runbook](docs/macos-team-transfer.md).
 - Packages register the `dmsg:` scheme (`CFBundleURLTypes` on macOS, the
   NSIS installer on Windows) besides `setAsDefaultProtocolClient` at run time.
   The Windows app installs per user under `%LOCALAPPDATA%\Programs\dMsg`,
@@ -805,8 +802,7 @@ right-click menu offer the same secondary actions, including large-type viewing
 and supported field references. Large secret values keep the desktop's two-click
 Show action and original one-minute deadline; closing the view clears plaintext.
 `node scripts/vault-detail-smoke.mjs` verifies these interactions, keyboard focus,
-OTP clipboard expiry and multilingual layouts with synthetic data. See the
-[validation record](docs/vault-detail-validation.md) for scope and limitations.
+OTP clipboard expiry and multilingual layouts with synthetic data.
 
 
 ## Secrets P1 开发工作流
@@ -895,14 +891,11 @@ The daemon owns cache freshness.
 
 The follow-up review covers channel navigation, keyboard input, file browsing,
 local preferences, confirmation outcomes and macOS package and FSKit checks.
-[Desktop review (中文)](docs/desktop-review.zh.md)
 
 The November 19 desktop UX audit covers the main views, settings, first use and
 approval flows. It records the fixes and the remaining usability tests.
-[Desktop UX audit and task list (中文)](docs/desktop-ux-audit.zh.md)
 
-The [desktop state machine inventory (中文)](docs/implicit-state-machines.zh.md)
-maps the transitions in the 1.5.8 baseline to their source and records six
+The desktop state machine work mapped the transitions in the 1.5.8 baseline to their source and records six
 fixes verified in Electron. Run `DMSG_DESKTOP_SMOKE=state-transitions pnpm test:e2e`
 to exercise draft retention, pairing expiry, file searches and invitation retries.
 

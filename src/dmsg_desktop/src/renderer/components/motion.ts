@@ -3,7 +3,7 @@ import { backOut, cubicOut } from 'svelte/easing'
 import type { TransitionConfig } from 'svelte/transition'
 
 /**
- * The window's small motions (DESIGN.md, Motion; docs/motion.zh.md), 120–320ms. Under
+ * The window's small motions (DESIGN.md, Motion), 120–320ms. Under
  * reduced motion each one ends at once: CSS animations by the global rule in
  * `app.css`, these by asking at the moment they start.
  */

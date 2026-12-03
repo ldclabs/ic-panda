@@ -1,6 +1,6 @@
 # iOS implementation validation
 
-The November 18 product and accessibility review covers the 15 UX tasks, simulator evidence, and remaining physical-device checks. [中文验收记录](docs/ux-review-2026-11-18.zh.md)
+The November 18 product and accessibility review covers the 15 UX tasks, simulator evidence, and remaining physical-device checks.
 
 ## Review of recovery status and persistent vault drafts (2026-11-17)
 
@@ -1505,7 +1505,6 @@ passed. English, Chinese dark, German and Arabic RTL reminder screenshots and
 both cross-account prompts were inspected. All 23 localization and notification
 catalog checks passed. These are isolated fixtures; physical-device and live
 multi-account push delivery were not tested, nor was the complete iOS UI suite.
-See the [shared validation record](../dmsg_desktop/docs/notifications-validation.md).
 
 Implementation and validation: Codex <codex@openai.com>.
 
@@ -1651,8 +1650,6 @@ registered accounts remain unverified. Wallet reminders require member-authentic
 reads; an independent remote wallet source is not implemented. Android is deferred
 until its host is merged into main. No signed archive, upload or deployment was run.
 
-See the [shared acceptance matrix](../dmsg_desktop/docs/notifications-validation.md)
-for N01–N32 evidence and remaining platform gates.
 
 ## Second-stage languages (2026-10-28)
 
@@ -3944,8 +3941,7 @@ on a physical device, or production APNs/App Attest/purchases. The fake recipien
 prefix in a unit test checks routing only. The complete existing UI suite and
 Rust test/clippy suites were not rerun for this Swift-only implementation; the
 whole `verify.sh` pipeline was not run. No automatic recovery/import for users
-who skipped preparation was added. See `docs/app-transfer_zh.md` for the release
-sequence and remaining physical-device requirements.
+who skipped preparation was added.
 
 Device signing attempt (same session): `xcodebuild` Debug for generic iOS with
 `-allowProvisioningUpdates` failed. Xcode reported “The network connection was
@@ -4048,7 +4044,7 @@ Squirrel 安装、Electron 交互回归、完整 iOS UI 套件、全量 Rust 测
 
 两轮均未完成本地 StoreKit 首购用例 `testFirstPurchaseReachesLocalStoreKitWithoutAnAppDownload`。iOS 18.4 在读取订阅状态时超时（`NSURLErrorDomain -1001`）。单独运行时先复现超时，随后重用同一份测试包成功生成 Xcode 本地交易。iOS 27.0 在购买时弹出 Apple 账户登录框，取消后没有生成测试交易，单独复测成功。修改前的基线在两个模拟器上单独运行也均通过。
 
-通用 iOS 设备的未签名 Release 构建通过。iOS 构建与本地化脚本测试 23 项通过，TestFlight 脚本预检显示下一包为 LDC 的 `1.2.3 (35)`。前端和连接站的生产构建产物均包含两个团队的 App ID，登录回调、Passkey 和配对／请求链接的范围符合各自配置。11 月 19 日部署前检查时，两个生产域名和 Apple CDN 均只返回 LDC 的 App ID。跨团队原机升级、App Attest、推送与沙盒购买仍需用实际 Yiwen 签名的候选包验收。步骤见[迁移说明](docs/app-transfer_zh.md)。
+通用 iOS 设备的未签名 Release 构建通过。iOS 构建与本地化脚本测试 23 项通过，TestFlight 脚本预检显示下一包为 LDC 的 `1.2.3 (35)`。前端和连接站的生产构建产物均包含两个团队的 App ID，登录回调、Passkey 和配对／请求链接的范围符合各自配置。11 月 19 日部署前检查时，两个生产域名和 Apple CDN 均只返回 LDC 的 App ID。跨团队原机升级、App Attest、推送与沙盒购买仍需用实际 Yiwen 签名的候选包验收。
 
 在 `6bc06f0` 之后，另用 iPhone SE / iOS 18.4 模拟器验证原机升级。LDC 前缀的迁移、通知钥匙串、App Attest、系统扩展与迁移界面测试共 38 项通过。Yiwen 前缀下 34 项通过，4 项需要 LDC 旧组权限的用例按条件跳过。两组均验证磁盘文件不能代替收据，补入与 `1.2.2 (33)` 相同的共享 Keychain 收据后可读取原凭据。两套测试包均为模拟器本地签名，真实 Yiwen 签名包仍待在原机覆盖验收。
 

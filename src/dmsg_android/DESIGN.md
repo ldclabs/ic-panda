@@ -276,7 +276,7 @@ changes never do. `UiConventionsTest` rejects literal specs elsewhere.
   composer.
 
 The small motion follows the desktop's seven verbs
-(`src/dmsg_desktop/docs/motion.zh.md`) with the kit in `ui/kit`:
+(`src/dmsg_desktop/DESIGN.md`, Motion) with the kit in `ui/kit`:
 
 - **Making room.** `Reveal` opens a block downwards and closes it again; the
   rest of the column moves with it. Status lines (a failed or stale read, the

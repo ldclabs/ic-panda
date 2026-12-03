@@ -68,7 +68,7 @@ internal fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
 /**
  * Material 3 expressive springs and the skeleton pulse. Movement may overshoot a little; fades
  * never do. With Android's "remove animations" setting on, Compose finishes the springs at once.
- * The verbs they serve are the desktop's (docs/motion.zh.md); see DESIGN.md, Motion.
+ * The verbs they serve are the desktop's; see DESIGN.md, Motion.
  */
 internal object Motion {
     /** Pages and blocks that unfold: about 0.26 s, 1.5% overshoot. */

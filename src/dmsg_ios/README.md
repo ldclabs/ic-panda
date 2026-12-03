@@ -6,9 +6,6 @@ The local implementation brief is `misc/dMsg_iOS_technical_architecture_zh.md`
 v0.4 and the compact layouts in `misc/dmsg-ios-uiux` (these are not public
 build dependencies).
 
-The [iOS state-machine inventory (中文)](docs/implicit-state-machines.zh.md)
-maps user actions, asynchronous callbacks and extension lifecycles to their source and regression tests.
-
 ## First sign-in
 
 An authenticated login without an account opens a focused Get started screen.
@@ -543,9 +540,8 @@ The workflow has not been run on GitHub as part of local development.
 The old-team transition build moves main-app credentials into the dedicated
 `group.net.dmsg.ios.keychain` App Group before opening the core. Register this
 group for the main app in the developer portal before archiving. Keep the
-current team for this release. See [the transfer runbook](docs/app-transfer_zh.md)
-for extension handling, skipped-version protection and required physical-device
-checks. This code does not establish successful cross-team Secure Enclave access.
+current team for this release. Extension handling, skipped-version protection and
+physical-device checks are required before release. This code does not establish successful cross-team Secure Enclave access.
 
 ## 一键生成 TestFlight IPA
 

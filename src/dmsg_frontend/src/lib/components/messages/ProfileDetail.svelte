@@ -312,7 +312,7 @@
         </button>
         <a
           class="text-surface-500 text-sm underline"
-          href="https://github.com/ldclabs/ic-panda/tree/main/src/ic_dmsg_minter"
+          href="https://github.com/ldclabs/ic-panda/tree/v2.15.1/src/ic_dmsg_minter"
           target="_blank">{$t('Mint $DMSG')}</a
         >
       </div>

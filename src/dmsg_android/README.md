@@ -4,10 +4,6 @@ Native Kotlin/Compose app using the same in-process Rust client as iOS. The [val
 
 The [design system](DESIGN.md) defines the colour roles, type, shapes, page margin and motion that screens take from the theme, and how visual changes are checked.
 
-The [Android interface review (Chinese)](docs/ux-review-2026-11-21.zh.md) covers workspace navigation, page-by-page checks and follow-up tasks. The [November 18 UX review (Chinese)](docs/ux-review-2026-11-18.zh.md) records earlier interaction fixes, emulator and local ledger results.
-
-For the owner, transitions, and regression tests for each user flow, see the [Android state machine index (Chinese)](docs/state-machines.zh.md).
-
 ## Local development
 
 Vault editors checkpoint complete, possibly unfinished input through the shared

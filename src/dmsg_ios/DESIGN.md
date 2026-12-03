@@ -106,7 +106,7 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
 
 ## Motion and feedback
 
-Motion uses the desktop's seven verbs (`src/dmsg_desktop/docs/motion.zh.md`): settle,
+Motion uses the desktop's seven verbs (`src/dmsg_desktop/DESIGN.md`, Motion): settle,
 glide, make room, develop, count, refuse and point out. Curves come from `Motion` in
 `Features/Theme.swift`; `test_ui_conventions.py` rejects curve literals elsewhere.
 

@@ -180,7 +180,7 @@ if (
       )
     }
     console.log(
-      `${result.controls.filter((c) => c.review && !sharedImplementation(c)).length} unapproved source occurrences; ${result.controls.filter(sharedImplementation).length} shared text implementation. See docs/native-controls-audit.md.`
+      `${result.controls.filter((c) => c.review && !sharedImplementation(c)).length} unapproved source occurrences; ${result.controls.filter(sharedImplementation).length} shared text implementation.`
     )
     console.log(
       'This is a source inventory, not a visual or accessibility pass. Use --json for all controls.'

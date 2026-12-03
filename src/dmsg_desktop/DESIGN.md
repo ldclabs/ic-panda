@@ -371,8 +371,8 @@ closes as it appears and lifts while unlocking; sidebar labels fade in
 after the sidebar has most of its width; a pane handle grows its line
 from the middle on hover.
 
-Controls show where a choice went (`docs/motion.zh.md`: grammar and
-budgets). A segmented control's thumb and a tab bar's underline slide to
+Controls show where a choice went (see Motion above for the
+grammar and budgets). A segmented control's thumb and a tab bar's underline slide to
 the new pick (`indicator` in `motion.ts`, 220ms spring-soft); a checkbox
 fills from its centre and draws its tick; a switch's thumb slides across
 and stretches while pressed; a collapsible unfolds to its height (220ms)
@@ -491,8 +491,7 @@ empty states in both themes. Reusing a component does not prove that the
 resulting layout is polished.
 
 This contract covers the main view, settings and all its child views,
-dialogs, popovers and the independent approval window. The original native-control debt is resolved; see the dated
-[remediation and validation record](docs/native-controls-audit.md).
+dialogs, popovers and the independent approval window. The original native-control debt is resolved.
 The repository test now permits no view-level exceptions. The dynamic
 input inside `TextField` is bounded to the five reviewed text types; this
 component implementation is separately recognized by the checker.

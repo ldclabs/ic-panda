@@ -90,7 +90,6 @@ The signing job builds `SecretsFS.appex` on an arm64 runner with the macOS 27 SD
 The desktop job embeds it and verifies the app, daemon, extension, shared App
 Group and notarization ticket in the final ZIP. Run the workflow on a branch to
 obtain signed artifacts for testing. A matching bare Git tag triggers publication.
-See the [macOS transfer runbook](../../src/dmsg_desktop/docs/macos-team-transfer.md).
 
 ### Certum signing on the hosted Windows runner
 

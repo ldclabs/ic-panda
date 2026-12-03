@@ -287,7 +287,6 @@ and the binary, never the home. Homebrew installs `ldclabs/tap/dmsg`.
   team, which is Yiwen (`63G8VNQPXB`) for official releases.
   On Windows, for releases after 1.6.0, the installer and updater also verify
   the Authenticode signature using the public certificate from the official source tag.
-  See the [macOS transition runbook](../dmsg_desktop/docs/macos-team-transfer.md).
   `DMSG_RELEASE_URL` replaces `https://github.com/ldclabs/ic-panda/releases`
   (tests, mirrors); explicit mirrors retain their `/latest` JSON contract.
 - **Stopping for an update** (plan DT10). `restart` and `update` stop a

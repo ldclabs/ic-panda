@@ -41,7 +41,7 @@ export const LINKS = {
   tokenlist: 'https://tokenlist.ing',
 
   dmsg: 'https://dmsg.net',
-  dmsgLegacyGithub: 'https://github.com/ldclabs/ic-panda/tree/main/src/ic_message',
+  dmsgLegacyGithub: 'https://github.com/ldclabs/ic-panda/tree/v2.15.1/src/ic_message',
   dmsgOverview: 'https://dmsg.net/_/about.html',
   dmsgOverviewZh: 'https://dmsg.net/_/about.zh.html',
 

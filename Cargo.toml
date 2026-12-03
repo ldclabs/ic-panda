@@ -24,10 +24,6 @@ members = [
   "examples/dmsg-account-product",
   "tests/dmsg_test_legacy",
   "src/ic_delegation_store",
-  "src/ic_dmsg_minter",
-  "src/ic_message",
-  "src/ic_message_channel",
-  "src/ic_message_profile",
   "src/ic_message_types",
   "src/ic_name_identity",
   "src/ic_panda_luckypool",
@@ -82,7 +78,7 @@ alloy-consensus = "2"
 alloy-eips = "2"
 alloy-primitives = "1"
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
-agent-protocols = { version = "0.13.0", default-features = false }
+agent-protocols = { version = "0.14.0", default-features = false }
 async-trait = "0.1"
 axum = { version = "0.8", default-features = false }
 bytes = "1"
