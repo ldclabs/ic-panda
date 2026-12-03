@@ -27,6 +27,7 @@ Reviewed on 2026-11-26 against public source `2899c99e`. These documents describ
 | Canister roles, upgrades and validation | [English](dmsg_canisters.md) · [简体中文](dmsg_canisters_zh.md) |
 | Protocol index, signatures and receipts | [English](protocol/README.md) · [简体中文](protocol/README_zh.md) |
 | Encryption and recovery boundaries | [Encryption](dmsg_encryption.md) · [Accounts and roots](protocol/account_root.md) |
+| Post-quantum encrypted email | [English](dmsg_email.md) · [简体中文](dmsg_email_zh.md) |
 | Approved credential use and secret sharing | [Secrets contract and verification](protocol/secrets.md) |
 | Multisig wallets | [Product scope](dMsg_wallet.md) · [Public contract](protocol/wallet.md) · [Desktop implementation](../src/dmsg_desktop/README.md) |
 | Offline vault backup | [`.dmsgvault` format and import boundaries](protocol/vault_backup.md) |
