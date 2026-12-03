@@ -157,6 +157,6 @@ This guide and the linked document snapshots are built from the public repositor
 - [Encrypted storage and sharing](https://dmsg.net/_/docs/cloud.md)
 - [Face-to-face encrypted Nearby Share](https://dmsg.net/_/docs/nearby.md)
 - [Multisig wallet contract](https://dmsg.net/_/docs/wallet.md)
-- [Privacy policy](https://dmsg.net/_/privacy), [terms](https://dmsg.net/_/terms/v1.txt), [delete account](https://dmsg.net/_/delete-account), [redeem code](https://dmsg.net/_/redeem) and [support](https://dmsg.net/_/support)
+- [Privacy policy](https://dmsg.net/_/privacy), [terms](https://dmsg.net/_/terms/v2.txt), [delete account](https://dmsg.net/_/delete-account), [redeem code](https://dmsg.net/_/redeem) and [support](https://dmsg.net/_/support)
 
 The interactive homepage uses sample data and simulations. Existing users migrating from the older web app should start in the desktop app's Settings → Legacy and retain their old browser data until migration finishes. The [legacy reader](https://dmsg.net/legacy) is a compatibility entry point, not the new workspace.

@@ -1,39 +1,40 @@
-# Uzyskaj pomoc dotyczącą dMsg
+# Uzyskaj pomoc z dMsg
 
-Ostatnia aktualizacja: 2026-10-11.
+Ostatnia aktualizacja: 2026-12-03.
 
-dMsg jest zbudowany publicznie przez ICPanda DAO. W przypadku problemu, który można odtworzyć, otwórz zgłoszenie GitHub. Jeśli masz pytania, zapytaj społeczność.
+dMsg powstaje jawnie w ramach ICPanda DAO. Jeśli problem da się odtworzyć, otwórz zgłoszenie na GitHubie; pytania kieruj do społeczności.
 
 ## Gdzie zapytać
 
-- **Raporty o błędach:** [Problemy z GitHub](https://github.com/ldclabs/ic-panda/issues) w przypadku problemów ze stroną internetową, starszą aplikacją, rozszerzeniem lub canisters.
-- **Pytania i społeczność:** [Społeczność ICPanda na OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
-- **Nowości i ogłoszenia:** [@ICPandaDAO na X](https://x.com/ICPandaDAO).
-- **Dotarcie do DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Usuwanie konta i wsparcie mobilne:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (wnioski o usunięcie konta opisuje strona [Usuń konto](/_/delete-account)).
+- **Zgłaszanie błędów:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) dla problemów ze stroną, starszą aplikacją, aplikacjami desktopowymi, mobilnymi lub CLI albo kanistrami.
+- **Pytania i społeczność:** [społeczność ICPanda na OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
+- **Aktualności i ogłoszenia:** [@ICPandaDAO na X](https://x.com/ICPandaDAO).
+- **Kontakt z DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
 ## Starsza aplikacja
 
-Starsza aplikacja jest tylko do odczytu. Zaloguj się przy użyciu swojej istniejącej tożsamości, aby przeczytać stare rozmowy i pobrać załączniki, do których masz dostęp. Zachowaj oryginalną przeglądarkę i jej dane, szczególnie jeśli korzystałeś z trybu klucza lokalnego: kluczy przechowywanych tylko w wyczyszczonej przeglądarce nie można odzyskać. Aby przejść na nowy dMsg, zainstaluj aplikację komputerową i rozpocznij migrację w Ustawieniach > Starsze wersje; otwiera starszą stronę tej witryny, aby przekazać Twoją historię na to urządzenie.
+Starsza aplikacja działa tylko do odczytu. Zaloguj się swoją dotychczasową tożsamością, aby przeglądać dawne rozmowy i pobierać dostępne załączniki. Zachowaj oryginalną przeglądarkę i jej dane, zwłaszcza przy trybie klucza lokalnego: kluczy zapisanych wyłącznie w wyczyszczonej przeglądarce nie da się odzyskać. Aby przejść na nowe dMsg, zainstaluj aplikację desktopową i rozpocznij migrację w Ustawienia › Legacy; otworzy ona stronę migracji tego serwisu.
 
 ## Płatności i zamówienia
 
-W przypadku rejestracji nazwy użytkownika, zakupu planu, odnowienia, zwrotu pieniędzy lub żądania opłacenia, podaj identyfikator konta, identyfikator zamówienia lub depozytu, księgę tokenów, indeks bloku transakcji i przybliżony czas. Nie wysyłaj kolejnej płatności w celu naprawienia nieudanego zamówienia. Kwoty podlegające zwrotowi wracają na konto, które zapłaciło.
+W sprawach rejestracji handle, zakupu planu, odnowienia lub zwrotu podaj ID konta, ID zamówienia, rejestr tokenów, indeks bloku transakcji i przybliżony czas. Nie wysyłaj kolejnej płatności w celu naprawienia nieudanego zamówienia; kwoty podlegające zwrotowi wracają na konto płacące. W przypadku zakupów w App Store lub Google Play zarządzaj rozliczeniami i zwrotami na koncie sklepu użytym przy zakupie.
 
-## Co uwzględnić
+## Co dołączyć
 
-- co zrobiłeś, czego się spodziewałeś i co się zamiast tego wydarzyło;
-- dokładny komunikat o błędzie;
-- Twoją przeglądarkę i jej wersję oraz wersję rozszerzenia, jeśli z niej korzystasz;
-- zrzuty ekranu, z usuniętymi wszelkimi tajnymi informacjami.
+- co zrobiłeś, czego oczekiwałeś i co stało się zamiast tego;
+- dokładny komunikat błędu;
+- wersję aplikacji i system operacyjny (lub wersję przeglądarki dla stron WWW);
+- zrzuty ekranu po usunięciu wszelkich poufnych danych.
 
-## Nigdy nie dziel się sekretami
+## Nigdy nie udostępniaj sekretów
 
-Nigdy nie wysyłaj nikomu swoich materiałów do odzyskiwania, kopii zapasowych, fraz początkowych, kluczy prywatnych, odblokowuj haseł lub sesji logowania i nigdy nie zatwierdzaj prośby, której nie rozpoczęłeś. Wsparcie dMsg nigdy o nie nie poprosi. Każdy, kto pyta, nie jest wsparciem dMsg.
+Nigdy nie wysyłaj nikomu materiałów odzyskiwania, zestawu offline PQ Recovery Kit, kopii zapasowych, fraz seed, kluczy prywatnych, haseł odblokowania ani sesji logowania, i nie zatwierdzaj żądań, których sam nie rozpocząłeś. Wsparcie dMsg nigdy o nie poprosi.
 
-## Raporty bezpieczeństwa
+## Zgłoszenia bezpieczeństwa
 
-Nie publikuj szczegółów dotyczących luk w zabezpieczeniach w miejscach publicznych. Skontaktuj się z nami prywatnie poprzez [al.ink/ICPanda](https://al.ink/ICPanda) i załącz krótkie podsumowanie, a ustalimy bezpieczny sposób przekazania szczegółów.
+Nie publikuj szczegółów podatności w publicznym zgłoszeniu. Skontaktuj się z nami prywatnie przez [al.ink/ICPanda](https://al.ink/ICPanda) z krótkim opisem, a ustalimy bezpieczny sposób przekazania szczegółów.
 
 ## Zasady
 
-Przeczytaj [Politykę prywatności](/_/privacy) i [Warunki korzystania z usługi](/_/terms).
+Przeczytaj [Politykę prywatności](/_/privacy), [Warunki korzystania z usługi](/_/terms) oraz przewodnik [Usuń konto](/_/delete-account).

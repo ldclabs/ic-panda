@@ -1,39 +1,40 @@
-# Holen Sie sich Hilfe zu dMsg
+# Hilfe zu dMsg
 
-Letzte Aktualisierung: 11.10.2026.
+Zuletzt aktualisiert: 2026-12-03.
 
-dMsg wird öffentlich von ICPanda DAO erstellt. Für ein Problem, das Sie reproduzieren können, öffnen Sie ein GitHub-Problem. Bei Fragen wenden Sie sich bitte an die Community.
+dMsg wird öffentlich von ICPanda DAO entwickelt. Für reproduzierbare Fehler erstellen Sie bitte ein GitHub-Issue; für Fragen wenden Sie sich an die Community.
 
-## Wo man fragen kann
+## Anlaufstellen
 
-- **Fehlerberichte:** [GitHub-Probleme](https://github.com/ldclabs/ic-panda/issues) für Probleme mit der Website, der Legacy-App, der Erweiterung oder dem canisters.
+- **Kontolöschung und Mobil-Support:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (für Anträge auf Kontolöschung siehe [Konto löschen](/_/delete-account)).
+- **Fehlerberichte:** [GitHub-Issues](https://github.com/ldclabs/ic-panda/issues) für Probleme mit der Website, der älteren Web-App, den Desktop-, Mobil- oder CLI-Apps sowie den Canistern.
 - **Fragen und Community:** die [ICPanda-Community auf OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Neuigkeiten und Ankündigungen:** [@ICPandaDAO auf X](https://x.com/ICPandaDAO).
-- **Erreichen des DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Kontakt zur DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
-## Legacy-App
+## Ältere Web-App
 
-Die Legacy-App ist schreibgeschützt. Melden Sie sich mit Ihrer bestehenden Identität an, um alte Konversationen zu lesen und die Anhänge herunterzuladen, auf die Sie zugreifen können. Behalten Sie den ursprünglichen Browser und seine Daten, insbesondere wenn Sie den lokalen Schlüsselmodus verwendet haben: Schlüssel, die nur in einem von Ihnen gelöschten Browser gespeichert sind, können nicht wiederhergestellt werden. Um zum neuen dMsg zu wechseln, installieren Sie die Desktop-App und starten Sie eine Migration unter Einstellungen › Legacy; Dadurch wird die Legacy-Seite dieser Website geöffnet, um Ihren Verlauf an dieses Gerät zu übertragen.
+Die ältere App ist schreibgeschützt. Melden Sie sich mit Ihrer bestehenden Identität an, um alte Unterhaltungen zu lesen und zugängliche Anhänge herunterzuladen. Behalten Sie den ursprünglichen Browser und dessen Daten, insbesondere im lokalen Schlüsselmodus: Schlüssel, die nur in einem gelöschten Browser gespeichert waren, lassen sich nicht wiederherstellen. Um zum neuen dMsg zu wechseln, installieren Sie die Desktop-App und starten Sie die Migration unter Einstellungen › Legacy; dadurch öffnet sich die Legacy-Seite dieser Website, um Ihren Verlauf an das Gerät zu übergeben.
 
 ## Zahlungen und Bestellungen
 
-Geben Sie für eine Handle-Registrierung, einen Plankauf, eine Verlängerung, eine Rückerstattung oder eine kostenpflichtige Anfrage Ihre Konto-ID, die Bestell- oder Treuhand-ID, das Token-Ledger, den Transaktionsblockindex und die ungefähre Zeit an. Senden Sie keine weitere Zahlung, um eine fehlgeschlagene Bestellung zu reparieren. Rückerstattungsbeträge werden auf das Konto zurückerstattet, auf dem die Zahlung erfolgt ist.
+Geben Sie bei Handle-Registrierungen, Tarifkäufen, Verlängerungen oder Erstattungen Ihre Konto-ID, Bestell-ID, das Token-Ledger, den Transaktionsblock-Index und die ungefähre Uhrzeit an. Senden Sie keine erneute Zahlung, um eine fehlgeschlagene Bestellung zu beheben. Erstattungsfähige Beträge gehen an das zahlende Konto zurück. Verwalten Sie Abrechnungen und Erstattungen für App Store- oder Google Play-Käufe über das jeweils verwendete Store-Konto.
 
-## Was enthalten sein soll
+## Hilfreiche Angaben
 
 - was Sie getan haben, was Sie erwartet haben und was stattdessen passiert ist;
 - die genaue Fehlermeldung;
-- Ihr Browser und seine Version sowie die Erweiterungsversion, falls Sie ihn verwenden;
-- Screenshots, bei denen alle geheimen Informationen entfernt wurden.
+- Ihre App-Version und Ihr Betriebssystem (bzw. Browser-Version bei Webseiten);
+- Screenshots, aus denen alle geheimen Informationen entfernt wurden.
 
-## Teilen Sie niemals Geheimnisse
+## Geben Sie niemals Geheimnisse weiter
 
-Senden Sie niemals Ihre Wiederherstellungsmaterialien, Backups, Seed-Phrasen, privaten Schlüssel, Entsperrkennwörter oder Anmeldesitzungen an Dritte und genehmigen Sie niemals eine Anfrage, die Sie nicht gestartet haben. Der dMsg-Support wird niemals danach fragen. Wer fragt, ist kein dMsg-Support.
+Senden Sie niemals Wiederherstellungsmaterial, Ihr Offline-PQ-Recovery-Kit, Backups, Seed-Phrasen, private Schlüssel, Entsperrpasswörter oder Anmeldesitzungen an Dritte und genehmigen Sie keine Anfrage, die Sie nicht selbst gestartet haben. Der dMsg-Support fragt niemals danach.
 
-## Sicherheitsberichte
+## Sicherheitsmeldungen
 
-Veröffentlichen Sie keine Details zu Schwachstellen in einer öffentlichen Ausgabe. Kontaktieren Sie uns privat über [al.ink/ICPanda](https://al.ink/ICPanda) mit einer kurzen Zusammenfassung, und wir werden einen sicheren Weg zur Weitergabe der Details vereinbaren.
+Veröffentlichen Sie keine Details zu Schwachstellen in einem öffentlichen Issue. Kontaktieren Sie uns privat über [al.ink/ICPanda](https://al.ink/ICPanda) mit einer kurzen Zusammenfassung, damit wir einen sicheren Übermittlungsweg vereinbaren können.
 
 ## Richtlinien
 
-Lesen Sie die [Datenschutzerklärung](/_/privacy) und die [Nutzungsbedingungen](/_/terms).
+Lesen Sie die [Datenschutzerklärung](/_/privacy), die [Nutzungsbedingungen](/_/terms) und die Anleitung zum [Konto löschen](/_/delete-account).

@@ -1,39 +1,40 @@
-# Krijg hulp met dMsg
+# Hulp krijgen bij dMsg
 
-Laatst bijgewerkt: 11-10-2026.
+Laatst bijgewerkt: 2026-12-03.
 
-dMsg is openbaar gebouwd door ICPanda DAO. Voor een probleem dat je kunt reproduceren, open je een GitHub-uitgave. Voor vragen kun je terecht bij de community.
+dMsg wordt in het openbaar ontwikkeld door ICPanda DAO. Open een GitHub-issue voor reproduceerbare problemen en stel algemene vragen in de community.
 
-## Waar te vragen
+## Waar u terechtkunt
 
-- **Bugrapporten:** [GitHub problemen](https://github.com/ldclabs/ic-panda/issues) voor problemen met de website, de verouderde app, de extensie of de canisters.
+- **Accountverwijdering en mobiele ondersteuning:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (zie [Account verwijderen](/_/delete-account) voor verwijderingsverzoeken).
+- **Foutmeldingen:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) voor problemen met de website, de oudere app, de desktop-, mobiele of CLI-apps, of de canisters.
 - **Vragen en community:** de [ICPanda-community op OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Nieuws en aankondigingen:** [@ICPandaDAO op X](https://x.com/ICPandaDAO).
-- **De DAO bereiken:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Contact met de DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
-## Verouderde app
+## Oudere app
 
-De oude app is alleen-lezen. Meld je aan met je bestaande identiteit om oude gesprekken te lezen en de bijlagen te downloaden waartoe je toegang hebt. Bewaar de oorspronkelijke browser en de bijbehorende gegevens, vooral als je de lokale sleutelmodus hebt gebruikt: sleutels die alleen zijn opgeslagen in een browser die je hebt gewist, kunnen niet worden hersteld. Om naar de nieuwe dMsg over te stappen, installeert je de desktop-app en start je een migratie onder Instellingen › Verouderd; het opent de oude pagina van deze site om je geschiedenis aan dat apparaat over te dragen.
+De oudere app is alleen-lezen. Meld u aan met uw bestaande identiteit om oude gesprekken te lezen en toegankelijke bijlagen te downloaden. Bewaar de oorspronkelijke browser en gegevens, vooral bij de lokale sleutelmodus: sleutels die alleen in een gewiste browser stonden zijn niet te herstellen. Installeer voor de overstap naar het nieuwe dMsg de desktop-app en start migratie onder Instellingen › Legacy; dit opent de legacy-pagina op deze site om uw geschiedenis over te dragen.
 
 ## Betalingen en bestellingen
 
-Voor een gebruikersnaamregistratie, planaankoop, verlenging, terugbetaling of betaald verzoek, vermeldt je je account-ID, de bestelling of escrow-ID, het tokengrootboek, de transactieblokkeringsindex en de geschatte tijd. Stuur geen nieuwe betaling om een ​​mislukte bestelling te herstellen. Restitueerbare bedragen worden teruggestort op de rekening waarop is betaald.
+Vermeld bij een handle-registratie, abonnementsaankoop, verlenging of terugbetaling uw account-ID, bestel-ID, token-ledger, transactieblokindex en het geschatte tijdstip. Stuur geen tweede betaling om een mislukte bestelling te herstellen; terugbetaalbare bedragen gaan terug naar het betalende account. Beheer facturering en terugbetalingen voor App Store- of Google Play-aankopen via het gebruikte store-account.
 
-## Wat moet je opnemen?
+## Wat u het best kunt meesturen
 
-- wat je deed, wat je verwachtte en wat er in plaats daarvan gebeurde;
+- wat u deed, wat u verwachtte en wat er in plaats daarvan gebeurde;
 - de exacte foutmelding;
-- je browser en de versie ervan, en de extensieversie als je deze gebruikt;
-- screenshots, waarbij alle geheime informatie is verwijderd.
+- uw app-versie en besturingssysteem (of browserversie voor webpagina’s);
+- schermafbeeldingen zonder enige geheime informatie.
 
 ## Deel nooit geheimen
 
-Stuur nooit iemand je herstelmateriaal, back-ups, zaadzinnen, privésleutels, ontgrendelingswachtwoorden of inlogsessies, en keur nooit een verzoek goed dat je niet hebt gestart. dMsg-ondersteuning zal er nooit om vragen. Iedereen die ernaar vraagt, wordt niet ondersteund door dMsg.
+Stuur nooit herstelmaterialen, uw offline PQ Recovery Kit, back-ups, seed-zinnen, privésleutels, ontgrendelwachtwoorden of inlogsessies naar iemand en keur geen verzoek goed dat u niet zelf startte. dMsg-ondersteuning vraagt daar nooit om.
 
-## Beveiligingsrapporten
+## Beveiligingsmeldingen
 
-Plaats geen details over kwetsbaarheden in een openbaar probleem. Neem privé contact met ons op via [al.ink/ICPanda](https://al.ink/ICPanda) met een korte samenvatting, en we regelen een veilige manier om de details te delen.
+Plaats geen details van kwetsbaarheden in een openbaar issue. Neem privé contact op via [al.ink/ICPanda](https://al.ink/ICPanda) met een korte samenvatting, dan regelen we een veilige manier om de details te delen.
 
 ## Beleid
 
-Lees het [Privacybeleid](/_/privacy) en de [Servicevoorwaarden](/_/terms).
+Lees het [Privacybeleid](/_/privacy), de [Gebruiksvoorwaarden](/_/terms) en de handleiding [Account verwijderen](/_/delete-account).

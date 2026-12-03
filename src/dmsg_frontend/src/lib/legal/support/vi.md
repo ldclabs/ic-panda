@@ -1,39 +1,40 @@
 # Nhận trợ giúp với dMsg
 
-Cập nhật lần cuối: 2026-10-11.
+Cập nhật lần cuối: 2026-12-03.
 
-dMsg được xây dựng công khai bởi ICPanda DAO. Đối với sự cố bạn có thể tái tạo, hãy mở sự cố GitHub. Đối với các câu hỏi, hãy hỏi cộng đồng.
+dMsg được xây dựng công khai bởi ICPanda DAO. Với sự cố có thể tái hiện, hãy mở một GitHub issue; với câu hỏi chung, hãy trao đổi trong cộng đồng.
 
-## Hỏi ở đâu
+## Nơi đặt câu hỏi
 
-- **Báo cáo lỗi:** [Sự cố GitHub](https://github.com/ldclabs/ic-panda/issues) về các sự cố với trang web, ứng dụng cũ, tiện ích mở rộng hoặc canisters.
-- **Câu hỏi và cộng đồng:** [Cộng đồng ICPanda trên OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
+- **Xóa tài khoản và hỗ trợ di động:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (về yêu cầu xóa tài khoản, xem [Xóa tài khoản](/_/delete-account)).
+- **Báo lỗi:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) cho các vấn đề về trang web, ứng dụng cũ, ứng dụng máy tính, di động hoặc CLI, hay các canister.
+- **Câu hỏi và cộng đồng:** [cộng đồng ICPanda trên OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Tin tức và thông báo:** [@ICPandaDAO trên X](https://x.com/ICPandaDAO).
-- **Đạt DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Liên hệ DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
-## Ứng dụng kế thừa
+## Ứng dụng cũ
 
-Ứng dụng cũ ở chế độ chỉ đọc. Đăng nhập bằng danh tính hiện có của bạn để đọc các cuộc trò chuyện cũ và tải xuống tệp đính kèm mà bạn có thể truy cập. Giữ trình duyệt gốc và dữ liệu của nó, đặc biệt nếu bạn đã sử dụng chế độ Khóa cục bộ: không thể khôi phục các khóa chỉ được lưu trong trình duyệt mà bạn đã xóa. Để chuyển sang dMsg mới, hãy cài đặt ứng dụng dành cho máy tính để bàn và bắt đầu di chuyển trong Cài đặt > Kế thừa; nó sẽ mở trang cũ của trang này để chuyển lịch sử của bạn tới thiết bị đó.
+Ứng dụng cũ chỉ hỗ trợ chế độ đọc. Hãy đăng nhập bằng danh tính hiện có để đọc các cuộc trò chuyện cũ và tải xuống tệp đính kèm có quyền truy cập. Giữ lại trình duyệt gốc và dữ liệu của nó, đặc biệt nếu bạn từng dùng chế độ Local key: khóa chỉ lưu trong trình duyệt đã xóa sẽ không thể khôi phục. Để chuyển sang dMsg mới, cài đặt ứng dụng máy tính và bắt đầu di chuyển tại Cài đặt › Legacy.
 
-## Thanh toán và đặt hàng
+## Thanh toán và đơn hàng
 
-Để đăng ký tên người dùng, mua gói, gia hạn, hoàn tiền hoặc yêu cầu thanh toán, hãy bao gồm ID tài khoản của bạn, ID đơn đặt hàng hoặc ký quỹ, sổ cái mã thông báo, chỉ mục khối giao dịch và thời gian gần đúng. Không gửi khoản thanh toán khác để sửa đơn hàng không thành công. Số tiền có thể hoàn lại sẽ được trả lại vào tài khoản đã thanh toán.
+Đối với đăng ký handle, mua gói, gia hạn hoặc hoàn tiền, vui lòng gửi kèm ID tài khoản, ID đơn hàng, sổ cái token, chỉ mục khối giao dịch và thời điểm ước lượng. Không gửi thêm khoản thanh toán khác để khắc phục đơn lỗi; khoản đủ điều kiện hoàn sẽ trở về tài khoản đã thanh toán. Với giao dịch qua App Store hoặc Google Play, hãy quản lý thanh toán và hoàn tiền trong tài khoản cửa hàng đã dùng.
 
-## Những gì cần bao gồm
+## Thông tin cần gửi kèm
 
-- thay vào đó bạn đã làm gì, bạn mong đợi điều gì và thay vào đó điều gì đã xảy ra;
-- thông báo lỗi chính xác;
-- trình duyệt của bạn và phiên bản của nó cũng như phiên bản tiện ích mở rộng nếu bạn sử dụng nó;
-- ảnh chụp màn hình, đã xóa mọi thông tin bí mật.
+- bạn đã làm gì, kỳ vọng điều gì và thực tế xảy ra điều gì;
+- nội dung thông báo lỗi chính xác;
+- phiên bản ứng dụng và hệ điều hành (hoặc phiên bản trình duyệt cho trang web);
+- ảnh chụp màn hình đã xóa mọi thông tin bí mật.
 
 ## Không bao giờ chia sẻ bí mật
 
-Không bao giờ gửi cho bất kỳ ai tài liệu khôi phục, bản sao lưu, cụm từ hạt giống, khóa riêng, mở khóa mật khẩu hoặc phiên đăng nhập và không bao giờ phê duyệt yêu cầu mà bạn không bắt đầu. Bộ phận hỗ trợ dMsg sẽ không bao giờ yêu cầu chúng. Ai hỏi thì không hỗ trợ dMsg.
+Không bao giờ gửi cho bất kỳ ai tài liệu khôi phục, Bộ khôi phục PQ ngoại tuyến, bản sao lưu, cụm từ hạt giống, khóa riêng tư, mật khẩu mở khóa hoặc phiên đăng nhập, và không phê duyệt yêu cầu không phải do bạn khởi tạo. Đội ngũ hỗ trợ dMsg sẽ không bao giờ yêu cầu những thông tin này.
 
 ## Báo cáo bảo mật
 
-Không đăng thông tin chi tiết về lỗ hổng trong một vấn đề công khai. Hãy liên hệ riêng với chúng tôi thông qua [al.ink/ICPanda](https://al.ink/ICPanda) kèm theo một bản tóm tắt ngắn gọn và chúng tôi sẽ sắp xếp một cách an toàn để chia sẻ thông tin chi tiết.
+Không đăng chi tiết lỗ hổng trong issue công khai. Hãy liên hệ riêng qua [al.ink/ICPanda](https://al.ink/ICPanda) kèm tóm tắt ngắn gọn để chúng tôi sắp xếp kênh trao đổi an toàn.
 
 ## Chính sách
 
-Đọc [Chính sách quyền riêng tư](/_/privacy) và [Điều khoản dịch vụ](/_/terms).
+Xem [Chính sách quyền riêng tư](/_/privacy), [Điều khoản Dịch vụ](/_/terms) và hướng dẫn [Xóa tài khoản](/_/delete-account).

@@ -1,39 +1,40 @@
 # Humingi ng tulong sa dMsg
 
-Huling na-update: 2026-10-11.
+Huling na-update: 2026-12-03.
 
-Ang dMsg ay itinayo sa publiko ng ICPanda DAO. Para sa isang problema na maaari mong kopyahin, magbukas ng isyu na GitHub. Para sa mga katanungan, magtanong sa komunidad.
+Binuo nang hayagan ang dMsg ng ICPanda DAO. Para sa problemang maaaring ulitin, magbukas ng GitHub issue; para sa mga tanong, magtanong sa komunidad.
 
 ## Saan magtatanong
 
-- **Mga ulat ng bug:** [GitHub issue](https://github.com/ldclabs/ic-panda/issues) para sa mga problema sa website, sa legacy na app, sa extension o sa canisters.
-- **Mga Tanong at komunidad:** ang [ICPanda na komunidad sa OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
-- **Balita at mga anunsyo:** [@ICPandaDAO sa X](https://x.com/ICPandaDAO).
-- **Pag-abot sa DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Pagtanggal ng account at suporta sa mobile:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (para sa mga kahilingan sa pagtanggal ng account, tingnan ang [Tanggalin ang account](/_/delete-account)).
+- **Mga ulat ng bug:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) para sa mga problema sa website, lumang app, mga desktop, mobile o CLI app, o mga canister.
+- **Mga tanong at komunidad:** ang [komunidad ng ICPanda sa OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
+- **Balita at anunsyo:** [@ICPandaDAO sa X](https://x.com/ICPandaDAO).
+- **Pakikipag-ugnayan sa DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
-## Legacy na app
+## Lumang app
 
-Read-only ang legacy na app. Mag-sign in gamit ang iyong umiiral na pagkakakilanlan upang basahin ang mga lumang pag-uusap at i-download ang mga attachment na maaari mong ma-access. Panatilihin ang orihinal na browser at ang data nito, lalo na kung gumamit ka ng Local key mode: hindi na mababawi ang mga key na naka-store lang sa isang browser na na-clear mo. Upang lumipat sa bagong dMsg, i-install ang desktop app at magsimula ng paglipat sa ilalim ng Mga Setting › Legacy; binubuksan nito ang legacy page ng site na ito para ibigay ang iyong history sa device na iyon.
+Read-only ang lumang app. Mag-sign in gamit ang iyong umiiral na pagkakakilanlan upang basahin ang mga lumang usapan at i-download ang mga attachment na maaari mong ma-access. Panatilihin ang orihinal na browser at data nito, lalo na kung gumamit ka ng Local key mode: hindi na mababawi ang mga susing naka-save lamang sa binurang browser. Upang lumipat sa bagong dMsg, i-install ang desktop app at simulan ang paglipat sa Mga Setting › Legacy.
 
-## Mga pagbabayad at order
+## Mga bayad at order
 
-Para sa pagpaparehistro ng username, pagbili ng plano, pag-renew, refund o bayad na kahilingan, isama ang iyong account ID, ang order o escrow ID, ang token ledger, ang index ng block ng transaksyon at ang tinatayang oras. Huwag magpadala ng isa pang bayad upang ayusin ang isang nabigong order. Ang mga maibabalik na halaga ay bumalik sa account na nagbayad.
+Para sa pagpaparehistro ng handle, pagbili ng plan, pag-renew, o refund, isama ang iyong account ID, order ID, token ledger, transaction block index, at tinatayang oras. Huwag magpadala ng bagong bayad upang ayusin ang nabigong order; ibinabalik sa nagbayad na account ang halagang maaaring i-refund. Para sa mga pagbili sa App Store o Google Play, pamahalaan ang pagsingil at refund sa store account na ginamit.
 
 ## Ano ang isasama
 
-- kung ano ang iyong ginawa, kung ano ang iyong inaasahan at kung ano ang nangyari sa halip;
+- ano ang ginawa mo, ano ang inaasahan mo, at ano ang nangyari sa halip;
 - ang eksaktong mensahe ng error;
-- ang iyong browser at ang bersyon nito, at ang bersyon ng extension kung gagamitin mo ito;
-- mga screenshot, na inalis ang anumang lihim na impormasyon.
+- ang bersyon ng iyong app at operating system (o bersyon ng browser para sa mga web page);
+- mga screenshot na inalis ang anumang lihim na impormasyon.
 
 ## Huwag kailanman magbahagi ng mga lihim
 
-Huwag magpadala sa sinuman ng iyong mga materyales sa pag-recover, backup, seed phrase, pribadong key, password sa pag-unlock o mga session sa pag-log in, at huwag kailanman aprubahan ang isang kahilingang hindi mo sinimulan. Ang suporta ng dMsg ay hindi kailanman hihilingin sa kanila. Ang sinumang magtatanong ay hindi suporta ng dMsg.
+Huwag kailanman ipadala kaninuman ang iyong mga recovery material, offline PQ Recovery Kit, backup, seed phrase, private key, unlock password, o login session, at huwag kailanman aprubahan ang kahilingang hindi ikaw ang nagsimula. Hindi kailanman hihingin ito ng suporta ng dMsg.
 
 ## Mga ulat sa seguridad
 
-Huwag mag-post ng mga detalye ng kahinaan sa isang pampublikong isyu. Makipag-ugnayan sa amin nang pribado sa pamamagitan ng [al.ink/ICPanda](https://al.ink/ICPanda) na may maikling buod, at mag-aayos kami ng secure na paraan para ibahagi ang mga detalye.
+Huwag mag-post ng detalye ng kahinaan sa pampublikong issue. Makipag-ugnayan sa amin nang pribado sa [al.ink/ICPanda](https://al.ink/ICPanda) na may maikling buod at mag-aayos kami ng ligtas na paraan upang ibahagi ang detalye.
 
-## Mga Patakaran
+## Mga patakaran
 
-Basahin ang [Patakaran sa Privacy](/_/privacy) at ang [Mga Tuntunin ng Serbisyo](/_/terms).
+Basahin ang [Patakaran sa Privacy](/_/privacy), [Mga Tuntunin ng Serbisyo](/_/terms), at gabay sa [Tanggalin ang account](/_/delete-account).

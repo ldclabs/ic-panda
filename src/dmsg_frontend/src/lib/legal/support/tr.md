@@ -1,39 +1,40 @@
-# dMsg ile ilgili yardım alın
+# dMsg ile yardım alın
 
-Son güncelleme: 2026-10-11.
+Son güncelleme: 2026-12-03.
 
-dMsg, ICPanda DAO tarafından halka açık olarak üretilmiştir. Yeniden oluşturabileceğiniz bir sorun için GitHub sayısını açın. Sorularınızı topluluğa sorun.
+dMsg, ICPanda DAO tarafından açık olarak geliştirilmektedir. Yeniden üretebildiğiniz sorunlar için GitHub issue açın; sorularınız için topluluğa danışın.
 
-## Nereye sorulmalı
+## Nereden destek alabilirsiniz
 
-- **Hata raporları:** Web sitesi, eski uygulama, uzantı veya canisters ile ilgili sorunlar için [GitHub sorunları](https://github.com/ldclabs/ic-panda/issues).
-- **Sorular ve topluluk:** [OpenChat'teki ICPanda topluluğu](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
-- **Haberler ve duyurular:** [@ICPandaDAO on X](https://x.com/ICPandaDAO).
-- **DAO'ya ulaşma:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Hesap silme ve mobil destek:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (hesap silme talepleri için [Hesabı sil](/_/delete-account) sayfasına bakın).
+- **Hata bildirimleri:** Web sitesi, eski uygulama, masaüstü, mobil veya CLI uygulamaları ya da canister’larla ilgili sorunlar için [GitHub issues](https://github.com/ldclabs/ic-panda/issues).
+- **Sorular ve topluluk:** [OpenChat üzerindeki ICPanda topluluğu](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
+- **Haberler ve duyurular:** [X üzerinde @ICPandaDAO](https://x.com/ICPandaDAO).
+- **DAO ile iletişim:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
 ## Eski uygulama
 
-Eski uygulama salt okunurdur. Eski konuşmaları okumak ve erişebileceğiniz ekleri indirmek için mevcut kimliğinizle oturum açın. Özellikle Yerel anahtar modunu kullandıysanız orijinal tarayıcıyı ve verilerini koruyun: yalnızca temizlediğiniz bir tarayıcıda saklanan anahtarlar kurtarılamaz. Yeni dMsg'ya geçmek için masaüstü uygulamasını yükleyin ve Ayarlar › Eski; geçmişinizi söz konusu cihaza aktarmak için bu sitenin eski sayfasını açar.
+Eski uygulama salt okunurdur. Eski sohbetleri okumak ve erişebildiğiniz ekleri indirmek için mevcut kimliğinizle giriş yapın. Özellikle yerel anahtar modunu kullandıysanız orijinal tarayıcıyı ve verilerini saklayın: temizlenen tarayıcıda kalan anahtarlar kurtarılamaz. Yeni dMsg’ye geçmek için masaüstü uygulamasını yükleyin ve Ayarlar › Legacy altından geçişi başlatın.
 
 ## Ödemeler ve siparişler
 
-Bir tanıtıcı kaydı, satın alma planı, yenileme, geri ödeme veya ücretli talep için hesap kimliğinizi, sipariş veya emanet kimliğinizi, jeton defterini, işlem bloğu dizinini ve yaklaşık süreyi ekleyin. Başarısız bir siparişi düzeltmek için başka bir ödeme göndermeyin. İade edilebilir tutarlar, ödeme yapılan hesaba iade edilir.
+Handle kaydı, plan satın alma, yenileme veya iade için hesap kimliğinizi, sipariş kimliğinizi, token defterini, işlem blok indeksini ve yaklaşık zamanı belirtin. Başarısız bir siparişi düzeltmek için tekrar ödeme göndermeyin; iade edilebilir tutarlar ödemeyi yapan hesaba döner. App Store veya Google Play satın alımlarında faturalandırma ve iadeleri satın alma yapılan mağaza hesabından yönetin.
 
-## Neleri dahil etmeli
+## Neleri eklemelisiniz
 
 - ne yaptığınız, ne beklediğiniz ve bunun yerine ne olduğu;
 - tam hata mesajı;
-- tarayıcınız ve sürümü ve kullanıyorsanız uzantı sürümü;
-- gizli bilgilerin kaldırıldığı ekran görüntüleri.
+- uygulama sürümünüz ve işletim sisteminiz (veya web sayfaları için tarayıcı sürümü);
+- tüm gizli bilgilerin kaldırıldığı ekran görüntüleri.
 
-## Asla sırları paylaşmayın
+## Sırlarınızı asla paylaşmayın
 
-Kurtarma malzemelerinizi, yedeklemelerinizi, tohum ifadelerinizi, özel anahtarlarınızı, kilit açma şifrelerinizi veya oturum açma oturumlarınızı asla kimseye göndermeyin ve başlatmadığınız bir isteği asla onaylamayın. dMsg desteği asla bunları istemez. Soran kimse dMsg desteği değildir.
+Kurtarma materyallerinizi, çevrimdışı PQ Recovery Kit’inizi, yedeklerinizi, kurtarma ifadelerinizi, özel anahtarlarınızı, kilit açma parolalarınızı veya oturumlarınızı asla kimseye göndermeyin ve başlatmadığınız istekleri onaylamayın. dMsg desteği bunları asla istemez.
 
-## Güvenlik raporları
+## Güvenlik bildirimleri
 
-Güvenlik açığı ayrıntılarını kamuya açık bir sorunda paylaşmayın. Kısa bir özet ile birlikte [al.ink/ICPanda](https://al.ink/ICPanda) aracılığıyla bizimle özel olarak iletişime geçin; ayrıntıları paylaşmanın güvenli bir yolunu ayarlayacağız.
+Güvenlik açığı ayrıntılarını herkese açık bir issue’da paylaşmayın. Kısa bir özetle [al.ink/ICPanda](https://al.ink/ICPanda) üzerinden bizimle gizlice iletişime geçin; ayrıntıları güvenli biçimde paylaşma yolunu belirleyelim.
 
 ## Politikalar
 
-[Gizlilik Politikasını](/_/privacy) ve [Hizmet Şartlarını](/_/terms) okuyun.
+[Gizlilik Politikası](/_/privacy), [Hizmet Şartları](/_/terms) ve [Hesabı sil](/_/delete-account) kılavuzunu okuyun.

@@ -1,39 +1,40 @@
-# Dapatkan bantuan dengan dMsg
+# Dapatkan bantuan untuk dMsg
 
-Terakhir diperbarui: 11-10-2026.
+Terakhir diperbarui: 2026-12-03.
 
-dMsg dibuat untuk umum oleh ICPanda DAO. Untuk masalah yang dapat Anda ulang, buka masalah GitHub. Jika ada pertanyaan, tanyakan pada komunitas.
+dMsg dibangun secara terbuka oleh ICPanda DAO. Untuk masalah yang dapat direproduksi, buka GitHub issue; untuk pertanyaan, tanyakan di komunitas.
 
 ## Tempat bertanya
 
-- **Laporan bug:** [masalah GitHub](https://github.com/ldclabs/ic-panda/issues) untuk masalah pada situs web, aplikasi lawas, ekstensi, atau canisters.
+- **Penghapusan akun dan dukungan seluler:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (untuk permintaan penghapusan akun, lihat [Hapus akun](/_/delete-account)).
+- **Laporan bug:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) untuk masalah pada situs web, aplikasi lama, aplikasi desktop, seluler, atau CLI, maupun canister.
 - **Pertanyaan dan komunitas:** [komunitas ICPanda di OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Berita dan pengumuman:** [@ICPandaDAO di X](https://x.com/ICPandaDAO).
-- **Mencapai DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Menghubungi DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
 ## Aplikasi lama
 
-Aplikasi lawas bersifat hanya baca. Masuk dengan identitas Anda yang ada untuk membaca percakapan lama dan mengunduh lampiran yang dapat Anda akses. Simpan browser asli dan datanya, terutama jika Anda menggunakan mode Kunci lokal: kunci yang hanya disimpan di browser yang Anda bersihkan tidak dapat dipulihkan. Untuk pindah ke dMsg baru, instal aplikasi desktop dan mulai migrasi di bawah Pengaturan › Versi Lama; itu membuka halaman lama situs ini untuk menyerahkan riwayat Anda ke perangkat itu.
+Aplikasi lama bersifat hanya-baca. Masuk dengan identitas lama Anda untuk membaca percakapan lama dan mengunduh lampiran yang dapat diakses. Simpan browser asli beserta datanya, terutama jika Anda memakai mode kunci lokal: kunci yang hanya tersimpan di browser yang sudah dibersihkan tidak dapat dipulihkan. Untuk beralih ke dMsg baru, pasang aplikasi desktop dan mulai migrasi di Pengaturan › Legacy.
 
 ## Pembayaran dan pesanan
 
-Untuk pendaftaran pegangan, pembelian paket, perpanjangan, pengembalian dana, atau permintaan berbayar, sertakan ID akun Anda, ID pesanan atau escrow, buku besar token, indeks blok transaksi, dan perkiraan waktu. Jangan mengirim pembayaran lain untuk memperbaiki pesanan yang gagal. Jumlah yang dapat dikembalikan dikembalikan ke rekening yang membayar.
+Untuk pendaftaran handle, pembelian paket, perpanjangan, atau pengembalian dana, sertakan ID akun, ID pesanan, ledger token, indeks blok transaksi, dan perkiraan waktunya. Jangan mengirim pembayaran lain untuk memperbaiki pesanan gagal; jumlah yang dapat dikembalikan akan kembali ke akun pembayar. Untuk pembelian App Store atau Google Play, kelola penagihan dan pengembalian dana melalui akun toko yang digunakan.
 
-## Apa yang harus disertakan
+## Informasi yang perlu disertakan
 
 - apa yang Anda lakukan, apa yang Anda harapkan, dan apa yang terjadi;
-- pesan kesalahan yang sebenarnya;
-- browser Anda dan versinya, serta versi ekstensi jika Anda menggunakannya;
-- tangkapan layar, dengan informasi rahasia apa pun dihapus.
+- pesan kesalahan persisnya;
+- versi aplikasi dan sistem operasi Anda (atau versi browser untuk halaman web);
+- tangkapan layar tanpa informasi rahasia apa pun.
 
-## Jangan pernah berbagi rahasia
+## Jangan pernah membagikan rahasia
 
-Jangan pernah mengirimkan materi pemulihan, cadangan, frase awal, kunci pribadi, kata sandi buka kunci, atau sesi login Anda kepada siapa pun, dan jangan pernah menyetujui permintaan yang tidak Anda mulai. Dukungan dMsg tidak akan pernah memintanya. Siapa pun yang bertanya bukan dukungan dMsg.
+Jangan pernah mengirim materi pemulihan, PQ Recovery Kit luring, cadangan, frasa benih, kunci pribadi, kata sandi buka kunci, atau sesi masuk kepada siapa pun, dan jangan pernah menyetujui permintaan yang tidak Anda mulai sendiri. Dukungan dMsg tidak akan pernah memintanya.
 
 ## Laporan keamanan
 
-Jangan posting rincian kerentanan dalam isu publik. Hubungi kami secara pribadi melalui [al.ink/ICPanda](https://al.ink/ICPanda) dengan ringkasan singkat, dan kami akan mengatur cara yang aman untuk membagikan detailnya.
+Jangan memublikasikan detail kerentanan pada issue publik. Hubungi kami secara pribadi melalui [al.ink/ICPanda](https://al.ink/ICPanda) dengan ringkasan singkat, lalu kami akan mengatur cara aman untuk berbagi detailnya.
 
 ## Kebijakan
 
-Baca [Kebijakan Privasi](/_/privacy) dan [Ketentuan Layanan](/_/terms).
+Baca [Kebijakan Privasi](/_/privacy), [Ketentuan Layanan](/_/terms), dan panduan [Hapus akun](/_/delete-account).

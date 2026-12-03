@@ -1,39 +1,40 @@
-# Dapatkan bantuan dengan dMsg
+# Dapatkan bantuan untuk dMsg
 
-Kemas kini terakhir: 2026-10-11.
+Kemas kini terakhir: 2026-12-03.
 
-dMsg dibina secara terbuka oleh ICPanda DAO. Untuk masalah yang anda boleh menghasilkan semula, buka isu GitHub. Untuk soalan, tanya komuniti.
+dMsg dibangunkan secara terbuka oleh ICPanda DAO. Bagi masalah yang boleh diulang, buka GitHub issue; untuk pertanyaan, tanya dalam komuniti.
 
-## Mana nak tanya
+## Tempat bertanya
 
-- **Laporan pepijat:** [Isu GitHub](https://github.com/ldclabs/ic-panda/issues) untuk masalah dengan tapak web, apl lama, sambungan atau canisters.
-- **Soalan dan komuniti:** komuniti [ICPanda di OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
+- **Pemadaman akaun dan sokongan mudah alih:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (bagi permintaan pemadaman akaun, lihat [Padam akaun](/_/delete-account)).
+- **Laporan pepijat:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) untuk masalah laman web, aplikasi lama, aplikasi desktop, mudah alih atau CLI, atau canister.
+- **Soalan dan komuniti:** [komuniti ICPanda di OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Berita dan pengumuman:** [@ICPandaDAO di X](https://x.com/ICPandaDAO).
-- **Mencapai DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
+- **Menghubungi DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
-## Apl lama
+## Aplikasi lama
 
-Apl lama adalah baca sahaja. Log masuk dengan identiti sedia ada anda untuk membaca perbualan lama dan memuat turun lampiran yang boleh anda akses. Simpan penyemak imbas asal dan datanya, terutamanya jika anda menggunakan mod kunci tempatan: kunci yang disimpan hanya dalam penyemak imbas yang anda kosongkan tidak boleh dipulihkan. Untuk beralih ke dMsg baharu, pasang apl desktop dan mulakan migrasi di bawah Tetapan › Versi Lama; ia membuka halaman versi lama tapak ini untuk menyerahkan sejarah anda kepada peranti itu.
+Aplikasi lama adalah baca-sahaja. Log masuk dengan identiti sedia ada untuk membaca perbualan lama dan memuat turun lampiran yang boleh diakses. Simpan pelayar asal dan datanya, terutamanya jika anda menggunakan mod kunci tempatan: kunci yang hanya disimpan dalam pelayar yang dikosongkan tidak dapat dipulihkan. Untuk beralih ke dMsg baharu, pasang aplikasi desktop dan mulakan penghijrahan di Tetapan › Legacy.
 
 ## Pembayaran dan pesanan
 
-Untuk pendaftaran nama pengguna, pembelian pelan, pembaharuan, bayaran balik atau permintaan berbayar, sertakan ID akaun anda, ID pesanan atau escrow, lejar token, indeks blok transaksi dan anggaran masa. Jangan hantar bayaran lain untuk membetulkan pesanan yang gagal. Jumlah yang boleh dikembalikan kembali ke akaun yang telah dibayar.
+Bagi pendaftaran handle, pembelian pelan, pembaharuan atau bayaran balik, sertakan ID akaun, ID pesanan, lejar token, indeks blok transaksi dan anggaran masa. Jangan hantar bayaran lain untuk membaiki pesanan gagal; amaun yang boleh dipulangkan akan kembali ke akaun pembayar. Bagi pembelian App Store atau Google Play, urus pengebilan dan bayaran balik melalui akaun gedung yang digunakan.
 
-## Perkara yang perlu disertakan
+## Maklumat yang perlu disertakan
 
-- apa yang anda lakukan, apa yang anda jangkakan dan apa yang berlaku sebaliknya;
+- apa yang anda lakukan, apa yang dijangkakan dan apa yang berlaku sebaliknya;
 - mesej ralat yang tepat;
-- penyemak imbas anda dan versinya, dan versi sambungan jika anda menggunakannya;
-- tangkapan skrin, dengan sebarang maklumat rahsia dialih keluar.
+- versi aplikasi dan sistem pengendalian anda (atau versi pelayar bagi halaman web);
+- tangkapan skrin tanpa sebarang maklumat rahsia.
 
-## Jangan sesekali berkongsi rahsia
+## Jangan sekali-kali berkongsi rahsia
 
-Jangan sekali-kali menghantar kepada sesiapa bahan pemulihan anda, sandaran, frasa benih, kunci peribadi, buka kunci kata laluan atau sesi log masuk dan jangan sekali-kali meluluskan permintaan yang anda tidak mulakan. Sokongan dMsg tidak akan pernah memintanya. Sesiapa yang bertanya bukan sokongan dMsg.
+Jangan sekali-kali menghantar bahan pemulihan, PQ Recovery Kit luar talian, sandaran, frasa benih, kunci peribadi, kata laluan buka kunci atau sesi log masuk kepada sesiapa, dan jangan luluskan permintaan yang tidak anda mulakan sendiri. Sokongan dMsg tidak akan pernah memintanya.
 
 ## Laporan keselamatan
 
-Jangan siarkan butiran kerentanan dalam isu awam. Hubungi kami secara peribadi melalui [al.ink/ICPanda](https://al.ink/ICPanda) dengan ringkasan ringkas dan kami akan mengatur cara selamat untuk berkongsi butiran.
+Jangan siarkan butiran kerentanan dalam issue awam. Hubungi kami secara tertutup melalui [al.ink/ICPanda](https://al.ink/ICPanda) dengan ringkasan ringkas dan kami akan mengatur cara selamat untuk berkongsi butiran.
 
 ## Dasar
 
-Baca [Dasar Privasi](/_/privacy) dan [Syarat Perkhidmatan](/_/terms).
+Baca [Dasar Privasi](/_/privacy), [Terma Perkhidmatan](/_/terms) dan panduan [Padam akaun](/_/delete-account).

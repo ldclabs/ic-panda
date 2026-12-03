@@ -1,13 +1,13 @@
 # Get help with dMsg
 
-Last updated: 2026-10-11.
+Last updated: 2026-12-03.
 
 dMsg is built in public by ICPanda DAO. For a problem you can reproduce, open a GitHub issue. For questions, ask the community.
 
 ## Where to ask
 
 - **Account deletion and mobile support:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (for account deletion requests, see [Delete account](/_/delete-account)).
-- **Bug reports:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) for problems with the website, the legacy app, the extension or the canisters.
+- **Bug reports:** [GitHub issues](https://github.com/ldclabs/ic-panda/issues) for problems with the website, the legacy app, the desktop, mobile or CLI apps, or the canisters.
 - **Questions and community:** the [ICPanda community on OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **News and announcements:** [@ICPandaDAO on X](https://x.com/ICPandaDAO).
 - **Reaching the DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
@@ -18,18 +18,18 @@ The legacy app is read-only. Sign in with your existing identity to read old con
 
 ## Payments and orders
 
-For a handle registration, plan purchase, renewal, refund or paid request, include your account ID, the order or escrow ID, the token ledger, the transaction block index and the approximate time. Do not send another payment to fix a failed order. Refundable amounts return to the account that paid.
+For a handle registration, plan purchase, renewal or refund, include your account ID, the order ID, the token ledger, the transaction block index and the approximate time. Do not send another payment to fix a failed order. Refundable amounts return to the account that paid. For App Store or Google Play purchases, manage billing and refunds through the store account used to buy the subscription.
 
 ## What to include
 
 - what you did, what you expected and what happened instead;
 - the exact error message;
-- your browser and its version, and the extension version if you use it;
+- your app version and operating system (or browser version for web pages);
 - screenshots, with any secret information removed.
 
 ## Never share secrets
 
-Never send anyone your recovery materials, backups, seed phrases, private keys, unlock passwords or login sessions, and never approve a request you did not start. dMsg support will never ask for them. Anyone who asks is not dMsg support.
+Never send anyone your recovery materials, offline PQ Recovery Kit, backups, seed phrases, private keys, unlock passwords or login sessions, and never approve a request you did not start. dMsg support will never ask for them. Anyone who asks is not dMsg support.
 
 ## Security reports
 

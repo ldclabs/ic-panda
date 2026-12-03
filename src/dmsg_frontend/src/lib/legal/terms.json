@@ -3,5 +3,10 @@
     "version": 1,
     "path": "/_/terms/v1.txt",
     "sha256": "53fc118e607cf750fbb271b43d6c14701c45628bec5413b34cee4966be1a448a"
+  },
+  {
+    "version": 2,
+    "path": "/_/terms/v2.txt",
+    "sha256": "1f32bfb4e7b0357c153f3fedf19cc5fd807be2d17a1e97b46b75b5a69f7dff71"
   }
 ]

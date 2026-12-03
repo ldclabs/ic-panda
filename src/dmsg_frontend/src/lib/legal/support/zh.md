@@ -1,13 +1,13 @@
 # 获取 dMsg 帮助
 
-最后更新：2026-10-11。
+最后更新：2026-12-03。
 
 dMsg 由 ICPanda DAO 公开开发。可以复现的问题，请提交 GitHub issue；使用上的疑问，请到社区提问。
 
 ## 在哪里提问
 
 - **账号删除与移动端支持**：[hi@yiwen.ai](mailto:hi@yiwen.ai)（申请删除账号请见[删除账号](/_/delete-account)）。
-- **问题报告**：网站、旧版应用、扩展或 canister 的问题，请提交 [GitHub issue](https://github.com/ldclabs/ic-panda/issues)。
+- **问题报告**：网站、旧版应用、桌面端、移动端、CLI 或 canister 的问题，请提交 [GitHub issue](https://github.com/ldclabs/ic-panda/issues)。
 - **疑问与社区**：[OpenChat 上的 ICPanda 社区](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai)。
 - **新闻与公告**：[X 上的 @ICPandaDAO](https://x.com/ICPandaDAO)。
 - **联系 DAO**：[al.ink/ICPanda](https://al.ink/ICPanda)。
@@ -18,18 +18,18 @@ dMsg 由 ICPanda DAO 公开开发。可以复现的问题，请提交 GitHub iss
 
 ## 付款与订单
 
-关于用户名注册、套餐购买、续期、退款或付费来信的问题，请提供账户 ID、订单或托管 ID、代币账本、交易区块号和大致时间。不要为了修复失败的订单再付一次款。可退金额会退回付款账户。
+关于用户名注册、套餐购买、续期或退款的问题，请提供账户 ID、订单 ID、代币账本、交易区块号和大致时间。不要为了修复失败的订单再付一次款。可退金额会退回付款账户。通过 App Store 或 Google Play 购买的订阅，请在购买时使用的商店账户中管理账单与退款。
 
 ## 请附上这些信息
 
 - 你做了什么、预期是什么、实际发生了什么；
 - 完整的错误信息；
-- 浏览器及其版本；如果使用扩展，请附上扩展版本；
+- 应用版本与操作系统（网页问题请附浏览器版本）；
 - 截图，并去除其中的任何秘密信息。
 
 ## 绝不分享秘密
 
-绝不要把恢复材料、备份、助记词、私钥、解锁密码或登录会话发给任何人，也绝不要批准不是你发起的请求。dMsg 支持人员绝不会索要这些信息。索要它们的人都不是 dMsg 支持人员。
+绝不要把恢复材料、离线后量子恢复纸卡、备份、助记词、私钥、解锁密码或登录会话发给任何人，也绝不要批准不是你发起的请求。dMsg 支持人员绝不会索要这些信息。索要它们的人都不是 dMsg 支持人员。
 
 ## 安全报告
 

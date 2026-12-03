@@ -1,39 +1,40 @@
-# Obtén ayuda con dMsg
+# Obtener ayuda con dMsg
 
-Última actualización: 2026-10-11.
+Última actualización: 2026-12-03.
 
-ICPanda DAO desarrolla dMsg en público. Si puedes reproducir un problema, abre un issue en GitHub. Para preguntas, consulta a la comunidad.
+dMsg se construye en público por ICPanda DAO. Para un problema reproducible, abre una incidencia en GitHub; para preguntas, acude a la comunidad.
 
 ## Dónde preguntar
 
-- **Informes de errores:** [issues de GitHub](https://github.com/ldclabs/ic-panda/issues) para problemas con el sitio web, la aplicación antigua, la extensión o los canisters.
+- **Eliminación de cuenta y soporte móvil:** [hi@yiwen.ai](mailto:hi@yiwen.ai) (para solicitar la eliminación de cuenta, consulta [Eliminar cuenta](/_/delete-account)).
+- **Informes de errores:** [incidencias en GitHub](https://github.com/ldclabs/ic-panda/issues) para problemas con el sitio web, la aplicación heredada, las aplicaciones de escritorio, móviles o CLI, o los canisters.
 - **Preguntas y comunidad:** la [comunidad de ICPanda en OpenChat](https://oc.app/community/dqcvf-haaaa-aaaar-a5uqq-cai).
 - **Noticias y anuncios:** [@ICPandaDAO en X](https://x.com/ICPandaDAO).
 - **Contactar con la DAO:** [al.ink/ICPanda](https://al.ink/ICPanda).
 
-## Aplicación antigua
+## Aplicación heredada
 
-La aplicación antigua es de solo lectura. Inicia sesión con tu identidad existente para leer conversaciones antiguas y descargar los archivos adjuntos a los que tienes acceso. Conserva el navegador original y sus datos, sobre todo si usaste el modo de clave Local: las claves guardadas solo en un navegador que borraste no pueden recuperarse. Para pasar al nuevo dMsg, instala la app de escritorio y empieza una migración en Ajustes › Versión anterior: abre la página de la versión anterior en este sitio para entregar tu historial a ese dispositivo.
+La aplicación heredada es de solo lectura. Inicia sesión con tu identidad existente para leer conversaciones antiguas y descargar los adjuntos a los que tengas acceso. Conserva el navegador original y sus datos, especialmente si usabas el modo de clave local: las claves guardadas solo en un navegador borrado no se pueden recuperar. Para migrar al nuevo dMsg, instala la aplicación de escritorio e inicia una migración en Ajustes › Legacy; se abrirá la página heredada de este sitio para transferir tu historial a ese dispositivo.
 
 ## Pagos y pedidos
 
-Para un registro de nombre, la compra o renovación de un plan, un reembolso o una solicitud de pago, indica tu ID de cuenta, el ID del pedido o del depósito en garantía, el libro contable del token, el índice del bloque de la transacción y la hora aproximada. No envíes otro pago para arreglar un pedido fallido. Los importes reembolsables vuelven a la cuenta que pagó.
+Para un registro de handle, compra de plan, renovación o reembolso, incluye tu ID de cuenta, el ID del pedido, el libro mayor del token, el índice del bloque de la transacción y la hora aproximada. No envíes otro pago para corregir un pedido fallido; los importes reembolsables regresan a la cuenta pagadora. Para compras en App Store o Google Play, gestiona la facturación y los reembolsos desde la cuenta de la tienda utilizada.
 
 ## Qué incluir
 
 - qué hiciste, qué esperabas y qué ocurrió en su lugar;
 - el mensaje de error exacto;
-- tu navegador y su versión, y la versión de la extensión si la usas;
-- capturas de pantalla, sin información secreta.
+- la versión de tu aplicación y sistema operativo (o la versión del navegador para páginas web);
+- capturas de pantalla sin ninguna información secreta.
 
 ## Nunca compartas secretos
 
-Nunca envíes a nadie tus materiales de recuperación, copias de seguridad, frases semilla, claves privadas, contraseñas de desbloqueo ni sesiones, y nunca apruebes una solicitud que no iniciaste. El soporte de dMsg nunca te los pedirá. Quien te los pida no es soporte de dMsg.
+Nunca envíes a nadie tus materiales de recuperación, tu Kit de Recuperación PQ sin conexión, copias de seguridad, frases semilla, claves privadas, contraseñas de desbloqueo ni sesiones de inicio de sesión, y nunca apruebes una solicitud que no hayas iniciado. El soporte de dMsg nunca te los pedirá.
 
 ## Informes de seguridad
 
-No publiques detalles de vulnerabilidades en un issue público. Contáctanos en privado a través de [al.ink/ICPanda](https://al.ink/ICPanda) con un breve resumen y acordaremos una forma segura de compartir los detalles.
+No publiques detalles de vulnerabilidades en una incidencia pública. Contáctanos en privado mediante [al.ink/ICPanda](https://al.ink/ICPanda) con un breve resumen y acordaremos una forma segura de compartir los detalles.
 
 ## Políticas
 
-Lee la [Política de privacidad](/_/privacy) y los [Términos del servicio](/_/terms).
+Lee la [Política de privacidad](/_/privacy), los [Términos de servicio](/_/terms) y la guía para [Eliminar cuenta](/_/delete-account).

@@ -157,6 +157,6 @@ Free、Plus、Pro、Max 享有相同的后量子端到端加密与审批安全�
 - [加密存储与分享](https://dmsg.net/_/docs/cloud.md)
 - [面对面加密近场分享](https://dmsg.net/_/docs/nearby.md)
 - [多签钱包合同](https://dmsg.net/_/docs/wallet.md)
-- [隐私政策](https://dmsg.net/_/privacy)、[服务条款](https://dmsg.net/_/terms/v1.txt)、[删除账户](https://dmsg.net/_/delete-account)、[兑换码](https://dmsg.net/_/redeem)、[支持](https://dmsg.net/_/support)
+- [隐私政策](https://dmsg.net/_/privacy)、[服务条款](https://dmsg.net/_/terms/v2.txt)、[删除账户](https://dmsg.net/_/delete-account)、[兑换码](https://dmsg.net/_/redeem)、[支持](https://dmsg.net/_/support)
 
 交互首页中的演示使用样例数据。旧网页版用户应在桌面应用的「设置 › 旧版迁移」开始迁移，完成前保留旧浏览器数据。[旧版读取页](https://dmsg.net/legacy)是兼容入口，不是新版工作台。

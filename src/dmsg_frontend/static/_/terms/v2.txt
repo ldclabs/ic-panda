@@ -1,0 +1,123 @@
+# dMsg Terms of Service
+
+Version 2. Last updated: 2026-12-03.
+
+These terms govern your use of dMsg: the dmsg.net website, connect.dmsg.net, the read-only legacy web app, the dMsg desktop, iOS, Android and CLI apps, the dMsg cloud service and the dMsg canisters on the Internet Computer (ICP). "dMsg", "we" and "us" mean the team that operates the dMsg service under the governance of ICPanda DAO. "You" means the person or organization using dMsg.
+
+For purchases through Google Play or the Apple App Store, the store handles billing, renewals, cancellations and refund requests. Manage subscriptions in the store account used to purchase them. Deleting your dMsg app or dMsg account does not cancel a store subscription.
+
+## 1. Accepting these terms
+
+By creating a dMsg account, installing a dMsg app or using any dMsg service, you agree to these terms and to the Privacy Policy at https://dmsg.net/_/privacy. If you do not agree, do not use dMsg.
+
+You must be old enough to use online services without parental consent where you live, and in any case at least 13 years old. If you use dMsg for an organization, you confirm that you may accept these terms on its behalf.
+
+## 2. The service
+
+dMsg is a post-quantum end-to-end encrypted private workspace, encrypted email and identity signing service. The native desktop, mobile and CLI apps encrypt and decrypt your vault records, local and backed-up files, contacts, private channels, shared snapshots and native dMsg emails on devices you approve. The cloud service stores and delivers ciphertext and operates channels, contact and Screener rules, file sharing and upload links, notifications, hosted agent relays and external internet email (SMTP) routing. Canisters on ICP hold certified account, device, email public-key commitment, recovery, handle, Agent Delegation, signing receipt, payment and entitlement state.
+
+dMsg is under active development. We may add, change, limit or remove features. Availability of individual features depends on your app version, platform, plan and service configuration. The legacy web app is read-only.
+
+## 3. Your account, devices and recovery
+
+You control your account through your login identity and the devices you approve. Signing in alone does not unlock encrypted content without device authorization or a completed recovery. Keep your devices, login identities, backups and recovery materials safe. Anyone who controls them may be able to act as you.
+
+We do not hold your content keys and cannot reset them for you. Depending on your setup, recovery may use another authorized device, an offline post-quantum Recovery Kit (DMSG-PQK1), password-encrypted .dmsgvault backups for ordinary vault items, or on-chain delayed account recovery (off by default and enabled in advance on an authorized device, with a waiting period during which approved devices can cancel it). If you lose every authorized device, your login identity and your recovery materials, we cannot restore your account or content. Local files that were never backed up or synced are lost with the device that held them.
+
+## 4. Your content and conduct
+
+You keep ownership of your content. You allow us to store, copy and deliver it in encrypted form, to process standard internet email (SMTP) where enabled, and to process related metadata, only as needed to run dMsg. You are responsible for the content you create, send or share and for having the right to share it. People and external services you share content with can keep copies.
+
+Do not use dMsg to:
+
+- break the law or help others break it;
+- send spam, bulk unsolicited email or messages, or deceptive content;
+- harass, threaten, defraud or exploit anyone, or impersonate a person or organization;
+- distribute malware or phishing, or spoof sender identities;
+- infringe intellectual property or privacy rights;
+- interfere with, overload or attack the service, bypass rate limits, sender authentication or quotas, or abuse payment, refund, promo code or entitlement flows.
+
+Security research is welcome if you report what you find privately through https://dmsg.net/_/support and do not access other people's data.
+
+Because private content is encrypted, we usually cannot see it. We may act on reports, metadata, abuse signals, delivery bounces and other information available to us. We may refuse delivery, throttle or disable external email sending or receiving, limit or suspend cloud features for an account, or close access to them. We cannot remove copies held on other people's devices or external mail servers, and we cannot erase records written on ICP.
+
+## 5. Handles, profiles, email addresses and public records
+
+A handle is a public name recorded on ICP. Its price depends on its length, is paid in PANDA and is shown before you approve the registration. A handle has no renewal fee. It moves to another account only through a transfer that both accounts approve. A completed handle payment is not refundable.
+
+External internet email (SMTP) for a handle (@dmsg.net and plus subaddresses) is available only while the handle has never been transferred. Transferring a handle permanently disables external SMTP routing for that handle to help prevent account-recovery hijacking, while internal dMsg addressing follows current on-chain ownership.
+
+Permanent privacy email aliases (@dmsg.net) are for external email only; destroyed aliases are permanently reserved as tombstones and are never recycled. Custom email domains (BYOD) require DNS ownership and routing configuration under your control and remain subject to plan limits, sender authentication and anti-abuse rules. Standard internet email (SMTP) traverses external mail networks and is not end-to-end encrypted in transit over SMTP; incoming external mail is encrypted in memory to your post-quantum public key before cloud storage.
+
+Handles, public profiles, certified email public keys, directory documents, Agent Delegations and on-chain records are public. Others can read, copy and cache them, and we cannot erase them from ICP. Do not choose a handle, alias, domain configuration or profile that impersonates someone or infringes their rights.
+
+## 6. Signatures, AI agents and connected applications
+
+An approval on your authorized device authorizes only the request you reviewed: its content, purpose, identity, requesting origin or scoped capability. A signature you make (classical or hybrid post-quantum) is your own act, can be verified by others and cannot be withdrawn once it is made.
+
+Connecting an application via connect.dmsg.net or connecting an AI client via local MCP grants only the explicit permissions you configure. Connecting an app or agent never grants unrestricted access to your vault or permission to sign automatically; concealed vault secrets remain masked on MCP reads, and supported local credential-use actions require per-request approval. Any plaintext you allow an external AI client or connected application to read is also governed by that provider's own terms and privacy practices.
+
+Connected applications and external AI providers are run by their own operators. Their services, terms and decisions are their responsibility.
+
+## 7. Plans and payments
+
+### 7.1 App Store and Google Play subscriptions
+
+Plus, Pro and Max purchased through the Apple App Store or Google Play are one-year subscriptions that renew automatically each year unless you cancel before renewal. Apple or Google charges your store account. The price, currency, subscription period and included benefits are shown before you confirm the purchase. Renewals, price changes and plan changes follow the terms and confirmations provided by the store. These store rules apply when purchases are available through the relevant store; the wallet payment and manual renewal rules in section 7.2 do not apply to store subscriptions.
+
+### 7.2 Payments outside the App Store and Google Play
+
+dMsg offers a Free plan and paid plans. The plans, resource limits and prices are published in the certified catalog of the dMsg commerce canister and shown to you before you pay. Prices are set in US dollars.
+
+- Cash payments use the stablecoins listed at checkout, such as ckUSDC or ckUSDT. The quote converts the US dollar price at a published settlement price and fixes the amount, the deposit account and the deadlines. Pay exactly the quoted amount to that account before the deadline.
+- You pay each order from your own wallet. dMsg never holds a standing permission to charge you, and plans paid outside app stores do not renew automatically.
+- Paid plans run for one year. You can renew in the 30 days before your current term ends; the renewal starts when the current term ends. An upgrade charges the price difference for the rest of the current term. A storage add-on ends with the plan it belongs to.
+- Where offered, a qualifying PANDA neuron can waive the price of one plan term. You keep the neuron; dMsg does not take custody of it or of your tokens. The neuron must list the principal dMsg uses, and its stake and dissolve date must meet the requirements shown in the quote for the whole term. If the neuron stops qualifying, the waived benefits are paused and can end before the term ends. A waived term cannot be cancelled.
+- Where offered, fixed-term promo codes verified at https://dmsg.net/_/redeem activate the stated plan term in the app with no automatic charge when the term expires.
+- You pay the network fees of your own transactions and any taxes that apply to you.
+- A new catalog is scheduled at least 30 days before it takes effect. An existing order keeps the terms it was approved with.
+
+## 8. Cancellations and refunds
+
+### 8.1 App Store and Google Play subscriptions
+
+You can manage or cancel automatic renewal in your Apple Account or Google Play subscription settings (including through Manage subscriptions in dMsg where available). Cancelling renewal normally preserves access until the end of the paid period; a refund or revocation may end access earlier. Deleting dMsg or your dMsg account does not cancel an Apple or Google Play subscription.
+
+Apple handles App Store billing and refund requests at https://reportaproblem.apple.com or through Apple Support. Google handles Google Play billing and refund requests under Google Play's policies at https://play.google.com/store/account/subscriptions. Eligibility follows the store's rules and applicable law; section 8.2's wallet refund restrictions and ledger fees do not apply to store purchases. If an App Store or Google Play purchase has not appeared in dMsg, use Restore purchases with the original store account and the same dMsg account instead of paying again.
+
+### 8.2 Payments outside the App Store and Google Play
+
+- A paid term that has started is not refunded, except under any explicit self-service withdrawal window shown at checkout in the certified catalog, as stated in section 10, or where the law requires it.
+- A renewal that has not started can be cancelled. The amount paid for it is then refunded.
+- If an order is not delivered, or a payment is late, short, excessive, duplicated or sent after cancellation, the refundable amount is returned to the account the payment came from.
+- A refund transfer deducts the ledger fee for that transfer. Refunds never go to an address other than the paying account.
+
+## 9. When a plan ends or changes
+
+When a paid term ends and is not renewed, or when you move to a lower tier, your account returns to the limits of the active tier. Content you already stored is not silently deleted because a plan ended, and signatures you made stay valid. If your stored content exceeds the active tier's limits, new writes beyond those limits are restricted, while reading, deleting and exporting remain available for at least 30 days.
+
+If you hold more privacy email aliases or custom domains than the active tier allows, existing aliases and domains continue receiving inbound email without silent deletion or forced unbinding, while creating new aliases or binding new domains is paused until you are within the active tier's limit. Moving to Free pauses external outbound email; moving to a lower paid tier gives a 30-day window to choose which aliases or domains keep outbound sending up to that tier's limit before excess items switch to inbound-only until renewal.
+
+## 10. Changes, interruptions and discontinuation
+
+We may change these terms by publishing a new version, with a new version number and digest, at https://dmsg.net/_/terms. A new version applies to purchases approved after it takes effect and to your continued use after we announce it. Purchases already approved keep the version they recorded. Earlier versions stay available.
+
+The service is provided as available and may be interrupted. If we discontinue a paid feature before the end of a term paid in cash, we will refund the unused part of that term and give you a reasonable period to export your content.
+
+## 11. Open source and third parties
+
+The public dMsg code is licensed under the Apache License 2.0 in the ICPanda repository. These terms do not limit your rights under that license. The dMsg cloud service is not open source.
+
+dMsg relies on third parties, including the Internet Computer, Internet Identity, token ledgers, wallets, Cloudflare, Apple, Google and third-party email delivery and DNS infrastructure. Their own terms apply to your use of them.
+
+## 12. Risks, disclaimers and liability
+
+Transactions on ICP ledgers are irreversible, and token prices can change. Software can contain defects, and canisters can be upgraded by their controller under ICPanda DAO governance.
+
+To the maximum extent permitted by law, dMsg is provided "as is" and "as available", without warranties of any kind. To the maximum extent permitted by law, we are not liable for indirect, incidental, special, consequential or punitive damages, or for loss of data, keys, tokens, profits or goodwill. Our total liability for any claim is limited to the amount you paid to dMsg in the 12 months before the claim.
+
+## 13. Language and contact
+
+These terms are written in English. Translations are provided for convenience; if a translation differs from this English text, this text prevails.
+
+For questions about these terms, see https://dmsg.net/_/support.
