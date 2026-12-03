@@ -300,7 +300,7 @@ Contacts follow a two-layer design (`src/dmsg_client/src/contacts.rs`) separatin
     1. **`HandleTransferred`**: a contact's `pinned_handle` now resolves on-chain to a different `AccountId`;
     2. **`ContentRootReset`**: the peer's certified `PqSnapshot.content_root_reset_generation` rose above the locally recorded `known_reset_generation` (indicating a destructive history-discarding root reset).
 
-Deleted incoming and Sent copies are emitted as permanent tombstones in their respective cursor streams. Moving a Sent copy to Trash and emptying it, or using `email/empty_sent`, retires only the sender’s body and attachments. Other devices clear their copies on sync.
+Deleted incoming and Sent copies are emitted as permanent tombstones in their respective cursor streams. Moving a Sent copy to Trash and emptying it, or using `email/empty_sent`, retires only the sender’s body and attachments. Restoring a Sent copy from Archive or Trash returns it to Sent. Other devices clear their copies on sync.
 
 ### 6.3 Screener isolation and DMARC-aligned bypass
 

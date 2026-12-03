@@ -403,6 +403,12 @@ pub enum AttachmentDeliveryMode {
     Cloud,
 }
 
+/// Size of `n` bytes in base64 with CRLF folding, as counted against `EMAIL_EXTERNAL_MIME_LIMIT`.
+fn external_mime_size(n: usize) -> usize {
+    let encoded = n.div_ceil(3) * 4;
+    encoded + 2 * encoded.div_ceil(76)
+}
+
 /// Partition candidate attachment sizes between native inline delivery and
 /// automatic encrypted `ShareDO` cloud attachments.
 ///
@@ -420,12 +426,7 @@ pub fn plan_attachment_modes(
     let payload_budget = MAX_EMAIL_NATIVE_BYTES.saturating_sub(PAYLOAD_HEADROOM);
     let mut native_raw: u64 = 0;
     let mut estimated_payload = base_payload_bytes;
-    // Account for base64 padding and CRLF folding before deciding which files become links.
-    let mime_size = |n: usize| {
-        let encoded = n.div_ceil(3) * 4;
-        encoded + 2 * encoded.div_ceil(76)
-    };
-    let mut external_bytes = 4096usize.saturating_add(mime_size(base_payload_bytes));
+    let mut external_bytes = 4096usize.saturating_add(external_mime_size(base_payload_bytes));
     let mut modes = Vec::with_capacity(sizes.len());
 
     for &size in sizes {
@@ -443,10 +444,10 @@ pub fn plan_attachment_modes(
             <= EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64
             && estimated_payload.saturating_add(encoded_cost) <= payload_budget
             && (!has_external
-                || external_bytes.saturating_add(mime_size(raw_usize) + 512)
+                || external_bytes.saturating_add(external_mime_size(raw_usize) + 512)
                     <= EMAIL_EXTERNAL_MIME_LIMIT);
         if fits_native {
-            external_bytes = external_bytes.saturating_add(mime_size(raw_usize) + 512);
+            external_bytes = external_bytes.saturating_add(external_mime_size(raw_usize) + 512);
             native_raw = native_raw.saturating_add(size);
             estimated_payload = estimated_payload.saturating_add(encoded_cost);
             modes.push(AttachmentDeliveryMode::Native);
@@ -1939,9 +1940,18 @@ mod tests {
                 json!({"cursor":cursor,"value":value})
             }
         };
+        let mark = || {
+            (
+                "POST",
+                format!("{base}/emails/mark"),
+                Some(json!({"ok":true,"data":{}})),
+            )
+        };
         let next = crate::testing::scripted_relay(
             &mut c,
             vec![
+                mark(),
+                mark(),
                 (
                     "GET",
                     format!("{base}/emails?after=101&limit=100"),
@@ -1975,6 +1985,14 @@ mod tests {
             ],
         )
         .await;
+        // Restoring a trashed Sent copy returns it to Sent, not to the Inbox.
+        for (folder, expected) in [("trash", "trash"), ("inbox", "sent")] {
+            mark_email(&c.hold(), &sent_copy.email_id, Some(folder), None, None)
+                .await
+                .unwrap();
+            let item = c.load_cached_email(&sent_copy.email_id).unwrap().unwrap();
+            assert_eq!(item.summary.folder, expected);
+        }
         sync_emails(&c.hold()).await.unwrap();
         assert!(c.load_cached_email(original_id).unwrap().is_none());
         assert!(c.load_cached_email(&sent_copy.email_id).unwrap().is_some());
@@ -2055,6 +2073,13 @@ mod tests {
 
     #[tokio::test]
     async fn smtp_unknown_receipt_repairs_the_sent_copy_without_resending() {
+        // A standby relay may confirm acceptance without an internet Message-ID.
+        for mid in [Some("<receipt@eu-west-1.amazonses.com>"), None] {
+            smtp_unknown_receipt_case(mid).await;
+        }
+    }
+
+    async fn smtp_unknown_receipt_case(mid: Option<&str>) {
         let dir = crate::testing::TempDir::new();
         let mut c = crate::testing::unlocked(&dir.0, false, None);
         c.keys.as_mut().unwrap().pq_signing = None;
@@ -2063,7 +2088,6 @@ mod tests {
         let unknown =
             Some(json!({"ok":false,"error":{"code":"EXECUTION_UNKNOWN","message":"awaiting SES"}}));
         let page = Some(json!({"ok":true,"data":{"entries":[],"next_cursor":0}}));
-        let mid = "<receipt@eu-west-1.amazonses.com>";
         let server = crate::testing::scripted_relay(
             &mut c,
             vec![
@@ -2109,7 +2133,7 @@ mod tests {
                 .unwrap()
                 .message_id
                 .as_deref(),
-            Some(mid)
+            mid
         );
         assert!(
             c.workspace
@@ -2366,6 +2390,20 @@ mod tests {
             plan_attachment_modes(&[100 * MIB + 1], 1024, false),
             Err(Error::QuotaExceeded)
         );
+    }
+
+    #[test]
+    fn attachment_free_external_mail_checks_the_mime_budget_before_delivery() {
+        let to = vec!["one@example.test".to_string()];
+        let request = |text: usize| {
+            let input: ComposeEmailInput = serde_json::from_value(
+                json!({"to": to, "subject": "budget", "text": "a".repeat(text)}),
+            )
+            .unwrap();
+            mime::outbound_request(&input, "alice@dmsg.net", false, &to, &[], &[])
+        };
+        assert!(request(64 * 1024).is_ok());
+        assert!(matches!(request(100 * 1024), Err(Error::InvalidInput(_))));
     }
 
     #[tokio::test]

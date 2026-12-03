@@ -4,7 +4,7 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 
 ## 2.1.0
 
-### Build 15 — 2026-12-03
+### Build 15,16 — 2026-12-03
 
 - Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
   for native dMsg mail encrypted with X-Wing + AES-256-GCM and signed with

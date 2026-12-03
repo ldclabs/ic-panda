@@ -7,7 +7,7 @@ tracked separately. Build and device-test evidence is recorded in
 
 ## 2.1.0
 
-### Build 45 — 2026-12-03
+### Build 45,46 — 2026-12-03
 
 - Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
   for native dMsg mail encrypted with X-Wing + AES-256-GCM and signed with

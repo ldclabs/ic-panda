@@ -1038,20 +1038,21 @@ async fn post_sent_meta<H: Hold>(
     let mut remaining = Vec::new();
     for id in pending {
         validate_email_id(&id)?;
+        // A stored receipt confirms acceptance; a standby relay may not report a Message-ID.
         match h
             .get(&format!("/v1/inboxes/{}/outbound-receipts/{id}", h.account))
             .await
         {
-            Ok(receipt) if receipt["message_id"].is_string() => confirmed.push((id, receipt)),
-            _ => remaining.push(id),
+            Ok(receipt) => confirmed.push((id, receipt)),
+            Err(_) => remaining.push(id),
         }
     }
     if awaiting && confirmed.is_empty() {
         return Err(Error::ExecutionUnknown);
     }
     if let Some(mid) = confirmed
-        .first()
-        .and_then(|(_, receipt)| receipt["message_id"].as_str())
+        .iter()
+        .find_map(|(_, receipt)| receipt["message_id"].as_str())
     {
         let updated = h
             .with(|c| {
@@ -1882,6 +1883,10 @@ fn apply_sent_meta(c: &Client, entry: &Json, meta: SentMeta) -> Result<bool> {
         item.summary.folder = folder.into();
         item.summary.read = read;
         item.summary.starred = starred;
+        // A re-stored SentMeta may carry the Message-ID recovered from a late receipt.
+        if meta.message_id.is_some() {
+            item.message_id = meta.message_id;
+        }
         c.save_cached_email(&item)?;
         return Ok(false);
     }
@@ -2209,7 +2214,8 @@ pub async fn mark_email<H: Hold>(
     h.with(|c| {
         if let Some(mut item) = c.load_cached_email(email_id)? {
             if let Some(f) = folder {
-                item.summary.folder = f.into();
+                // The relay returns a Sent copy moved to `inbox` to Sent.
+                item.summary.folder = if is_sent && f == "inbox" { "sent" } else { f }.into();
             }
             if let Some(r) = read {
                 item.summary.read = r;

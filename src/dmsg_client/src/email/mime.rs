@@ -45,6 +45,16 @@ pub(super) fn outbound_request(
         .filter(|s| !s.is_empty());
     let mut request = json!({"from_address":from, "to":to, "cc":cc, "bcc":bcc});
     if input.attachments.is_empty() {
+        // The relay assembles this message under the same MIME budget; refuse it before
+        // any recipient receives a copy.
+        let body = super::external_mime_size(text.len())
+            + html
+                .as_ref()
+                .map_or(0, |body| 512 + super::external_mime_size(body.len()));
+        ensure_valid(
+            4096 + body <= super::EMAIL_EXTERNAL_MIME_LIMIT,
+            "external MIME size",
+        )?;
         request["subject"] = json!(input.subject);
         request["text"] = json!(text);
         if let Some(body) = html {
