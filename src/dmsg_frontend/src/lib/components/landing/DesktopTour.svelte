@@ -11,12 +11,16 @@
     | 'channels'
     | 'files'
     | 'vault'
-    | 'inbox'
+    | 'email'
+    | 'contacts'
     | 'approvals'
     | 'agents'
     | 'wallets'
   const GROUPS: { label: string; views: View[] }[] = [
-    { label: 'Work', views: ['channels', 'files', 'vault', 'inbox'] },
+    {
+      label: 'Work',
+      views: ['channels', 'files', 'vault', 'email', 'contacts']
+    },
     { label: 'Authorization', views: ['approvals', 'agents'] },
     { label: 'Account', views: ['wallets'] }
   ]
@@ -28,49 +32,57 @@
       glyph: 'chat',
       label: 'Channels',
       detail:
-        'Exchange end-to-end encrypted messages and attachments with invited members.',
+        'Exchange post-quantum encrypted messages and attachments with invited members.',
       key: '1'
     },
     files: {
       glyph: 'folder',
       label: 'Files',
       detail:
-        'Keep files encrypted on this device; explicitly back up or share selected copies.',
+        'Keep files encrypted on this device; explicitly back up, share by link, or send via Nearby Share.',
       key: '2'
     },
     vault: {
       glyph: 'vault',
       label: 'Vault',
       detail:
-        'Store logins, TOTP codes, API keys, SSH keys and notes in your encrypted vault.',
+        'Store logins, TOTP codes, API keys, SSH keys and notes in your post-quantum encrypted vault.',
       key: '3'
     },
-    inbox: {
-      glyph: 'inbox',
-      label: 'Inbox',
-      detail: 'Receive encrypted letters under the contact rules you set.',
+    email: {
+      glyph: 'mail',
+      label: 'Email',
+      detail:
+        'Send post-quantum encrypted mail verified against ICP-certified keys, plus @dmsg.net and custom domains.',
       key: '4'
+    },
+    contacts: {
+      glyph: 'members',
+      label: 'Contacts',
+      detail:
+        'Sync encrypted contacts with vCard 4.0 support, verified handles, and unified Screener rules.',
+      key: '5'
     },
     approvals: {
       glyph: 'pen',
       label: 'Signatures & approvals',
       detail:
-        'Inspect exact payloads, approve signatures or token use, and audit past decisions.',
-      key: '5'
+        'Inspect exact payloads, approve hybrid signatures or token use, and audit past decisions.',
+      key: '6'
     },
     agents: {
       glyph: 'robot',
       label: 'Agents',
       detail:
         'Manage hosted Agent IDs, scoped capability grants and MCP activity.',
-      key: '6'
+      key: '7'
     },
     wallets: {
       glyph: 'coins',
       label: 'Multisig wallets',
       detail:
         'Propose and approve shared-asset transactions under M-of-N rules.',
-      key: '8'
+      key: '9'
     }
   }
   // The tour opens on the vault and cycles through everyday views; the
@@ -102,26 +114,77 @@
     { key: 'Project brief', kind: 'Note', glyph: 'file' },
     { key: 'Signing key', kind: 'Key', glyph: 'key' }
   ]
-  const RULES = ['Nobody', 'Contacts only', 'Everyone']
   const TEAMMATE = 'Mei'
   const NOTES = 'review-notes.md'
   const FOLDER = 'project'
   const USER = 'alex'
   const PALETTE = `${MOD}K`
-  const LETTERS = [
+  const EMAILS: {
+    from: string
+    address: string
+    subject: string
+    badge: string
+    external?: boolean
+    attachment?: string
+    time: string
+    unread: boolean
+  }[] = [
     {
-      from: 'ada',
-      subject: 'A question about the audit',
+      from: 'Ada',
+      address: 'ada@dmsg.net',
+      subject: 'Audit notes & release package',
+      badge: 'Post-quantum E2EE',
+      attachment: 'release-assets.zip · 42 MB',
       time: '09:12',
       unread: true
     },
     {
       from: TEAMMATE,
+      address: 'mei@dmsg.net',
       subject: 'Draft for the community post',
+      badge: 'Post-quantum E2EE',
       time: '08:30',
+      unread: false
+    },
+    {
+      from: 'Billing',
+      address: 'billing@example.com',
+      subject: 'Monthly infrastructure invoice',
+      badge: 'External TLS · Sealed on arrival',
+      external: true,
+      time: '07:45',
       unread: false
     }
   ]
+  const CONTACTS: {
+    name: string
+    address: string
+    badge: string
+    external?: boolean
+    rule: string
+  }[] = [
+    {
+      name: TEAMMATE,
+      address: 'mei@dmsg.net',
+      badge: 'Verified on ICP',
+      rule: 'Allowed'
+    },
+    {
+      name: 'Ada',
+      address: 'ada@dmsg.net',
+      badge: 'Verified on ICP',
+      rule: 'Allowed'
+    },
+    {
+      name: 'External client',
+      address: 'client@example.com',
+      badge: 'External email',
+      external: true,
+      rule: 'Screener bypass (DMARC)'
+    }
+  ]
+  const SCREENER_COUNT = '2'
+  const VCARD_VERSION = 'vCard 4.0'
   const SIGNED: {
     title: string
     params: Record<string, string>
@@ -424,24 +487,73 @@
                   </dl>
                 </div>
               </div>
-            {:else if view === 'inbox'}
+            {:else if view === 'email'}
               <div class="tp-inbox">
                 <div class="tp-rule">
-                  <span>{$t('Who may write to me')}</span>
-                  <div class="tp-seg">
-                    {#each RULES as rule}<span
-                        class:on={rule === 'Contacts only'}>{$t(rule)}</span
-                      >{/each}
-                  </div>
+                  <span>{$t('Inbox')}</span>
+                  <span class="tp-chip"
+                    ><Glyph name="shield" size={13} />{$t('Screener: {count}', {
+                      count: SCREENER_COUNT
+                    })}</span
+                  >
                 </div>
                 <ul class="tp-letters">
-                  {#each LETTERS as letter}
-                    <li class:unread={letter.unread}
-                      ><span class="tp-av">{letter.from[0]?.toUpperCase()}</span
-                      ><span
-                        ><b>{letter.from}</b><small>{$t(letter.subject)}</small
+                  {#each EMAILS as mail}
+                    <li class:unread={mail.unread}
+                      ><span class="tp-av">{mail.from[0]?.toUpperCase()}</span
+                      ><span class="tp-mail-body"
+                        ><span class="tp-mail-row"
+                          ><b>{mail.from}</b><code dir="ltr">{mail.address}</code
+                          ></span
+                        ><small>{$t(mail.subject)}</small><span
+                          class="tp-mail-badges"
+                          ><span class="tp-chip" class:ext={mail.external}
+                            ><Glyph
+                              name={mail.external ? 'globe' : 'lock'}
+                              size={12}
+                            />{$t(mail.badge)}</span
+                          >{#if mail.attachment}<span class="tp-chip ext"
+                              ><Glyph name="link" size={12} /><bdi
+                                >{mail.attachment}</bdi
+                              ></span
+                            >{/if}</span
                         ></span
-                      ><time>{letter.time}</time></li
+                      ><time>{mail.time}</time></li
+                    >
+                  {/each}
+                </ul>
+              </div>
+            {:else if view === 'contacts'}
+              <div class="tp-inbox">
+                <div class="tp-rule">
+                  <span>{$t('Contacts')}</span>
+                  <span class="tp-chip"
+                    ><Glyph name="lock" size={13} />{$t('Encrypted · {format}', {
+                      format: VCARD_VERSION
+                    })}</span
+                  >
+                </div>
+                <ul class="tp-letters tp-contacts">
+                  {#each CONTACTS as contact}
+                    <li
+                      ><span class="tp-av"
+                        >{contact.name[0]?.toUpperCase()}</span
+                      ><span class="tp-mail-body"
+                        ><span class="tp-mail-row"
+                          ><b
+                            >{contact.external
+                              ? $t(contact.name)
+                              : contact.name}</b
+                          ><code dir="ltr">{contact.address}</code></span
+                        ><span class="tp-mail-badges"
+                          ><span class="tp-chip" class:ext={contact.external}
+                            ><Glyph
+                              name={contact.external ? 'globe' : 'badge'}
+                              size={12}
+                            />{$t(contact.badge)}</span
+                          ></span
+                        ></span
+                      ><span class="tp-state">{$t(contact.rule)}</span></li
                     >
                   {/each}
                 </ul>

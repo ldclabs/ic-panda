@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"กำลังตั้งค่าพื้นที่ทำงานที่เข้ารหัสของคุณ โปรดเปิด dMsg ค้างไว้"</string>
     <string name="access_setup_unconfirmed" formatted="false">"ยังไม่ได้รับการยืนยันการตั้งค่าบัญชี โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้งเพื่อดำเนินการต่อจากความคืบหน้าที่บันทึกไว้"</string>
     <string name="access_sign_in_another" formatted="false">"ลงชื่อเข้าใช้บัญชีอื่น"</string>
-    <string name="access_workspace_intro" formatted="false">"ซิงค์ตู้นิรภัยที่เข้ารหัสระหว่างอุปกรณ์ที่คุณอนุญาต ไฟล์จะอยู่ในอุปกรณ์นี้จนกว่าคุณจะสำรองข้อมูลหรือแชร์สำเนา"</string>
+    <string name="access_workspace_intro" formatted="false">"ซิงค์ห้องนิรภัยหลังยุคควอนตัม อีเมลเข้ารหัส และรายชื่อติดต่อข้ามอุปกรณ์ที่คุณอนุญาต ไฟล์ในเครื่องจะอยู่บนอุปกรณ์นี้จนกว่าคุณจะสำรองหรือแชร์สำเนา"</string>
     <string name="add_permission" formatted="false">"เพิ่มสิทธิ์"</string>
     <string name="android_purchase_privacy" formatted="false">"เมื่อกำหนดค่าแล้ว การซื้อผ่าน Google Play จะใช้บริการบัญชี Google การเรียกเก็บเงิน และการตรวจสอบอุปกรณ์ โทเค็นการซื้อจะถูกเก็บแบบเข้ารหัสจนกว่าบริการจะยืนยันการมอบสิทธิ์ เนื้อหา dMsg จะไม่ถูกส่งให้ Google นโยบายบริการด้านล่างยังอธิบายบริการเฉพาะของ Apple ที่แอป dMsg อื่นใช้ด้วย"</string>
     <string name="app_language" formatted="false">"ภาษา"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"ตัดทอนเอกสารขนาดยาวสำหรับการดูตัวอย่าง ดาวน์โหลดหรือเปิดด้วยแอปภายนอกเพื่อดูทั้งหมด"</string>
     <string name="preview_unavailable" formatted="false">"ไฟล์นี้ไม่สามารถใช้งานได้แล้ว"</string>
     <string name="preview_unsupported" formatted="false">"ไม่รองรับการดูตัวอย่างสำหรับไฟล์ประเภทนี้"</string>
-    <string name="product_category" formatted="false">"พื้นที่ทำงานส่วนตัวที่เข้ารหัสจากต้นทางถึงปลายทาง"</string>
-    <string name="product_summary" formatted="false">"เก็บรหัสผ่าน คีย์ และบันทึกไว้ในตู้นิรภัย แชร์ไฟล์ด้วยลิงก์ที่มีวันหมดอายุ หากใช้แพ็กเกจ Plus ขึ้นไป คุณยังสามารถรับไฟล์ที่ผู้อื่นส่งมาจากเบราว์เซอร์ได้ด้วย"</string>
+    <string name="product_category" formatted="false">"พื้นที่ทำงานส่วนตัวที่เข้ารหัสจากต้นทางถึงปลายทางหลังยุคควอนตัม"</string>
+    <string name="product_summary" formatted="false">"เก็บรหัสผ่าน คีย์ บันทึก และรายชื่อติดต่อไว้ในห้องนิรภัยหลังยุคควอนตัมของคุณ แลกเปลี่ยนอีเมลเข้ารหัสที่ตรวจสอบด้วยคีย์ ICP แชร์ไฟล์ด้วยลิงก์ที่มีวันหมดอายุ และรับไฟล์จากใครก็ได้ผ่านเบราว์เซอร์ตั้งแต่แพ็กเกจ Plus ขึ้นไป"</string>
     <string name="promo_applied" formatted="false">"เปิดใช้งานสมาชิกแล้ว กำลังอัปเดตขีดจำกัดแผนของคุณ"</string>
     <string name="promo_check_code" formatted="false">"ตรวจสอบรหัส"</string>
     <string name="promo_code_label" formatted="false">"รหัสโปรโมชัน"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"ยุคคีย์ · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"ค่าธรรมเนียมโดยประมาณ"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"สมาชิกทุกคนส่งข้อความได้"</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"ทุกแพ็กเกจมีการเข้ารหัสแบบต้นทางถึงปลายทางและการเพิกถอนสิทธิ์อุปกรณ์"</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"ทุกแพ็กเกจมาพร้อมการเข้ารหัสจากต้นทางถึงปลายทางหลังยุคควอนตัม อีเมลเข้ารหัสแบบเนทีฟ และการหมุนเวียนคีย์อัตโนมัติเมื่อเพิกถอนอุปกรณ์"</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"ดำเนินการข้อเสนอที่ได้รับอนุมัติ"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"ดำเนินการตามข้อเสนอที่อนุมัตินี้หรือไม่?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"ดำเนินการด้วยลายเซ็นที่รวบรวมแล้ว"</string>

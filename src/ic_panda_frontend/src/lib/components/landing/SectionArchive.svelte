@@ -60,7 +60,7 @@
         </p>
         <p class="text-ink-70 mt-4 text-sm leading-relaxed text-pretty">
           {$t(
-            'That cryptographic engineering now powers the modern dMsg workspace across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.'
+            'That cryptographic engineering now powers the post-quantum dMsg workspace and encrypted email across iOS, desktop, CLI, and MCP. Earlier on-chain messaging code remains public as part of our engineering archive.'
           )}
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">

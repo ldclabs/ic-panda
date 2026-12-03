@@ -5,12 +5,12 @@
   import membership from './membership.json'
 
   // Storage, channels and monthly signatures follow catalog v3. Prices were checked
-  // on 2026-11-28 using commerce
+  // on 2026-12-03 using commerce
   // catalog v2 (uwist-sqaaa-aaaaj-qsjyq-cai) and wallet hub get_hub_config
   // (ghcje-dyaaa-aaaas-qg7va-cai). Device limits follow PlanId::device_limit.
-  // Backup file limits follow the public cloud contract (2026-11-02).
-  // Hosted Agent ID seats follow the per-account policy (2026-11-22).
-  // Recheck both services when updating their figures; Rust's default catalog
+  // Backup file limits follow the public cloud contract.
+  // Hosted Agent ID seats and email alias/domain tiers follow current per-account policies.
+  // Recheck services when updating their figures; Rust's default catalog
   // is not the live catalog. Checkout always confirms current terms in the app.
   const { plans } = membership
 
@@ -35,6 +35,28 @@
     },
     { label: 'Active devices', value: (plan) => number.format(plan.devices) },
     { label: 'Hosted Agent IDs', value: (plan) => number.format(plan.agentIds) },
+    {
+      label: 'Native post-quantum email',
+      value: () => $t('Included')
+    },
+    {
+      label: 'Privacy email aliases',
+      value: (plan) =>
+        plan.emailInboundOnly
+          ? $t('{count} (inbound only)', { count: number.format(plan.emailAliases) })
+          : number.format(plan.emailAliases)
+    },
+    {
+      label: 'Custom email domains (BYOD)',
+      value: (plan) =>
+        plan.emailInboundOnly
+          ? $t('{count} (inbound only)', { count: number.format(plan.customDomains) })
+          : number.format(plan.customDomains)
+    },
+    {
+      label: 'Screener isolation pool',
+      value: (plan) => `${number.format(plan.screenerPoolMiB)} MiB`
+    },
     { label: 'Active channels', value: (plan) => number.format(plan.channels) },
     {
       label: 'Formal signatures / month',
@@ -63,15 +85,15 @@
 >
   <div class="wrap">
     <header class="sec-head" use:reveal>
-      <p class="kicker"><b>06</b>{$t('Plans & quotas')}</p>
+      <p class="kicker"><b>05</b>{$t('Plans & quotas')}</p>
       <h2 id="membership-title"
         >{$t('Start free.')}<br /><span class="soft"
-          >{$t('Scale storage, devices and requests when needed.')}</span
+          >{$t('Scale storage, email and requests when needed.')}</span
         ></h2
       >
       <p class="sec-lead"
         >{$t(
-          'Every plan uses the same end-to-end encryption and approval architecture. Upgrade to unlock client file-request links, connect more devices and Agent IDs, and expand encrypted cloud capacity.'
+          'Every plan uses the same post-quantum end-to-end encryption and local approval architecture. Upgrade to unlock client file-request links, expanded email aliases and custom domains, more devices and Agent IDs, and larger encrypted cloud capacity.'
         )}</p
       >
     </header>
@@ -106,7 +128,10 @@
           </dl>
           <p class="plan-feature"
             >{#if plan.fileRequests}<Glyph name="check" size={16} />{$t(
-                'File requests included'
+                'File requests · {count} aliases & domains',
+                { count: number.format(plan.emailAliases) }
+              )}{:else}<Glyph name="check" size={16} />{$t(
+                'Native PQ email included'
               )}{/if}</p
           >
         </article>
@@ -150,6 +175,16 @@
       <div class="plan-notes">
         <p
           >{$t(
+            'Native dMsg email supports up to 25 MiB per message across all plans, and attachments from 25 to 100 MiB automatically convert into expiring encrypted cloud links. Screener isolation pools do not count toward your main cloud storage.'
+          )}</p
+        >
+        <p
+          >{$t(
+            'On Free, 1 privacy alias and 1 custom domain support external inbound email only. Paid plans add external outbound sending; confirm current outbound limits and live terms in the app.'
+          )}</p
+        >
+        <p
+          >{$t(
             'Channel limits apply to channels you create or sponsor. Ordinary device signatures do not consume the monthly formal-signature allowance.'
           )}</p
         >
@@ -177,7 +212,7 @@
         <div
           ><h3>{$t('Security included on every tier.')}</h3><p
             >{$t(
-              'Every plan includes end-to-end encryption, local lock, device revocation and optional recovery configuration. Review recovery prerequisites before relying on them.'
+              'Every plan includes post-quantum end-to-end encryption, hardware-backed local lock, automatic key rotation on device revocation, and optional recovery configuration.'
             )}</p
           ></div
         >

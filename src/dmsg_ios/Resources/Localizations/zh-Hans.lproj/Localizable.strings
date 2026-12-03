@@ -20,6 +20,8 @@
 	<string>30 天</string>
 	<key>7 days</key>
 	<string>7 天</string>
+	<key>@handle or email</key>
+	<string>@用户名或邮箱地址</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>.dmsgvault 备份保存当前保险库条目及你选择的附件，无法恢复账号访问权限。历史、回收站、草稿、冲突副本及 dMsg 管理的密钥不包含在内。</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>暂时没有待处理请求</string>
 	<key>All devices lost?</key>
 	<string>所有设备都丢失了？</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>永久删除此账户废纸篓中的全部邮件？</string>
 	<key>All files</key>
 	<string>全部文件</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>允许绑定登录延时接管</string>
 	<key>Allow direct inbox contact</key>
 	<string>允许直接发信</string>
+	<key>Allow future emails from this sender</key>
+	<string>以后允许此发件人来信</string>
 	<key>Allow key rotation</key>
 	<string>允许轮换密钥</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>空的替换值会清除已保存的内容。</string>
 	<key>Annual creations</key>
 	<string>年度创建限额</string>
+	<key>Any connection</key>
+	<string>允许所有连接</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>持有完整链接及所需密码的人，都可在限制范围内取回内容。</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>频道快照</string>
 	<key>Channels</key>
 	<string>频道</string>
+	<key>Check Sent</key>
+	<string>查看已发送</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>请核对账号 ID，并移除重复项。</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>选择账号</string>
 	<key>Choose an attachment</key>
 	<string>选择附件</string>
+	<key>Choose an available sender to reply.</key>
+	<string>请选择可用的发件地址。</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>请先至少选择一项字段、备注或附件，再选择附近接收设备。</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>在 iOS 设置中选择 dMsg 的显示语言。</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>根据日常需要选择存储容量和设备数量。升级后可通过上传链接收集文件，也能获得更多使用空间。</string>
+	<key>Choose vCard file</key>
+	<string>选择文件</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>选择要保留的版本。现有历史会继续保存，秘密不会被静默覆盖。</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>自定义字段</string>
 	<key>Cvv</key>
 	<string>安全码（CVV）</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>删除副本</string>
 	<key>Delete this cloud backup?</key>
 	<string>删除这份云备份？</string>
+	<key>Delete this email?</key>
+	<string>删除这封邮件？</string>
 	<key>Deleted</key>
 	<string>删除时间</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>删除状态</string>
 	<key>Deliver a secret to a local process</key>
 	<string>向本地进程交付秘密</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>发送结果尚未确认。再次发送前，请先查看「已发送」。</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>投递尚未确认。重试会继续发送原反馈。</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>正在本机加密…</string>
 	<key>Encryption identity changed</key>
 	<string>加密身份已变更</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>端到端加密的私密工作台</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>端到端加密 · 经典降级</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>错误详情</string>
 	<key>Estimated fee</key>
 	<string>预计手续费</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>所有套餐均包含端到端加密和设备撤销。</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>所有套餐均包含后量子端到端加密、站内加密邮件，以及撤销设备时自动轮换密钥。</string>
 	<key>Execute</key>
 	<string>执行</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>以 RFC 6350 vCard 4.0 格式导出有效加密联系人。</string>
 	<key>External</key>
 	<string>外部邮箱</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · 连接未加密</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>外部 SMTP · 仅传输层 TLS</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>外部收信策略</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>外部收件人无法使用 dMsg 后量子端到端加密，未配置 OpenPGP 时将降级为 SMTP TLS。</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>外部收件人将通过 SMTP 收到邮件。</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>仅当外部发件人通过 DMARC 校验时才跳过筛信箱。</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>此文件夹中的文件</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>超过 100 MiB 的文件无法通过链接分享。</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>超出邮件容量的文件会转为加密链接。单个文件最大 100 MiB。</string>
 	<key>Files to send</key>
 	<string>待发送文件</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>主机</string>
 	<key>Hosted Agent IDs</key>
 	<string>托管的智能体 ID</string>
+	<key>I checked Sent</key>
+	<string>我已检查已发送邮件</string>
 	<key>I completed this step</key>
 	<string>我已完成此步骤</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>证件号码</string>
 	<key>Identity</key>
 	<string>身份信息</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>暂时无法核对身份。联网后可重试。</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>全部设备丢失后，可凭绑定的登录身份在等待期后恢复已上传内容。登录身份被盗且无人及时取消时，对方也可恢复内容。</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>导入照片</string>
 	<key>Import photos or videos</key>
 	<string>导入照片或视频</string>
+	<key>Import results</key>
+	<string>导入结果</string>
 	<key>Import secret package</key>
 	<string>导入秘密包</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>导入所选秘密内容</string>
 	<key>Import vCard</key>
 	<string>导入 vCard</string>
+	<key>Imported</key>
+	<string>已导入</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>导入的附件保存在本机，并继承这个文件夹的访问授权。</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>附上此消息正文</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>包含你保存在钱包条目中的秘密字段。</string>
+	<key>Incoming SMTP</key>
+	<string>入站 SMTP</string>
 	<key>Incoming transfer</key>
 	<string>收到传输请求</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>保留草稿并离开</string>
 	<key>Keep existing value</key>
 	<string>保留现有内容</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>在保险库中保存密码、密钥和笔记。通过限时链接分享文件。Plus 及以上会员还可创建收集链接，对方通过浏览器即可上传。</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>在后量子加密保险库中保管密码、密钥、笔记与通讯录，收发经 ICP 公钥认证的加密邮件，通过限时链接分享文件；Plus 及以上还可创建收集链接，对方通过浏览器即可上传。</string>
 	<key>Keep what matters private.</key>
 	<string>重要资料，端到端加密。</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>待处理导入</string>
 	<key>Pending letters</key>
 	<string>待发送来信</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>永久删除此账户废纸篓中的全部邮件？</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>永久删除你已核对的 dMsg 服务账号</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>端口</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>后量子端到端加密（X-Wing + ML-DSA-65）。</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>后量子端到端加密私密工作台</string>
 	<key>Post-quantum lock</key>
 	<string>后量子防降级锁</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>申请的权限</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>需要你决定的请求会显示在这里。</string>
+	<key>Require TLS</key>
+	<string>要求 TLS</string>
 	<key>Require hardware approval</key>
 	<string>要求硬件批准</string>
+	<key>Require post-quantum TLS</key>
+	<string>要求后量子 TLS</string>
 	<key>Require this device to unlock</key>
 	<string>解锁必须使用此设备</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>执行</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · 后量子 TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · 连接未加密</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH 绑定</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>安全屏蔽</string>
 	<key>Save</key>
 	<string>保存</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>将联系人副本存为 vCard 文件。</string>
 	<key>Save merged version</key>
 	<string>保存合并结果</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>发送者账号</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>发件人认证或显示名存在伪造风险，回复或点击链接前请务必核实。</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>不满足此条件的发件服务器将无法投递邮件。</string>
 	<key>Sending</key>
 	<string>发送</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>收发设置刚刚发生变化。请重试这封信；如果仍失败，请你和对方都解锁 dMsg 并完成同步后再试。</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>发送被拒绝。请核对收件人身份和你的发件权限。</string>
 	<key>Sent</key>
 	<string>已发送</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>标准模式</string>
 	<key>Star</key>
 	<string>标星</string>
+	<key>Starred</key>
+	<string>已加星标</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>可在字段引用页开始一份清单。</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>同步已暂停</string>
 	<key>Sync this conversation before sending.</key>
 	<string>发送前请先同步此会话。</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>加密保险库可在你授权的设备间同步。文件保存在本机，由你选择备份或分享副本。</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>后量子加密保险库、加密邮件与通讯录仅在你授权的设备间同步。本地文件默认留在本机，由你主动选择备份或分享副本。</string>
 	<key>Synced</key>
 	<string>已同步</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>此工作区创建于另一台 iPhone，经恢复备份或设备迁移等方式复制到了这里。为保护账号，它不会以旧设备的身份做任何事：不会在本机解锁，其中的内容也不会被删除。</string>
 	<key>Title</key>
 	<string>标题</string>
+	<key>To</key>
+	<string>收件人</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>收件人（@handle、账户 ID 或邮箱）</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>按设备策略使用秘密</string>
 	<key>Use an SSH signing key</key>
 	<string>使用 SSH 签名钥匙</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>使用隐私别名时，每位收件人都需要填写邮箱地址。</string>
 	<key>Use an existing passkey</key>
 	<string>使用已有通行密钥</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>验证并完成</string>
 	<key>Verify card</key>
 	<string>校验纸卡</string>
+	<key>Verify identity</key>
+	<string>核对身份</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>请核对完整的设备和钥匙指纹。此钥匙将为该账号受保护的操作提供硬件批准证明。</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>否决提案</string>
 	<key>View approval</key>
 	<string>查看审批</string>
+	<key>View formatted message</key>
+	<string>查看排版后的邮件</string>
 	<key>Viewer</key>
 	<string>查看者</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg 端密</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>App Store 已有新版 dMsg %@。</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>发送时，dMsg 会逐一检查收件人的加密密钥。</string>
 	<key>dMsg workspace</key>
 	<string>dMsg 工作区</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>收件人</string>
-	<key>Starred</key>
-	<string>已加星标</string>
-	<key>@handle or email</key>
-	<string>@用户名或邮箱地址</string>
-	<key>Check Sent</key>
-	<string>查看已发送</string>
-	<key>I checked Sent</key>
-	<string>我已检查已发送邮件</string>
-	<key>Delete this email?</key>
-	<string>删除这封邮件？</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>外部收件人将通过 SMTP 收到邮件。</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>超出邮件容量的文件会转为加密链接。单个文件最大 100 MiB。</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>发送被拒绝。请核对收件人身份和你的发件权限。</string>
-	<key>View formatted message</key>
-	<string>查看排版后的邮件</string>
-	<key>Incoming SMTP</key>
-	<string>入站 SMTP</string>
-	<key>Any connection</key>
-	<string>允许所有连接</string>
-	<key>Require TLS</key>
-	<string>要求 TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>要求后量子 TLS</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>不满足此条件的发件服务器将无法投递邮件。</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>暂时无法核对身份。联网后可重试。</string>
-	<key>Verify identity</key>
-	<string>核对身份</string>
-	<key>Import results</key>
-	<string>导入结果</string>
-	<key>Imported</key>
-	<string>已导入</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>将联系人副本存为 vCard 文件。</string>
-	<key>Allow future emails from this sender</key>
-	<string>以后允许此发件人来信</string>
-	<key>Choose an available sender to reply.</key>
-	<string>请选择可用的发件地址。</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>使用隐私别名时，每位收件人都需要填写邮箱地址。</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>发送时，dMsg 会逐一检查收件人的加密密钥。</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>发送结果尚未确认。再次发送前，请先查看「已发送」。</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>选择文件</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · 后量子 TLS</string>
 </dict>
 </plist>

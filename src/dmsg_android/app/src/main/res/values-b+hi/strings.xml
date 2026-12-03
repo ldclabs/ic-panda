@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"आपका एन्क्रिप्ट किया गया कार्यस्थान सेट अप हो रहा है। कृपया dMsg खुला रखें।"</string>
     <string name="access_setup_unconfirmed" formatted="false">"खाते के सेटअप की अभी पुष्टि नहीं हुई है। अपना कनेक्शन जाँचें और सहेजे गए सेटअप को जारी रखने के लिए फिर प्रयास करें।"</string>
     <string name="access_sign_in_another" formatted="false">"दूसरे खाते में साइन इन करें"</string>
-    <string name="access_workspace_intro" formatted="false">"अपनी एन्क्रिप्टेड वॉल्ट को उन डिवाइसों पर सिंक करें जिन्हें आपने अनुमति दी है। फ़ाइलें इसी डिवाइस पर रहती हैं जब तक आप उनका बैकअप नहीं लेते या उनकी कॉपी साझा नहीं करते।"</string>
+    <string name="access_workspace_intro" formatted="false">"अपने पोस्ट-क्वांटम वॉल्ट, एन्क्रिप्टेड ईमेल और संपर्कों को केवल अपने द्वारा स्वीकृत डिवाइसों पर सिंक करें। स्थानीय फ़ाइलें इसी डिवाइस पर रहती हैं जब तक आप उनका बैकअप नहीं लेते या कॉपी साझा नहीं करते।"</string>
     <string name="add_permission" formatted="false">"अनुमति जोड़ें"</string>
     <string name="android_purchase_privacy" formatted="false">"कॉन्फ़िगर होने पर Google Play खरीद में Google खाते, बिलिंग और डिवाइस सत्यापन सेवाओं का उपयोग होता है। सेवा द्वारा अधिकार मिलने की पुष्टि होने तक खरीद टोकन एन्क्रिप्ट करके रखे जाते हैं। dMsg की सामग्री Google को नहीं भेजी जाती। नीचे दी गई सेवा नीति में दूसरे dMsg ऐप द्वारा उपयोग की जाने वाली Apple-विशिष्ट सेवाएँ भी बताई गई हैं।"</string>
     <string name="app_language" formatted="false">"भाषा"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"लंबा दस्तावेज़ पूर्वावलोकन के लिए छोटा किया गया है। पूरी सामग्री देखने के लिए डाउनलोड करें या बाहर खोलें।"</string>
     <string name="preview_unavailable" formatted="false">"यह फ़ाइल अब उपलब्ध नहीं है।"</string>
     <string name="preview_unsupported" formatted="false">"इस फ़ाइल प्रकार के लिए पूर्वावलोकन समर्थित नहीं है।"</string>
-    <string name="product_category" formatted="false">"एंड-टू-एंड एन्क्रिप्टेड निजी कार्यक्षेत्र"</string>
-    <string name="product_summary" formatted="false">"पासवर्ड, कुंजियाँ और नोट वॉल्ट में रखें। समय-सीमा वाले लिंक से फ़ाइलें साझा करें। Plus या उससे ऊपर के प्लान में कोई भी अपने ब्राउज़र से आपको फ़ाइलें भेज सकता है।"</string>
+    <string name="product_category" formatted="false">"पोस्ट-क्वांटम एंड-टू-एंड एन्क्रिप्टेड निजी कार्यक्षेत्र"</string>
+    <string name="product_summary" formatted="false">"अपने पोस्ट-क्वांटम वॉल्ट में पासवर्ड, कुंजियाँ, नोट्स और संपर्क सुरक्षित रखें। ICP कुंजियों से सत्यापित एन्क्रिप्टेड ईमेल का आदान-प्रदान करें, समय-सीमा वाले लिंक से फ़ाइलें साझा करें और Plus या उससे ऊपर के प्लान में किसी से भी ब्राउज़र के ज़रिए फ़ाइलें प्राप्त करें।"</string>
     <string name="promo_applied" formatted="false">"सदस्यता सक्रिय हो गई है। आपके प्लान की सीमाएं रीफ़्रेश हो रही हैं।"</string>
     <string name="promo_check_code" formatted="false">"कोड जांचें"</string>
     <string name="promo_code_label" formatted="false">"प्रचार कोड"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"युग · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"अनुमानित शुल्क"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"हर सदस्य संदेश भेज सकता है।"</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"हर प्लान में एंड-टू-एंड एन्क्रिप्शन और डिवाइस का ऐक्सेस रद्द करने की सुविधा शामिल है।"</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"हर प्लान में पोस्ट-क्वांटम एंड-टू-एंड एन्क्रिप्शन, नेटिव एन्क्रिप्टेड ईमेल और डिवाइस रद्द करने पर स्वचालित कुंजी रोटेशन शामिल है।"</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"स्वीकृत प्रस्ताव का निष्पादन करें"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"यह अनुमोदित प्रस्ताव चलाएँ?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"एकत्र किए गए हस्ताक्षरों से निष्पादित करें"</string>

@@ -21,7 +21,7 @@
     // Shared links show the brand and promise; the tab title names the product.
     const title = `${$t('dMsg')} — ${$t('Keep what matters private.')} ${$t('Choose who gets access.')}`
     const description = $t(
-      'End-to-end encrypted private workspace for passwords, keys, notes and files. Sync across authorized devices, collect and share files by expiring link, and control AI agent access via MCP with public on-chain rules.'
+      'Post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys on ICP, share or collect files without sign-up, and approve AI agent actions locally.'
     )
     const image = `https://dmsg.net/_assets/dmsg/og-image${$locale === 'en' ? '' : `-${$locale}`}.png`
     const metadata = {
@@ -45,7 +45,7 @@
 <svelte:head>
   <title
     >{$t(
-      'dMsg — Private Workspace: Encrypted Vault, File Sharing & AI Permissions'
+      'dMsg — Post-Quantum Encrypted Vault, Email, File Sharing & AI Permissions'
     )}</title
   >
 </svelte:head>

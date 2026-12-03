@@ -20,6 +20,8 @@
 	<string>30 hari</string>
 	<key>7 days</key>
 	<string>7 hari</string>
+	<key>@handle or email</key>
+	<string>@nama atau e-mel</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>Sandaran .dmsgvault menyimpan entri semasa dan lampiran yang anda sertakan. Sandaran ini tidak memulihkan akses akaun. Sejarah, sampah, draf, salinan bercanggah dan kunci yang diurus oleh dMsg dikecualikan.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>Semua terperangkap</string>
 	<key>All devices lost?</key>
 	<string>Semua peranti hilang?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Padamkan semua mesej dalam tong sampah akaun ini secara kekal?</string>
 	<key>All files</key>
 	<string>Semua fail</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Benarkan pengambilalihan log masuk tertunda</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>Sentiasa benarkan penghantar ini</string>
 	<key>Allow key rotation</key>
 	<string>Benarkan penggiliran kunci</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>Penggantian kosong akan memadamkan nilai yang disimpan.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Sebarang sambungan</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Sesiapa sahaja yang mempunyai pautan lengkap dan kata laluan yang diperlukan boleh mendapatkannya dalam hadnya.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Gambar saluran</string>
 	<key>Channels</key>
 	<string>Saluran</string>
+	<key>Check Sent</key>
+	<string>Semak e-mel dihantar</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Semak ID akaun dan buang pendua.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Pilih akaun</string>
 	<key>Choose an attachment</key>
 	<string>Pilih lampiran</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Pilih alamat penghantar yang tersedia.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Pilih sekurang-kurangnya satu medan, nota atau lampiran sebelum memilih penerima berdekatan.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>Pilih bahasa untuk dMsg dalam Tetapan iOS.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Pilih storan dan kapasiti peranti yang sesuai dengan kerja harian anda. Naik taraf untuk mengumpul fail melalui pautan muat naik dan dapatkan lebih banyak ruang.</string>
+	<key>Choose vCard file</key>
+	<string>Pilih fail</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Pilih versi yang ingin disimpan. Sejarah sedia ada dikekalkan; rahsia tidak pernah ditimpa senyap.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Sesuaikan medan</string>
 	<key>Cvv</key>
 	<string>Cvv</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Padam salinan</string>
 	<key>Delete this cloud backup?</key>
 	<string>Padamkan sandaran awan ini?</string>
+	<key>Delete this email?</key>
+	<string>Padam e-mel ini?</string>
 	<key>Deleted</key>
 	<string>Tarikh dipadam</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Status pemadaman</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Sampaikan rahsia kepada proses tempatan</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>Penghantaran belum disahkan. Semak mesej yang dihantar sebelum menghantar semula.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Penghantaran belum disahkan. Cuba semula menggunakan laporan asal.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Menyulitkan pada peranti ini…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>Ruang kerja peribadi dengan penyulitan hujung ke hujung</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Butiran ralat</string>
 	<key>Estimated fee</key>
 	<string>Anggaran bayaran</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Semua pelan merangkumi penyulitan hujung ke hujung dan pembatalan akses peranti.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Setiap pelan merangkumi penyulitan hujung-ke-hujung pasca-kuantum, e-mel disulitkan asli dan putaran kunci automatik apabila peranti dibatalkan.</string>
 	<key>Execute</key>
 	<string>Laksanakan</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Sambungan tidak disulitkan</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Penerima luar menerima mesej ini melalui SMTP.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>Fail dalam folder ini</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>Fail melebihi 100 MiB tidak boleh dikongsi melalui pautan.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Fail yang melebihi had mesej dihantar sebagai pautan disulitkan. Maksimum 100 MiB setiap fail.</string>
 	<key>Files to send</key>
 	<string>Fail untuk dihantar</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Hos</string>
 	<key>Hosted Agent IDs</key>
 	<string>ID ejen yang dihoskan</string>
+	<key>I checked Sent</key>
+	<string>Saya telah menyemak e-mel dihantar</string>
 	<key>I completed this step</key>
 	<string>Saya menyelesaikan langkah ini</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>Nombor Id</string>
 	<key>Identity</key>
 	<string>Identiti</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Identiti tidak dapat disemak. Cuba lagi setelah disambungkan.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Jika semua peranti hilang, log masuk terpaut boleh memulihkan kandungan yang dimuat naik selepas tempoh menunggu. Log masuk yang dicuri juga boleh berbuat demikian jika tiada peranti dibenarkan membatalkannya tepat pada masanya.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Import foto</string>
 	<key>Import photos or videos</key>
 	<string>Import foto atau video</string>
+	<key>Import results</key>
+	<string>Hasil import</string>
 	<key>Import secret package</key>
 	<string>Import pakej rahsia</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Import rahsia terpilih</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>Diimport</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Lampiran yang diimport tetap di peranti ini dan mewarisi kebenaran akses folder ini.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Sertakan teks mesej ini</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Termasuk rahsia yang disimpan dalam entri dompet.</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP masuk</string>
 	<key>Incoming transfer</key>
 	<string>Pemindahan masuk</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Simpan draf dan keluar</string>
 	<key>Keep existing value</key>
 	<string>Kekalkan nilai sedia ada</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Simpan kata laluan, kunci dan nota dalam peti simpanan. Kongsi fail melalui pautan bertempoh. Dengan pelan Plus atau lebih tinggi, anda juga boleh menerima fail yang dihantar melalui pelayar orang lain.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Simpan kata laluan, kunci, nota dan kenalan dalam peti besi pasca-kuantum anda. Bertukar e-mel disulitkan yang disahkan dengan kunci ICP, kongsi fail melalui pautan bertempoh dan kumpul fail daripada sesiapa sahaja melalui pelayar pada pelan Plus ke atas.</string>
 	<key>Keep what matters private.</key>
 	<string>Kekalkan perkara penting secara peribadi.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>Import belum selesai</string>
 	<key>Pending letters</key>
 	<string>Surat menunggu</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Padamkan semua mesej dalam tong sampah akaun ini secara kekal?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>Padamkan akaun perkhidmatan dMsg yang anda semak secara kekal</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Port</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Ruang kerja peribadi disulitkan hujung-ke-hujung pasca-kuantum</string>
 	<key>Post-quantum lock</key>
 	<string>Kunci pascakuantum</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>Meminta kebenaran</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Permintaan yang memerlukan keputusan anda dipaparkan di sini.</string>
+	<key>Require TLS</key>
+	<string>Wajibkan TLS</string>
 	<key>Require hardware approval</key>
 	<string>Memerlukan kelulusan perkakasan</string>
+	<key>Require post-quantum TLS</key>
+	<string>Wajibkan TLS pascakuantum</string>
 	<key>Require this device to unlock</key>
 	<string>Memerlukan peranti ini untuk membuka kunci</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Jalankan</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Sambungan tidak disulitkan</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH mengikat</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>Simpan</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Simpan salinan kenalan sebagai fail vCard.</string>
 	<key>Save merged version</key>
 	<string>Simpan gabungan</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Akaun penghantar</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Pengirim yang tidak memenuhi syarat ini tidak dapat menghantar e-mel kepada anda.</string>
 	<key>Sending</key>
 	<string>Menghantar</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Tetapan penghantaran atau penerimaan telah berubah. Cuba hantar surat ini semula. Jika masih gagal, anda dan penerima perlu membuka kunci dMsg dan menyegerakkan sebelum mencuba lagi.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Penghantaran ditolak. Semak identiti penerima dan kebenaran penghantaran anda.</string>
 	<key>Sent</key>
 	<string>Dihantar</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Mod standard</string>
 	<key>Star</key>
 	<string>Bintang</string>
+	<key>Starred</key>
+	<string>Berbintang</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Mulakan senarai semak daripada halaman rujukan medan.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Penyegerakan dijeda</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Segerakkan perbualan ini sebelum menghantar.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>Segerakkan peti simpanan yang disulitkan pada peranti yang anda benarkan. Fail kekal pada peranti ini sehingga anda membuat sandaran atau berkongsi salinan.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>Segerakkan peti besi pasca-kuantum, e-mel disulitkan dan kenalan merentas peranti yang anda benarkan. Fail tempatan kekal pada peranti ini sehingga anda membuat sandaran atau berkongsi salinannya.</string>
 	<key>Synced</key>
 	<string>Disegerakkan</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>Ruang kerja ini dibuat pada iPhone lain dan disalin ke sini, contohnya oleh sandaran yang dipulihkan atau pemindahan peranti. Untuk melindungi akaun anda, ia tidak pernah bertindak sebagai peranti lama: ia tidak dibuka kunci di sini, dan tiada apa-apa di dalamnya dipadam.</string>
 	<key>Title</key>
 	<string>Tajuk</string>
+	<key>To</key>
+	<string>Kepada</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Gunakan rahsia melalui dasar peranti</string>
 	<key>Use an SSH signing key</key>
 	<string>Gunakan kunci tandatangan SSH</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Apabila menggunakan alias peribadi, masukkan alamat e-mel untuk setiap penerima.</string>
 	<key>Use an existing passkey</key>
 	<string>Gunakan passkey sedia ada</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>Sahkan dan selesaikan</string>
 	<key>Verify card</key>
 	<string>Sahkan kad</string>
+	<key>Verify identity</key>
+	<string>Sahkan identiti</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Sahkan peranti penuh dan cap jari kunci. Kunci ini akan membuktikan kelulusan perkakasan untuk tindakan yang dilindungi akaun ini.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>Veto cadangan</string>
 	<key>View approval</key>
 	<string>Lihat kelulusan</string>
+	<key>View formatted message</key>
+	<string>Lihat mesej berformat</string>
 	<key>Viewer</key>
 	<string>Pemerhati</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ tersedia di App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>Semasa menghantar, dMsg menyemak kunci penyulitan setiap penerima.</string>
 	<key>dMsg workspace</key>
 	<string>Ruang kerja dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>Kepada</string>
-	<key>Starred</key>
-	<string>Berbintang</string>
-	<key>@handle or email</key>
-	<string>@nama atau e-mel</string>
-	<key>Check Sent</key>
-	<string>Semak e-mel dihantar</string>
-	<key>I checked Sent</key>
-	<string>Saya telah menyemak e-mel dihantar</string>
-	<key>Delete this email?</key>
-	<string>Padam e-mel ini?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>Penerima luar menerima mesej ini melalui SMTP.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>Fail yang melebihi had mesej dihantar sebagai pautan disulitkan. Maksimum 100 MiB setiap fail.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>Penghantaran ditolak. Semak identiti penerima dan kebenaran penghantaran anda.</string>
-	<key>View formatted message</key>
-	<string>Lihat mesej berformat</string>
-	<key>Incoming SMTP</key>
-	<string>SMTP masuk</string>
-	<key>Any connection</key>
-	<string>Sebarang sambungan</string>
-	<key>Require TLS</key>
-	<string>Wajibkan TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>Wajibkan TLS pascakuantum</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>Pengirim yang tidak memenuhi syarat ini tidak dapat menghantar e-mel kepada anda.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Identiti tidak dapat disemak. Cuba lagi setelah disambungkan.</string>
-	<key>Verify identity</key>
-	<string>Sahkan identiti</string>
-	<key>Import results</key>
-	<string>Hasil import</string>
-	<key>Imported</key>
-	<string>Diimport</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Simpan salinan kenalan sebagai fail vCard.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Sentiasa benarkan penghantar ini</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Pilih alamat penghantar yang tersedia.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Apabila menggunakan alias peribadi, masukkan alamat e-mel untuk setiap penerima.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>Semasa menghantar, dMsg menyemak kunci penyulitan setiap penerima.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>Penghantaran belum disahkan. Semak mesej yang dihantar sebelum menghantar semula.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Pilih fail</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

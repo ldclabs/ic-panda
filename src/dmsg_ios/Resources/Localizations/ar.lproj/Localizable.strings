@@ -20,6 +20,8 @@
 	<string>30 يومًا</string>
 	<key>7 days</key>
 	<string>7 أيام</string>
+	<key>@handle or email</key>
+	<string>اسم مستخدم يبدأ بـ @ أو بريد إلكتروني</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>يحفظ ملف ‎.dmsgvault عناصر الخزنة الحالية والمرفقات التي تختارها. ولا يستعيد صلاحية الدخول إلى حسابك. يُستثنى السجل والمهملات والمسودات والنسخ المتعارضة والمفاتيح التي يديرها dMsg.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>لا توجد طلبات معلّقة</string>
 	<key>All devices lost?</key>
 	<string>هل فقدت جميع الأجهزة؟</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>هل تريد حذف كل الرسائل في سلة مهملات هذا الحساب نهائيًا؟</string>
 	<key>All files</key>
 	<string>كل الملفات</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>السماح بالاستحواذ المؤجّل عبر تسجيل الدخول</string>
 	<key>Allow direct inbox contact</key>
 	<string>السماح بالمراسلة المباشرة</string>
+	<key>Allow future emails from this sender</key>
+	<string>السماح دائمًا لهذا المرسل</string>
 	<key>Allow key rotation</key>
 	<string>السماح بتدوير المفاتيح</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>سيؤدي البديل الفارغ إلى مسح القيمة المحفوظة.</string>
 	<key>Annual creations</key>
 	<string>العناوين المُنشأة هذا العام</string>
+	<key>Any connection</key>
+	<string>أي اتصال</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>يمكن لأي شخص يملك الرابط الكامل وكلمة المرور المطلوبة استرجاع المحتوى ضمن الحدود المحددة.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>لقطة القناة</string>
 	<key>Channels</key>
 	<string>القنوات</string>
+	<key>Check Sent</key>
+	<string>عرض المرسلة</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>تحقق من معرّفات الحسابات وأزل المكررات.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>اختيار حساب</string>
 	<key>Choose an attachment</key>
 	<string>اختيار مرفق</string>
+	<key>Choose an available sender to reply.</key>
+	<string>اختر عنوان إرسال متاحًا.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>اختر حقلاً واحداً أو ملاحظة أو مرفقاً على الأقل قبل تحديد جهاز الاستقبال القريب.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>اختر لغة dMsg في إعدادات iOS.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>اختر سعة التخزين وعدد الأجهزة بما يناسب عملك اليومي. رقِّ خطتك لجمع الملفات عبر رابط رفع ولإفساح المجال للمزيد.</string>
+	<key>Choose vCard file</key>
+	<string>اختيار ملف</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>اختر النسخة التي تريد الاحتفاظ بها. يبقى السجل محفوظًا، ولا تُستبدل الأسرار دون قرار منك.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>تخصيص الحقول</string>
 	<key>Cvv</key>
 	<string>رمز CVV</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>حذف النسخة</string>
 	<key>Delete this cloud backup?</key>
 	<string>هل تريد حذف هذه النسخة السحابية؟</string>
+	<key>Delete this email?</key>
+	<string>هل تريد حذف هذه الرسالة؟</string>
 	<key>Deleted</key>
 	<string>تاريخ الحذف</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>حالة الحذف</string>
 	<key>Deliver a secret to a local process</key>
 	<string>تسليم سر إلى عملية محلية</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>لم يتأكد الإرسال. راجع البريد المرسل قبل إرسال هذه الرسالة مجددًا.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>لم يتأكد التسليم. إعادة المحاولة تستخدم البلاغ الأصلي.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>جارٍ التشفير على هذا الجهاز…</string>
 	<key>Encryption identity changed</key>
 	<string>تغيّرت هوية التشفير</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>مساحة عمل خاصة مشفّرة من طرف إلى طرف</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>تشفير تقليدي من طرف إلى طرف</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>تفاصيل الخطأ</string>
 	<key>Estimated fee</key>
 	<string>الرسوم المقدرة</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>تتضمن جميع الخطط التشفير التام بين الطرفين وإلغاء صلاحية الأجهزة.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>تتضمن كل خطة تشفير ما بعد الكم من طرف إلى طرف وبريداً إلكترونياً مشفراً أصيلاً وتدوير مفاتيح تلقائياً عند إلغاء أي جهاز.</string>
 	<key>Execute</key>
 	<string>تنفيذ</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>تصدير جهات الاتصال المشفرة النشطة بتنسيق RFC 6350 vCard 4.0.</string>
 	<key>External</key>
 	<string>خارجي</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · اتصال غير مشفّر</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>بريد SMTP خارجي · تشفير النقل عبر TLS</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>سياسة استقبال البريد الخارجي</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>يتلقى المستلمون الخارجيون هذه الرسالة عبر SMTP.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>يتجاوز المرسلون الخارجيون الفرز فقط عند اجتياز DMARC.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>ملفات هذا المجلد</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>لا يمكن مشاركة الملفات الأكبر من 100 MiB عبر رابط.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>تُرسل الملفات التي تتجاوز حد الرسالة كروابط مشفّرة. الحد الأقصى للملف 100 MiB.</string>
 	<key>Files to send</key>
 	<string>الملفات المراد إرسالها</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>المضيف</string>
 	<key>Hosted Agent IDs</key>
 	<string>معرّفات الوكلاء المستضافة</string>
+	<key>I checked Sent</key>
+	<string>راجعت البريد المرسل</string>
 	<key>I completed this step</key>
 	<string>أكملت هذه الخطوة</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>رقم الهوية</string>
 	<key>Identity</key>
 	<string>هوية</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>تعذّر التحقق من الهوية. أعد المحاولة عند الاتصال.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>إذا فُقدت كل الأجهزة، يمكن لهوية دخول مرتبطة استرداد المحتوى المرفوع بعد فترة الانتظار. ويمكن لمن يسرق هوية الدخول فعل ذلك ما لم يلغِ جهاز معتمد الطلب في الوقت المناسب.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>استيراد صورة</string>
 	<key>Import photos or videos</key>
 	<string>استيراد صور أو فيديوهات</string>
+	<key>Import results</key>
+	<string>نتائج الاستيراد</string>
 	<key>Import secret package</key>
 	<string>استيراد حزمة أسرار</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>استيراد الأسرار المحددة</string>
 	<key>Import vCard</key>
 	<string>استيراد vCard</string>
+	<key>Imported</key>
+	<string>تم استيرادها</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>تبقى المرفقات المستوردة على هذا الجهاز وترث منح الوصول لهذا المجلد.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>إرفاق نص هذه الرسالة</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>يتضمن الأسرار المحفوظة في عناصر المحفظة.</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP الوارد</string>
 	<key>Incoming transfer</key>
 	<string>نقل وارد</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>الاحتفاظ بالمسودة والمغادرة</string>
 	<key>Keep existing value</key>
 	<string>الاحتفاظ بالقيمة الحالية</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>احفظ كلمات المرور والمفاتيح والملاحظات في خزنتك. شارك الملفات بروابط محدودة الصلاحية. ومع خطة Plus أو أعلى يمكنك أيضاً تلقّي ملفات يرفعها الآخرون من متصفحاتهم.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>احفظ كلمات المرور والمفاتيح والملاحظات وجهات الاتصال في خزنتك المقاومة للكم. تبادل بريداً إلكترونياً مشفراً وموثّقاً بمفاتيح ICP، وشارك الملفات بروابط مؤقتة، واجمع الملفات من أي شخص عبر المتصفح بدءاً من Plus.</string>
 	<key>Keep what matters private.</key>
 	<string>حافظ على خصوصية ما يهمك.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>عمليات الاستيراد المعلّقة</string>
 	<key>Pending letters</key>
 	<string>الرسائل المعلّقة</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>هل تريد حذف كل الرسائل في سلة مهملات هذا الحساب نهائيًا؟</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>حذف حساب خدمة dMsg الذي راجعته نهائيًا</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>المنفذ</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>مساحة عمل خاصة مشفرة من طرف إلى طرف بتشفير ما بعد الكم</string>
 	<key>Post-quantum lock</key>
 	<string>القفل ما بعد الكمّي</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>الأذونات المطلوبة</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>تظهر هنا الطلبات التي تحتاج إلى قرارك.</string>
+	<key>Require TLS</key>
+	<string>اشتراط TLS</string>
 	<key>Require hardware approval</key>
 	<string>اشتراط الموافقة العتادية</string>
+	<key>Require post-quantum TLS</key>
+	<string>اشتراط TLS المقاوم للحوسبة الكمّية</string>
 	<key>Require this device to unlock</key>
 	<string>اشتراط هذا الجهاز لفك القفل</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>تنفيذ</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · TLS مقاوم للحوسبة الكمّية</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · اتصال غير مشفّر</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>ربط SSH</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>الأمان</string>
 	<key>Save</key>
 	<string>حفظ</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>احفظ نسخة من جهات الاتصال كملف vCard.</string>
 	<key>Save merged version</key>
 	<string>حفظ الدمج</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>حساب المرسل</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>توجد شبهة في مصادقة المرسل أو اسمه الظاهر. تحقّق من هويته قبل الرد أو فتح الروابط.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>يتعذّر تسليم رسائل المرسلين الذين لا يستوفون هذا الشرط.</string>
 	<key>Sending</key>
 	<string>إرسال</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>تغيّرت إعدادات الإرسال أو الاستلام. أعد محاولة إرسال هذه الرسالة. إذا استمر الفشل، فعليك أنت والمستلم فتح قفل dMsg والمزامنة قبل المحاولة مجددًا.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>رُفض الإرسال. راجع هوية المستلمين وأذونات الإرسال.</string>
 	<key>Sent</key>
 	<string>تم الإرسال</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>الوضع القياسي</string>
 	<key>Star</key>
 	<string>إضافة نجمة</string>
+	<key>Starred</key>
+	<string>مميّزة بنجمة</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>ابدأ قائمة من صفحة مرجع الحقل.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>المزامنة متوقفة مؤقتًا</string>
 	<key>Sync this conversation before sending.</key>
 	<string>زامن هذه المحادثة قبل الإرسال.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>زامن خزنتك المشفّرة بين الأجهزة التي تصرّح لها. تبقى الملفات على هذا الجهاز حتى تنسخها احتياطياً أو تشارك نسخة منها.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>زامن خزنتك المقاومة للكم وبريدك المشفر وجهات اتصالك عبر الأجهزة التي تخوّلها. وتبقى الملفات المحلية على هذا الجهاز حتى تنسخها احتياطياً أو تشارك نسخة منها.</string>
 	<key>Synced</key>
 	<string>تمت المزامنة</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>أُنشئت مساحة العمل هذه على جهاز iPhone آخر ونُسخت إلى هنا، مثلًا باستعادة نسخة احتياطية أو بنقل الجهاز. لحماية حسابك لا تعمل أبدًا بصفتها الجهاز القديم: لا يُفتح قفلها هنا، ولا يُحذف شيء منها.</string>
 	<key>Title</key>
 	<string>العنوان</string>
+	<key>To</key>
+	<string>إلى</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>استخدام سر وفق سياسة الجهاز</string>
 	<key>Use an SSH signing key</key>
 	<string>استخدام مفتاح توقيع SSH</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>عند استخدام اسم مستعار للخصوصية، أدخل عنوان بريد لكل مستلم.</string>
 	<key>Use an existing passkey</key>
 	<string>استخدام مفتاح مرور موجود</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>التحقق والإتمام</string>
 	<key>Verify card</key>
 	<string>التحقق من البطاقة</string>
+	<key>Verify identity</key>
+	<string>التحقق من الهوية</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>تحقّق من بصمتي الجهاز والمفتاح كاملتين. سيثبت هذا المفتاح الموافقة العتادية على الإجراءات المحمية لهذا الحساب.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>استخدام حق النقض ضد المقترح</string>
 	<key>View approval</key>
 	<string>عرض طلب الموافقة</string>
+	<key>View formatted message</key>
+	<string>عرض الرسالة المنسّقة</string>
 	<key>Viewer</key>
 	<string>مشاهد</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>الإصدار dMsg %@ متوفر على App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>يتحقق dMsg من مفاتيح التشفير لكل مستلم عند الإرسال.</string>
 	<key>dMsg workspace</key>
 	<string>مساحة عمل dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>إلى</string>
-	<key>Starred</key>
-	<string>مميّزة بنجمة</string>
-	<key>@handle or email</key>
-	<string>اسم مستخدم يبدأ بـ @ أو بريد إلكتروني</string>
-	<key>Check Sent</key>
-	<string>عرض المرسلة</string>
-	<key>I checked Sent</key>
-	<string>راجعت البريد المرسل</string>
-	<key>Delete this email?</key>
-	<string>هل تريد حذف هذه الرسالة؟</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>يتلقى المستلمون الخارجيون هذه الرسالة عبر SMTP.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>تُرسل الملفات التي تتجاوز حد الرسالة كروابط مشفّرة. الحد الأقصى للملف 100 MiB.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>رُفض الإرسال. راجع هوية المستلمين وأذونات الإرسال.</string>
-	<key>View formatted message</key>
-	<string>عرض الرسالة المنسّقة</string>
-	<key>Incoming SMTP</key>
-	<string>SMTP الوارد</string>
-	<key>Any connection</key>
-	<string>أي اتصال</string>
-	<key>Require TLS</key>
-	<string>اشتراط TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>اشتراط TLS المقاوم للحوسبة الكمّية</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>يتعذّر تسليم رسائل المرسلين الذين لا يستوفون هذا الشرط.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>تعذّر التحقق من الهوية. أعد المحاولة عند الاتصال.</string>
-	<key>Verify identity</key>
-	<string>التحقق من الهوية</string>
-	<key>Import results</key>
-	<string>نتائج الاستيراد</string>
-	<key>Imported</key>
-	<string>تم استيرادها</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>احفظ نسخة من جهات الاتصال كملف vCard.</string>
-	<key>Allow future emails from this sender</key>
-	<string>السماح دائمًا لهذا المرسل</string>
-	<key>Choose an available sender to reply.</key>
-	<string>اختر عنوان إرسال متاحًا.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>عند استخدام اسم مستعار للخصوصية، أدخل عنوان بريد لكل مستلم.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>يتحقق dMsg من مفاتيح التشفير لكل مستلم عند الإرسال.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>لم يتأكد الإرسال. راجع البريد المرسل قبل إرسال هذه الرسالة مجددًا.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>اختيار ملف</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · TLS مقاوم للحوسبة الكمّية</string>
 </dict>
 </plist>

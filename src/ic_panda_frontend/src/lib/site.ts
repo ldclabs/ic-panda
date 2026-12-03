@@ -160,13 +160,13 @@ export const TOKENLIST_STAGES = [
 export const DMSG_CAPABILITIES = [
   {
     index: '01',
-    name: 'End-to-end encrypted vault',
-    body: 'Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted on your device. Sync your vault across authorized devices and export a portable .dmsgvault backup.'
+    name: 'Post-quantum encrypted vault',
+    body: 'Keep passwords, TOTP codes, API tokens, SSH keys, notes, and local files encrypted with X-Wing + AES-256-GCM on your device. Sync across authorized devices and keep offline PQ Recovery Kit or .dmsgvault backups.'
   },
   {
     index: '02',
-    name: 'Controlled file sharing & collection',
-    body: 'Share selected files or vault snapshots by expiring, revocable link, or collect client files via write-only upload links—directly in the browser with no recipient sign-up.'
+    name: 'Post-quantum email & file sharing',
+    body: 'Exchange native post-quantum encrypted mail verified against ICP-certified recipient keys, connect @dmsg.net or custom domains, and share or collect files in the browser with no sign-up.'
   },
   {
     index: '03',
@@ -175,8 +175,8 @@ export const DMSG_CAPABILITIES = [
   },
   {
     index: '04',
-    name: 'Verifiable signing & on-chain rules',
-    body: 'Approve COSE file or statement signatures and connect.dmsg.net requests on your authorized device. Account and device authority live in ICP canisters governed by ICPanda SNS.'
+    name: 'Hybrid COSE signing & on-chain rules',
+    body: 'Approve hybrid Ed25519 + ML-DSA-65 COSE signatures and connect.dmsg.net requests locally. Account authority, email public keys, and upgrades live in ICP canisters governed by ICPanda SNS.'
   }
 ] as const
 

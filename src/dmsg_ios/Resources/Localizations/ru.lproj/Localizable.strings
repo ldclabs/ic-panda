@@ -20,6 +20,8 @@
 	<string>30 дней</string>
 	<key>7 days</key>
 	<string>7 дней</string>
+	<key>@handle or email</key>
+	<string>@имя или эл. почта</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>В резервной копии .dmsgvault сохраняются текущие записи хранилища и выбранные вложения. Она не восстанавливает доступ к аккаунту. История, корзина, черновики, конфликтующие копии и ключи dMsg исключены.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>Всё обработано</string>
 	<key>All devices lost?</key>
 	<string>Все устройства потеряны?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Навсегда удалить все письма из корзины этого аккаунта?</string>
 	<key>All files</key>
 	<string>Все файлы</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Разрешить отложенный перехват по входу</string>
 	<key>Allow direct inbox contact</key>
 	<string>Разрешить прямые письма</string>
+	<key>Allow future emails from this sender</key>
+	<string>Всегда разрешать письма этого отправителя</string>
 	<key>Allow key rotation</key>
 	<string>Разрешить смену ключей</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>Пустое новое значение удалит сохранённое значение.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Любое соединение</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Любой, у кого есть полная ссылка и необходимый пароль, может получить содержимое в пределах заданных ограничений.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Снимок канала</string>
 	<key>Channels</key>
 	<string>Каналы</string>
+	<key>Check Sent</key>
+	<string>Проверить отправленные</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Проверьте ID аккаунтов и удалите дубликаты.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Выбрать аккаунт</string>
 	<key>Choose an attachment</key>
 	<string>Выбрать вложение</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Выберите доступный адрес отправителя.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Выберите хотя бы одно поле, заметку или вложение перед выбором получателя поблизости.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>Выберите язык dMsg в настройках iOS.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Выберите объём хранилища и число устройств под вашу повседневную работу. Перейдите на платный план, чтобы собирать файлы по ссылке для загрузки и получить больше места.</string>
+	<key>Choose vCard file</key>
+	<string>Выбрать файл</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Выберите версию для сохранения. История остаётся доступной; секреты не перезаписываются без вашего решения.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Настроить поля</string>
 	<key>Cvv</key>
 	<string>CVV</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Удалить копию</string>
 	<key>Delete this cloud backup?</key>
 	<string>Удалить эту облачную копию?</string>
+	<key>Delete this email?</key>
+	<string>Удалить это письмо?</string>
 	<key>Deleted</key>
 	<string>Дата удаления</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Состояние удаления</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Передать секрет локальному процессу</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>Отправка не подтверждена. Прежде чем отправлять письмо повторно, проверьте папку «Отправленные».</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Доставка не подтверждена. Повтор использует исходный отчёт.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Шифрование на этом устройстве…</string>
 	<key>Encryption identity changed</key>
 	<string>Ключи шифрования изменены</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>Личное рабочее пространство со сквозным шифрованием</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Подробности ошибки</string>
 	<key>Estimated fee</key>
 	<string>Оценка комиссии</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Все планы включают сквозное шифрование и отзыв доступа устройств.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Каждый тариф включает постквантовое сквозное шифрование, встроенную зашифрованную почту и автоматическую ротацию ключей при отзыве устройства.</string>
 	<key>Execute</key>
 	<string>Выполнить</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>Внешняя почта</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Незашифрованное соединение</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Внешние получатели получат письмо по SMTP.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>Внешние отправители минуют фильтр только при прохождении DMARC.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>Файлы в этой папке</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>Файлы больше 100 MiB нельзя отправить по ссылке.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Файлы сверх лимита письма отправляются в виде зашифрованных ссылок. До 100 МиБ на файл.</string>
 	<key>Files to send</key>
 	<string>Файлы к отправке</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Хост</string>
 	<key>Hosted Agent IDs</key>
 	<string>ID размещённых агентов</string>
+	<key>I checked Sent</key>
+	<string>Отправленные проверены</string>
 	<key>I completed this step</key>
 	<string>Я выполнил этот шаг</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>Номер документа</string>
 	<key>Identity</key>
 	<string>Личные данные</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Не удалось проверить личность. Повторите после подключения.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>При потере всех устройств привязанный вход позволяет восстановить загруженные данные после ожидания. Украденный вход тоже позволяет это сделать, если авторизованное устройство не отменит запрос вовремя.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Импортировать фото</string>
 	<key>Import photos or videos</key>
 	<string>Импорт фото или видео</string>
+	<key>Import results</key>
+	<string>Результаты импорта</string>
 	<key>Import secret package</key>
 	<string>Импортировать пакет секретов</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Импортировать выбранные секреты</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>Импортировано</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Импортированные вложения остаются на устройстве и наследуют права доступа этой папки.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Приложить текст сообщения</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Включены секреты, сохранённые в записях кошельков.</string>
+	<key>Incoming SMTP</key>
+	<string>Входящий SMTP</string>
 	<key>Incoming transfer</key>
 	<string>Входящая передача</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Сохранить черновик и выйти</string>
 	<key>Keep existing value</key>
 	<string>Сохранить прежнее значение</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Храните пароли, ключи и заметки в хранилище. Делитесь файлами по ссылкам с ограниченным сроком действия. На тарифе Plus и выше другие люди также могут отправлять вам файлы из браузера.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Храните пароли, ключи, заметки и контакты в постквантовом хранилище. Обменивайтесь зашифрованной почтой с проверкой ключей на ICP, делитесь файлами по временным ссылкам и принимайте файлы от любых отправителей через браузер с тарифа Plus.</string>
 	<key>Keep what matters private.</key>
 	<string>Важное — в приватности.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>Ожидающие импорты</string>
 	<key>Pending letters</key>
 	<string>Ожидающие письма</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Навсегда удалить все письма из корзины этого аккаунта?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>Навсегда удалить проверенный аккаунт службы dMsg</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Порт</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Приватное рабочее пространство с постквантовым сквозным шифрованием</string>
 	<key>Post-quantum lock</key>
 	<string>Постквантовая блокировка</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>Запрашиваемые права</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Здесь появляются запросы, требующие вашего решения.</string>
+	<key>Require TLS</key>
+	<string>Требовать TLS</string>
 	<key>Require hardware approval</key>
 	<string>Требовать аппаратное подтверждение</string>
+	<key>Require post-quantum TLS</key>
+	<string>Требовать постквантовый TLS</string>
 	<key>Require this device to unlock</key>
 	<string>Требовать это устройство для разблокировки</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Выполнить</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Незашифрованное соединение</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>Привязка SSH</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Безопасность</string>
 	<key>Save</key>
 	<string>Сохранить</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Сохраните копию контактов в файле vCard.</string>
 	<key>Save merged version</key>
 	<string>Сохранить объединение</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Аккаунт отправителя</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Отправители, не отвечающие этому требованию, не смогут доставить почту.</string>
 	<key>Sending</key>
 	<string>Отправка</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Настройки отправки или приёма изменились. Повторите отправку этого письма. Если снова не получится, вам и получателю нужно разблокировать dMsg и выполнить синхронизацию перед новой попыткой.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>В отправке отказано. Проверьте личности получателей и права на отправку.</string>
 	<key>Sent</key>
 	<string>Отправлено</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Стандартный режим</string>
 	<key>Star</key>
 	<string>В избранное</string>
+	<key>Starred</key>
+	<string>Со звездой</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Начните список на странице ссылки на поле.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Синхронизация приостановлена</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Перед отправкой синхронизируйте беседу.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>Синхронизируйте зашифрованное хранилище между одобренными вами устройствами. Файлы остаются на этом устройстве, пока вы не создадите резервную копию или не поделитесь копией.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>Синхронизируйте постквантовое хранилище, зашифрованную почту и контакты между авторизованными устройствами. Локальные файлы остаются на этом устройстве, пока вы не сделаете резервную копию или не поделитесь ими.</string>
 	<key>Synced</key>
 	<string>Синхронизировано</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>Это рабочее пространство создано на другом iPhone и скопировано сюда, например при восстановлении резервной копии или переносе данных. Чтобы защитить аккаунт, оно никогда не действует от имени старого устройства: здесь оно не разблокируется, и ничего в нём не удаляется.</string>
 	<key>Title</key>
 	<string>По названию</string>
+	<key>To</key>
+	<string>Кому</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Использовать секрет по правилу устройства</string>
 	<key>Use an SSH signing key</key>
 	<string>Использовать ключ подписи SSH</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Для отправки с приватного псевдонима укажите адрес почты каждого получателя.</string>
 	<key>Use an existing passkey</key>
 	<string>Использовать существующий ключ доступа</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>Проверить и завершить</string>
 	<key>Verify card</key>
 	<string>Проверить карту</string>
+	<key>Verify identity</key>
+	<string>Проверить личность</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Проверьте полные отпечатки устройства и ключа. Этот ключ будет доказывать аппаратное подтверждение защищённых действий аккаунта.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>Наложить вето на предложение</string>
 	<key>View approval</key>
 	<string>Открыть запрос</string>
+	<key>View formatted message</key>
+	<string>Показать письмо с оформлением</string>
 	<key>Viewer</key>
 	<string>Наблюдатель</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>Версия dMsg %@ доступна в App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>При отправке dMsg проверит ключи шифрования каждого получателя.</string>
 	<key>dMsg workspace</key>
 	<string>Рабочее пространство dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>Кому</string>
-	<key>Starred</key>
-	<string>Со звездой</string>
-	<key>@handle or email</key>
-	<string>@имя или эл. почта</string>
-	<key>Check Sent</key>
-	<string>Проверить отправленные</string>
-	<key>I checked Sent</key>
-	<string>Отправленные проверены</string>
-	<key>Delete this email?</key>
-	<string>Удалить это письмо?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>Внешние получатели получат письмо по SMTP.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>Файлы сверх лимита письма отправляются в виде зашифрованных ссылок. До 100 МиБ на файл.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>В отправке отказано. Проверьте личности получателей и права на отправку.</string>
-	<key>View formatted message</key>
-	<string>Показать письмо с оформлением</string>
-	<key>Incoming SMTP</key>
-	<string>Входящий SMTP</string>
-	<key>Any connection</key>
-	<string>Любое соединение</string>
-	<key>Require TLS</key>
-	<string>Требовать TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>Требовать постквантовый TLS</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>Отправители, не отвечающие этому требованию, не смогут доставить почту.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Не удалось проверить личность. Повторите после подключения.</string>
-	<key>Verify identity</key>
-	<string>Проверить личность</string>
-	<key>Import results</key>
-	<string>Результаты импорта</string>
-	<key>Imported</key>
-	<string>Импортировано</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Сохраните копию контактов в файле vCard.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Всегда разрешать письма этого отправителя</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Выберите доступный адрес отправителя.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Для отправки с приватного псевдонима укажите адрес почты каждого получателя.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>При отправке dMsg проверит ключи шифрования каждого получателя.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>Отправка не подтверждена. Прежде чем отправлять письмо повторно, проверьте папку «Отправленные».</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Выбрать файл</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

@@ -20,6 +20,8 @@
 	<string>30 日</string>
 	<key>7 days</key>
 	<string>7日間</string>
+	<key>@handle or email</key>
+	<string>@ユーザー名またはメールアドレス</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>.dmsgvault バックアップには現在の保管庫項目と選択した添付ファイルが保存されます。アカウントへのアクセスは復旧できません。履歴、ゴミ箱、下書き、競合コピー、dMsg 管理の鍵は含まれません。</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>全部追いついた</string>
 	<key>All devices lost?</key>
 	<string>すべてのデバイスを紛失しましたか?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>このアカウントのごみ箱にあるすべてのメールを完全に削除しますか？</string>
 	<key>All files</key>
 	<string>すべてのファイル</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>ログインによる遅延引き継ぎを許可</string>
 	<key>Allow direct inbox contact</key>
 	<string>直接受信を許可</string>
+	<key>Allow future emails from this sender</key>
+	<string>この差出人を常に許可</string>
 	<key>Allow key rotation</key>
 	<string>キーのローテーションを許可する</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>空の値で置き換えると、保存済みの値が消去されます。</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>すべての接続</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>完全なリンクと必要なパスワードを持っている人は誰でも、制限内でそれを取得できます。</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>チャンネルのスナップショット</string>
 	<key>Channels</key>
 	<string>チャンネル</string>
+	<key>Check Sent</key>
+	<string>送信済みを確認</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>アカウントIDを確認し、重複を削除してください。</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>アカウントを選択</string>
 	<key>Choose an attachment</key>
 	<string>添付ファイルを選択してください</string>
+	<key>Choose an available sender to reply.</key>
+	<string>送信可能な差出人アドレスを選んでください。</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>近くの受信端末を選ぶ前に、フィールド、メモ、または添付ファイルを1つ以上選択してください。</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>iOS 設定で dMsg の言語を選択します。</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>日々の作業に合ったストレージ容量とデバイス数を選べます。アップグレードすると、アップロードリンクでファイルを受け取れるようになり、容量も増えます。</string>
+	<key>Choose vCard file</key>
+	<string>ファイルを選択</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>保持するバージョンを選択します。既存の履歴は保持されます。シークレットがサイレントに上書きされることはありません。</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>フィールドをカスタマイズ</string>
 	<key>Cvv</key>
 	<string>履歴書</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>コピーを削除</string>
 	<key>Delete this cloud backup?</key>
 	<string>このクラウドバックアップを削除しますか?</string>
+	<key>Delete this email?</key>
+	<string>このメールを削除しますか？</string>
 	<key>Deleted</key>
 	<string>削除日時</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>削除状況</string>
 	<key>Deliver a secret to a local process</key>
 	<string>シークレットをローカルプロセスに配信する</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>送信結果を確認できません。再送する前に送信済みフォルダを確認してください。</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>配信は未確認です。再試行は元の報告を使用します。</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>このデバイスで暗号化中…</string>
 	<key>Encryption identity changed</key>
 	<string>暗号化 ID が変更されました</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>エンドツーエンド暗号化されたプライベートワークスペース</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>エラーの詳細</string>
 	<key>Estimated fee</key>
 	<string>料金の目安</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>すべてのプランにエンドツーエンド暗号化とデバイスのアクセス取り消しが含まれます。</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>すべてのプランに耐量子エンドツーエンド暗号化、ネイティブ暗号化メール、デバイス取り消し時の自動鍵ローテーションが含まれます。</string>
 	<key>Execute</key>
 	<string>実行する</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>外部メール</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · 暗号化されていない接続</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>外部の受信者には SMTP で配信されます。</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>外部送信者は DMARC が通過した場合のみスクリーナーをスキップします。</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>このフォルダー内のファイル</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>100 MiB を超えるファイルはリンクで共有できません。</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>メールの上限を超えるファイルは暗号化リンクで送信されます。1ファイルの上限は100 MiBです。</string>
 	<key>Files to send</key>
 	<string>送信するファイル</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>ホスト</string>
 	<key>Hosted Agent IDs</key>
 	<string>ホストするエージェント ID</string>
+	<key>I checked Sent</key>
+	<string>送信済みを確認しました</string>
 	<key>I completed this step</key>
 	<string>このステップを完了しました</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>ID番号</string>
 	<key>Identity</key>
 	<string>アイデンティティ</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>本人確認ができませんでした。接続後にもう一度お試しください。</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>すべての端末を紛失した場合、紐付けたログインで待機期間後にアップロード済みの内容を復元できます。ログインを盗まれた場合も、承認済み端末で期限内に取り消さない限り同様です。</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>写真をインポートする</string>
 	<key>Import photos or videos</key>
 	<string>写真や動画を読み込む</string>
+	<key>Import results</key>
+	<string>読み込み結果</string>
 	<key>Import secret package</key>
 	<string>シークレットパッケージをインポートする</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>選択したシークレットをインポートする</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>読み込み済み</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>インポートした添付ファイルはこのデバイスに残り、このフォルダのアクセス許可を継承します。</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>このメッセージのテキストを含める</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>ウォレット項目に保存した秘密情報が含まれます。</string>
+	<key>Incoming SMTP</key>
+	<string>受信 SMTP</string>
 	<key>Incoming transfer</key>
 	<string>受信リクエスト</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>下書きを保持して戻る</string>
 	<key>Keep existing value</key>
 	<string>既存の値を保持</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>パスワード、鍵、メモを保管庫に保存し、有効期限付きリンクでファイルを共有できます。Plus 以上では、相手のブラウザからファイルを送ってもらうこともできます。</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>パスワード、鍵、メモ、連絡先を耐量子保管庫で管理します。ICP 鍵で検証された暗号化メールを送受信し、有効期限付きリンクでファイルを共有でき、Plus 以上では誰からでもブラウザ経由でファイルを受け取れます。</string>
 	<key>Keep what matters private.</key>
 	<string>大切なものは、プライベートに。</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>保留中のインポート</string>
 	<key>Pending letters</key>
 	<string>保留中の手紙</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>このアカウントのごみ箱にあるすべてのメールを完全に削除しますか？</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>確認した dMsg サービス アカウントを完全に削除します</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>ポート</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>耐量子エンドツーエンド暗号化プライベートワークスペース</string>
 	<key>Post-quantum lock</key>
 	<string>耐量子ロック</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>要求された権限</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>あなたの決定が必要なリクエストがここに表示されます。</string>
+	<key>Require TLS</key>
+	<string>TLS を必須にする</string>
 	<key>Require hardware approval</key>
 	<string>ハードウェアの承認が必要</string>
+	<key>Require post-quantum TLS</key>
+	<string>耐量子 TLS を必須にする</string>
 	<key>Require this device to unlock</key>
 	<string>ロックを解除するにはこのデバイスが必要です</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>実行</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · 暗号化されていない接続</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH バインディング</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>セーフティ</string>
 	<key>Save</key>
 	<string>保存</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>連絡先のコピーを vCard ファイルに保存します。</string>
 	<key>Save merged version</key>
 	<string>マージを保存</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>送信者アカウント</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>条件を満たさない送信元からのメールは届きません。</string>
 	<key>Sending</key>
 	<string>送信</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>送信または受信の設定が変わりました。この手紙を再試行してください。再び失敗する場合は、あなたと受信者の両方が dMsg のロックを解除して同期した後、もう一度お試しください。</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>送信が拒否されました。宛先の本人確認と送信権限を確認してください。</string>
 	<key>Sent</key>
 	<string>送信済み</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>標準モード</string>
 	<key>Star</key>
 	<string>スター</string>
+	<key>Starred</key>
+	<string>スター付き</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>フィールドのリファレンス ページからチェックリストを開始します。</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>同期を一時停止中</string>
 	<key>Sync this conversation before sending.</key>
 	<string>送信する前にこの会話を同期してください。</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>暗号化された保管庫は、承認したデバイス間で同期できます。ファイルはバックアップするかコピーを共有するまで、このデバイスに保存されます。</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>耐量子保管庫、暗号化メール、連絡先は承認したデバイス間で同期されます。ローカルファイルはバックアップまたはコピーを共有するまでこのデバイスに残ります。</string>
 	<key>Synced</key>
 	<string>同期済み</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>このワークスペースは別の iPhone で作成され、バックアップの復元やデバイスの移行などでここにコピーされました。アカウントを保護するため、古いデバイスとして動作することはありません。ここではロック解除されず、中身も消去されません。</string>
 	<key>Title</key>
 	<string>タイトル</string>
+	<key>To</key>
+	<string>宛先</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>デバイスポリシーを通じてシークレットを使用する</string>
 	<key>Use an SSH signing key</key>
 	<string>SSH 署名キーを使用する</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>プライバシーエイリアスを使う場合は、各宛先のメールアドレスを入力してください。</string>
 	<key>Use an existing passkey</key>
 	<string>既存のパスキーを使う</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>確認して終了</string>
 	<key>Verify card</key>
 	<string>カードを確認</string>
+	<key>Verify identity</key>
+	<string>本人確認</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>デバイス全体とキーの指紋を確認します。このキーは、このアカウントの保護されたアクションに対するハードウェア承認を証明します。</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>提案に拒否権を行使</string>
 	<key>View approval</key>
 	<string>承認の表示</string>
+	<key>View formatted message</key>
+	<string>書式付きで表示</string>
 	<key>Viewer</key>
 	<string>ビューア</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ が App Store で利用可能です。</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>送信時に dMsg が各受信者の暗号鍵を確認します。</string>
 	<key>dMsg workspace</key>
 	<string>dMsg ワークスペース</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>宛先</string>
-	<key>Starred</key>
-	<string>スター付き</string>
-	<key>@handle or email</key>
-	<string>@ユーザー名またはメールアドレス</string>
-	<key>Check Sent</key>
-	<string>送信済みを確認</string>
-	<key>I checked Sent</key>
-	<string>送信済みを確認しました</string>
-	<key>Delete this email?</key>
-	<string>このメールを削除しますか？</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>外部の受信者には SMTP で配信されます。</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>メールの上限を超えるファイルは暗号化リンクで送信されます。1ファイルの上限は100 MiBです。</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>送信が拒否されました。宛先の本人確認と送信権限を確認してください。</string>
-	<key>View formatted message</key>
-	<string>書式付きで表示</string>
-	<key>Incoming SMTP</key>
-	<string>受信 SMTP</string>
-	<key>Any connection</key>
-	<string>すべての接続</string>
-	<key>Require TLS</key>
-	<string>TLS を必須にする</string>
-	<key>Require post-quantum TLS</key>
-	<string>耐量子 TLS を必須にする</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>条件を満たさない送信元からのメールは届きません。</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>本人確認ができませんでした。接続後にもう一度お試しください。</string>
-	<key>Verify identity</key>
-	<string>本人確認</string>
-	<key>Import results</key>
-	<string>読み込み結果</string>
-	<key>Imported</key>
-	<string>読み込み済み</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>連絡先のコピーを vCard ファイルに保存します。</string>
-	<key>Allow future emails from this sender</key>
-	<string>この差出人を常に許可</string>
-	<key>Choose an available sender to reply.</key>
-	<string>送信可能な差出人アドレスを選んでください。</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>プライバシーエイリアスを使う場合は、各宛先のメールアドレスを入力してください。</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>送信時に dMsg が各受信者の暗号鍵を確認します。</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>送信結果を確認できません。再送する前に送信済みフォルダを確認してください。</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>ファイルを選択</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

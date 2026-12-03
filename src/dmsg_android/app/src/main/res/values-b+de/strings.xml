@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Dein verschlüsselter Arbeitsbereich wird eingerichtet. Lass dMsg bitte geöffnet."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Die Kontoeinrichtung ist noch nicht bestätigt. Prüfe deine Verbindung und versuche es erneut, um die gespeicherte Einrichtung fortzusetzen."</string>
     <string name="access_sign_in_another" formatted="false">"Melden Sie sich bei einem anderen Konto an"</string>
-    <string name="access_workspace_intro" formatted="false">"Synchronisieren Sie Ihren verschlüsselten Tresor auf Geräten, die Sie freigeben. Dateien bleiben auf diesem Gerät, bis Sie sie sichern oder eine Kopie teilen."</string>
+    <string name="access_workspace_intro" formatted="false">"Synchronisieren Sie Ihren Post-Quanten-Tresor, verschlüsselte E-Mails und Kontakte zwischen freigegebenen Geräten. Lokale Dateien bleiben auf diesem Gerät, bis Sie sie sichern oder eine Kopie teilen."</string>
     <string name="add_permission" formatted="false">"Berechtigung hinzufügen"</string>
     <string name="android_purchase_privacy" formatted="false">"Wenn eingerichtet, nutzen Käufe über Google Play die Google-Dienste für Konten, Zahlungen und Geräteprüfung. Kauf-Token bleiben verschlüsselt gespeichert, bis der Dienst die Bereitstellung bestätigt. Inhalte aus dMsg werden nicht an Google gesendet. Die nachstehenden Dienstrichtlinien beschreiben auch Apple-spezifische Dienste anderer dMsg-Apps."</string>
     <string name="app_language" formatted="false">"Sprache"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Langes Dokument für die Vorschau gekürzt. Zum vollständigen Lesen herunterladen oder extern öffnen."</string>
     <string name="preview_unavailable" formatted="false">"Diese Datei ist nicht mehr verfügbar."</string>
     <string name="preview_unsupported" formatted="false">"Für diesen Dateityp wird keine Vorschau unterstützt."</string>
-    <string name="product_category" formatted="false">"Privater Arbeitsbereich mit Ende-zu-Ende-Verschlüsselung"</string>
-    <string name="product_summary" formatted="false">"Bewahren Sie Passwörter, Schlüssel und Notizen in Ihrem Tresor auf. Teilen Sie Dateien über befristete Links. Ab Plus können Ihnen andere auch Dateien über ihren Browser senden."</string>
+    <string name="product_category" formatted="false">"Privater Arbeitsbereich mit Post-Quanten-Ende-zu-Ende-Verschlüsselung"</string>
+    <string name="product_summary" formatted="false">"Bewahren Sie Passwörter, Schlüssel, Notizen und Kontakte in Ihrem Post-Quanten-Tresor auf. Senden und empfangen Sie mit ICP-Schlüsseln geprüfte verschlüsselte E-Mails, teilen Sie Dateien per befristetem Link und sammeln Sie ab Plus Dateien per Browser-Upload von beliebigen Personen ein."</string>
     <string name="promo_applied" formatted="false">"Mitgliedschaft aktiviert. Deine Tariflimits werden aktualisiert."</string>
     <string name="promo_check_code" formatted="false">"Code prüfen"</string>
     <string name="promo_code_label" formatted="false">"Aktionscode"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoche · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Geschätzte Gebühr"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Jedes Mitglied kann Nachrichten senden."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Alle Tarife enthalten Ende-zu-Ende-Verschlüsselung und den Widerruf von Gerätezugriffen."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Jeder Tarif enthält Post-Quanten-Ende-zu-Ende-Verschlüsselung, native verschlüsselte E-Mails und automatische Schlüsselrotation beim Widerruf eines Geräts."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Genehmigten Vorschlag ausführen"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Diesen genehmigten Vorschlag ausführen?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Mit gesammelten Signaturen ausführen"</string>

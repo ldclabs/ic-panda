@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"আপনার এনক্রিপ্ট করা কর্মক্ষেত্র সেটআপ হচ্ছে। অনুগ্রহ করে dMsg খোলা রাখুন।"</string>
     <string name="access_setup_unconfirmed" formatted="false">"অ্যাকাউন্ট সেটআপ এখনও নিশ্চিত হয়নি। সংযোগ পরীক্ষা করে সংরক্ষিত সেটআপ চালিয়ে যেতে আবার চেষ্টা করুন।"</string>
     <string name="access_sign_in_another" formatted="false">"অন্য অ্যাকাউন্টে সাইন ইন করুন"</string>
-    <string name="access_workspace_intro" formatted="false">"আপনার অনুমোদিত ডিভাইসগুলোর মধ্যে এনক্রিপ্টেড ভল্ট সিঙ্ক করুন। ব্যাকআপ নেওয়া বা কপি শেয়ার করার আগ পর্যন্ত ফাইল এই ডিভাইসেই থাকে।"</string>
+    <string name="access_workspace_intro" formatted="false">"আপনার অনুমোদিত ডিভাইসগুলোর মধ্যে পোস্ট-কোয়ান্টাম ভল্ট, এনক্রিপ্টেড ইমেইল ও পরিচিতি সিঙ্ক করুন। ব্যাকআপ নেওয়া বা কপি শেয়ার করার আগ পর্যন্ত স্থানীয় ফাইল এই ডিভাইসেই থাকে।"</string>
     <string name="add_permission" formatted="false">"অনুমতি যোগ করুন"</string>
     <string name="android_purchase_privacy" formatted="false">"কনফিগার করা থাকলে Google Play-এর কেনাকাটায় Google অ্যাকাউন্ট, বিলিং ও ডিভাইস যাচাই পরিষেবা ব্যবহৃত হয়। পরিষেবা অধিকার সরবরাহ যাচাই না করা পর্যন্ত ক্রয় টোকেন এনক্রিপ্ট করে রাখা হয়। dMsg-এর বিষয়বস্তু Google-এ পাঠানো হয় না। নিচের পরিষেবা নীতিতে অন্য dMsg অ্যাপে ব্যবহৃত Apple-নির্দিষ্ট পরিষেবাও বর্ণিত আছে।"</string>
     <string name="app_language" formatted="false">"ভাষা"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"দীর্ঘ নথি প্রিভিউয়ের জন্য সংক্ষিপ্ত করা হয়েছে। সম্পূর্ণ বিষয়বস্তু দেখতে ডাউনলোড বা বাহ্যিকভাবে খুলুন।"</string>
     <string name="preview_unavailable" formatted="false">"এই ফাইলটি আর উপলব্ধ নয়।"</string>
     <string name="preview_unsupported" formatted="false">"এই ফাইল ধরনের জন্য প্রিভিউ সমর্থিত নয়।"</string>
-    <string name="product_category" formatted="false">"এন্ড-টু-এন্ড এনক্রিপ্টেড ব্যক্তিগত কর্মক্ষেত্র"</string>
-    <string name="product_summary" formatted="false">"ভল্টে পাসওয়ার্ড, কী ও নোট রাখুন। মেয়াদযুক্ত লিংকে ফাইল শেয়ার করুন। Plus বা তার ওপরের প্ল্যানে অন্যরা ব্রাউজার থেকে আপনাকে ফাইলও পাঠাতে পারেন।"</string>
+    <string name="product_category" formatted="false">"পোস্ট-কোয়ান্টাম এন্ড-টু-এন্ড এনক্রিপ্টেড ব্যক্তিগত কর্মক্ষেত্র"</string>
+    <string name="product_summary" formatted="false">"আপনার পোস্ট-কোয়ান্টাম ভল্টে পাসওয়ার্ড, কী, নোট ও পরিচিতি রাখুন। ICP কী দিয়ে যাচাইকৃত এনক্রিপ্টেড ইমেইল আদান-প্রদান করুন, মেয়াদযুক্ত লিংকে ফাইল শেয়ার করুন এবং Plus বা তার ওপরের প্ল্যানে যে কারও কাছ থেকে ব্রাউজারের মাধ্যমে ফাইল সংগ্রহ করুন।"</string>
     <string name="promo_applied" formatted="false">"সদস্যপদ সক্রিয় হয়েছে। আপনার প্ল্যানের সীমা রিফ্রেশ হচ্ছে।"</string>
     <string name="promo_check_code" formatted="false">"কোড যাচাই করুন"</string>
     <string name="promo_code_label" formatted="false">"প্রোমোশন কোড"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"যুগ · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"আনুমানিক ফি"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"প্রতিটি সদস্য বার্তা পাঠাতে পারেন।"</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"সব প্ল্যানে এন্ড-টু-এন্ড এনক্রিপশন ও ডিভাইসের অ্যাক্সেস প্রত্যাহারের সুবিধা রয়েছে।"</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"প্রতিটি প্ল্যানে পোস্ট-কোয়ান্টাম এন্ড-টু-এন্ড এনক্রিপশন, নেটিভ এনক্রিপ্টেড ইমেইল এবং ডিভাইস প্রত্যাহারে স্বয়ংক্রিয় কী পরিবর্তন অন্তর্ভুক্ত রয়েছে।"</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"অনুমোদিত প্রস্তাব বাস্তবায়ন"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"এই অনুমোদিত প্রস্তাব কার্যকর করবেন?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"সংগৃহীত স্বাক্ষর দিয়ে কার্যকর করুন"</string>

@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-28",
+  "checkedAt": "2026-12-03",
   "plans": [
     {
       "name": "Free",
@@ -13,7 +13,11 @@
       "wallets": 0,
       "audience": "For your everyday essentials.",
       "backupFileMiB": 100,
-      "fileRequests": false
+      "fileRequests": false,
+      "emailAliases": 1,
+      "customDomains": 1,
+      "emailInboundOnly": true,
+      "screenerPoolMiB": 20
     },
     {
       "name": "Plus",
@@ -25,9 +29,13 @@
       "channels": 100,
       "signatures": 100,
       "wallets": 1,
-      "audience": "For everyday file exchange.",
+      "audience": "For everyday mail and file exchange.",
       "backupFileMiB": 100,
-      "fileRequests": true
+      "fileRequests": true,
+      "emailAliases": 3,
+      "customDomains": 3,
+      "emailInboundOnly": false,
+      "screenerPoolMiB": 50
     },
     {
       "name": "Pro",
@@ -39,9 +47,13 @@
       "channels": 1000,
       "signatures": 1000,
       "wallets": 3,
-      "audience": "For more files and devices.",
+      "audience": "For more files, domains and devices.",
       "backupFileMiB": 100,
-      "fileRequests": true
+      "fileRequests": true,
+      "emailAliases": 5,
+      "customDomains": 5,
+      "emailInboundOnly": false,
+      "screenerPoolMiB": 100
     },
     {
       "name": "Max",
@@ -53,9 +65,13 @@
       "channels": 10000,
       "signatures": 10000,
       "wallets": 10,
-      "audience": "For more storage and heavier use.",
+      "audience": "For large backups and heavier use.",
       "backupFileMiB": 1000,
-      "fileRequests": true
+      "fileRequests": true,
+      "emailAliases": 10,
+      "customDomains": 10,
+      "emailInboundOnly": false,
+      "screenerPoolMiB": 200
     }
   ]
 }

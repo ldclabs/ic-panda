@@ -125,8 +125,8 @@ for (const locale of requested.length ? requested : locales) {
     )
   ].join('')
   const labels = [
-    'End-to-end encrypted vault',
-    'Controlled file sharing & collection',
+    'Post-quantum encrypted vault & files',
+    'Encrypted email with ICP-certified keys',
     'Scoped AI access & local approval'
   ].map(
     (k) => copy[k]
@@ -148,7 +148,7 @@ for (const locale of requested.length ? requested : locales) {
   ${title}
   <g fill="#55715a">${labels.map((label, i) => text(label, bottomY + i * 28, 18, '#55715a', 450)).join('')}</g>
   <text x="${x}" y="581" text-anchor="${rtl ? 'end' : 'start'}" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="${rtl ? 64 : 1136}" y="584" text-anchor="end" direction="${direction}" font-size="13" fill="#62816b">${escape(copy['End-to-End Encrypted · Public On-Chain Rules'])}</text>
+  <text x="${rtl ? 64 : 1136}" y="584" text-anchor="end" direction="${direction}" font-size="13" fill="#62816b">${escape(copy['Post-Quantum E2EE · Public On-Chain Rules'])}</text>
   </g></svg>`
   const stem = locale === 'en' ? 'og-image' : `og-image-${locale}`
   await writeFile(new URL(`${stem}.svg`, directory), svg)

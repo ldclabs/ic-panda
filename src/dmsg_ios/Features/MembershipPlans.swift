@@ -136,7 +136,7 @@ struct MembershipComparisonView: View {
                 if !model.purchases.showsControls {
                     Text("Plans cannot be changed in this version of the app. Your current plan and usage remain available.").font(.footnote)
                 }
-                Text("Every plan includes end-to-end encryption and device revocation.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.").font(.subheadline).foregroundStyle(.secondary)
             }
             if model.purchases.showsControls {
                 Section("App Store subscriptions") {

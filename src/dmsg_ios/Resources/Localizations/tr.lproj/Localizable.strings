@@ -20,6 +20,8 @@
 	<string>30 gün</string>
 	<key>7 days</key>
 	<string>7 gün</string>
+	<key>@handle or email</key>
+	<string>@kullanıcı adı veya e-posta</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>.dmsgvault yedeği güncel kasa kayıtlarını ve seçtiğiniz ekleri saklar. Hesabınıza erişimi geri getirmez. Geçmiş, çöp kutusu, taslaklar, çakışan kopyalar ve dMsg anahtarları hariç tutulur.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>Hepsi yakalandı</string>
 	<key>All devices lost?</key>
 	<string>Tüm cihazlar mı kayboldu?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Bu hesabın çöp kutusundaki tüm iletiler kalıcı olarak silinsin mi?</string>
 	<key>All files</key>
 	<string>Tüm dosyalar</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Gecikmeli giriş devralmasına izin ver</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>Bu gönderene her zaman izin ver</string>
 	<key>Allow key rotation</key>
 	<string>Anahtar rotasyonuna izin ver</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>Boş bir yeni değer, kayıtlı değeri siler.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Her bağlantı</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Bağlantının tamamına ve gerekli parolaya sahip olan herkes, kendi sınırları dahilinde bu bağlantıyı geri alabilir.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Kanal anlık görüntüsü</string>
 	<key>Channels</key>
 	<string>Kanallar</string>
+	<key>Check Sent</key>
+	<string>Gönderilenleri kontrol et</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Hesap kimliklerini kontrol edip yinelenenleri kaldırın.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Hesap seç</string>
 	<key>Choose an attachment</key>
 	<string>Bir ek seçin</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Kullanılabilir bir gönderici adresi seçin.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Yakındaki bir alıcı seçmeden önce en az bir alan, not veya ek seçin.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>iOS Ayarlarında dMsg dilini seçin.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Günlük işinize uyan depolama ve cihaz kapasitesini seçin. Yükleme bağlantısıyla dosya toplamak ve daha fazlasına yer açmak için yükseltin.</string>
+	<key>Choose vCard file</key>
+	<string>Dosya seç</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Hangi sürümün tutulacağını seçin. Mevcut geçmiş korunur; sırların üzerine asla sessizce yazılmaz.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Alanları özelleştir</string>
 	<key>Cvv</key>
 	<string>Özgeçmiş</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Kopyayı sil</string>
 	<key>Delete this cloud backup?</key>
 	<string>Bu bulut yedeklemesi silinsin mi?</string>
+	<key>Delete this email?</key>
+	<string>Bu e-posta silinsin mi?</string>
 	<key>Deleted</key>
 	<string>Silinme tarihi</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Silme durumu</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Yerel bir sürece bir sır teslim etme</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>Gönderim doğrulanamadı. Yeniden göndermeden önce gönderilen iletileri kontrol edin.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Teslimat doğrulanmadı. Yeniden deneme özgün bildirimi kullanır.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Bu cihazda şifreleniyor…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>Uçtan uca şifreli özel çalışma alanı</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Hata ayrıntıları</string>
 	<key>Estimated fee</key>
 	<string>Tahmini ücret</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Tüm planlarda uçtan uca şifreleme ve cihaz erişimini iptal etme dahildir.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Her plan kuantum sonrası uçtan uca şifreleme, yerleşik şifreli e-posta ve cihaz iptalinde otomatik anahtar yenileme içerir.</string>
 	<key>Execute</key>
 	<string>Yürüt</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Şifrelenmemiş bağlantı</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Harici alıcılar bu iletiyi SMTP ile alır.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>Bu klasördeki dosyalar</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>100 MiB üzerindeki dosyalar bağlantıyla paylaşılamaz.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>İleti sınırını aşan dosyalar şifreli bağlantı olarak gönderilir. Dosya başına en fazla 100 MiB.</string>
 	<key>Files to send</key>
 	<string>Gönderilecek dosyalar</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Sunucu</string>
 	<key>Hosted Agent IDs</key>
 	<string>Barındırılan ajan kimlikleri</string>
+	<key>I checked Sent</key>
+	<string>Gönderilenleri kontrol ettim</string>
 	<key>I completed this step</key>
 	<string>Bu adımı tamamladım</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>Kimlik Numarası</string>
 	<key>Identity</key>
 	<string>Kimlik</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Kimlik doğrulanamadı. Bağlantı kurulduğunda tekrar deneyin.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Tüm cihazlar kaybolursa bağlı giriş, bekleme süresinden sonra yüklenen içeriği kurtarabilir. Yetkili bir cihaz zamanında iptal etmezse çalınan giriş de bunu yapabilir.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Fotoğrafı içe aktar</string>
 	<key>Import photos or videos</key>
 	<string>Fotoğraf veya video içe aktar</string>
+	<key>Import results</key>
+	<string>İçe aktarma sonuçları</string>
 	<key>Import secret package</key>
 	<string>Gizli paketi içe aktar</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Seçilen gizli dizileri içe aktar</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>İçe aktarılan</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>İçe alınan ekler bu cihazda kalır ve bu klasörün erişim izinlerini devralır.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Bu mesajın metnini ekle</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Cüzdan kayıtlarında saklanan gizli bilgileri içerir.</string>
+	<key>Incoming SMTP</key>
+	<string>Gelen SMTP</string>
 	<key>Incoming transfer</key>
 	<string>Gelen aktarım</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Taslağı tut ve çık</string>
 	<key>Keep existing value</key>
 	<string>Mevcut değeri koru</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Parolaları, anahtarları ve notları kasanızda saklayın. Dosyaları süreli bağlantılarla paylaşın. Plus ve üzeri planlarda başkalarının tarayıcılarından gönderdiği dosyaları da alabilirsiniz.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Parolaları, anahtarları, notları ve kişileri kuantum sonrası kasanızda saklayın. ICP anahtarlarıyla doğrulanan şifreli e-posta gönderip alın, süreli bağlantılarla dosya paylaşın ve Plus ve üzerinde herkesten tarayıcı üzerinden dosya toplayın.</string>
 	<key>Keep what matters private.</key>
 	<string>Önemli olanı gizli tutun.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>Bekleyen içe aktarmalar</string>
 	<key>Pending letters</key>
 	<string>Bekleyen mektuplar</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Bu hesabın çöp kutusundaki tüm iletiler kalıcı olarak silinsin mi?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>İncelediğiniz dMsg hizmet hesabını kalıcı olarak silin</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Port</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Kuantum sonrası uçtan uca şifreli özel çalışma alanı</string>
 	<key>Post-quantum lock</key>
 	<string>Kuantum sonrası kilit</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>İstenen izinler</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Karar vermenizi gerektiren istekler burada görünür.</string>
+	<key>Require TLS</key>
+	<string>TLS gerektir</string>
 	<key>Require hardware approval</key>
 	<string>Donanım onayı gerektir</string>
+	<key>Require post-quantum TLS</key>
+	<string>Kuantum sonrası TLS gerektir</string>
 	<key>Require this device to unlock</key>
 	<string>Bu cihazın kilidinin açılmasını zorunlu kılın</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Çalıştır</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Şifrelenmemiş bağlantı</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH bağlama</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>Kaydet</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Kişilerin bir kopyasını vCard dosyası olarak kaydedin.</string>
 	<key>Save merged version</key>
 	<string>Birleştirmeyi kaydet</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Gönderen hesabı</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Bu koşulu karşılamayan gönderenlerin iletileri teslim edilemez.</string>
 	<key>Sending</key>
 	<string>Gönderme</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Gönderme veya alma ayarları değişti. Bu mektubu yeniden deneyin. Yine başarısız olursa siz ve alıcı, tekrar denemeden önce dMsg kilidini açıp eşitlemelisiniz.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Gönderim reddedildi. Alıcı kimliklerini ve gönderme izinlerinizi kontrol edin.</string>
 	<key>Sent</key>
 	<string>Gönderildi</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Standart mod</string>
 	<key>Star</key>
 	<string>Yıldız</string>
+	<key>Starred</key>
+	<string>Yıldızlı</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Bir alanın referans sayfasından bir kontrol listesi başlatın.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Eşitleme duraklatıldı</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Göndermeden önce bu sohbeti eşitleyin.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>Şifreli kasanızı onayladığınız cihazlar arasında eşitleyin. Dosyalar, siz yedekleyene veya bir kopyasını paylaşana kadar bu cihazda kalır.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>Kuantum sonrası kasanızı, şifreli e-postalarınızı ve kişilerinizi yetki verdiğiniz cihazlar arasında eşitleyin. Yerel dosyalar siz yedekleyene veya bir kopyasını paylaşana kadar bu cihazda kalır.</string>
 	<key>Synced</key>
 	<string>Senkronize edildi</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>Bu çalışma alanı başka bir iPhone’da oluşturuldu ve örneğin geri yüklenen bir yedekle ya da cihaz aktarımıyla buraya kopyalandı. Hesabınızı korumak için asla eski cihaz gibi davranmaz: burada kilidi açılmaz ve içindeki hiçbir şey silinmez.</string>
 	<key>Title</key>
 	<string>Başlık</string>
+	<key>To</key>
+	<string>Alıcı</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Cihaz politikası aracılığıyla bir gizli dizi kullanma</string>
 	<key>Use an SSH signing key</key>
 	<string>SSH imzalama anahtarı kullanın</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Gizlilik takma adı kullanırken her alıcı için bir e-posta adresi girin.</string>
 	<key>Use an existing passkey</key>
 	<string>Mevcut bir geçiş anahtarını kullan</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>Doğrulayın ve tamamlayın</string>
 	<key>Verify card</key>
 	<string>Kartı doğrula</string>
+	<key>Verify identity</key>
+	<string>Kimliği doğrula</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Tam cihazı ve anahtar parmak izlerini doğrulayın. Bu anahtar, bu hesabın korunan eylemleri için donanım onayını kanıtlayacaktır.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>Teklifi veto et</string>
 	<key>View approval</key>
 	<string>Onayı görüntüle</string>
+	<key>View formatted message</key>
+	<string>Biçimlendirilmiş iletiyi görüntüle</string>
 	<key>Viewer</key>
 	<string>Görüntüleyici</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ App Store’da mevcut.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>dMsg gönderim sırasında her alıcının şifreleme anahtarlarını denetler.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg çalışma alanı</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>Alıcı</string>
-	<key>Starred</key>
-	<string>Yıldızlı</string>
-	<key>@handle or email</key>
-	<string>@kullanıcı adı veya e-posta</string>
-	<key>Check Sent</key>
-	<string>Gönderilenleri kontrol et</string>
-	<key>I checked Sent</key>
-	<string>Gönderilenleri kontrol ettim</string>
-	<key>Delete this email?</key>
-	<string>Bu e-posta silinsin mi?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>Harici alıcılar bu iletiyi SMTP ile alır.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>İleti sınırını aşan dosyalar şifreli bağlantı olarak gönderilir. Dosya başına en fazla 100 MiB.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>Gönderim reddedildi. Alıcı kimliklerini ve gönderme izinlerinizi kontrol edin.</string>
-	<key>View formatted message</key>
-	<string>Biçimlendirilmiş iletiyi görüntüle</string>
-	<key>Incoming SMTP</key>
-	<string>Gelen SMTP</string>
-	<key>Any connection</key>
-	<string>Her bağlantı</string>
-	<key>Require TLS</key>
-	<string>TLS gerektir</string>
-	<key>Require post-quantum TLS</key>
-	<string>Kuantum sonrası TLS gerektir</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>Bu koşulu karşılamayan gönderenlerin iletileri teslim edilemez.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Kimlik doğrulanamadı. Bağlantı kurulduğunda tekrar deneyin.</string>
-	<key>Verify identity</key>
-	<string>Kimliği doğrula</string>
-	<key>Import results</key>
-	<string>İçe aktarma sonuçları</string>
-	<key>Imported</key>
-	<string>İçe aktarılan</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Kişilerin bir kopyasını vCard dosyası olarak kaydedin.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Bu gönderene her zaman izin ver</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Kullanılabilir bir gönderici adresi seçin.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Gizlilik takma adı kullanırken her alıcı için bir e-posta adresi girin.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>dMsg gönderim sırasında her alıcının şifreleme anahtarlarını denetler.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>Gönderim doğrulanamadı. Yeniden göndermeden önce gönderilen iletileri kontrol edin.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Dosya seç</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

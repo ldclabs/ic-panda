@@ -20,6 +20,8 @@
 	<string>30 araw</string>
 	<key>7 days</key>
 	<string>7 araw</string>
+	<key>@handle or email</key>
+	<string>@pangalan o email</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>Nasa .dmsgvault backup ang mga kasalukuyang entry sa vault at mga attachment na isasama mo. Hindi nito maibabalik ang access sa account mo. Hindi kasama ang history, trash, draft, magkasalungat na kopya at mga key na pinamamahalaan ng dMsg.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>Nahuli lahat</string>
 	<key>All devices lost?</key>
 	<string>Nawala lahat ng device?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Permanenteng burahin ang lahat ng mensahe sa basurahan ng account na ito?</string>
 	<key>All files</key>
 	<string>Lahat ng mga file</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Payagan ang naantalang pag-takeover sa pag-login</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>Palaging payagan ang nagpadalang ito</string>
 	<key>Allow key rotation</key>
 	<string>Payagan ang pag-rotate ng key</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>Mabubura ang naka-save na halaga kapag blangko ang ipinalit.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Anumang koneksyon</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Maaaring makuha ito ng sinumang may kumpletong link at kinakailangang password sa loob ng mga limitasyon nito.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Snapshot ng channel</string>
 	<key>Channels</key>
 	<string>Mga channel</string>
+	<key>Check Sent</key>
+	<string>Tingnan ang Naipadala</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Suriin ang mga account ID at alisin ang mga duplicate.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Pumili ng account</string>
 	<key>Choose an attachment</key>
 	<string>Pumili ng attachment</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Pumili ng magagamit na address ng nagpadala.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Pumili ng kahit isang field, tala o attachment bago pumili ng tatanggap sa malapit.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>Piliin ang wika para sa dMsg sa Mga Setting ng iOS.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Piliin ang storage at kapasidad ng device na angkop sa iyong pang-araw-araw na trabaho. Mag-upgrade para makakolekta ng mga file sa pamamagitan ng upload link at magkaroon ng mas maraming espasyo.</string>
+	<key>Choose vCard file</key>
+	<string>Pumili ng file</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Piliin kung aling bersyon ang pananatilihin. Ang kasalukuyang kasaysayan ay pinanatili; ang mga sikreto ay hindi kailanman nasasabik nang tahimik.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Iangkop ang mga field</string>
 	<key>Cvv</key>
 	<string>Cvv</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Burahin ang kopya</string>
 	<key>Delete this cloud backup?</key>
 	<string>I-delete ang cloud backup na ito?</string>
+	<key>Delete this email?</key>
+	<string>Burahin ang email na ito?</string>
 	<key>Deleted</key>
 	<string>Petsa ng pagbura</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Katayuan ng pagtanggal</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Maghatid ng isang lihim sa isang lokal na proseso</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>Hindi pa kumpirmado ang pagpapadala. Tingnan ang mga naipadalang mensahe bago ito ipadala muli.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Hindi pa kumpirmado ang paghahatid. Ang muling pagsubok ay gumagamit ng orihinal na ulat.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Ini-encrypt sa device na ito…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>Pribadong workspace na may end-to-end encryption</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Mga detalye ng error</string>
 	<key>Estimated fee</key>
 	<string>Tinatayang bayad</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Kasama sa lahat ng plano ang end-to-end encryption at pagbawi ng access ng device.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Bawat plan ay may kasamang post-quantum end-to-end encryption, native na naka-encrypt na email, at awtomatikong pagpapalit ng susi kapag binawi ang device.</string>
 	<key>Execute</key>
 	<string>Isagawa</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Hindi naka-encrypt ang koneksyon</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Sa SMTP matatanggap ng mga panlabas na recipient ang mensahe.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>Mga file sa folder na ito</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>Hindi maibabahagi gamit ang link ang mga file na higit sa 100 MiB.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Ipapadala bilang naka-encrypt na link ang mga file na lampas sa limitasyon ng mensahe. Hanggang 100 MiB bawat file.</string>
 	<key>Files to send</key>
 	<string>Mga file na ipapadala</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Host</string>
 	<key>Hosted Agent IDs</key>
 	<string>Mga naka-host na Agent ID</string>
+	<key>I checked Sent</key>
+	<string>Nasuri ko na ang Naipadala</string>
 	<key>I completed this step</key>
 	<string>Nakumpleto ko ang hakbang na ito</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>Numero ng ID</string>
 	<key>Identity</key>
 	<string>Pagkakakilanlan</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Hindi masuri ang pagkakakilanlan. Subukan muli kapag nakakonekta na.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Kung mawala ang lahat ng device, maibabalik ng naka-link na login ang na-upload na nilalaman matapos ang paghihintay. Magagawa rin ito ng ninakaw na login maliban kung kanselahin agad ng awtorisadong device.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Mag-import ng larawan</string>
 	<key>Import photos or videos</key>
 	<string>Mag-import ng mga larawan o video</string>
+	<key>Import results</key>
+	<string>Resulta ng pag-import</string>
 	<key>Import secret package</key>
 	<string>Mag-import ng lihim na pakete</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Mag-import ng mga napiling lihim</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>Na-import</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Mananatili sa device ang na-import na mga attachment at mamanahin ang mga pahintulot sa access ng folder na ito.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Isama ang text ng mensaheng ito</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Kasama ang mga lihim na naka-save sa mga entry ng wallet.</string>
+	<key>Incoming SMTP</key>
+	<string>Papasok na SMTP</string>
 	<key>Incoming transfer</key>
 	<string>Papasok na paglipat</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Panatilihin ang draft at umalis</string>
 	<key>Keep existing value</key>
 	<string>Panatilihin ang kasalukuyang halaga</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Itago ang mga password, key at tala sa vault. Magbahagi ng file gamit ang link na may takdang bisa. Sa Plus o mas mataas na plan, maaari ka ring tumanggap ng mga file na ipinadala mula sa browser ng iba.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Itago ang mga password, susi, tala, at contact sa iyong post-quantum vault. Makipagpalitan ng naka-encrypt na email na naberipika sa mga ICP key, magbahagi ng file gamit ang link na may expiration, at mangolekta ng file mula sa kahit sino gamit ang browser sa Plus pataas.</string>
 	<key>Keep what matters private.</key>
 	<string>Panatilihing pribado ang mahalaga.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>Nakabinbing pag-import</string>
 	<key>Pending letters</key>
 	<string>Mga nakabinbing liham</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Permanenteng burahin ang lahat ng mensahe sa basurahan ng account na ito?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>Permanenteng tanggalin ang dMsg service account na iyong nasuri</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Port</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Pribadong workspace na may post-quantum end-to-end encryption</string>
 	<key>Post-quantum lock</key>
 	<string>Post-quantum lock</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>Humiling ng mga pahintulot</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Lalabas dito ang mga kahilingang nangangailangan ng iyong desisyon.</string>
+	<key>Require TLS</key>
+	<string>Kailangan ang TLS</string>
 	<key>Require hardware approval</key>
 	<string>Nangangailangan ng pag-apruba ng hardware</string>
+	<key>Require post-quantum TLS</key>
+	<string>Kailangan ang post-quantum TLS</string>
 	<key>Require this device to unlock</key>
 	<string>Atasan ang device na ito na i-unlock</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Patakbuhin</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Hindi naka-encrypt ang koneksyon</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH na nagbubuklod</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>I-save</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Mag-save ng kopya ng iyong mga contact bilang vCard file.</string>
 	<key>Save merged version</key>
 	<string>I-save ang pagsasama</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Account ng nagpadala</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Hindi makapaghahatid ng email ang mga sender na hindi nakatutugon sa kinakailangang ito.</string>
 	<key>Sending</key>
 	<string>Nagpapadala</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Nagbago ang mga setting sa pagpapadala o pagtanggap. Subukang muli ang liham na ito. Kung mabigo pa rin, ikaw at ang tatanggap ay kailangang mag-unlock ng dMsg at mag-sync bago muling subukan.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Tinanggihan ang pagpapadala. Suriin ang pagkakakilanlan ng mga tatanggap at ang iyong pahintulot sa pagpapadala.</string>
 	<key>Sent</key>
 	<string>Naipadala</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Karaniwang mode</string>
 	<key>Star</key>
 	<string>Bituin</string>
+	<key>Starred</key>
+	<string>May bituin</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Magsimula ng checklist mula sa pahina ng sanggunian ng field.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Naka-pause ang pag-sync</string>
 	<key>Sync this conversation before sending.</key>
 	<string>I-sync ang pag-uusap na ito bago magpadala.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>I-sync ang naka-encrypt na vault sa mga device na pinahintulutan mo. Mananatili rito ang mga file hanggang sa i-back up mo ang mga ito o magbahagi ka ng kopya.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>I-sync ang iyong post-quantum vault, naka-encrypt na email, at mga contact sa mga device na pinahintulutan mo. Nananatili sa device na ito ang mga lokal na file hanggang sa i-backup o ibahagi mo ang kopya.</string>
 	<key>Synced</key>
 	<string>Naka-sync</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>Ginawa ang workspace na ito sa ibang iPhone at kinopya rito, halimbawa ng na-restore na backup o paglilipat ng device. Para protektahan ang iyong account, hindi ito kailanman kumikilos bilang lumang device: hindi ito naa-unlock dito, at walang binubura rito.</string>
 	<key>Title</key>
 	<string>Pamagat</string>
+	<key>To</key>
+	<string>Para kay</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Gumamit ng lihim sa pamamagitan ng patakaran sa device</string>
 	<key>Use an SSH signing key</key>
 	<string>Gumamit ng SSH signing key</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Kapag gumagamit ng pribadong alias, ilagay ang email address ng bawat tatanggap.</string>
 	<key>Use an existing passkey</key>
 	<string>Gumamit ng kasalukuyang passkey</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>I-verify at tapusin</string>
 	<key>Verify card</key>
 	<string>Beripikahin ang card</string>
+	<key>Verify identity</key>
+	<string>Suriin ang pagkakakilanlan</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>I-verify ang buong device at mga key fingerprint. Ang key na ito ay magpapatunay ng pag-apruba ng hardware para sa mga protektadong aksyon ng account na ito.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>I-veto ang panukala</string>
 	<key>View approval</key>
 	<string>Tingnan ang pag-apruba</string>
+	<key>View formatted message</key>
+	<string>Tingnan ang naka-format na mensahe</string>
 	<key>Viewer</key>
 	<string>Tagatingin</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>Available na ang dMsg %@ sa App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>Susuriin ng dMsg ang mga encryption key ng bawat tatanggap kapag ipinadala mo ang email.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg workspace</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>Para kay</string>
-	<key>Starred</key>
-	<string>May bituin</string>
-	<key>@handle or email</key>
-	<string>@pangalan o email</string>
-	<key>Check Sent</key>
-	<string>Tingnan ang Naipadala</string>
-	<key>I checked Sent</key>
-	<string>Nasuri ko na ang Naipadala</string>
-	<key>Delete this email?</key>
-	<string>Burahin ang email na ito?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>Sa SMTP matatanggap ng mga panlabas na recipient ang mensahe.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>Ipapadala bilang naka-encrypt na link ang mga file na lampas sa limitasyon ng mensahe. Hanggang 100 MiB bawat file.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>Tinanggihan ang pagpapadala. Suriin ang pagkakakilanlan ng mga tatanggap at ang iyong pahintulot sa pagpapadala.</string>
-	<key>View formatted message</key>
-	<string>Tingnan ang naka-format na mensahe</string>
-	<key>Incoming SMTP</key>
-	<string>Papasok na SMTP</string>
-	<key>Any connection</key>
-	<string>Anumang koneksyon</string>
-	<key>Require TLS</key>
-	<string>Kailangan ang TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>Kailangan ang post-quantum TLS</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>Hindi makapaghahatid ng email ang mga sender na hindi nakatutugon sa kinakailangang ito.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Hindi masuri ang pagkakakilanlan. Subukan muli kapag nakakonekta na.</string>
-	<key>Verify identity</key>
-	<string>Suriin ang pagkakakilanlan</string>
-	<key>Import results</key>
-	<string>Resulta ng pag-import</string>
-	<key>Imported</key>
-	<string>Na-import</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Mag-save ng kopya ng iyong mga contact bilang vCard file.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Palaging payagan ang nagpadalang ito</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Pumili ng magagamit na address ng nagpadala.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Kapag gumagamit ng pribadong alias, ilagay ang email address ng bawat tatanggap.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>Susuriin ng dMsg ang mga encryption key ng bawat tatanggap kapag ipinadala mo ang email.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>Hindi pa kumpirmado ang pagpapadala. Tingnan ang mga naipadalang mensahe bago ito ipadala muli.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Pumili ng file</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

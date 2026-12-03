@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"암호화된 작업 공간을 설정하고 있습니다. dMsg를 열어 두세요."</string>
     <string name="access_setup_unconfirmed" formatted="false">"계정 설정 결과가 아직 확인되지 않았습니다. 연결을 확인한 후 다시 시도하면 저장된 설정을 이어서 진행합니다."</string>
     <string name="access_sign_in_another" formatted="false">"다른 계정으로 로그인"</string>
-    <string name="access_workspace_intro" formatted="false">"승인한 기기 간에 암호화된 보관함을 동기화하세요. 파일은 백업하거나 사본을 공유할 때까지 이 기기에만 보관됩니다."</string>
+    <string name="access_workspace_intro" formatted="false">"양자내성 보관함, 암호화 이메일, 연락처는 승인한 기기 간에만 동기화됩니다. 로컬 파일은 백업하거나 복사본을 공유하기 전까지 이 기기에 유지됩니다."</string>
     <string name="add_permission" formatted="false">"권한 추가"</string>
     <string name="android_purchase_privacy" formatted="false">"설정된 경우 Google Play 구매에는 Google 계정, 결제 및 기기 확인 서비스가 사용됩니다. 구매 토큰은 서비스가 권리 제공을 확인할 때까지 암호화되어 보관됩니다. dMsg 콘텐츠는 Google에 전송되지 않습니다. 아래 서비스 정책에는 다른 dMsg 앱에서 사용하는 Apple 전용 서비스도 설명되어 있습니다."</string>
     <string name="app_language" formatted="false">"언어"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"긴 문서의 미리보기 일부가 생략되었습니다. 전체 내용을 보려면 다운로드하거나 외부 앱으로 여세요."</string>
     <string name="preview_unavailable" formatted="false">"이 파일은 더 이상 사용할 수 없습니다."</string>
     <string name="preview_unsupported" formatted="false">"이 파일 형식은 미리보기를 지원하지 않습니다."</string>
-    <string name="product_category" formatted="false">"종단 간 암호화된 개인 작업 공간"</string>
-    <string name="product_summary" formatted="false">"보관함에 비밀번호, 키, 메모를 저장하고 만료 기한이 있는 링크로 파일을 공유하세요. Plus 이상에서는 누구나 브라우저에서 보낸 파일을 받을 수도 있습니다."</string>
+    <string name="product_category" formatted="false">"양자내성 종단간 암호화 개인 워크스페이스"</string>
+    <string name="product_summary" formatted="false">"비밀번호, 키, 메모, 연락처를 양자내성 보관함에 안전하게 보관하세요. ICP 키로 검증된 암호화 이메일을 주고받고, 만료 링크로 파일을 공유하며, Plus 이상에서는 누구나 브라우저로 파일을 보낼 수 있는 수집 링크도 만들 수 있습니다."</string>
     <string name="promo_applied" formatted="false">"멤버십이 활성화되었습니다. 요금제 한도를 새로고침하는 중입니다."</string>
     <string name="promo_check_code" formatted="false">"코드 확인"</string>
     <string name="promo_code_label" formatted="false">"프로모션 코드"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"에포크 · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"예상 수수료"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"모든 멤버가 메시지를 보낼 수 있습니다."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"모든 요금제에 종단 간 암호화와 기기 접근 권한 철회가 포함됩니다."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"모든 플랜에는 양자내성 종단간 암호화, 기본 암호화 이메일, 기기 해지 시 자동 키 순환이 포함됩니다."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"승인된 제안 실행"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"이 승인된 제안을 실행할까요?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"수집된 서명으로 실행"</string>

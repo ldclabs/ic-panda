@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Sine-set up ang iyong naka-encrypt na workspace. Panatilihing bukas ang dMsg."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Hindi pa nakukumpirma ang setup ng account. Suriin ang iyong koneksyon at subukang muli para ipagpatuloy ang naka-save na setup."</string>
     <string name="access_sign_in_another" formatted="false">"Mag-sign in sa ibang account"</string>
-    <string name="access_workspace_intro" formatted="false">"I-sync ang naka-encrypt na vault sa mga device na pinahintulutan mo. Mananatili rito ang mga file hanggang sa i-back up mo ang mga ito o magbahagi ka ng kopya."</string>
+    <string name="access_workspace_intro" formatted="false">"I-sync ang iyong post-quantum vault, naka-encrypt na email, at mga contact sa mga device na pinahintulutan mo. Nananatili sa device na ito ang mga lokal na file hanggang sa i-backup o ibahagi mo ang kopya."</string>
     <string name="add_permission" formatted="false">"Magdagdag ng pahintulot"</string>
     <string name="android_purchase_privacy" formatted="false">"Kapag naka-configure, ginagamit ng mga pagbili sa Google Play ang mga serbisyo ng Google account, pagsingil, at pag-verify ng device. Nananatiling naka-encrypt ang mga purchase token hanggang ma-verify ng serbisyo ang paghahatid ng mga karapatan. Hindi ipinapadala sa Google ang nilalaman ng dMsg. Inilalarawan din ng patakaran sa serbisyo sa ibaba ang mga serbisyong para sa Apple na ginagamit ng ibang dMsg app."</string>
     <string name="app_language" formatted="false">"Wika"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Pinaikli ang mahabang dokumento para sa preview. I-download o buksan sa labas upang makita ang buong nilalaman."</string>
     <string name="preview_unavailable" formatted="false">"Hindi na available ang file na ito."</string>
     <string name="preview_unsupported" formatted="false">"Hindi sinusuportahan ang preview para sa ganitong uri ng file."</string>
-    <string name="product_category" formatted="false">"Pribadong workspace na may end-to-end encryption"</string>
-    <string name="product_summary" formatted="false">"Itago ang mga password, key at tala sa vault. Magbahagi ng file gamit ang link na may takdang bisa. Sa Plus o mas mataas na plan, maaari ka ring tumanggap ng mga file na ipinadala mula sa browser ng iba."</string>
+    <string name="product_category" formatted="false">"Pribadong workspace na may post-quantum end-to-end encryption"</string>
+    <string name="product_summary" formatted="false">"Itago ang mga password, susi, tala, at contact sa iyong post-quantum vault. Makipagpalitan ng naka-encrypt na email na naberipika sa mga ICP key, magbahagi ng file gamit ang link na may expiration, at mangolekta ng file mula sa kahit sino gamit ang browser sa Plus pataas."</string>
     <string name="promo_applied" formatted="false">"Na-activate ang membership. Nire-refresh ang mga limitasyon ng iyong plan."</string>
     <string name="promo_check_code" formatted="false">"Suriin ang code"</string>
     <string name="promo_code_label" formatted="false">"Promotional code"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoch · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Tinatayang bayad"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Maaaring magpadala ng mensahe ang bawat miyembro."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Kasama sa lahat ng plano ang end-to-end encryption at pagbawi ng access ng device."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Bawat plan ay may kasamang post-quantum end-to-end encryption, native na naka-encrypt na email, at awtomatikong pagpapalit ng susi kapag binawi ang device."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Isagawa ang naaprubahang panukala"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Isagawa ang naaprubahang panukalang ito?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Isagawa gamit ang mga nakolektang lagda"</string>

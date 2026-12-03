@@ -24,8 +24,8 @@ export const ASKERS = /** @type {const} */ ([
 export const ROOMS = /** @type {const} */ ([
   'vault',
   'files',
+  'mail',
   'channels',
-  'wallets',
   'agent'
 ])
 export const HOSTS = /** @type {const} */ (['mail', 'discourse', 'knowledge'])
@@ -33,8 +33,8 @@ export const HOSTS = /** @type {const} */ (['mail', 'discourse', 'knowledge'])
 const ROOM_GLYPH = {
   vault: 'vault',
   files: 'folder',
+  mail: 'mail',
   channels: 'chat',
-  wallets: 'coins',
   agent: 'fingerprint'
 }
 const HOST_CARDS = [

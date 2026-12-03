@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Configurando seu espaço criptografado. Mantenha o dMsg aberto."</string>
     <string name="access_setup_unconfirmed" formatted="false">"A configuração da conta ainda não foi confirmada. Verifique sua conexão e tente novamente para continuar a configuração salva."</string>
     <string name="access_sign_in_another" formatted="false">"Faça login em outra conta"</string>
-    <string name="access_workspace_intro" formatted="false">"Sincronize seu cofre criptografado entre os dispositivos que você autorizar. Os arquivos ficam neste dispositivo até você fazer backup ou compartilhar uma cópia."</string>
+    <string name="access_workspace_intro" formatted="false">"Sincronize seu cofre pós-quântico, e-mail criptografado e contatos nos dispositivos que você autorizar. Os arquivos locais ficam neste dispositivo até você fazer backup ou compartilhar uma cópia."</string>
     <string name="add_permission" formatted="false">"Adicionar permissão"</string>
     <string name="android_purchase_privacy" formatted="false">"Quando configuradas, as compras do Google Play usam serviços de conta Google, faturamento e verificação do dispositivo. Os tokens de compra ficam armazenados com criptografia até o serviço verificar a entrega dos direitos. O conteúdo do dMsg não é enviado ao Google. A política de serviço abaixo também descreve serviços específicos da Apple usados por outros apps dMsg."</string>
     <string name="app_language" formatted="false">"Idioma"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Documento longo truncado na pré-visualização. Baixe ou abra externamente para ver todo o conteúdo."</string>
     <string name="preview_unavailable" formatted="false">"Este arquivo não está mais disponível."</string>
     <string name="preview_unsupported" formatted="false">"A pré-visualização não é compatível com este tipo de arquivo."</string>
-    <string name="product_category" formatted="false">"Espaço de trabalho privado com criptografia de ponta a ponta"</string>
-    <string name="product_summary" formatted="false">"Guarde senhas, chaves e notas no cofre. Compartilhe arquivos por links com prazo de validade. Com o Plus ou superior, você também pode receber arquivos enviados pelo navegador de outras pessoas."</string>
+    <string name="product_category" formatted="false">"Espaço de trabalho privado com criptografia pós-quântica de ponta a ponta"</string>
+    <string name="product_summary" formatted="false">"Guarde senhas, chaves, notas e contatos no seu cofre pós-quântico. Troque e-mails criptografados verificados com chaves ICP, compartilhe arquivos por link temporário e receba arquivos de qualquer pessoa pelo navegador a partir do Plus."</string>
     <string name="promo_applied" formatted="false">"Assinatura ativada. Os limites do seu plano estão sendo atualizados."</string>
     <string name="promo_check_code" formatted="false">"Verificar código"</string>
     <string name="promo_code_label" formatted="false">"Código promocional"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Época · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Taxa estimada"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Todos os membros podem enviar mensagens."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Todos os planos incluem criptografia de ponta a ponta e revogação de dispositivos."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Todos os planos incluem criptografia pós-quântica de ponta a ponta, e-mail criptografado nativo e rotação automática de chaves ao revogar um dispositivo."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Executar proposta aprovada"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Executar esta proposta aprovada?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Executar com as assinaturas reunidas"</string>

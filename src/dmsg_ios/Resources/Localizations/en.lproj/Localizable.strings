@@ -20,6 +20,8 @@
 	<string>30 days</string>
 	<key>7 days</key>
 	<string>7 days</string>
+	<key>@handle or email</key>
+	<string>@handle or email</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>All caught up</string>
 	<key>All devices lost?</key>
 	<string>All devices lost?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Permanently delete all messages in this account’s Trash?</string>
 	<key>All files</key>
 	<string>All files</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Allow delayed login takeover</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>Allow future emails from this sender</string>
 	<key>Allow key rotation</key>
 	<string>Allow key rotation</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>An empty replacement clears the saved value.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Any connection</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Anyone with the complete link and required password can retrieve it within its limits.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Channel snapshot</string>
 	<key>Channels</key>
 	<string>Channels</string>
+	<key>Check Sent</key>
+	<string>Check Sent</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Check account IDs and remove duplicates.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Choose an account</string>
 	<key>Choose an attachment</key>
 	<string>Choose an attachment</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Choose an available sender to reply.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Choose at least one field, note or attachment before selecting a nearby receiver.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>Choose the language for dMsg in iOS Settings.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</string>
+	<key>Choose vCard file</key>
+	<string>Choose vCard file</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Customize fields</string>
 	<key>Cvv</key>
 	<string>Cvv</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Delete copy</string>
 	<key>Delete this cloud backup?</key>
 	<string>Delete this cloud backup?</string>
+	<key>Delete this email?</key>
+	<string>Delete this email?</string>
 	<key>Deleted</key>
 	<string>Deleted</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Deletion status</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Deliver a secret to a local process</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>Delivery is unconfirmed. Check Sent before sending again.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Delivery is unconfirmed. Retry keeps the original report.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Encrypting on this device…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>End-to-end encrypted private workspace</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Error details</string>
 	<key>Estimated fee</key>
 	<string>Estimated fee</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Every plan includes end-to-end encryption and device revocation.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</string>
 	<key>Execute</key>
 	<string>Execute</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Unencrypted connection</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>External recipients receive this message by email (SMTP).</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>Files in this folder</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>Files over 100 MiB cannot be shared by link.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</string>
 	<key>Files to send</key>
 	<string>Files to send</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Host</string>
 	<key>Hosted Agent IDs</key>
 	<string>Hosted Agent IDs</string>
+	<key>I checked Sent</key>
+	<string>I checked Sent</string>
 	<key>I completed this step</key>
 	<string>I completed this step</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>Id Number</string>
 	<key>Identity</key>
 	<string>Identity</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Identity could not be checked. Try again when connected.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Import photo</string>
 	<key>Import photos or videos</key>
 	<string>Import photos or videos</string>
+	<key>Import results</key>
+	<string>Import results</string>
 	<key>Import secret package</key>
 	<string>Import secret package</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Import selected secrets</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>Imported</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Imported attachments stay on this device and inherit this folder's access grants.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Include this message's text</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Includes secrets saved in wallet items.</string>
+	<key>Incoming SMTP</key>
+	<string>Incoming SMTP</string>
 	<key>Incoming transfer</key>
 	<string>Incoming transfer</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Keep draft and leave</string>
 	<key>Keep existing value</key>
 	<string>Keep existing value</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</string>
 	<key>Keep what matters private.</key>
 	<string>Keep what matters private.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>Pending imports</string>
 	<key>Pending letters</key>
 	<string>Pending letters</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Permanently delete all messages in this account’s Trash?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>Permanently delete the dMsg service account you reviewed</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Port</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Post-quantum end-to-end encrypted private workspace</string>
 	<key>Post-quantum lock</key>
 	<string>Post-quantum lock</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>Requested permissions</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Requests that need your decision appear here.</string>
+	<key>Require TLS</key>
+	<string>Require TLS</string>
 	<key>Require hardware approval</key>
 	<string>Require hardware approval</string>
+	<key>Require post-quantum TLS</key>
+	<string>Require post-quantum TLS</string>
 	<key>Require this device to unlock</key>
 	<string>Require this device to unlock</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Run</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Unencrypted connection</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH binding</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>Save</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Save a copy of your contacts as a vCard file.</string>
 	<key>Save merged version</key>
 	<string>Save merged version</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Sender account</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Senders that cannot meet this requirement cannot deliver mail.</string>
 	<key>Sending</key>
 	<string>Sending</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Sending was refused. Review recipient identities and your sending permissions.</string>
 	<key>Sent</key>
 	<string>Sent</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Standard mode</string>
 	<key>Star</key>
 	<string>Star</string>
+	<key>Starred</key>
+	<string>Starred</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Start a checklist from a field's reference page.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Sync paused</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Sync this conversation before sending.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</string>
 	<key>Synced</key>
 	<string>Synced</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>This workspace was made on another iPhone and copied here, for example by a restored backup or a device transfer. To protect your account it never acts as the old device: it does not unlock here, and nothing in it is erased.</string>
 	<key>Title</key>
 	<string>Title</string>
+	<key>To</key>
+	<string>To</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Use a secret through a device policy</string>
 	<key>Use an SSH signing key</key>
 	<string>Use an SSH signing key</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Use an email address for each recipient when sending from a privacy alias.</string>
 	<key>Use an existing passkey</key>
 	<string>Use an existing passkey</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>Verify and finish</string>
 	<key>Verify card</key>
 	<string>Verify card</string>
+	<key>Verify identity</key>
+	<string>Verify identity</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>Veto proposal</string>
 	<key>View approval</key>
 	<string>View approval</string>
+	<key>View formatted message</key>
+	<string>View formatted message</string>
 	<key>Viewer</key>
 	<string>Viewer</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ is available on the App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>dMsg checks recipient keys before sending.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg workspace</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>To</string>
-	<key>Starred</key>
-	<string>Starred</string>
-	<key>@handle or email</key>
-	<string>@handle or email</string>
-	<key>Check Sent</key>
-	<string>Check Sent</string>
-	<key>I checked Sent</key>
-	<string>I checked Sent</string>
-	<key>Delete this email?</key>
-	<string>Delete this email?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>External recipients receive this message by email (SMTP).</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>Sending was refused. Review recipient identities and your sending permissions.</string>
-	<key>View formatted message</key>
-	<string>View formatted message</string>
-	<key>Incoming SMTP</key>
-	<string>Incoming SMTP</string>
-	<key>Any connection</key>
-	<string>Any connection</string>
-	<key>Require TLS</key>
-	<string>Require TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>Require post-quantum TLS</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>Senders that cannot meet this requirement cannot deliver mail.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Identity could not be checked. Try again when connected.</string>
-	<key>Verify identity</key>
-	<string>Verify identity</string>
-	<key>Import results</key>
-	<string>Import results</string>
-	<key>Imported</key>
-	<string>Imported</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Save a copy of your contacts as a vCard file.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Allow future emails from this sender</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Choose an available sender to reply.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Use an email address for each recipient when sending from a privacy alias.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>dMsg checks recipient keys before sending.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>Delivery is unconfirmed. Check Sent before sending again.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Choose vCard file</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Configurazione del tuo spazio cifrato. Tieni dMsg aperto."</string>
     <string name="access_setup_unconfirmed" formatted="false">"La configurazione dell’account non è ancora confermata. Controlla la connessione e riprova per riprendere la configurazione salvata."</string>
     <string name="access_sign_in_another" formatted="false">"Accedi a un altro account"</string>
-    <string name="access_workspace_intro" formatted="false">"Sincronizza la cassaforte cifrata tra i dispositivi che autorizzi. I file restano su questo dispositivo finché non ne fai un backup o ne condividi una copia."</string>
+    <string name="access_workspace_intro" formatted="false">"Sincronizza cassaforte post-quantistica, e-mail cifrate e contatti sui dispositivi che autorizzi. I file locali restano su questo dispositivo finché non ne fai un backup o ne condividi una copia."</string>
     <string name="add_permission" formatted="false">"Aggiungi permesso"</string>
     <string name="android_purchase_privacy" formatted="false">"Quando configurati, gli acquisti Google Play usano i servizi Google per account, fatturazione e verifica del dispositivo. I token di acquisto vengono conservati cifrati finché il servizio non verifica l\'erogazione dei diritti. I contenuti dMsg non vengono inviati a Google. L\'informativa seguente descrive anche i servizi specifici Apple usati da altre app dMsg."</string>
     <string name="app_language" formatted="false">"Lingua"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Documento lungo troncato per l’anteprima. Scaricalo o aprilo esternamente per vedere tutto il contenuto."</string>
     <string name="preview_unavailable" formatted="false">"Questo file non è più disponibile."</string>
     <string name="preview_unsupported" formatted="false">"L’anteprima non è supportata per questo tipo di file."</string>
-    <string name="product_category" formatted="false">"Spazio di lavoro privato con crittografia end-to-end"</string>
-    <string name="product_summary" formatted="false">"Conserva password, chiavi e note nella cassaforte. Condividi i file con link a scadenza. Con Plus o un piano superiore puoi anche ricevere file inviati da altre persone tramite browser."</string>
+    <string name="product_category" formatted="false">"Spazio di lavoro privato con crittografia post-quantistica end-to-end"</string>
+    <string name="product_summary" formatted="false">"Conserva password, chiavi, note e contatti nella cassaforte post-quantistica. Scambia e-mail cifrate verificate con chiavi ICP, condividi file tramite link a scadenza e raccogli file caricati da chiunque via browser da Plus in su."</string>
     <string name="promo_applied" formatted="false">"Abbonamento attivato. I limiti del tuo piano si stanno aggiornando."</string>
     <string name="promo_check_code" formatted="false">"Verifica codice"</string>
     <string name="promo_code_label" formatted="false">"Codice promozionale"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoca · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Tariffa stimata"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Ogni membro può inviare messaggi."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Tutti i piani includono crittografia end-to-end e revoca dei dispositivi."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Ogni piano include crittografia post-quantistica end-to-end, e-mail cifrate native e rotazione automatica delle chiavi alla revoca di un dispositivo."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Eseguire la proposta approvata"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Eseguire questa proposta approvata?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Esegui con le firme raccolte"</string>

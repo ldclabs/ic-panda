@@ -33,7 +33,7 @@ final class LocalizationTests: XCTestCase {
         for language in languages where language != "en" {
             let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
             let bundle = try XCTUnwrap(Bundle(path: path))
-            for key in ["Compare all plans", "Current plan", "For large backups and frequent collaboration.", "Subscribe to %@", "Upgrade to %@", "Change plan", "Active devices", "Active file request links", "Price unavailable", "Plan benefits could not be loaded. Try again.", "Every plan includes end-to-end encryption and device revocation."] {
+            for key in ["Compare all plans", "Current plan", "For large backups and frequent collaboration.", "Subscribe to %@", "Upgrade to %@", "Change plan", "Active devices", "Active file request links", "Price unavailable", "Plan benefits could not be loaded. Try again.", "Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation."] {
                 let value = bundle.localizedString(forKey: key, value: nil, table: nil)
                 XCTAssertFalse(value.isEmpty, "\(language): \(key)")
                 XCTAssertNotEqual(value, key, "\(language): \(key)")

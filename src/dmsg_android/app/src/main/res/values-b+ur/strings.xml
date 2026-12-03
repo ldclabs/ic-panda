@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"آپ کی خفیہ کردہ کام کی جگہ ترتیب دی جا رہی ہے۔ براہ کرم dMsg کھلا رکھیں۔"</string>
     <string name="access_setup_unconfirmed" formatted="false">"اکاؤنٹ کی ترتیب کی ابھی تصدیق نہیں ہوئی۔ اپنا کنکشن چیک کریں اور محفوظ شدہ ترتیب جاری رکھنے کے لیے دوبارہ کوشش کریں۔"</string>
     <string name="access_sign_in_another" formatted="false">"دوسرے اکاؤنٹ میں سائن ان کریں"</string>
-    <string name="access_workspace_intro" formatted="false">"اپنی خفیہ کردہ والٹ ان آلات پر ہم وقت کریں جن کی آپ اجازت دیتے ہیں۔ فائلیں اس آلے پر رہتی ہیں جب تک آپ بیک اپ نہ لیں یا ان کی نقل شیئر نہ کریں۔"</string>
+    <string name="access_workspace_intro" formatted="false">"اپنا پوسٹ کوانٹم والٹ، انکرپٹڈ ای میل اور رابطے صرف مجاز آلات کے درمیان سنک کریں۔ مقامی فائلیں اس آلے پر رہتی ہیں جب تک آپ ان کا بیک اپ نہ لیں یا کاپی شیئر نہ کریں۔"</string>
     <string name="add_permission" formatted="false">"اجازت شامل کریں"</string>
     <string name="android_purchase_privacy" formatted="false">"ترتیب دیے جانے پر Google Play کی خریداری میں Google اکاؤنٹ، بلنگ اور آلے کی تصدیق کی خدمات استعمال ہوتی ہیں۔ خدمت کی طرف سے حقوق کی فراہمی کی تصدیق تک خریداری کے ٹوکن رمز شدہ حالت میں محفوظ رہتے ہیں۔ dMsg کا مواد Google کو نہیں بھیجا جاتا۔ نیچے دی گئی خدمت کی پالیسی میں دوسرے dMsg ایپس کی استعمال کردہ Apple کی مخصوص خدمات بھی بیان ہیں۔"</string>
     <string name="app_language" formatted="false">"زبان"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"طویل دستاویز کو پیش منظر کے لیے مختصر کیا گیا ہے۔ مکمل مواد دیکھنے کے لیے ڈاؤن لوڈ کریں یا باہر کھولیں۔"</string>
     <string name="preview_unavailable" formatted="false">"یہ فائل اب دستیاب نہیں ہے۔"</string>
     <string name="preview_unsupported" formatted="false">"اس فائل کی قسم کے لیے پیش منظر دستیاب نہیں ہے۔"</string>
-    <string name="product_category" formatted="false">"اینڈ ٹو اینڈ خفیہ کردہ نجی کام کی جگہ"</string>
-    <string name="product_summary" formatted="false">"پاس ورڈ، کلیدیں اور نوٹس اپنی والٹ میں رکھیں۔ محدود مدت کے لنکس سے فائلیں شیئر کریں۔ Plus یا اس سے اوپر کے پلان میں لوگ اپنے براؤزر سے آپ کو فائلیں بھی بھیج سکتے ہیں۔"</string>
+    <string name="product_category" formatted="false">"پوسٹ کوانٹم اینڈ ٹو اینڈ انکرپٹڈ نجی ورک اسپیس"</string>
+    <string name="product_summary" formatted="false">"پاس ورڈز، کلیدیں، نوٹس اور رابطے اپنے پوسٹ کوانٹم والٹ میں محفوظ رکھیں۔ ICP کلیدوں سے تصدیق شدہ انکرپٹڈ ای میل کا تبادلہ کریں، میعاد والے لنک سے فائلیں شیئر کریں، اور Plus یا اس سے اوپر کسی سے بھی براؤزر کے ذریعے فائلیں وصول کریں۔"</string>
     <string name="promo_applied" formatted="false">"رکنیت فعال ہو گئی ہے۔ آپ کے پلان کی حدود تازہ ہو رہی ہیں۔"</string>
     <string name="promo_check_code" formatted="false">"کوڈ چیک کریں"</string>
     <string name="promo_code_label" formatted="false">"پروموشن کوڈ"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"دور · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"تخمینی فیس"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"ہر رکن پیغام بھیج سکتا ہے۔"</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"ہر پلان میں اینڈ ٹو اینڈ انکرپشن اور ڈیوائس کی رسائی منسوخ کرنے کی سہولت شامل ہے۔"</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"ہر پلان میں پوسٹ کوانٹم اینڈ ٹو اینڈ انکرپشن، مقامی انکرپٹڈ ای میل اور آلہ منسوخ کرنے پر خودکار کلید تبدیلی شامل ہے۔"</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"منظور شدہ تجویز پر عمل کریں"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"یہ منظور شدہ تجویز چلائیں؟"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"جمع شدہ دستخطوں سے عمل کریں"</string>

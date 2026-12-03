@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"正在準備加密工作空間，請保持 dMsg 開啟。"</string>
     <string name="access_setup_unconfirmed" formatted="false">"工作空間尚未準備完成。請檢查網路連線後重試，我們會繼續上次的進度。"</string>
     <string name="access_sign_in_another" formatted="false">"登入其他帳號"</string>
-    <string name="access_workspace_intro" formatted="false">"加密保險庫可在你授權的裝置間同步。檔案儲存在本機，由你選擇備份或分享副本。"</string>
+    <string name="access_workspace_intro" formatted="false">"後量子加密保險庫、加密郵件與通訊錄僅在你授權的裝置間同步。本機檔案預設留在本機，由你主動選擇備份或分享副本。"</string>
     <string name="add_permission" formatted="false">"新增權限"</string>
     <string name="android_purchase_privacy" formatted="false">"啟用 Google Play 購買後，會使用 Google 賬號、結算和裝置驗證服務。購買憑證將加密保留，直到服務核驗交付。dMsg 內容不會傳送給 Google。下方服務政策還說明其他 dMsg 應用使用的 Apple 專屬服務。"</string>
     <string name="app_language" formatted="false">"語言"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"文件較長，已截斷部分預覽內容；請下載或以其他應用程式檢視完整內容。"</string>
     <string name="preview_unavailable" formatted="false">"此檔案已無法使用。"</string>
     <string name="preview_unsupported" formatted="false">"暫不支援預覽此檔案類型。"</string>
-    <string name="product_category" formatted="false">"端對端加密的私密工作台"</string>
-    <string name="product_summary" formatted="false">"在保險庫中保存密碼、金鑰與筆記。透過限時連結分享檔案。Plus 以上方案也可建立收集連結，對方透過瀏覽器即可上傳。"</string>
+    <string name="product_category" formatted="false">"後量子端到端加密私密工作台"</string>
+    <string name="product_summary" formatted="false">"在後量子加密保險庫中保管密碼、金鑰、筆記與通訊錄，收發經 ICP 公鑰認證的加密郵件，透過限時連結分享檔案；Plus 及以上還可建立收集連結，對方透過瀏覽器即可上傳。"</string>
     <string name="promo_applied" formatted="false">"會員權益已啟用，正在重新整理方案額度。"</string>
     <string name="promo_check_code" formatted="false">"檢查兌換碼"</string>
     <string name="promo_code_label" formatted="false">"促銷兌換碼"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"代際 · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"預計手續費"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"每位成員均可傳送訊息。"</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"所有方案均包含端對端加密與裝置撤銷。"</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"所有方案皆包含後量子端到端加密、站內加密郵件，以及撤銷裝置時自動輪替金鑰。"</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"執行已批准提案"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"執行此已批准提案？"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"以已收集的簽名執行"</string>

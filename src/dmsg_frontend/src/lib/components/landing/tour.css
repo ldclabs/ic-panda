@@ -6,7 +6,7 @@
 .home .tour-window {
   display: grid;
   grid-template-columns: 228px minmax(0, 1fr);
-  height: 432px;
+  height: 468px;
   overflow: hidden;
   background: #fff;
   border: 1px solid var(--line-2);
@@ -522,7 +522,30 @@ html[dir='rtl'] .home .tour-progress {
 }
 .home .tp-letters li > span:nth-child(2) {
   display: grid;
+  gap: 4px;
   min-width: 0;
+}
+.home .tp-mail-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.home .tp-mail-row code {
+  font: 11px var(--mono);
+  color: #637769;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home .tp-mail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.home .tp-chip.ext {
+  color: var(--muted);
+  background: var(--paper-2);
 }
 .home .tp-letters b {
   font-size: 13px;

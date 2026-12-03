@@ -14,7 +14,7 @@
     <header class="border-ink/10 border-b p-6 md:p-10">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <p class="eyebrow"
-          >{$t('dMsg · Private Workspace · End-to-End Encrypted')}</p
+          >{$t('dMsg · Post-Quantum Workspace · Public On-Chain Rules')}</p
         >
         <span
           class="border-ink/20 text-ink-70 rounded-md border px-3 py-1.5 font-mono text-xs"
@@ -30,7 +30,7 @@
       </h3>
       <p class="text-ink-70 mt-6 max-w-2xl leading-relaxed text-pretty">
         {$t(
-          'An end-to-end encrypted workspace for passwords, keys, notes, and files. Sync across authorized devices, collect and share files via browser links with no recipient sign-up, and gate AI agent actions and COSE signatures through local human approval.'
+          'A post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys against ICP canisters, share or collect files by browser link with no sign-up, and gate AI agent actions and hybrid COSE signatures through local approval.'
         )}
       </p>
       <p class="text-ink-70 mt-4 max-w-2xl text-sm leading-relaxed">
@@ -63,12 +63,12 @@
         >
         <p class="text-ink-70 mt-3 text-sm leading-relaxed text-pretty">
           {$t(
-            'Native mobile, desktop, and CLI clients handle encryption and decryption locally. Cloudflare stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root anchor account authority, device permissions, and settlement.'
+            'Native mobile, desktop, and CLI clients run hybrid post-quantum encryption (X-Wing + AES-256-GCM) and signing (Ed25519 + ML-DSA-65) locally. Cloud infrastructure stores ciphertext and runs delivery, while ICP canisters controlled by the ICPanda SNS Root certify account authority, email public keys, and settlement.'
           )}
         </p>
         <p class="text-ink-70 mt-3 text-sm leading-relaxed text-pretty">
           {$t(
-            'Keep working with your local data, search on your device, and take encrypted exports with you. Account recovery and content recovery remain distinct, with recovery material in your hands.'
+            'Keep working with your local data, search on your device, and keep recovery in your hands with an offline PQ Recovery Kit (DMSG-PQK1) or portable .dmsgvault exports. Account recovery and content recovery remain distinct.'
           )}
         </p>
       </div>

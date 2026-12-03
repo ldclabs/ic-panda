@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Setting up your encrypted workspace. Please keep dMsg open."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Account setup is not confirmed yet. Check your connection and try again to continue the saved setup."</string>
     <string name="access_sign_in_another" formatted="false">"Sign in to another account"</string>
-    <string name="access_workspace_intro" formatted="false">"Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy."</string>
+    <string name="access_workspace_intro" formatted="false">"Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy."</string>
     <string name="add_permission" formatted="false">"Add permission"</string>
     <string name="android_purchase_privacy" formatted="false">"Google Play purchases use Google account, billing and device verification services when configured. Purchase tokens are retained encrypted until the service verifies delivery. dMsg content is not sent to Google. The service policy below also describes Apple-specific services used by other dMsg apps."</string>
     <string name="app_language" formatted="false">"App language"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Long document truncated for preview. Download or open externally to view all content."</string>
     <string name="preview_unavailable" formatted="false">"This file is no longer available."</string>
     <string name="preview_unsupported" formatted="false">"Preview is not supported for this file type."</string>
-    <string name="product_category" formatted="false">"End-to-end encrypted private workspace"</string>
-    <string name="product_summary" formatted="false">"Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser."</string>
+    <string name="product_category" formatted="false">"Post-quantum end-to-end encrypted private workspace"</string>
+    <string name="product_summary" formatted="false">"Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above."</string>
     <string name="promo_applied" formatted="false">"Membership activated. Your plan limits are refreshing."</string>
     <string name="promo_check_code" formatted="false">"Check code"</string>
     <string name="promo_code_label" formatted="false">"Promotion code"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoch · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Estimated fee"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Every member can send messages."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Every plan includes end-to-end encryption and device revocation."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Execute approved proposal"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Execute this approved proposal?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Execute with collected signatures"</string>

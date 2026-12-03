@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Настраиваем ваше зашифрованное пространство. Не закрывайте dMsg."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Настройка аккаунта ещё не подтверждена. Проверьте соединение и повторите попытку, чтобы продолжить сохранённую настройку."</string>
     <string name="access_sign_in_another" formatted="false">"Войти в другой аккаунт"</string>
-    <string name="access_workspace_intro" formatted="false">"Синхронизируйте зашифрованное хранилище между одобренными вами устройствами. Файлы остаются на этом устройстве, пока вы не создадите резервную копию или не поделитесь копией."</string>
+    <string name="access_workspace_intro" formatted="false">"Синхронизируйте постквантовое хранилище, зашифрованную почту и контакты между авторизованными устройствами. Локальные файлы остаются на этом устройстве, пока вы не сделаете резервную копию или не поделитесь ими."</string>
     <string name="add_permission" formatted="false">"Добавить разрешение"</string>
     <string name="android_purchase_privacy" formatted="false">"После настройки покупки Google Play используют сервисы аккаунта Google, оплаты и проверки устройства. Токены покупок хранятся в зашифрованном виде, пока сервис не проверит предоставление прав. Содержимое dMsg не передаётся Google. Политика сервиса ниже также описывает сервисы Apple, используемые другими приложениями dMsg."</string>
     <string name="app_language" formatted="false">"Язык"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Длинный документ сокращён в предпросмотре. Скачайте его или откройте во внешнем приложении целиком."</string>
     <string name="preview_unavailable" formatted="false">"Этот файл больше недоступен."</string>
     <string name="preview_unsupported" formatted="false">"Предпросмотр для этого типа файла не поддерживается."</string>
-    <string name="product_category" formatted="false">"Личное рабочее пространство со сквозным шифрованием"</string>
-    <string name="product_summary" formatted="false">"Храните пароли, ключи и заметки в хранилище. Делитесь файлами по ссылкам с ограниченным сроком действия. На тарифе Plus и выше другие люди также могут отправлять вам файлы из браузера."</string>
+    <string name="product_category" formatted="false">"Приватное рабочее пространство с постквантовым сквозным шифрованием"</string>
+    <string name="product_summary" formatted="false">"Храните пароли, ключи, заметки и контакты в постквантовом хранилище. Обменивайтесь зашифрованной почтой с проверкой ключей на ICP, делитесь файлами по временным ссылкам и принимайте файлы от любых отправителей через браузер с тарифа Plus."</string>
     <string name="promo_applied" formatted="false">"Подписка активирована. Лимиты тарифа обновляются."</string>
     <string name="promo_check_code" formatted="false">"Проверить код"</string>
     <string name="promo_code_label" formatted="false">"Промокод"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Эпоха · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Оценка комиссии"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Каждый участник может отправлять сообщения."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Все планы включают сквозное шифрование и отзыв доступа устройств."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Каждый тариф включает постквантовое сквозное шифрование, встроенную зашифрованную почту и автоматическую ротацию ключей при отзыве устройства."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Выполнить одобренное предложение"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Выполнить это одобренное предложение?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Выполнить с собранными подписями"</string>

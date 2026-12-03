@@ -20,6 +20,8 @@
 	<string>30일</string>
 	<key>7 days</key>
 	<string>7일</string>
+	<key>@handle or email</key>
+	<string>@사용자 이름 또는 이메일</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>.dmsgvault 백업에는 현재 보관함 항목과 선택한 첨부 파일이 저장됩니다. 계정 접근 권한은 복구되지 않습니다. 기록, 휴지통, 초안, 충돌 사본 및 dMsg 관리 키는 제외됩니다.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>모두 따라잡았어</string>
 	<key>All devices lost?</key>
 	<string>모든 장치가 분실되었나요?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>이 계정의 휴지통에 있는 모든 메일을 영구 삭제할까요?</string>
 	<key>All files</key>
 	<string>모든 파일</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>지연된 로그인 인계 허용</string>
 	<key>Allow direct inbox contact</key>
 	<string>직접 수신 허용</string>
+	<key>Allow future emails from this sender</key>
+	<string>이 발신자 항상 허용</string>
 	<key>Allow key rotation</key>
 	<string>키 순환 허용</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>빈 값으로 바꾸면 저장된 값이 지워집니다.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>모든 연결</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>전체 링크와 필수 비밀번호를 아는 사람은 누구나 한도 내에서 링크를 검색할 수 있습니다.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>채널 스냅샷</string>
 	<key>Channels</key>
 	<string>채널</string>
+	<key>Check Sent</key>
+	<string>보낸 편지함 확인</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>계정 ID를 확인하고 중복 항목을 제거하세요.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>계정 선택</string>
 	<key>Choose an attachment</key>
 	<string>첨부파일을 선택하세요</string>
+	<key>Choose an available sender to reply.</key>
+	<string>사용 가능한 발신 주소를 선택하세요.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>주변 수신 기기를 선택하기 전에 필드, 메모 또는 첨부 파일을 하나 이상 선택하세요.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>iOS 설정에서 dMsg의 언어를 선택하세요.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>일상 업무에 맞는 저장 용량과 기기 수를 선택하세요. 업그레이드하면 업로드 링크로 파일을 받을 수 있고 더 넓은 공간을 쓸 수 있습니다.</string>
+	<key>Choose vCard file</key>
+	<string>파일 선택</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>유지할 버전을 선택하세요. 기존 기록은 유지됩니다. 비밀은 자동으로 덮어쓰여지지 않습니다.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>필드 사용자화</string>
 	<key>Cvv</key>
 	<string>이력서</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>복사본 삭제</string>
 	<key>Delete this cloud backup?</key>
 	<string>이 클라우드 백업을 삭제하시겠습니까?</string>
+	<key>Delete this email?</key>
+	<string>이 메일을 삭제할까요?</string>
 	<key>Deleted</key>
 	<string>삭제한 날짜</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>삭제 상태</string>
 	<key>Deliver a secret to a local process</key>
 	<string>로컬 프로세스에 비밀 전달</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>전송 결과를 확인할 수 없습니다. 다시 보내기 전에 보낸 편지함을 확인하세요.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>전달이 확인되지 않았습니다. 다시 시도하면 원래 신고를 사용합니다.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>이 기기에서 암호화 중…</string>
 	<key>Encryption identity changed</key>
 	<string>암호화 신원 변경됨</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>종단 간 암호화된 개인 작업 공간</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>오류 세부정보</string>
 	<key>Estimated fee</key>
 	<string>예상 수수료</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>모든 요금제에 종단 간 암호화와 기기 접근 권한 철회가 포함됩니다.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>모든 플랜에는 양자내성 종단간 암호화, 기본 암호화 이메일, 기기 해지 시 자동 키 순환이 포함됩니다.</string>
 	<key>Execute</key>
 	<string>실행</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>외부 이메일</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · 암호화되지 않은 연결</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>외부 수신자에게는 SMTP로 전달됩니다.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>외부 발신자는 DMARC를 통과한 경우에만 스크리너를 건너뜁니다.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>이 폴더의 파일</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>100 MiB를 넘는 파일은 링크로 공유할 수 없습니다.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>메일 한도를 초과하는 파일은 암호화된 링크로 전송됩니다. 파일당 최대 100 MiB입니다.</string>
 	<key>Files to send</key>
 	<string>보낼 파일</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>호스트</string>
 	<key>Hosted Agent IDs</key>
 	<string>호스팅된 에이전트 ID</string>
+	<key>I checked Sent</key>
+	<string>보낸 편지함을 확인했어요</string>
 	<key>I completed this step</key>
 	<string>이 단계를 완료했습니다.</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>아이디 번호</string>
 	<key>Identity</key>
 	<string>아이덴티티</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>신원을 확인하지 못했습니다. 연결 후 다시 시도하세요.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>모든 기기를 잃어버린 경우 연결된 로그인으로 대기 기간 후 업로드한 내용을 복구할 수 있습니다. 로그인이 도난당해도 승인된 기기가 제때 취소하지 않으면 마찬가지입니다.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>사진 가져오기</string>
 	<key>Import photos or videos</key>
 	<string>사진 또는 비디오 가져오기</string>
+	<key>Import results</key>
+	<string>가져오기 결과</string>
 	<key>Import secret package</key>
 	<string>비밀 패키지 가져오기</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>선택한 비밀 가져오기</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>가져옴</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>가져온 첨부파일은 이 기기에 남고 이 폴더의 접근 권한을 따릅니다.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>이 메시지의 텍스트를 포함하세요</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>지갑 항목에 저장한 비밀 정보가 포함됩니다.</string>
+	<key>Incoming SMTP</key>
+	<string>수신 SMTP</string>
 	<key>Incoming transfer</key>
 	<string>수신 요청</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>초안을 유지하고 나가기</string>
 	<key>Keep existing value</key>
 	<string>기존 값 유지</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>보관함에 비밀번호, 키, 메모를 저장하고 만료 기한이 있는 링크로 파일을 공유하세요. Plus 이상에서는 누구나 브라우저에서 보낸 파일을 받을 수도 있습니다.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>비밀번호, 키, 메모, 연락처를 양자내성 보관함에 안전하게 보관하세요. ICP 키로 검증된 암호화 이메일을 주고받고, 만료 링크로 파일을 공유하며, Plus 이상에서는 누구나 브라우저로 파일을 보낼 수 있는 수집 링크도 만들 수 있습니다.</string>
 	<key>Keep what matters private.</key>
 	<string>소중한 것은 비공개로.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>수입 대기 중</string>
 	<key>Pending letters</key>
 	<string>대기중인 편지</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>이 계정의 휴지통에 있는 모든 메일을 영구 삭제할까요?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>검토한 dMsg 서비스 계정을 영구 삭제합니다.</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>포트</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>양자내성 종단간 암호화 개인 워크스페이스</string>
 	<key>Post-quantum lock</key>
 	<string>양자 내성 잠금</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>요청된 권한</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>귀하의 결정이 필요한 요청이 여기에 표시됩니다.</string>
+	<key>Require TLS</key>
+	<string>TLS 필수</string>
 	<key>Require hardware approval</key>
 	<string>하드웨어 승인 필요</string>
+	<key>Require post-quantum TLS</key>
+	<string>양자 내성 TLS 필수</string>
 	<key>Require this device to unlock</key>
 	<string>잠금을 해제하려면 이 장치가 필요합니다.</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>실행</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · 암호화되지 않은 연결</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH 바인딩</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>안전</string>
 	<key>Save</key>
 	<string>저장</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>연락처 사본을 vCard 파일로 저장합니다.</string>
 	<key>Save merged version</key>
 	<string>병합 저장</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>보내는 사람 계정</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>이 요건을 충족하지 못하는 발신자는 메일을 전달할 수 없습니다.</string>
 	<key>Sending</key>
 	<string>보내는 중</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>발신 또는 수신 설정이 변경되었습니다. 이 편지를 다시 보내세요. 계속 실패하면 본인과 받는 사람 모두 dMsg 잠금을 해제하고 동기화한 후 다시 시도하세요.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>전송이 거부되었습니다. 수신자 신원과 전송 권한을 확인하세요.</string>
 	<key>Sent</key>
 	<string>보냄</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>표준 모드</string>
 	<key>Star</key>
 	<string>별</string>
+	<key>Starred</key>
+	<string>별표 표시됨</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>해당 필드의 참조 페이지에서 체크리스트를 시작하세요.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>동기화 일시 중지됨</string>
 	<key>Sync this conversation before sending.</key>
 	<string>보내기 전에 이 대화를 동기화하세요.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>승인한 기기 간에 암호화된 보관함을 동기화하세요. 파일은 백업하거나 사본을 공유할 때까지 이 기기에만 보관됩니다.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>양자내성 보관함, 암호화 이메일, 연락처는 승인한 기기 간에만 동기화됩니다. 로컬 파일은 백업하거나 복사본을 공유하기 전까지 이 기기에 유지됩니다.</string>
 	<key>Synced</key>
 	<string>동기화됨</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>이 작업 공간은 다른 iPhone에서 만들어져 백업 복원이나 기기 전송 등으로 여기에 복사되었습니다. 계정을 보호하기 위해 이전 기기로 동작하지 않습니다. 여기서 잠금 해제되지 않으며 그 안의 내용도 지워지지 않습니다.</string>
 	<key>Title</key>
 	<string>제목</string>
+	<key>To</key>
+	<string>받는 사람</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>장치 정책을 통해 비밀 사용</string>
 	<key>Use an SSH signing key</key>
 	<string>SSH 서명 키 사용</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>비공개 별칭을 사용할 때는 받는 사람마다 이메일 주소를 입력하세요.</string>
 	<key>Use an existing passkey</key>
 	<string>기존 패스키 사용</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>확인하고 마무리하세요</string>
 	<key>Verify card</key>
 	<string>카드 검증</string>
+	<key>Verify identity</key>
+	<string>신원 확인</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>전체 장치 및 키 지문을 확인하세요. 이 키는 이 계정의 보호된 작업에 대한 하드웨어 승인을 증명합니다.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>제안에 거부권 행사</string>
 	<key>View approval</key>
 	<string>승인 보기</string>
+	<key>View formatted message</key>
+	<string>서식이 적용된 메일 보기</string>
 	<key>Viewer</key>
 	<string>뷰어</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>App Store에서 dMsg %@ 버전을 이용할 수 있습니다.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>보낼 때 dMsg가 각 수신자의 암호화 키를 확인합니다.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg 작업 공간</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>받는 사람</string>
-	<key>Starred</key>
-	<string>별표 표시됨</string>
-	<key>@handle or email</key>
-	<string>@사용자 이름 또는 이메일</string>
-	<key>Check Sent</key>
-	<string>보낸 편지함 확인</string>
-	<key>I checked Sent</key>
-	<string>보낸 편지함을 확인했어요</string>
-	<key>Delete this email?</key>
-	<string>이 메일을 삭제할까요?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>외부 수신자에게는 SMTP로 전달됩니다.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>메일 한도를 초과하는 파일은 암호화된 링크로 전송됩니다. 파일당 최대 100 MiB입니다.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>전송이 거부되었습니다. 수신자 신원과 전송 권한을 확인하세요.</string>
-	<key>View formatted message</key>
-	<string>서식이 적용된 메일 보기</string>
-	<key>Incoming SMTP</key>
-	<string>수신 SMTP</string>
-	<key>Any connection</key>
-	<string>모든 연결</string>
-	<key>Require TLS</key>
-	<string>TLS 필수</string>
-	<key>Require post-quantum TLS</key>
-	<string>양자 내성 TLS 필수</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>이 요건을 충족하지 못하는 발신자는 메일을 전달할 수 없습니다.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>신원을 확인하지 못했습니다. 연결 후 다시 시도하세요.</string>
-	<key>Verify identity</key>
-	<string>신원 확인</string>
-	<key>Import results</key>
-	<string>가져오기 결과</string>
-	<key>Imported</key>
-	<string>가져옴</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>연락처 사본을 vCard 파일로 저장합니다.</string>
-	<key>Allow future emails from this sender</key>
-	<string>이 발신자 항상 허용</string>
-	<key>Choose an available sender to reply.</key>
-	<string>사용 가능한 발신 주소를 선택하세요.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>비공개 별칭을 사용할 때는 받는 사람마다 이메일 주소를 입력하세요.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>보낼 때 dMsg가 각 수신자의 암호화 키를 확인합니다.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>전송 결과를 확인할 수 없습니다. 다시 보내기 전에 보낸 편지함을 확인하세요.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>파일 선택</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Sedang menyediakan ruang kerja disulitkan anda. Sila biarkan dMsg terbuka."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Persediaan akaun belum disahkan. Semak sambungan anda dan cuba lagi untuk meneruskan persediaan yang disimpan."</string>
     <string name="access_sign_in_another" formatted="false">"Log masuk ke akaun lain"</string>
-    <string name="access_workspace_intro" formatted="false">"Segerakkan peti simpanan yang disulitkan pada peranti yang anda benarkan. Fail kekal pada peranti ini sehingga anda membuat sandaran atau berkongsi salinan."</string>
+    <string name="access_workspace_intro" formatted="false">"Segerakkan peti besi pasca-kuantum, e-mel disulitkan dan kenalan merentas peranti yang anda benarkan. Fail tempatan kekal pada peranti ini sehingga anda membuat sandaran atau berkongsi salinannya."</string>
     <string name="add_permission" formatted="false">"Tambah kebenaran"</string>
     <string name="android_purchase_privacy" formatted="false">"Jika dikonfigurasikan, pembelian Google Play menggunakan perkhidmatan akaun Google, pengebilan, dan pengesahan peranti. Token pembelian disimpan disulitkan sehingga perkhidmatan mengesahkan penyerahan hak. Kandungan dMsg tidak dihantar ke Google. Dasar perkhidmatan di bawah juga menjelaskan perkhidmatan khusus Apple yang digunakan aplikasi dMsg lain."</string>
     <string name="app_language" formatted="false">"Bahasa"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Dokumen panjang dipendekkan untuk pratonton. Muat turun atau buka secara luaran untuk melihat semua kandungan."</string>
     <string name="preview_unavailable" formatted="false">"Fail ini tidak lagi tersedia."</string>
     <string name="preview_unsupported" formatted="false">"Pratonton tidak disokong untuk jenis fail ini."</string>
-    <string name="product_category" formatted="false">"Ruang kerja peribadi dengan penyulitan hujung ke hujung"</string>
-    <string name="product_summary" formatted="false">"Simpan kata laluan, kunci dan nota dalam peti simpanan. Kongsi fail melalui pautan bertempoh. Dengan pelan Plus atau lebih tinggi, anda juga boleh menerima fail yang dihantar melalui pelayar orang lain."</string>
+    <string name="product_category" formatted="false">"Ruang kerja peribadi disulitkan hujung-ke-hujung pasca-kuantum"</string>
+    <string name="product_summary" formatted="false">"Simpan kata laluan, kunci, nota dan kenalan dalam peti besi pasca-kuantum anda. Bertukar e-mel disulitkan yang disahkan dengan kunci ICP, kongsi fail melalui pautan bertempoh dan kumpul fail daripada sesiapa sahaja melalui pelayar pada pelan Plus ke atas."</string>
     <string name="promo_applied" formatted="false">"Keahlian diaktifkan. Had pelan anda sedang dimuat semula."</string>
     <string name="promo_check_code" formatted="false">"Semak kod"</string>
     <string name="promo_code_label" formatted="false">"Kod promosi"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoch · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Anggaran bayaran"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Semua anggota dapat menghantar mesej."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Semua pelan merangkumi penyulitan hujung ke hujung dan pembatalan akses peranti."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Setiap pelan merangkumi penyulitan hujung-ke-hujung pasca-kuantum, e-mel disulitkan asli dan putaran kunci automatik apabila peranti dibatalkan."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Melaksanakan cadangan yang diluluskan"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Jalankan cadangan yang sudah diluluskan ini?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Laksanakan dengan tandatangan yang dikumpul"</string>

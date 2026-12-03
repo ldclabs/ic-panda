@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"暗号化されたワークスペースを設定しています。dMsgを開いたままにしてください。"</string>
     <string name="access_setup_unconfirmed" formatted="false">"アカウントの設定結果はまだ確認できていません。接続を確認して再試行すると、保存された設定の続きから再開します。"</string>
     <string name="access_sign_in_another" formatted="false">"別のアカウントにサインインする"</string>
-    <string name="access_workspace_intro" formatted="false">"暗号化された保管庫は、承認したデバイス間で同期できます。ファイルはバックアップするかコピーを共有するまで、このデバイスに保存されます。"</string>
+    <string name="access_workspace_intro" formatted="false">"耐量子保管庫、暗号化メール、連絡先は承認したデバイス間で同期されます。ローカルファイルはバックアップまたはコピーを共有するまでこのデバイスに残ります。"</string>
     <string name="add_permission" formatted="false">"権限を追加"</string>
     <string name="android_purchase_privacy" formatted="false">"Google Play の購入機能が設定されている場合、Google アカウント、決済、デバイス検証のサービスを使用します。購入トークンは、サービスが提供を確認するまで暗号化して保存されます。dMsg のコンテンツが Google に送信されることはありません。以下のサービス方針には、ほかの dMsg アプリが使用する Apple 固有のサービスについても記載されています。"</string>
     <string name="app_language" formatted="false">"言語"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"長いドキュメントのためプレビューを一部省略しました。全文を見るにはダウンロードするか外部アプリで開いてください。"</string>
     <string name="preview_unavailable" formatted="false">"このファイルは利用できなくなりました。"</string>
     <string name="preview_unsupported" formatted="false">"このファイル形式のプレビューには対応していません。"</string>
-    <string name="product_category" formatted="false">"エンドツーエンド暗号化されたプライベートワークスペース"</string>
-    <string name="product_summary" formatted="false">"パスワード、鍵、メモを保管庫に保存し、有効期限付きリンクでファイルを共有できます。Plus 以上では、相手のブラウザからファイルを送ってもらうこともできます。"</string>
+    <string name="product_category" formatted="false">"耐量子エンドツーエンド暗号化プライベートワークスペース"</string>
+    <string name="product_summary" formatted="false">"パスワード、鍵、メモ、連絡先を耐量子保管庫で管理します。ICP 鍵で検証された暗号化メールを送受信し、有効期限付きリンクでファイルを共有でき、Plus 以上では誰からでもブラウザ経由でファイルを受け取れます。"</string>
     <string name="promo_applied" formatted="false">"メンバーシップが有効になりました。プランの上限を更新しています。"</string>
     <string name="promo_check_code" formatted="false">"コードを確認"</string>
     <string name="promo_code_label" formatted="false">"プロモーションコード"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"エポック · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"料金の目安"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"すべてのメンバーがメッセージを送信できます。"</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"すべてのプランにエンドツーエンド暗号化とデバイスのアクセス取り消しが含まれます。"</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"すべてのプランに耐量子エンドツーエンド暗号化、ネイティブ暗号化メール、デバイス取り消し時の自動鍵ローテーションが含まれます。"</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"承認された提案を実行する"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"この承認済み提案を実行しますか？"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"集まった署名で実行"</string>

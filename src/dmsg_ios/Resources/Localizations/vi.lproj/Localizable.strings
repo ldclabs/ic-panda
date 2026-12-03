@@ -20,6 +20,8 @@
 	<string>30 ngày</string>
 	<key>7 days</key>
 	<string>7 ngày</string>
+	<key>@handle or email</key>
+	<string>@tên hoặc email</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>Bản sao lưu .dmsgvault chứa các mục hiện tại trong két và tệp đính kèm bạn chọn. Bản sao lưu này không khôi phục quyền truy cập tài khoản. Loại trừ lịch sử, thùng rác, bản nháp, bản xung đột và khóa do dMsg quản lý.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>Tất cả đã bắt kịp</string>
 	<key>All devices lost?</key>
 	<string>Tất cả các thiết bị bị mất?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Xóa vĩnh viễn mọi thư trong thùng rác của tài khoản này?</string>
 	<key>All files</key>
 	<string>Tất cả các tập tin</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Cho phép tiếp quản đăng nhập có độ trễ</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>Luôn cho phép người gửi này</string>
 	<key>Allow key rotation</key>
 	<string>Cho phép đổi khóa</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>Giá trị thay thế trống sẽ xóa giá trị đã lưu.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Mọi kết nối</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Bất kỳ ai có liên kết đầy đủ và mật khẩu được yêu cầu đều có thể truy xuất nó trong giới hạn của nó.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Ảnh chụp nhanh kênh</string>
 	<key>Channels</key>
 	<string>Kênh</string>
+	<key>Check Sent</key>
+	<string>Kiểm tra thư đã gửi</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Kiểm tra ID tài khoản và xóa mục trùng lặp.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Chọn tài khoản</string>
 	<key>Choose an attachment</key>
 	<string>Chọn tệp đính kèm</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Chọn một địa chỉ gửi khả dụng.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Chọn ít nhất một trường, ghi chú hoặc tệp đính kèm trước khi chọn thiết bị nhận ở gần.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>Chọn ngôn ngữ cho dMsg trong Cài đặt iOS.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Chọn dung lượng lưu trữ và số thiết bị phù hợp với công việc hằng ngày. Nâng cấp để thu thập tệp bằng liên kết tải lên và có thêm dung lượng.</string>
+	<key>Choose vCard file</key>
+	<string>Chọn tệp</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Chọn phiên bản nào để giữ. Lịch sử hiện tại được giữ lại; bí mật không bao giờ được ghi đè âm thầm.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Tùy chỉnh trường</string>
 	<key>Cvv</key>
 	<string>CVV</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Xóa bản sao</string>
 	<key>Delete this cloud backup?</key>
 	<string>Xóa bản sao lưu đám mây này?</string>
+	<key>Delete this email?</key>
+	<string>Xóa email này?</string>
 	<key>Deleted</key>
 	<string>Ngày xóa</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Trạng thái xóa</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Cung cấp bí mật cho một quy trình cục bộ</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>Chưa xác nhận được kết quả gửi. Hãy kiểm tra thư đã gửi trước khi gửi lại.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Chưa xác nhận việc giao thư. Thử lại giữ nguyên báo cáo.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Đang mã hóa trên thiết bị này…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>Không gian làm việc riêng tư được mã hóa đầu cuối</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Chi tiết lỗi</string>
 	<key>Estimated fee</key>
 	<string>Phí ước tính</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Mọi gói đều có mã hóa đầu cuối và khả năng thu hồi quyền truy cập thiết bị.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Mọi gói đều bao gồm mã hóa đầu cuối hậu lượng tử, email mã hóa gốc và tự động xoay khóa khi thu hồi thiết bị.</string>
 	<key>Execute</key>
 	<string>Thực thi</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Kết nối không mã hóa</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Người nhận bên ngoài nhận thư này qua SMTP.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>Các tập tin trong thư mục này</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>Không thể chia sẻ tệp lớn hơn 100 MiB qua liên kết.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Tệp vượt giới hạn thư sẽ được gửi dưới dạng liên kết mã hóa. Tối đa 100 MiB mỗi tệp.</string>
 	<key>Files to send</key>
 	<string>Tệp cần gửi</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Máy chủ</string>
 	<key>Hosted Agent IDs</key>
 	<string>ID tác tử được lưu trữ</string>
+	<key>I checked Sent</key>
+	<string>Đã kiểm tra thư đã gửi</string>
 	<key>I completed this step</key>
 	<string>Tôi đã hoàn thành bước này</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>Số ID</string>
 	<key>Identity</key>
 	<string>Danh tính</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Không kiểm tra được danh tính. Hãy thử lại khi có kết nối.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Nếu mất mọi thiết bị, thông tin đăng nhập đã liên kết có thể khôi phục nội dung đã tải lên sau thời gian chờ. Kẻ đánh cắp thông tin đăng nhập cũng có thể làm vậy nếu thiết bị được cấp quyền không hủy kịp.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Nhập ảnh</string>
 	<key>Import photos or videos</key>
 	<string>Nhập ảnh hoặc video</string>
+	<key>Import results</key>
+	<string>Kết quả nhập</string>
 	<key>Import secret package</key>
 	<string>Nhập gói bí mật</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Nhập các bí mật đã chọn</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>Đã nhập</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Tệp đính kèm đã nhập nằm trên thiết bị này và kế thừa quyền truy cập của thư mục này.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Bao gồm nội dung của tin nhắn này</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Bao gồm bí mật đã lưu trong mục ví.</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP đến</string>
 	<key>Incoming transfer</key>
 	<string>Yêu cầu nhận</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Giữ bản nháp và rời đi</string>
 	<key>Keep existing value</key>
 	<string>Giữ giá trị hiện có</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Lưu mật khẩu, khóa và ghi chú trong két. Chia sẻ tệp bằng liên kết có thời hạn. Với gói Plus trở lên, bạn còn có thể nhận tệp do người khác gửi từ trình duyệt.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Lưu giữ mật khẩu, khóa, ghi chú và danh bạ trong kho hậu lượng tử của bạn. Trao đổi email mã hóa được xác minh bằng khóa ICP, chia sẻ tệp qua liên kết có thời hạn và thu thập tệp từ bất kỳ ai qua trình duyệt từ gói Plus trở lên.</string>
 	<key>Keep what matters private.</key>
 	<string>Giữ riêng tư những gì quan trọng.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>Đang chờ nhập</string>
 	<key>Pending letters</key>
 	<string>Thư đang chờ xử lý</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Xóa vĩnh viễn mọi thư trong thùng rác của tài khoản này?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>Xóa vĩnh viễn tài khoản dịch vụ dMsg mà bạn đã đánh giá</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Cổng</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Không gian làm việc riêng tư mã hóa đầu cuối hậu lượng tử</string>
 	<key>Post-quantum lock</key>
 	<string>Khóa hậu lượng tử</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>Quyền được yêu cầu</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Các yêu cầu cần bạn quyết định sẽ xuất hiện ở đây.</string>
+	<key>Require TLS</key>
+	<string>Yêu cầu TLS</string>
 	<key>Require hardware approval</key>
 	<string>Yêu cầu phê duyệt phần cứng</string>
+	<key>Require post-quantum TLS</key>
+	<string>Yêu cầu TLS hậu lượng tử</string>
 	<key>Require this device to unlock</key>
 	<string>Yêu cầu thiết bị này mở khóa</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Chạy</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Kết nối không mã hóa</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>Liên kết SSH</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>Lưu</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Lưu bản sao danh bạ dưới dạng tệp vCard.</string>
 	<key>Save merged version</key>
 	<string>Lưu hợp nhất</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Tài khoản người gửi</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Người gửi không đáp ứng yêu cầu này sẽ không thể chuyển thư.</string>
 	<key>Sending</key>
 	<string>Đang gửi</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Cài đặt gửi hoặc nhận đã thay đổi. Hãy thử gửi lại thư này. Nếu vẫn thất bại, bạn và người nhận cần mở khóa dMsg và đồng bộ trước khi thử lại.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Gửi thư bị từ chối. Kiểm tra danh tính người nhận và quyền gửi của bạn.</string>
 	<key>Sent</key>
 	<string>Đã gửi</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Chế độ tiêu chuẩn</string>
 	<key>Star</key>
 	<string>Ngôi sao</string>
+	<key>Starred</key>
+	<string>Đã gắn sao</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Bắt đầu danh sách kiểm tra từ trang tham khảo của trường.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Đồng bộ tạm dừng</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Đồng bộ cuộc trò chuyện này trước khi gửi.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>Đồng bộ két mã hóa giữa các thiết bị bạn cho phép. Tệp nằm trên thiết bị này cho đến khi bạn sao lưu hoặc chia sẻ một bản sao.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>Đồng bộ kho hậu lượng tử, email mã hóa và danh bạ trên các thiết bị bạn ủy quyền. Tệp cục bộ vẫn ở lại thiết bị này cho đến khi bạn sao lưu hoặc chia sẻ bản sao.</string>
 	<key>Synced</key>
 	<string>Đã đồng bộ hóa</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>Không gian làm việc này được tạo trên iPhone khác rồi sao chép sang đây, ví dụ bằng bản sao lưu đã khôi phục hoặc khi chuyển thiết bị. Để bảo vệ tài khoản, nó không bao giờ hoạt động như thiết bị cũ: không mở khóa ở đây và không có gì trong đó bị xóa.</string>
 	<key>Title</key>
 	<string>Tiêu đề</string>
+	<key>To</key>
+	<string>Đến</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Sử dụng bí mật thông qua chính sách thiết bị</string>
 	<key>Use an SSH signing key</key>
 	<string>Sử dụng khóa ký SSH</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Khi dùng bí danh riêng tư, hãy nhập địa chỉ email cho từng người nhận.</string>
 	<key>Use an existing passkey</key>
 	<string>Dùng khóa truy cập hiện có</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>Xác minh và hoàn tất</string>
 	<key>Verify card</key>
 	<string>Xác minh thẻ</string>
+	<key>Verify identity</key>
+	<string>Xác minh danh tính</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Xác minh đầy đủ dấu vân tay của thiết bị và chìa khóa. Khóa này sẽ chứng minh sự chấp thuận phần cứng đối với các hành động được bảo vệ của tài khoản này.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>Phủ quyết đề xuất</string>
 	<key>View approval</key>
 	<string>Xem phê duyệt</string>
+	<key>View formatted message</key>
+	<string>Xem thư có định dạng</string>
 	<key>Viewer</key>
 	<string>Người xem</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ đã có trên App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>Khi gửi, dMsg kiểm tra khóa mã hóa của từng người nhận.</string>
 	<key>dMsg workspace</key>
 	<string>Không gian làm việc dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>Đến</string>
-	<key>Starred</key>
-	<string>Đã gắn sao</string>
-	<key>@handle or email</key>
-	<string>@tên hoặc email</string>
-	<key>Check Sent</key>
-	<string>Kiểm tra thư đã gửi</string>
-	<key>I checked Sent</key>
-	<string>Đã kiểm tra thư đã gửi</string>
-	<key>Delete this email?</key>
-	<string>Xóa email này?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>Người nhận bên ngoài nhận thư này qua SMTP.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>Tệp vượt giới hạn thư sẽ được gửi dưới dạng liên kết mã hóa. Tối đa 100 MiB mỗi tệp.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>Gửi thư bị từ chối. Kiểm tra danh tính người nhận và quyền gửi của bạn.</string>
-	<key>View formatted message</key>
-	<string>Xem thư có định dạng</string>
-	<key>Incoming SMTP</key>
-	<string>SMTP đến</string>
-	<key>Any connection</key>
-	<string>Mọi kết nối</string>
-	<key>Require TLS</key>
-	<string>Yêu cầu TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>Yêu cầu TLS hậu lượng tử</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>Người gửi không đáp ứng yêu cầu này sẽ không thể chuyển thư.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Không kiểm tra được danh tính. Hãy thử lại khi có kết nối.</string>
-	<key>Verify identity</key>
-	<string>Xác minh danh tính</string>
-	<key>Import results</key>
-	<string>Kết quả nhập</string>
-	<key>Imported</key>
-	<string>Đã nhập</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Lưu bản sao danh bạ dưới dạng tệp vCard.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Luôn cho phép người gửi này</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Chọn một địa chỉ gửi khả dụng.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Khi dùng bí danh riêng tư, hãy nhập địa chỉ email cho từng người nhận.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>Khi gửi, dMsg kiểm tra khóa mã hóa của từng người nhận.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>Chưa xác nhận được kết quả gửi. Hãy kiểm tra thư đã gửi trước khi gửi lại.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Chọn tệp</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

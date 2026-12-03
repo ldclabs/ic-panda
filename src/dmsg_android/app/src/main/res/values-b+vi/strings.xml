@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Đang thiết lập không gian làm việc được mã hóa của bạn. Vui lòng giữ dMsg mở."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Việc thiết lập tài khoản chưa được xác nhận. Kiểm tra kết nối và thử lại để tiếp tục quá trình thiết lập đã lưu."</string>
     <string name="access_sign_in_another" formatted="false">"Đăng nhập vào tài khoản khác"</string>
-    <string name="access_workspace_intro" formatted="false">"Đồng bộ két mã hóa giữa các thiết bị bạn cho phép. Tệp nằm trên thiết bị này cho đến khi bạn sao lưu hoặc chia sẻ một bản sao."</string>
+    <string name="access_workspace_intro" formatted="false">"Đồng bộ kho hậu lượng tử, email mã hóa và danh bạ trên các thiết bị bạn ủy quyền. Tệp cục bộ vẫn ở lại thiết bị này cho đến khi bạn sao lưu hoặc chia sẻ bản sao."</string>
     <string name="add_permission" formatted="false">"Thêm quyền"</string>
     <string name="android_purchase_privacy" formatted="false">"Khi được cấu hình, giao dịch Google Play sử dụng dịch vụ tài khoản Google, thanh toán và xác minh thiết bị. Mã thông báo mua hàng được lưu mã hóa cho đến khi dịch vụ xác minh việc cấp quyền lợi. Nội dung dMsg không được gửi tới Google. Chính sách dịch vụ bên dưới cũng mô tả các dịch vụ riêng của Apple được những ứng dụng dMsg khác sử dụng."</string>
     <string name="app_language" formatted="false">"Ngôn ngữ"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Tài liệu dài đã được rút gọn khi xem trước. Hãy tải xuống hoặc mở bằng ứng dụng ngoài để xem toàn bộ."</string>
     <string name="preview_unavailable" formatted="false">"Tệp này không còn khả dụng."</string>
     <string name="preview_unsupported" formatted="false">"Không hỗ trợ xem trước loại tệp này."</string>
-    <string name="product_category" formatted="false">"Không gian làm việc riêng tư được mã hóa đầu cuối"</string>
-    <string name="product_summary" formatted="false">"Lưu mật khẩu, khóa và ghi chú trong két. Chia sẻ tệp bằng liên kết có thời hạn. Với gói Plus trở lên, bạn còn có thể nhận tệp do người khác gửi từ trình duyệt."</string>
+    <string name="product_category" formatted="false">"Không gian làm việc riêng tư mã hóa đầu cuối hậu lượng tử"</string>
+    <string name="product_summary" formatted="false">"Lưu giữ mật khẩu, khóa, ghi chú và danh bạ trong kho hậu lượng tử của bạn. Trao đổi email mã hóa được xác minh bằng khóa ICP, chia sẻ tệp qua liên kết có thời hạn và thu thập tệp từ bất kỳ ai qua trình duyệt từ gói Plus trở lên."</string>
     <string name="promo_applied" formatted="false">"Đã kích hoạt hội viên. Hạn mức gói của bạn đang được làm mới."</string>
     <string name="promo_check_code" formatted="false">"Kiểm tra mã"</string>
     <string name="promo_code_label" formatted="false">"Mã khuyến mãi"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Kỷ nguyên · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Phí ước tính"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Mọi thành viên đều có thể gửi tin nhắn."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Mọi gói đều có mã hóa đầu cuối và khả năng thu hồi quyền truy cập thiết bị."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Mọi gói đều bao gồm mã hóa đầu cuối hậu lượng tử, email mã hóa gốc và tự động xoay khóa khi thu hồi thiết bị."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Thực hiện đề xuất đã được phê duyệt"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Thực thi đề xuất đã phê duyệt này?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Thực hiện bằng chữ ký đã thu thập"</string>

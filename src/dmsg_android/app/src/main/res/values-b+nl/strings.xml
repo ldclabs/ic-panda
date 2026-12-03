@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Je versleutelde werkruimte wordt ingesteld. Houd dMsg open."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Het instellen van je account is nog niet bevestigd. Controleer je verbinding en probeer opnieuw om de opgeslagen configuratie voort te zetten."</string>
     <string name="access_sign_in_another" formatted="false">"Log in op een ander account"</string>
-    <string name="access_workspace_intro" formatted="false">"Synchroniseer je versleutelde kluis op apparaten die je toestemming geeft. Bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt."</string>
+    <string name="access_workspace_intro" formatted="false">"Synchroniseer je post-kwantumkluis, versleutelde e-mail en contacten op apparaten die je autoriseert. Lokale bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt."</string>
     <string name="add_permission" formatted="false">"Bevoegdheid toevoegen"</string>
     <string name="android_purchase_privacy" formatted="false">"Indien ingesteld gebruiken Google Play-aankopen de Google-diensten voor accounts, facturering en apparaatverificatie. Aankooptokens blijven versleuteld bewaard totdat de dienst de levering van rechten verifieert. dMsg-inhoud wordt niet naar Google verzonden. Het onderstaande dienstbeleid beschrijft ook Apple-specifieke diensten die andere dMsg-apps gebruiken."</string>
     <string name="app_language" formatted="false">"Taal"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Lang document ingekort voor voorbeeldweergave. Download of open extern om alle inhoud te bekijken."</string>
     <string name="preview_unavailable" formatted="false">"Dit bestand is niet meer beschikbaar."</string>
     <string name="preview_unsupported" formatted="false">"Voorbeeldweergave wordt niet ondersteund voor dit bestandstype."</string>
-    <string name="product_category" formatted="false">"Privéwerkruimte met end-to-endversleuteling"</string>
-    <string name="product_summary" formatted="false">"Bewaar wachtwoorden, sleutels en notities in je kluis. Deel bestanden via tijdelijke links. Met Plus of hoger kunnen anderen je ook bestanden sturen vanuit hun browser."</string>
+    <string name="product_category" formatted="false">"Post-kwantum end-to-end versleutelde privéwerkruimte"</string>
+    <string name="product_summary" formatted="false">"Bewaar wachtwoorden, sleutels, notities en contacten in je post-kwantumkluis. Wissel versleutelde e-mail uit die via ICP-sleutels wordt geverifieerd, deel bestanden via tijdelijke links en verzamel vanaf Plus bestanden van iedereen via de browser."</string>
     <string name="promo_applied" formatted="false">"Lidmaatschap geactiveerd. De limieten van je abonnement worden vernieuwd."</string>
     <string name="promo_check_code" formatted="false">"Code controleren"</string>
     <string name="promo_code_label" formatted="false">"Promotiecode"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoch · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Geschatte vergoeding"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Elk lid kan berichten sturen."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Elk abonnement bevat end-to-end-versleuteling en het intrekken van apparaattoegang."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Elk abonnement bevat post-kwantum end-to-end versleuteling, native versleutelde e-mail en automatische sleutelrotatie bij intrekking van een apparaat."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Goedgekeurd voorstel uitvoeren"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Dit goedgekeurde voorstel uitvoeren?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Uitvoeren met verzamelde handtekeningen"</string>

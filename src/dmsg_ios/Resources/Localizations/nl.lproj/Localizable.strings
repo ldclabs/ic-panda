@@ -20,6 +20,8 @@
 	<string>30 dagen</string>
 	<key>7 days</key>
 	<string>7 dagen</string>
+	<key>@handle or email</key>
+	<string>@gebruikersnaam of e-mailadres</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>Een .dmsgvault-back-up bevat de huidige kluisitems en de bijlagen die je kiest. Hiermee herstel je de toegang tot je account niet. Geschiedenis, prullenbak, concepten, conflictkopieën en door dMsg beheerde sleutels worden overgeslagen.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>Allemaal ingehaald</string>
 	<key>All devices lost?</key>
 	<string>Alle apparaten verloren?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Alle berichten in de prullenbak van dit account definitief verwijderen?</string>
 	<key>All files</key>
 	<string>Alle bestanden</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Vertraagde overname via aanmelding toestaan</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>Deze afzender altijd toestaan</string>
 	<key>Allow key rotation</key>
 	<string>Sleutelrotatie toestaan</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>Een lege vervanging wist de opgeslagen waarde.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Elke verbinding</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Iedereen met de volledige link en het vereiste wachtwoord kan deze binnen zijn grenzen ophalen.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Kanaalmomentopname</string>
 	<key>Channels</key>
 	<string>Kanalen</string>
+	<key>Check Sent</key>
+	<string>Verzonden bekijken</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Controleer account-ID’s en verwijder duplicaten.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Account kiezen</string>
 	<key>Choose an attachment</key>
 	<string>Kies een bijlage</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Kies een beschikbaar afzenderadres.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Kies ten minste één veld, notitie of bijlage voordat je een ontvanger in de buurt kiest.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>Kies de taal voor dMsg in iOS-instellingen.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Kies de opslag- en apparaatcapaciteit die bij je dagelijkse werk past. Upgrade om bestanden via een uploadlink te verzamelen en meer ruimte te krijgen.</string>
+	<key>Choose vCard file</key>
+	<string>Kies een bestand</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Kies welke versie je wilt behouden. Bestaande historie blijft behouden; geheimen worden nooit stilletjes overschreven.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Velden aanpassen</string>
 	<key>Cvv</key>
 	<string>CVV</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Kopie verwijderen</string>
 	<key>Delete this cloud backup?</key>
 	<string>Deze cloudback-up verwijderen?</string>
+	<key>Delete this email?</key>
+	<string>Deze e-mail verwijderen?</string>
 	<key>Deleted</key>
 	<string>Verwijderd op</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Verwijderingsstatus</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Lever een geheim aan een lokaal proces</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>De verzending is niet bevestigd. Controleer de verzonden berichten voordat je dit bericht opnieuw verstuurt.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Bezorging niet bevestigd. Opnieuw proberen gebruikt dezelfde melding.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Versleutelen op dit apparaat…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>Privéwerkruimte met end-to-endversleuteling</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Foutdetails</string>
 	<key>Estimated fee</key>
 	<string>Geschatte vergoeding</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Elk abonnement bevat end-to-end-versleuteling en het intrekken van apparaattoegang.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Elk abonnement bevat post-kwantum end-to-end versleuteling, native versleutelde e-mail en automatische sleutelrotatie bij intrekking van een apparaat.</string>
 	<key>Execute</key>
 	<string>Uitvoeren</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Onversleutelde verbinding</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>Externe ontvangers krijgen dit bericht via SMTP.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>Bestanden in deze map</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>Bestanden groter dan 100 MiB kunnen niet via een link worden gedeeld.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>Bestanden boven de berichtlimiet worden als versleutelde links verzonden. Maximaal 100 MiB per bestand.</string>
 	<key>Files to send</key>
 	<string>Te verzenden bestanden</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Host</string>
 	<key>Hosted Agent IDs</key>
 	<string>Gehoste agent-ID’s</string>
+	<key>I checked Sent</key>
+	<string>Ik heb Verzonden gecontroleerd</string>
 	<key>I completed this step</key>
 	<string>Ik heb deze stap voltooid</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>ID-nummer</string>
 	<key>Identity</key>
 	<string>Identiteit</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Identiteit kon niet worden gecontroleerd. Probeer het opnieuw als je online bent.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Bij verlies van alle apparaten kan een gekoppelde aanmelding geüploade inhoud na de wachttijd herstellen. Een gestolen aanmelding kan dit ook, tenzij een bevoegd apparaat op tijd annuleert.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Foto importeren</string>
 	<key>Import photos or videos</key>
 	<string>Foto’s of video’s importeren</string>
+	<key>Import results</key>
+	<string>Importresultaten</string>
 	<key>Import secret package</key>
 	<string>Geheim pakket importeren</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Importeer geselecteerde geheimen</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>Geïmporteerd</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Geïmporteerde bijlagen blijven op dit apparaat en erven de toegangsverleningen van deze map.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Voeg de tekst van dit bericht toe</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Bevat geheimen uit portemonnee-items.</string>
+	<key>Incoming SMTP</key>
+	<string>Inkomende SMTP</string>
 	<key>Incoming transfer</key>
 	<string>Inkomende overdracht</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Concept bewaren en verlaten</string>
 	<key>Keep existing value</key>
 	<string>Bestaande waarde behouden</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Bewaar wachtwoorden, sleutels en notities in je kluis. Deel bestanden via tijdelijke links. Met Plus of hoger kunnen anderen je ook bestanden sturen vanuit hun browser.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Bewaar wachtwoorden, sleutels, notities en contacten in je post-kwantumkluis. Wissel versleutelde e-mail uit die via ICP-sleutels wordt geverifieerd, deel bestanden via tijdelijke links en verzamel vanaf Plus bestanden van iedereen via de browser.</string>
 	<key>Keep what matters private.</key>
 	<string>Houd wat belangrijk is privé.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>In afwachting van import</string>
 	<key>Pending letters</key>
 	<string>Brieven in behandeling</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Alle berichten in de prullenbak van dit account definitief verwijderen?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>Verwijder definitief het dMsg-serviceaccount dat je hebt beoordeeld</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Poort</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Post-kwantum end-to-end versleutelde privéwerkruimte</string>
 	<key>Post-quantum lock</key>
 	<string>Post-kwantumslot</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>Toestemmingen aangevraagd</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Verzoeken waarvoor je beslissing nodig is, worden hier weergegeven.</string>
+	<key>Require TLS</key>
+	<string>TLS vereisen</string>
 	<key>Require hardware approval</key>
 	<string>Hardwaregoedkeuring vereisen</string>
+	<key>Require post-quantum TLS</key>
+	<string>Postkwantum-TLS vereisen</string>
 	<key>Require this device to unlock</key>
 	<string>Vereist dat dit apparaat wordt ontgrendeld</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Uitvoeren</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Onversleutelde verbinding</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH-binding</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>Opslaan</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Bewaar een kopie van je contacten als vCard-bestand.</string>
 	<key>Save merged version</key>
 	<string>Samenvoeging opslaan</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Afzenderaccount</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>Afzenders die niet aan deze eis voldoen kunnen geen e-mail afleveren.</string>
 	<key>Sending</key>
 	<string>Versturen</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>De verzend- of ontvangstinstellingen zijn gewijzigd. Probeer deze brief opnieuw. Als het blijft mislukken, moeten jij en de ontvanger dMsg ontgrendelen en synchroniseren voordat je het opnieuw probeert.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Verzenden geweigerd. Controleer de identiteit van de ontvangers en je verzendrechten.</string>
 	<key>Sent</key>
 	<string>Verzonden</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Standaardmodus</string>
 	<key>Star</key>
 	<string>Ster</string>
+	<key>Starred</key>
+	<string>Met ster</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Start een checklist vanaf de referentiepagina van een veld.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Synchronisatie gepauzeerd</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Synchroniseer dit gesprek voordat je verstuurt.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>Synchroniseer je versleutelde kluis op apparaten die je toestemming geeft. Bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>Synchroniseer je post-kwantumkluis, versleutelde e-mail en contacten op apparaten die je autoriseert. Lokale bestanden blijven op dit apparaat totdat je een back-up maakt of een kopie deelt.</string>
 	<key>Synced</key>
 	<string>Gesynchroniseerd</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>Deze werkruimte is op een andere iPhone gemaakt en hierheen gekopieerd, bijvoorbeeld met een teruggezette back-up of een apparaatoverdracht. Om je account te beschermen treedt hij nooit op als het oude apparaat: hij wordt hier niet ontgrendeld en er wordt niets uit verwijderd.</string>
 	<key>Title</key>
 	<string>Titel</string>
+	<key>To</key>
+	<string>Aan</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Gebruik een geheim via een apparaatbeleid</string>
 	<key>Use an SSH signing key</key>
 	<string>Gebruik een SSH-ondertekeningssleutel</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Vul bij een privéalias voor elke ontvanger een e-mailadres in.</string>
 	<key>Use an existing passkey</key>
 	<string>Een bestaande passkey gebruiken</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>Verifieer en voltooi</string>
 	<key>Verify card</key>
 	<string>Kaart controleren</string>
+	<key>Verify identity</key>
+	<string>Identiteit controleren</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Controleer het volledige apparaat en de sleutelvingerafdrukken. Deze sleutel bewijst de hardwaregoedkeuring voor de beschermde acties van dit account.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>Veto uitspreken over voorstel</string>
 	<key>View approval</key>
 	<string>Goedkeuring bekijken</string>
+	<key>View formatted message</key>
+	<string>Opgemaakt bericht bekijken</string>
 	<key>Viewer</key>
 	<string>Bekijker</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ is beschikbaar in de App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>Bij verzending controleert dMsg de encryptiesleutels van elke ontvanger.</string>
 	<key>dMsg workspace</key>
 	<string>dMsg-werkruimte</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>Aan</string>
-	<key>Starred</key>
-	<string>Met ster</string>
-	<key>@handle or email</key>
-	<string>@gebruikersnaam of e-mailadres</string>
-	<key>Check Sent</key>
-	<string>Verzonden bekijken</string>
-	<key>I checked Sent</key>
-	<string>Ik heb Verzonden gecontroleerd</string>
-	<key>Delete this email?</key>
-	<string>Deze e-mail verwijderen?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>Externe ontvangers krijgen dit bericht via SMTP.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>Bestanden boven de berichtlimiet worden als versleutelde links verzonden. Maximaal 100 MiB per bestand.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>Verzenden geweigerd. Controleer de identiteit van de ontvangers en je verzendrechten.</string>
-	<key>View formatted message</key>
-	<string>Opgemaakt bericht bekijken</string>
-	<key>Incoming SMTP</key>
-	<string>Inkomende SMTP</string>
-	<key>Any connection</key>
-	<string>Elke verbinding</string>
-	<key>Require TLS</key>
-	<string>TLS vereisen</string>
-	<key>Require post-quantum TLS</key>
-	<string>Postkwantum-TLS vereisen</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>Afzenders die niet aan deze eis voldoen kunnen geen e-mail afleveren.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Identiteit kon niet worden gecontroleerd. Probeer het opnieuw als je online bent.</string>
-	<key>Verify identity</key>
-	<string>Identiteit controleren</string>
-	<key>Import results</key>
-	<string>Importresultaten</string>
-	<key>Imported</key>
-	<string>Geïmporteerd</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Bewaar een kopie van je contacten als vCard-bestand.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Deze afzender altijd toestaan</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Kies een beschikbaar afzenderadres.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Vul bij een privéalias voor elke ontvanger een e-mailadres in.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>Bij verzending controleert dMsg de encryptiesleutels van elke ontvanger.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>De verzending is niet bevestigd. Controleer de verzonden berichten voordat je dit bericht opnieuw verstuurt.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Kies een bestand</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

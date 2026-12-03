@@ -20,6 +20,8 @@
 	<string>30 giorni</string>
 	<key>7 days</key>
 	<string>7 giorni</string>
+	<key>@handle or email</key>
+	<string>@utente o e-mail</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>Il backup .dmsgvault conserva le voci attuali della cassaforte e gli allegati che includi. Non ripristina l’accesso al tuo account. Cronologia, cestino, bozze, copie in conflitto e chiavi gestite da dMsg sono esclusi.</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>Tutto preso</string>
 	<key>All devices lost?</key>
 	<string>Tutti i dispositivi sono persi?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>Eliminare definitivamente tutti i messaggi nel cestino di questo account?</string>
 	<key>All files</key>
 	<string>Tutti i file</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>Consenti subentro ritardato tramite accesso</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>Consenti sempre questo mittente</string>
 	<key>Allow key rotation</key>
 	<string>Consenti la rotazione della chiave</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>Una sostituzione vuota cancella il valore salvato.</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>Qualsiasi connessione</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>Chiunque abbia il collegamento completo e la password richiesta può recuperarlo entro i suoi limiti.</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>Istantanea del canale</string>
 	<key>Channels</key>
 	<string>Canali</string>
+	<key>Check Sent</key>
+	<string>Controlla la posta inviata</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>Controlla gli ID account e rimuovi i duplicati.</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>Scegli un account</string>
 	<key>Choose an attachment</key>
 	<string>Scegli un allegato</string>
+	<key>Choose an available sender to reply.</key>
+	<string>Scegli un indirizzo mittente disponibile.</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>Scegli almeno un campo, una nota o un allegato prima di selezionare un ricevitore vicino.</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>Scegli la lingua per dMsg nelle Impostazioni iOS.</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>Scegli lo spazio di archiviazione e il numero di dispositivi adatti al tuo lavoro quotidiano. Passa a un piano superiore per raccogliere file tramite link di caricamento e avere più spazio.</string>
+	<key>Choose vCard file</key>
+	<string>Scegli un file</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>Scegli quale versione mantenere. La cronologia esistente viene mantenuta; i segreti non vengono mai sovrascritti silenziosamente.</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>Personalizza campi</string>
 	<key>Cvv</key>
 	<string>Cvv</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>Elimina copia</string>
 	<key>Delete this cloud backup?</key>
 	<string>Eliminare questo backup nel cloud?</string>
+	<key>Delete this email?</key>
+	<string>Eliminare questa e-mail?</string>
 	<key>Deleted</key>
 	<string>Data di eliminazione</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>Stato di eliminazione</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Fornire un segreto a un processo locale</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>L’invio non è confermato. Controlla la posta inviata prima di inviare di nuovo questo messaggio.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>Consegna non confermata. Il nuovo tentativo usa la segnalazione originale.</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>Cifratura su questo dispositivo…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>Spazio di lavoro privato con crittografia end-to-end</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>Dettagli dell'errore</string>
 	<key>Estimated fee</key>
 	<string>Tariffa stimata</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>Tutti i piani includono crittografia end-to-end e revoca dei dispositivi.</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>Ogni piano include crittografia post-quantistica end-to-end, e-mail cifrate native e rotazione automatica delle chiavi alla revoca di un dispositivo.</string>
 	<key>Execute</key>
 	<string>Esegui</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · Connessione non cifrata</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>I destinatari esterni ricevono questo messaggio tramite SMTP.</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>File in questa cartella</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>I file oltre 100 MiB non possono essere condivisi tramite link.</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>I file che superano il limite del messaggio vengono inviati come link cifrati. Massimo 100 MiB per file.</string>
 	<key>Files to send</key>
 	<string>File da inviare</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>Host</string>
 	<key>Hosted Agent IDs</key>
 	<string>ID degli agenti ospitati</string>
+	<key>I checked Sent</key>
+	<string>Ho controllato la posta inviata</string>
 	<key>I completed this step</key>
 	<string>Ho completato questo passaggio</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>Numero di identificazione</string>
 	<key>Identity</key>
 	<string>Identità</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>Impossibile verificare l’identità. Riprova quando sei online.</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>Se tutti i dispositivi vengono persi, un accesso collegato può recuperare i contenuti caricati dopo l’attesa. Anche un accesso rubato può farlo, salvo annullamento tempestivo da un dispositivo autorizzato.</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>Importa foto</string>
 	<key>Import photos or videos</key>
 	<string>Importa foto o video</string>
+	<key>Import results</key>
+	<string>Risultati importazione</string>
 	<key>Import secret package</key>
 	<string>Importa pacchetto segreto</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>Importa i segreti selezionati</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>Importati</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>Gli allegati importati restano su questo dispositivo ed ereditano le concessioni di accesso di questa cartella.</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>Includi il testo di questo messaggio</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>Include i segreti salvati nelle voci del portafoglio.</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP in entrata</string>
 	<key>Incoming transfer</key>
 	<string>Trasferimento in arrivo</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>Mantieni bozza ed esci</string>
 	<key>Keep existing value</key>
 	<string>Mantieni il valore esistente</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>Conserva password, chiavi e note nella cassaforte. Condividi i file con link a scadenza. Con Plus o un piano superiore puoi anche ricevere file inviati da altre persone tramite browser.</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>Conserva password, chiavi, note e contatti nella cassaforte post-quantistica. Scambia e-mail cifrate verificate con chiavi ICP, condividi file tramite link a scadenza e raccogli file caricati da chiunque via browser da Plus in su.</string>
 	<key>Keep what matters private.</key>
 	<string>Mantieni privato ciò che conta.</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>Importazioni in sospeso</string>
 	<key>Pending letters</key>
 	<string>Lettere in sospeso</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>Eliminare definitivamente tutti i messaggi nel cestino di questo account?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>Elimina definitivamente l'account di servizio dMsg che hai esaminato</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>Porta</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>Spazio di lavoro privato con crittografia post-quantistica end-to-end</string>
 	<key>Post-quantum lock</key>
 	<string>Blocco post-quantistico</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>Autorizzazioni richieste</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>Le richieste che richiedono la tua decisione vengono visualizzate qui.</string>
+	<key>Require TLS</key>
+	<string>Richiedi TLS</string>
 	<key>Require hardware approval</key>
 	<string>Richiede l'approvazione dell'hardware</string>
+	<key>Require post-quantum TLS</key>
+	<string>Richiedi TLS post-quantistico</string>
 	<key>Require this device to unlock</key>
 	<string>Richiedi questo dispositivo per lo sblocco</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>Esegui</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · Connessione non cifrata</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>Rilegatura SSH</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>Salva</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>Salva una copia dei contatti in un file vCard.</string>
 	<key>Save merged version</key>
 	<string>Salva unione</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>Conto mittente</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>I mittenti che non soddisfano questo requisito non possono consegnare la posta.</string>
 	<key>Sending</key>
 	<string>Invio</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>Le impostazioni di invio o ricezione sono cambiate. Riprova a inviare questa lettera. Se non riesci ancora, tu e il destinatario dovete sbloccare dMsg e sincronizzare prima di riprovare.</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>Invio rifiutato. Verifica le identità dei destinatari e i permessi di invio.</string>
 	<key>Sent</key>
 	<string>Inviato</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>Modalità standard</string>
 	<key>Star</key>
 	<string>Stella</string>
+	<key>Starred</key>
+	<string>Con stella</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>Avvia una lista di controllo dalla pagina di riferimento di un campo.</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>Sincronizzazione in pausa</string>
 	<key>Sync this conversation before sending.</key>
 	<string>Sincronizza questa conversazione prima di inviare.</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>Sincronizza la cassaforte cifrata tra i dispositivi che autorizzi. I file restano su questo dispositivo finché non ne fai un backup o ne condividi una copia.</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>Sincronizza cassaforte post-quantistica, e-mail cifrate e contatti sui dispositivi che autorizzi. I file locali restano su questo dispositivo finché non ne fai un backup o ne condividi una copia.</string>
 	<key>Synced</key>
 	<string>Sincronizzato</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>Questo spazio di lavoro è stato creato su un altro iPhone e copiato qui, ad esempio ripristinando un backup o trasferendo il dispositivo. Per proteggere il tuo account non agisce mai come il vecchio dispositivo: qui non si sblocca e non viene cancellato nulla.</string>
 	<key>Title</key>
 	<string>Titolo</string>
+	<key>To</key>
+	<string>A</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>Utilizzare un segreto tramite una policy del dispositivo</string>
 	<key>Use an SSH signing key</key>
 	<string>Utilizza una chiave di firma SSH</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>Con un alias privato, inserisci un indirizzo email per ogni destinatario.</string>
 	<key>Use an existing passkey</key>
 	<string>Usa una passkey esistente</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>Verifica e concludi</string>
 	<key>Verify card</key>
 	<string>Verifica scheda</string>
+	<key>Verify identity</key>
+	<string>Verifica identità</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>Verifica il dispositivo completo e le impronte digitali della chiave. Questa chiave dimostrerà l'approvazione dell'hardware per le azioni protette di questo account.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>Porre il veto alla proposta</string>
 	<key>View approval</key>
 	<string>Visualizza l’approvazione</string>
+	<key>View formatted message</key>
+	<string>Visualizza messaggio formattato</string>
 	<key>Viewer</key>
 	<string>Visualizzatore</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ è disponibile su App Store.</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>Al momento dell’invio, dMsg verifica le chiavi di cifratura di ogni destinatario.</string>
 	<key>dMsg workspace</key>
 	<string>Area di lavoro dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>A</string>
-	<key>Starred</key>
-	<string>Con stella</string>
-	<key>@handle or email</key>
-	<string>@utente o e-mail</string>
-	<key>Check Sent</key>
-	<string>Controlla la posta inviata</string>
-	<key>I checked Sent</key>
-	<string>Ho controllato la posta inviata</string>
-	<key>Delete this email?</key>
-	<string>Eliminare questa e-mail?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>I destinatari esterni ricevono questo messaggio tramite SMTP.</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>I file che superano il limite del messaggio vengono inviati come link cifrati. Massimo 100 MiB per file.</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>Invio rifiutato. Verifica le identità dei destinatari e i permessi di invio.</string>
-	<key>View formatted message</key>
-	<string>Visualizza messaggio formattato</string>
-	<key>Incoming SMTP</key>
-	<string>SMTP in entrata</string>
-	<key>Any connection</key>
-	<string>Qualsiasi connessione</string>
-	<key>Require TLS</key>
-	<string>Richiedi TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>Richiedi TLS post-quantistico</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>I mittenti che non soddisfano questo requisito non possono consegnare la posta.</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>Impossibile verificare l’identità. Riprova quando sei online.</string>
-	<key>Verify identity</key>
-	<string>Verifica identità</string>
-	<key>Import results</key>
-	<string>Risultati importazione</string>
-	<key>Imported</key>
-	<string>Importati</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>Salva una copia dei contatti in un file vCard.</string>
-	<key>Allow future emails from this sender</key>
-	<string>Consenti sempre questo mittente</string>
-	<key>Choose an available sender to reply.</key>
-	<string>Scegli un indirizzo mittente disponibile.</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>Con un alias privato, inserisci un indirizzo email per ogni destinatario.</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>Al momento dell’invio, dMsg verifica le chiavi di cifratura di ogni destinatario.</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>L’invio non è confermato. Controlla la posta inviata prima di inviare di nuovo questo messaggio.</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>Scegli un file</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

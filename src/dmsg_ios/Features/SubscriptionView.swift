@@ -155,7 +155,7 @@ struct SubscriptionView: View {
                         MembershipComparisonView(catalogue: catalogue, currentPlan: currentTier, prices: { planPrices }, retry: { await loadProducts(reconcile: false) })
                     } label: { Label("Compare all plans", systemImage: "list.bullet.rectangle") }
                     .accessibilityIdentifier("plan.compare")
-                    Text("Every plan includes end-to-end encryption and device revocation.")
+                    Text("Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else if catalogueFailed {
                     Text("Plan benefits could not be loaded. Try again.").font(.footnote).foregroundStyle(.secondary)

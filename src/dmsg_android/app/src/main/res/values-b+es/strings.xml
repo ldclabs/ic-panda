@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Configurando tu espacio cifrado. Mantén dMsg abierto."</string>
     <string name="access_setup_unconfirmed" formatted="false">"La configuración de la cuenta aún no está confirmada. Comprueba tu conexión y vuelve a intentarlo para continuar desde el progreso guardado."</string>
     <string name="access_sign_in_another" formatted="false">"Iniciar sesión en otra cuenta"</string>
-    <string name="access_workspace_intro" formatted="false">"Sincroniza tu bóveda cifrada entre los dispositivos que autorices. Los archivos se quedan en este dispositivo hasta que hagas una copia de seguridad o compartas una copia."</string>
+    <string name="access_workspace_intro" formatted="false">"Sincroniza tu bóveda poscuántica, tu correo cifrado y tus contactos entre los dispositivos que autorices. Los archivos locales permanecen en este dispositivo hasta que los respaldes o compartas una copia."</string>
     <string name="add_permission" formatted="false">"Añadir permiso"</string>
     <string name="android_purchase_privacy" formatted="false">"Las compras en Google Play usan los servicios de cuenta de Google, facturación y verificación del dispositivo cuando están configurados. Los tokens de compra se conservan cifrados hasta que el servicio verifica la entrega. El contenido de dMsg no se envía a Google. La política del servicio que aparece abajo también describe los servicios específicos de Apple que usan otras apps de dMsg."</string>
     <string name="app_language" formatted="false">"Idioma"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Documento largo truncado para la vista previa. Descárgalo o ábrelo externamente para ver todo el contenido."</string>
     <string name="preview_unavailable" formatted="false">"Este archivo ya no está disponible."</string>
     <string name="preview_unsupported" formatted="false">"No se admite la vista previa para este tipo de archivo."</string>
-    <string name="product_category" formatted="false">"Espacio de trabajo privado con cifrado de extremo a extremo"</string>
-    <string name="product_summary" formatted="false">"Guarda contraseñas, claves y notas en tu bóveda. Comparte archivos con enlaces que caducan. Con Plus o superior también puedes recibir archivos que otras personas suban desde su navegador."</string>
+    <string name="product_category" formatted="false">"Espacio de trabajo privado con cifrado poscuántico de extremo a extremo"</string>
+    <string name="product_summary" formatted="false">"Guarda contraseñas, claves, notas y contactos en tu bóveda poscuántica. Intercambia correo cifrado verificado con claves ICP, comparte archivos con enlaces que caducan y recopila archivos desde el navegador de cualquier persona desde Plus."</string>
     <string name="promo_applied" formatted="false">"Membresía activada. Se están actualizando los límites de tu plan."</string>
     <string name="promo_check_code" formatted="false">"Comprobar código"</string>
     <string name="promo_code_label" formatted="false">"Código promocional"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Época · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Comisión estimada"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Todos los miembros pueden enviar mensajes."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Todos los planes incluyen cifrado de extremo a extremo y revocación de dispositivos."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Todos los planes incluyen cifrado poscuántico de extremo a extremo, correo cifrado nativo y rotación automática de claves al revocar un dispositivo."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Ejecutar propuesta aprobada"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"¿Ejecutar esta propuesta aprobada?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Ejecutar con las firmas reunidas"</string>

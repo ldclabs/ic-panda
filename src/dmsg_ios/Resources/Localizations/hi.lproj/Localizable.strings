@@ -20,6 +20,8 @@
 	<string>30 दिन</string>
 	<key>7 days</key>
 	<string>7 दिन</string>
+	<key>@handle or email</key>
+	<string>@नाम या ईमेल</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>.dmsgvault बैकअप में वॉल्ट की मौजूदा प्रविष्टियाँ और आपके चुने हुए अटैचमेंट होते हैं। इससे खाते का ऐक्सेस बहाल नहीं होता। इतिहास, ट्रैश, ड्राफ़्ट, परस्पर विरोधी प्रतियाँ और dMsg की प्रबंधित कुंजियाँ शामिल नहीं हैं।</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>सभी को पकड़ लिया गया</string>
 	<key>All devices lost?</key>
 	<string>सभी उपकरण खो गए?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>इस खाते के ट्रैश में मौजूद सभी संदेश स्थायी रूप से मिटाएँ?</string>
 	<key>All files</key>
 	<string>सभी फ़ाइलें</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>विलंबित लॉगिन अधिग्रहण की अनुमति दें</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>इस प्रेषक को हमेशा अनुमति दें</string>
 	<key>Allow key rotation</key>
 	<string>कुंजी रोटेशन की अनुमति दें</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>खाली प्रतिस्थापन सहेजे गए मान को मिटा देगा।</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>कोई भी कनेक्शन</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>पूर्ण लिंक और आवश्यक पासवर्ड वाला कोई भी व्यक्ति इसकी सीमा के भीतर इसे पुनः प्राप्त कर सकता है।</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>चैनल स्नैपशॉट</string>
 	<key>Channels</key>
 	<string>चैनल</string>
+	<key>Check Sent</key>
+	<string>भेजे गए मेल देखें</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>खाता ID जाँचें और दोहराव हटाएँ।</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>खाता चुनें</string>
 	<key>Choose an attachment</key>
 	<string>एक अनुलग्नक चुनें</string>
+	<key>Choose an available sender to reply.</key>
+	<string>भेजने के लिए उपलब्ध पता चुनें।</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>निकटवर्ती रिसीवर चुनने से पहले कम से कम एक फ़ील्ड, नोट या अटैचमेंट चुनें।</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>iOS सेटिंग्स में dMsg के लिए भाषा चुनें।</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>अपने रोज़ के काम के हिसाब से स्टोरेज और डिवाइस क्षमता चुनें। अपलोड लिंक से फ़ाइलें इकट्ठा करने और ज़्यादा जगह के लिए अपग्रेड करें।</string>
+	<key>Choose vCard file</key>
+	<string>एक फ़ाइल चुनें</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>चुनें कि कौन सा संस्करण रखना है. मौजूदा इतिहास बरकरार रखा गया है; रहस्य कभी चुपचाप नहीं लिखे जाते।</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>फ़ील्ड कस्टमाइज़ करें</string>
 	<key>Cvv</key>
 	<string>सी.वी.वी</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>कॉपी हटाएँ</string>
 	<key>Delete this cloud backup?</key>
 	<string>यह क्लाउड बैकअप हटाएं?</string>
+	<key>Delete this email?</key>
+	<string>यह ईमेल हटाएँ?</string>
 	<key>Deleted</key>
 	<string>हटाने की तारीख</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>हटाने की स्थिति</string>
 	<key>Deliver a secret to a local process</key>
 	<string>किसी स्थानीय प्रक्रिया को रहस्य प्रदान करें</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>भेजने की पुष्टि नहीं हुई है। दोबारा भेजने से पहले भेजे गए संदेश देखें।</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>डिलीवरी की पुष्टि नहीं हुई। दोबारा कोशिश मूल रिपोर्ट का उपयोग करती है।</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>इस डिवाइस पर एन्क्रिप्ट किया जा रहा है…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>एंड-टू-एंड एन्क्रिप्टेड निजी कार्यक्षेत्र</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>त्रुटि विवरण</string>
 	<key>Estimated fee</key>
 	<string>अनुमानित शुल्क</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>हर प्लान में एंड-टू-एंड एन्क्रिप्शन और डिवाइस का ऐक्सेस रद्द करने की सुविधा शामिल है।</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>हर प्लान में पोस्ट-क्वांटम एंड-टू-एंड एन्क्रिप्शन, नेटिव एन्क्रिप्टेड ईमेल और डिवाइस रद्द करने पर स्वचालित कुंजी रोटेशन शामिल है।</string>
 	<key>Execute</key>
 	<string>निष्पादित करें</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · अनएन्क्रिप्टेड कनेक्शन</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>बाहरी प्राप्तकर्ताओं को यह संदेश SMTP से मिलता है।</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>इस फ़ोल्डर में फ़ाइलें</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>100 MiB से बड़ी फ़ाइलें लिंक से शेयर नहीं की जा सकतीं।</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>संदेश की सीमा से बड़ी फ़ाइलें एन्क्रिप्टेड लिंक के रूप में भेजी जाती हैं। हर फ़ाइल की सीमा 100 MiB है।</string>
 	<key>Files to send</key>
 	<string>भेजने के लिए फ़ाइलें</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>होस्ट</string>
 	<key>Hosted Agent IDs</key>
 	<string>होस्ट किए गए एजेंट आईडी</string>
+	<key>I checked Sent</key>
+	<string>मैंने भेजे गए मेल देख लिए हैं</string>
 	<key>I completed this step</key>
 	<string>मैंने यह चरण पूरा कर लिया</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>आईडी नंबर</string>
 	<key>Identity</key>
 	<string>पहचान</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>पहचान की जाँच नहीं हो सकी। कनेक्ट होने पर फिर कोशिश करें।</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>सभी डिवाइस खोने पर जुड़ा लॉगिन प्रतीक्षा अवधि के बाद अपलोड की गई सामग्री वापस ला सकता है। चोरी हुआ लॉगिन भी ऐसा कर सकता है, यदि अधिकृत डिवाइस समय पर अनुरोध रद्द न करे।</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>फ़ोटो आयात करें</string>
 	<key>Import photos or videos</key>
 	<string>फ़ोटो या वीडियो इम्पोर्ट करें</string>
+	<key>Import results</key>
+	<string>आयात परिणाम</string>
 	<key>Import secret package</key>
 	<string>गुप्त पैकेज आयात करें</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>चयनित रहस्य आयात करें</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>आयातित</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>आयातित संलग्नक इसी डिवाइस पर रहते हैं और इस फ़ोल्डर की पहुँच अनुमतियाँ अपनाते हैं।</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>इस संदेश का पाठ शामिल करें</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>वॉलेट प्रविष्टियों में सहेजे गोपनीय मान शामिल हैं।</string>
+	<key>Incoming SMTP</key>
+	<string>इनकमिंग SMTP</string>
 	<key>Incoming transfer</key>
 	<string>आने वाला ट्रांसफ़र</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>ड्राफ़्ट रखकर बाहर जाएँ</string>
 	<key>Keep existing value</key>
 	<string>मौजूदा मान रखें</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>पासवर्ड, कुंजियाँ और नोट वॉल्ट में रखें। समय-सीमा वाले लिंक से फ़ाइलें साझा करें। Plus या उससे ऊपर के प्लान में कोई भी अपने ब्राउज़र से आपको फ़ाइलें भेज सकता है।</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>अपने पोस्ट-क्वांटम वॉल्ट में पासवर्ड, कुंजियाँ, नोट्स और संपर्क सुरक्षित रखें। ICP कुंजियों से सत्यापित एन्क्रिप्टेड ईमेल का आदान-प्रदान करें, समय-सीमा वाले लिंक से फ़ाइलें साझा करें और Plus या उससे ऊपर के प्लान में किसी से भी ब्राउज़र के ज़रिए फ़ाइलें प्राप्त करें।</string>
 	<key>Keep what matters private.</key>
 	<string>ज़रूरी चीज़ें निजी रखें।</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>लंबित आयात</string>
 	<key>Pending letters</key>
 	<string>लंबित पत्र</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>इस खाते के ट्रैश में मौजूद सभी संदेश स्थायी रूप से मिटाएँ?</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>आपके द्वारा समीक्षा किए गए dMsg सेवा खाते को स्थायी रूप से हटा दें</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>पोर्ट</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>पोस्ट-क्वांटम एंड-टू-एंड एन्क्रिप्टेड निजी कार्यक्षेत्र</string>
 	<key>Post-quantum lock</key>
 	<string>पोस्ट-क्वांटम लॉक</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>अनुरोधित अनुमतियाँ</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>जिन अनुरोधों पर आपके निर्णय की आवश्यकता है वे यहां दिखाई देंगे।</string>
+	<key>Require TLS</key>
+	<string>TLS आवश्यक</string>
 	<key>Require hardware approval</key>
 	<string>हार्डवेयर अनुमोदन की आवश्यकता है</string>
+	<key>Require post-quantum TLS</key>
+	<string>पोस्ट-क्वांटम TLS आवश्यक</string>
 	<key>Require this device to unlock</key>
 	<string>इस डिवाइस को अनलॉक करना आवश्यक है</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>चलाएँ</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · अनएन्क्रिप्टेड कनेक्शन</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>SSH बाइंडिंग</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>सहेजें</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>अपने संपर्कों की एक प्रति vCard फ़ाइल में सहेजें।</string>
 	<key>Save merged version</key>
 	<string>मर्ज सहेजें</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>प्रेषक खाता</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>इस शर्त को पूरा न करने वाले प्रेषक मेल नहीं पहुँचा सकते।</string>
 	<key>Sending</key>
 	<string>भेजना</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>पत्र भेजने या पाने की सेटिंग बदल गई है। इस पत्र को दोबारा भेजें। अगर फिर भी विफल हो, तो आप और प्राप्तकर्ता दोनों dMsg अनलॉक करके सिंक करें और फिर कोशिश करें।</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>भेजने से इनकार किया गया। प्राप्तकर्ताओं की पहचान और भेजने की अपनी अनुमतियाँ जाँचें।</string>
 	<key>Sent</key>
 	<string>भेजा गया</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>मानक मोड</string>
 	<key>Star</key>
 	<string>सितारा</string>
+	<key>Starred</key>
+	<string>तारांकित</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>किसी फ़ील्ड के संदर्भ पृष्ठ से एक चेकलिस्ट प्रारंभ करें।</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>सिंक रुका हुआ है</string>
 	<key>Sync this conversation before sending.</key>
 	<string>भेजने से पहले इस बातचीत को सिंक करें।</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>अपनी एन्क्रिप्टेड वॉल्ट को उन डिवाइसों पर सिंक करें जिन्हें आपने अनुमति दी है। फ़ाइलें इसी डिवाइस पर रहती हैं जब तक आप उनका बैकअप नहीं लेते या उनकी कॉपी साझा नहीं करते।</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>अपने पोस्ट-क्वांटम वॉल्ट, एन्क्रिप्टेड ईमेल और संपर्कों को केवल अपने द्वारा स्वीकृत डिवाइसों पर सिंक करें। स्थानीय फ़ाइलें इसी डिवाइस पर रहती हैं जब तक आप उनका बैकअप नहीं लेते या कॉपी साझा नहीं करते।</string>
 	<key>Synced</key>
 	<string>समन्वयित</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>यह वर्कस्पेस दूसरे iPhone पर बनाया गया था और यहाँ कॉपी किया गया, जैसे बहाल किए गए बैकअप या डिवाइस ट्रांसफ़र से। आपके खाते की सुरक्षा के लिए यह कभी पुराने डिवाइस की तरह काम नहीं करता: यह यहाँ अनलॉक नहीं होता और इसमें से कुछ भी मिटाया नहीं जाता।</string>
 	<key>Title</key>
 	<string>शीर्षक</string>
+	<key>To</key>
+	<string>प्रति</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>डिवाइस नीति के माध्यम से एक रहस्य का प्रयोग करें</string>
 	<key>Use an SSH signing key</key>
 	<string>SSH हस्ताक्षर कुंजी का उपयोग करें</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>निजी उपनाम का उपयोग करते समय हर प्राप्तकर्ता का ईमेल पता दर्ज करें।</string>
 	<key>Use an existing passkey</key>
 	<string>मौजूदा पासकी का उपयोग करें</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>सत्यापित करें और समाप्त करें</string>
 	<key>Verify card</key>
 	<string>कार्ड सत्यापित करें</string>
+	<key>Verify identity</key>
+	<string>पहचान सत्यापित करें</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>संपूर्ण डिवाइस और कुंजी फ़िंगरप्रिंट सत्यापित करें। यह कुंजी इस खाते की संरक्षित गतिविधियों के लिए हार्डवेयर अनुमोदन सिद्ध करेगी.</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>प्रस्ताव पर वीटो करें</string>
 	<key>View approval</key>
 	<string>अनुमोदन देखें</string>
+	<key>View formatted message</key>
+	<string>स्वरूपित संदेश देखें</string>
 	<key>Viewer</key>
 	<string>दर्शक</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ App Store पर उपलब्ध है।</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>भेजते समय dMsg हर प्राप्तकर्ता की एन्क्रिप्शन कुंजियाँ जाँचता है।</string>
 	<key>dMsg workspace</key>
 	<string>dMsg कार्यक्षेत्र</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>प्रति</string>
-	<key>Starred</key>
-	<string>तारांकित</string>
-	<key>@handle or email</key>
-	<string>@नाम या ईमेल</string>
-	<key>Check Sent</key>
-	<string>भेजे गए मेल देखें</string>
-	<key>I checked Sent</key>
-	<string>मैंने भेजे गए मेल देख लिए हैं</string>
-	<key>Delete this email?</key>
-	<string>यह ईमेल हटाएँ?</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>बाहरी प्राप्तकर्ताओं को यह संदेश SMTP से मिलता है।</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>संदेश की सीमा से बड़ी फ़ाइलें एन्क्रिप्टेड लिंक के रूप में भेजी जाती हैं। हर फ़ाइल की सीमा 100 MiB है।</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>भेजने से इनकार किया गया। प्राप्तकर्ताओं की पहचान और भेजने की अपनी अनुमतियाँ जाँचें।</string>
-	<key>View formatted message</key>
-	<string>स्वरूपित संदेश देखें</string>
-	<key>Incoming SMTP</key>
-	<string>इनकमिंग SMTP</string>
-	<key>Any connection</key>
-	<string>कोई भी कनेक्शन</string>
-	<key>Require TLS</key>
-	<string>TLS आवश्यक</string>
-	<key>Require post-quantum TLS</key>
-	<string>पोस्ट-क्वांटम TLS आवश्यक</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>इस शर्त को पूरा न करने वाले प्रेषक मेल नहीं पहुँचा सकते।</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>पहचान की जाँच नहीं हो सकी। कनेक्ट होने पर फिर कोशिश करें।</string>
-	<key>Verify identity</key>
-	<string>पहचान सत्यापित करें</string>
-	<key>Import results</key>
-	<string>आयात परिणाम</string>
-	<key>Imported</key>
-	<string>आयातित</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>अपने संपर्कों की एक प्रति vCard फ़ाइल में सहेजें।</string>
-	<key>Allow future emails from this sender</key>
-	<string>इस प्रेषक को हमेशा अनुमति दें</string>
-	<key>Choose an available sender to reply.</key>
-	<string>भेजने के लिए उपलब्ध पता चुनें।</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>निजी उपनाम का उपयोग करते समय हर प्राप्तकर्ता का ईमेल पता दर्ज करें।</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>भेजते समय dMsg हर प्राप्तकर्ता की एन्क्रिप्शन कुंजियाँ जाँचता है।</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>भेजने की पुष्टि नहीं हुई है। दोबारा भेजने से पहले भेजे गए संदेश देखें।</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>एक फ़ाइल चुनें</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

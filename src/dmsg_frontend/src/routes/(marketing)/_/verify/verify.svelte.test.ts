@@ -92,6 +92,24 @@ it('links the verified signer to the permanent profile and marks an absent origi
   )
   expect(target.querySelector('details')).not.toHaveAttribute('open')
   expect(target.querySelector('details')).toHaveTextContent('2a'.repeat(32))
+  expect(target.querySelector('.checks')).toHaveTextContent(
+    'Classical Ed25519 signature'
+  )
+})
+
+it('reports hybrid post-quantum signature details when verified with ML-DSA-65', async () => {
+  vi.mocked(verifyBundle).mockResolvedValue({
+    ...result,
+    postQuantum: true
+  })
+  pick('bundle')
+  await verify()
+  expect(target.querySelector('.checks')).toHaveTextContent(
+    'Hybrid post-quantum signature (Ed25519 + ML-DSA-65)'
+  )
+  expect(target.querySelector('details')).toHaveTextContent(
+    'Hybrid post-quantum (Ed25519 + ML-DSA-65)'
+  )
 })
 
 it.each(['signature', 'binding', 'evidence'] as const)(

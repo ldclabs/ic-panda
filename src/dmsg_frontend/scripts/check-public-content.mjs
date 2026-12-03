@@ -81,6 +81,24 @@ for (const route of [
     ['100 MiB', '100 MiB', '100 MiB', '1,000 MiB'],
     'index.html: cloud backup limits'
   )
+  const emailAliases = rows.find((row) => row[0] === 'Privacy email aliases')
+  assert.deepEqual(
+    emailAliases?.slice(1),
+    ['1 (inbound only)', '3', '5', '10'],
+    'index.html: email alias limits'
+  )
+  const customDomains = rows.find((row) => row[0] === 'Custom email domains (BYOD)')
+  assert.deepEqual(
+    customDomains?.slice(1),
+    ['1 (inbound only)', '3', '5', '10'],
+    'index.html: custom domain limits'
+  )
+  const screenerPool = rows.find((row) => row[0] === 'Screener isolation pool')
+  assert.deepEqual(
+    screenerPool?.slice(1),
+    ['20 MiB', '50 MiB', '100 MiB', '200 MiB'],
+    'index.html: screener isolation pool'
+  )
   assert.equal(
     document.querySelector('link[rel="describedby"]')?.getAttribute('href'),
     '/llms.txt'
@@ -263,9 +281,9 @@ for (const path of ['_/about.html', '_/about.zh.html']) {
   assert.equal(document.querySelectorAll('table tbody tr').length, 4, `${path}: shared membership figures`)
   for (const row of document.querySelectorAll('table tbody tr')) {
     const cells = [...row.querySelectorAll('td')].map((cell) => cell.textContent.trim())
-    assert.equal(cells.length, 9, `${path}: complete plan comparison`)
+    assert.equal(cells.length, 12, `${path}: complete plan comparison`)
     const units = { Free: '10', Plus: '100', Pro: '1000', Max: '10000' }[cells[0]]
-    assert.deepEqual(cells.slice(6, 8), [units, units], `${path}: ${cells[0]} channels and executions`)
+    assert.deepEqual(cells.slice(9, 11), [units, units], `${path}: ${cells[0]} channels and executions`)
     if (cells[0] === 'Free') assert.equal(cells[2], '256 MiB', `${path}: Free storage quota`)
     assert.equal(
       cells[5],
@@ -276,6 +294,11 @@ for (const path of ['_/about.html', '_/about.zh.html']) {
       cells[3],
       cells[0] === 'Max' ? '1000 MiB' : '100 MiB',
       `${path}: ${cells[0]} backup limit`
+    )
+    assert.equal(
+      cells[8],
+      { Free: '20 MiB', Plus: '50 MiB', Pro: '100 MiB', Max: '200 MiB' }[cells[0]],
+      `${path}: ${cells[0]} screener pool`
     )
   }
   assert.equal(
@@ -306,7 +329,7 @@ for (const source of manifest.documents) {
   )
   assert.ok(content.startsWith('# '), `${source.url}: Markdown, not a SPA fallback`)
 }
-assert.equal(manifest.documents.length, 15)
+assert.equal(manifest.documents.length, 18)
 assert.match(manifest.sourceRevision, /^[a-f0-9]{40}$/)
 assert.match(read('robots.txt'), /Sitemap: https:\/\/dmsg.net\/sitemap.xml/)
 const sitemap = new JSDOM(read('sitemap.xml'), {
@@ -318,9 +341,13 @@ for (const location of sitemap.window.document.querySelectorAll('loc')) {
 }
 sitemap.window.close()
 assert.match(read('llms.txt'), /https:\/\/dmsg.net\/index.zh.md/)
+assert.match(read('llms.txt'), /https:\/\/dmsg.net\/_\/docs\/encryption\.md/)
+assert.match(read('llms.txt'), /https:\/\/dmsg.net\/_\/docs\/email\.md/)
 assert.match(read('llms.txt'), /## Key facts/)
 assert.match(read('sitemap.xml'), /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
 assert.ok(read('llms-full.txt').includes(read('_/docs/agents.md')))
+assert.ok(read('llms-full.txt').includes(read('_/docs/encryption.md')))
+assert.ok(read('llms-full.txt').includes(read('_/docs/email.md')))
 
 assert.equal(
   read('6eb632e3a1a444e9a68ec57d3d650e21.txt').trim(),

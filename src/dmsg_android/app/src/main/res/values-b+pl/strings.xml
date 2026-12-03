@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Konfigurowanie zaszyfrowanej przestrzeni roboczej. Nie zamykaj dMsg."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Konfiguracja konta nie została jeszcze potwierdzona. Sprawdź połączenie i spróbuj ponownie, aby kontynuować zapisaną konfigurację."</string>
     <string name="access_sign_in_another" formatted="false">"Zaloguj się na inne konto"</string>
-    <string name="access_workspace_intro" formatted="false">"Synchronizuj zaszyfrowany sejf między zatwierdzonymi urządzeniami. Pliki pozostają na tym urządzeniu, dopóki nie utworzysz kopii zapasowej lub nie udostępnisz kopii."</string>
+    <string name="access_workspace_intro" formatted="false">"Synchronizuj postkwantowy sejf, zaszyfrowaną pocztę i kontakty na autoryzowanych urządzeniach. Pliki lokalne pozostają na tym urządzeniu, dopóki nie utworzysz ich kopii zapasowej lub nie udostępnisz kopii."</string>
     <string name="add_permission" formatted="false">"Dodaj uprawnienie"</string>
     <string name="android_purchase_privacy" formatted="false">"Po skonfigurowaniu zakupy w Google Play korzystają z usług konta Google, rozliczeń i weryfikacji urządzenia. Tokeny zakupów są przechowywane w postaci zaszyfrowanej, dopóki usługa nie zweryfikuje przyznania uprawnień. Treści dMsg nie są wysyłane do Google. Poniższa polityka usługi opisuje też usługi Apple używane przez inne aplikacje dMsg."</string>
     <string name="app_language" formatted="false">"Język"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Długi dokument skrócono w podglądzie. Pobierz lub otwórz w zewnętrznej aplikacji, aby zobaczyć całość."</string>
     <string name="preview_unavailable" formatted="false">"Ten plik nie jest już dostępny."</string>
     <string name="preview_unsupported" formatted="false">"Podgląd nie jest obsługiwany dla tego typu pliku."</string>
-    <string name="product_category" formatted="false">"Prywatna przestrzeń robocza z szyfrowaniem end-to-end"</string>
-    <string name="product_summary" formatted="false">"Przechowuj hasła, klucze i notatki w sejfie. Udostępniaj pliki przez wygasające linki. W planie Plus lub wyższym możesz też odbierać pliki przesyłane przez innych z przeglądarki."</string>
+    <string name="product_category" formatted="false">"Prywatna przestrzeń robocza z postkwantowym szyfrowaniem end-to-end"</string>
+    <string name="product_summary" formatted="false">"Przechowuj hasła, klucze, notatki i kontakty w postkwantowym sejfie. Wymieniaj zaszyfrowaną pocztę weryfikowaną kluczami ICP, udostępniaj pliki linkami z terminem ważności i odbieraj pliki od dowolnych osób przez przeglądarkę od planu Plus."</string>
     <string name="promo_applied" formatted="false">"Subskrypcja została aktywowana. Limity Twojego planu są odświeżane."</string>
     <string name="promo_check_code" formatted="false">"Sprawdź kod"</string>
     <string name="promo_code_label" formatted="false">"Kod promocyjny"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoka · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Szacunkowa opłata"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Każdy członek może wysyłać wiadomości."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Każdy plan obejmuje szyfrowanie end-to-end i odbieranie dostępu urządzeniom."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Każdy plan obejmuje postkwantowe szyfrowanie end-to-end, natywną zaszyfrowaną pocztę oraz automatyczną rotację kluczy przy unieważnieniu urządzenia."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Wykonaj zatwierdzoną propozycję"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Wykonać tę zatwierdzoną propozycję?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Wykonaj z zebranymi podpisami"</string>

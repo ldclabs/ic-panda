@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"جارٍ إعداد مساحة عملك المشفرة. يُرجى إبقاء dMsg مفتوحًا."</string>
     <string name="access_setup_unconfirmed" formatted="false">"لم يتم تأكيد إعداد الحساب بعد. تحقق من اتصالك وحاول مجددًا لمتابعة الإعداد المحفوظ."</string>
     <string name="access_sign_in_another" formatted="false">"تسجيل الدخول إلى حساب آخر"</string>
-    <string name="access_workspace_intro" formatted="false">"زامن خزنتك المشفّرة بين الأجهزة التي تصرّح لها. تبقى الملفات على هذا الجهاز حتى تنسخها احتياطياً أو تشارك نسخة منها."</string>
+    <string name="access_workspace_intro" formatted="false">"زامن خزنتك المقاومة للكم وبريدك المشفر وجهات اتصالك عبر الأجهزة التي تخوّلها. وتبقى الملفات المحلية على هذا الجهاز حتى تنسخها احتياطياً أو تشارك نسخة منها."</string>
     <string name="add_permission" formatted="false">"إضافة إذن"</string>
     <string name="android_purchase_privacy" formatted="false">"تستخدم مشتريات Google Play خدمات حساب Google والفوترة والتحقق من الجهاز عند إعدادها. تُحفظ رموز الشراء مشفّرة حتى تتحقق الخدمة من التسليم. لا يُرسل محتوى dMsg إلى Google. تصف سياسة الخدمة أدناه أيضًا الخدمات الخاصة بـ Apple التي تستخدمها تطبيقات dMsg الأخرى."</string>
     <string name="app_language" formatted="false">"اللغة"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"تم اختصار المستند الطويل للمعاينة. نزّله أو افتحه خارجياً لعرض المحتوى بالكامل."</string>
     <string name="preview_unavailable" formatted="false">"هذا الملف لم يعد متاحاً."</string>
     <string name="preview_unsupported" formatted="false">"المعاينة غير مدعومة لهذا النوع من الملفات."</string>
-    <string name="product_category" formatted="false">"مساحة عمل خاصة مشفّرة من طرف إلى طرف"</string>
-    <string name="product_summary" formatted="false">"احفظ كلمات المرور والمفاتيح والملاحظات في خزنتك. شارك الملفات بروابط محدودة الصلاحية. ومع خطة Plus أو أعلى يمكنك أيضاً تلقّي ملفات يرفعها الآخرون من متصفحاتهم."</string>
+    <string name="product_category" formatted="false">"مساحة عمل خاصة مشفرة من طرف إلى طرف بتشفير ما بعد الكم"</string>
+    <string name="product_summary" formatted="false">"احفظ كلمات المرور والمفاتيح والملاحظات وجهات الاتصال في خزنتك المقاومة للكم. تبادل بريداً إلكترونياً مشفراً وموثّقاً بمفاتيح ICP، وشارك الملفات بروابط مؤقتة، واجمع الملفات من أي شخص عبر المتصفح بدءاً من Plus."</string>
     <string name="promo_applied" formatted="false">"تم تفعيل العضوية. جارٍ تحديث حدود باقتك."</string>
     <string name="promo_check_code" formatted="false">"التحقق من الرمز"</string>
     <string name="promo_code_label" formatted="false">"الرمز الترويجي"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"حقبة المفاتيح · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"الرسوم المقدرة"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"يمكن لكل عضو إرسال الرسائل."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"تتضمن جميع الخطط التشفير التام بين الطرفين وإلغاء صلاحية الأجهزة."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"تتضمن كل خطة تشفير ما بعد الكم من طرف إلى طرف وبريداً إلكترونياً مشفراً أصيلاً وتدوير مفاتيح تلقائياً عند إلغاء أي جهاز."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"تنفيذ الاقتراح المعتمد"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"تنفيذ هذا المقترح المعتمَد؟"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"التنفيذ بالتوقيعات المجمَّعة"</string>

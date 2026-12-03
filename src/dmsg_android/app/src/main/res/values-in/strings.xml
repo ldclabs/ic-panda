@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Menyiapkan ruang kerja terenkripsi Anda. Biarkan dMsg tetap terbuka."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Penyiapan akun belum dikonfirmasi. Periksa koneksi Anda dan coba lagi untuk melanjutkan penyiapan yang tersimpan."</string>
     <string name="access_sign_in_another" formatted="false">"Masuk ke akun lain"</string>
-    <string name="access_workspace_intro" formatted="false">"Sinkronkan brankas terenkripsi di perangkat yang Anda izinkan. Berkas tetap di perangkat ini sampai Anda mencadangkan atau membagikan salinannya."</string>
+    <string name="access_workspace_intro" formatted="false">"Sinkronkan brankas pasca-kuantum, email terenkripsi, dan kontak di perangkat yang Anda otorisasi. File lokal tetap berada di perangkat ini sampai Anda mencadangkan atau membagikan salinannya."</string>
     <string name="add_permission" formatted="false">"Tambahkan izin"</string>
     <string name="android_purchase_privacy" formatted="false">"Jika dikonfigurasi, pembelian Google Play menggunakan layanan akun Google, penagihan, dan verifikasi perangkat. Token pembelian disimpan terenkripsi sampai layanan memverifikasi penyerahan hak. Konten dMsg tidak dikirim ke Google. Kebijakan layanan di bawah juga menjelaskan layanan khusus Apple yang digunakan aplikasi dMsg lainnya."</string>
     <string name="app_language" formatted="false">"Bahasa"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Dokumen panjang dipotong untuk pratinjau. Unduh atau buka secara eksternal untuk melihat seluruh isi."</string>
     <string name="preview_unavailable" formatted="false">"File ini tidak lagi tersedia."</string>
     <string name="preview_unsupported" formatted="false">"Pratinjau tidak didukung untuk jenis file ini."</string>
-    <string name="product_category" formatted="false">"Ruang kerja pribadi dengan enkripsi ujung ke ujung"</string>
-    <string name="product_summary" formatted="false">"Simpan kata sandi, kunci, dan catatan di brankas. Bagikan berkas dengan tautan yang memiliki masa berlaku. Dengan Plus atau lebih tinggi, Anda juga dapat menerima berkas yang dikirim orang lain melalui peramban."</string>
+    <string name="product_category" formatted="false">"Ruang kerja pribadi terenkripsi ujung-ke-ujung pasca-kuantum"</string>
+    <string name="product_summary" formatted="false">"Simpan kata sandi, kunci, catatan, dan kontak di brankas pasca-kuantum Anda. Bertukar email terenkripsi yang diverifikasi dengan kunci ICP, bagikan file lewat tautan berbatas waktu, dan kumpulkan file dari siapa saja lewat browser di paket Plus ke atas."</string>
     <string name="promo_applied" formatted="false">"Keanggotaan diaktifkan. Batas paket Anda sedang diperbarui."</string>
     <string name="promo_check_code" formatted="false">"Periksa kode"</string>
     <string name="promo_code_label" formatted="false">"Kode promo"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Epoch · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Perkiraan biaya"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Semua anggota dapat mengirim pesan."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Semua paket mencakup enkripsi ujung ke ujung dan pencabutan akses perangkat."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Setiap paket mencakup enkripsi ujung-ke-ujung pasca-kuantum, email terenkripsi asli, dan rotasi kunci otomatis saat perangkat dicabut."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Jalankan proposal yang disetujui"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Jalankan usulan yang sudah disetujui ini?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Jalankan dengan tanda tangan terkumpul"</string>

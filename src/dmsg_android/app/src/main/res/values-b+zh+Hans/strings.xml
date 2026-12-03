@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"正在准备加密工作空间，请保持 dMsg 打开。"</string>
     <string name="access_setup_unconfirmed" formatted="false">"工作空间尚未准备完成。请检查网络连接后重试，我们会继续上次的进度。"</string>
     <string name="access_sign_in_another" formatted="false">"登录其他账号"</string>
-    <string name="access_workspace_intro" formatted="false">"加密保险库可在你授权的设备间同步。文件保存在本机，由你选择备份或分享副本。"</string>
+    <string name="access_workspace_intro" formatted="false">"后量子加密保险库、加密邮件与通讯录仅在你授权的设备间同步。本地文件默认留在本机，由你主动选择备份或分享副本。"</string>
     <string name="add_permission" formatted="false">"添加权限"</string>
     <string name="android_purchase_privacy" formatted="false">"启用 Google Play 购买后，会使用 Google 账号、结算和设备验证服务。购买凭证将加密保留，直到服务核验交付。dMsg 内容不会发送给 Google。下方服务政策还说明其他 dMsg 应用使用的 Apple 专属服务。"</string>
     <string name="app_language" formatted="false">"应用语言"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"文档较长，已截断部分预览内容；可下载或使用外部应用查看完整内容。"</string>
     <string name="preview_unavailable" formatted="false">"此文件已不可用。"</string>
     <string name="preview_unsupported" formatted="false">"暂不支持预览此文件类型。"</string>
-    <string name="product_category" formatted="false">"端到端加密的私密工作台"</string>
-    <string name="product_summary" formatted="false">"在保险库中保存密码、密钥和笔记。通过限时链接分享文件。Plus 及以上会员还可创建收集链接，对方通过浏览器即可上传。"</string>
+    <string name="product_category" formatted="false">"后量子端到端加密私密工作台"</string>
+    <string name="product_summary" formatted="false">"在后量子加密保险库中保管密码、密钥、笔记与通讯录，收发经 ICP 公钥认证的加密邮件，通过限时链接分享文件；Plus 及以上还可创建收集链接，对方通过浏览器即可上传。"</string>
     <string name="promo_applied" formatted="false">"会员权益已激活，正在刷新当前套餐额度。"</string>
     <string name="promo_check_code" formatted="false">"检查兑换码"</string>
     <string name="promo_code_label" formatted="false">"兑换码"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"代际 · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"预估手续费"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"每位成员均可发送消息。"</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"所有套餐均支持端到端加密和设备撤销。"</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"所有套餐均包含后量子端到端加密、站内加密邮件，以及撤销设备时自动轮换密钥。"</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"执行已批准提案"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"执行此已批准提案？"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"使用已收集签名执行"</string>

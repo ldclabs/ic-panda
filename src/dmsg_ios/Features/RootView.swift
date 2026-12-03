@@ -356,7 +356,7 @@ struct AccessView: View {
                     } else if returning, let account = model.session?.account {
                         returningAccount(account)
                     } else {
-                        Text("Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.")
+                        Text("Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }.multilineTextAlignment(.center).frame(maxWidth: .infinity)

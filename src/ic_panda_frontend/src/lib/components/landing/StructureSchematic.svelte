@@ -78,7 +78,7 @@
         </span>
       </div>
       <p class="text-ink-70 mt-2 text-sm leading-snug">
-        {$t('Encrypted vault · File sharing · AI approval')}
+        {$t('Post-quantum vault · Email · AI approval')}
       </p>
       <p class="mt-3 font-mono text-xs font-semibold">
         <span class="text-ink-30">→</span> {$t('dMsg')}

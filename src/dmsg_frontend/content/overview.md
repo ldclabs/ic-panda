@@ -1,61 +1,59 @@
-# dMsg — End-to-End Encrypted Private Workspace
+# dMsg — Post-Quantum End-to-End Encrypted Private Workspace
 
-dMsg is an end-to-end encrypted private workspace for passwords, keys, notes and files. It syncs your encrypted vault across authorized devices, keeps your local file library separate from explicit cloud backups, lets you share expiring file or vault-snapshot links and collect client files in the browser without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval. Account and device authority run on Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), where upgrades require a public DAO proposal.
+dMsg is a post-quantum end-to-end encrypted private workspace for passwords, keys, files, email, and AI permissions. It uses hybrid X-Wing (ML-KEM-768 + X25519) encryption and hybrid Ed25519 + ML-DSA-65 signatures, verifies device authority and recipient email keys against Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), supports @dmsg.net and custom-domain internet email plus browser file sharing and collection without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval.
 
 [简体中文](https://dmsg.net/_/about.zh.html) · [Latest releases and checksums](https://github.com/ldclabs/ic-panda/releases/latest) · [Public source](https://github.com/ldclabs/ic-panda) · [Agent reading index](https://dmsg.net/llms.txt)
 
 ## Key facts
 
-- **What it is:** an end-to-end encrypted vault and local file library with expiring file and vault-snapshot sharing, client file requests, encrypted channels, and permissioned AI agent access via MCP.
+- **What it is:** a post-quantum end-to-end encrypted vault, local file library, encrypted email inbox and address book, expiring file and vault-snapshot sharing, client file requests, encrypted channels, face-to-face Nearby Share, and permissioned AI agent access via MCP.
 - **Brand & store names:** `dMsg` (English), `dMsg 端密` / `端密` (Chinese), `dMsg - Private Workspace` (App Store).
-- **Platforms:** iPhone and iPad (App Store), Mac with Apple Silicon, Windows x64, and a command line that also runs on Linux (`x86_64` and `arm64`). Android is in internal testing.
+- **Platforms:** iPhone and iPad (App Store), Mac with Apple Silicon, Windows x64, and a command line that also runs on Linux (`x86_64` and `arm64`). Android (`net.dmsg.android`) is waiting for Google Play review.
 - **Price:** <!-- prices -->
-- **No account needed for recipients:** people can preview or download shared files, inspect shared vault-item snapshots, or upload through a file-request link directly in their browser.
-- **AI agents:** connect through local MCP with their own cryptographic Agent ID and granted capabilities. Concealed fields and OTP stay masked; formal signatures and supported local credential-use policies require explicit human approval.
-- **Who can change the rules:** account and device authorization runs in canisters on the Internet Computer (ICP). Upgrading them requires an ICPanda DAO proposal and vote.
-- **Maker:** ICPanda DAO. Client, protocol and canister source is public.
+- **Post-quantum security:** hybrid X-Wing (ML-KEM-768 + X25519) with AES-256-GCM and hybrid Ed25519 + ML-DSA-65 signatures across vault roots, channels, browser file requests, and native email, plus offline PQ Recovery Kits (`DMSG-PQK1`).
+- **Post-quantum email & ICP PKI:** dMsg-to-dMsg mail verifies recipient X-Wing keys directly against ICP-certified account state—eliminating manual PGP fingerprints and blocking silent provider key swaps—auto-rotates EmailKey on device revocation, holds up to 25 MiB per recipient natively, and converts 25–100 MiB attachments into signed encrypted cloud links. External internet email (`@dmsg.net`, privacy aliases, and custom BYOD domains) arrives with honest weakest-link labels, 14-day Screener isolation, and X-Wing encryption before storage.
+- **No account needed for external recipients:** people can preview or download shared files, inspect shared vault-item snapshots, or upload through a file-request link directly in their browser.
+- **AI agents:** connect through local MCP with their own cryptographic Agent ID and granted capabilities. Concealed fields and OTP stay masked; formal signatures and supported local credential-use policies require explicit human approval. Autonomous Agent Mail stays separate from personal human email.
+- **Who can change the rules:** account, device, and PKI authority run in canisters on the Internet Computer (ICP). Upgrading them requires an ICPanda DAO proposal and vote.
+- **Maker:** ICPanda DAO. Client, protocol, cryptographic vectors, and canister source is public.
 
 ## What you can do
 
-### Encrypt credentials and files on your device
+### Private workspace & multi-device sync
 
-Store passwords, TOTP codes, API tokens, SSH keys, private notes and sensitive documents in one end-to-end encrypted workspace. Import locally from common password managers with preview, search locally after unlock, and export portable password-encrypted `.dmsgvault` backups for ordinary vault items and optional attachments. Files stay encrypted in your local library until you explicitly back up or share a copy. dMsg locks automatically after inactivity, concealed fields require an explicit action to reveal, and copied secrets clear from the clipboard after a short interval.
+Store passwords, TOTP codes, API tokens, SSH keys, private notes, and local files in one post-quantum encrypted workspace. Sign in with a passkey or Internet Identity, then authorize each new device from an existing one by scanning or pasting its pairing request and checking its device ID—signing in alone never unlocks your vault. Vault records, encrypted contacts (with vCard 4.0 import/export), and email indexes sync as ciphertext across authorized devices with conflict copies preserved, and portable password-encrypted `.dmsgvault` backups cover ordinary vault items and optional attachments. Local files stay on your device unless you explicitly create an encrypted cloud backup or share a copy. Unlock fast with Secure Enclave (hybrid PQ on Apple OS 26+), Android Keystore, or TPM 2.0 & Windows Hello; idle lock clears in-memory plaintext, concealed fields require an explicit reveal, and copied secrets clear from the clipboard automatically.
 
-### Sync across devices you authorize
+### Post-quantum encrypted email & controlled sharing
 
-Sign in with a passkey or Internet Identity, then approve each new device from an existing authorized device by scanning or pasting its pairing request and checking its device ID—signing in alone never grants vault decryption access, reducing exposure to forged recovery emails. Vault entries sync as ciphertext across authorized devices with visible conflict copies instead of silent overwrites. Local library files do not upload automatically; explicitly backed-up files can be downloaded and verified on any authorized device on demand.
+- **Native dMsg email (`dmsg-email/1`):** verifies each recipient's X-Wing encryption key against ICP-certified account state so you never compare PGP fingerprints and no mail server can silently substitute keys. Every native message is signed by the sending device with hybrid Ed25519 + ML-DSA-65 backed by ICP authorization evidence, revoking a lost device rotates your EmailKey automatically, each recipient owns an independent encrypted copy up to 25 MiB, and 25–100 MiB attachments convert automatically into signed, freshly encrypted expiring cloud links.
+- **External internet email (SMTP):** receive and send with `@dmsg.net`, permanent privacy aliases, or custom domains (BYOD). Handle transfers disable external SMTP automatically (`HandleRecord.version == 1`) to block takeover. Unfamiliar senders land in a 14-day isolated Screener pool outside your main cloud quota, incoming external mail is encrypted immediately in memory with your X-Wing public key before storage, and every message displays its honest weakest-link protection label—never disguising external SMTP as E2EE.
+- **No-signup sharing, file collection & encrypted channels:** create write-only post-quantum upload links (up to 90 days, Plus and above) so clients can encrypt and upload files directly in their browser; share individual files or selected vault-item snapshots with expiration, download-session limits, optional passwords, and instant revocation; transfer directly face-to-face over encrypted Nearby Share; or collaborate in invite-only post-quantum encrypted channels.
 
-### Collect and share without recipient sign-up
-
-- **Collect:** create an upload-only encrypted file-request link (up to 90 days) for clients or partners. They encrypt and upload directly in their browser without a dMsg account, and the link cannot be used to read previously submitted files. File requests require Plus or above.
-- **Keep:** inspect incoming submissions on your device and explicitly save chosen files into your encrypted local library.
-- **Deliver:** share a separately encrypted file copy or selected vault-item snapshot with expiration, download-session limits, optional password and revocation—or collaborate in an end-to-end encrypted channel. Joining a channel never grants access to your vault.
-
-Publish an optional certified public profile so collaborators can verify your identity, and configure whether everyone, only contacts, or nobody can reach your inbox.
+See [post-quantum email architecture](https://dmsg.net/_/docs/email.md), [encrypted storage & sharing](https://dmsg.net/_/docs/cloud.md), and [Nearby Share](https://dmsg.net/_/docs/nearby.md).
 
 ### Connect AI agents via MCP with local approval
 
-Connect compatible AI clients through `dmsg mcp`. Each agent operates under its own Agent ID and only accesses the vault tags, folders and channels you grant. `dmsg_vault_read` always masks passwords and OTP secrets. After you approve `issue.create` for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay (with a one-second hold for high-risk actions) to prevent accidental confirmation. Agents can also interoperate over open [Agent Protocols](https://github.com/ldclabs/agent-protocols) (encrypted Agent Mail, signed Agent Discourse and sourced Agent Knowledge), where each mode keeps its own visibility.
+Connect compatible AI clients through `dmsg mcp`. Each agent operates under its own Agent ID and only accesses the vault tags, folders, and channels you grant. `dmsg_vault_read` always masks passwords and OTP secrets. After you approve `issue.create` for the configured repository, dMsg sends the token to GitHub over HTTPS—the agent never receives it. On desktop, Reject holds default focus and Approve unlocks after a 1.2-second delay (with a one-second hold for high-risk actions) to prevent accidental confirmation. Agents can also interoperate over open [Agent Protocols](https://github.com/ldclabs/agent-protocols) (encrypted Agent Mail, signed Agent Discourse, and sourced Agent Knowledge), kept strictly separate from human dMsg Email.
 
 ### Sign and verify
 
-Review exact file digests, statements or bounded website actions routed via `connect.dmsg.net` without browser extensions. Verify exported COSE signature bundles locally in the [browser verifier](https://dmsg.net/_/verify) without uploading the original file. Multisig wallets let authorized members hold shared assets under M-of-N approval thresholds and timelocks; agents can prepare proposals, never approve them.
+Review exact file digests, statements, or bounded website actions routed via `connect.dmsg.net` without browser extensions. Verify exported classical or hybrid post-quantum (`Ed25519 + ML-DSA-65`) COSE signature bundles locally in the [browser verifier](https://dmsg.net/_/verify) without uploading the original file. Multisig wallets let authorized members hold shared assets under M-of-N approval thresholds and timelocks; agents can prepare proposals, never approve them.
 
-## End-to-end encrypted content, public on-chain rules
+## Post-quantum encrypted content, public on-chain rules
 
-End-to-end encryption keeps private content confidential. A separate question is who controls the rules deciding which devices can access your account.
+Post-quantum encryption protects private content against long-term capture. A separate question is who controls the rules deciding which devices and public keys are trusted for your account.
 
-- **Device-side encryption:** vault records, files, snapshots and private channel messages are encrypted and decrypted on authorized devices. Cloud storage holds ciphertext and handles delivery.
-- **ICP account & device authority:** account records and authorized device keys run in ICP canisters. Clients verify certified ICP state, so modifying a cloud database alone cannot authorize a device or derive its keys.
-- **Public SNS upgrades:** upgrading dMsg's control canisters requires an ICPanda DAO Service Nervous System (SNS) proposal and vote. On 2026-11-12 each dMsg control canister, including the one serving `dmsg.net`, listed the ICPanda SNS root (`d7wvo-iiaaa-aaaaq-aacsq-cai`) as its sole controller.
+- **Hybrid post-quantum encryption:** vault roots, files, browser file requests, channels, encrypted contacts, and native emails are encrypted on authorized devices with hybrid X-Wing (ML-KEM-768 + X25519) and AES-256-GCM before upload. Cloud infrastructure holds ciphertext and handles delivery. See [encryption design & boundaries](https://dmsg.net/_/docs/encryption.md).
+- **ICP-certified device & PKI authority:** account records, authorized device keys, PQ commitments, and email key trust anchors run in ICP canisters. Clients verify certified ICP state, so compromising a cloud database alone cannot authorize a device or silently substitute a recipient's encryption key.
+- **Public SNS upgrades:** upgrading dMsg's control canisters requires an ICPanda DAO Service Nervous System (SNS) proposal and vote. Each dMsg control canister, including the one serving `dmsg.net`, lists the ICPanda SNS root (`d7wvo-iiaaa-aaaaq-aacsq-cai`) as its sole controller.
 
-Anyone can verify controllers, proposals and voting distribution on the [ICPanda SNS dashboard](https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai) and individual canister pages such as the [account canister](https://dashboard.internetcomputer.org/canister/wqqa6-3aaaa-aaaaj-qsjvq-cai).
+Anyone can verify controllers, proposals, and voting distribution on the [ICPanda SNS dashboard](https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai) and individual canister pages such as the [account canister](https://dashboard.internetcomputer.org/canister/wqqa6-3aaaa-aaaaj-qsjvq-cai).
 
-Four explicit trust boundaries remain: encryption does not hide operational metadata (sizes, timing, device info, required public records); on-chain governance is itself a trusted party; desktop/mobile client releases and Cloudflare ciphertext delivery sit outside SNS voting; and revocation cannot erase copies or plaintext already downloaded or read. See [architecture](https://dmsg.net/_/docs/architecture.md) for every trust domain.
+Four explicit trust boundaries remain: encryption does not hide operational metadata (sizes, timing, device context, required public records, or external SMTP routing headers); on-chain governance is itself a trusted party; desktop/mobile client releases and cloud ciphertext delivery sit outside SNS voting; and revocation rotates future keys but cannot erase copies or plaintext already downloaded or read. See [architecture](https://dmsg.net/_/docs/architecture.md) for every trust domain.
 
 ## Install and get started
 
-dMsg is live on the App Store for iPhone and iPad (iOS 18 / iPadOS 18 or later). Desktop builds target macOS Apple Silicon and Windows x64 (Windows has less validation coverage). The command line also supports Linux `x86_64` and `arm64`. Android is in internal testing.
+dMsg is live on the App Store for iPhone and iPad (iOS 18 / iPadOS 18 or later). Desktop builds target macOS Apple Silicon and Windows x64 (Windows has less validation coverage). The command line also supports Linux `x86_64` and `arm64`. Android (`net.dmsg.android`) is waiting for Google Play review.
 
 - [Download dMsg on the App Store](https://apps.apple.com/app/id6827050680)
 - [Download dMsg for Mac](https://github.com/ldclabs/ic-panda/releases/latest/download/dMsg-mac-arm64.dmg)
@@ -69,15 +67,15 @@ brew install --cask ldclabs/tap/dmsg-desktop
 brew install ldclabs/tap/dmsg
 ```
 
-Install, create your encrypted workspace, store your first password, key or document, and authorize a second device while reviewing recovery settings. See the [CLI reference](https://dmsg.net/_/docs/cli.md) for command-line setup, updates and diagnostics.
+Install, create your post-quantum workspace, save your first login, key, or email contact, and authorize a second device or save an offline PQ Recovery Kit (`DMSG-PQK1`). See the [CLI reference](https://dmsg.net/_/docs/cli.md) for command-line setup, updates, and diagnostics.
 
 ## Connect an AI agent
 
-An external agent can read this website and its public documents without an account, credentials or JavaScript. Reading the website grants no access to anyone's dMsg workspace.
+An external agent can read this website and its public documents without an account, credentials, or JavaScript. Reading the website grants no access to anyone's dMsg workspace.
 
 To use dMsg tools, the owner creates an Agent ID, grants the capabilities it needs, and supplies that agent's credential to an MCP client. Configure the MCP server with command `dmsg`, argument `mcp`, and the `DMSG_AGENT_TOKEN` environment variable. Keep the credential in the client's protected configuration; do not publish it in prompts or documentation. Each MCP session acts as that Agent ID, not as the account owner.
 
-Use the server's `tools/list` response for the installed version's exact tools and schemas. Tools cover Agent Protocols and permitted workspace operations, including channels, vault records, signature requests and wallet proposals. Vault reads mask concealed and OTP fields; approved local credential-use policies (`secret.use`) execute on device only after human approval. Agents can request sensitive actions but cannot approve them or administer the owner's devices. Content you allow an external AI client to read is also governed by that client's data policies.
+Use the server's `tools/list` response for the installed version's exact tools and schemas. Tools cover Agent Protocols and permitted workspace operations, including channels, vault records, signature requests, and wallet proposals. Vault reads mask concealed and OTP fields; approved local credential-use policies (`secret.use`) execute on device only after human approval. Agents can request sensitive actions but cannot approve them or administer the owner's devices. Content you allow an external AI client to read is also governed by that client's data policies.
 
 - [Connector, tools and permissions](https://dmsg.net/_/docs/agents.md)
 - [MCP configuration and commands](https://dmsg.net/_/docs/cli.md)
@@ -86,79 +84,78 @@ Use the server's `tools/list` response for the installed version's exact tools a
 
 ## Integrate a website
 
-The `dmsg-sdk` package exposes authentication, document signing, typed application actions and checkout through `dmsg-connect/1`. The bridge signs the browser-reported origin (`MessageEvent.origin`) with its pairing key and relays the encrypted request to the user's device. Approval and formal signing take place on the authorized device, and the bridge cannot read the vault. Applications must preserve operation IDs and reconcile uncertain results instead of submitting a second operation.
+The `dmsg-sdk` package exposes authentication, document signing, typed application actions, and checkout through `dmsg-connect/1`. The bridge signs the browser-reported origin (`MessageEvent.origin`) with its pairing key and relays the encrypted request to the user's device. Approval and formal signing take place on the authorized device, and the bridge cannot read the vault. Applications must preserve operation IDs and reconcile uncertain results instead of submitting a second operation.
 
 Start with the [SDK guide](https://dmsg.net/_/docs/sdk.md), [connection protocol](https://dmsg.net/_/docs/connect.md), and [integration contract](https://dmsg.net/_/docs/integration.md).
 
 ## Privacy, recovery and trust
 
-Encryption protects content, not every service detail. Sizes, timing, device information and the public identity and authorization records the protocol requires remain visible. Ordinary messages and file chunks are not stored on-chain.
+Encryption protects content, not every service detail. Sizes, timing, device information, required public identity and authorization records, and external SMTP routing headers remain visible. Ordinary messages, emails, and file chunks are not stored on-chain.
 
-Cloud availability, client updates, recovery services and any external AI client remain trust boundaries. Revoking a share link or an agent's permission stops new authorizations; it cannot erase downloaded copies, screenshots or secrets already received. Public source does not prove which code is deployed. Findings, fixes and verification results are recorded in the [security audit report](https://github.com/ldclabs/ic-panda/blob/main/DMSG_SECURITY_AUDIT_REPORT.md).
+Cloud availability, client updates, recovery services, and any external AI client remain trust boundaries. Revoking a share link, device, or agent permission stops new authorizations and rotates future keys; it cannot erase downloaded copies, screenshots, or secrets already received. Public source does not prove which code is deployed. Findings, fixes, and verification results are recorded in the [security audit report](https://github.com/ldclabs/ic-panda/blob/main/DMSG_SECURITY_AUDIT_REPORT.md).
 
-**Prepare for device loss.** Pair another authorized device, optionally export a password-encrypted `.dmsgvault` backup for ordinary vault items, and review on-chain recovery settings while unlocked. On-chain account recovery is off by default for new accounts and must be explicitly enabled on an unlocked administrator device. Only when enabled can a previously bound sign-in identity (Internet Identity or passkey) initiate recovery after all devices are lost, with a configurable 1–7 day waiting period (3 days by default) during which any still-authorized device can dispute it. Login credentials alone cannot decrypt content. If recovery is off and all authorized devices are lost, encrypted content cannot be recovered, and recovery never restores unbacked-up local files. See the [account and recovery contract](https://dmsg.net/_/docs/account.md).
+**Prepare for device loss.** Authorize a second device, print or store an offline PQ Recovery Kit (`DMSG-PQK1`) for asymmetric post-quantum content-root recovery without relying on cloud or vetKD, optionally export a password-encrypted `.dmsgvault` backup for ordinary vault items, and review on-chain recovery settings while unlocked. On-chain account recovery is off by default for new accounts and must be explicitly enabled on an unlocked administrator device. Only when enabled can a previously bound sign-in identity (Internet Identity or passkey) initiate recovery after all devices are lost, with a configurable 1–7 day waiting period (3 days by default) during which any still-authorized device can dispute it. Login credentials alone cannot decrypt content, and recovery never restores unbacked-up local files. See the [account and recovery contract](https://dmsg.net/_/docs/account.md).
 
 ## Membership and pricing
 
-Free, Plus, Pro and Max use the same encryption and approval architecture while scaling storage, active devices, hosted Agent ID seats, channels, formal signatures and file requests. Starting a private workspace requires no handle or PANDA purchase.
+Free, Plus, Pro, and Max use the same post-quantum encryption and approval architecture while scaling storage, active devices, hosted Agent ID seats, email privacy aliases and custom domains (BYOD), Screener isolation pools, channels, formal signatures, and file requests. Starting a private workspace requires no handle or PANDA purchase.
 
 <!-- membership -->
 
-These are the same dated public figures displayed on the interactive homepage. Confirm live pricing, accepted payment methods and renewal terms inside the app before checkout. Desktop currently supports ckUSDC or ckUSDT checkout, eligible PANDA neuron annual membership, and fixed-term membership codes verified at [/_/redeem](https://dmsg.net/_/redeem) (no automatic charge at expiry); purchase paths vary by platform and release. Hosted Agent ID seats are shared across authorized devices on the same account. Wallet activation is billed separately. Channel limits apply to channels you create or sponsor; ordinary device signatures do not consume the monthly formal-signature allowance. The cloud backup file limit applies to explicit cloud backups and incoming file requests (based on the requester's active plan); file-share links and channel attachments have their own 100 MiB per-file limit. See the [commerce contract](https://dmsg.net/_/docs/commerce.md).
+These are the same dated public figures displayed on the interactive homepage. Confirm live pricing, external outbound email quotas, accepted payment methods, and renewal terms inside the app before checkout. Native dMsg email supports up to 25 MiB per message across all plans, with 25–100 MiB attachments automatically converted into expiring encrypted cloud links; Screener isolation pools do not count toward main cloud storage. On Free, 1 privacy alias and 1 custom domain receive external inbound mail only; paid plans add external outbound sending. Desktop currently supports ckUSDC or ckUSDT checkout, eligible PANDA neuron annual membership, and fixed-term membership codes verified at [/_/redeem](https://dmsg.net/_/redeem) (no automatic charge at expiry). Hosted Agent ID seats are shared across authorized devices on the same account. Wallet activation is billed separately. Channel limits apply to channels you create or sponsor; ordinary device signatures do not consume the monthly formal-signature allowance. The cloud backup file limit applies to explicit cloud backups and incoming file requests (based on the requester's active plan); file-share links and channel attachments have their own 100 MiB per-file limit. See the [commerce contract](https://dmsg.net/_/docs/commerce.md).
 
 ## Frequently asked questions
 
 ### Can I use dMsg on my own without a team or AI agent?
 
-Yes. You can use dMsg purely as a personal end-to-end encrypted vault and local file library for passwords, TOTP codes, keys, notes and documents. Inviting collaborators or connecting an AI agent via MCP is optional.
+Yes. You can use dMsg purely as a personal post-quantum encrypted vault, local file library, encrypted email inbox and address book—without registering a handle, forming a team or connecting an AI agent.
 
-### What syncs automatically across my devices, and what stays local?
+### What syncs across my devices, and what stays local?
 
-Encrypted vault entries sync across devices you explicitly authorize to unlock your vault. Signing in on a new device does not decrypt anything until an existing authorized device approves it (or a pre-enabled recovery completes). Files in your local file library stay on that device unless you explicitly create an encrypted cloud backup or share a copy; backed-up files can then be downloaded on your other authorized devices.
+Encrypted vault records, contacts and email indexes sync across devices you explicitly authorize to unlock your workspace. Signing in alone never grants decryption access until an existing authorized device approves it (or a pre-enabled recovery completes). Files in your local library stay on that device unless you explicitly back up or share a copy.
 
-### Do recipients or clients need a dMsg account to receive or send files?
+### How is dMsg Email different from conventional encrypted email providers?
 
-No. Recipients can preview or download shared files—and view or copy shared vault-item snapshots—directly in their browser without registering or installing dMsg. Clients can also upload files in their browser via a private file-request link (creating file-request links requires Plus or above). Joining an ongoing encrypted channel requires a dMsg account.
+Conventional encrypted email services typically host recipient public keys in their own database, making seamless discovery hard without trusting the provider not to swap keys. dMsg verifies each recipient's X-Wing encryption key against ICP-certified account state, rotates your EmailKey automatically when a lost device is revoked, signs every native message with per-device Ed25519 + ML-DSA-65 keys backed by ICP evidence, disables external SMTP permanently if a handle changes hands, and converts 25–100 MiB attachments into signed encrypted cloud links.
+
+### Do recipients or clients need a dMsg account for files or email?
+
+No. Recipients can open shared files and vault snapshots—or upload through a private file-request link (Plus and above)—directly in their browser with no dMsg account. External email users can also exchange standard internet mail with your @dmsg.net address, privacy aliases or custom domains, while dMsg-to-dMsg mail uses native post-quantum E2EE automatically. Joining an encrypted channel requires a dMsg account.
+
+### What does post-quantum encryption cover—and what remains visible?
+
+Hybrid X-Wing (ML-KEM-768 + X25519) with AES-256-GCM and hybrid Ed25519 + ML-DSA-65 signatures protect vault records, local and backed-up files, browser file requests, shared snapshots, private channels, encrypted contacts and native dMsg emails between authorized endpoints. Encryption does not hide operational metadata (sizes, timestamps, device/network context, required public records or external SMTP routing headers), and current protocols do not implement MLS or Double Ratchet.
 
 ### What can a connected AI agent read or execute, and how are tokens protected?
 
-An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS. The agent never receives it. Any plaintext you allow an external AI client to read is also subject to that client's data policies.
-
-### What does end-to-end encryption cover—and what remains visible?
-
-End-to-end encryption protects vault entries, local and backed-up file contents, filenames in manifests, shared snapshots and private channel messages between authorized endpoints. It does not hide operational metadata such as ciphertext sizes, timestamps, connection metadata, or public identity, handle and delegation records required by protocol.
+An AI client connected through dmsg mcp acts under its own Agent ID and can only read or write the vault tags, file folders and channels you grant. dmsg_vault_read always masks passwords and OTP secrets. After you approve issue.create for the configured repository, dMsg sends the token to GitHub over HTTPS—the agent never receives it. Autonomous Agent Mail stays strictly separate from your personal human email inbox, and any plaintext you allow an external AI client to read is also governed by its own data policies.
 
 ### What happens if I lose every authorized device?
 
-Prepare while you still have an unlocked device: authorize a second device, export an independent password-encrypted .dmsgvault backup for ordinary vault items if desired, and review your on-chain recovery policy. On-chain account recovery is off by default for new accounts and must be explicitly enabled in advance on an unlocked administrator device. If on-chain recovery was enabled beforehand and you still control a linked sign-in identity (Internet Identity or passkey), you can initiate recovery and wait out the configured 1–7 day delay (3 days by default), during which any still-authorized device can cancel the request. If all authorized devices are lost while on-chain recovery is off, sign-in credentials alone cannot decrypt your vault, and recovery never restores local files that were never backed up or uploaded.
+Prepare while you still have an unlocked device: authorize a second device, store an offline PQ Recovery Kit (DMSG-PQK1) for asymmetric post-quantum content-root recovery, export a password-encrypted .dmsgvault backup for ordinary vault items if desired, and review your on-chain recovery policy. On-chain account recovery is off by default for new accounts and must be explicitly enabled in advance on an unlocked administrator device. When on-chain recovery is enabled beforehand and you still control a linked sign-in identity (Internet Identity or passkey), you can initiate recovery and wait out the configured 1–7 day delay (3 days by default), during which any still-authorized device can cancel it. Signing in alone never decrypts your vault, and recovery never restores local files that were never backed up or uploaded.
 
-### What happens when I revoke a share link, device or agent permission?
+### What happens when I revoke a device, share link or agent permission?
 
-Revoking a share link, file-request link, device or agent capability stops new authorizations under the corresponding protocol rules (with short bounded cache windows on cloud safety snapshots). Downloads or actions already authorized may finish, and revocation cannot delete files, screenshots or plaintext someone or an external agent has already saved.
+Revoking a decrypting device triggers content-root and EmailKey rotation so future vault updates and incoming mail cannot be decrypted by the revoked device. Revoking a share link, file-request link or agent capability stops new authorizations under the corresponding protocol rules. Revocation cannot erase files, screenshots or plaintext someone or an external agent has already saved.
 
-### Why does dMsg use the Internet Computer (ICP) blockchain?
+### Why does dMsg use the Internet Computer (ICP), and who governs upgrades?
 
-dMsg uses ICP canisters for verifiable account and device authority, public identity directory certificates, and membership entitlements—not to store private messages or files on-chain. Mainnet control canisters are governed through ICPanda SNS proposals (d7wvo-iiaaa-aaaaq-aacsq-cai), preventing cloud operators from unilaterally rewriting on-chain account rules.
+dMsg uses ICP canisters for verifiable account and device authority, certified public-key discovery for email and identity documents, and membership entitlements—never to store private messages, emails or files on-chain. Mainnet control canisters list the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai) as sole controller, so upgrades require a public DAO proposal and vote. Governance itself is a trusted party, while desktop/mobile releases and cloud ciphertext delivery operate outside that on-chain vote.
 
-### How do I subscribe, pay for a plan, or redeem a code?
+### How do plans, payments, platforms and account deletion work?
 
-Review live pricing, payment options and renewal terms inside dMsg before confirming. Desktop currently supports annual checkout with ckUSDC or ckUSDT, as well as annual membership backed by an eligible staked PANDA neuron; fixed-term promo codes can be verified at /_/redeem and confirmed in the app with no automatic charge at expiry. Available purchase paths vary by platform and release.
-
-### Who builds dMsg, and what are the governance boundaries?
-
-dMsg is built by ICPanda DAO. Upgrades to dMsg's on-chain canisters require a public proposal and vote on the ICPanda SNS dashboard. Governance itself is a trusted party, while desktop/mobile client releases and production cloud delivery infrastructure are operated and released outside that on-chain vote.
-
-### Which platforms are supported today, and how can I delete my account?
-
-dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64), plus CLI binaries for macOS, Windows and Linux (x86_64 / arm64). Android is in internal testing. See [/_/delete-account](https://dmsg.net/_/delete-account) for instructions on removing local data and requesting permanent deletion of your cloud account.
+Review live pricing, payment options, external email limits and renewal terms inside dMsg before confirming. Desktop currently supports annual checkout with ckUSDC or ckUSDT, eligible staked PANDA neuron annual membership, and fixed-term promo codes verified at /_/redeem (no automatic charge at expiry). dMsg is live on the App Store for iPhone and iPad, with desktop apps for macOS (Apple Silicon) and Windows (x64) plus CLI binaries for macOS, Windows and Linux; Android (net.dmsg.android) is waiting for Google Play review. See [/_/delete-account](https://dmsg.net/_/delete-account) to permanently delete your cloud account.
 
 ## Public documentation and current status
 
 This guide and the linked document snapshots are built from the public repository. They describe the product and public implementation, not a verification of every production deployment. A new build date does not mean that every source document was reviewed on that date. Each reference retains its own review dates and limitations. Use the [build manifest](https://dmsg.net/_/knowledge.json) for source revision and content hashes, and the [release page](https://github.com/ldclabs/ic-panda/releases/latest) for shipped binaries.
 
 - [Technical architecture and trust domains](https://dmsg.net/_/docs/architecture.md)
+- [Post-quantum encryption design and boundaries](https://dmsg.net/_/docs/encryption.md)
+- [Post-quantum end-to-end encrypted email architecture](https://dmsg.net/_/docs/email.md)
 - [Public protocol index and signature formats](https://dmsg.net/_/docs/protocols.md)
 - [Encrypted storage and sharing](https://dmsg.net/_/docs/cloud.md)
+- [Face-to-face encrypted Nearby Share](https://dmsg.net/_/docs/nearby.md)
 - [Multisig wallet contract](https://dmsg.net/_/docs/wallet.md)
 - [Privacy policy](https://dmsg.net/_/privacy), [terms](https://dmsg.net/_/terms/v1.txt), [delete account](https://dmsg.net/_/delete-account), [redeem code](https://dmsg.net/_/redeem) and [support](https://dmsg.net/_/support)
 

@@ -26,6 +26,16 @@ export const sources = [
     'docs/dmsg_architecture.md'
   ],
   [
+    'encryption',
+    'Post-quantum encryption design and boundaries',
+    'docs/dmsg_encryption.md'
+  ],
+  [
+    'email',
+    'Post-quantum end-to-end encrypted email architecture',
+    'docs/dmsg_email.md'
+  ],
+  [
     'protocols',
     'Public protocols and signature formats',
     'docs/protocol/README.md'
@@ -36,6 +46,11 @@ export const sources = [
     'docs/protocol/account_root.md'
   ],
   ['cloud', 'Encrypted content, files and sharing', 'docs/protocol/cloud.md'],
+  [
+    'nearby',
+    'Face-to-face encrypted nearby sharing',
+    'docs/protocol/nearby_share.md'
+  ],
   [
     'agents',
     'Agent connector, tools and capabilities',
@@ -177,14 +192,20 @@ export function rewriteLinks(markdown, sourcePath) {
 
 function membershipTable(membership, zh) {
   const heading = zh
-    ? '| 会员 | USD / 年 | 加密云存储 | 云端备份单文件上限 | 活跃设备 | 托管的智能体 ID | 活跃频道 | 正式签名 / 月 | 钱包名额 |'
-    : '| Plan | USD / year | Encrypted cloud storage | Cloud backup file limit | Active devices | Hosted Agent IDs | Active channels | Formal signatures / month | Wallet slots |'
+    ? '| 会员 | USD / 年 | 加密云存储 | 云端备份单文件上限 | 活跃设备 | 托管的智能体 ID | 隐私邮件别名 | 自定义域名（BYOD） | 筛查缓冲池 | 活跃频道 | 正式签名 / 月 | 钱包名额 |'
+    : '| Plan | USD / year | Encrypted cloud storage | Cloud backup file limit | Active devices | Hosted Agent IDs | Privacy email aliases | Custom domains (BYOD) | Screener pool | Active channels | Formal signatures / month | Wallet slots |'
+  const fmtEmail = (count, inboundOnly) =>
+    inboundOnly
+      ? zh
+        ? `${count}（仅收信）`
+        : `${count} (inbound)`
+      : String(count)
   return (
-    `${zh ? '公开价格核对日期' : 'Public pricing checked'}: ${membership.checkedAt}\n\n${heading}\n| --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |\n` +
+    `${zh ? '公开价格核对日期' : 'Public pricing checked'}: ${membership.checkedAt}\n\n${heading}\n| --- | ---: | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |\n` +
     membership.plans
       .map(
         (plan) =>
-          `| ${plan.name} | ${plan.usd} | ${plan.storage} ${plan.unit} | ${plan.backupFileMiB} MiB | ${plan.devices} | ${plan.agentIds} | ${plan.channels} | ${plan.signatures} | ${plan.wallets} |`
+          `| ${plan.name} | ${plan.usd} | ${plan.storage} ${plan.unit} | ${plan.backupFileMiB} MiB | ${plan.devices} | ${plan.agentIds} | ${fmtEmail(plan.emailAliases, plan.emailInboundOnly)} | ${fmtEmail(plan.customDomains, plan.emailInboundOnly)} | ${plan.screenerPoolMiB} MiB | ${plan.channels} | ${plan.signatures} | ${plan.wallets} |`
       )
       .join('\n')
   )
@@ -493,7 +514,7 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
       description,
       applicationCategory: 'SecurityApplication',
       applicationSubCategory:
-        'End-to-end encrypted vault, file sharing and AI agent permissions',
+        'Post-quantum end-to-end encrypted vault, email, file sharing and AI agent permissions',
       operatingSystem: ['iOS', 'iPadOS', 'macOS', 'Windows', 'Linux (CLI)'],
       image: `${origin}/_assets/dmsg/og-image.png`,
       isAccessibleForFree: true,
@@ -510,18 +531,18 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
         category: plan.usd ? 'Annual membership' : 'Free plan',
         price: String(plan.usd),
         priceCurrency: 'USD',
-        description: `${plan.storage} ${plan.unit} encrypted cloud storage, ${plan.devices} active devices, ${plan.agentIds} hosted Agent IDs${plan.fileRequests ? ', file requests' : ''}`
+        description: `${plan.storage} ${plan.unit} encrypted cloud storage, ${plan.devices} active devices, ${plan.agentIds} hosted Agent IDs, ${plan.emailAliases} email aliases & ${plan.customDomains} custom domains${plan.emailInboundOnly ? ' (inbound only)' : ''}${plan.fileRequests ? ', file requests' : ''}`
       })),
       featureList: [
-        'End-to-end encrypted vault for passwords, TOTP codes, SSH keys, API tokens and notes',
-        'Vault sync across devices approved through pairing',
-        'Encrypted local file library with explicit cloud backups and portable .dmsgvault exports',
-        'Expiring, revocable file and vault-snapshot sharing links without recipient sign-up',
-        'Write-only encrypted file request links for collecting client files (Plus and above)',
-        'End-to-end encrypted channels',
-        'AI agent access through local MCP with masked secrets and explicit human approval',
-        'Independently verifiable COSE document signatures',
-        'Account and device authorization on the Internet Computer, upgraded only by ICPanda DAO proposal',
+        'Post-quantum hybrid encryption (X-Wing: ML-KEM-768 + X25519) with AES-256-GCM across vault, files, channels and native email',
+        'Post-quantum encrypted email (dmsg-email/1) with ICP-certified public-key discovery, automatic EmailKey rotation on device revocation, 25 MiB native copies and 25–100 MiB encrypted cloud attachments',
+        'External internet email (@dmsg.net, privacy aliases, and custom BYOD domains) sealed with X-Wing before storage and protected by a 14-day isolated Screener pool',
+        'End-to-end encrypted contacts with vCard 4.0 import/export and unified blocklist rules',
+        'End-to-end encrypted vault sync across authorized devices, portable .dmsgvault backups, and offline PQ Recovery Kit (DMSG-PQK1)',
+        'Encrypted local file library with explicit cloud backups, face-to-face Nearby Share, expiring file/vault-snapshot links and write-only file requests (Plus and above)',
+        'AI agent access through local MCP with dedicated Agent IDs, masked secrets and explicit human approval',
+        'Hybrid Ed25519 + ML-DSA-65 COSE signatures verified locally in the browser',
+        'Account, device and PKI authority on Internet Computer canisters governed by ICPanda DAO proposals',
         'Multisig wallets'
       ]
     },
@@ -568,7 +589,7 @@ export function buildPublicContent(output = resolve(frontend, 'dist')) {
   write('_/knowledge.json', JSON.stringify(manifest, null, 2) + '\n')
   write(
     'llms.txt',
-    `# dMsg (dMsg 端密)\n\n> dMsg is an end-to-end encrypted private workspace for passwords, keys, notes and files. It syncs your encrypted vault across authorized devices, keeps your local file library separate from explicit cloud backups, lets you share expiring file or vault-snapshot links and collect client files in the browser without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval. Account and device authority run on Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), where upgrades require a public DAO proposal.\n\n## Key facts\n\n- Brand names: dMsg (English), dMsg 端密 / 端密 (Chinese), dMsg - Private Workspace (App Store).\n- Category: end-to-end encrypted vault, local file library, controlled file sharing & collection, and AI agent permissions.\n- Platforms: iPhone and iPad (App Store), Mac with Apple Silicon, Windows x64; command line also on Linux. Android is in internal testing.\n- Price: ${priceFact(membership, false)}\n- Recipients need no account to open a shared file or vault-snapshot link, or to upload through a file-request link. File requests require Plus or above.\n- Vault records sync across authorized devices. Local library files upload only when the owner backs up or shares a copy. Portable password-encrypted .dmsgvault exports cover ordinary vault items and optional attachments.\n- AI agents connect through local MCP with their own Agent ID and granted capabilities. Concealed fields and OTP stay masked; supported local credential-use policies (currently GitHub issue.create on a specified repository) and formal signatures require explicit human approval.\n- Governance: each dMsg control canister lists the ICPanda SNS root as its only controller (checked 2026-11-12); see https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai. Apps and the cloud service are released and operated outside that vote.\n- On-chain recovery is off by default for new accounts and must be enabled in advance.\n\nPublic information requires no login or JavaScript. Workspace access requires the owner's explicit capabilities. These documents are generated with the website from public source; source implementation, released binaries and deployed services can differ. Keep each document's review dates and limitations. Use tools/list for the installed MCP catalog.\n\n## Start here\n\n- [Product, installation, agent setup, pricing and trust boundaries](${origin}/index.md)\n- [简体中文产品与接入指南](${origin}/index.zh.md)\n- [Build revision, generation time and content hashes](${origin}/_/knowledge.json)\n- [Latest releases and checksums](${github}/releases/latest)\n\n## Public implementation and contracts\n\n${sources.map((source) => `- [${source.title}](${source.url})`).join('\n')}\n\n## Optional\n\n- [Complete English guide and public reference bundle](${origin}/llms-full.txt): Large file; prefer individual references for a focused question.\n- [Privacy policy](${origin}/_/privacy)\n- [Terms of service](${origin}/_/terms/v1.txt)\n- [Delete account guide](${origin}/_/delete-account)\n- [Redeem membership code](${origin}/_/redeem)\n- [Source repository](${github})\n`
+    `# dMsg (dMsg 端密)\n\n> dMsg is a post-quantum end-to-end encrypted private workspace for passwords, keys, files, email, and AI permissions. It uses hybrid X-Wing (ML-KEM-768 + X25519) encryption and hybrid Ed25519 + ML-DSA-65 signatures, verifies device authority and recipient email keys against Internet Computer (ICP) canisters controlled by the ICPanda SNS Root (d7wvo-iiaaa-aaaaq-aacsq-cai), supports @dmsg.net and custom-domain internet email plus browser file sharing/collection without recipient sign-up, and connects AI agents via local MCP with masked secrets and explicit human approval.\n\n## Key facts\n\n- Brand names: dMsg (English), dMsg 端密 / 端密 (Chinese), dMsg - Private Workspace (App Store).\n- Category: post-quantum end-to-end encrypted vault, local file library, encrypted email & contacts, controlled file sharing & collection, and AI agent permissions.\n- Platforms: iPhone and iPad (App Store), Mac with Apple Silicon, Windows x64; command line also on Linux. Android (net.dmsg.android) is waiting for Google Play review.\n- Price: ${priceFact(membership, false)}\n- Post-quantum cryptography: hybrid X-Wing (ML-KEM-768 + X25519) with AES-256-GCM and hybrid Ed25519 + ML-DSA-65 signatures; offline PQ Recovery Kit (DMSG-PQK1) supports asymmetric post-quantum content-root recovery.\n- Post-quantum email: dMsg-to-dMsg mail verifies recipient X-Wing keys directly against ICP-certified account state (no manual PGP fingerprints, blocking provider MITM key swaps), auto-rotates EmailKey on device revocation, holds up to 25 MiB per recipient natively, and converts 25–100 MiB attachments into signed encrypted cloud links. External SMTP mail (@dmsg.net, privacy aliases, and custom domains) arrives with honest weakest-link labels, 14-day Screener isolation, and X-Wing encryption before storage.\n- Recipients need no account to open a shared file or vault-snapshot link, or to upload through a file-request link (Plus and above). Face-to-face encrypted Nearby Share works directly across devices.\n- Vault records, contacts (vCard 4.0) and email indexes sync across authorized devices. Local library files upload only when the owner backs up or shares a copy. Portable password-encrypted .dmsgvault exports cover ordinary vault items and optional attachments.\n- AI agents connect through local MCP with their own Agent ID and granted capabilities. Concealed fields and OTP stay masked; supported local credential-use policies (currently GitHub issue.create on a specified repository) and formal signatures require explicit human approval. Autonomous Agent Mail stays separate from human dMsg Email.\n- Governance: each dMsg control canister lists the ICPanda SNS root as its only controller; see https://dashboard.internetcomputer.org/sns/d7wvo-iiaaa-aaaaq-aacsq-cai. Apps and the cloud service are released and operated outside that vote.\n- On-chain recovery is off by default for new accounts and must be enabled in advance.\n\nPublic information requires no login or JavaScript. Workspace access requires the owner's explicit capabilities. These documents are generated with the website from public source; source implementation, released binaries and deployed services can differ. Keep each document's review dates and limitations. Use tools/list for the installed MCP catalog.\n\n## Start here\n\n- [Product, installation, agent setup, pricing and trust boundaries](${origin}/index.md)\n- [简体中文产品与接入指南](${origin}/index.zh.md)\n- [Build revision, generation time and content hashes](${origin}/_/knowledge.json)\n- [Latest releases and checksums](${github}/releases/latest)\n\n## Public implementation and contracts\n\n${sources.map((source) => `- [${source.title}](${source.url})`).join('\n')}\n\n## Optional\n\n- [Complete English guide and public reference bundle](${origin}/llms-full.txt): Large file; prefer individual references for a focused question.\n- [Privacy policy](${origin}/_/privacy)\n- [Terms of service](${origin}/_/terms/v1.txt)\n- [Delete account guide](${origin}/_/delete-account)\n- [Redeem membership code](${origin}/_/redeem)\n- [Source repository](${github})\n`
   )
   write(
     'llms-full.txt',

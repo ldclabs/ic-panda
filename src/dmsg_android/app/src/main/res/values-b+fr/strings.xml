@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Configuration de votre espace chiffré. Gardez dMsg ouvert."</string>
     <string name="access_setup_unconfirmed" formatted="false">"La configuration du compte n’est pas encore confirmée. Vérifiez votre connexion et réessayez pour reprendre la configuration enregistrée."</string>
     <string name="access_sign_in_another" formatted="false">"Se connecter à un autre compte"</string>
-    <string name="access_workspace_intro" formatted="false">"Synchronisez votre coffre chiffré entre vos appareils autorisés. Les fichiers restent sur cet appareil jusqu’à ce que vous les sauvegardiez ou en partagiez une copie."</string>
+    <string name="access_workspace_intro" formatted="false">"Synchronisez votre coffre post-quantique, vos e-mails chiffrés et vos contacts sur les appareils autorisés. Les fichiers locaux restent sur cet appareil tant que vous ne les sauvegardez pas ou n’en partagez pas une copie."</string>
     <string name="add_permission" formatted="false">"Ajouter une autorisation"</string>
     <string name="android_purchase_privacy" formatted="false">"Lorsqu’ils sont configurés, les achats Google Play utilisent les services Google de compte, de facturation et de vérification de l’appareil. Les jetons d’achat sont conservés chiffrés jusqu’à ce que le service vérifie la livraison. Le contenu dMsg n’est pas envoyé à Google. La politique du service ci-dessous décrit aussi les services propres à Apple utilisés par d’autres applications dMsg."</string>
     <string name="app_language" formatted="false">"Langue"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Document long tronqué pour l’aperçu. Téléchargez-le ou ouvrez-le dans une autre application pour tout voir."</string>
     <string name="preview_unavailable" formatted="false">"Ce fichier n’est plus disponible."</string>
     <string name="preview_unsupported" formatted="false">"L’aperçu n’est pas pris en charge pour ce type de fichier."</string>
-    <string name="product_category" formatted="false">"Espace de travail privé chiffré de bout en bout"</string>
-    <string name="product_summary" formatted="false">"Gardez mots de passe, clés et notes dans votre coffre. Partagez vos fichiers par lien à durée limitée. À partir de Plus, vos correspondants peuvent aussi vous envoyer des fichiers depuis leur navigateur."</string>
+    <string name="product_category" formatted="false">"Espace de travail privé à chiffrement post-quantique de bout en bout"</string>
+    <string name="product_summary" formatted="false">"Conservez mots de passe, clés, notes et contacts dans votre coffre post-quantique. Échangez des e-mails chiffrés vérifiés par les clés ICP, partagez des fichiers par lien temporaire et collectez des fichiers via navigateur auprès de quiconque dès Plus."</string>
     <string name="promo_applied" formatted="false">"Abonnement activé. Les limites de votre offre sont en cours d\'actualisation."</string>
     <string name="promo_check_code" formatted="false">"Vérifier le code"</string>
     <string name="promo_code_label" formatted="false">"Code promotionnel"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Époque · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Frais estimés"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Chaque membre peut envoyer des messages."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Toutes les offres incluent le chiffrement de bout en bout et la révocation des appareils."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Chaque formule inclut le chiffrement post-quantique de bout en bout, la messagerie chiffrée native et la rotation automatique des clés lors de la révocation d’un appareil."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Exécuter la proposition approuvée"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Exécuter cette proposition approuvée ?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Exécuter avec les signatures recueillies"</string>

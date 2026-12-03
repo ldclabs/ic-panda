@@ -70,6 +70,14 @@
         }[report.content]
   )
 
+  const signatureText = $derived(
+    !report || !report.signature
+      ? ''
+      : report.postQuantum
+        ? $t('Hybrid post-quantum signature (Ed25519 + ML-DSA-65)')
+        : $t('Classical Ed25519 signature')
+  )
+
   const checks = $derived(
     !report
       ? []
@@ -84,7 +92,11 @@
                   : true,
             detail: contentText
           },
-          { label: $t('Signature'), ok: report.signature },
+          {
+            label: $t('Signature'),
+            ok: report.signature,
+            detail: signatureText
+          },
           { label: $t('Key and account'), ok: report.binding },
           { label: $t('Authorization evidence'), ok: report.evidence }
         ]
@@ -265,6 +277,15 @@
                     <div
                       ><dt>{$t('Signing key fingerprint')}</dt><dd
                         ><code dir="ltr">{hex(report.keyFingerprint)}</code></dd
+                      ></div
+                    >
+                  {/if}
+                  {#if report.signature}
+                    <div
+                      ><dt>{$t('Signature scheme')}</dt><dd
+                        >{report.postQuantum
+                          ? $t('Hybrid post-quantum (Ed25519 + ML-DSA-65)')
+                          : $t('Classical (Ed25519)')}</dd
                       ></div
                     >
                   {/if}

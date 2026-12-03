@@ -9,7 +9,7 @@
     <string name="access_setting_up_workspace" formatted="false">"Şifreli çalışma alanınız kuruluyor. Lütfen dMsg uygulamasını açık tutun."</string>
     <string name="access_setup_unconfirmed" formatted="false">"Hesap kurulumu henüz onaylanmadı. Bağlantınızı kontrol edip kaydedilen kuruluma devam etmek için yeniden deneyin."</string>
     <string name="access_sign_in_another" formatted="false">"Başka bir hesapta oturum açın"</string>
-    <string name="access_workspace_intro" formatted="false">"Şifreli kasanızı onayladığınız cihazlar arasında eşitleyin. Dosyalar, siz yedekleyene veya bir kopyasını paylaşana kadar bu cihazda kalır."</string>
+    <string name="access_workspace_intro" formatted="false">"Kuantum sonrası kasanızı, şifreli e-postalarınızı ve kişilerinizi yetki verdiğiniz cihazlar arasında eşitleyin. Yerel dosyalar siz yedekleyene veya bir kopyasını paylaşana kadar bu cihazda kalır."</string>
     <string name="add_permission" formatted="false">"İzin ekle"</string>
     <string name="android_purchase_privacy" formatted="false">"Yapılandırıldığında Google Play satın alımları, Google hesabı, faturalandırma ve cihaz doğrulama hizmetlerini kullanır. Satın alma jetonları, hizmet hakların teslimini doğrulayana kadar şifreli saklanır. dMsg içeriği Google\'a gönderilmez. Aşağıdaki hizmet politikası, diğer dMsg uygulamalarının kullandığı Apple\'a özgü hizmetleri de açıklar."</string>
     <string name="app_language" formatted="false">"Dil"</string>
@@ -388,8 +388,8 @@
     <string name="preview_truncated" formatted="false">"Uzun belge önizleme için kısaltıldı. Tüm içeriği görmek için indirin veya harici olarak açın."</string>
     <string name="preview_unavailable" formatted="false">"Bu dosya artık kullanılamıyor."</string>
     <string name="preview_unsupported" formatted="false">"Bu dosya türü için önizleme desteklenmiyor."</string>
-    <string name="product_category" formatted="false">"Uçtan uca şifreli özel çalışma alanı"</string>
-    <string name="product_summary" formatted="false">"Parolaları, anahtarları ve notları kasanızda saklayın. Dosyaları süreli bağlantılarla paylaşın. Plus ve üzeri planlarda başkalarının tarayıcılarından gönderdiği dosyaları da alabilirsiniz."</string>
+    <string name="product_category" formatted="false">"Kuantum sonrası uçtan uca şifreli özel çalışma alanı"</string>
+    <string name="product_summary" formatted="false">"Parolaları, anahtarları, notları ve kişileri kuantum sonrası kasanızda saklayın. ICP anahtarlarıyla doğrulanan şifreli e-posta gönderip alın, süreli bağlantılarla dosya paylaşın ve Plus ve üzerinde herkesten tarayıcı üzerinden dosya toplayın."</string>
     <string name="promo_applied" formatted="false">"Üyelik etkinleştirildi. Plan limitleriniz yenileniyor."</string>
     <string name="promo_check_code" formatted="false">"Kodu kontrol et"</string>
     <string name="promo_code_label" formatted="false">"Promosyon kodu"</string>
@@ -1066,7 +1066,7 @@
     <string name="text_epoch_4202c18" formatted="false">"Dönem · "</string>
     <string name="text_estimated_fee_4475126" formatted="false">"Tahmini ücret"</string>
     <string name="text_every_member_can_send_messages_020f52c" formatted="false">"Her üye mesaj gönderebilir."</string>
-    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Tüm planlarda uçtan uca şifreleme ve cihaz erişimini iptal etme dahildir."</string>
+    <string name="text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04" formatted="false">"Her plan kuantum sonrası uçtan uca şifreleme, yerleşik şifreli e-posta ve cihaz iptalinde otomatik anahtar yenileme içerir."</string>
     <string name="text_execute_approved_proposal_99a02a0" formatted="false">"Onaylanan teklifi yürüt"</string>
     <string name="text_execute_this_approved_proposal_e012aa8" formatted="false">"Bu onaylı teklif yürütülsün mü?"</string>
     <string name="text_execute_with_collected_signatures_9f128ac" formatted="false">"Toplanan imzalarla yürüt"</string>

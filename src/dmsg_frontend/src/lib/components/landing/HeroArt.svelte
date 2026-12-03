@@ -56,7 +56,7 @@
       from: 'agent',
       via: `agent:${AGENT}`,
       title: 'Sign the project statement',
-      effect: 'Approving generates a device-signed COSE statement.',
+      effect: 'Approving generates a hybrid post-quantum COSE signature.',
       approved: 'Approved in this example.',
       rejected: 'Rejected. Nothing was signed.'
     },
@@ -241,8 +241,8 @@
     const to = {
       vault: 'Vault',
       files: 'Files',
+      mail: 'Email',
       channels: 'Channels',
-      wallets: 'Multisig wallets',
       agent: ''
     }[room]
     record({ glyph, from, to, note })
@@ -354,12 +354,21 @@
     for (let round = 0; ; round++) {
       await enter('you', 'vault', 'Encrypted before sync', 'vault')
       await wait(500)
-      await enter(
-        'teammate',
-        'channels',
-        'End-to-end encrypted channel',
-        'chat'
-      )
+      if (round % 2 === 0) {
+        await enter(
+          'teammate',
+          'mail',
+          'Post-quantum encrypted email',
+          'mail'
+        )
+      } else {
+        await enter(
+          'teammate',
+          'channels',
+          'End-to-end encrypted channel',
+          'chat'
+        )
+      }
       await wait(500)
       await enter('agent', 'files', 'Access to the selected folder', 'folder')
       await wait(700)

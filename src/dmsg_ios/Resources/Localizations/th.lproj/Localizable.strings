@@ -20,6 +20,8 @@
 	<string>30 วัน</string>
 	<key>7 days</key>
 	<string>7 วัน</string>
+	<key>@handle or email</key>
+	<string>@ชื่อผู้ใช้หรืออีเมล</string>
 	<key>A .dmsgvault backup saves current vault items and any attachments you include. It cannot restore access to your account. History, trash, drafts, conflict copies and dMsg-managed keys are excluded.</key>
 	<string>ข้อมูลสำรอง .dmsgvault เก็บรายการปัจจุบันในตู้นิรภัยและไฟล์แนบที่คุณเลือก ใช้กู้สิทธิ์เข้าถึงบัญชีไม่ได้ ไม่รวมประวัติ ถังขยะ ฉบับร่าง สำเนาที่ขัดแย้ง และคีย์ที่ dMsg จัดการ</string>
 	<key>A background transfer belongs to another account. Switch to that account to finish or cancel it.</key>
@@ -184,8 +186,6 @@
 	<string>ทั้งหมดตามทัน</string>
 	<key>All devices lost?</key>
 	<string>อุปกรณ์ทั้งหมดสูญหาย?</string>
-	<key>Permanently delete all messages in this account’s Trash?</key>
-	<string>ลบข้อความทั้งหมดในถังขยะของบัญชีนี้อย่างถาวรหรือไม่</string>
 	<key>All files</key>
 	<string>ไฟล์ทั้งหมด</string>
 	<key>All groups</key>
@@ -200,6 +200,8 @@
 	<string>อนุญาตให้เข้าควบคุมแทนผ่านการเข้าสู่ระบบแบบมีระยะเวลารอ</string>
 	<key>Allow direct inbox contact</key>
 	<string>Allow direct inbox contact</string>
+	<key>Allow future emails from this sender</key>
+	<string>อนุญาตผู้ส่งนี้เสมอ</string>
 	<key>Allow key rotation</key>
 	<string>อนุญาตการหมุนเวียนคีย์</string>
 	<key>Allow nearby discovery</key>
@@ -236,6 +238,8 @@
 	<string>การแทนที่ด้วยค่าว่างจะลบค่าที่บันทึกไว้</string>
 	<key>Annual creations</key>
 	<string>Annual creations</string>
+	<key>Any connection</key>
+	<string>ทุกการเชื่อมต่อ</string>
 	<key>Anyone with the complete link and required password can retrieve it within its limits.</key>
 	<string>ใครก็ตามที่มีลิงก์ที่สมบูรณ์และรหัสผ่านที่จำเป็นสามารถเรียกค้นได้ภายในขีดจำกัด</string>
 	<key>Anyone with the link</key>
@@ -546,6 +550,8 @@
 	<string>ภาพรวมของช่อง</string>
 	<key>Channels</key>
 	<string>ช่อง</string>
+	<key>Check Sent</key>
+	<string>ตรวจสอบเมลที่ส่ง</string>
 	<key>Check account IDs and remove duplicates.</key>
 	<string>ตรวจสอบ ID บัญชีและลบรายการซ้ำ</string>
 	<key>Check addresses</key>
@@ -602,6 +608,8 @@
 	<string>เลือกบัญชี</string>
 	<key>Choose an attachment</key>
 	<string>เลือกไฟล์แนบ</string>
+	<key>Choose an available sender to reply.</key>
+	<string>เลือกที่อยู่ผู้ส่งที่ใช้งานได้</string>
 	<key>Choose at least one field, note or attachment before selecting a nearby receiver.</key>
 	<string>เลือกอย่างน้อยหนึ่งฟิลด์ บันทึก หรือไฟล์แนบก่อนเลือกผู้รับใกล้เคียง</string>
 	<key>Choose avatar</key>
@@ -622,6 +630,8 @@
 	<string>เลือกภาษาสำหรับ dMsg ในการตั้งค่า iOS</string>
 	<key>Choose the storage and device capacity that fits your everyday work. Upgrade to collect files by upload link and make room for more.</key>
 	<string>เลือกพื้นที่จัดเก็บและจำนวนอุปกรณ์ที่เหมาะกับงานประจำวันของคุณ อัปเกรดเพื่อรวบรวมไฟล์ผ่านลิงก์อัปโหลดและเพิ่มพื้นที่ได้มากขึ้น</string>
+	<key>Choose vCard file</key>
+	<string>เลือกไฟล์</string>
 	<key>Choose which version to keep. Existing history is retained; secrets are never silently overwritten.</key>
 	<string>เลือกเวอร์ชันที่จะเก็บไว้ ประวัติศาสตร์ที่มีอยู่จะถูกเก็บรักษาไว้ ความลับไม่เคยถูกเขียนทับอย่างเงียบๆ</string>
 	<key>Choose who may send you free letters. Blocked accounts remain blocked until you unblock them.</key>
@@ -950,6 +960,8 @@
 	<string>ปรับแต่งช่องข้อมูล</string>
 	<key>Cvv</key>
 	<string>ประวัติย่อ</string>
+	<key>DKIM</key>
+	<string>DKIM</string>
 	<key>DMARC</key>
 	<string>DMARC</string>
 	<key>DMSG_NOTIFICATION_ACTION</key>
@@ -988,6 +1000,8 @@
 	<string>ลบสำเนา</string>
 	<key>Delete this cloud backup?</key>
 	<string>ลบข้อมูลสำรองบนคลาวด์นี้ใช่ไหม</string>
+	<key>Delete this email?</key>
+	<string>ลบอีเมลนี้หรือไม่</string>
 	<key>Deleted</key>
 	<string>วันที่ลบ</string>
 	<key>Deleted here · save a copy</key>
@@ -1004,6 +1018,8 @@
 	<string>สถานะการลบ</string>
 	<key>Deliver a secret to a local process</key>
 	<string>ส่งมอบความลับให้กับกระบวนการในท้องถิ่น</string>
+	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
+	<string>ยังยืนยันการส่งไม่ได้ โปรดตรวจสอบกล่องส่งแล้วก่อนส่งข้อความนี้อีกครั้ง</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
 	<string>ยังไม่ยืนยันการส่งถึง การลองอีกครั้งจะใช้รายงานเดิม</string>
 	<key>Delivery report</key>
@@ -1184,8 +1200,6 @@
 	<string>กำลังเข้ารหัสบนอุปกรณ์นี้…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
-	<key>End-to-end encrypted private workspace</key>
-	<string>พื้นที่ทำงานส่วนตัวที่เข้ารหัสจากต้นทางถึงปลายทาง</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1218,8 +1232,8 @@
 	<string>รายละเอียดข้อผิดพลาด</string>
 	<key>Estimated fee</key>
 	<string>ค่าธรรมเนียมโดยประมาณ</string>
-	<key>Every plan includes end-to-end encryption and device revocation.</key>
-	<string>ทุกแพ็กเกจมีการเข้ารหัสแบบต้นทางถึงปลายทางและการเพิกถอนสิทธิ์อุปกรณ์</string>
+	<key>Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.</key>
+	<string>ทุกแพ็กเกจมาพร้อมการเข้ารหัสจากต้นทางถึงปลายทางหลังยุคควอนตัม อีเมลเข้ารหัสแบบเนทีฟ และการหมุนเวียนคีย์อัตโนมัติเมื่อเพิกถอนอุปกรณ์</string>
 	<key>Execute</key>
 	<string>เรียกใช้</string>
 	<key>Execute approved proposal</key>
@@ -1252,8 +1266,6 @@
 	<string>Exports active encrypted contacts in RFC 6350 vCard 4.0 format.</string>
 	<key>External</key>
 	<string>External</string>
-	<key>SMTP · Unencrypted connection</key>
-	<string>SMTP · การเชื่อมต่อที่ไม่ได้เข้ารหัส</string>
 	<key>External SMTP · Transport TLS only</key>
 	<string>External SMTP · Transport TLS only</string>
 	<key>External email</key>
@@ -1264,6 +1276,8 @@
 	<string>External receive policy</string>
 	<key>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</key>
 	<string>External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured.</string>
+	<key>External recipients receive this message by email (SMTP).</key>
+	<string>ผู้รับภายนอกจะได้รับข้อความนี้ผ่าน SMTP</string>
 	<key>External senders only bypass the Screener when DMARC passes.</key>
 	<string>External senders only bypass the Screener when DMARC passes.</string>
 	<key>Failed</key>
@@ -1318,6 +1332,8 @@
 	<string>ไฟล์ในโฟลเดอร์นี้</string>
 	<key>Files over 100 MiB cannot be shared by link.</key>
 	<string>ไฟล์ที่ใหญ่กว่า 100 MiB ไม่สามารถแชร์ผ่านลิงก์ได้</string>
+	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
+	<string>ไฟล์ที่เกินขีดจำกัดของข้อความจะส่งเป็นลิงก์ที่เข้ารหัส ไฟล์ละไม่เกิน 100 MiB</string>
 	<key>Files to send</key>
 	<string>ไฟล์ที่จะส่ง</string>
 	<key>Fill and remember</key>
@@ -1412,6 +1428,8 @@
 	<string>โฮสต์</string>
 	<key>Hosted Agent IDs</key>
 	<string>รหัสเอเจนต์ที่โฮสต์</string>
+	<key>I checked Sent</key>
+	<string>ตรวจสอบเมลที่ส่งแล้ว</string>
 	<key>I completed this step</key>
 	<string>ฉันทำขั้นตอนนี้เสร็จแล้ว</string>
 	<key>I have secured my wallet access and external credentials</key>
@@ -1428,6 +1446,8 @@
 	<string>หมายเลขประจำตัว</string>
 	<key>Identity</key>
 	<string>อัตลักษณ์</string>
+	<key>Identity could not be checked. Try again when connected.</key>
+	<string>ตรวจสอบตัวตนไม่ได้ โปรดลองอีกครั้งเมื่อเชื่อมต่อแล้ว</string>
 	<key>If every device is lost, a bound login can recover uploaded content after the waiting period. A stolen login can do the same unless an authorized device cancels in time.</key>
 	<string>หากอุปกรณ์ทั้งหมดสูญหาย การเข้าสู่ระบบที่ผูกไว้จะกู้คืนเนื้อหาที่อัปโหลดได้หลังระยะรอ ผู้ที่ขโมยข้อมูลเข้าสู่ระบบก็ทำได้หากอุปกรณ์ที่ได้รับอนุญาตไม่ยกเลิกทันเวลา</string>
 	<key>If your paper card is lost or no content recovery was configured, you can permanently abandon previously encrypted history and start a fresh content root while keeping your account ID and identity.</key>
@@ -1476,6 +1496,8 @@
 	<string>นำเข้ารูปภาพ</string>
 	<key>Import photos or videos</key>
 	<string>นำเข้ารูปภาพหรือวิดีโอ</string>
+	<key>Import results</key>
+	<string>ผลการนำเข้า</string>
 	<key>Import secret package</key>
 	<string>นำเข้าแพ็คเกจลับ</string>
 	<key>Import selected records</key>
@@ -1484,6 +1506,8 @@
 	<string>นำเข้าข้อมูลลับที่เลือก</string>
 	<key>Import vCard</key>
 	<string>Import vCard</string>
+	<key>Imported</key>
+	<string>นำเข้าแล้ว</string>
 	<key>Imported attachments stay on this device and inherit this folder's access grants.</key>
 	<string>ไฟล์แนบที่นำเข้าจะอยู่บนอุปกรณ์นี้และรับสิทธิ์เข้าถึงของโฟลเดอร์นี้</string>
 	<key>Imported to this device. Cloud backup is a separate action.</key>
@@ -1510,6 +1534,8 @@
 	<string>รวมข้อความของข้อความนี้</string>
 	<key>Includes secrets saved in wallet items.</key>
 	<string>รวมข้อมูลลับที่บันทึกในรายการกระเป๋าเงิน</string>
+	<key>Incoming SMTP</key>
+	<string>SMTP ขาเข้า</string>
 	<key>Incoming transfer</key>
 	<string>การถ่ายโอนขาเข้า</string>
 	<key>Incomplete</key>
@@ -1566,8 +1592,8 @@
 	<string>เก็บฉบับร่างแล้วออก</string>
 	<key>Keep existing value</key>
 	<string>เก็บค่าเดิม</string>
-	<key>Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.</key>
-	<string>เก็บรหัสผ่าน คีย์ และบันทึกไว้ในตู้นิรภัย แชร์ไฟล์ด้วยลิงก์ที่มีวันหมดอายุ หากใช้แพ็กเกจ Plus ขึ้นไป คุณยังสามารถรับไฟล์ที่ผู้อื่นส่งมาจากเบราว์เซอร์ได้ด้วย</string>
+	<key>Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.</key>
+	<string>เก็บรหัสผ่าน คีย์ บันทึก และรายชื่อติดต่อไว้ในห้องนิรภัยหลังยุคควอนตัมของคุณ แลกเปลี่ยนอีเมลเข้ารหัสที่ตรวจสอบด้วยคีย์ ICP แชร์ไฟล์ด้วยลิงก์ที่มีวันหมดอายุ และรับไฟล์จากใครก็ได้ผ่านเบราว์เซอร์ตั้งแต่แพ็กเกจ Plus ขึ้นไป</string>
 	<key>Keep what matters private.</key>
 	<string>เก็บสิ่งสำคัญไว้เป็นส่วนตัว</string>
 	<key>Key</key>
@@ -2236,6 +2262,8 @@
 	<string>อยู่ระหว่างการนำเข้า</string>
 	<key>Pending letters</key>
 	<string>จดหมายที่รอดำเนินการ</string>
+	<key>Permanently delete all messages in this account’s Trash?</key>
+	<string>ลบข้อความทั้งหมดในถังขยะของบัญชีนี้อย่างถาวรหรือไม่</string>
 	<key>Permanently delete the dMsg service account you reviewed</key>
 	<string>ลบบัญชีบริการ dMsg ที่คุณตรวจสอบอย่างถาวร</string>
 	<key>Permanently delete this dMsg service account?</key>
@@ -2274,6 +2302,8 @@
 	<string>พอร์ต</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
+	<key>Post-quantum end-to-end encrypted private workspace</key>
+	<string>พื้นที่ทำงานส่วนตัวที่เข้ารหัสจากต้นทางถึงปลายทางหลังยุคควอนตัม</string>
 	<key>Post-quantum lock</key>
 	<string>ล็อกหลังควอนตัม</string>
 	<key>Post-quantum protected</key>
@@ -2652,8 +2682,12 @@
 	<string>สิทธิ์ที่ร้องขอ</string>
 	<key>Requests that need your decision appear here.</key>
 	<string>คำขอที่ต้องตัดสินใจของคุณปรากฏที่นี่</string>
+	<key>Require TLS</key>
+	<string>ต้องใช้ TLS</string>
 	<key>Require hardware approval</key>
 	<string>ต้องได้รับการอนุมัติฮาร์ดแวร์</string>
+	<key>Require post-quantum TLS</key>
+	<string>ต้องใช้ TLS แบบหลังควอนตัม</string>
 	<key>Require this device to unlock</key>
 	<string>ต้องใช้อุปกรณ์นี้เพื่อปลดล็อก</string>
 	<key>Required approvals</key>
@@ -2868,6 +2902,12 @@
 	<string>เรียกใช้</string>
 	<key>SHA-256</key>
 	<string>SHA-256</string>
+	<key>SMTP · PQ TLS</key>
+	<string>SMTP · PQ TLS</string>
+	<key>SMTP · Unencrypted connection</key>
+	<string>SMTP · การเชื่อมต่อที่ไม่ได้เข้ารหัส</string>
+	<key>SPF</key>
+	<string>SPF</string>
 	<key>SSH binding</key>
 	<string>การผูก SSH</string>
 	<key>SSH binding needs review</key>
@@ -2878,6 +2918,8 @@
 	<string>Safety</string>
 	<key>Save</key>
 	<string>บันทึก</string>
+	<key>Save a copy of your contacts as a vCard file.</key>
+	<string>บันทึกสำเนารายชื่อเป็นไฟล์ vCard</string>
 	<key>Save merged version</key>
 	<string>บันทึกการรวม</string>
 	<key>Save merged version?</key>
@@ -3066,10 +3108,14 @@
 	<string>บัญชีผู้ส่ง</string>
 	<key>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</key>
 	<string>Sender authentication or display name looks suspicious. Verify before replying or clicking links.</string>
+	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
+	<string>ผู้ส่งที่ไม่เป็นไปตามข้อกำหนดนี้จะส่งเมลไม่ได้</string>
 	<key>Sending</key>
 	<string>กำลังส่ง</string>
 	<key>Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.</key>
 	<string>การตั้งค่าการส่งหรือรับมีการเปลี่ยนแปลง ลองส่งจดหมายฉบับนี้อีกครั้ง หากยังไม่สำเร็จ ทั้งคุณและผู้รับควรปลดล็อก dMsg และซิงค์ก่อนลองอีกครั้ง</string>
+	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
+	<string>การส่งถูกปฏิเสธ โปรดตรวจสอบตัวตนของผู้รับและสิทธิ์การส่ง</string>
 	<key>Sent</key>
 	<string>ส่งแล้ว</string>
 	<key>Sent letters</key>
@@ -3240,6 +3286,8 @@
 	<string>โหมดมาตรฐาน</string>
 	<key>Star</key>
 	<string>ดาว</string>
+	<key>Starred</key>
+	<string>ติดดาว</string>
 	<key>Start a checklist from a field's reference page.</key>
 	<string>เริ่มรายการตรวจสอบจากหน้าอ้างอิงของฟิลด์</string>
 	<key>Start a conversation to exchange messages and files with members.</key>
@@ -3322,8 +3370,8 @@
 	<string>หยุดซิงค์ชั่วคราว</string>
 	<key>Sync this conversation before sending.</key>
 	<string>ซิงค์การสนทนานี้ก่อนส่ง</string>
-	<key>Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.</key>
-	<string>ซิงค์ตู้นิรภัยที่เข้ารหัสระหว่างอุปกรณ์ที่คุณอนุญาต ไฟล์จะอยู่ในอุปกรณ์นี้จนกว่าคุณจะสำรองข้อมูลหรือแชร์สำเนา</string>
+	<key>Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.</key>
+	<string>ซิงค์ห้องนิรภัยหลังยุคควอนตัม อีเมลเข้ารหัส และรายชื่อติดต่อข้ามอุปกรณ์ที่คุณอนุญาต ไฟล์ในเครื่องจะอยู่บนอุปกรณ์นี้จนกว่าคุณจะสำรองหรือแชร์สำเนา</string>
 	<key>Synced</key>
 	<string>ซิงค์แล้ว</string>
 	<key>Syncing…</key>
@@ -3610,6 +3658,8 @@
 	<string>พื้นที่ทำงานนี้สร้างบน iPhone เครื่องอื่นแล้วคัดลอกมาที่นี่ เช่น จากการกู้คืนข้อมูลสำรองหรือการถ่ายโอนอุปกรณ์ เพื่อปกป้องบัญชีของคุณ พื้นที่นี้จะไม่ทำงานในฐานะอุปกรณ์เดิม: จะไม่ปลดล็อกที่นี่ และไม่มีสิ่งใดในนั้นถูกลบ</string>
 	<key>Title</key>
 	<string>ชื่อเรื่อง</string>
+	<key>To</key>
+	<string>ถึง</string>
 	<key>To (@handle, account ID, or email)</key>
 	<string>To (@handle, account ID, or email)</string>
 	<key>To device</key>
@@ -3782,6 +3832,8 @@
 	<string>ใช้ข้อมูลลับผ่านนโยบายด้านอุปกรณ์</string>
 	<key>Use an SSH signing key</key>
 	<string>ใช้คีย์การเซ็นชื่อ SSH</string>
+	<key>Use an email address for each recipient when sending from a privacy alias.</key>
+	<string>เมื่อใช้นามแฝงส่วนตัว ให้ระบุที่อยู่อีเมลของผู้รับทุกคน</string>
 	<key>Use an existing passkey</key>
 	<string>ใช้พาสคีย์ที่มีอยู่</string>
 	<key>Use another invitation</key>
@@ -3842,6 +3894,8 @@
 	<string>ตรวจสอบและเสร็จสิ้น</string>
 	<key>Verify card</key>
 	<string>ตรวจสอบการ์ด</string>
+	<key>Verify identity</key>
+	<string>ยืนยันตัวตน</string>
 	<key>Verify the full device and key fingerprints. This key will prove hardware approval for the protected actions of this account.</key>
 	<string>ตรวจสอบอุปกรณ์ทั้งหมดและลายนิ้วมือที่สำคัญ รหัสนี้จะพิสูจน์การอนุมัติฮาร์ดแวร์สำหรับการดำเนินการที่ได้รับการป้องกันของบัญชีนี้</string>
 	<key>Verify the full device fingerprint</key>
@@ -3860,6 +3914,8 @@
 	<string>ใช้สิทธิยับยั้งข้อเสนอ</string>
 	<key>View approval</key>
 	<string>ดูการอนุมัติ</string>
+	<key>View formatted message</key>
+	<string>ดูข้อความที่จัดรูปแบบ</string>
 	<key>Viewer</key>
 	<string>ผู้ดู</string>
 	<key>Wait for the address book cooldown</key>
@@ -4046,6 +4102,8 @@
 	<string>dMsg</string>
 	<key>dMsg %@ is available on the App Store.</key>
 	<string>dMsg %@ พร้อมให้ดาวน์โหลดบน App Store แล้ว</string>
+	<key>dMsg checks recipient keys before sending.</key>
+	<string>ขณะส่ง dMsg จะตรวจสอบกุญแจเข้ารหัสของผู้รับแต่ละคน</string>
 	<key>dMsg workspace</key>
 	<string>พื้นที่ทำงาน dMsg</string>
 	<key>dmsg.noticeAccount</key>
@@ -4178,63 +4236,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>To</key>
-	<string>ถึง</string>
-	<key>Starred</key>
-	<string>ติดดาว</string>
-	<key>@handle or email</key>
-	<string>@ชื่อผู้ใช้หรืออีเมล</string>
-	<key>Check Sent</key>
-	<string>ตรวจสอบเมลที่ส่ง</string>
-	<key>I checked Sent</key>
-	<string>ตรวจสอบเมลที่ส่งแล้ว</string>
-	<key>Delete this email?</key>
-	<string>ลบอีเมลนี้หรือไม่</string>
-	<key>External recipients receive this message by email (SMTP).</key>
-	<string>ผู้รับภายนอกจะได้รับข้อความนี้ผ่าน SMTP</string>
-	<key>Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.</key>
-	<string>ไฟล์ที่เกินขีดจำกัดของข้อความจะส่งเป็นลิงก์ที่เข้ารหัส ไฟล์ละไม่เกิน 100 MiB</string>
-	<key>Sending was refused. Review recipient identities and your sending permissions.</key>
-	<string>การส่งถูกปฏิเสธ โปรดตรวจสอบตัวตนของผู้รับและสิทธิ์การส่ง</string>
-	<key>View formatted message</key>
-	<string>ดูข้อความที่จัดรูปแบบ</string>
-	<key>Incoming SMTP</key>
-	<string>SMTP ขาเข้า</string>
-	<key>Any connection</key>
-	<string>ทุกการเชื่อมต่อ</string>
-	<key>Require TLS</key>
-	<string>ต้องใช้ TLS</string>
-	<key>Require post-quantum TLS</key>
-	<string>ต้องใช้ TLS แบบหลังควอนตัม</string>
-	<key>Senders that cannot meet this requirement cannot deliver mail.</key>
-	<string>ผู้ส่งที่ไม่เป็นไปตามข้อกำหนดนี้จะส่งเมลไม่ได้</string>
-	<key>Identity could not be checked. Try again when connected.</key>
-	<string>ตรวจสอบตัวตนไม่ได้ โปรดลองอีกครั้งเมื่อเชื่อมต่อแล้ว</string>
-	<key>Verify identity</key>
-	<string>ยืนยันตัวตน</string>
-	<key>Import results</key>
-	<string>ผลการนำเข้า</string>
-	<key>Imported</key>
-	<string>นำเข้าแล้ว</string>
-	<key>Save a copy of your contacts as a vCard file.</key>
-	<string>บันทึกสำเนารายชื่อเป็นไฟล์ vCard</string>
-	<key>Allow future emails from this sender</key>
-	<string>อนุญาตผู้ส่งนี้เสมอ</string>
-	<key>Choose an available sender to reply.</key>
-	<string>เลือกที่อยู่ผู้ส่งที่ใช้งานได้</string>
-	<key>Use an email address for each recipient when sending from a privacy alias.</key>
-	<string>เมื่อใช้นามแฝงส่วนตัว ให้ระบุที่อยู่อีเมลของผู้รับทุกคน</string>
-	<key>dMsg checks recipient keys before sending.</key>
-	<string>ขณะส่ง dMsg จะตรวจสอบกุญแจเข้ารหัสของผู้รับแต่ละคน</string>
-	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
-	<string>ยังยืนยันการส่งไม่ได้ โปรดตรวจสอบกล่องส่งแล้วก่อนส่งข้อความนี้อีกครั้ง</string>
-	<key>DKIM</key>
-	<string>DKIM</string>
-	<key>SPF</key>
-	<string>SPF</string>
-	<key>Choose vCard file</key>
-	<string>เลือกไฟล์</string>
-	<key>SMTP · PQ TLS</key>
-	<string>SMTP · PQ TLS</string>
 </dict>
 </plist>

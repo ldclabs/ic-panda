@@ -48,9 +48,9 @@ struct AboutDMsgView: View {
     var body: some View {
         List {
             Section {
-                Text("End-to-end encrypted private workspace").font(.headline)
+                Text("Post-quantum end-to-end encrypted private workspace").font(.headline)
                     .accessibilityIdentifier("about.positioning")
-                Text("Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.")
+                Text("Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.")
                     .foregroundStyle(.secondary)
                 Text("A product of ICPanda DAO.").font(.footnote).foregroundStyle(.secondary)
                 Link("See how dMsg works", destination: URL(string: "https://dmsg.net/")!)
