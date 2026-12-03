@@ -39,7 +39,7 @@
     <string name="choose_permission" formatted="false">"Pilih kebenaran"</string>
     <string name="cipher_transfer_running" formatted="false">"Memindahkan blok disulitkan"</string>
     <string name="cipher_transfer_title" formatted="false">"Pemindahan disulitkan"</string>
-    <string name="contacts_add" formatted="false">"Add"</string>
+    <string name="contacts_add" formatted="false">"Tambah"</string>
     <string name="contacts_all" formatted="false">"Semua"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
     <string name="contacts_allow_inbox" formatted="false">"Allow direct inbox contact"</string>
@@ -52,9 +52,9 @@
     <string name="contacts_blocked" formatted="false">"Blocked"</string>
     <string name="contacts_blocked_email_rules" formatted="false">"Blocked email rules"</string>
     <string name="contacts_bypass_screener" formatted="false">"Bypass Screener"</string>
-    <string name="contacts_delete" formatted="false">"Delete"</string>
+    <string name="contacts_delete" formatted="false">"Padam"</string>
     <string name="contacts_delete_action" formatted="false">"Delete contact"</string>
-    <string name="contacts_display_name" formatted="false">"Display name"</string>
+    <string name="contacts_display_name" formatted="false">"Nama paparan"</string>
     <string name="contacts_dmarc_hint" formatted="false">"External senders only bypass the Screener when DMARC passes."</string>
     <string name="contacts_dmsg" formatted="false">"dMsg"</string>
     <string name="contacts_edit" formatted="false">"Edit contact"</string>
@@ -71,8 +71,8 @@
     <string name="contacts_new" formatted="false">"New contact"</string>
     <string name="contacts_no_results" formatted="false">"No results"</string>
     <string name="contacts_notes" formatted="false">"Nota"</string>
-    <string name="contacts_off" formatted="false">"Off"</string>
-    <string name="contacts_on" formatted="false">"On"</string>
+    <string name="contacts_off" formatted="false">"Mati"</string>
+    <string name="contacts_on" formatted="false">"Hidup"</string>
     <string name="contacts_private_nickname" formatted="false">"Private nickname"</string>
     <string name="contacts_projection_pending" formatted="false">"Cloud contact rules are waiting to sync."</string>
     <string name="contacts_recent_accounts" formatted="false">"Recent accounts"</string>
@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"Rawak"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"Padamkan semua mesej dalam tong sampah akaun ini secara kekal?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"Tiada subjek"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"Dihantar, tetapi tidak sampai kepada %1$s."</string>
     <string name="email_paused" formatted="false">"Dijeda"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Penghantar"</string>
     <string name="email_sent" formatted="false">"Dihantar"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"Tandatangan"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"Bintang"</string>
+    <string name="email_subject" formatted="false">"Subjek"</string>
     <string name="email_title" formatted="false">"E-mel"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Sampah"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"%1$s daripada %2$s telah dibuat"</string>
     <string name="local_password" formatted="false">"Kata laluan setempat"</string>
     <string name="local_password_length" formatted="false">"Gunakan sekurang-kurangnya 12 aksara."</string>
+    <string name="mail_alias_recipients" formatted="false">"Apabila menggunakan alias peribadi, masukkan alamat e-mel untuk setiap penerima."</string>
+    <string name="mail_allow_future" formatted="false">"Sentiasa benarkan penghantar ini"</string>
+    <string name="mail_check_sent" formatted="false">"Semak e-mel dihantar"</string>
+    <string name="mail_checked_sent" formatted="false">"Saya telah menyemak e-mel dihantar"</string>
+    <string name="mail_choose_sender" formatted="false">"Pilih alamat penghantar yang tersedia."</string>
+    <string name="mail_choose_vcard" formatted="false">"Pilih fail"</string>
+    <string name="mail_delete_one" formatted="false">"Padam e-mel ini?"</string>
+    <string name="mail_external_delivery" formatted="false">"Penerima luar menerima mesej ini melalui SMTP."</string>
+    <string name="mail_file_limits" formatted="false">"Fail yang melebihi had mesej dihantar sebagai pautan disulitkan. Maksimum 100 MiB setiap fail."</string>
+    <string name="mail_formatted" formatted="false">"Lihat mesej berformat"</string>
+    <string name="mail_identity_unavailable" formatted="false">"Identiti tidak dapat disemak. Cuba lagi setelah disambungkan."</string>
+    <string name="mail_imported" formatted="false">"Diimport"</string>
+    <string name="mail_key_check" formatted="false">"Semasa menghantar, dMsg menyemak kunci penyulitan setiap penerima."</string>
+    <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
+    <string name="mail_recipient_hint" formatted="false">"@nama atau e-mel"</string>
+    <string name="mail_recipients" formatted="false">"Penerima"</string>
+    <string name="mail_saved" formatted="false">"Disimpan"</string>
+    <string name="mail_send_refused" formatted="false">"Penghantaran ditolak. Semak identiti penerima dan kebenaran penghantaran anda."</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"Alamat pengirim lain tidak dapat dimuatkan."</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"Dilangkau"</string>
+    <string name="mail_smtp" formatted="false">"SMTP masuk"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"Berbintang"</string>
+    <string name="mail_tls" formatted="false">"Wajibkan TLS"</string>
+    <string name="mail_tls_any" formatted="false">"Sebarang sambungan"</string>
+    <string name="mail_tls_hint" formatted="false">"Pengirim yang tidak memenuhi syarat ini tidak dapat menghantar e-mel kepada anda."</string>
+    <string name="mail_uncertain" formatted="false">"Penghantaran belum disahkan. Semak mesej yang dihantar sebelum menghantar semula."</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"Masukkan ID akaun yang sah."</string>
+    <string name="mail_vcard_copy" formatted="false">"Simpan salinan kenalan sebagai fail vCard."</string>
+    <string name="mail_verify_identity" formatted="false">"Sahkan identiti"</string>
     <string name="message_actions" formatted="false">"Tindakan"</string>
     <string name="message_sending" formatted="false">"Menghantar"</string>
     <string name="more" formatted="false">"Lagi"</string>

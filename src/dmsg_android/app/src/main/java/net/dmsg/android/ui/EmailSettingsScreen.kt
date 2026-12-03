@@ -30,6 +30,8 @@ private fun generateRandomAliasName(): String {
 fun EmailSettingsScreen(client: ClientController, state: UiState) {
     val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
     var showAddDomain by remember { mutableStateOf(false) }
+    var resumeDomain by remember { mutableStateOf<ClaimedDomainResponse?>(null) }
+    var rotate by remember { mutableStateOf(false) }
     var showAddAlias by remember { mutableStateOf(false) }
     var showOutboundDialog by remember { mutableStateOf(false) }
     var unbindDomainTarget by remember { mutableStateOf<String?>(null) }
@@ -63,6 +65,23 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                 }
             }
 
+            Section(title = str(R.string.email_external_policy)) {
+                val policies = listOf("external_off" to R.string.email_external_off, "external_screener" to R.string.email_external_screener,
+                    "external_open" to R.string.email_external_open)
+                policies.forEach { (value, label) ->
+                    RadioChoiceRow(str(label), selected = settings.externalPolicy == value, enabled = !state.working("email:settings-update")) {
+                        client.email.updateSettings(externalPolicy = value)
+                    }
+                }
+            }
+            settings.inboundTls?.let { tls ->
+                Section(title = str(R.string.mail_smtp), footer = str(R.string.mail_tls_hint)) {
+                    listOf("any" to R.string.mail_tls_any, "tls" to R.string.mail_tls, "pq_tls" to R.string.mail_pq_tls).forEach { (value, label) ->
+                        RadioChoiceRow(str(label), selected = tls == value, enabled = !state.working("email:settings-update")) { client.email.updateInboundTls(value) }
+                    }
+                }
+            }
+
             SectionTitle(str(R.string.email_custom_domains))
             Section(footer = str(R.string.email_custom_domains_hint)) {
                 InfoRow(label = str(R.string.email_quota), value = "${domains.size} / ${settings.domainLimit}")
@@ -77,11 +96,16 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                     SettingToggle(
                         title = str(R.string.email_catch_all),
                         checked = domain.catchAll,
+                        enabled = !state.working("email:domain:update:" + domain.domainNorm),
                         change = { next -> client.email.manageDomain("update", domain.domainNorm, catchAll = next) },
                     )
                     if (domain.status == "pending_verify" || domain.status == "suspended_dns") {
                         ListRow(str(R.string.email_verify_dns), icon = Icons.Outlined.Dns) {
-                            client.email.manageDomain("verify", domain.domainNorm)
+                            val instructions = domain.instructions ?: client.email.claimedDomains[domain.domainNorm]
+                            if (instructions != null) { resumeDomain = instructions; showAddDomain = true }
+                            else client.email.manageDomain("verify", domain.domainNorm) { result ->
+                                client.noticeText(str(domainStatusLabel(result?.status)))
+                            }
                         }
                     }
                     ListRow(str(R.string.email_unbind_domain), icon = Icons.Outlined.LinkOff, destructive = true) {
@@ -93,7 +117,7 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                     icon = Icons.Outlined.Add,
                     enabled = domains.size < settings.domainLimit,
                 ) {
-                    showAddDomain = true
+                    resumeDomain = null; showAddDomain = true
                 }
             }
 
@@ -111,6 +135,7 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                     SettingToggle(
                         title = str(if (alias.status == "active") R.string.text_active_45e5d33 else R.string.email_paused),
                         checked = alias.status == "active",
+                        enabled = !state.working("email:alias:pause:" + alias.aliasNorm) && !state.working("email:alias:resume:" + alias.aliasNorm),
                         change = { active -> client.email.manageAlias(if (active) "resume" else "pause", alias.aliasNorm) },
                     )
                     ListRow(str(R.string.email_destroy_alias), icon = Icons.Outlined.DeleteForever, destructive = true) {
@@ -120,43 +145,29 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                 ListRow(
                     headline = str(R.string.email_create_alias),
                     icon = Icons.Outlined.Add,
-                    enabled = liveAliases.size < settings.aliasLimit,
+                    enabled = liveAliases.size < settings.aliasLimit && settings.aliasAnnualUsed < settings.aliasAnnualCap,
                 ) {
                     showAddAlias = true
                 }
             }
 
-            SectionTitle(str(R.string.email_policy_and_keys))
-            Section(footer = str(R.string.email_key_hint)) {
-                val policies = listOf("external_off", "external_screener", "external_open")
-                val labels = listOf(
-                    str(R.string.email_external_off),
-                    str(R.string.email_external_screener),
-                    str(R.string.email_external_open),
-                )
-                ListItem(
-                    headlineContent = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(str(R.string.email_external_policy))
-                            SegmentedChoice(labels, policies.indexOf(settings.externalPolicy).coerceAtLeast(1)) { index ->
-                                client.email.updateSettings(externalPolicy = policies[index])
-                            }
-                        }
-                    },
-                )
-                ListRow(str(R.string.email_publish_key), icon = Icons.Outlined.Key) {
-                    client.email.publishKey(rotate = false)
+            Section(title = str(R.string.email_policy_and_keys), footer = str(R.string.email_key_hint)) {
+                ListRow(str(R.string.email_publish_key), icon = Icons.Outlined.Key, enabled = !state.working("email:publish-key")) {
+                    client.email.publishKey(false) { client.noticeText(str(R.string.mail_saved)) }
                 }
-                ListRow(str(R.string.email_rotate_key), icon = Icons.Outlined.Refresh) {
-                    client.email.publishKey(rotate = true)
-                }
+                ListRow(str(R.string.email_rotate_key), icon = Icons.Outlined.Refresh, enabled = !state.working("email:publish-key")) { rotate = true }
             }
         }
     }
 
+    if (rotate) AlertDialog(onDismissRequest = { rotate = false }, title = { Text(str(R.string.email_rotate_key)) },
+        text = { Text(str(R.string.email_key_hint)) },
+        confirmButton = { TextButton(onClick = { rotate = false; client.email.publishKey(true) { client.noticeText(str(R.string.mail_saved)) } }) { Text(str(R.string.email_rotate_key)) } },
+        dismissButton = { TextButton(onClick = { rotate = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
     if (showAddDomain) {
         AddDomainWizardDialog(
             client = client,
+            initial = resumeDomain,
             onCopy = { client.clipboard.copy(it) },
             onDismiss = { showAddDomain = false },
         )
@@ -181,7 +192,7 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
         AlertDialog(
             onDismissRequest = { unbindDomainTarget = null },
             title = { Text(str(R.string.email_unbind_domain_title)) },
-            text = { Text(str(R.string.email_unbind_domain_body)) },
+            text = { Text(target + "\n\n" + str(R.string.email_unbind_domain_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     unbindDomainTarget = null
@@ -200,7 +211,7 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
         AlertDialog(
             onDismissRequest = { destroyAliasTarget = null },
             title = { Text(str(R.string.email_destroy_alias_title)) },
-            text = { Text(str(R.string.email_destroy_alias_body)) },
+            text = { Text(target + "@dmsg.net\n\n" + str(R.string.email_destroy_alias_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     destroyAliasTarget = null
@@ -219,26 +230,29 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
 @Composable
 private fun AddDomainWizardDialog(
     client: ClientController,
+    initial: ClaimedDomainResponse?,
     onCopy: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var step by remember { mutableIntStateOf(1) }
+    var step by remember { mutableIntStateOf(if (initial == null) 1 else 2) }
     var domain by remember { mutableStateOf("") }
     var catchAll by remember { mutableStateOf(true) }
     var sendersText by remember { mutableStateOf("me") }
-    var claimed by remember { mutableStateOf<ClaimedDomainResponse?>(null) }
+    var claimed by remember { mutableStateOf(initial) }
+    var verified by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(str(R.string.email_add_domain)) },
+        title = { Text(claimed?.domainNorm ?: str(R.string.email_add_domain)) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                error?.let { Notice(text = it, warning = true) }
+                error?.let { Notice(text = if (it == "DNS_PENDING") str(R.string.email_pending_dns) else errorText(it), warning = true) }
                 if (step == 1) {
                     OutlinedTextField(
                         value = domain,
+                        keyboardOptions = identifierKeyboard,
                         onValueChange = { domain = it; error = null },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(str(R.string.email_domain_label)) },
@@ -258,17 +272,18 @@ private fun AddDomainWizardDialog(
                     claimed!!.verifyTxt?.let { txt ->
                         CodeRow(label = "TXT · ${txt.host}", value = txt.value, onCopy = { onCopy(txt.value) })
                     }
-                    CodeRow(label = "MX 10", value = "mx1.dmsg.net", onCopy = { onCopy("mx1.dmsg.net") })
-                    CodeRow(label = "MX 20", value = "mx2.dmsg.net", onCopy = { onCopy("mx2.dmsg.net") })
+                    claimed!!.mx.forEach { (priority, host) ->
+                        CodeRow(label = "MX $priority", value = host, onCopy = { onCopy(host) })
+                    }
                 } else {
-                    Text(str(R.string.email_domain_verified), color = MaterialTheme.colorScheme.primary)
+                    Text(str(domainStatusLabel(verified)), color = MaterialTheme.colorScheme.primary)
                 }
             }
         },
         confirmButton = {
             if (step == 1) {
                 TextButton(
-                    enabled = !busy && domain.isNotBlank(),
+                    enabled = !busy && validMailDomain(domain.trim()),
                     onClick = {
                         busy = true
                         error = null
@@ -282,7 +297,7 @@ private fun AddDomainWizardDialog(
                             onDone = { res ->
                                 busy = false
                                 claimed = res
-                                step = 2
+                                if (res != null) step = 2 else error = "INTEGRITY_FAILED"
                             },
                         )
                     },
@@ -299,9 +314,11 @@ private fun AddDomainWizardDialog(
                             action = "verify",
                             domain = claimed!!.domainNorm,
                             onError = { busy = false; error = it },
-                            onDone = {
+                            onDone = { result ->
                                 busy = false
-                                step = 3
+                                verified = result?.status
+                                if (verified in setOf("active_full", "active_inbound_only")) step = 3
+                                else error = "DNS_PENDING"
                             },
                         )
                     },
@@ -329,8 +346,8 @@ private fun CreateAliasDialog(client: ClientController, onDismiss: () -> Unit) {
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(str(R.string.email_create_alias)) },
         text = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                error?.let { Notice(text = it, warning = true) }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                error?.let { Notice(text = if (it == "DNS_PENDING") str(R.string.email_pending_dns) else errorText(it), warning = true) }
                 SegmentedChoice(
                     listOf(str(R.string.email_alias_random), str(R.string.email_alias_custom)),
                     if (custom) 1 else 0,
@@ -340,9 +357,11 @@ private fun CreateAliasDialog(client: ClientController, onDismiss: () -> Unit) {
                 }
                 OutlinedTextField(
                     value = alias,
+                    keyboardOptions = identifierKeyboard,
                     onValueChange = { alias = it; error = null },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = custom && !busy,
+                    label = { Text(str(R.string.email_privacy_aliases)) },
                     singleLine = true,
                     suffix = { Text("@dmsg.net") },
                 )
@@ -382,12 +401,14 @@ private fun CreateAliasDialog(client: ClientController, onDismiss: () -> Unit) {
 
 @Composable
 private fun SelectOutboundDialog(client: ClientController, settings: EmailSettings, onDismiss: () -> Unit) {
+    val state by client.state.collectAsStateWithLifecycle()
+    val busy = state.working("email:settings-update")
     val liveAliases = remember(settings) { settings.aliases.filter { it.status != "tombstoned" } }
     var pickedAliases by remember { mutableStateOf(liveAliases.filter { it.outboundEnabled }.map { it.aliasNorm }.toSet()) }
     var pickedDomains by remember { mutableStateOf(settings.domains.filter { it.outboundEnabled }.map { it.domainNorm }.toSet()) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(str(R.string.email_choose_outbound)) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -397,6 +418,7 @@ private fun SelectOutboundDialog(client: ClientController, settings: EmailSettin
                         SelectionRow(
                             title = "${a.aliasNorm}@dmsg.net",
                             checked = a.aliasNorm in pickedAliases,
+                            enabled = !busy && (a.aliasNorm in pickedAliases || pickedAliases.size < settings.aliasLimit),
                             change = { on ->
                                 pickedAliases = if (on && pickedAliases.size < settings.aliasLimit) pickedAliases + a.aliasNorm
                                 else if (!on) pickedAliases - a.aliasNorm
@@ -411,6 +433,7 @@ private fun SelectOutboundDialog(client: ClientController, settings: EmailSettin
                         SelectionRow(
                             title = d.domainNorm,
                             checked = d.domainNorm in pickedDomains,
+                            enabled = !busy && (d.domainNorm in pickedDomains || pickedDomains.size < settings.domainLimit),
                             change = { on ->
                                 pickedDomains = if (on && pickedDomains.size < settings.domainLimit) pickedDomains + d.domainNorm
                                 else if (!on) pickedDomains - d.domainNorm
@@ -422,7 +445,7 @@ private fun SelectOutboundDialog(client: ClientController, settings: EmailSettin
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(enabled = !busy && pickedAliases.size <= settings.aliasLimit && pickedDomains.size <= settings.domainLimit, onClick = {
                 client.email.updateSettings(
                     outboundAliases = pickedAliases.sorted(),
                     outboundDomains = pickedDomains.sorted(),
@@ -432,7 +455,15 @@ private fun SelectOutboundDialog(client: ClientController, settings: EmailSettin
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(str(R.string.text_cancel_998b9c4)) }
+            TextButton(enabled = !busy, onClick = onDismiss) { Text(str(R.string.text_cancel_998b9c4)) }
         },
     )
+}
+
+
+private fun domainStatusLabel(status: String?): Int = when (status) {
+    "active_full" -> R.string.email_domain_verified
+    "active_inbound_only" -> R.string.email_inbound_only
+    "pending_verify" -> R.string.email_pending_dns
+    else -> R.string.email_dns_issue
 }

@@ -118,7 +118,8 @@ private enum class LetterFolder(val label: Int, val icon: ImageVector) {
                             }
                             if (!searching || !searchAll) {
                                 if (showScopes) {
-                                    BrowseChoice(str(R.string.text_conversations_23a085e), false, badge = unreadConversations, onClick = client.navigation::back)
+                                    BrowseChoice(str(R.string.text_conversations_23a085e), false, badge = unreadConversations, onClick = { client.navigation.messageScope("messages") })
+                                    BrowseChoice(str(R.string.email_title), false) { client.navigation.messageScope("email") }
                                     BrowseChoice(str(R.string.text_letters_cfbff5c), true, badge = unreadLetters) {}
                                 } else Text(str(R.string.text_on_this_device_4541a6f), style = MaterialTheme.typography.labelMedium)
                             }

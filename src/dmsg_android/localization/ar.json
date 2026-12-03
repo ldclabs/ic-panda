@@ -1245,5 +1245,11 @@
   "contacts_vcard_export": "تصدير vCard (.vcf)",
   "contacts_vcard_exported": "تم نسخ vCard 4.0 إلى الحافظة.",
   "contacts_vcard_import": "استيراد vCard",
-  "contacts_vcard_import_label": "الصق محتوى vCard 3.0 / 4.0 (.vcf)"
+  "contacts_vcard_import_label": "الصق محتوى vCard 3.0 / 4.0 (.vcf)",
+  "email_domain_label": "النطاق",
+  "email_quota": "الحصة",
+  "email_screener_hint": "لا تُحتسب الرسائل قيد الفرز ضمن مساحة تخزينك، وتُحذف بعد 14 يومًا.",
+  "email_screener_pool": "مساحة الفرز",
+  "email_screener_title": "رسالة أولى من مرسل خارجي",
+  "mail_sender_addresses_unavailable": "تعذّر تحميل عناوين الإرسال الأخرى."
 }

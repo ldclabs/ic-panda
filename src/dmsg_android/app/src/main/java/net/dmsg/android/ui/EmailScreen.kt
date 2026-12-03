@@ -1,6 +1,6 @@
 package net.dmsg.android.ui
 
-import android.icu.text.ListFormatter
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +16,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
-import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
@@ -43,42 +46,49 @@ fun EmailScreen(
     openMessages: () -> Unit,
     openLetters: () -> Unit,
     openSettings: () -> Unit,
+    folderHint: String?,
+    selectedId: String?,
 ) {
     val emailsState by client.email.emails.state.collectAsStateWithLifecycle()
     val counts by client.email.counts.collectAsStateWithLifecycle()
     val screenerPool by client.email.screenerStatus.collectAsStateWithLifecycle()
     val channelsState by client.messages.channels.state.collectAsStateWithLifecycle()
-    var folder by remember { mutableStateOf(EmailFolderTab.INBOX) }
-    var query by remember { mutableStateOf("") }
-    var composing by remember { mutableStateOf(false) }
+    var folder by remember { mutableStateOf(EmailFolderTab.entries.first { it.key == client.email.lastFolder }) }
+    var query by remember { mutableStateOf(client.email.lastQuery) }
+    LaunchedEffect(folderHint) { if (folderHint == "sent") { folder = EmailFolderTab.SENT; query = "" } }
+    var composing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var confirmEmptyTrash by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var searchAll by remember { mutableStateOf(false) }
+    val global by client.search.global.state.collectAsStateWithLifecycle()
+    LaunchedEffect(query, searchAll) { if (searchAll) client.search.searchAll(query) }
     val listState = key(folder, query) { rememberLazyListState() }
     val unreadConversations = remember(channelsState) { unreadConversationCount(channelsState.valueOrNull().orEmpty()) }
 
-    LaunchedEffect(state.epoch) {
-        client.email.browse(folder = folder.key, query = query, syncRemote = true)
-    }
+    val syncError by client.email.syncError.collectAsStateWithLifecycle()
+    var firstRead by remember { mutableStateOf(true) }
     LaunchedEffect(state.epoch, folder, query) {
-        client.email.browse(folder = folder.key, query = query, syncRemote = false)
+        client.email.browse(folder.key, query, syncRemote = firstRead)
+        firstRead = false
     }
 
     val items = emailsState.valueOrNull().orEmpty()
+    val shortWindow = LocalWindowInfo.current.containerDpSize.height < 480.dp
 
     WorkspaceBrowser(
         title = str(R.string.email_title),
         query = query,
         change = { query = it },
-        prompt = str(R.string.email_search),
+        prompt = str(R.string.email_search) + " · " + str(folder.label),
         actions = {
-            IconButton(onClick = { client.email.browse(folder.key, query, syncRemote = true) }) {
-                Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_cba212b))
-            }
+            if (shortWindow) IconButton(onClick = { composing = true }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Outlined.MoreVert, str(R.string.more))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text(str(R.string.text_refresh_cba212b)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
+                        onClick = { menuOpen = false; client.email.browse(folder.key, query, syncRemote = true) })
                     DropdownMenuItem(
                         text = { Text(str(R.string.email_and_domains)) },
                         leadingIcon = { Icon(Icons.Outlined.Tune, null) },
@@ -91,7 +101,8 @@ fun EmailScreen(
             }
         },
     ) { searching ->
-        if (!searching) {
+        LaunchedEffect(searching) { if (!searching) searchAll = false }
+        if (!searching && !shortWindow) {
             ScreenFab {
                 val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
                 ExtendedFloatingActionButton(
@@ -109,7 +120,10 @@ fun EmailScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             browseScopesItem(searching) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (searching) BrowseScopes {
+                    BrowseChoice(str(folder.label), !searchAll) { searchAll = false }
+                    BrowseChoice(str(R.string.search_scope_all), searchAll) { searchAll = true }
+                } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     BrowseScopes {
                         BrowseChoice(str(R.string.text_conversations_23a085e), false, badge = unreadConversations, onClick = openMessages)
                         BrowseChoice(str(R.string.email_title), true, badge = counts.inboxUnread) {}
@@ -129,6 +143,10 @@ fun EmailScreen(
                     }
                 }
             }
+            if (searching && searchAll) {
+                globalSearchResults(client, query, global) { client.search.searchAll(query) }
+                return@LazyColumn
+            }
             if (folder == EmailFolderTab.SCREENER && screenerPool != null) {
                 item(key = "screener-pool") {
                     val pool = screenerPool!!
@@ -140,7 +158,7 @@ fun EmailScreen(
                     }
                 }
             }
-            if (folder == EmailFolderTab.TRASH && items.isNotEmpty()) {
+            if (folder == EmailFolderTab.TRASH && query.isBlank() && items.isNotEmpty()) {
                 item(key = "empty-trash") {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         OutlinedButton(onClick = { confirmEmptyTrash = true }) {
@@ -152,22 +170,32 @@ fun EmailScreen(
                 }
             }
             item { ReadFeedback(emailsState) { client.email.browse(folder.key, query, syncRemote = true) } }
-            if (items.isEmpty() && emailsState !is ReadState.Loading) {
+            syncError?.takeIf { emailsState is ReadState.Ready }?.let { issue ->
+                item { Notice(errorText(issue)) {
+                    TextButton(onClick = { client.email.browse(folder.key, query, true) }) { Text(str(R.string.text_try_again_672e778)) }
+                } }
+            }
+            if (items.isEmpty() && emailsState is ReadState.Ready && syncError == null) {
                 item(key = "empty") {
                     EmptyState(
-                        text = str(R.string.email_empty_folder),
-                        detail = str(R.string.email_empty_folder_body),
+                        text = str(if (query.isBlank()) R.string.email_empty_folder else R.string.no_matches),
+                        detail = str(folder.label),
                         icon = Icons.Outlined.MailOutline,
                     )
                 }
             } else {
                 items(items, key = { it.emailId }) { item ->
-                    val sender = item.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))
+                    val sender = item.authorName?.takeUnless { item.outgoing } ?: item.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))
                     val subject = item.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject))
                     val snippet = if (item.legacyBodyUnrecoverable) str(R.string.email_legacy_unrecoverable_short) else item.snippet.ifEmpty { "—" }
+                    val active = selectedId == item.emailId
+                    val readLabel = str(if (item.read) R.string.text_read_e0ed4e0 else R.string.mail_unread)
                     BrowseRow(
                         title = sender,
-                        modifier = Modifier.animateItem().clickable { select(item.emailId) }.testTag("email-row-${item.emailId}"),
+                        modifier = Modifier.animateItem()
+                            .then(if (active) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
+                            .semantics { if (selectedId != null) selected = active; stateDescription = readLabel }
+                            .clickable { select(item.emailId) }.testTag("email-row-${item.emailId}"),
                         emphasized = !item.read,
                         leading = { Avatar(sender, item.senderAccount ?: item.from.ifEmpty { item.emailId }) },
                         supporting = {
@@ -200,8 +228,8 @@ fun EmailScreen(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    if (item.hasAttachments) Icon(Icons.Outlined.AttachFile, null, Modifier.size(14.dp))
-                                    if (item.starred) Icon(Icons.Outlined.Star, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
+                                    if (item.hasAttachments) Icon(Icons.Outlined.AttachFile, str(R.string.text_attachments_be5733e), Modifier.size(14.dp))
+                                    if (item.starred) Icon(Icons.Outlined.Star, str(R.string.mail_starred), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                                     if (item.securityTier == "dmsg_e2ee_classic") {
                                         Icon(Icons.Outlined.WarningAmber, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error)
                                     } else if (item.securityTier == "external_tls" || item.securityTier == "external_tls_pq") {
@@ -247,22 +275,30 @@ fun EmailScreen(
 }
 
 @Composable
-fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String) {
+fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String, inPane: Boolean) {
     val detailState by client.email.detail.state.collectAsStateWithLifecycle()
     var allowRemoteImages by remember(emailId) { mutableStateOf(false) }
     var expandSecurity by remember(emailId) { mutableStateOf(false) }
-    var replying by remember(emailId) { mutableStateOf(false) }
+    var recipientsOpen by remember(emailId) { mutableStateOf(false) }
+    var showHtml by remember(emailId) { mutableStateOf(false) }
+    var confirmDecision by remember(emailId) { mutableStateOf<String?>(null) }
+    var replying by androidx.compose.runtime.saveable.rememberSaveable(emailId) { mutableStateOf(false) }
     var menuOpen by remember(emailId) { mutableStateOf(false) }
 
-    LaunchedEffect(state.epoch, emailId, allowRemoteImages) {
-        client.email.loadDetail(emailId, allowRemoteImages)
+    LaunchedEffect(state.epoch, emailId) {
+        client.email.loadDetail(emailId, markRead = true)
     }
 
-    val detail = detailState.valueOrNull()
-    val isLegacy = emailId.startsWith("legacy")
+    val detail = detailState.valueOrNull()?.takeIf { it.summary.emailId == emailId }
+    val isLegacy = detail?.summary?.legacy == true
+    fun leaveMessage() {
+        val current = client.navigation.state.value.current
+        if (current.page == "email" && current.id == emailId) client.navigation.back()
+    }
 
+    val subject = detail?.summary?.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject))
     ScreenBar(
-        title = str(R.string.email_title),
+        title = if (inPane && subject != null) subject else str(R.string.email_title),
         actions = {
             if (detail != null && !isLegacy) {
                 val summary = detail.summary
@@ -278,21 +314,24 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text(str(if (summary.folder == "archive") R.string.email_move_to_inbox else R.string.email_archive)) },
-                            leadingIcon = { Icon(Icons.Outlined.Archive, null) },
+                            text = { Text(str(if (summary.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },
                             onClick = {
                                 menuOpen = false
-                                client.email.mark(emailId, folder = if (summary.folder == "archive") "inbox" else "archive")
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(str(R.string.contacts_delete)) },
-                            leadingIcon = { Icon(Icons.Outlined.Delete, null) },
-                            onClick = {
-                                menuOpen = false
-                                client.email.mark(emailId, folder = "trash") { client.navigation.back() }
-                            },
-                        )
+                                client.email.mark(emailId, read = !summary.read) { if (summary.read) leaveMessage() }
+                            })
+                        if (summary.folder != "screener") {
+                            val restore = summary.folder == "trash" || summary.folder == "archive"
+                            DropdownMenuItem(text = { Text(str(if (restore) R.string.email_move_to_inbox else R.string.email_archive)) },
+                                leadingIcon = { Icon(if (restore) Icons.Outlined.Unarchive else Icons.Outlined.Archive, null) },
+                                onClick = {
+                                    menuOpen = false
+                                    client.email.mark(emailId, folder = if (restore) "inbox" else "archive") { leaveMessage() }
+                                })
+                            if (summary.folder != "trash") DropdownMenuItem(
+                                text = { Text(str(R.string.text_move_to_trash_c4056f9)) },
+                                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                onClick = { menuOpen = false; client.email.mark(emailId, folder = "trash") { leaveMessage() } })
+                        }
                     }
                 }
             }
@@ -306,17 +345,17 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
         ReadFeedback(detailState) { client.email.loadDetail(emailId, allowRemoteImages) }
         if (detail != null) {
             val summary = detail.summary
-            val sender = summary.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))
-            val subject = summary.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject))
+            val sender = summary.authorName ?: summary.from.ifBlank { summary.senderAccount ?: summary.mailFrom ?: str(R.string.email_unknown_sender) }
 
             DetailCard {
-                Text(subject, style = MaterialTheme.typography.titleLarge)
+                Text(subject.orEmpty(), style = MaterialTheme.typography.titleLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Avatar(sender, summary.senderAccount ?: summary.from.ifEmpty { summary.emailId })
                     Column(Modifier.weight(1f)) {
-                        Text(sender, style = MaterialTheme.typography.titleSmall)
-                        summary.rcptTo?.takeIf { it.isNotBlank() }?.let { rcpt ->
-                            Text("→ $rcpt", style = MaterialTheme.typography.bodySmall.code())
+                        Text(sender, style = MaterialTheme.typography.titleSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                        summary.authorMailbox?.takeIf { it != sender }?.let { address ->
+                            Text(address, style = MaterialTheme.typography.bodyMedium.code().copy(
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
                         }
                         listTime(summary.dateMs).takeIf { it.isNotEmpty() }?.let { time ->
                             Text(time, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -331,12 +370,25 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
                     "dmsg_e2ee_classic" -> Triple(str(R.string.email_security_classic), Icons.Outlined.WarningAmber, MaterialTheme.colorScheme.error)
                     "pgp_e2ee" -> Triple(str(R.string.email_security_pgp), Icons.Outlined.Key, MaterialTheme.colorScheme.primary)
                     "external_plain" -> Triple(str(R.string.email_security_plain), Icons.Outlined.WarningAmber, MaterialTheme.colorScheme.error)
-                    "external_tls_pq" -> Triple("SMTP · PQ TLS", Icons.Outlined.Public, MaterialTheme.colorScheme.onSurfaceVariant)
+                    "external_tls_pq" -> Triple(str(R.string.mail_smtp_pq), Icons.Outlined.Public, MaterialTheme.colorScheme.onSurfaceVariant)
                     "legacy_letter" -> Triple(str(R.string.email_security_legacy), Icons.Outlined.MailOutline, MaterialTheme.colorScheme.onSurfaceVariant)
                     else -> Triple(str(R.string.email_security_external), Icons.Outlined.Public, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                TextButton(onClick = { recipientsOpen = !recipientsOpen }, modifier = Modifier.testTag("mail-recipients-toggle")) {
+                    Text(str(R.string.mail_recipients))
+                    Icon(if (recipientsOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+                }
+                if (recipientsOpen) {
+                    listOf(R.string.text_to_50fd5b7 to summary.to.ifEmpty { listOfNotNull(summary.rcptTo) },
+                        R.string.email_cc to detail.cc.ifEmpty { summary.cc }, R.string.email_bcc to detail.bcc)
+                        .filter { it.second.isNotEmpty() }.forEach { (label, values) ->
+                            LabelValue(str(label), values.joinToString(", "), code = true)
+                        }
+                    summary.rcptTo?.takeIf { it !in summary.to && summary.to.isNotEmpty() }?.let { LabelValue("Delivered-To", it, code = true) }
+                    summary.mailFrom?.takeIf { it != summary.authorMailbox }?.let { LabelValue("Return-Path", it, code = true) }
+                }
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { expandSecurity = !expandSecurity },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { expandSecurity = !expandSecurity },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -371,27 +423,18 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
                     Text(str(R.string.email_screener_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(onClick = {
-                            client.email.decideScreener(emailId, "allow", allowSender = true) { client.navigation.back() }
-                        }) {
-                            Text(str(R.string.email_screener_allow_add))
-                        }
-                        OutlinedButton(onClick = {
-                            client.email.decideScreener(emailId, "allow", allowSender = false) { client.navigation.back() }
-                        }) {
-                            Text(str(R.string.email_screener_allow_once))
-                        }
-                        OutlinedButton(onClick = {
-                            client.email.decideScreener(emailId, "block", allowSender = false) { client.navigation.back() }
-                        }) {
-                            Text(str(R.string.email_screener_block), color = MaterialTheme.colorScheme.error)
-                        }
+                            client.email.decideScreener(emailId, "allow", allowSender = false) { leaveMessage() }
+                        }) { Text(str(R.string.email_screener_allow_once)) }
+                        TextButton(onClick = { confirmDecision = "allow" }) { Text(str(R.string.mail_allow_future)) }
+                        TextButton(onClick = { confirmDecision = "block" }) { Text(str(R.string.email_screener_block)) }
+                        TextButton(onClick = { confirmDecision = "delete" }) { Text(str(R.string.contacts_delete)) }
                     }
                 }
             }
 
             if (detail.blockedRemoteImages > 0 && !allowRemoteImages) {
                 Notice(text = str(R.string.email_remote_images_blocked)) {
-                    TextButton(onClick = { allowRemoteImages = true }) {
+                    TextButton(onClick = { allowRemoteImages = true; showHtml = true; client.email.loadDetail(emailId, true) }) {
                         Text(str(R.string.email_load_remote_once))
                     }
                 }
@@ -405,27 +448,31 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
                         icon = Icons.Outlined.MailOutline,
                     )
                 } else {
-                    val readable = detail.text.ifBlank {
-                        detail.sanitizedHtml?.let(::stripBasicEmailHtml).orEmpty().ifBlank { "—" }
+                    val html = detail.sanitizedHtml?.takeIf(String::isNotBlank)
+                    val readable = remember(detail.text, html) {
+                        detail.text.ifBlank { html?.let { androidx.core.text.HtmlCompat.fromHtml(it,
+                            androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }.orEmpty() }
                     }
-                    SelectionContainer {
-                        Text(readable, style = MaterialTheme.typography.bodyLarge)
+                    if (readable.isNotBlank()) SelectionContainer {
+                        Text(readable, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                    }
+                    if (html != null) {
+                        TextButton(onClick = { showHtml = true }) { Text(str(R.string.mail_formatted)) }
+                        if (showHtml) MailHtmlReader(subject.orEmpty(), html, allowRemoteImages || detail.contactImagesAllowed, client) { showHtml = false }
                     }
                 }
             }
 
             if (detail.attachments.isNotEmpty() || detail.cloudAttachments.isNotEmpty()) {
                 Section(title = str(R.string.text_attachments_be5733e)) {
-                    detail.attachments.forEach { att ->
-                        InfoRow(label = att.filename, value = formatEmailSizeBytes(att.size))
-                    }
+                    detail.attachments.forEach { attachment -> MailAttachmentRow(attachment) }
                     detail.cloudAttachments.forEach { cloud ->
-                        InfoRow(label = cloud.filename, value = formatEmailSizeBytes(cloud.size))
+                        MailCloudRow(client, cloud)
                     }
                 }
             }
 
-            FilledTonalButton(
+            if (summary.folder != "screener" && summary.replyTo.isNotBlank()) FilledTonalButton(
                 onClick = { replying = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -436,358 +483,30 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String)
         }
     }
 
+    confirmDecision?.let { decision ->
+        val label = when (decision) { "allow" -> R.string.mail_allow_future; "block" -> R.string.email_screener_block; else -> R.string.mail_delete_one }
+        AlertDialog(onDismissRequest = { confirmDecision = null }, title = { Text(str(label)) },
+            text = { Text(detail?.summary?.authorMailbox ?: detail?.summary?.from.orEmpty()) },
+            confirmButton = { TextButton(onClick = {
+                confirmDecision = null
+                client.email.decideScreener(emailId, decision, allowSender = decision == "allow") { leaveMessage() }
+            }) { Text(str(if (decision == "delete") R.string.contacts_delete else label)) } },
+            dismissButton = { TextButton(onClick = { confirmDecision = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    }
     if (replying && detail != null) {
         val summary = detail.summary
-        val target = summary.senderAccount ?: summary.mailFrom ?: summary.from
+        val target = summary.replyTo
         val subj = if (summary.subject.lowercase().startsWith("re:")) summary.subject else "Re: ${summary.subject}"
         EmailComposeDialog(
             client = client,
             initialTo = target,
+            initialFrom = summary.replyFrom,
+            draftKey = "reply:" + emailId,
             initialSubject = subj,
             inReplyTo = detail.messageId ?: summary.emailId,
             threadId = summary.threadId ?: summary.emailId,
             onDismiss = { replying = false },
             onSent = { replying = false },
-        )
-    }
-}
-
-@Composable
-private fun EmailComposeDialog(
-    client: ClientController,
-    initialTo: String = "",
-    initialSubject: String = "",
-    inReplyTo: String? = null,
-    threadId: String? = null,
-    onDismiss: () -> Unit,
-    onSent: () -> Unit,
-) {
-    val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
-    var fromAddress by remember { mutableStateOf("") }
-    var toText by remember { mutableStateOf(initialTo) }
-    var ccText by remember { mutableStateOf("") }
-    var bccText by remember { mutableStateOf("") }
-    var showCcBcc by remember { mutableStateOf(false) }
-    var subject by remember { mutableStateOf(initialSubject) }
-    var body by remember { mutableStateOf("") }
-    var attachments by remember { mutableStateOf<List<EmailLibraryAttachment>>(emptyList()) }
-    var cloudExpiryDays by remember { mutableStateOf(7) }
-    var pickingFiles by remember { mutableStateOf(false) }
-    var confirmSafety by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var sending by remember { mutableStateOf(false) }
-    var pickTarget by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        if (settingsState.valueOrNull() == null) {
-            client.email.loadSettings()
-        }
-    }
-
-    val fromChoices = remember(settingsState) {
-        val cfg = settingsState.valueOrNull() ?: return@remember emptyList<String>()
-        buildList {
-            cfg.aliases.filter { it.status == "active" && it.outboundEnabled }.forEach {
-                add("${it.aliasNorm}@dmsg.net")
-            }
-            cfg.domains.filter { it.status == "active_full" && it.outboundEnabled }.forEach { d ->
-                val senders = d.senders.ifEmpty { listOf("me") }
-                senders.forEach { s -> add("$s@${d.domainNorm}") }
-            }
-        }
-    }
-
-    fun splitList(raw: String): List<String> =
-        raw.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-
-    val toList = remember(toText) { splitList(toText) }
-    val ccList = remember(ccText) { splitList(ccText) }
-    val bccList = remember(bccText) { splitList(bccText) }
-    val allRecipients = toList + ccList + bccList
-    val externalCount = allRecipients.count { it.contains('@') && !it.lowercase().endsWith("@dmsg.net") }
-    val attachmentPlan = remember(attachments, subject, body, externalCount) {
-        classifyEmailAttachments(
-            items = attachments,
-            basePayloadBytes = subject.toByteArray().size + body.toByteArray().size,
-            hasExternal = externalCount > 0,
-        )
-    }
-    val canSend = !sending &&
-        toList.isNotEmpty() &&
-        allRecipients.size <= 20 &&
-        attachmentPlan.oversized.isEmpty() &&
-        (subject.isNotBlank() || body.isNotBlank() || attachments.isNotEmpty())
-
-    AlertDialog(
-        onDismissRequest = { if (!sending) onDismiss() },
-        title = { Text(str(R.string.email_new_email)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                error?.let { err ->
-                    Notice(text = err, warning = true)
-                    SelectionRow(
-                        title = str(R.string.email_confirm_safety),
-                        checked = confirmSafety,
-                        change = { confirmSafety = it },
-                    )
-                }
-                if (fromChoices.isNotEmpty()) {
-                    Text(
-                        text = str(R.string.email_sender),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    BrowseScopes {
-                        BrowseChoice(label = str(R.string.text_account_4ab56e9), selected = fromAddress.isEmpty()) {
-                            fromAddress = ""
-                        }
-                        fromChoices.forEach { addr ->
-                            BrowseChoice(label = addr, selected = fromAddress == addr) {
-                                fromAddress = addr
-                            }
-                        }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedTextField(
-                        value = toText,
-                        onValueChange = { toText = it; error = null },
-                        modifier = Modifier.weight(1f),
-                        label = { Text(str(R.string.email_to_placeholder)) },
-                        singleLine = true,
-                    )
-                    IconButton(onClick = { pickTarget = "to"; client.contacts.searchPicker("") }) {
-                        Icon(Icons.Outlined.PersonSearch, str(R.string.contacts_title))
-                    }
-                }
-                if (showCcBcc) {
-                    OutlinedTextField(
-                        value = ccText,
-                        onValueChange = { ccText = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(str(R.string.email_cc)) },
-                        singleLine = true,
-                    )
-                    OutlinedTextField(
-                        value = bccText,
-                        onValueChange = { bccText = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(str(R.string.email_bcc)) },
-                        singleLine = true,
-                    )
-                } else {
-                    TextButton(onClick = { showCcBcc = true }) {
-                        Text(str(R.string.email_add_cc_bcc))
-                    }
-                }
-                if (allRecipients.size > 20) {
-                    Notice(text = str(R.string.email_max_recipients), warning = true)
-                } else if (externalCount > 0) {
-                    Notice(text = str(R.string.email_mixed_external_notice), warning = true)
-                } else if (allRecipients.isNotEmpty()) {
-                    Text(
-                        text = str(R.string.email_pq_preview),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                OutlinedTextField(
-                    value = subject,
-                    onValueChange = { subject = it; error = null },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(str(R.string.email_subject)) },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = body,
-                    onValueChange = { body = it; error = null },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                    label = { Text(str(R.string.text_message_373be16)) },
-                    maxLines = 8,
-                )
-                attachments.forEachIndexed { idx, att ->
-                    val isCloud = idx < attachmentPlan.modes.size && attachmentPlan.modes[idx] == EmailAttachmentMode.CLOUD
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            if (isCloud) Icons.Outlined.Link else Icons.Outlined.AttachFile,
-                            null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(att.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val meta = if (isCloud) {
-                                "${formatEmailSizeBytes(att.size)} · ${str(R.string.email_cloud_link_badge)}"
-                            } else {
-                                formatEmailSizeBytes(att.size)
-                            }
-                            Text(
-                                text = meta,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isCloud) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(
-                            enabled = !sending,
-                            onClick = { attachments = attachments.filterNot { it.file == att.file && it.version == att.version } },
-                        ) {
-                            Icon(Icons.Outlined.Close, str(R.string.text_remove_78190c6))
-                        }
-                    }
-                }
-                if (attachmentPlan.cloudCount > 0) {
-                    Notice(text = str(R.string.email_attachment_limit_hint))
-                    Text(
-                        text = str(R.string.email_cloud_expires_after),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    BrowseScopes {
-                        BrowseChoice(label = str(R.string.text_1_day_2c85bc8), selected = cloudExpiryDays == 1) { cloudExpiryDays = 1 }
-                        BrowseChoice(label = str(R.string.text_7_days_bd55de3), selected = cloudExpiryDays == 7) { cloudExpiryDays = 7 }
-                        BrowseChoice(label = str(R.string.email_cloud_30_days), selected = cloudExpiryDays == 30) { cloudExpiryDays = 30 }
-                    }
-                }
-                OutlinedButton(
-                    enabled = !sending,
-                    onClick = {
-                        client.library.browse("root", search = "", discarded = false)
-                        pickingFiles = true
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Outlined.AttachFile, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(str(R.string.text_attach_from_files_d9fc92f))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = canSend,
-                onClick = {
-                    sending = true
-                    error = null
-                    client.email.send(
-                        EmailComposeInput(
-                            fromAddress = fromAddress.ifEmpty { null },
-                            to = toList,
-                            cc = ccList,
-                            bcc = bccList,
-                            subject = subject.trim(),
-                            text = body,
-                            libraryAttachments = attachments,
-                            cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) {
-                                cloudExpiryDays.toULong() * 86_400_000uL
-                            } else {
-                                null
-                            },
-                            inReplyTo = inReplyTo,
-                            threadId = threadId,
-                            confirmSafetyWarnings = confirmSafety,
-                        ),
-                        onError = {
-                            sending = false
-                            error = it
-                        },
-                        onDone = { undelivered ->
-                            sending = false
-                            // The mail went out and sits in Sent; name the dMsg recipients who refused it.
-                            if (undelivered.isNotEmpty()) {
-                                val names = ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)
-                                client.noticeText(str(R.string.email_partly_delivered, names))
-                            }
-                            onSent()
-                        },
-                    )
-                },
-            ) {
-                Text(str(R.string.text_send_06acd73))
-            }
-        },
-        dismissButton = {
-            TextButton(enabled = !sending, onClick = onDismiss) {
-                Text(str(R.string.text_cancel_998b9c4))
-            }
-        },
-    )
-
-    if (pickTarget != null) {
-        val pickerState by client.contacts.pickerHits.state.collectAsStateWithLifecycle()
-        val hits = pickerState.valueOrNull().orEmpty()
-        AlertDialog(
-            onDismissRequest = { pickTarget = null },
-            title = { Text(str(R.string.contacts_title)) },
-            text = {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    hits.forEach { hit ->
-                        val rec = hit.entry.record
-                        val value = rec.dmsg?.accountId ?: rec.externalEmails.firstOrNull()?.address
-                        if (value != null) {
-                            ListRow(headline = rec.effectiveName, supporting = rec.subtitle) {
-                                val next = (splitList(toText) + value).distinct().joinToString(", ")
-                                toText = next
-                                pickTarget = null
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { pickTarget = null }) { Text(str(R.string.text_close_6cf4a77)) }
-            },
-        )
-    }
-
-    if (pickingFiles) {
-        val library by client.library.listing.state.collectAsStateWithLifecycle()
-        AlertDialog(
-            onDismissRequest = { pickingFiles = false },
-            title = { Text(str(R.string.text_attach_from_files_d9fc92f)) },
-            text = {
-                Column(
-                    Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    ReadFeedback(library) { client.library.browse("root", search = "", discarded = false) }
-                    val files = library.valueOrNull()?.files.orEmpty()
-                    files.forEach { file ->
-                        val overLimit = file.size > EMAIL_CLOUD_ATTACHMENT_MAX_BYTES
-                        val already = attachments.any { it.file == file.id && it.version == file.version }
-                        ListRow(
-                            headline = file.name,
-                            supporting = if (overLimit) {
-                                "${formatEmailSizeBytes(file.size)} · ${str(R.string.email_cloud_over_100mib)}"
-                            } else {
-                                formatEmailSizeBytes(file.size)
-                            },
-                            enabled = !overLimit && !already,
-                        ) {
-                            attachments = attachments + EmailLibraryAttachment(
-                                file = file.id,
-                                version = file.version,
-                                name = file.name,
-                                size = file.size,
-                            )
-                            pickingFiles = false
-                        }
-                    }
-                    Text(
-                        text = str(R.string.email_attachment_limit_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { pickingFiles = false }) { Text(str(R.string.text_close_6cf4a77)) }
-            },
         )
     }
 }

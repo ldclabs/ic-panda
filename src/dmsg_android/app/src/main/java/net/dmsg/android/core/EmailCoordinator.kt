@@ -27,9 +27,23 @@ data class EmailSummary(
     val spoofWarnings: List<String> = emptyList(),
     val legacyBodyUnrecoverable: Boolean = false,
     val sizeBytes: ULong = 0uL,
+    val source: String = "",
 ) {
+    val outgoing: Boolean get() = source == "sent" || folder == "sent"
+    val legacy: Boolean get() = securityTier == "legacy_letter" || emailId.startsWith("legacy:")
+    val authorMailbox: String? get() = from.trim().let { raw ->
+        val address = if (raw.endsWith('>')) raw.removeSuffix(">").substringAfterLast('<').trim() else raw
+        address.takeIf(::validMailbox)
+    }
+    val authorName: String? get() = if (authorMailbox != null && '<' in from)
+        from.substringBeforeLast('<').trim().trim('"').takeIf(String::isNotBlank) else null
+    val replyTo: String get() = if (outgoing) to.joinToString(", ")
+        else listOfNotNull(senderAccount, authorMailbox, mailFrom, from.takeIf { it.startsWith('@') || validAccount(it) })
+            .firstOrNull(String::isNotBlank).orEmpty()
+    val replyFrom: String get() = replyIdentity(if (outgoing) from else rcptTo)
+
     fun displaySender(noRecipientLabel: String, unknownSenderLabel: String): String {
-        if (folder == "sent") {
+        if (outgoing) {
             val first = to.firstOrNull().orEmpty().trim()
             return first.ifEmpty { noRecipientLabel }
         }
@@ -61,6 +75,7 @@ data class EmailAttachment(
     val contentType: String,
     val size: ULong,
     val sha256: String,
+    val dataB64: String? = null,
 )
 
 data class EmailCloudAttachment(
@@ -78,6 +93,7 @@ data class EmailDetail(
     val text: String = "",
     val sanitizedHtml: String? = null,
     val blockedRemoteImages: Int = 0,
+    val contactImagesAllowed: Boolean = false,
     val attachments: List<EmailAttachment> = emptyList(),
     val cloudAttachments: List<EmailCloudAttachment> = emptyList(),
     val emailKeyGen: UInt? = null,
@@ -104,6 +120,7 @@ data class EmailDomainItem(
     val catchAll: Boolean,
     val senders: List<String>,
     val outboundEnabled: Boolean,
+    val instructions: ClaimedDomainResponse? = null,
 )
 
 data class EmailSettings(
@@ -117,6 +134,7 @@ data class EmailSettings(
     val excessDomains: Int = 0,
     val aliases: List<EmailAliasItem> = emptyList(),
     val domains: List<EmailDomainItem> = emptyList(),
+    val inboundTls: String? = null,
 )
 
 data class DomainVerifyRecord(
@@ -127,6 +145,8 @@ data class DomainVerifyRecord(
 data class ClaimedDomainResponse(
     val domainNorm: String,
     val verifyTxt: DomainVerifyRecord? = null,
+    val mx: List<Pair<Int, String>> = emptyList(),
+    val status: String? = null,
 )
 
 val EMAIL_NATIVE_ATTACHMENT_LIMIT: ULong = 25uL * 1024uL * 1024uL
@@ -225,29 +245,6 @@ fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject 
     put("confirm_safety_warnings", input.confirmSafetyWarnings)
 }.toString()
 
-fun stripBasicEmailHtml(html: String): String {
-    val sb = StringBuilder(html.length)
-    var inTag = false
-    for (ch in html) {
-        when {
-            ch == '<' -> inTag = true
-            ch == '>' -> {
-                inTag = false
-                sb.append(' ')
-            }
-            !inTag -> sb.append(ch)
-        }
-    }
-    return sb.toString()
-        .replace("&nbsp;", " ")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace(Regex("\\s+"), " ")
-        .trim()
-}
-
 fun formatEmailSizeBytes(bytes: ULong): String {
     val value = bytes.toDouble()
     return when {
@@ -261,6 +258,7 @@ fun parseEmailSummary(value: JsonElement): EmailSummary {
     val row = value.objectValue()
     return EmailSummary(
         emailId = row.required("email_id"),
+        source = row.text("source").orEmpty(),
         threadId = row.text("thread_id"),
         folder = row.text("folder") ?: "inbox",
         from = row.text("from").orEmpty(),
@@ -328,6 +326,7 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
             contentType = obj.text("content_type").orEmpty(),
             size = obj.unsigned("size") ?: 0uL,
             sha256 = obj.text("sha256").orEmpty(),
+            dataB64 = obj.text("data_b64"),
         )
     }
     val cloudAttachments = (row["cloud_attachments"] as? JsonArray).orEmpty().map { item ->
@@ -346,6 +345,7 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
         inReplyTo = row.text("in_reply_to"),
         text = row.text("text").orEmpty(),
         sanitizedHtml = row.text("sanitized_html"),
+        contactImagesAllowed = row.flag("contact_images_allowed"),
         blockedRemoteImages = (row.unsigned("blocked_remote_images") ?: 0uL).toInt(),
         attachments = attachments,
         cloudAttachments = cloudAttachments,
@@ -384,6 +384,7 @@ fun parseEmailSettings(value: JsonElement): EmailSettings {
         val obj = item.objectValue()
         EmailDomainItem(
             domainNorm = obj.required("domain_norm"),
+            instructions = if (obj["dns_records"] is JsonObject) parseClaimedDomain(obj) else null,
             status = obj.text("status") ?: "pending_verify",
             catchAll = obj.flag("catch_all", false),
             senders = (obj["senders"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
@@ -391,6 +392,7 @@ fun parseEmailSettings(value: JsonElement): EmailSettings {
         )
     }
     return EmailSettings(
+        inboundTls = row.text("inbound_tls"),
         externalPolicy = row.text("external_policy") ?: "external_screener",
         outboundAllowed = row.flag("outbound_allowed", false),
         aliasLimit = (row.unsigned("alias_limit") ?: 1uL).toInt(),
@@ -406,8 +408,8 @@ fun parseEmailSettings(value: JsonElement): EmailSettings {
 
 fun parseClaimedDomain(value: JsonElement): ClaimedDomainResponse {
     val row = value.objectValue()
-    val dns = (row["dns_records"] as? JsonObject)?.get("verify_txt") as? JsonObject
-    val verify = dns?.let {
+    val records = row["dns_records"] as? JsonObject
+    val verify = (records?.get("verify_txt") as? JsonObject)?.let {
         DomainVerifyRecord(
             host = it.text("host").orEmpty(),
             value = it.text("value").orEmpty(),
@@ -416,6 +418,11 @@ fun parseClaimedDomain(value: JsonElement): ClaimedDomainResponse {
     return ClaimedDomainResponse(
         domainNorm = row.required("domain_norm"),
         verifyTxt = verify,
+        mx = (records?.get("mx") as? JsonArray).orEmpty().map { it.objectValue() }.mapNotNull { mx ->
+            val host = mx.text("host") ?: return@mapNotNull null
+            mx.unsigned("priority")?.toInt()?.let { it to host }
+        },
+        status = row.text("status"),
     )
 }
 
@@ -430,48 +437,42 @@ class EmailCoordinator(private val client: ClientController) {
     private val screenerValue = MutableStateFlow<ScreenerStatus?>(null)
     val screenerStatus = screenerValue.asStateFlow()
 
-    private var lastFolder: String = "inbox"
-    private var lastQuery: String = ""
+    internal var lastFolder = "inbox"
+        private set
+    internal var lastQuery = ""
+        private set
+    internal val drafts = mutableMapOf<String, MailDraft>()
+    internal val claimedDomains = mutableMapOf<String, ClaimedDomainResponse>()
 
     fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false) {
+        val request = emails.begin(keep = folder == lastFolder && query == lastQuery)
         lastFolder = folder
         lastQuery = query
-        val request = emails.begin()
         client.perform({ core ->
-            if (syncRemote) {
-                runCatching { core.emailsSync() }
-            }
-            val list = if (query.isBlank()) {
-                parseEmailSummaries(core.emailsList(folder).decode())
-            } else {
-                parseEmailSearchSummaries(core.emailsSearch(query.trim(), folder, 100u).decode())
-            }
-            val counts = parseEmailCounts(core.emailCounts().decode())
-            val pool = if (syncRemote || folder == "screener") {
-                runCatching { parseScreenerStatus(core.emailScreenerStatus().decode()) }.getOrNull()
-            } else {
-                null
-            }
-            Triple(list, counts, pool)
-        }, key = "email:browse:$folder", replace = true, quiet = true, onError = { emails.fail(request, it) }) { (list, counts, pool) ->
-            countsValue.value = counts
-            if (pool != null) screenerValue.value = pool
-            emails.accept(request, list)
+            val list = if (query.isBlank()) parseEmailSummaries(core.emailsList(folder).decode())
+                else parseEmailSearchSummaries(core.emailsSearch(query.trim(), folder, 100u).decode())
+            list to parseEmailCounts(core.emailCounts().decode())
+        }, key = "email:browse", replace = true, quiet = true, onError = { emails.fail(request, it) }) { (list, counts) ->
+            if (emails.accept(request, list)) countsValue.value = counts
         }
+        if (syncRemote) client.perform({ it.emailsSync() }, key = "email:sync", quiet = true,
+            onError = { syncError.value = it }) {
+            syncError.value = null
+            browse()
+        }
+        if (folder == "screener") client.perform({ parseScreenerStatus(it.emailScreenerStatus().decode()) },
+            key = "email:pool", replace = true, quiet = true) { screenerValue.value = it }
     }
 
-    fun loadDetail(emailId: String, allowRemoteImages: Boolean = false) {
+    internal val syncError = MutableStateFlow<String?>(null)
+
+    fun loadDetail(emailId: String, allowRemoteImages: Boolean = false, markRead: Boolean = false) {
         val request = detail.begin(detail.value()?.summary?.emailId == emailId)
         client.perform({ core ->
-            val loaded = parseEmailDetail(core.emailGet(emailId, allowRemoteImages).decode())
-            if (!loaded.summary.read && !emailId.startsWith("legacy") && loaded.summary.folder == "inbox") {
-                runCatching { core.emailMark(emailId, null, true, null) }
-            }
-            loaded
-        }, key = "email:detail:$emailId", replace = true, quiet = true, onError = { detail.fail(request, it) }) { loaded ->
-            detail.accept(request, loaded)
-            if (!loaded.summary.read && !emailId.startsWith("legacy") && loaded.summary.folder == "inbox") {
-                browse(lastFolder, lastQuery, syncRemote = false)
+            parseEmailDetail(core.emailGetForReader(emailId, allowRemoteImages).decode())
+        }, key = "email:detail", replace = true, quiet = true, onError = { detail.fail(request, it) }) { loaded ->
+            if (detail.accept(request, loaded) && markRead && !loaded.summary.read && !loaded.summary.legacy && loaded.summary.folder == "inbox") {
+                mark(emailId, read = true)
             }
         }
     }
@@ -480,7 +481,7 @@ class EmailCoordinator(private val client: ClientController) {
     fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (undelivered: List<String>) -> Unit) {
         client.perform({ core ->
             parseUndelivered(core.emailSendJson(encodeEmailComposeInput(input)).decode())
-        }, key = "email:send", onError = onError) { undelivered ->
+        }, key = "email:send", quiet = true, onError = onError) { undelivered ->
             browse(lastFolder, lastQuery, syncRemote = true)
             onDone(undelivered)
         }
@@ -491,8 +492,10 @@ class EmailCoordinator(private val client: ClientController) {
             core.emailMark(emailId, folder, read, starred)
         }, key = "email:mark:$emailId") {
             browse(lastFolder, lastQuery, syncRemote = false)
-            if (detail.value()?.summary?.emailId == emailId) {
-                loadDetail(emailId)
+            detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->
+                val summary = current.summary
+                detail.accept(detail.begin(), current.copy(summary = summary.copy(
+                    folder = folder ?: summary.folder, read = read ?: summary.read, starred = starred ?: summary.starred)))
             }
             onDone()
         }
@@ -502,7 +505,8 @@ class EmailCoordinator(private val client: ClientController) {
         client.perform({ core ->
             core.emailScreenerDecide(emailId, decision, allowSender)
         }, key = "email:screener:$emailId") {
-            detail.reset()
+            if (detail.value()?.summary?.emailId == emailId) detail.reset()
+            if (allowSender || decision == "block") client.contacts.browse()
             browse(lastFolder, lastQuery, syncRemote = true)
             onDone()
         }
@@ -541,6 +545,10 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
+    fun updateInboundTls(value: String) {
+        client.perform({ it.emailInboundTlsUpdate(value) }, key = "email:settings-update") { loadSettings() }
+    }
+
     fun manageAlias(action: String, alias: String, onError: (String) -> Unit = {}, onDone: () -> Unit = {}) {
         client.perform({ core ->
             core.emailAliasManage(action, alias)
@@ -560,9 +568,11 @@ class EmailCoordinator(private val client: ClientController) {
     ) {
         client.perform({ core ->
             val snap = core.emailDomainManage(action, domain, catchAll, senders)
-            if (action == "claim") runCatching { parseClaimedDomain(snap.decode()) }.getOrNull() else null
+            if (action in setOf("claim", "verify")) parseClaimedDomain(snap.decode()) else null
         }, key = "email:domain:$action:$domain", onError = onError) { claimed ->
             loadSettings()
+            if (action == "claim" && claimed != null) claimedDomains[claimed.domainNorm] = claimed
+            if (action == "unbind") claimedDomains.remove(domain)
             onDone(claimed)
         }
     }
@@ -576,6 +586,11 @@ class EmailCoordinator(private val client: ClientController) {
     }
 
     fun clear() {
+        drafts.clear()
+        claimedDomains.clear()
+        syncError.value = null
+        lastFolder = "inbox"
+        lastQuery = ""
         emails.reset()
         detail.reset()
         settings.reset()

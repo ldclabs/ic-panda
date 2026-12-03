@@ -39,7 +39,7 @@
     <string name="choose_permission" formatted="false">"Wybierz uprawnienie"</string>
     <string name="cipher_transfer_running" formatted="false">"Przesyłanie zaszyfrowanych bloków"</string>
     <string name="cipher_transfer_title" formatted="false">"Zaszyfrowane transfery"</string>
-    <string name="contacts_add" formatted="false">"Add"</string>
+    <string name="contacts_add" formatted="false">"Dodaj"</string>
     <string name="contacts_all" formatted="false">"Wszystkie"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
     <string name="contacts_allow_inbox" formatted="false">"Allow direct inbox contact"</string>
@@ -52,9 +52,9 @@
     <string name="contacts_blocked" formatted="false">"Blocked"</string>
     <string name="contacts_blocked_email_rules" formatted="false">"Blocked email rules"</string>
     <string name="contacts_bypass_screener" formatted="false">"Bypass Screener"</string>
-    <string name="contacts_delete" formatted="false">"Delete"</string>
+    <string name="contacts_delete" formatted="false">"Usuń"</string>
     <string name="contacts_delete_action" formatted="false">"Delete contact"</string>
-    <string name="contacts_display_name" formatted="false">"Display name"</string>
+    <string name="contacts_display_name" formatted="false">"Nazwa wyświetlana"</string>
     <string name="contacts_dmarc_hint" formatted="false">"External senders only bypass the Screener when DMARC passes."</string>
     <string name="contacts_dmsg" formatted="false">"dMsg"</string>
     <string name="contacts_edit" formatted="false">"Edit contact"</string>
@@ -71,8 +71,8 @@
     <string name="contacts_new" formatted="false">"New contact"</string>
     <string name="contacts_no_results" formatted="false">"No results"</string>
     <string name="contacts_notes" formatted="false">"Notatki"</string>
-    <string name="contacts_off" formatted="false">"Off"</string>
-    <string name="contacts_on" formatted="false">"On"</string>
+    <string name="contacts_off" formatted="false">"Wyłączone"</string>
+    <string name="contacts_on" formatted="false">"Włączone"</string>
     <string name="contacts_private_nickname" formatted="false">"Private nickname"</string>
     <string name="contacts_projection_pending" formatted="false">"Cloud contact rules are waiting to sync."</string>
     <string name="contacts_recent_accounts" formatted="false">"Recent accounts"</string>
@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"Losowe"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"Trwale usunąć wszystkie wiadomości z kosza tego konta?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"Brak tematu"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"Wysłano, ale nie dostarczono do: %1$s."</string>
     <string name="email_paused" formatted="false">"Wstrzymane"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Nadawca"</string>
     <string name="email_sent" formatted="false">"Wysłano"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"Podpis"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"Gwiazda"</string>
+    <string name="email_subject" formatted="false">"Temat"</string>
     <string name="email_title" formatted="false">"E-mail"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Kosz"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"Utworzono %1$s z %2$s"</string>
     <string name="local_password" formatted="false">"Hasło lokalne"</string>
     <string name="local_password_length" formatted="false">"Użyj co najmniej 12 znaków."</string>
+    <string name="mail_alias_recipients" formatted="false">"Używając prywatnego aliasu, podaj adres e-mail każdego odbiorcy."</string>
+    <string name="mail_allow_future" formatted="false">"Zawsze zezwalaj na wiadomości tego nadawcy"</string>
+    <string name="mail_check_sent" formatted="false">"Sprawdź wysłane"</string>
+    <string name="mail_checked_sent" formatted="false">"Sprawdzono wysłane"</string>
+    <string name="mail_choose_sender" formatted="false">"Wybierz dostępny adres nadawcy."</string>
+    <string name="mail_choose_vcard" formatted="false">"Wybierz plik"</string>
+    <string name="mail_delete_one" formatted="false">"Usunąć tę wiadomość?"</string>
+    <string name="mail_external_delivery" formatted="false">"Odbiorcy zewnętrzni otrzymają tę wiadomość przez SMTP."</string>
+    <string name="mail_file_limits" formatted="false">"Pliki przekraczające limit wiadomości są wysyłane jako szyfrowane łącza. Limit pliku to 100 MiB."</string>
+    <string name="mail_formatted" formatted="false">"Pokaż sformatowaną wiadomość"</string>
+    <string name="mail_identity_unavailable" formatted="false">"Nie udało się sprawdzić tożsamości. Spróbuj ponownie po połączeniu."</string>
+    <string name="mail_imported" formatted="false">"Zaimportowano"</string>
+    <string name="mail_key_check" formatted="false">"Podczas wysyłania dMsg sprawdza klucze szyfrowania każdego odbiorcy."</string>
+    <string name="mail_pq_tls" formatted="false">"Wymagaj postkwantowego TLS"</string>
+    <string name="mail_recipient_hint" formatted="false">"@nazwa lub e-mail"</string>
+    <string name="mail_recipients" formatted="false">"Odbiorcy"</string>
+    <string name="mail_saved" formatted="false">"Zapisano"</string>
+    <string name="mail_send_refused" formatted="false">"Odmowa wysyłki. Sprawdź tożsamość odbiorców i swoje uprawnienia do wysyłania."</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"Nie udało się wczytać pozostałych adresów nadawcy."</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"Pominięte"</string>
+    <string name="mail_smtp" formatted="false">"Przychodzący SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"Oznaczone gwiazdką"</string>
+    <string name="mail_tls" formatted="false">"Wymagaj TLS"</string>
+    <string name="mail_tls_any" formatted="false">"Dowolne połączenie"</string>
+    <string name="mail_tls_hint" formatted="false">"Nadawcy niespełniający tego wymogu nie mogą dostarczyć poczty."</string>
+    <string name="mail_uncertain" formatted="false">"Wysyłka nie została potwierdzona. Przed ponowną wysyłką sprawdź folder Wysłane."</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"Wpisz prawidłowy ID konta."</string>
+    <string name="mail_vcard_copy" formatted="false">"Zapisz kopię kontaktów w pliku vCard."</string>
+    <string name="mail_verify_identity" formatted="false">"Sprawdź tożsamość"</string>
     <string name="message_actions" formatted="false">"Działania"</string>
     <string name="message_sending" formatted="false">"Wysyłanie"</string>
     <string name="more" formatted="false">"Więcej"</string>

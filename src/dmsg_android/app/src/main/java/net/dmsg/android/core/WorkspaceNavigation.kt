@@ -47,6 +47,14 @@ class WorkspaceNavigation {
         if (workspace != null) mutable.value = mutable.value.copy(workspace = workspace)
         else push(Route(page))
     }
+    /** Conversations, Email and Letters are peer lists under the same workspace. */
+    fun messageScope(page: String) {
+        require(page in setOf("messages", "email", "inbox"))
+        open("messages")
+        val root = Route("messages")
+        setStack(if (page == root.page) listOf(root) else listOf(root, Route(page)))
+    }
+
     fun select(id: String) {
         if (id.isEmpty()) { back(); return }
         val state = mutable.value

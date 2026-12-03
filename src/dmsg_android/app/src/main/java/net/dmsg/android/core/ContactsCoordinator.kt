@@ -14,6 +14,7 @@ data class ContactExternalEmail(
     val address: String,
     val trustScreener: Boolean = false,
     val autoLoadImages: Boolean = false,
+    val pgp: JsonObject? = null,
 )
 
 data class ContactDmsgLink(
@@ -89,6 +90,20 @@ data class ContactProjection(
     val standaloneBlockedAccounts: List<String> = emptyList(),
 )
 
+internal fun ContactProjection?.blocksAccount(account: String) = this != null && account in effectiveBlockedAccounts
+
+internal fun ContactProjection?.blocksAddress(address: String): Boolean {
+    val domain = address.substringAfterLast('@')
+    return this != null && (blockedExternal + standaloneBlockedExternal).any {
+        it.equals(address, ignoreCase = true) || it.equals(domain, ignoreCase = true)
+    }
+}
+
+internal fun ContactRecord.mailRecipients(projection: ContactProjection?): List<String> = if (blocked) emptyList() else buildList {
+    dmsg?.accountId?.takeUnless { projection.blocksAccount(it) }?.let(::add)
+    externalEmails.map { it.address }.filterNot { projection.blocksAddress(it) }.forEach(::add)
+}
+
 data class ContactProjectionEnvelope(
     val projection: ContactProjection,
     val pendingJobs: Int,
@@ -108,6 +123,7 @@ data class ContactSafetyReport(
     val contactId: String? = null,
     val blocked: Boolean = false,
     val warnings: List<ContactSafetyWarning> = emptyList(),
+    val evidence: String = "[]",
 )
 
 data class VcardImportResult(
@@ -126,6 +142,19 @@ fun parseVcardImportResult(value: JsonElement): VcardImportResult {
         skipped = obj.unsigned("skipped")?.toInt() ?: 0,
     )
 }
+
+internal data class ContactEditorDraft(
+    val entry: ContactEntry?,
+    val nickname: String = entry?.record?.nickname.orEmpty(),
+    val displayName: String = entry?.record?.displayName.orEmpty(),
+    val groups: String = entry?.record?.groups?.joinToString(", ").orEmpty(),
+    val account: String = entry?.record?.dmsg?.accountId.orEmpty(),
+    val handle: String = entry?.record?.dmsg?.pinnedHandle.orEmpty(),
+    val inboxAllow: Boolean = entry?.record?.dmsg?.inboxAllow ?: true,
+    val emails: List<ContactExternalEmail> = entry?.record?.externalEmails.orEmpty(),
+    val pendingEmail: String = "",
+    val notes: String = entry?.record?.notes.orEmpty(),
+)
 
 data class ContactInput(
     val nickname: String = "",
@@ -158,6 +187,7 @@ fun encodeContactInput(input: ContactInput): String = buildJsonObject {
                 put("address", email.address)
                 put("trust_screener", email.trustScreener)
                 put("auto_load_images", email.autoLoadImages)
+                email.pgp?.let { put("pgp", it) }
             })
         }
     }
@@ -192,6 +222,7 @@ fun parseContactEntry(value: JsonElement): ContactEntry {
             address = obj.required("address"),
             trustScreener = obj.flag("trust_screener"),
             autoLoadImages = obj.flag("auto_load_images"),
+            pgp = obj["pgp"] as? JsonObject,
         )
     }
     val fields = (rec["fields"] as? JsonArray).orEmpty().map { item ->
@@ -282,6 +313,7 @@ fun parseContactSafetyReport(value: JsonElement): ContactSafetyReport {
         contactId = root.text("contact_id"),
         blocked = root.flag("blocked"),
         warnings = warnings,
+        evidence = (root["warnings"] as? JsonArray)?.toString() ?: "[]",
     )
 }
 
@@ -289,6 +321,7 @@ fun formatAccountChunks(id: String): String = id.chunked(4).joinToString(" ")
 
 /** Encrypted first-class contacts and InboxDO execution projection state (M1a). */
 class ContactsCoordinator(private val client: ClientController) {
+    internal val editor = MutableStateFlow<ContactEditorDraft?>(null)
     val hits = ReadStore<List<ContactSearchHit>> { it.isEmpty() }
     val detail = ReadStore<ContactEntry>()
     val pickerHits = ReadStore<List<ContactSearchHit>> { it.isEmpty() }
@@ -298,58 +331,63 @@ class ContactsCoordinator(private val client: ClientController) {
     val projection = projectionValue.asStateFlow()
     private val pendingJobsValue = MutableStateFlow(0)
     val pendingJobs = pendingJobsValue.asStateFlow()
-    private val safetyValue = MutableStateFlow<ContactSafetyReport?>(null)
-    val safetyReport = safetyValue.asStateFlow()
-    private var lastQuery = ""
-    private var lastFilter = "all"
-    private var lastGroup: String? = null
+    internal var lastQuery = ""
+        private set
+    internal var lastFilter = "all"
+        private set
+    internal var lastGroup: String? = null
+        private set
+    private var detailId: String? = null
+    private var pickerScope: Pair<String, Boolean>? = null
 
     fun browse(query: String = lastQuery, filterKind: String = lastFilter, group: String? = lastGroup, syncRemote: Boolean = false) {
+        val request = hits.begin(keep = query == lastQuery && filterKind == lastFilter && group == lastGroup)
         lastQuery = query
         lastFilter = filterKind
         lastGroup = group
-        val request = hits.begin()
         client.perform({ core ->
-            val env = if (syncRemote) parseContactProjectionEnvelope(core.syncContactProjections().decode())
-            else parseContactProjectionEnvelope(core.contactProjectionStatus().decode())
+            val env = parseContactProjectionEnvelope(core.contactProjectionStatus().decode())
             val effectiveFilter = if (group != null) "group" else filterKind
             val found = parseContactHits(core.contactsSearch(query.trim(), effectiveFilter, group, 200u).decode())
             val groupList = core.contactGroups()
             Triple(env, found, groupList)
         }, key = "contacts:browse", replace = true, quiet = true, onError = { hits.fail(request, it) }) { (env, found, groupList) ->
-            projectionValue.value = env.projection
-            pendingJobsValue.value = env.pendingJobs
-            groupsValue.value = groupList
-            hits.accept(request, found)
+            if (hits.accept(request, found)) {
+                projectionValue.value = env.projection
+                pendingJobsValue.value = env.pendingJobs
+                groupsValue.value = groupList
+            }
         }
+        if (syncRemote) syncProjection()
     }
 
-    fun searchPicker(query: String = "") {
-        val request = pickerHits.begin()
+    fun searchPicker(query: String = "", forEmail: Boolean = false) {
+        val scope = query.trim() to forEmail
+        val request = pickerHits.begin(keep = pickerScope == scope)
+        pickerScope = scope
         client.perform({ core ->
-            parseContactHits(core.contactsSearch(query.trim(), "dmsg", null, 50u).decode())
-                .filterNot { it.entry.record.blocked }
-        }, key = "contacts:picker", replace = true, quiet = true, onError = { pickerHits.fail(request, it) }) {
-            pickerHits.accept(request, it)
+            val projection = parseContactProjectionEnvelope(core.contactProjectionStatus().decode()).projection
+            val hits = parseContactHits(core.contactsSearch(query.trim(), if (forEmail) "all" else "dmsg", null, 50u).decode())
+                .filter { hit ->
+                    val rec = hit.entry.record
+                    if (forEmail) rec.mailRecipients(projection).isNotEmpty()
+                    else !rec.blocked && rec.dmsg?.accountId?.let { !projection.blocksAccount(it) } == true
+                }
+            hits to projection
+        }, key = "contacts:picker", replace = true, quiet = true, onError = { pickerHits.fail(request, it) }) { (hits, projection) ->
+            if (pickerHits.accept(request, hits)) projectionValue.value = projection
         }
     }
 
     fun loadDetail(id: String) {
+        detailId = id
         val request = detail.begin(detail.value()?.id == id)
-        safetyValue.value = null
         client.perform({ core ->
             val entry = parseContactEntryOrNull(core.contactGet(id).decode())
-            val safety = entry?.record?.dmsg?.let { link ->
-                parseContactSafetyReport(core.contactCheckSafety(link.accountId, null, null).decode())
-            }
-            entry to safety
-        }, key = "contacts:detail:$id", replace = true, quiet = true, onError = { detail.fail(request, it) }) { (entry, safety) ->
-            if (entry != null) {
-                detail.accept(request, entry)
-                safetyValue.value = safety
-            } else {
-                detail.fail(request, "NOT_FOUND")
-            }
+            entry to parseContactProjectionEnvelope(core.contactProjectionStatus().decode()).projection
+        }, key = "contacts:detail", replace = true, quiet = true, onError = { detail.fail(request, it) }) { (entry, projection) ->
+            if (entry == null) detail.fail(request, "NOT_FOUND")
+            else if (detail.accept(request, entry)) projectionValue.value = projection
         }
     }
 
@@ -357,16 +395,17 @@ class ContactsCoordinator(private val client: ClientController) {
         client.perform({ core ->
             parseContactEntry(core.contactUpsertJson(id, parent, encodeContactInput(input)).decode())
         }, key = "contacts:upsert", onError = onError) { saved ->
-            detail.accept(detail.begin(true), saved)
+            if (detailId == saved.id) detail.accept(detail.begin(true), saved)
             browse()
             client.safety.loadBlocks()
+            if (saved.conflict) client.notice("VAULT_CONFLICT_SAVED")
             onDone(saved)
         }
     }
 
     fun delete(id: String, parent: String?, onDone: () -> Unit) {
         client.perform({ core -> core.contactDelete(id, parent) }, key = "contacts:delete:$id") {
-            detail.reset()
+            if (detailId == id) { detailId = null; detail.reset() }
             browse()
             client.safety.loadBlocks()
             onDone()
@@ -375,12 +414,24 @@ class ContactsCoordinator(private val client: ClientController) {
 
     fun setBlocked(id: String, blocked: Boolean) {
         client.perform({ core ->
-            parseContactEntry(core.contactSetBlocked(id, blocked).decode())
+            val entry = parseContactEntry(core.contactGet(id).decode())
+            val account = entry.record.dmsg?.accountId
+            if (account == null) parseContactEntry(core.contactSetBlocked(id, blocked).decode()) else {
+                core.contactBlockAccount(account, blocked)
+                parseContactEntry(core.contactGet(id).decode())
+            }
         }, key = "contacts:block:$id") { saved ->
-            detail.accept(detail.begin(true), saved)
+            if (detailId == saved.id) detail.accept(detail.begin(true), saved)
             browse()
             client.safety.loadBlocks()
             client.messages.browse()
+        }
+    }
+
+    fun unblockAccount(account: String) {
+        client.perform({ it.contactBlockAccount(account, false) }, key = "contacts:unblock:$account") {
+            browse()
+            client.safety.loadBlocks()
         }
     }
 
@@ -395,21 +446,15 @@ class ContactsCoordinator(private val client: ClientController) {
         }
     }
 
-    fun markVerified(id: String) {
-        client.perform({ core ->
-            parseContactEntry(core.contactMarkVerified(id).decode())
-        }, key = "contacts:verify:$id") { saved ->
-            detail.accept(detail.begin(true), saved)
-            browse()
-        }
+    fun reviewIdentity(entry: ContactEntry, onError: (String) -> Unit, onDone: (ContactSafetyReport) -> Unit) {
+        client.perform({ parseContactSafetyReport(it.contactReviewIdentity(entry.id, entry.revision).decode()) },
+            key = "contacts:review", replace = true, quiet = true, onError = onError, apply = onDone)
     }
 
-    fun confirmIdentityChange(id: String, newAccountId: String?, newPinnedHandle: String?, newResetGeneration: ULong?, onDone: () -> Unit = {}) {
-        client.perform({ core ->
-            parseContactEntry(core.contactConfirmIdentityChange(id, newAccountId, newPinnedHandle, newResetGeneration).decode())
-        }, key = "contacts:confirm-identity:$id") { saved ->
-            safetyValue.value = null
-            detail.accept(detail.begin(true), saved)
+    fun acceptReview(entry: ContactEntry, report: ContactSafetyReport, onError: (String) -> Unit, onDone: () -> Unit) {
+        client.perform({ core -> parseContactEntry(core.contactAcceptReview(entry.id, entry.revision, report.evidence).decode()) },
+            key = "contacts:verify", quiet = true, onError = onError) { saved ->
+            if (detail.value()?.id == saved.id) detail.accept(detail.begin(), saved)
             browse()
             onDone()
         }
@@ -425,29 +470,18 @@ class ContactsCoordinator(private val client: ClientController) {
         }
     }
 
-    fun exportVcard(onError: (String) -> Unit = {}, onDone: (String) -> Unit) {
-        client.perform({ core -> core.contactsExportVcard() }, key = "contacts:export-vcard", onError = onError) { vcf ->
-            onDone(vcf)
-        }
-    }
-
-    fun importVcard(vcard: String, onError: (String) -> Unit = {}, onDone: (VcardImportResult) -> Unit) {
-        client.perform({ core ->
-            parseVcardImportResult(core.contactsImportVcard(vcard).decode())
-        }, key = "contacts:import-vcard", onError = onError) { result ->
-            browse()
-            client.safety.loadBlocks()
-            onDone(result)
-        }
-    }
-
     fun clear() {
+        lastQuery = ""
+        lastFilter = "all"
+        lastGroup = null
+        pickerScope = null
+        detailId = null
+        editor.value = null
         hits.reset()
         detail.reset()
         pickerHits.reset()
         groupsValue.value = emptyList()
         projectionValue.value = null
         pendingJobsValue.value = 0
-        safetyValue.value = null
     }
 }

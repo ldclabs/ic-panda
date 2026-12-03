@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"무작위"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"이 계정의 휴지통에 있는 모든 메일을 영구 삭제할까요?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"제목 없음"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"보냈지만 %1$s에게는 전달되지 않았습니다."</string>
     <string name="email_paused" formatted="false">"일시 중지됨"</string>
@@ -181,7 +181,7 @@
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
-    <string name="email_screener_block" formatted="false">"Block globally"</string>
+    <string name="email_screener_block" formatted="false">"전체 차단"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
     <string name="email_screener_pool" formatted="false">"Screener pool"</string>
     <string name="email_screener_title" formatted="false">"First-time external sender"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"보낸 사람"</string>
     <string name="email_sent" formatted="false">"보냄"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"서명"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"별"</string>
+    <string name="email_subject" formatted="false">"주제"</string>
     <string name="email_title" formatted="false">"이메일"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"휴지통"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"%2$s개 중 %1$s개 생성됨"</string>
     <string name="local_password" formatted="false">"로컬 비밀번호"</string>
     <string name="local_password_length" formatted="false">"12자 이상 입력하세요."</string>
+    <string name="mail_alias_recipients" formatted="false">"비공개 별칭을 사용할 때는 받는 사람마다 이메일 주소를 입력하세요."</string>
+    <string name="mail_allow_future" formatted="false">"이 발신자 항상 허용"</string>
+    <string name="mail_check_sent" formatted="false">"보낸 편지함 확인"</string>
+    <string name="mail_checked_sent" formatted="false">"보낸 편지함을 확인했어요"</string>
+    <string name="mail_choose_sender" formatted="false">"사용 가능한 발신 주소를 선택하세요."</string>
+    <string name="mail_choose_vcard" formatted="false">"파일 선택"</string>
+    <string name="mail_delete_one" formatted="false">"이 메일을 삭제할까요?"</string>
+    <string name="mail_external_delivery" formatted="false">"외부 수신자에게는 SMTP로 전달됩니다."</string>
+    <string name="mail_file_limits" formatted="false">"메일 한도를 초과하는 파일은 암호화된 링크로 전송됩니다. 파일당 최대 100 MiB입니다."</string>
+    <string name="mail_formatted" formatted="false">"서식이 적용된 메일 보기"</string>
+    <string name="mail_identity_unavailable" formatted="false">"신원을 확인하지 못했습니다. 연결 후 다시 시도하세요."</string>
+    <string name="mail_imported" formatted="false">"가져옴"</string>
+    <string name="mail_key_check" formatted="false">"보낼 때 dMsg가 각 수신자의 암호화 키를 확인합니다."</string>
+    <string name="mail_pq_tls" formatted="false">"양자 내성 TLS 필수"</string>
+    <string name="mail_recipient_hint" formatted="false">"@사용자 이름 또는 이메일"</string>
+    <string name="mail_recipients" formatted="false">"수신자"</string>
+    <string name="mail_saved" formatted="false">"저장됨"</string>
+    <string name="mail_send_refused" formatted="false">"전송이 거부되었습니다. 수신자 신원과 전송 권한을 확인하세요."</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"다른 발신 주소를 불러올 수 없습니다."</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"건너뜀"</string>
+    <string name="mail_smtp" formatted="false">"수신 SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"별표 표시됨"</string>
+    <string name="mail_tls" formatted="false">"TLS 필수"</string>
+    <string name="mail_tls_any" formatted="false">"모든 연결"</string>
+    <string name="mail_tls_hint" formatted="false">"이 요건을 충족하지 못하는 발신자는 메일을 전달할 수 없습니다."</string>
+    <string name="mail_uncertain" formatted="false">"전송 결과를 확인할 수 없습니다. 다시 보내기 전에 보낸 편지함을 확인하세요."</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"올바른 계정 ID를 입력하세요."</string>
+    <string name="mail_vcard_copy" formatted="false">"연락처 사본을 vCard 파일로 저장합니다."</string>
+    <string name="mail_verify_identity" formatted="false">"신원 확인"</string>
     <string name="message_actions" formatted="false">"작업"</string>
     <string name="message_sending" formatted="false">"보내는 중"</string>
     <string name="more" formatted="false">"더 보기"</string>

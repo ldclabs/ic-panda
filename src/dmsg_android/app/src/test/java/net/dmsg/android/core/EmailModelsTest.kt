@@ -7,6 +7,48 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EmailModelsTest {
+    @Test fun replyKeepsTheAuthorAndSendingIdentityAcrossFolders() {
+        val inbox = EmailSummary("a", source = "smtp_inbound", from = "Leila <leila@example.test>",
+            mailFrom = "bounce@service.test", rcptTo = "team-71+review@dmsg.net", to = listOf("me@dmsg.net"))
+        assertEquals("leila@example.test", inbox.replyTo)
+        assertEquals("Leila", inbox.authorName)
+        assertEquals("team-71@dmsg.net", inbox.replyFrom)
+        val sent = inbox.copy(source = "sent", folder = "trash", from = "me@studio.test", to = listOf("@leila", "rita@example.test"))
+        assertEquals("@leila, rita@example.test", sent.replyTo)
+        assertEquals("me@studio.test", sent.replyFrom)
+    }
+
+    @Test fun addressValidationAndAttachmentDeliveryUseTheSameRecipientKindsAsTheCore() {
+        assertEquals(listOf("@leila", "studio-71@dmsg.net", "rita@example.test"), mailAddresses("@leila；studio-71@dmsg.net、rita@example.test"))
+        assertFalse(externalMailRecipient("@leila", ""))
+        assertFalse(externalMailRecipient("studio+tag@dmsg.net", ""))
+        assertTrue(externalMailRecipient("studio-71+tag@dmsg.net", ""))
+        assertTrue(externalMailRecipient("leila@dmsg.net", "studio-71@dmsg.net"))
+        assertFalse(validMailRecipient("not@@example.test"))
+        assertFalse(validMailbox("x@-example.test"))
+        assertTrue(validMailRecipient("name+tag@example.test"))
+        assertTrue(validMailRecipient("@studio_1"))
+    }
+
+    @Test fun exportedAttachmentsRequireBothTheDeclaredSizeAndDigest() {
+        val file = EmailAttachment("sample.txt", "text/plain", 5uL,
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "aGVsbG8")
+        assertEquals("hello", file.verifiedBytes().decodeToString())
+        for (bad in listOf(file.copy(size = 7uL), file.copy(sha256 = ""), file.copy(dataB64 = null),
+            file.copy(size = EMAIL_NATIVE_ATTACHMENT_LIMIT + 1uL), file.copy(dataB64 = "???"))) {
+            assertTrue(runCatching { bad.verifiedBytes() }.isFailure)
+        }
+    }
+
+    @Test fun domainInstructionsUseTheReturnedHostsAndStatus() {
+        val d = parseClaimedDomain(Json.parseToJsonElement("""{"domain_norm":"studio.test","status":"active_inbound_only",
+            "dns_records":{"verify_txt":{"host":"_verify.studio.test","value":"token"},"mx":[{"priority":5,"host":"mx.studio.test"}]}}"""))
+        assertEquals(listOf(5 to "mx.studio.test"), d.mx)
+        assertEquals("token", d.verifyTxt?.value)
+        assertEquals("active_inbound_only", d.status)
+        assertTrue(parseClaimedDomain(Json.parseToJsonElement("""{"domain_norm":"empty.test"}""")).mx.isEmpty())
+    }
+
     @Test
     fun parsesEmailSummaryDetailAndSettingsSnapshots() {
         val summaryJson = """
@@ -105,7 +147,6 @@ class EmailModelsTest {
         assertTrue(encoded.contains("\"cloud_attachment_expires_in_ms\":604800000"))
         assertTrue(encoded.contains("\"confirm_safety_warnings\":true"))
         assertTrue(encoded.contains("\"@alice\""))
-        assertEquals("Hello world & friends", stripBasicEmailHtml("<p>Hello <b>world</b> &amp; friends</p>"))
 
         val mib = 1024uL * 1024uL
         val plan = classifyEmailAttachments(

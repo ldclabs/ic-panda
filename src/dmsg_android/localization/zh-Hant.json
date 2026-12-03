@@ -1246,5 +1246,6 @@
   "contacts_vcard_export": "匯出 vCard (.vcf)",
   "contacts_vcard_exported": "已複製 vCard 4.0 到剪貼簿。",
   "contacts_vcard_import": "匯入 vCard",
-  "contacts_vcard_import_label": "貼上 vCard 3.0 / 4.0 (.vcf) 內容"
+  "contacts_vcard_import_label": "貼上 vCard 3.0 / 4.0 (.vcf) 內容",
+  "mail_sender_addresses_unavailable": "暫時無法載入其他寄件地址。"
 }

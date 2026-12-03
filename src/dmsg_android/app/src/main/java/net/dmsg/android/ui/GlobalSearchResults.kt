@@ -62,6 +62,33 @@ internal fun LazyListScope.globalSearchResults(
         item(key = "global-empty") { EmptyState(str(R.string.no_matches), icon = Icons.Outlined.Search) }
         return
     }
+    result.failures.forEach { (scope, code) ->
+        item(key = "global-failure-$scope") {
+            val title = str(when (scope) { "email" -> R.string.email_title; "contacts" -> R.string.contacts_title; else -> R.string.search_everything })
+            Notice(title + " · " + errorText(code), warning = true) {
+                TextButton(onClick = onRetry) { Text(str(R.string.text_try_again_672e778)) }
+            }
+        }
+    }
+    if (result.contacts.isNotEmpty()) {
+        item(key = "global-h-contacts") { SectionTitle(str(R.string.contacts_title)) }
+        items(result.contacts, key = { "contact:" + it.entry.id }) { hit ->
+            ListRow(hit.entry.record.effectiveName, supporting = hit.matchValue ?: hit.entry.record.subtitle) {
+                client.navigation.open("contacts")
+                client.navigation.push(Route("contacts", id = hit.entry.id))
+            }
+        }
+    }
+    if (result.emails.isNotEmpty()) {
+        item(key = "global-h-email") { SectionTitle(str(R.string.email_title)) }
+        items(result.emails, key = { "email:" + it.emailId }) { message ->
+            ListRow(message.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject)),
+                supporting = message.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))) {
+                client.navigation.open("messages")
+                client.navigation.push(Route("email", id = message.emailId))
+            }
+        }
+    }
     if (result.vault.isNotEmpty()) {
         item(key = "global-h-vault") { SectionTitle(str(R.string.text_vault_ede2a06)) }
         items(result.vault, key = { "gv:" + it.id }) { item ->

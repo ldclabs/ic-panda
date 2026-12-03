@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"ランダム"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"このアカウントのごみ箱にあるすべてのメールを完全に削除しますか？"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"件名なし"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"送信しましたが、%1$s には配信されませんでした。"</string>
     <string name="email_paused" formatted="false">"一時停止中"</string>
@@ -181,7 +181,7 @@
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
-    <string name="email_screener_block" formatted="false">"Block globally"</string>
+    <string name="email_screener_block" formatted="false">"全体ブロック"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
     <string name="email_screener_pool" formatted="false">"Screener pool"</string>
     <string name="email_screener_title" formatted="false">"First-time external sender"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"送信者"</string>
     <string name="email_sent" formatted="false">"送信済み"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"署名"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"スター"</string>
+    <string name="email_subject" formatted="false">"件名"</string>
     <string name="email_title" formatted="false">"電子メール"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"ゴミ箱"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"%2$s 件中 %1$s 件を作成"</string>
     <string name="local_password" formatted="false">"ローカルパスワード"</string>
     <string name="local_password_length" formatted="false">"12 文字以上入力してください。"</string>
+    <string name="mail_alias_recipients" formatted="false">"プライバシーエイリアスを使う場合は、各宛先のメールアドレスを入力してください。"</string>
+    <string name="mail_allow_future" formatted="false">"この差出人を常に許可"</string>
+    <string name="mail_check_sent" formatted="false">"送信済みを確認"</string>
+    <string name="mail_checked_sent" formatted="false">"送信済みを確認しました"</string>
+    <string name="mail_choose_sender" formatted="false">"送信可能な差出人アドレスを選んでください。"</string>
+    <string name="mail_choose_vcard" formatted="false">"ファイルを選択"</string>
+    <string name="mail_delete_one" formatted="false">"このメールを削除しますか？"</string>
+    <string name="mail_external_delivery" formatted="false">"外部の受信者には SMTP で配信されます。"</string>
+    <string name="mail_file_limits" formatted="false">"メールの上限を超えるファイルは暗号化リンクで送信されます。1ファイルの上限は100 MiBです。"</string>
+    <string name="mail_formatted" formatted="false">"書式付きで表示"</string>
+    <string name="mail_identity_unavailable" formatted="false">"本人確認ができませんでした。接続後にもう一度お試しください。"</string>
+    <string name="mail_imported" formatted="false">"読み込み済み"</string>
+    <string name="mail_key_check" formatted="false">"送信時に dMsg が各受信者の暗号鍵を確認します。"</string>
+    <string name="mail_pq_tls" formatted="false">"耐量子 TLS を必須にする"</string>
+    <string name="mail_recipient_hint" formatted="false">"@ユーザー名またはメールアドレス"</string>
+    <string name="mail_recipients" formatted="false">"受信者"</string>
+    <string name="mail_saved" formatted="false">"保存されました"</string>
+    <string name="mail_send_refused" formatted="false">"送信が拒否されました。宛先の本人確認と送信権限を確認してください。"</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"他の送信元アドレスを読み込めませんでした。"</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"スキップ"</string>
+    <string name="mail_smtp" formatted="false">"受信 SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"スター付き"</string>
+    <string name="mail_tls" formatted="false">"TLS を必須にする"</string>
+    <string name="mail_tls_any" formatted="false">"すべての接続"</string>
+    <string name="mail_tls_hint" formatted="false">"条件を満たさない送信元からのメールは届きません。"</string>
+    <string name="mail_uncertain" formatted="false">"送信結果を確認できません。再送する前に送信済みフォルダを確認してください。"</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"有効なアカウントIDを入力してください。"</string>
+    <string name="mail_vcard_copy" formatted="false">"連絡先のコピーを vCard ファイルに保存します。"</string>
+    <string name="mail_verify_identity" formatted="false">"本人確認"</string>
     <string name="message_actions" formatted="false">"操作"</string>
     <string name="message_sending" formatted="false">"送信"</string>
     <string name="more" formatted="false">"その他"</string>

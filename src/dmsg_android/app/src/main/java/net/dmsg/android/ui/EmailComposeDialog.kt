@@ -1,0 +1,375 @@
+package net.dmsg.android.ui
+
+import android.icu.text.ListFormatter
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.dmsg.android.R
+import net.dmsg.android.core.*
+import net.dmsg.android.platform.AppLanguage
+import net.dmsg.android.platform.str
+import net.dmsg.android.ui.kit.*
+
+@Composable
+internal fun EmailComposeDialog(
+    client: ClientController,
+    initialTo: String = "",
+    initialSubject: String = "",
+    initialFrom: String = "",
+    draftKey: String = "to:" + initialTo,
+    inReplyTo: String? = null,
+    threadId: String? = null,
+    onDismiss: () -> Unit,
+    onSent: () -> Unit,
+) {
+    val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
+    val initial = remember(draftKey) { MailDraft(from = initialFrom, to = initialTo, subject = initialSubject) }
+    var draft by remember(draftKey) { mutableStateOf(client.email.drafts[draftKey] ?: initial) }
+    var sending by remember { mutableStateOf(false) }
+    fun edit(next: MailDraft) {
+        if (sending) return
+        draft = next
+        if (next == initial) client.email.drafts.remove(draftKey) else client.email.drafts[draftKey] = next
+    }
+    var deciding by remember { mutableStateOf(false) }
+    fun close() { if (draft != initial) deciding = true else onDismiss() }
+    var showCcBcc by remember { mutableStateOf(draft.cc.isNotBlank() || draft.bcc.isNotBlank()) }
+    var pickingFiles by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var refused by remember { mutableStateOf(false) }
+    var pickTarget by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        if (settingsState.valueOrNull() == null) {
+            client.email.loadSettings()
+        }
+    }
+
+    val fromChoices = remember(settingsState, initialFrom) {
+        val cfg = settingsState.valueOrNull()
+        buildList {
+            if (initialFrom.endsWith("@dmsg.net") && !privacyAlias(initialFrom)) add(initialFrom)
+            if (cfg == null) return@buildList
+            cfg.aliases.filter { it.status == "active" && it.outboundEnabled }.forEach {
+                add("${it.aliasNorm}@dmsg.net")
+            }
+            cfg.domains.filter { it.status == "active_full" && it.outboundEnabled }.forEach { d ->
+                val senders = d.senders.ifEmpty { listOf("me") }
+                senders.forEach { s -> add("$s@${d.domainNorm}") }
+            }
+        }
+    }
+
+    val toList = mailAddresses(draft.to)
+    val ccList = mailAddresses(draft.cc)
+    val bccList = mailAddresses(draft.bcc)
+    val allRecipients = toList + ccList + bccList
+    val invalid = allRecipients.any { !validMailRecipient(it) }
+    val externalCount = allRecipients.count { externalMailRecipient(it, draft.from) }
+    val incompatibleAlias = privacyAlias(draft.from) && externalCount < allRecipients.size
+    val availableFrom = draft.from.isBlank() || draft.from in fromChoices
+    val attachmentPlan = remember(draft.attachments, draft.subject, draft.body, externalCount) {
+        classifyEmailAttachments(
+            items = draft.attachments,
+            basePayloadBytes = draft.subject.toByteArray().size + draft.body.toByteArray().size,
+            hasExternal = externalCount > 0,
+        )
+    }
+    val canSend = !sending && !draft.uncertain && !invalid && !incompatibleAlias && availableFrom &&
+        toList.isNotEmpty() &&
+        allRecipients.size <= 20 &&
+        attachmentPlan.oversized.isEmpty() &&
+        (draft.subject.isNotBlank() || draft.body.isNotBlank() || draft.attachments.isNotEmpty())
+
+    fun send() {
+        if (!canSend) return
+        sending = true
+        error = null
+        refused = false
+        // If a lock or background transition interrupts the result, the draft must first be reconciled with Sent.
+        client.email.drafts[draftKey] = draft.copy(uncertain = true)
+        client.email.send(EmailComposeInput(
+            fromAddress = draft.from.ifEmpty { null }, to = toList, cc = ccList, bcc = bccList,
+            subject = draft.subject.trim(), text = draft.body, libraryAttachments = draft.attachments,
+            cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) draft.expiryDays.toULong() * 86_400_000uL else null,
+            inReplyTo = inReplyTo, threadId = threadId,
+        ), onError = { code ->
+            sending = false
+            if (code in setOf("EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING")) edit(draft.copy(uncertain = true))
+            else {
+                edit(draft)
+                refused = code == "FORBIDDEN"
+                error = if (refused) str(R.string.mail_send_refused) else errorText(code)
+            }
+        }) { undelivered ->
+            sending = false
+            client.email.drafts.remove(draftKey)
+            client.noticeText(if (undelivered.isEmpty()) str(R.string.mail_sent_ok) else
+                str(R.string.email_partly_delivered, ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)))
+            onSent()
+        }
+    }
+    val formScroll = rememberScrollState()
+    LaunchedEffect(error, draft.uncertain) { if (error != null || draft.uncertain) formScroll.scrollTo(0) }
+    MailContactForm(str(if (inReplyTo == null) R.string.email_new_email else R.string.text_reply_b4c9334),
+        str(R.string.text_send_06acd73), canSend, sending, ::close, ::send) {
+        Column(Modifier.fillMaxWidth().verticalScroll(formScroll).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            error?.let { issue ->
+                Notice(issue, warning = true) {
+                    if (refused) TextButton(onClick = { onDismiss(); client.navigation.open("contacts") }) { Text(str(R.string.contacts_title)) }
+                }
+            }
+            if (draft.uncertain) {
+                Notice(str(R.string.mail_uncertain), warning = true) {
+                    TextButton(onClick = {
+                        edit(draft.copy(checkedSent = true))
+                        client.email.browse("sent", "")
+                        onDismiss()
+                        client.navigation.open("messages")
+                        client.navigation.push(Route("email", field = "sent"))
+                    }) { Text(str(R.string.mail_check_sent)) }
+                }
+                if (draft.checkedSent) TextButton(onClick = { edit(draft.copy(uncertain = false, checkedSent = false)) }) {
+                    Text(str(R.string.mail_checked_sent))
+                }
+            }
+            if (fromChoices.isNotEmpty() || draft.from.isNotBlank()) {
+                Text(
+                    text = str(R.string.email_sender),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                BrowseScopes {
+                    BrowseChoice(label = str(R.string.text_account_4ab56e9), selected = draft.from.isEmpty()) {
+                        edit(draft.copy(from = ""))
+                    }
+                    (fromChoices + listOfNotNull(draft.from.takeIf(String::isNotBlank))).distinct().forEach { addr ->
+                        BrowseChoice(label = addr, selected = draft.from == addr) {
+                            edit(draft.copy(from = addr))
+                        }
+                    }
+                }
+            }
+            if (!availableFrom) Text(str(R.string.mail_choose_sender), color = MaterialTheme.colorScheme.error)
+            if (settingsState is ReadState.Failed || settingsState is ReadState.Stale) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(str(R.string.mail_sender_addresses_unavailable), modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { client.email.loadSettings() }) { Text(str(R.string.text_try_again_672e778)) }
+                }
+            }
+            val targets = if (showCcBcc) listOf("to", "cc", "bcc") else listOf("to")
+            for (target in targets) {
+                val value = when (target) { "cc" -> draft.cc; "bcc" -> draft.bcc; else -> draft.to }
+                val label = str(when (target) { "cc" -> R.string.email_cc; "bcc" -> R.string.email_bcc; else -> R.string.text_to_50fd5b7 })
+                OutlinedTextField(value = value, onValueChange = { next ->
+                    edit(when (target) { "cc" -> draft.copy(cc = next); "bcc" -> draft.copy(bcc = next); else -> draft.copy(to = next) })
+                    error = null
+                }, modifier = Modifier.fillMaxWidth().testTag("mail-" + target), enabled = !sending,
+                    keyboardOptions = mailboxKeyboard,
+                    label = { Text(label) }, placeholder = { Text(str(R.string.mail_recipient_hint)) },
+                    isError = mailAddresses(value).any { !validMailRecipient(it) }, maxLines = 3,
+                    trailingIcon = { IconButton(enabled = !sending, onClick = { pickTarget = target }) {
+                        Icon(Icons.Outlined.PersonSearch, str(R.string.contacts_title) + " · " + label)
+                    } })
+            }
+            if (!showCcBcc) TextButton(onClick = { showCcBcc = true }) { Text(str(R.string.email_add_cc_bcc)) }
+            if (allRecipients.size > 20) {
+                Notice(text = str(R.string.email_max_recipients), warning = true)
+            } else if (invalid || incompatibleAlias) {
+                Text(str(if (invalid) R.string.text_enter_a_valid_email_address_a1e2014 else R.string.mail_alias_recipients), color = MaterialTheme.colorScheme.error)
+            } else if (externalCount > 0) {
+                Text(str(R.string.mail_external_delivery), style = MaterialTheme.typography.bodyMedium)
+            } else if (allRecipients.isNotEmpty()) {
+                Text(
+                    text = str(R.string.mail_key_check),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            OutlinedTextField(
+                value = draft.subject, enabled = !sending,
+                onValueChange = { edit(draft.copy(subject = it)); error = null },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(str(R.string.email_subject)) },
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = draft.body, enabled = !sending,
+                onValueChange = { edit(draft.copy(body = it)); error = null },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
+                label = { Text(str(R.string.text_message_373be16)) },
+                maxLines = 8,
+            )
+            draft.attachments.forEachIndexed { idx, att ->
+                val isCloud = idx < attachmentPlan.modes.size && attachmentPlan.modes[idx] == EmailAttachmentMode.CLOUD
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        if (isCloud) Icons.Outlined.Link else Icons.Outlined.AttachFile,
+                        null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(att.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val meta = if (isCloud) {
+                            "${formatEmailSizeBytes(att.size)} · ${str(R.string.email_cloud_link_badge)}"
+                        } else {
+                            formatEmailSizeBytes(att.size)
+                        }
+                        Text(
+                            text = meta,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isCloud) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(
+                        enabled = !sending,
+                        onClick = { edit(draft.copy(attachments = draft.attachments - att)) },
+                    ) {
+                        Icon(Icons.Outlined.Close, str(R.string.text_remove_78190c6))
+                    }
+                }
+            }
+            if (attachmentPlan.cloudCount > 0) {
+                Notice(text = str(R.string.mail_file_limits))
+                Text(
+                    text = str(R.string.email_cloud_expires_after),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                BrowseScopes {
+                    BrowseChoice(label = str(R.string.text_1_day_2c85bc8), selected = draft.expiryDays == 1) { edit(draft.copy(expiryDays = 1)) }
+                    BrowseChoice(label = str(R.string.text_7_days_bd55de3), selected = draft.expiryDays == 7) { edit(draft.copy(expiryDays = 7)) }
+                    BrowseChoice(label = str(R.string.email_cloud_30_days), selected = draft.expiryDays == 30) { edit(draft.copy(expiryDays = 30)) }
+                }
+            }
+            OutlinedButton(
+                enabled = !sending,
+                onClick = {
+                    pickingFiles = true
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Outlined.AttachFile, null)
+                Spacer(Modifier.width(8.dp))
+                Text(str(R.string.text_attach_from_files_d9fc92f))
+            }
+        }
+    }
+
+    if (deciding) AlertDialog(onDismissRequest = { deciding = false },
+        title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.text_keep_draft_89639c8)) } },
+        dismissButton = { TextButton(onClick = { client.email.drafts.remove(draftKey); onDismiss() }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
+    pickTarget?.let { target ->
+        MailContactPicker(client, close = { pickTarget = null }) { address ->
+            fun append(value: String) = (mailAddresses(value) + address).distinctBy { it.lowercase() }.joinToString(", ")
+            edit(when (target) { "cc" -> draft.copy(cc = append(draft.cc)); "bcc" -> draft.copy(bcc = append(draft.bcc)); else -> draft.copy(to = append(draft.to)) })
+            pickTarget = null
+        }
+    }
+
+    if (pickingFiles) {
+        val path = remember { mutableStateListOf("root") }
+        val folder = path.last()
+        val store = remember(folder) { ReadStore<Pair<List<LibraryFolder>, List<LibraryFile>>>() }
+        val library by store.state.collectAsStateWithLifecycle()
+        fun load() {
+            val request = store.begin()
+            client.perform({ parseFiles(it.files(folder).json) }, key = "mail:attach-files", replace = true, quiet = true,
+                onError = { store.fail(request, it) }) { store.accept(request, it) }
+        }
+        LaunchedEffect(folder) { load() }
+        AlertDialog(
+            onDismissRequest = { pickingFiles = false },
+            title = { Text(str(R.string.text_attach_from_files_d9fc92f)) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ReadFeedback(library, ::load)
+                    val listing = library.valueOrNull()
+                    if (folder != "root") ListRow(str(R.string.text_back_5db5cac), icon = Icons.Outlined.ArrowUpward) {
+                        path.removeAt(path.lastIndex)
+                    }
+                    listing?.first.orEmpty().forEach { child ->
+                        ListRow(child.name, icon = Icons.Outlined.Folder) { path.add(child.id) }
+                    }
+                    if (listing != null && listing.first.isEmpty() && listing.second.isEmpty()) Text(str(R.string.empty_folder))
+                    val files = listing?.second.orEmpty()
+                    files.forEach { file ->
+                        val overLimit = file.size > EMAIL_CLOUD_ATTACHMENT_MAX_BYTES
+                        val already = draft.attachments.any { it.file == file.id && it.version == file.version }
+                        ListRow(
+                            headline = file.name,
+                            supporting = if (overLimit) {
+                                "${formatEmailSizeBytes(file.size)} · ${str(R.string.email_cloud_over_100mib)}"
+                            } else {
+                                formatEmailSizeBytes(file.size)
+                            },
+                            enabled = !overLimit && !already,
+                        ) {
+                            edit(draft.copy(attachments = draft.attachments + EmailLibraryAttachment(
+                                file = file.id,
+                                version = file.version,
+                                name = file.name,
+                                size = file.size,
+                            )))
+                            pickingFiles = false
+                        }
+                    }
+                    Text(
+                        text = str(R.string.mail_file_limits),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickingFiles = false }) { Text(str(R.string.text_close_6cf4a77)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun MailContactPicker(client: ClientController, close: () -> Unit, pick: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val hits by client.contacts.pickerHits.state.collectAsStateWithLifecycle()
+    val projection by client.contacts.projection.collectAsStateWithLifecycle()
+    LaunchedEffect(query) { client.contacts.searchPicker(query, forEmail = true) }
+    AlertDialog(onDismissRequest = close, title = { Text(str(R.string.contacts_title)) },
+        text = { Column {
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(str(R.string.contacts_search)) })
+            LazyColumn(Modifier.fillMaxWidth()) {
+                item { ReadFeedback(hits) { client.contacts.searchPicker(query, forEmail = true) } }
+                if (hits is ReadState.Empty) item { EmptyState(str(R.string.contacts_no_results), glyph = R.drawable.glyph_profile) }
+                items(hits.valueOrNull().orEmpty(), key = { it.entry.id }) { hit ->
+                    val rec = hit.entry.record
+                    rec.mailRecipients(projection).forEach { address ->
+                        ListRow(rec.effectiveName, supporting = address) { pick(address) }
+                    }
+                }
+            }
+        } },
+        confirmButton = { TextButton(onClick = close) { Text(str(R.string.text_close_6cf4a77)) } })
+}

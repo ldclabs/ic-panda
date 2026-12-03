@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"Случайный"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"Навсегда удалить все письма из корзины этого аккаунта?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"Без темы"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"Отправлено, но не доставлено: %1$s."</string>
     <string name="email_paused" formatted="false">"Приостановлена"</string>
@@ -181,7 +181,7 @@
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
-    <string name="email_screener_block" formatted="false">"Block globally"</string>
+    <string name="email_screener_block" formatted="false">"Заблокировать везде"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
     <string name="email_screener_pool" formatted="false">"Screener pool"</string>
     <string name="email_screener_title" formatted="false">"First-time external sender"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Отправитель"</string>
     <string name="email_sent" formatted="false">"Отправлено"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"Подпись"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"В избранное"</string>
+    <string name="email_subject" formatted="false">"Тема"</string>
     <string name="email_title" formatted="false">"Эл. почта"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Корзина"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"Создано %1$s из %2$s"</string>
     <string name="local_password" formatted="false">"Локальный пароль"</string>
     <string name="local_password_length" formatted="false">"Используйте не менее 12 символов."</string>
+    <string name="mail_alias_recipients" formatted="false">"Для отправки с приватного псевдонима укажите адрес почты каждого получателя."</string>
+    <string name="mail_allow_future" formatted="false">"Всегда разрешать письма этого отправителя"</string>
+    <string name="mail_check_sent" formatted="false">"Проверить отправленные"</string>
+    <string name="mail_checked_sent" formatted="false">"Отправленные проверены"</string>
+    <string name="mail_choose_sender" formatted="false">"Выберите доступный адрес отправителя."</string>
+    <string name="mail_choose_vcard" formatted="false">"Выбрать файл"</string>
+    <string name="mail_delete_one" formatted="false">"Удалить это письмо?"</string>
+    <string name="mail_external_delivery" formatted="false">"Внешние получатели получат письмо по SMTP."</string>
+    <string name="mail_file_limits" formatted="false">"Файлы сверх лимита письма отправляются в виде зашифрованных ссылок. До 100 МиБ на файл."</string>
+    <string name="mail_formatted" formatted="false">"Показать письмо с оформлением"</string>
+    <string name="mail_identity_unavailable" formatted="false">"Не удалось проверить личность. Повторите после подключения."</string>
+    <string name="mail_imported" formatted="false">"Импортировано"</string>
+    <string name="mail_key_check" formatted="false">"При отправке dMsg проверит ключи шифрования каждого получателя."</string>
+    <string name="mail_pq_tls" formatted="false">"Требовать постквантовый TLS"</string>
+    <string name="mail_recipient_hint" formatted="false">"@имя или эл. почта"</string>
+    <string name="mail_recipients" formatted="false">"Получатели"</string>
+    <string name="mail_saved" formatted="false">"Сохранено"</string>
+    <string name="mail_send_refused" formatted="false">"В отправке отказано. Проверьте личности получателей и права на отправку."</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"Не удалось загрузить другие адреса отправителя."</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"Пропущено"</string>
+    <string name="mail_smtp" formatted="false">"Входящий SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"Со звездой"</string>
+    <string name="mail_tls" formatted="false">"Требовать TLS"</string>
+    <string name="mail_tls_any" formatted="false">"Любое соединение"</string>
+    <string name="mail_tls_hint" formatted="false">"Отправители, не отвечающие этому требованию, не смогут доставить почту."</string>
+    <string name="mail_uncertain" formatted="false">"Отправка не подтверждена. Прежде чем отправлять письмо повторно, проверьте папку «Отправленные»."</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"Введите корректный ID аккаунта."</string>
+    <string name="mail_vcard_copy" formatted="false">"Сохраните копию контактов в файле vCard."</string>
+    <string name="mail_verify_identity" formatted="false">"Проверить личность"</string>
     <string name="message_actions" formatted="false">"Действия"</string>
     <string name="message_sending" formatted="false">"Отправка"</string>
     <string name="more" formatted="false">"Ещё"</string>

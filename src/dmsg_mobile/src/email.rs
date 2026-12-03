@@ -36,6 +36,35 @@ impl MobileEngine {
         .await
     }
 
+    /// Read an email using the sender's saved image preference and the current block rules.
+    pub async fn email_get_for_reader(
+        &self,
+        email_id: String,
+        allow_remote_images: bool,
+    ) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                let detail = get_email(h, &email_id, allow_remote_images).await?;
+                if detail.blocked_remote_images == 0 {
+                    return Ok(json!(detail));
+                }
+                h.with(|c| {
+                    if c.email_contact_allows_images(&detail.summary)
+                        .unwrap_or(false)
+                    {
+                        let mut result = json!(c.email_get_local(&email_id, true)?);
+                        result["contact_images_allowed"] = true.into();
+                        Ok(result)
+                    } else {
+                        Ok(json!(detail))
+                    }
+                })
+                .await
+            })
+        })
+        .await
+    }
+
     /// Search unlocked emails via the in-memory SearchCache (cleared immediately on lock).
     pub async fn emails_search(
         &self,

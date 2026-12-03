@@ -91,9 +91,12 @@ data class GlobalSearchResult(
     val letters: List<LetterSearchHit>,
     val folders: List<LibraryFolder>,
     val files: List<LibraryFile>,
+    val emails: List<EmailSummary> = emptyList(),
+    val contacts: List<ContactSearchHit> = emptyList(),
+    val failures: Map<String, String> = emptyMap(),
 ) {
     val isEmpty: Boolean
-        get() = vault.isEmpty() && channels.isEmpty() && messages.isEmpty() && letters.isEmpty() && folders.isEmpty() && files.isEmpty()
+        get() = vault.isEmpty() && channels.isEmpty() && messages.isEmpty() && letters.isEmpty() && folders.isEmpty() && files.isEmpty() && emails.isEmpty() && contacts.isEmpty() && failures.isEmpty()
 }
 
 fun parseChannelSearchHit(row: JsonObject): ChannelSearchHit {
@@ -266,9 +269,19 @@ class SearchCoordinator(private val client: ClientController) {
         val request = global.begin(keep = same)
         client.perform({ core ->
             if (!same) delay(150)
-            val snap = core.globalSearch(term, emptyList(), 12u)
-            check(snap.generation == core.controlGeneration()) { "LOCKED" }
-            parseGlobalSearchResult(term, snap.decode())
+            val failures = mutableMapOf<String, String>()
+            suspend fun <T> read(scope: String, fallback: T, fetch: suspend () -> T): T = try { fetch() }
+                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (e: Exception) { failures[scope] = client.errorCode(e); fallback }
+            val base = read("all", GlobalSearchResult(term, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())) {
+                parseGlobalSearchResult(term, core.globalSearch(term, emptyList(), 12u).decode())
+            }
+            if (client.state.value.session?.accountKind == "local") base.copy(failures = failures)
+            else {
+                val emails = read("email", emptyList()) { parseEmailSearchSummaries(core.emailsSearch(term, null, 12u).decode()) }
+                val contacts = read("contacts", emptyList()) { parseContactHits(core.contactsSearch(term, "all", null, 12u).decode()) }
+                base.copy(emails = emails, contacts = contacts, failures = failures)
+            }
         }, key = "search:global", replace = true, quiet = true, onError = { global.fail(request, it) }) {
             global.accept(request, it)
         }

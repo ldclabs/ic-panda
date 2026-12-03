@@ -1,0 +1,415 @@
+package net.dmsg.android
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import net.dmsg.android.core.*
+import net.dmsg.android.platform.AppLanguage
+import net.dmsg.android.platform.str
+import org.junit.Assert.*
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+class MailContactsFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<QaWorkspaceActivity>()
+    private val client get() = compose.activity.qaClient
+    private val arguments get() = InstrumentationRegistry.getArguments()
+    private val summary = EmailSummary(
+        emailId = "audit-design", from = "Leila Haddad <leila@example.test>",
+        mailFrom = "bounce@example.test", to = listOf("studio@dmsg.net"), rcptTo = "studio@dmsg.net",
+        subject = "Design review", snippet = "The revised schedule is ready.", hasAttachments = true,
+        dateMs = 1_795_000_000_000uL
+    )
+    private val message = EmailDetail(
+        summary, text = "The revised schedule is ready.", cc = listOf("team@example.test"),
+        sanitizedHtml = "<p>The <strong>revised schedule</strong> is ready.</p>",
+        attachments = listOf(EmailAttachment("schedule.txt", "text/plain", 5uL,
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "aGVsbG8")),
+    )
+
+    private var priorLanguage: String? = null
+    private var priorTheme: Boolean? = null
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        val ins = InstrumentationRegistry.getInstrumentation()
+        ins.waitForIdleSync()
+        Thread.sleep(300)
+        val appearance = arguments.getString("appearance", "en-light")
+        require(appearance.matches(Regex("[a-zA-Z0-9_-]{1,32}")))
+        saveCapture(appearance, name)
+    }
+
+    private fun saveCapture(group: String, name: String) {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val file = File(ins.targetContext.getExternalFilesDir(null), "mail-contacts/$group/$name.png")
+        file.parentFile!!.mkdirs()
+        val bitmap = checkNotNull(ins.uiAutomation.takeScreenshot())
+        try { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        finally { bitmap.recycle() }
+        // verify.sh device gathers the QA galleries created during the current run.
+        val gallery = "/sdcard/Download/dmsg-mail-contacts/$group"
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("mkdir -p $gallery")).use { it.readBytes() }
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand("cp ${file.absolutePath} $gallery/$name.png")).use { it.readBytes() }
+    }
+
+    @After fun restoreAppearance() {
+        val language = priorLanguage ?: return
+        compose.activityRule.scenario.onActivity {
+            if (priorTheme == null) it.qaClient.systemAppearance() else it.qaClient.dark(priorTheme == true)
+            AppLanguage.choose(it, language)
+        }
+    }
+
+    private fun prepare() {
+        priorLanguage = AppLanguage.selected()
+        priorTheme = client.state.value.dark
+        val lang = arguments.getString("language", "en")
+        if (AppLanguage.selected() != lang) {
+            compose.activityRule.scenario.onActivity { AppLanguage.choose(it, lang) }
+            compose.waitUntil(10_000) { compose.activity.resources.configuration.locales[0].language == lang.substringBefore('-') && compose.activity.hasWindowFocus() }
+        }
+        compose.waitUntil(30_000) { client.state.value.unlocked }
+        compose.runOnIdle { client.dark(arguments.getString("dark") == "true") }
+    }
+
+    private fun route(page: String, id: String? = null) {
+        compose.runOnIdle {
+            if (page == "contacts") client.navigation.open("contacts")
+            else { client.navigation.open("messages"); client.navigation.push(Route(page)) }
+            if (id != null) client.navigation.select(id)
+        }
+        compose.waitForIdle()
+    }
+
+    private fun presentMailbox(vararg messages: EmailSummary) {
+        // The fixture supplies a successful server response instead of the offline transport.
+        client.cancelOperation("email:sync")
+        client.cancelOperation("email:browse")
+        client.email.syncError.value = null
+        client.email.emails.accept(client.email.emails.begin(false), messages.toList())
+    }
+
+    // Only remote mail snapshots are supplied by the test. Navigation, contact storage and views are real.
+    @Test fun gallery() {
+        prepare()
+        route("email")
+        compose.waitUntil(15_000) { client.email.emails.state.value !is ReadState.Loading }
+        compose.runOnIdle { presentMailbox(summary) }
+        compose.onNodeWithTag("email-row-" + summary.emailId).assertIsDisplayed()
+        capture("01-mailbox")
+        compose.onNodeWithTag("email-row-" + summary.emailId).performClick()
+        compose.waitForIdle()
+        compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message) }
+        compose.onNodeWithText(summary.subject).assertExists()
+        capture("02-reader")
+        compose.onNodeWithTag("mail-recipients-toggle").performClick()
+        compose.onNodeWithText("team@example.test").performScrollTo().assertIsDisplayed()
+        capture("02b-recipients")
+        compose.onNodeWithTag("mail-recipients-toggle").performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.mail_formatted)).performScrollTo().performClick()
+        compose.onNodeWithTag("mail-formatted-body").assertIsDisplayed()
+        fun findReader(view: android.view.View): android.webkit.WebView? = when (view) {
+            is android.webkit.WebView -> view
+            is android.view.ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findReader(view.getChildAt(it)) }
+            else -> null
+        }
+        fun reader() = android.view.inspector.WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::findReader)
+        compose.waitUntil(10_000) { compose.runOnUiThread { reader()?.progress == 100 } }
+        val painted = java.util.concurrent.atomic.AtomicBoolean()
+        compose.runOnUiThread {
+            reader()!!.postVisualStateCallback(1, object : android.webkit.WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) { painted.set(true) }
+            })
+        }
+        compose.waitUntil(10_000) { painted.get() }
+        capture("02c-formatted")
+        val matches = java.util.concurrent.atomic.AtomicInteger()
+        compose.runOnUiThread {
+            val web = checkNotNull(reader())
+            web.setFindListener { _, count, complete -> if (complete) matches.set(count) }
+            web.findAllAsync("revised schedule")
+        }
+        compose.waitUntil(10_000) { matches.get() > 0 }
+        compose.runOnUiThread { reader()?.clearMatches() }
+        compose.onNodeWithTag("mail-formatted-close").performClick()
+        compose.onNodeWithText(str(R.string.text_reply_b4c9334)).performScrollTo().performClick()
+        compose.onNodeWithTag("mail-to").assert(hasText("leila@example.test"))
+        capture("03-compose")
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+        compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message.copy(summary = summary.copy(folder = "screener"))) }
+        compose.onNodeWithText(str(R.string.email_screener_allow_once)).performScrollTo()
+        capture("04-screener")
+        compose.onNodeWithText(str(R.string.email_screener_block)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).assertIsDisplayed()
+        capture("04b-confirm")
+        compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+
+        route("email-settings")
+        compose.waitForIdle()
+        compose.runOnIdle {
+            client.email.settings.accept(client.email.settings.begin(false), EmailSettings(externalPolicy = "external_off", inboundTls = "pq_tls",
+                aliases = listOf(EmailAliasItem("studio", "active", true)), domains = listOf(EmailDomainItem("studio.example", "pending_verify", true, listOf("studio"), false))))
+        }
+        compose.onNodeWithTag("email-settings").assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.email_external_off)).assertIsSelected()
+        capture("05-settings")
+        compose.onNodeWithText(str(R.string.email_rotate_key)).performScrollTo().performClick()
+        capture("05b-rotate")
+        compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+        route("contacts")
+        var saved: ContactEntry? = null
+        compose.runOnIdle {
+            client.contacts.upsert(null, null, ContactInput(nickname = "Leila Haddad", groups = listOf("Design"),
+                externalEmails = listOf(ContactExternalEmail("leila@example.test"), ContactExternalEmail("studio@example.test")))) { saved = it }
+        }
+        compose.waitUntil(15_000) { saved != null && client.contacts.hits.value().orEmpty().any { it.entry.id == saved?.id } }
+        compose.onNodeWithText("Leila Haddad").performScrollTo().assertIsDisplayed()
+        capture("06-contacts")
+        compose.onNodeWithText("Leila Haddad").performClick()
+        compose.onNodeWithText("leila@example.test").performScrollTo().assertExists()
+        capture("07-contact")
+        compose.onNodeWithContentDescription(str(R.string.contacts_edit)).performClick()
+        capture("08-edit")
+    }
+
+    @Test fun typedContactSurvivesRotationAndCanAddressMailWithoutCopying() {
+        prepare()
+        route("contacts")
+        compose.onNodeWithContentDescription(str(R.string.contacts_new)).performClick()
+        val address = "rhea@example.test"
+        compose.onNodeWithTag("contact-email").performScrollTo().performTextInput(address)
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithTag("contact-email").performScrollTo().assert(hasText(address))
+        compose.onNodeWithText(str(R.string.text_save_ec8e6d5)).performClick()
+        compose.waitUntil(15_000) { client.contacts.detail.value()?.record?.externalEmails?.firstOrNull()?.address == address }
+        val composeRow = hasText(address) and hasText(str(R.string.email_compose))
+        compose.onNode(composeRow).performScrollTo().performClick()
+        compose.onNodeWithTag("mail-to").assert(hasText(address))
+        compose.onNodeWithText(str(R.string.email_subject)).performTextInput("Meeting notes")
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+        compose.onNodeWithText(str(R.string.text_keep_draft_89639c8)).performClick()
+        compose.onNode(composeRow).performScrollTo().performClick()
+        compose.onNodeWithText("Meeting notes").assertExists()
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+        compose.onNodeWithText(str(R.string.text_discard_changes_9c7370b)).performClick()
+        compose.runOnIdle { client.search.searchAll("rhea") }
+        compose.waitUntil(10_000) { client.search.global.value()?.contacts?.any { it.entry.record.effectiveName == address } == true }
+    }
+
+    @Test fun pickerSearchesAlternateExternalAddressesInTheChosenField() {
+        prepare()
+        var saved: ContactEntry? = null
+        compose.runOnIdle {
+            client.contacts.upsert(null, null, ContactInput(nickname = "Leila", externalEmails = listOf(
+                ContactExternalEmail("first@example.test"), ContactExternalEmail("desk@studio.test")))) { saved = it }
+        }
+        compose.waitUntil(10_000) { saved != null }
+        route("email")
+        compose.onNodeWithContentDescription(str(R.string.email_compose)).performClick()
+        compose.onNodeWithTag("mail-to").performTextInput("@studio")
+        compose.onNodeWithText(str(R.string.email_add_cc_bcc)).performClick()
+        compose.onNodeWithContentDescription(str(R.string.contacts_title) + " · " + str(R.string.email_bcc)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.contacts_search)).performTextInput("desk")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("desk@studio.test").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("desk@studio.test").performClick()
+        compose.onNodeWithTag("mail-bcc").assert(hasText("desk@studio.test"))
+        compose.onNodeWithTag("mail-to").assert(hasText("@studio"))
+        compose.onNodeWithTag("mail-cc").assert(hasText(""))
+    }
+
+    @Test fun pendingDomainShowsReturnedDnsAndKeepsTheQuotaBoundary() {
+        prepare()
+        route("email-settings")
+        val instructions = ClaimedDomainResponse("studio.test", DomainVerifyRecord("_verify.studio.test", "review-token"), listOf(7 to "mx.studio.test"))
+        compose.runOnIdle {
+            client.email.settings.accept(client.email.settings.begin(false), EmailSettings(aliasAnnualUsed = 2, aliasAnnualCap = 2,
+                domains = listOf(EmailDomainItem("studio.test", "pending_verify", true, listOf("team"), false, instructions))))
+        }
+        compose.onNodeWithText(str(R.string.email_create_alias)).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(str(R.string.email_verify_dns)).performScrollTo().performClick()
+        compose.onNodeWithText("mx.studio.test").assertExists()
+        compose.onNodeWithText("review-token").assertExists()
+        capture("09-dns")
+    }
+
+    @Test fun filesPickerOffersNamedAttachmentAndContactExport() {
+        prepare()
+        route("email", message.summary.emailId)
+        compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message) }
+        compose.onNodeWithText("schedule.txt").performScrollTo().performClick()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun fileDialog(name: String) {
+            compose.waitUntil(10_000) {
+                automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(name)?.isNotEmpty() == true
+            }
+            saveCapture("system", name.substringBefore("."))
+            automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+            compose.waitUntil(10_000) { compose.activity.hasWindowFocus() }
+        }
+        fileDialog("schedule.txt")
+        route("contacts")
+        compose.onNodeWithContentDescription(str(R.string.more)).performClick()
+        compose.onNodeWithText(str(R.string.contacts_vcard)).performClick()
+        compose.onNodeWithText(str(R.string.contacts_vcard_export)).performClick()
+        fileDialog("contacts.vcf")
+    }
+
+    @Test fun documentResultsWriteVerifiedBytesAndImportTheChosenVcard() {
+        prepare()
+        val resolver = compose.activity.contentResolver
+        val collection = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        val uri = checkNotNull(resolver.insert(collection, android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "mail-qa-" + java.util.UUID.randomUUID() + ".vcf")
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/vcard")
+        }))
+        try {
+            // A MediaStore insert can return before the first output stream creates the file.
+            resolver.openOutputStream(uri, "wt")!!.close()
+            val docs = client.mailDocuments
+            compose.runOnIdle { assertTrue(docs.begin(message.attachments.single())); docs.result(uri, false) }
+            compose.waitUntil(10_000) { resolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } == "hello" }
+            val card = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Kai Rivers\r\nEMAIL:kai@example.test\r\nTEL:+12025550106\r\nEND:VCARD\r\n"
+            resolver.openOutputStream(uri, "wt")!!.use { it.write(card.toByteArray()) }
+            compose.runOnIdle { assertTrue(docs.begin()); docs.result(uri, true) }
+            compose.waitUntil(10_000) { client.contacts.hits.value().orEmpty().any { it.entry.record.effectiveName == "Kai Rivers" } }
+            val imported = client.contacts.hits.value()!!.first { it.entry.record.effectiveName == "Kai Rivers" }.entry
+            route("contacts", imported.id)
+            compose.onNodeWithText("+12025550106").performScrollTo().assertIsDisplayed()
+            resolver.openOutputStream(uri, "wt")!!.use { it.write(byteArrayOf()) }
+            compose.runOnIdle { assertTrue(docs.begin()); docs.result(uri, false) }
+            compose.waitUntil(10_000) { resolver.openInputStream(uri)?.use { it.readBytes().decodeToString().contains("END:VCARD") } == true }
+            assertTrue(resolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }.contains("kai@example.test"))
+        } finally { resolver.delete(uri, null, null) }
+    }
+
+    @Test fun wideSelectionFolderSearchAndBackKeepTheirContext() {
+        prepare()
+        val activity = compose.activity
+        activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        try {
+            compose.waitUntil(15_000) { compose.activity.resources.configuration.screenWidthDp >= 840 }
+            route("email")
+            compose.onNodeWithText(str(R.string.email_sent)).performScrollTo().assertIsDisplayed().performClick()
+            compose.waitForIdle()
+            if (client.email.lastFolder != "sent") capture("wide-folder")
+            assertEquals("The Sent chip must select its folder in the list pane", "sent", client.email.lastFolder)
+            compose.waitUntil(10_000) { client.email.emails.state.value !is ReadState.Loading }
+            assertTrue("Sent returned " + client.email.emails.state.value::class.simpleName,
+                client.email.emails.state.value is ReadState.Ready)
+            val sent = summary.copy(source = "sent", folder = "sent", to = listOf("rita@example.test"))
+            compose.runOnIdle { presentMailbox(sent) }
+            compose.onNodeWithTag("email-row-" + sent.emailId).performClick()
+            compose.waitForIdle()
+            compose.waitUntil(15_000) {
+                listOf("email:detail", "email:browse", "email:sync").none(client::isWorking)
+            }
+            // The real empty offline mailbox has finished its refresh. Supply both panes of the same remote snapshot.
+            compose.runOnIdle {
+                presentMailbox(sent)
+                client.email.detail.accept(client.email.detail.begin(false), message.copy(summary = sent))
+            }
+            compose.runOnIdle { assertEquals(sent.emailId, client.navigation.state.value.current.id) }
+            compose.onNodeWithTag("email-list").performScrollToNode(hasTestTag("email-row-" + sent.emailId))
+            compose.onNodeWithTag("email-row-" + sent.emailId).assertIsSelected()
+            compose.onNode(hasText(sent.subject) and hasAnyAncestor(hasTestTag("email-detail"))).performScrollTo().assertIsDisplayed()
+            capture("10-wide")
+            compose.onNodeWithTag("email-row-" + sent.emailId).assertIsDisplayed()
+            compose.onNodeWithText(str(R.string.text_reply_b4c9334)).performScrollTo().performClick()
+            compose.onNodeWithTag("mail-to").assert(hasText("rita@example.test"))
+            compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+            compose.runOnIdle { client.navigation.back() }
+            assertEquals("sent", client.email.lastFolder)
+        } finally {
+            compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+
+    @Test fun discardAndIdentityChangesRequireAnExplicitChoice() {
+        prepare()
+        route("contacts")
+        compose.onNodeWithContentDescription(str(R.string.contacts_new)).performClick()
+        compose.onNodeWithTag("contact-email").performScrollTo().performTextInput("invalid")
+        compose.onNodeWithText(str(R.string.text_save_ec8e6d5)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+        compose.onNodeWithText(str(R.string.text_keep_editing_4d9eb3d)).performClick()
+        compose.onNodeWithTag("contact-email").assert(hasText("invalid"))
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+        compose.onNodeWithText(str(R.string.text_discard_changes_9c7370b)).performClick()
+        var entry: ContactEntry? = null
+        compose.runOnIdle { client.contacts.upsert(null, null, ContactInput(nickname = "Peer",
+            dmsg = ContactDmsgLink("10000000000000000000"))) { entry = it } }
+        compose.waitUntil(10_000) { entry != null }
+        compose.runOnIdle { client.navigation.select(entry!!.id) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(str(R.string.mail_verify_identity)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(str(R.string.mail_verify_identity)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.contacts_mark_verified)).assertIsNotEnabled()
+        capture("11-identity")
+        compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+        assertNull(client.contacts.detail.value()?.record?.dmsg?.verifiedAt)
+    }
+
+    @Test fun siblingMailboxesAndFilteredTrashHavePredictableActions() {
+        prepare()
+        compose.runOnIdle { client.navigation.messageScope("inbox") }
+        compose.onNodeWithText(str(R.string.email_title)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.email_trash)).performScrollTo().performClick()
+        compose.waitUntil(10_000) { client.email.lastFolder == "trash" && client.email.emails.state.value is ReadState.Ready }
+        compose.runOnIdle { client.email.emails.accept(client.email.emails.begin(), listOf(summary.copy(folder = "trash"))) }
+        compose.onNodeWithText(str(R.string.email_empty_trash)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.email_empty_trash_confirm_body)).assertExists()
+        compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+        compose.onNodeWithTag("browse-search-entry").performClick()
+        compose.onNodeWithTag("browse-search-editor").performTextInput("design")
+        compose.waitUntil(10_000) { client.email.lastQuery == "design" && client.email.emails.state.value is ReadState.Ready }
+        compose.runOnIdle { client.email.emails.accept(client.email.emails.begin(), listOf(summary.copy(folder = "trash"))) }
+        compose.onNodeWithText(str(R.string.email_empty_trash)).assertDoesNotExist()
+        compose.onNodeWithTag("browse-cancel").performClick()
+        compose.onNodeWithText(str(R.string.text_conversations_23a085e)).performScrollTo().performClick()
+        assertEquals(listOf(Route("messages")), client.navigation.state.value.stack)
+    }
+
+    @Test fun aliasDomainLibraryAndExternalRulesExposeTheirNextAction() {
+        prepare()
+        route("email-settings")
+        compose.runOnIdle { client.email.settings.accept(client.email.settings.begin(false), EmailSettings()) }
+        compose.onNodeWithText(str(R.string.email_create_alias)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.email_alias_custom)).performClick()
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextReplacement("studio-desk")
+        capture("12-alias")
+        compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+        compose.onNodeWithText(str(R.string.email_add_domain)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.email_continue_dns)).assertIsNotEnabled()
+        compose.onNodeWithText(str(R.string.email_domain_label)).performTextInput("studio.example")
+        compose.onNodeWithText(str(R.string.email_continue_dns)).assertIsEnabled()
+        capture("13-add-domain")
+        compose.onNodeWithText(str(R.string.text_close_6cf4a77)).performClick()
+
+        route("email")
+        compose.onNodeWithContentDescription(str(R.string.email_compose)).performClick()
+        compose.onNodeWithText(str(R.string.text_attach_from_files_d9fc92f)).performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Project materials").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Project materials").performClick()
+        compose.onNodeWithText(str(R.string.empty_folder)).assertExists()
+        capture("14-library")
+        compose.onNodeWithText(str(R.string.text_close_6cf4a77)).performClick()
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+
+        route("contacts")
+        compose.onNodeWithText(str(R.string.contacts_blocked)).performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("@sample.test")
+        compose.onNodeWithText(str(R.string.contacts_block)).performClick()
+        compose.waitUntil(10_000) { client.contacts.projection.value.blocksAddress("user@sample.test") }
+        compose.onNodeWithText("sample.test").performScrollTo().assertIsDisplayed()
+        capture("15-block-rules")
+        compose.onNodeWithText(str(R.string.contacts_unblock)).performClick()
+        compose.onNodeWithText(str(R.string.text_cancel_998b9c4)).performClick()
+        assertTrue(client.contacts.projection.value.blocksAddress("user@sample.test"))
+    }
+}

@@ -5,6 +5,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ContactsModelsTest {
+    @Test fun editingPreservesPgpTrustAndPickerRespectsIndividualBlocks() {
+        val json = Json.parseToJsonElement("""{"id":"a","revision":"r","state":"local","record":{"format":"v1","contact_id":"a",
+            "nickname":"L","updated_at":1,"dmsg":{"account_id":"example"},"external_emails":[
+            {"address":"home@example.test","pgp":{"primary_fpr":"abc","trust":"pinned","cert_cached":[7,8]}},
+            {"address":"work@studio.test"}]}}""")
+        val record = parseContactEntry(json).record
+        val edited = record.externalEmails.map { it.copy(trustScreener = true) }
+        val encoded = encodeContactInput(ContactInput(nickname = "Leila", externalEmails = edited))
+        assertTrue(encoded.contains("\"pgp\":{\"primary_fpr\":\"abc\",\"trust\":\"pinned\",\"cert_cached\":[7,8]}"))
+        val rules = ContactProjection(effectiveBlockedAccounts = listOf("example"), blockedExternal = listOf("example.test"))
+        assertEquals(listOf("work@studio.test"), record.mailRecipients(rules))
+        assertTrue(record.copy(blocked = true).mailRecipients(null).isEmpty())
+    }
+
     @Test fun parsesContactHitsProjectionAndSafetyWarnings() {
         val hitJson = """
             [

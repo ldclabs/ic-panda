@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"Zufällig"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"Alle Nachrichten im Papierkorb dieses Kontos endgültig löschen?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"Kein Thema"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"Gesendet, aber nicht zugestellt an %1$s."</string>
     <string name="email_paused" formatted="false">"Pausiert"</string>
@@ -181,7 +181,7 @@
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
     <string name="email_screener_allow_once" formatted="false">"Allow once"</string>
-    <string name="email_screener_block" formatted="false">"Block globally"</string>
+    <string name="email_screener_block" formatted="false">"Global blockieren"</string>
     <string name="email_screener_hint" formatted="false">"Messages in Screener do not use your storage quota and expire after 14 days."</string>
     <string name="email_screener_pool" formatted="false">"Screener pool"</string>
     <string name="email_screener_title" formatted="false">"First-time external sender"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Absender"</string>
     <string name="email_sent" formatted="false">"Gesendet"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"Signatur"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"Stern"</string>
+    <string name="email_subject" formatted="false">"Betreff"</string>
     <string name="email_title" formatted="false">"E-Mail"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"Müll"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"%1$s von %2$s erstellt"</string>
     <string name="local_password" formatted="false">"Lokales Passwort"</string>
     <string name="local_password_length" formatted="false">"Mindestens 12 Zeichen verwenden."</string>
+    <string name="mail_alias_recipients" formatted="false">"Für einen privaten Alias benötigen Sie für jeden Empfänger eine E-Mail-Adresse."</string>
+    <string name="mail_allow_future" formatted="false">"Diesen Absender immer zulassen"</string>
+    <string name="mail_check_sent" formatted="false">"Gesendet prüfen"</string>
+    <string name="mail_checked_sent" formatted="false">"Gesendet geprüft"</string>
+    <string name="mail_choose_sender" formatted="false">"Wählen Sie eine verfügbare Absenderadresse."</string>
+    <string name="mail_choose_vcard" formatted="false">"Datei auswählen"</string>
+    <string name="mail_delete_one" formatted="false">"Diese E-Mail löschen?"</string>
+    <string name="mail_external_delivery" formatted="false">"Externe Empfänger erhalten diese Nachricht per SMTP."</string>
+    <string name="mail_file_limits" formatted="false">"Zu große Anhänge werden als verschlüsselte Links versendet. Pro Datei sind bis zu 100 MiB möglich."</string>
+    <string name="mail_formatted" formatted="false">"Formatierte Nachricht anzeigen"</string>
+    <string name="mail_identity_unavailable" formatted="false">"Identität konnte nicht geprüft werden. Versuche es mit einer Verbindung erneut."</string>
+    <string name="mail_imported" formatted="false">"Importiert"</string>
+    <string name="mail_key_check" formatted="false">"dMsg prüft beim Senden die Schlüssel aller Empfänger."</string>
+    <string name="mail_pq_tls" formatted="false">"Post-Quanten-TLS erforderlich"</string>
+    <string name="mail_recipient_hint" formatted="false">"@Kennung oder E-Mail"</string>
+    <string name="mail_recipients" formatted="false">"Empfänger"</string>
+    <string name="mail_saved" formatted="false">"Gespeichert"</string>
+    <string name="mail_send_refused" formatted="false">"Versand abgelehnt. Prüfe die Identität der Empfänger und deine Sendeberechtigungen."</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"Weitere Absenderadressen konnten nicht geladen werden."</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"Übersprungen"</string>
+    <string name="mail_smtp" formatted="false">"Eingehendes SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · Post-Quanten-TLS"</string>
+    <string name="mail_starred" formatted="false">"Markiert"</string>
+    <string name="mail_tls" formatted="false">"TLS erforderlich"</string>
+    <string name="mail_tls_any" formatted="false">"Alle Verbindungen"</string>
+    <string name="mail_tls_hint" formatted="false">"Absender, die diese Anforderung nicht erfüllen, können keine E-Mails zustellen."</string>
+    <string name="mail_uncertain" formatted="false">"Der Versand ist unbestätigt. Prüfen Sie vor dem erneuten Senden den Ordner „Gesendet“."</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"Gültige Konto-ID eingeben."</string>
+    <string name="mail_vcard_copy" formatted="false">"Eine Kopie deiner Kontakte als vCard-Datei sichern."</string>
+    <string name="mail_verify_identity" formatted="false">"Identität prüfen"</string>
     <string name="message_actions" formatted="false">"Aktionen"</string>
     <string name="message_sending" formatted="false">"Senden"</string>
     <string name="more" formatted="false">"Mehr"</string>

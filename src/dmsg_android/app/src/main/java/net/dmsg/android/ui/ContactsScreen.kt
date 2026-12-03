@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -14,6 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,26 +34,35 @@ private enum class ContactScopeTab(val key: String, val label: Int) {
 }
 
 @Composable
-fun ContactsScreen(client: ClientController, state: UiState, select: (String) -> Unit) {
+fun ContactsScreen(client: ClientController, state: UiState, select: (String) -> Unit, selectedId: String?) {
     val hitsState by client.contacts.hits.state.collectAsStateWithLifecycle()
     val groups by client.contacts.groups.collectAsStateWithLifecycle()
     val projection by client.contacts.projection.collectAsStateWithLifecycle()
     val pendingJobs by client.contacts.pendingJobs.collectAsStateWithLifecycle()
-    var scope by remember { mutableStateOf(ContactScopeTab.ALL) }
-    var activeGroup by remember { mutableStateOf<String?>(null) }
-    var query by remember { mutableStateOf("") }
-    var creating by remember { mutableStateOf(false) }
+    var scope by remember { mutableStateOf(ContactScopeTab.entries.first { it.key == client.contacts.lastFilter }) }
+    var activeGroup by remember { mutableStateOf(client.contacts.lastGroup) }
+    var query by remember { mutableStateOf(client.contacts.lastQuery) }
+    val editor by client.contacts.editor.collectAsStateWithLifecycle()
     var vcardOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var unblock by remember { mutableStateOf<String?>(null) }
     var newBlockedRule by remember { mutableStateOf("") }
+    var searchAll by remember { mutableStateOf(false) }
+    val global by client.search.global.state.collectAsStateWithLifecycle()
+    LaunchedEffect(query, searchAll) { if (searchAll) client.search.searchAll(query) }
     val listState = key(scope, activeGroup, query) { rememberLazyListState() }
 
     LaunchedEffect(state.epoch, scope, activeGroup, query) {
         client.contacts.browse(query = query, filterKind = scope.key, group = activeGroup)
     }
 
-    val blockedExternalRules = remember(projection) {
-        ((projection?.blockedExternal.orEmpty()) + (projection?.standaloneBlockedExternal.orEmpty())).distinct().sorted()
-    }
+    val shortWindow = LocalWindowInfo.current.containerDpSize.height < 480.dp
+    val rows = hitsState.valueOrNull().orEmpty()
+    val blockedExternalRules = projection?.blockedExternal.orEmpty().union(projection?.standaloneBlockedExternal.orEmpty())
+        .filter { it.contains(query.trim(), ignoreCase = true) }.sorted()
+    val listedAccounts = rows.mapNotNull { it.entry.record.dmsg?.accountId }.toSet()
+    val otherBlockedAccounts = projection?.effectiveBlockedAccounts.orEmpty()
+        .filter { it !in listedAccounts && it.contains(query.trim(), ignoreCase = true) }
 
     WorkspaceBrowser(
         title = str(R.string.contacts_title),
@@ -58,19 +70,26 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
         change = { query = it },
         prompt = str(R.string.contacts_search),
         actions = {
-            IconButton(onClick = { vcardOpen = true }) {
-                Icon(Icons.Outlined.ImportExport, str(R.string.contacts_vcard))
+            if (shortWindow) IconButton(onClick = { client.contacts.editor.value = ContactEditorDraft(null) }) {
+                Icon(Icons.Outlined.PersonAdd, str(R.string.contacts_new))
             }
-            IconButton(onClick = { client.contacts.browse(query, scope.key, activeGroup, syncRemote = true) }) {
-                Icon(Icons.Outlined.Refresh, str(R.string.text_refresh_cba212b))
+            Box {
+                IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, str(R.string.more)) }
+                DropdownMenu(menuOpen, { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text(str(R.string.contacts_vcard)) }, leadingIcon = { Icon(Icons.Outlined.ImportExport, null) },
+                        onClick = { menuOpen = false; vcardOpen = true })
+                    DropdownMenuItem(text = { Text(str(R.string.text_refresh_cba212b)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) },
+                        onClick = { menuOpen = false; client.contacts.browse(query, scope.key, activeGroup, syncRemote = true) })
+                }
             }
         },
     ) { searching ->
-        if (!searching) {
+        LaunchedEffect(searching) { if (!searching) searchAll = false }
+        if (!searching && !shortWindow) {
             ScreenFab {
                 val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
                 ExtendedFloatingActionButton(
-                    onClick = { creating = true },
+                    onClick = { client.contacts.editor.value = ContactEditorDraft(null) },
                     expanded = atTop,
                     icon = { Icon(Icons.Outlined.PersonAdd, str(R.string.contacts_new)) },
                     text = { Text(str(R.string.contacts_new)) },
@@ -84,21 +103,22 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             browseScopesItem(searching) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (searching) BrowseScopes {
+                    BrowseChoice(activeGroup ?: str(if (scope == ContactScopeTab.ALL) R.string.contacts_title else scope.label), !searchAll) { searchAll = false }
+                    BrowseChoice(str(R.string.search_scope_all), searchAll) { searchAll = true }
+                } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     BrowseScopes {
                         ContactScopeTab.entries.forEach { tab ->
-                            val badge = if (tab == ContactScopeTab.BLOCKED) projection?.effectiveBlockedAccounts?.size ?: 0 else 0
                             BrowseChoice(
                                 label = str(tab.label),
-                                selected = scope == tab && activeGroup == null,
-                                badge = badge,
+                                selected = scope == tab,
                             ) {
                                 scope = tab
                                 activeGroup = null
                             }
                         }
                     }
-                    if (groups.isNotEmpty() && scope != ContactScopeTab.BLOCKED) {
+                    if (groups.isNotEmpty() && scope == ContactScopeTab.ALL) {
                         BrowseScopes {
                             BrowseChoice(label = str(R.string.contacts_all_groups), selected = activeGroup == null) {
                                 activeGroup = null
@@ -112,39 +132,44 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
                     }
                 }
             }
+            if (searching && searchAll) {
+                globalSearchResults(client, query, global) { client.search.searchAll(query) }
+                return@LazyColumn
+            }
             if (pendingJobs > 0) {
                 item(key = "projection-pending") {
-                    Notice(text = str(R.string.contacts_projection_pending), warning = true) {
+                    Notice(text = str(R.string.contacts_projection_pending)) {
                         TextButton(onClick = client.contacts::syncProjection) {
                             Text(str(R.string.contacts_retry_sync))
                         }
                     }
                 }
             }
-            if (scope == ContactScopeTab.BLOCKED) {
+            if (scope == ContactScopeTab.BLOCKED && (query.isBlank() || blockedExternalRules.isNotEmpty())) {
                 item(key = "external-blocklist") {
                     DetailCard {
                         Text(str(R.string.contacts_blocked_email_rules), style = MaterialTheme.typography.titleSmall)
-                        Row(
+                        if (query.isBlank()) Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             OutlinedTextField(
                                 value = newBlockedRule,
+                                keyboardOptions = mailboxKeyboard,
                                 onValueChange = { newBlockedRule = it },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
+                                label = { Text(str(R.string.email_domain_label) + " / " + str(R.string.contacts_external_email)) },
                                 placeholder = { Text(str(R.string.contacts_block_rule_placeholder)) },
                             )
                             FilledTonalButton(
                                 onClick = {
-                                    val normalized = newBlockedRule.trim().lowercase()
+                                    val normalized = newBlockedRule.trim().removePrefix("@").lowercase()
                                     if (normalized.isNotEmpty()) {
                                         client.contacts.blockExternal(normalized, true) { newBlockedRule = "" }
                                     }
                                 },
-                                enabled = newBlockedRule.isNotBlank(),
+                                enabled = !state.working("contacts:block-external") && (validMailbox(newBlockedRule.trim()) || validMailDomain(newBlockedRule.trim().removePrefix("@"))),
                             ) {
                                 Text(str(R.string.contacts_block))
                             }
@@ -156,7 +181,7 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(rule, style = MaterialTheme.typography.bodyMedium.code(), modifier = Modifier.weight(1f))
-                                TextButton(onClick = { client.contacts.blockExternal(rule, false) }) {
+                                TextButton(onClick = { unblock = rule }) {
                                     Text(str(R.string.contacts_unblock))
                                 }
                             }
@@ -164,11 +189,18 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
                     }
                 }
             }
+            if (scope == ContactScopeTab.BLOCKED) {
+                items(otherBlockedAccounts,
+                    key = { "blocked-account:" + it }) { account ->
+                    ListRow(account, supporting = str(R.string.contacts_blocked), trailing = {
+                        TextButton(onClick = { unblock = account }) { Text(str(R.string.contacts_unblock)) }
+                    })
+                }
+            }
             item(key = "feedback") {
                 ReadFeedback(hitsState) { client.contacts.browse(query, scope.key, activeGroup) }
             }
-            val rows = hitsState.valueOrNull().orEmpty()
-            if (hitsState is ReadState.Empty || (hitsState is ReadState.Ready && rows.isEmpty())) {
+            if (rows.isEmpty() && hitsState is ReadState.Empty && (scope != ContactScopeTab.BLOCKED || (blockedExternalRules.isEmpty() && otherBlockedAccounts.isEmpty()))) {
                 item(key = "empty") {
                     EmptyState(
                         text = str(if (query.isBlank()) R.string.contacts_empty else R.string.contacts_no_results),
@@ -180,44 +212,52 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
                 items(rows, key = { it.entry.id }) { hit ->
                     val entry = hit.entry
                     val rec = entry.record
-                    DetailCard {
-                        ListRow(
-                            headline = rec.effectiveName,
-                            supporting = rec.subtitle.ifEmpty { null },
-                            trailing = {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    if (rec.dmsg?.verifiedAt != null) {
-                                        Icon(
-                                            Icons.Outlined.Verified,
-                                            contentDescription = str(R.string.contacts_verified),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
-                                    }
-                                    if (rec.blocked) {
-                                        Badge(
-                                            containerColor = MaterialTheme.colorScheme.error,
-                                            contentColor = MaterialTheme.colorScheme.onError,
-                                        ) {
-                                            Text(str(R.string.contacts_blocked))
-                                        }
+                    ListRow(
+                        headline = rec.effectiveName,
+                        modifier = Modifier.semantics { if (selectedId != null) selected = entry.id == selectedId },
+                        supporting = hit.matchValue?.takeIf { query.isNotBlank() && it.isNotBlank() && it != rec.effectiveName } ?: rec.subtitle.ifEmpty { null },
+                        trailing = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (entry.id == selectedId) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                if (rec.dmsg?.verifiedAt != null) {
+                                    Icon(
+                                        Icons.Outlined.Verified,
+                                        contentDescription = str(R.string.contacts_verified),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                if (rec.blocked || rec.dmsg?.accountId?.let { projection.blocksAccount(it) } == true) {
+                                    Badge(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError,
+                                    ) {
+                                        Text(str(R.string.contacts_blocked))
                                     }
                                 }
-                            },
-                            onClick = { select(entry.id) },
-                        )
-                    }
+                            }
+                        },
+                        onClick = { select(entry.id) },
+                    )
                 }
             }
         }
     }
 
-    if (creating) {
+    unblock?.let { target ->
+        AlertDialog(onDismissRequest = { unblock = null }, title = { Text(str(R.string.contacts_unblock)) },
+            text = { Text(target) }, confirmButton = { TextButton(onClick = {
+                unblock = null
+                if (validAccount(target)) client.contacts.unblockAccount(target) else client.contacts.blockExternal(target, false)
+            }) { Text(str(R.string.contacts_unblock)) } },
+            dismissButton = { TextButton(onClick = { unblock = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    }
+
+    editor?.takeIf { it.entry == null }?.let { draft ->
         ContactEditorDialog(
-            entry = null,
-            onDismiss = { creating = false },
+            draft, client, onDismiss = { client.contacts.editor.value = null },
             onSave = { input, onError ->
                 client.contacts.upsert(null, null, input, onError = onError) { saved ->
-                    creating = false
+                    client.contacts.editor.value = null
                     select(saved.id)
                 }
             },
@@ -234,119 +274,46 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
 
 @Composable
 private fun ContactVcardDialog(client: ClientController, onDismiss: () -> Unit) {
-    var draft by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf<String?>(null) }
-    var errorCode by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(R.string.contacts_vcard_title)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                errorCode?.let { Notice(text = it, warning = true) }
-                status?.let { Notice(text = it) }
-                FilledTonalButton(
-                    onClick = {
-                        busy = true
-                        errorCode = null
-                        client.contacts.exportVcard(
-                            onError = { code ->
-                                busy = false
-                                errorCode = code
-                            },
-                        ) { vcf ->
-                            busy = false
-                            client.clipboard.copy(vcf)
-                            status = str(R.string.contacts_vcard_exported)
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(str(R.string.contacts_vcard_export))
-                }
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    label = { Text(str(R.string.contacts_vcard_import_label)) },
-                    minLines = 4,
-                    maxLines = 8,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    val pickers = LocalMailPickers.current
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(str(R.string.contacts_vcard_title)) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            ListRow(str(R.string.contacts_vcard_import), supporting = str(R.string.mail_choose_vcard), icon = Icons.Outlined.FileOpen) {
+                onDismiss(); pickers.importCard()
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !busy && draft.isNotBlank(),
-                onClick = {
-                    busy = true
-                    errorCode = null
-                    client.contacts.importVcard(
-                        vcard = draft.trim(),
-                        onError = { code ->
-                            busy = false
-                            errorCode = code
-                        },
-                    ) { result ->
-                        busy = false
-                        draft = ""
-                        status = "${result.imported} / ${result.updated} / ${result.skipped}"
-                    }
-                },
-            ) {
-                Text(str(R.string.contacts_vcard_import))
+            ListRow(str(R.string.contacts_vcard_export), supporting = str(R.string.mail_vcard_copy), icon = Icons.Outlined.SaveAlt) {
+                onDismiss(); pickers.exportCard()
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(str(R.string.text_close_6cf4a77))
-            }
-        },
-    )
+        } }, confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.text_close_6cf4a77)) } })
 }
 
 @Composable
 fun ContactDetailScreen(client: ClientController, state: UiState, contactId: String) {
     val detailState by client.contacts.detail.state.collectAsStateWithLifecycle()
     val projection by client.contacts.projection.collectAsStateWithLifecycle()
-    val safetyReport by client.contacts.safetyReport.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf(false) }
-    var confirmingBlock by remember { mutableStateOf(false) }
-    var confirmingDelete by remember { mutableStateOf(false) }
+    val editor by client.contacts.editor.collectAsStateWithLifecycle()
+    var composeTo by remember(contactId) { mutableStateOf<String?>(null) }
+    var review by remember(contactId) { mutableStateOf<ContactSafetyReport?>(null) }
+    var reviewError by remember(contactId) { mutableStateOf<String?>(null) }
+    var confirmingBlock by remember(contactId) { mutableStateOf(false) }
+    var confirmingDelete by remember(contactId) { mutableStateOf(false) }
     var showSafetyDialog by remember(contactId) { mutableStateOf(false) }
 
     LaunchedEffect(state.epoch, contactId) {
         client.contacts.loadDetail(contactId)
     }
-    LaunchedEffect(safetyReport) {
-        if (safetyReport?.warnings?.isNotEmpty() == true) {
-            showSafetyDialog = true
+    val entry = detailState.valueOrNull()?.takeIf { it.id == contactId }
+    val revision = entry?.revision
+    LaunchedEffect(contactId, revision) {
+        showSafetyDialog = false
+        review = null
+        reviewError = null
+        if (entry?.record?.dmsg != null) client.contacts.reviewIdentity(entry, onError = { reviewError = it }) { review = it }
+    }
+    ScreenBar(entry?.record?.effectiveName ?: str(R.string.contacts_title), actions = {
+        if (entry != null) IconButton(onClick = { client.contacts.editor.value = ContactEditorDraft(entry) }) {
+            Icon(Icons.Outlined.Edit, str(R.string.contacts_edit))
         }
-    }
-
-    val entry = detailState.valueOrNull()
-    val pageBar = LocalPageBar.current
-    LaunchedEffect(entry?.record?.effectiveName) {
-        pageBar?.title = entry?.record?.effectiveName ?: str(R.string.contacts_title)
-        pageBar?.actions = if (entry != null) {
-            {
-                IconButton(onClick = { editing = true }) {
-                    Icon(Icons.Outlined.Edit, str(R.string.contacts_edit))
-                }
-            }
-        } else null
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            pageBar?.title = null
-            pageBar?.actions = null
-        }
-    }
-
+    })
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -357,6 +324,10 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
         ReadFeedback(detailState) { client.contacts.loadDetail(contactId) }
         if (entry != null) {
             val rec = entry.record
+            val blocked = rec.blocked || rec.dmsg?.accountId?.let { projection.blocksAccount(it) } == true
+            if (review?.warnings?.isNotEmpty() == true) Notice(str(R.string.contacts_security_warning), warning = true) {
+                TextButton(onClick = { showSafetyDialog = true }) { Text(str(R.string.mail_verify_identity)) }
+            }
             DetailCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -371,13 +342,13 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                         }
                         Text(
                             text = when {
-                                rec.blocked -> str(R.string.contacts_blocked)
+                                blocked -> str(R.string.contacts_blocked)
                                 rec.dmsg?.verifiedAt != null -> str(R.string.contacts_verified)
                                 rec.dmsg != null -> str(R.string.contacts_unverified)
                                 else -> str(R.string.contacts_external)
                             },
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (rec.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            color = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -387,7 +358,10 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(onClick = {
+                        if (!blocked) Button(onClick = { composeTo = rec.dmsg.accountId }) {
+                            Icon(Icons.Outlined.MailOutline, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.email_compose))
+                        }
+                        if (!blocked) OutlinedButton(onClick = {
                             val draft = LetterDraft(recipient = rec.dmsg.accountId)
                             client.letters.update(draft)
                             client.navigation.open("messages")
@@ -397,10 +371,8 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                             Spacer(Modifier.width(8.dp))
                             Text(str(R.string.text_write_a_letter_1a8f9c9))
                         }
-                        if (rec.dmsg.verifiedAt == null) {
-                            OutlinedButton(onClick = { client.contacts.markVerified(entry.id) }) {
-                                Text(str(R.string.contacts_mark_verified))
-                            }
+                        if (!blocked) OutlinedButton(onClick = { showSafetyDialog = true }) {
+                            Text(str(R.string.mail_verify_identity))
                         }
                     }
                 }
@@ -438,91 +410,36 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                 }
             }
 
-            if (rec.externalEmails.isNotEmpty()) {
-                Section(
-                    title = str(R.string.contacts_external_email),
-                    footer = str(R.string.contacts_dmarc_hint),
-                ) {
-                    rec.externalEmails.forEachIndexed { idx, email ->
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                SelectionContainer(Modifier.weight(1f)) {
-                                    Text(email.address, style = MaterialTheme.typography.bodyMedium.code())
-                                }
-                                CopyButton(str(R.string.text_copy_d6e9651), key = email.address) {
-                                    client.clipboard.copy(email.address)
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(str(R.string.contacts_bypass_screener), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                Switch(
-                                    checked = email.trustScreener,
-                                    onCheckedChange = { checked ->
-                                        val updated = rec.externalEmails.mapIndexed { i, item ->
-                                            if (i == idx) item.copy(trustScreener = checked) else item
-                                        }
-                                        client.contacts.upsert(
-                                            id = entry.id,
-                                            parent = entry.revision,
-                                            input = ContactInput(
-                                                nickname = rec.nickname,
-                                                displayName = rec.displayName,
-                                                groups = rec.groups,
-                                                notes = rec.notes,
-                                                dmsg = rec.dmsg,
-                                                externalEmails = updated,
-                                                fields = rec.fields,
-                                                blocked = rec.blocked,
-                                            ),
-                                        ) {}
-                                    },
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(str(R.string.contacts_auto_images), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                Switch(
-                                    checked = email.autoLoadImages,
-                                    onCheckedChange = { checked ->
-                                        val updated = rec.externalEmails.mapIndexed { i, item ->
-                                            if (i == idx) item.copy(autoLoadImages = checked) else item
-                                        }
-                                        client.contacts.upsert(
-                                            id = entry.id,
-                                            parent = entry.revision,
-                                            input = ContactInput(
-                                                nickname = rec.nickname,
-                                                displayName = rec.displayName,
-                                                groups = rec.groups,
-                                                notes = rec.notes,
-                                                dmsg = rec.dmsg,
-                                                externalEmails = updated,
-                                                fields = rec.fields,
-                                                blocked = rec.blocked,
-                                            ),
-                                        ) {}
-                                    },
-                                )
-                            }
-                        }
+            rec.externalEmails.forEachIndexed { index, email ->
+                Section(title = if (index == 0) str(R.string.contacts_external_email) else null,
+                    footer = if (index == rec.externalEmails.lastIndex) str(R.string.contacts_dmarc_hint) else null) {
+                    ListRow(email.address, icon = Icons.Outlined.MailOutline, supporting = str(R.string.email_compose),
+                        enabled = !rec.blocked && !projection.blocksAddress(email.address),
+                        trailing = { CopyIconButton(str(R.string.text_copy_d6e9651), key = email.address) { client.clipboard.copy(email.address) } }
+                    ) { composeTo = email.address }
+                    fun update(item: ContactExternalEmail) {
+                        val emails = rec.externalEmails.toMutableList().also { it[index] = item }
+                        client.contacts.upsert(entry.id, entry.revision, ContactInput(rec.nickname, rec.displayName,
+                            rec.groups, rec.notes, rec.dmsg, emails, rec.fields, rec.blocked)) {}
                     }
+                    SettingToggle(str(R.string.contacts_bypass_screener), email.trustScreener,
+                        { update(email.copy(trustScreener = it)) }, enabled = !state.working("contacts:upsert"))
+                    SettingToggle(str(R.string.contacts_auto_images), email.autoLoadImages,
+                        { update(email.copy(autoLoadImages = it)) }, enabled = !state.working("contacts:upsert"))
                 }
             }
 
             if (rec.groups.isNotEmpty()) {
                 Section(title = str(R.string.contacts_groups)) {
                     Text(rec.groups.joinToString(", "), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+
+            if (rec.fields.isNotEmpty()) {
+                Section(title = str(R.string.text_details_8b33589)) {
+                    rec.fields.forEach { field ->
+                        InfoRow(field.label, field.value, selectable = true, onCopy = { client.clipboard.copy(field.value) })
+                    }
                 }
             }
 
@@ -536,9 +453,9 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
 
             Section(footer = str(R.string.contacts_block_footer)) {
                 ListRow(
-                    headline = str(if (rec.blocked) R.string.contacts_unblock_action else R.string.contacts_block_action),
-                    icon = if (rec.blocked) Icons.Outlined.CheckCircle else Icons.Outlined.Block,
-                    destructive = !rec.blocked,
+                    headline = str(if (blocked) R.string.contacts_unblock_action else R.string.contacts_block_action),
+                    icon = if (blocked) Icons.Outlined.CheckCircle else Icons.Outlined.Block,
+                    destructive = !blocked,
                     onClick = { confirmingBlock = true },
                 )
                 ListRow(
@@ -551,20 +468,23 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
         }
     }
 
-    if (editing && entry != null) {
+    composeTo?.let { address -> EmailComposeDialog(client, initialTo = address,
+        onDismiss = { composeTo = null }, onSent = { composeTo = null }) }
+
+    editor?.takeIf { it.entry?.id == contactId }?.let { draft ->
+        val original = requireNotNull(draft.entry)
         ContactEditorDialog(
-            entry = entry,
-            onDismiss = { editing = false },
+            draft, client, onDismiss = { client.contacts.editor.value = null },
             onSave = { input, onError ->
-                client.contacts.upsert(entry.id, entry.revision, input, onError = onError) {
-                    editing = false
+                client.contacts.upsert(original.id, original.revision, input, onError = onError) {
+                    client.contacts.editor.value = null
                 }
             },
         )
     }
 
     if (confirmingBlock && entry != null) {
-        val blocked = entry.record.blocked
+        val blocked = entry.record.blocked || entry.record.dmsg?.accountId?.let { projection.blocksAccount(it) } == true
         AlertDialog(
             onDismissRequest = { confirmingBlock = false },
             title = { Text(str(if (blocked) R.string.contacts_unblock_action else R.string.contacts_block_action)) },
@@ -596,7 +516,8 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                 TextButton(onClick = {
                     confirmingDelete = false
                     client.contacts.delete(entry.id, entry.revision) {
-                        client.navigation.back()
+                        val page = client.navigation.state.value.current
+                        if (page.page == "contacts" && page.id == entry.id) client.navigation.back()
                     }
                 }) {
                     Text(str(R.string.contacts_delete_action), color = MaterialTheme.colorScheme.error)
@@ -610,14 +531,24 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
         )
     }
 
-    val warnings = safetyReport?.warnings.orEmpty()
-    if (showSafetyDialog && entry != null && warnings.isNotEmpty()) {
+    if (showSafetyDialog && entry != null) {
+        fun checkIdentity() {
+            review = null; reviewError = null
+            client.contacts.reviewIdentity(entry, onError = { reviewError = it }) { review = it }
+        }
+        LaunchedEffect(entry.id, entry.revision) { checkIdentity() }
+        val warnings = review?.warnings.orEmpty()
         var verifiedChecked by remember(entry.id, warnings) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showSafetyDialog = false },
-            title = { Text(str(R.string.contacts_security_warning), color = MaterialTheme.colorScheme.error) },
+            title = { Text(str(if (warnings.isEmpty()) R.string.mail_verify_identity else R.string.contacts_security_warning)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    entry.record.dmsg?.let { LabelValue(str(R.string.text_account_id_e4ff381), formatAccountChunks(it.accountId), code = true) }
+                    if (review == null && reviewError == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    reviewError?.let { Notice(if (it in setOf("UNAVAILABLE", "NETWORK_UNAVAILABLE")) str(R.string.mail_identity_unavailable) else errorText(it), warning = true) {
+                        TextButton(onClick = ::checkIdentity) { Text(str(R.string.text_try_again_672e778)) }
+                    } }
                     warnings.forEach { warning ->
                         OutlinedCard(border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -633,28 +564,16 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                             }
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = verifiedChecked, onCheckedChange = { verifiedChecked = it })
-                        Text(str(R.string.contacts_verified_oob), style = MaterialTheme.typography.bodyMedium)
-                    }
+                    SelectionRow(str(R.string.contacts_verified_oob), verifiedChecked, enabled = review != null && review?.blocked == false) { verifiedChecked = it }
                 }
             },
             confirmButton = {
-                TextButton(
-                    enabled = verifiedChecked,
-                    onClick = {
-                        val transfer = warnings.firstOrNull { it.kind == "handle_transferred" }
-                        val reset = warnings.firstOrNull { it.kind == "content_root_reset" }
-                        client.contacts.confirmIdentityChange(
-                            id = entry.id,
-                            newAccountId = transfer?.observedAccountId,
-                            newPinnedHandle = transfer?.pinnedHandle,
-                            newResetGeneration = reset?.observedResetGeneration,
-                        ) { showSafetyDialog = false }
-                    },
-                ) {
-                    Text(str(R.string.contacts_update_pin), color = MaterialTheme.colorScheme.error)
-                }
+                val report = review
+                TextButton(enabled = verifiedChecked && report != null && !report.blocked && !state.working("contacts:verify"), onClick = {
+                    if (report != null) client.contacts.acceptReview(entry, report, onError = { review = null; reviewError = it; verifiedChecked = false }) {
+                        showSafetyDialog = false
+                    }
+                }) { Text(str(if (warnings.isEmpty()) R.string.contacts_mark_verified else R.string.contacts_update_pin)) }
             },
             dismissButton = {
                 TextButton(onClick = { showSafetyDialog = false }) {
@@ -667,76 +586,93 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
 
 @Composable
 private fun ContactEditorDialog(
-    entry: ContactEntry?,
+    draft: ContactEditorDraft,
+    client: ClientController,
     onDismiss: () -> Unit,
     onSave: (ContactInput, (String) -> Unit) -> Unit,
 ) {
-    val rec = entry?.record
-    var nickname by remember(entry) { mutableStateOf(rec?.nickname.orEmpty()) }
-    var displayName by remember(entry) { mutableStateOf(rec?.displayName.orEmpty()) }
-    var groupsText by remember(entry) { mutableStateOf(rec?.groups?.joinToString(", ").orEmpty()) }
-    var accountId by remember(entry) { mutableStateOf(rec?.dmsg?.accountId.orEmpty()) }
-    var pinnedHandle by remember(entry) { mutableStateOf(rec?.dmsg?.pinnedHandle.orEmpty()) }
-    var inboxAllow by remember(entry) { mutableStateOf(rec?.dmsg?.inboxAllow ?: true) }
-    var externalEmails by remember(entry) { mutableStateOf(rec?.externalEmails.orEmpty()) }
-    var newEmail by remember(entry) { mutableStateOf("") }
-    var notes by remember(entry) { mutableStateOf(rec?.notes.orEmpty()) }
+    val rec = draft.entry?.record
+    val entry = draft.entry
+    val editingState by client.state.collectAsStateWithLifecycle()
+    val saving = editingState.working("contacts:upsert")
+    fun edit(next: ContactEditorDraft) {
+        if (!saving) client.contacts.editor.value = next
+    }
     var errorCode by remember(entry) { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str(if (entry == null) R.string.contacts_new else R.string.contacts_edit)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+    var discard by remember { mutableStateOf(false) }
+    val pending = draft.pendingEmail.trim().lowercase()
+    val emails = if (pending.isEmpty() || draft.emails.any { it.address == pending }) draft.emails
+        else draft.emails + ContactExternalEmail(pending)
+    val validAddress = pending.isEmpty() || validMailbox(pending)
+    val validId = draft.account.isEmpty() || validAccount(draft.account)
+    val handleNeedsId = draft.handle.isNotBlank() && draft.account.isBlank()
+    val sameIdentity = draft.account == rec?.dmsg?.accountId && draft.handle == rec.dmsg.pinnedHandle.orEmpty()
+    val link = draft.account.takeIf(String::isNotBlank)?.let { ContactDmsgLink(it, draft.handle.ifEmpty { null },
+        if (sameIdentity) rec.dmsg.knownResetGeneration else null, draft.inboxAllow,
+        if (sameIdentity) rec.dmsg.verifiedAt else null) }
+    val groups = mailAddresses(draft.groups).distinct()
+    val dirty = draft.nickname != rec?.nickname.orEmpty() || draft.displayName != rec?.displayName.orEmpty() ||
+        groups != rec?.groups.orEmpty() || draft.account != rec?.dmsg?.accountId.orEmpty() ||
+        draft.handle != rec?.dmsg?.pinnedHandle.orEmpty() || draft.inboxAllow != (rec?.dmsg?.inboxAllow ?: true) ||
+        emails != rec?.externalEmails.orEmpty() || draft.notes != rec?.notes.orEmpty()
+    val hasIdentity = draft.nickname.isNotBlank() || draft.displayName.isNotBlank() || link != null || emails.isNotEmpty()
+    fun close() { if (dirty) discard = true else onDismiss() }
+    val formScroll = rememberScrollState()
+    LaunchedEffect(errorCode) { if (errorCode != null) formScroll.scrollTo(0) }
+    MailContactForm(str(if (entry == null) R.string.contacts_new else R.string.contacts_edit), str(R.string.text_save_ec8e6d5),
+        validAddress && validId && !handleNeedsId && hasIdentity && dirty, saving, ::close, save = {
+            errorCode = null
+            onSave(ContactInput(draft.nickname.trim(), draft.displayName.trim().ifEmpty { null }, groups,
+                draft.notes.trim().ifEmpty { null }, link, emails, rec?.fields.orEmpty(), rec?.blocked ?: false)) {
+                errorCode = it
+            }
+        }) {
+            Column(Modifier.verticalScroll(formScroll).padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 errorCode?.let { Notice(errorText(it), warning = true) }
                 OutlinedTextField(
-                    value = nickname,
-                    onValueChange = { nickname = it },
+                    value = draft.nickname,
+                    onValueChange = { edit(draft.copy(nickname = it)) },
                     label = { Text(str(R.string.contacts_private_nickname)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = displayName,
-                    onValueChange = { displayName = it },
+                    value = draft.displayName,
+                    onValueChange = { edit(draft.copy(displayName = it)) },
                     label = { Text(str(R.string.contacts_display_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = groupsText,
-                    onValueChange = { groupsText = it },
+                    value = draft.groups,
+                    onValueChange = { edit(draft.copy(groups = it)) },
                     label = { Text(str(R.string.contacts_groups)) },
                     placeholder = { Text(str(R.string.contacts_groups_placeholder)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = accountId,
-                    onValueChange = { accountId = it.trim() },
+                    value = draft.account,
+                    keyboardOptions = identifierKeyboard,
+                    isError = !validId || handleNeedsId,
+                    supportingText = if (!validId || handleNeedsId) ({ Text(str(R.string.mail_valid_account)) }) else null,
+                    onValueChange = { edit(draft.copy(account = it.trim())) },
                     label = { Text(str(R.string.text_account_id_e4ff381)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = pinnedHandle,
-                    onValueChange = { pinnedHandle = it.trim().removePrefix("@") },
+                    value = draft.handle,
+                    keyboardOptions = identifierKeyboard,
+                    onValueChange = { edit(draft.copy(handle = it.trim().removePrefix("@"))) },
                     label = { Text(str(R.string.contacts_handle)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (accountId.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(str(R.string.contacts_allow_inbox), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Switch(checked = inboxAllow, onCheckedChange = { inboxAllow = it })
-                    }
+                if (draft.account.isNotBlank()) {
+                        SettingToggle(str(R.string.contacts_allow_inbox), draft.inboxAllow, { edit(draft.copy(inboxAllow = it)) })
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -744,79 +680,47 @@ private fun ContactEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedTextField(
-                        value = newEmail,
-                        onValueChange = { newEmail = it },
+                        value = draft.pendingEmail,
+                        keyboardOptions = mailboxKeyboard,
+                        isError = !validAddress,
+                        supportingText = if (!validAddress) ({ Text(errorText("INVALID_EMAIL")) }) else null,
+                        onValueChange = { edit(draft.copy(pendingEmail = it)) },
                         label = { Text(str(R.string.contacts_external_email)) },
                         singleLine = true,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag("contact-email"),
                     )
                     TextButton(
-                        enabled = newEmail.contains("@"),
+                        enabled = pending.isNotEmpty() && validAddress,
                         onClick = {
-                            val addr = newEmail.trim().lowercase()
-                            if (addr.contains("@") && externalEmails.none { it.address == addr }) {
-                                externalEmails = externalEmails + ContactExternalEmail(addr)
-                            }
-                            newEmail = ""
+                            edit(draft.copy(emails = emails, pendingEmail = ""))
                         },
                     ) {
                         Text(str(R.string.contacts_add))
                     }
                 }
-                externalEmails.forEach { email ->
+                draft.emails.forEach { email ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(email.address, style = MaterialTheme.typography.bodySmall.code(), modifier = Modifier.weight(1f))
-                        TextButton(onClick = { externalEmails = externalEmails.filterNot { it.address == email.address } }) {
+                        TextButton(onClick = { edit(draft.copy(emails = draft.emails - email)) }) {
                             Text(str(R.string.contacts_delete), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
                 OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
+                    value = draft.notes,
+                    onValueChange = { edit(draft.copy(notes = it)) },
                     label = { Text(str(R.string.contacts_notes)) },
                     minLines = 2,
                     maxLines = 5,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                errorCode = null
-                val parsedGroups = groupsText.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                val dmsg = accountId.trim().takeIf { it.isNotEmpty() }?.let { acc ->
-                    ContactDmsgLink(
-                        accountId = acc,
-                        pinnedHandle = pinnedHandle.trim().removePrefix("@").ifEmpty { null },
-                        knownResetGeneration = rec?.dmsg?.knownResetGeneration,
-                        inboxAllow = inboxAllow,
-                        verifiedAt = rec?.dmsg?.verifiedAt,
-                    )
-                }
-                val input = ContactInput(
-                    nickname = nickname.trim(),
-                    displayName = displayName.trim().ifEmpty { null },
-                    groups = parsedGroups,
-                    notes = notes.trim().ifEmpty { null },
-                    dmsg = dmsg,
-                    externalEmails = externalEmails,
-                    fields = rec?.fields.orEmpty(),
-                    blocked = rec?.blocked ?: false,
-                )
-                onSave(input) { code -> errorCode = code }
-            }) {
-                Text(str(R.string.text_save_ec8e6d5))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(str(R.string.text_cancel_998b9c4))
-            }
-        },
-    )
+    }
+    if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
+        confirmButton = { TextButton(onClick = { discard = false }) { Text(str(R.string.text_keep_editing_4d9eb3d)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.text_discard_changes_9c7370b)) } })
 }

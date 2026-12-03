@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"Permanently delete all messages in this account’s Trash?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"Created %1$s of %2$s"</string>
     <string name="local_password" formatted="false">"Local password"</string>
     <string name="local_password_length" formatted="false">"Use at least 12 characters."</string>
+    <string name="mail_alias_recipients" formatted="false">"Use an email address for each recipient when sending from a privacy alias."</string>
+    <string name="mail_allow_future" formatted="false">"Allow future emails from this sender"</string>
+    <string name="mail_check_sent" formatted="false">"Check Sent"</string>
+    <string name="mail_checked_sent" formatted="false">"I checked Sent"</string>
+    <string name="mail_choose_sender" formatted="false">"Choose an available sender to reply."</string>
+    <string name="mail_choose_vcard" formatted="false">"Choose vCard file"</string>
+    <string name="mail_delete_one" formatted="false">"Delete this email?"</string>
+    <string name="mail_external_delivery" formatted="false">"External recipients receive this message by email (SMTP)."</string>
+    <string name="mail_file_limits" formatted="false">"Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB."</string>
+    <string name="mail_formatted" formatted="false">"View formatted message"</string>
+    <string name="mail_identity_unavailable" formatted="false">"Identity could not be checked. Try again when connected."</string>
+    <string name="mail_imported" formatted="false">"Imported"</string>
+    <string name="mail_key_check" formatted="false">"dMsg checks recipient keys before sending."</string>
+    <string name="mail_pq_tls" formatted="false">"Require post-quantum TLS"</string>
+    <string name="mail_recipient_hint" formatted="false">"@handle or email"</string>
+    <string name="mail_recipients" formatted="false">"Recipients"</string>
+    <string name="mail_saved" formatted="false">"Saved"</string>
+    <string name="mail_send_refused" formatted="false">"Sending was refused. Review recipient identities and your sending permissions."</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"Other sender addresses could not be loaded."</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"Skipped"</string>
+    <string name="mail_smtp" formatted="false">"Incoming SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"Starred"</string>
+    <string name="mail_tls" formatted="false">"Require TLS"</string>
+    <string name="mail_tls_any" formatted="false">"Any connection"</string>
+    <string name="mail_tls_hint" formatted="false">"Senders that cannot meet this requirement cannot deliver mail."</string>
+    <string name="mail_uncertain" formatted="false">"Delivery is unconfirmed. Check Sent before sending again."</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"Enter a valid account ID."</string>
+    <string name="mail_vcard_copy" formatted="false">"Save a copy of your contacts as a vCard file."</string>
+    <string name="mail_verify_identity" formatted="false">"Verify identity"</string>
     <string name="message_actions" formatted="false">"Actions"</string>
     <string name="message_sending" formatted="false">"Sending"</string>
     <string name="more" formatted="false">"More"</string>

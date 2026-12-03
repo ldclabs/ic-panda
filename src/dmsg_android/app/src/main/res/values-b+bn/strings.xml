@@ -39,7 +39,7 @@
     <string name="choose_permission" formatted="false">"একটি অনুমতি বেছে নিন"</string>
     <string name="cipher_transfer_running" formatted="false">"এনক্রিপ্ট করা ব্লক স্থানান্তর হচ্ছে"</string>
     <string name="cipher_transfer_title" formatted="false">"এনক্রিপ্ট করা স্থানান্তর"</string>
-    <string name="contacts_add" formatted="false">"Add"</string>
+    <string name="contacts_add" formatted="false">"যোগ করুন"</string>
     <string name="contacts_all" formatted="false">"সব"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
     <string name="contacts_allow_inbox" formatted="false">"Allow direct inbox contact"</string>
@@ -52,9 +52,9 @@
     <string name="contacts_blocked" formatted="false">"Blocked"</string>
     <string name="contacts_blocked_email_rules" formatted="false">"Blocked email rules"</string>
     <string name="contacts_bypass_screener" formatted="false">"Bypass Screener"</string>
-    <string name="contacts_delete" formatted="false">"Delete"</string>
+    <string name="contacts_delete" formatted="false">"মুছুন"</string>
     <string name="contacts_delete_action" formatted="false">"Delete contact"</string>
-    <string name="contacts_display_name" formatted="false">"Display name"</string>
+    <string name="contacts_display_name" formatted="false">"প্রদর্শনের নাম"</string>
     <string name="contacts_dmarc_hint" formatted="false">"External senders only bypass the Screener when DMARC passes."</string>
     <string name="contacts_dmsg" formatted="false">"dMsg"</string>
     <string name="contacts_edit" formatted="false">"Edit contact"</string>
@@ -71,8 +71,8 @@
     <string name="contacts_new" formatted="false">"New contact"</string>
     <string name="contacts_no_results" formatted="false">"No results"</string>
     <string name="contacts_notes" formatted="false">"নোট"</string>
-    <string name="contacts_off" formatted="false">"Off"</string>
-    <string name="contacts_on" formatted="false">"On"</string>
+    <string name="contacts_off" formatted="false">"বন্ধ"</string>
+    <string name="contacts_on" formatted="false">"চালু"</string>
     <string name="contacts_private_nickname" formatted="false">"Private nickname"</string>
     <string name="contacts_projection_pending" formatted="false">"Cloud contact rules are waiting to sync."</string>
     <string name="contacts_recent_accounts" formatted="false">"Recent accounts"</string>
@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"এলোমেলো"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"এই অ্যাকাউন্টের ট্র্যাশের সব বার্তা স্থায়ীভাবে মুছবেন?"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"কোন বিষয় নেই"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"পাঠানো হয়েছে, কিন্তু %1$s-এর কাছে পৌঁছায়নি।"</string>
     <string name="email_paused" formatted="false">"বিরতিতে"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"প্রেরক"</string>
     <string name="email_sent" formatted="false">"পাঠানো হয়েছে"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"স্বাক্ষর"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"তারা"</string>
+    <string name="email_subject" formatted="false">"বিষয়"</string>
     <string name="email_title" formatted="false">"ইমেইল"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"আবর্জনা"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"%2$sটির মধ্যে %1$sটি তৈরি হয়েছে"</string>
     <string name="local_password" formatted="false">"স্থানীয় পাসওয়ার্ড"</string>
     <string name="local_password_length" formatted="false">"অন্তত ১২টি অক্ষর ব্যবহার করুন।"</string>
+    <string name="mail_alias_recipients" formatted="false">"ব্যক্তিগত ছদ্মনাম ব্যবহার করলে প্রত্যেক প্রাপকের ইমেল ঠিকানা দিন।"</string>
+    <string name="mail_allow_future" formatted="false">"এই প্রেরককে সব সময় অনুমতি দিন"</string>
+    <string name="mail_check_sent" formatted="false">"পাঠানো মেল দেখুন"</string>
+    <string name="mail_checked_sent" formatted="false">"পাঠানো মেল দেখেছি"</string>
+    <string name="mail_choose_sender" formatted="false">"পাঠানোর জন্য একটি উপলভ্য ঠিকানা বেছে নিন।"</string>
+    <string name="mail_choose_vcard" formatted="false">"একটি ফাইল নির্বাচন করুন"</string>
+    <string name="mail_delete_one" formatted="false">"এই ইমেল মুছবেন?"</string>
+    <string name="mail_external_delivery" formatted="false">"বাইরের প্রাপকেরা SMTP দিয়ে এই বার্তা পান।"</string>
+    <string name="mail_file_limits" formatted="false">"বার্তার সীমার চেয়ে বড় ফাইল এনক্রিপ্ট করা লিংক হিসেবে পাঠানো হয়। প্রতি ফাইলের সীমা 100 MiB।"</string>
+    <string name="mail_formatted" formatted="false">"বিন্যাসসহ বার্তা দেখুন"</string>
+    <string name="mail_identity_unavailable" formatted="false">"পরিচয় যাচাই করা যায়নি। সংযোগ হলে আবার চেষ্টা করুন।"</string>
+    <string name="mail_imported" formatted="false">"আমদানিকৃত"</string>
+    <string name="mail_key_check" formatted="false">"পাঠানোর সময় dMsg প্রত্যেক প্রাপকের এনক্রিপশন কী পরীক্ষা করে।"</string>
+    <string name="mail_pq_tls" formatted="false">"পোস্ট-কোয়ান্টাম TLS আবশ্যক"</string>
+    <string name="mail_recipient_hint" formatted="false">"@নাম বা ইমেল"</string>
+    <string name="mail_recipients" formatted="false">"প্রাপক"</string>
+    <string name="mail_saved" formatted="false">"সংরক্ষিত"</string>
+    <string name="mail_send_refused" formatted="false">"পাঠানোর অনুরোধ প্রত্যাখ্যাত হয়েছে। প্রাপকদের পরিচয় ও পাঠানোর অনুমতি যাচাই করুন।"</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"অন্য প্রেরক ঠিকানাগুলি লোড করা যায়নি।"</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"বাদ দেওয়া হয়েছে"</string>
+    <string name="mail_smtp" formatted="false">"আগত SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"তারকাচিহ্নিত"</string>
+    <string name="mail_tls" formatted="false">"TLS আবশ্যক"</string>
+    <string name="mail_tls_any" formatted="false">"যেকোনো সংযোগ"</string>
+    <string name="mail_tls_hint" formatted="false">"এই শর্ত পূরণ না করলে প্রেরক মেল পৌঁছে দিতে পারবেন না।"</string>
+    <string name="mail_uncertain" formatted="false">"পাঠানো নিশ্চিত হয়নি। আবার পাঠানোর আগে প্রেরিত বার্তাগুলো দেখুন।"</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"সঠিক অ্যাকাউন্ট ID লিখুন।"</string>
+    <string name="mail_vcard_copy" formatted="false">"পরিচিতিদের একটি অনুলিপি vCard ফাইলে সংরক্ষণ করুন।"</string>
+    <string name="mail_verify_identity" formatted="false">"পরিচয় যাচাই করুন"</string>
     <string name="message_actions" formatted="false">"কাজ"</string>
     <string name="message_sending" formatted="false">"প্রেরণ"</string>
     <string name="more" formatted="false">"আরও"</string>

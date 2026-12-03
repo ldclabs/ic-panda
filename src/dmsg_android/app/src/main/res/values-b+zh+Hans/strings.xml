@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"暂无邮件"</string>
     <string name="email_empty_folder_body" formatted="false">"后量子加密 dMsg 邮件与筛选后的外部邮件将显示在这里。"</string>
     <string name="email_empty_trash" formatted="false">"清空废纸篓"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"废纸篓中的所有邮件将从本设备永久删除。"</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"永久删除此账户废纸篓中的全部邮件？"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"清空废纸篓？"</string>
     <string name="email_external_off" formatted="false">"关闭（仅限 dMsg）"</string>
     <string name="email_external_open" formatted="false">"直接进入收件箱"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"已创建 %1$s / %2$s"</string>
     <string name="local_password" formatted="false">"本地解锁口令"</string>
     <string name="local_password_length" formatted="false">"请至少输入 12 个字符。"</string>
+    <string name="mail_alias_recipients" formatted="false">"使用隐私别名时，每位收件人都需要填写邮箱地址。"</string>
+    <string name="mail_allow_future" formatted="false">"以后允许此发件人来信"</string>
+    <string name="mail_check_sent" formatted="false">"查看已发送"</string>
+    <string name="mail_checked_sent" formatted="false">"我已检查已发送邮件"</string>
+    <string name="mail_choose_sender" formatted="false">"请选择可用的发件地址。"</string>
+    <string name="mail_choose_vcard" formatted="false">"选择文件"</string>
+    <string name="mail_delete_one" formatted="false">"删除这封邮件？"</string>
+    <string name="mail_external_delivery" formatted="false">"外部收件人将通过 SMTP 收到邮件。"</string>
+    <string name="mail_file_limits" formatted="false">"超出邮件容量的文件会转为加密链接。单个文件最大 100 MiB。"</string>
+    <string name="mail_formatted" formatted="false">"查看排版后的邮件"</string>
+    <string name="mail_identity_unavailable" formatted="false">"暂时无法核对身份。联网后可重试。"</string>
+    <string name="mail_imported" formatted="false">"已导入"</string>
+    <string name="mail_key_check" formatted="false">"发送时，dMsg 会逐一检查收件人的加密密钥。"</string>
+    <string name="mail_pq_tls" formatted="false">"要求后量子 TLS"</string>
+    <string name="mail_recipient_hint" formatted="false">"@用户名或邮箱地址"</string>
+    <string name="mail_recipients" formatted="false">"收件人"</string>
+    <string name="mail_saved" formatted="false">"已保存"</string>
+    <string name="mail_send_refused" formatted="false">"发送被拒绝。请核对收件人身份和你的发件权限。"</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"暂时无法加载其他发件地址。"</string>
+    <string name="mail_sent_ok" formatted="false">"邮件已发送"</string>
+    <string name="mail_skipped" formatted="false">"已跳过"</string>
+    <string name="mail_smtp" formatted="false">"入站 SMTP"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · 后量子 TLS"</string>
+    <string name="mail_starred" formatted="false">"已加星标"</string>
+    <string name="mail_tls" formatted="false">"要求 TLS"</string>
+    <string name="mail_tls_any" formatted="false">"允许所有连接"</string>
+    <string name="mail_tls_hint" formatted="false">"不满足此条件的发件服务器将无法投递邮件。"</string>
+    <string name="mail_uncertain" formatted="false">"发送结果尚未确认。再次发送前，请先查看「已发送」。"</string>
+    <string name="mail_unread" formatted="false">"未读"</string>
+    <string name="mail_valid_account" formatted="false">"请输入有效的账号 ID。"</string>
+    <string name="mail_vcard_copy" formatted="false">"将联系人副本存为 vCard 文件。"</string>
+    <string name="mail_verify_identity" formatted="false">"核对身份"</string>
     <string name="message_actions" formatted="false">"消息操作"</string>
     <string name="message_sending" formatted="false">"发送中"</string>
     <string name="more" formatted="false">"更多"</string>

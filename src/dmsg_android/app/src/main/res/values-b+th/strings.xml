@@ -39,7 +39,7 @@
     <string name="choose_permission" formatted="false">"เลือกสิทธิ์"</string>
     <string name="cipher_transfer_running" formatted="false">"กำลังโอนบล็อกที่เข้ารหัส"</string>
     <string name="cipher_transfer_title" formatted="false">"การโอนข้อมูลที่เข้ารหัส"</string>
-    <string name="contacts_add" formatted="false">"Add"</string>
+    <string name="contacts_add" formatted="false">"เพิ่ม"</string>
     <string name="contacts_all" formatted="false">"ทั้งหมด"</string>
     <string name="contacts_all_groups" formatted="false">"All groups"</string>
     <string name="contacts_allow_inbox" formatted="false">"Allow direct inbox contact"</string>
@@ -52,9 +52,9 @@
     <string name="contacts_blocked" formatted="false">"Blocked"</string>
     <string name="contacts_blocked_email_rules" formatted="false">"Blocked email rules"</string>
     <string name="contacts_bypass_screener" formatted="false">"Bypass Screener"</string>
-    <string name="contacts_delete" formatted="false">"Delete"</string>
+    <string name="contacts_delete" formatted="false">"ลบ"</string>
     <string name="contacts_delete_action" formatted="false">"Delete contact"</string>
-    <string name="contacts_display_name" formatted="false">"Display name"</string>
+    <string name="contacts_display_name" formatted="false">"ชื่อที่แสดง"</string>
     <string name="contacts_dmarc_hint" formatted="false">"External senders only bypass the Screener when DMARC passes."</string>
     <string name="contacts_dmsg" formatted="false">"dMsg"</string>
     <string name="contacts_edit" formatted="false">"Edit contact"</string>
@@ -71,8 +71,8 @@
     <string name="contacts_new" formatted="false">"New contact"</string>
     <string name="contacts_no_results" formatted="false">"No results"</string>
     <string name="contacts_notes" formatted="false">"บันทึกย่อ"</string>
-    <string name="contacts_off" formatted="false">"Off"</string>
-    <string name="contacts_on" formatted="false">"On"</string>
+    <string name="contacts_off" formatted="false">"ปิด"</string>
+    <string name="contacts_on" formatted="false">"เปิด"</string>
     <string name="contacts_private_nickname" formatted="false">"Private nickname"</string>
     <string name="contacts_projection_pending" formatted="false">"Cloud contact rules are waiting to sync."</string>
     <string name="contacts_recent_accounts" formatted="false">"Recent accounts"</string>
@@ -112,7 +112,7 @@
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
-    <string name="email_alias_random" formatted="false">"Random"</string>
+    <string name="email_alias_random" formatted="false">"สุ่ม"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
     <string name="email_alias_tombstone_warning" formatted="false">"Destroyed aliases are permanently tombstoned and count toward your annual creation limit."</string>
     <string name="email_allowed_senders" formatted="false">"Allowed sender prefixes"</string>
@@ -146,7 +146,7 @@
     <string name="email_empty_folder" formatted="false">"No emails here"</string>
     <string name="email_empty_folder_body" formatted="false">"Encrypted dMsg emails and screened external mail appear here."</string>
     <string name="email_empty_trash" formatted="false">"Empty Trash"</string>
-    <string name="email_empty_trash_confirm_body" formatted="false">"All emails in Trash will be permanently deleted from this device."</string>
+    <string name="email_empty_trash_confirm_body" formatted="false">"ลบข้อความทั้งหมดในถังขยะของบัญชีนี้อย่างถาวรหรือไม่"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"Empty Trash?"</string>
     <string name="email_external_off" formatted="false">"Off (dMsg only)"</string>
     <string name="email_external_open" formatted="false">"Open to Inbox"</string>
@@ -164,7 +164,7 @@
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
-    <string name="email_no_subject" formatted="false">"No subject"</string>
+    <string name="email_no_subject" formatted="false">"ไม่มีวิชา"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
     <string name="email_partly_delivered" formatted="true">"ส่งแล้ว แต่ไม่ได้ส่งถึง %1$s"</string>
     <string name="email_paused" formatted="false">"หยุดชั่วคราว"</string>
@@ -195,10 +195,10 @@
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"ผู้ส่ง"</string>
     <string name="email_sent" formatted="false">"ส่งแล้ว"</string>
-    <string name="email_signature" formatted="false">"Signature"</string>
+    <string name="email_signature" formatted="false">"ลายเซ็น"</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
-    <string name="email_star" formatted="false">"Star"</string>
-    <string name="email_subject" formatted="false">"Subject"</string>
+    <string name="email_star" formatted="false">"ดาว"</string>
+    <string name="email_subject" formatted="false">"เรื่อง"</string>
     <string name="email_title" formatted="false">"อีเมล"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>
     <string name="email_trash" formatted="false">"ถังขยะ"</string>
@@ -236,6 +236,38 @@
     <string name="links_created_progress" formatted="true">"สร้างแล้ว %1$s จาก %2$s"</string>
     <string name="local_password" formatted="false">"รหัสผ่านในเครื่อง"</string>
     <string name="local_password_length" formatted="false">"ใช้อย่างน้อย 12 ตัวอักษร"</string>
+    <string name="mail_alias_recipients" formatted="false">"เมื่อใช้นามแฝงส่วนตัว ให้ระบุที่อยู่อีเมลของผู้รับทุกคน"</string>
+    <string name="mail_allow_future" formatted="false">"อนุญาตผู้ส่งนี้เสมอ"</string>
+    <string name="mail_check_sent" formatted="false">"ตรวจสอบเมลที่ส่ง"</string>
+    <string name="mail_checked_sent" formatted="false">"ตรวจสอบเมลที่ส่งแล้ว"</string>
+    <string name="mail_choose_sender" formatted="false">"เลือกที่อยู่ผู้ส่งที่ใช้งานได้"</string>
+    <string name="mail_choose_vcard" formatted="false">"เลือกไฟล์"</string>
+    <string name="mail_delete_one" formatted="false">"ลบอีเมลนี้หรือไม่"</string>
+    <string name="mail_external_delivery" formatted="false">"ผู้รับภายนอกจะได้รับข้อความนี้ผ่าน SMTP"</string>
+    <string name="mail_file_limits" formatted="false">"ไฟล์ที่เกินขีดจำกัดของข้อความจะส่งเป็นลิงก์ที่เข้ารหัส ไฟล์ละไม่เกิน 100 MiB"</string>
+    <string name="mail_formatted" formatted="false">"ดูข้อความที่จัดรูปแบบ"</string>
+    <string name="mail_identity_unavailable" formatted="false">"ตรวจสอบตัวตนไม่ได้ โปรดลองอีกครั้งเมื่อเชื่อมต่อแล้ว"</string>
+    <string name="mail_imported" formatted="false">"นำเข้าแล้ว"</string>
+    <string name="mail_key_check" formatted="false">"ขณะส่ง dMsg จะตรวจสอบกุญแจเข้ารหัสของผู้รับแต่ละคน"</string>
+    <string name="mail_pq_tls" formatted="false">"ต้องใช้ TLS แบบหลังควอนตัม"</string>
+    <string name="mail_recipient_hint" formatted="false">"@ชื่อผู้ใช้หรืออีเมล"</string>
+    <string name="mail_recipients" formatted="false">"ผู้รับ"</string>
+    <string name="mail_saved" formatted="false">"บันทึกแล้ว"</string>
+    <string name="mail_send_refused" formatted="false">"การส่งถูกปฏิเสธ โปรดตรวจสอบตัวตนของผู้รับและสิทธิ์การส่ง"</string>
+    <string name="mail_sender_addresses_unavailable" formatted="false">"ไม่สามารถโหลดที่อยู่ผู้ส่งอื่นได้"</string>
+    <string name="mail_sent_ok" formatted="false">"Email sent"</string>
+    <string name="mail_skipped" formatted="false">"ข้ามแล้ว"</string>
+    <string name="mail_smtp" formatted="false">"SMTP ขาเข้า"</string>
+    <string name="mail_smtp_pq" formatted="false">"SMTP · PQ TLS"</string>
+    <string name="mail_starred" formatted="false">"ติดดาว"</string>
+    <string name="mail_tls" formatted="false">"ต้องใช้ TLS"</string>
+    <string name="mail_tls_any" formatted="false">"ทุกการเชื่อมต่อ"</string>
+    <string name="mail_tls_hint" formatted="false">"ผู้ส่งที่ไม่เป็นไปตามข้อกำหนดนี้จะส่งเมลไม่ได้"</string>
+    <string name="mail_uncertain" formatted="false">"ยังยืนยันการส่งไม่ได้ โปรดตรวจสอบกล่องส่งแล้วก่อนส่งข้อความนี้อีกครั้ง"</string>
+    <string name="mail_unread" formatted="false">"Unread"</string>
+    <string name="mail_valid_account" formatted="false">"กรอก ID บัญชีที่ถูกต้อง"</string>
+    <string name="mail_vcard_copy" formatted="false">"บันทึกสำเนารายชื่อเป็นไฟล์ vCard"</string>
+    <string name="mail_verify_identity" formatted="false">"ยืนยันตัวตน"</string>
     <string name="message_actions" formatted="false">"การดำเนินการ"</string>
     <string name="message_sending" formatted="false">"กำลังส่ง"</string>
     <string name="more" formatted="false">"เพิ่มเติม"</string>

@@ -10538,8 +10538,8 @@
     "ios": "Empty Trash?"
   },
   "email_empty_trash_confirm_body": {
-    "en": "All emails in Trash will be permanently deleted from this device.",
-    "ios": "All emails in Trash will be permanently deleted from this device."
+    "en": "Permanently delete all messages in this account’s Trash?",
+    "ios": "Permanently delete all messages in this account’s Trash?"
   },
   "email_empty_folder": {
     "en": "No emails here",
@@ -10939,5 +10939,133 @@
   "email_cloud_over_100mib": {
     "en": "Files over 100 MiB cannot be shared by link.",
     "ios": "Files over 100 MiB cannot be shared by link."
+  },
+  "mail_alias_recipients": {
+    "en": "Use an email address for each recipient when sending from a privacy alias.",
+    "ios": "Use an email address for each recipient when sending from a privacy alias."
+  },
+  "mail_allow_future": {
+    "en": "Allow future emails from this sender",
+    "ios": "Allow future emails from this sender"
+  },
+  "mail_check_sent": {
+    "en": "Check Sent",
+    "ios": "Check Sent"
+  },
+  "mail_choose_sender": {
+    "en": "Choose an available sender to reply.",
+    "ios": "Choose an available sender to reply."
+  },
+  "mail_choose_vcard": {
+    "en": "Choose vCard file",
+    "ios": "Choose vCard file"
+  },
+  "mail_delete_one": {
+    "en": "Delete this email?",
+    "ios": "Delete this email?"
+  },
+  "mail_external_delivery": {
+    "en": "External recipients receive this message by email (SMTP).",
+    "ios": "External recipients receive this message by email (SMTP)."
+  },
+  "mail_file_limits": {
+    "en": "Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.",
+    "ios": "Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB."
+  },
+  "mail_formatted": {
+    "en": "View formatted message",
+    "ios": "View formatted message"
+  },
+  "mail_imported": {
+    "en": "Imported",
+    "ios": "Imported"
+  },
+  "mail_key_check": {
+    "en": "dMsg checks recipient keys before sending.",
+    "ios": "dMsg checks recipient keys before sending."
+  },
+  "mail_pq_tls": {
+    "en": "Require post-quantum TLS",
+    "ios": "Require post-quantum TLS"
+  },
+  "mail_recipient_hint": {
+    "en": "@handle or email",
+    "ios": "@handle or email"
+  },
+  "mail_recipients": {
+    "en": "Recipients",
+    "ios": "Recipients"
+  },
+  "mail_saved": {
+    "en": "Saved",
+    "ios": "Saved"
+  },
+  "mail_send_refused": {
+    "en": "Sending was refused. Review recipient identities and your sending permissions.",
+    "ios": "Sending was refused. Review recipient identities and your sending permissions."
+  },
+  "mail_sent_ok": {
+    "en": "Email sent",
+    "ios": "Email sent"
+  },
+  "mail_skipped": {
+    "en": "Skipped",
+    "ios": "Skipped"
+  },
+  "mail_smtp": {
+    "en": "Incoming SMTP",
+    "ios": "Incoming SMTP"
+  },
+  "mail_tls": {
+    "en": "Require TLS",
+    "ios": "Require TLS"
+  },
+  "mail_tls_any": {
+    "en": "Any connection",
+    "ios": "Any connection"
+  },
+  "mail_tls_hint": {
+    "en": "Senders that cannot meet this requirement cannot deliver mail.",
+    "ios": "Senders that cannot meet this requirement cannot deliver mail."
+  },
+  "mail_uncertain": {
+    "en": "Delivery is unconfirmed. Check Sent before sending again.",
+    "ios": "Delivery is unconfirmed. Check Sent before sending again."
+  },
+  "mail_valid_account": {
+    "en": "Enter a valid account ID.",
+    "ios": "Enter a valid account ID."
+  },
+  "mail_vcard_copy": {
+    "en": "Save a copy of your contacts as a vCard file.",
+    "ios": "Save a copy of your contacts as a vCard file."
+  },
+  "mail_verify_identity": {
+    "en": "Verify identity",
+    "ios": "Verify identity"
+  },
+  "mail_checked_sent": {
+    "en": "I checked Sent",
+    "ios": "I checked Sent"
+  },
+  "mail_smtp_pq": {
+    "en": "SMTP · PQ TLS",
+    "ios": "SMTP · PQ TLS"
+  },
+  "mail_identity_unavailable": {
+    "en": "Identity could not be checked. Try again when connected.",
+    "ios": "Identity could not be checked. Try again when connected."
+  },
+  "mail_unread": {
+    "en": "Unread",
+    "ios": "Unread"
+  },
+  "mail_starred": {
+    "en": "Starred",
+    "ios": "Starred"
+  },
+  "mail_sender_addresses_unavailable": {
+    "en": "Other sender addresses could not be loaded.",
+    "zh-Hans": "暂时无法加载其他发件地址。"
   }
 }

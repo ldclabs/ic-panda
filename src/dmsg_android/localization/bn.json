@@ -1245,5 +1245,6 @@
   "contacts_vcard_export": "Export vCard (.vcf)",
   "contacts_vcard_exported": "Copied vCard 4.0 to clipboard.",
   "contacts_vcard_import": "Import vCard",
-  "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content"
+  "contacts_vcard_import_label": "Paste vCard 3.0 / 4.0 (.vcf) content",
+  "mail_sender_addresses_unavailable": "অন্য প্রেরক ঠিকানাগুলি লোড করা যায়নি।"
 }

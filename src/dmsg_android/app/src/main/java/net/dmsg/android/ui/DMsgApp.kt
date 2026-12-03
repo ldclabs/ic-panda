@@ -103,7 +103,7 @@ import kotlinx.coroutines.launch
     val screenChrome = remember { ScreenChrome() }
     val filePickers = rememberFilePickers(client)
     val noticePermission = rememberNoticePermission(client)
-    CompositionLocalProvider(LocalFilePickers provides filePickers, LocalNoticePermission provides noticePermission) {
+    CompositionLocalProvider(LocalFilePickers provides filePickers, LocalMailPickers provides rememberMailPickers(client), LocalNoticePermission provides noticePermission) {
     DMsgTheme(state.dark, state.dynamicColor, lightSystemBarIcons = activePreview?.isImagePage == true) {
         Surface(Modifier.fillMaxSize().fileDropTarget(client, !state.concealed && (!state.unlocked || navigation.workspace == Workspace.FILES))) {
             when {
@@ -140,12 +140,12 @@ import kotlinx.coroutines.launch
                     val inConversation = route == "messages" && selected.isNotEmpty()
                     var threadSearch by remember(state.epoch, route, selected) { mutableStateOf(BrowseSearchMode.Browse) }
                     val scopeList = selected.isEmpty() && when (route) {
-                        "inbox" -> navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.page == "messages"
+                        "inbox", "email" -> navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.page == "messages"
                         "cloud-files" -> navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.page == "files"
                         else -> false
                     }
                     val navigationBar = !wide && (root || scopeList) && selected.isEmpty() && !imeVisible
-                    val browseRoutes = setOf("vault", "messages", "contacts", "inbox", "files", "file-trash", "cloud-files")
+                    val browseRoutes = setOf("vault", "messages", "contacts", "email", "inbox", "files", "file-trash", "cloud-files")
                     val backButton: @Composable () -> Unit = {
                         IconButton(onClick = client.navigation::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, str(R.string.text_back_5db5cac)) }
                     }
@@ -205,12 +205,12 @@ import kotlinx.coroutines.launch
                         val bar = !browsing && (wide || !conversation || !current || threadSearch == BrowseSearchMode.Browse)
                         val back = if (key.depth > 1) backButton else null
                         val parent = navigation.stacks.getValue(key.workspace).getOrNull(key.depth - 2)?.page
-                        val pageScopeList = id.isEmpty() && (page.page == "inbox" && parent == "messages" || page.page == "cloud-files" && parent == "files")
+                        val pageScopeList = id.isEmpty() && (page.page in setOf("inbox", "email") && parent == "messages" || page.page == "cloud-files" && parent == "files")
                         // The activity bell belongs to workspace roots and the scopes beside them.
                         val pageRoot = page.page in destinations.map { it.id }
                         val rootLike = pageRoot && (wide || id.isEmpty()) || pageScopeList
                         val pageBar = remember { PageBar() }
-                        val compactBar = pageRoot && (wide || conversation || page.page == "files" && id.isNotEmpty())
+                        val compactBar = pageRoot && (wide || conversation || page.page == "files" && id.isNotEmpty()) || wide && page.page == "email"
                         val collapse = if (bar && !compactBar) TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState()) else null
                         val pageModifier = when {
                             !bar -> Modifier.statusBarsPadding()
@@ -282,7 +282,7 @@ import kotlinx.coroutines.launch
                                         else VaultScreen(client, ::select)
                                     }
                                     "messages" -> {
-                                        val list: @Composable () -> Unit = { MessagesScreen(client, state, ::select, email = { go("email") }, inbox = { go("inbox") }) }
+                                        val list: @Composable () -> Unit = { MessagesScreen(client, state, ::select, email = { client.navigation.messageScope("email") }, inbox = { client.navigation.messageScope("inbox") }) }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.text_choose_a_conversation_f1e5111), glyph = R.drawable.glyph_channels)
                                             else ConversationScreen(client, state, selected, page.sequence, threadSearch) { threadSearch = it }
@@ -296,21 +296,23 @@ import kotlinx.coroutines.launch
                                                 client = client,
                                                 state = state,
                                                 select = ::select,
-                                                openMessages = { client.navigation.back() },
-                                                openLetters = { go("inbox") },
+                                                openMessages = { client.navigation.messageScope("messages") },
+                                                folderHint = page.field,
+                                                selectedId = selected.takeIf { wide },
+                                                openLetters = { client.navigation.messageScope("inbox") },
                                                 openSettings = { go("email-settings") },
                                             )
                                         }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.email_select_prompt), icon = Icons.Outlined.MailOutline)
-                                            else EmailDetailScreen(client, state, selected)
+                                            else EmailDetailScreen(client, state, selected, inPane = wide)
                                         }
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (selected.isNotEmpty()) detail() else list()
                                     }
                                     "email-settings" -> EmailSettingsScreen(client, state)
                                     "contacts" -> {
-                                        val list: @Composable () -> Unit = { ContactsScreen(client, state, ::select) }
+                                        val list: @Composable () -> Unit = { ContactsScreen(client, state, ::select, selected.takeIf { wide }) }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.contacts_title), glyph = R.drawable.glyph_profile)
                                             else ContactDetailScreen(client, state, selected)
