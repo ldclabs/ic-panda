@@ -115,6 +115,10 @@ pub(super) fn outbound_request(
     let raw = message
         .write_to_vec()
         .map_err(|e| Error::Unavailable(e.to_string()))?;
+    ensure_valid(
+        raw.len() <= super::EMAIL_EXTERNAL_MIME_LIMIT,
+        "external MIME size",
+    )?;
     request["raw_mime_b64"] = json!(crate::codec::b64(&raw));
     Ok(request)
 }

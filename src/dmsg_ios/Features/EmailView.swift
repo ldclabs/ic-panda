@@ -253,7 +253,7 @@ struct EmailAttachmentPlan: Equatable, Sendable {
 
 let emailNativeAttachmentLimit: UInt64 = 25 * 1024 * 1024
 let emailCloudAttachmentMaxBytes: UInt64 = 100 * 1024 * 1024
-let emailExternalInlineAttachmentLimit: UInt64 = 128 * 1024
+let emailExternalMimeLimit: UInt64 = 128 * 1024
 
 func classifyEmailComposeAttachments(
     _ items: [EmailComposeLibraryAttachment],
@@ -265,6 +265,11 @@ func classifyEmailComposeAttachments(
     var oversized: [EmailComposeLibraryAttachment] = []
     var nativeRaw: UInt64 = 0
     var estimatedPayload = UInt64(max(0, basePayloadBytes))
+    func mimeBytes(_ n: UInt64) -> UInt64 {
+        let encoded = ((n + 2) / 3) * 4
+        return encoded + 2 * ((encoded + 75) / 76)
+    }
+    var externalBytes = 4096 + mimeBytes(estimatedPayload)
     var cloudCount = 0
 
     for item in items {
@@ -282,8 +287,9 @@ func classifyEmailComposeAttachments(
         let fitsNative =
             nativeRaw + item.size <= emailNativeAttachmentLimit
             && estimatedPayload + encodedCost <= payloadBudget
-            && (!hasExternal || nativeRaw + item.size <= emailExternalInlineAttachmentLimit)
+            && (!hasExternal || externalBytes + mimeBytes(item.size) + 512 <= emailExternalMimeLimit)
         if fitsNative {
+            externalBytes += mimeBytes(item.size) + 512
             nativeRaw += item.size
             estimatedPayload += encodedCost
             modes.append(.native)

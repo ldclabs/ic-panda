@@ -3,9 +3,9 @@
 
 use super::*;
 use dmsg_client::email::{
-    ComposeEmailInput, decide_screener, email_settings, empty_trash, ensure_and_publish_email_key,
-    get_email, manage_email_alias, manage_email_domain, mark_email, outbound_status,
-    screener_status, send_email, sync_emails, update_email_settings,
+    ComposeEmailInput, decide_screener, email_settings, empty_sent, empty_trash,
+    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
+    outbound_status, screener_status, send_email, sync_emails, update_email_settings,
 };
 
 #[uniffi::export]
@@ -134,6 +134,12 @@ impl MobileEngine {
     /// Permanently purge trashed emails.
     pub async fn email_empty_trash(&self, before_ms: Option<u64>) -> Result<ObjectSnapshot> {
         self.held_object(move |h| Box::pin(async move { empty_trash(h, before_ms).await }))
+            .await
+    }
+
+    /// Permanently purge sent emails.
+    pub async fn email_empty_sent(&self, before_ms: Option<u64>) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| Box::pin(async move { empty_sent(h, before_ms).await }))
             .await
     }
 

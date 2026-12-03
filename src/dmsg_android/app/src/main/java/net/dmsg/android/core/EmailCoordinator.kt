@@ -151,7 +151,7 @@ data class ClaimedDomainResponse(
 
 val EMAIL_NATIVE_ATTACHMENT_LIMIT: ULong = 25uL * 1024uL * 1024uL
 val EMAIL_CLOUD_ATTACHMENT_MAX_BYTES: ULong = 100uL * 1024uL * 1024uL
-val EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT: ULong = 128uL * 1024uL
+val EMAIL_EXTERNAL_MIME_LIMIT: ULong = 128uL * 1024uL
 
 enum class EmailAttachmentMode { NATIVE, CLOUD }
 
@@ -178,6 +178,11 @@ fun classifyEmailAttachments(
     val oversized = ArrayList<EmailLibraryAttachment>()
     var nativeRaw = 0uL
     var estimatedPayload = basePayloadBytes.coerceAtLeast(0).toULong()
+    fun mimeBytes(n: ULong): ULong {
+        val encoded = ((n + 2uL) / 3uL) * 4uL
+        return encoded + 2uL * ((encoded + 75uL) / 76uL)
+    }
+    var externalBytes = 4096uL + mimeBytes(estimatedPayload)
     var cloudCount = 0
 
     for (item in items) {
@@ -195,8 +200,9 @@ fun classifyEmailAttachments(
         val fitsNative =
             nativeRaw + item.size <= EMAIL_NATIVE_ATTACHMENT_LIMIT &&
                 estimatedPayload + encodedCost <= payloadBudget &&
-                (!hasExternal || nativeRaw + item.size <= EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT)
+                (!hasExternal || externalBytes + mimeBytes(item.size) + 512uL <= EMAIL_EXTERNAL_MIME_LIMIT)
         if (fitsNative) {
+            externalBytes += mimeBytes(item.size) + 512uL
             nativeRaw += item.size
             estimatedPayload += encodedCost
             modes.add(EmailAttachmentMode.NATIVE)

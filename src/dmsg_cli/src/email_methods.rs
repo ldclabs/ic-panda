@@ -7,16 +7,16 @@
 use crate::daemon::Daemon;
 use crate::params::{number, optional, parse, text, to_json};
 use dmsg_client::email::{
-    ComposeEmailInput, decide_screener, email_settings, empty_trash, ensure_and_publish_email_key,
-    get_email, manage_email_alias, manage_email_domain, mark_email, outbound_status,
-    screener_status, send_email, sync_emails, update_email_settings,
+    ComposeEmailInput, decide_screener, email_settings, empty_sent, empty_trash,
+    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
+    outbound_status, screener_status, send_email, sync_emails, update_email_settings,
 };
 use dmsg_client::hold::{Hold, Unlocked};
 use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 16] = [
+pub(crate) const METHODS: [&str; 17] = [
     "email/list",
     "email/counts",
     "email/get",
@@ -27,6 +27,7 @@ pub(crate) const METHODS: [&str; 16] = [
     "email/screener_decide",
     "email/screener_status",
     "email/empty_trash",
+    "email/empty_sent",
     "email/publish_key",
     "email/settings_get",
     "email/settings_update",
@@ -42,7 +43,8 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "email/send"
         | "email/mark"
         | "email/screener_decide"
-        | "email/empty_trash" => &["email/changed"],
+        | "email/empty_trash"
+        | "email/empty_sent" => &["email/changed"],
         "email/settings_update" | "email/alias" | "email/domain" | "email/publish_key" => {
             &["email/settings_changed"]
         }
@@ -135,6 +137,10 @@ impl Daemon {
             "email/empty_trash" => {
                 let before_ms = optional(params, "before_ms", number::<u64>)?;
                 empty_trash(&hold, before_ms).await
+            }
+            "email/empty_sent" => {
+                let before_ms = optional(params, "before_ms", number::<u64>)?;
+                empty_sent(&hold, before_ms).await
             }
             "email/publish_key" => {
                 let rotate = params["rotate"].as_bool().unwrap_or(false);

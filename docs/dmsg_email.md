@@ -229,7 +229,7 @@ When composing with large attachments or library files, `plan_attachment_modes` 
    - Any single file in the **25–100 MiB** range;
    - Multiple files whose cumulative encoded size (accounting for Base64url overhead and 16 KiB payload headroom) would exceed the **25 MiB** native email ceiling;
    - Cloud-only library files whose local chunks have been freed (streamed from encrypted backup into a fresh shared edition);
-   - Attachments sent to external SMTP recipients exceeding the **128 KiB** inline control-envelope ceiling (`EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT`).
+   - External SMTP uses a 128 KiB budget for the complete encoded MIME message. The composer includes headers, body and transfer encoding when selecting attachments for encrypted cloud links.
 3. **Fresh-key re-encryption and lifecycle**:
    - The client generates a fresh random encryption key and share ID, re-encrypting the file into an independent shared edition (`dmsg-share-file/1`) that shares neither keys nor ciphertext bytes with the user's library copy.
    - Default link lifetime is **7 days** (`LINK_DEFAULT_MS`), configurable from **1 to 30 days** (`LINK_MAX_MS`).
@@ -275,7 +275,7 @@ Building on `dmsg_protocol::handle` (valid handles are 1–19 chars of `[a-z0-9_
 
 1. **Stateless post-transfer hijack prevention (`HandleRecord.version == 1`)**: On-chain registration and legacy-handle claims always write `version = 1`; only handle transfer increments `version >= 2`, and `version` is directly embedded in `dmsg_handle`'s ICP subnet-certified leaf. Checking `record.version == 1` across inbound MX routing, outbound `From` validation, and Plus subaddressing permanently blocks password-reset hijacking after any handle transfer with zero off-chain tombstone drift—while internal `@handle` routing continues following on-chain ownership and triggers a hard `pinned_handle` warning in existing contacts.
 2. **Reserved system and brand handles**: `dmsg_protocol::handle` enforces `RESERVED_SYSTEM_HANDLES` (covering RFC 2142 infrastructure and high-risk impersonation names such as `postmaster`, `abuse`, `security`, `hostmaster`, `admin`, `support`, `noreply`, `dmarc`, `tlsrpt`, `wkd`, `openpgpkey`) and `RESERVED_BRAND_PREFIX = "dmsg"`.
-3. **External receive policy, TLS floor, and opaque rejection**: Users configure per-account `external_policy` (`external_off` / `external_screener` / `external_open`), `inbound_tls` (`any` / `tls` / `pq_tls`), and outbound alias/domain selection during tier downgrades (preserving existing inbound delivery without silent deletion while restricting new creation or excess outbound). Unknown addresses, transferred handles, blocked senders, and full Screener pools all receive an identical opaque `550` response during SMTP `RCPT TO`, preventing address enumeration and eliminating backscatter.
+3. **External receive policy, TLS floor, and opaque rejection**: Users configure per-account `external_policy` (`external_off` / `external_screener` / `external_open`), `inbound_tls` (`any` / `tls` / `pq_tls`), and outbound alias/domain selection during tier downgrades (preserving existing inbound delivery without silent deletion while restricting new creation or excess outbound). RCPT rejects known address, policy or quota failures. With an allowlist or open policy it reserves up to 25 MiB. DATA establishes the visible author and DMARC result before final screening. Unavailable capacity returns 452 and an oversized message returns 552.
 
 ## 6. Encrypted contacts, Screener, and anti-impersonation
 
@@ -300,9 +300,11 @@ Contacts follow a two-layer design (`src/dmsg_client/src/contacts.rs`) separatin
     1. **`HandleTransferred`**: a contact's `pinned_handle` now resolves on-chain to a different `AccountId`;
     2. **`ContentRootReset`**: the peer's certified `PqSnapshot.content_root_reset_generation` rose above the locally recorded `known_reset_generation` (indicating a destructive history-discarding root reset).
 
+Deleted incoming and Sent copies are emitted as permanent tombstones in their respective cursor streams. Moving a Sent copy to Trash and emptying it, or using `email/empty_sent`, retires only the sender’s body and attachments. Other devices clear their copies on sync.
+
 ### 6.3 Screener isolation and DMARC-aligned bypass
 
-- **Bounded isolation pool**: Unapproved first-contact mail from internal or external strangers lands in **Screener** with a **14-day** automatic expiration (`SCREENER_TTL_MS`), **isolated from primary mailbox storage quota until explicitly accepted**. Users act with `allow` (moves to Inbox and optionally allowlists the sender), `block` (blocks and deletes), or `delete`.
+- **Bounded isolation pool**: Unapproved first-contact mail from internal or external strangers lands in **Screener** with a **14-day** automatic expiration (`SCREENER_TTL_MS`), **isolated from primary mailbox storage quota until explicitly accepted**. Users act with `allow` (moves to Inbox and optionally allowlists the sender), `block` (blocks and deletes), or `delete`. Each sender may have one new, still-screened message within a rolling 24 hours. A block uses the DMARC-authenticated author when available and otherwise the envelope sender.
 - **DMARC alignment hard requirement**: The inbound SMTP edge ignores untrusted upstream `Authentication-Results` headers and trusts only its own freshly verified `SPF / DKIM / DMARC` evaluation. Even if an external sender is in `allowed_external`, mail bypasses Screener **only when `dmarc_pass == true`**; failing DMARC forces the message into Screener with a `DmarcFailed` warning.
 - **Per-contact remote image gate (`email_contact_allows_images`)**: Even when `auto_load_images` is enabled for a contact, clients allow automatic remote images only when the message is in `inbox` or `archive`, `dmarc_pass == true`, zero spoof warnings are present, and neither the address nor domain is blocked. Screener messages always block remote images.
 

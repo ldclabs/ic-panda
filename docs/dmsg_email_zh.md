@@ -229,7 +229,7 @@ flowchart TD
    - 单个附件大小在 **25–100 MiB** 区间；
    - 多个常规附件叠加后，编码体积（按 Base64url 膨胀系数并预留 16 KiB 载荷余量）超出 **25 MiB** 原生邮件预算；
    - 选用的是仅保留云端备份的文件库版本（本机已释放分块）；
-   - 包含外部 SMTP 收件人且原生附件总计超过 **128 KiB**（`EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT`，确保外发签名控制信封始终受控）。
+   - M1 外部 SMTP 的整封编码 MIME 上限为 128 KiB。撰写器计入邮件头、正文及传输编码后，为超出预算的附件生成加密云链接。
 3. **独立密钥重加密与生命周期**：
    - 客户端为每个云附件生成全新随机密钥与独立分享 ID，分块重加密后发布为加密分享版（`dmsg-share-file/1`，与原文件库副本不共享密钥或密文字节）。
    - 默认有效期 **7 天**（`LINK_DEFAULT_MS`），撰写时可在 **1–30 天**（`LINK_MAX_MS`）内自定义。
@@ -275,7 +275,7 @@ flowchart TD
 
 1. **`HandleRecord.version == 1` 无状态防转移劫持**：链上注册和历史名称认领固定写入 `version = 1`，唯有 Handle 转移会将 `version` 递增至 `>= 2`，且 `version` 包含在 `dmsg_handle` 的 ICP 子网认证叶中。外部入站路由、外发 `From` 校验和 Plus 子地址只需断言 `record.version == 1`——Handle 一旦易手，无需任何链下墓碑同步即可同步永久阻断外部重置密码劫持，而站内 `@handle` 继续随链上最新权属解析，并由老联系人客户端触发 `pinned_handle` 强告警。
 2. **系统与品牌保留名拦截**：`dmsg_protocol::handle` 内置 `RESERVED_SYSTEM_HANDLES`（涵盖 `postmaster`、`abuse`、`security`、`hostmaster`、`admin`、`support`、`noreply`、`dmarc`、`tlsrpt`、`wkd`、`openpgpkey` 等 RFC 2142 基础设施与高频仿冒名）以及 `RESERVED_BRAND_PREFIX = "dmsg"` 前缀拦截，防止新注册冒充系统邮箱。
-3. **外部收信策略、TLS 策略与模糊拒收**：用户可按账户配置 `external_policy`（`external_off` / `external_screener` / `external_open`）与 `inbound_tls`（`any` / `tls` / `pq_tls`），以及降级时的存量外发地址自选（超额别名与自定义域名默认保持入站不断联、仅限制新增与超额主动外发）。对于未知地址、停用 Handle、黑名单命中或超限流量，入站边缘在 SMTP `RCPT TO` 阶段直接返回统一模糊 `550`，既防地址枚举又杜绝事后退信（零 Backscatter）。
+3. **外部收信策略、TLS 策略与模糊拒收**：用户可按账户配置 `external_policy`（`external_off` / `external_screener` / `external_open`）与 `inbound_tls`（`any` / `tls` / `pq_tls`），以及降级时的存量外发地址自选（超额别名与自定义域名默认保持入站不断联、仅限制新增与超额主动外发）。RCPT 只处理已确定的地址、策略和额度拒收。有外部放行名单或使用开放策略时先预留至 25 MiB，接收 DATA 后按可见 From 和 DMARC 最终分类。容量暂满回 452，单封过大回 552。
 
 ## 6. 端到端加密联系人、筛查箱与防冒充
 
@@ -300,9 +300,11 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
     1. **`HandleTransferred`**：联系人绑定的 `pinned_handle` 在链上已指向另一个 `AccountId`；
     2. **`ContentRootReset`**：对端认证 `PqSnapshot.content_root_reset_generation` 高于本地记录的 `known_reset_generation`（表明对端执行了放弃历史的内容根重置）。
 
+收件及已发送副本的永久删除分别进入各自的增量游标流。将已发送副本移至回收站再清空，或调用 `email/empty_sent`，会回收发件人自己的正文与附件；其他设备同步后清理缓存，收件人独立副本继续可读。
+
 ### 6.3 筛查箱（Screener）与 DMARC 对齐硬约束
 
-- **有界隔离缓冲池**：未经放行的陌生站内与外部来信进入独立的 **筛查箱**，默认保存 **14 天**（`SCREENER_TTL_MS`）到期自动清理，**在用户点击放行前不计入主邮箱存储配额**；用户可执行 `allow`（转入主收件箱并可选将发件人加入白名单）、`block`（拉黑并删除）或 `delete`。
+- **有界隔离缓冲池**：未经放行的陌生站内与外部来信进入独立的 **筛查箱**，默认保存 **14 天**（`SCREENER_TTL_MS`）到期自动清理，**在用户点击放行前不计入主邮箱存储配额**；用户可执行 `allow`（转入主收件箱并可选将发件人加入白名单）、`block`（拉黑并删除）或 `delete`。 同一发件人在过去 24 小时最多保留一封新的未放行来信。拉黑优先采用 DMARC 通过的可见发件人，其余采用信封发件人。
 - **DMARC 对齐红线**：入站边缘忽略上游自带的不可信 `Authentication-Results` 头，仅以自身现场验证的 `SPF / DKIM / DMARC` 结果为准。即便某外部邮箱已在 `allowed_external` 中，也**必须同时满足 `dmarc_pass == true`** 才可跳过筛查箱直达主收件箱；未通过者强制落入筛查箱并触发 `DmarcFailed` 告警。
 - **远程图片按联系人放行门禁（`email_contact_allows_images`）**：即使为某外部联系人开启了 `auto_load_images`，客户端也仅在邮件位于 `inbox`/`archive`、`dmarc_pass == true`、无任何伪造告警且发件地址/域名未被拉黑时才自动加载远程图片；筛查箱邮件始终拦截远程图片。
 

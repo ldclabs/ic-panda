@@ -23,6 +23,7 @@ const CMD_EMAIL_SCREENER: &str = "dmsg/email/screener/v1";
 const CMD_EMAIL_MARK: &str = "dmsg/email/mark/v1";
 const CMD_EMAIL_INDEX: &str = "dmsg/email/index/v1";
 const CMD_EMAIL_SENT: &str = "dmsg/email/sent/v1";
+const CMD_EMAIL_EMPTY_SENT: &str = "dmsg/email/empty-sent/v1";
 const CMD_EMAIL_EMPTY_TRASH: &str = "dmsg/email/empty-trash/v1";
 const CMD_EMAIL_SETTINGS: &str = "dmsg/email/settings/v1";
 const CMD_EMAIL_ALIAS: &str = "dmsg/email/alias/v1";
@@ -31,7 +32,7 @@ const CMD_EMAIL_DOMAIN: &str = "dmsg/email/domain/v1";
 const VRK_EMAIL_INDEX_DOMAIN: &str = "dmsg/email-header-index/1";
 const VRK_EMAIL_SENT_DOMAIN: &str = "dmsg/email-sent-meta/1";
 /// LDK-sealed `emails-sent` payloads not yet stored by the relay.
-const EMAIL_SENT_JOB_PREFIX: &str = "email-sent-job:";
+pub(super) const EMAIL_SENT_JOB_PREFIX: &str = "email-sent-job:";
 
 async fn post_signed_command<H: Hold>(
     h: &Unlocked<'_, H>,
@@ -563,6 +564,8 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
     // Dispatch external SMTP recipients via POST /v1/emails/send-external (M1D-3).
     let mut delivered_external: Option<Json> = None;
     let mut external_message_id: Option<String> = None;
+    let mut pending_receipts = Vec::new();
+    let mut awaiting_only = false;
     if has_external {
         // Retain the sender's encrypted body before SMTP accepts any copy.
         if source_upload_id.is_none() && ciphertext.len() > MAX_EMAIL_INLINE_BYTES {
@@ -574,18 +577,27 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         let mut external_results = Vec::with_capacity(external_requests.len());
         let mut external_error = None;
         for (recipients, ext_payload) in external_requests {
-            let result = post_signed_command(
-                &h,
-                "/v1/emails/send-external",
-                CMD_EMAIL_SEND_EXTERNAL,
-                &ext_payload,
-            )
-            .await;
+            let request_id = Hash::new(crate::crypto::random_id());
+            let result = h
+                .post(
+                    "/v1/emails/send-external",
+                    CMD_EMAIL_SEND_EXTERNAL,
+                    &ext_payload,
+                    &request_id,
+                )
+                .await;
             let ext_res = match result {
                 Ok(reply) => reply,
                 Err(error) => {
+                    if error == Error::ExecutionUnknown {
+                        pending_receipts.push(hex::encode(request_id.as_slice()));
+                    }
                     for recipient in recipients {
-                        undelivered.push(json!({"recipient": recipient, "name": recipient, "code": crate::error_code(&error)}));
+                        let mut entry = json!({"recipient": recipient, "name": recipient, "code": crate::error_code(&error)});
+                        if error == Error::ExecutionUnknown {
+                            entry["request_id"] = json!(hex::encode(request_id.as_slice()));
+                        }
+                        undelivered.push(entry);
                     }
                     external_error = Some(error);
                     continue;
@@ -603,7 +615,10 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                     .is_some_and(|results| results.iter().any(|r| r["ok"] == true))
             })
         {
-            return Err(external_error.unwrap_or(Error::IntegrityFailed));
+            if pending_receipts.is_empty() {
+                return Err(external_error.unwrap_or(Error::IntegrityFailed));
+            }
+            awaiting_only = true;
         }
         delivered_external = Some(if external_results.len() == 1 {
             external_results.remove(0)
@@ -651,6 +666,10 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             });
             if let Some(ref up_id) = source_upload_id {
                 sent_payload["upload_id"] = Json::String(up_id.clone());
+            }
+            if !pending_receipts.is_empty() {
+                sent_payload["pending_receipts"] = json!(pending_receipts);
+                sent_payload["awaiting_acceptance"] = json!(awaiting_only);
             }
             // Kept until the relay stores it, so a failed request is retried by the next sync.
             c.workspace.put_private(
@@ -715,7 +734,29 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             Ok((sent_payload, security_tier, pq_effective))
         })
         .await?;
-    let _ = post_sent_meta(&h, &email_id, &sent_payload).await;
+    match post_sent_meta(&h, &email_id, &sent_payload).await {
+        Ok(confirmed) if !confirmed.is_empty() => {
+            let mut receipts = match delivered_external.take() {
+                Some(Json::Array(rows)) => rows,
+                Some(receipt) => vec![receipt],
+                None => vec![],
+            };
+            for (id, receipt) in confirmed {
+                if external_message_id.is_none() {
+                    external_message_id = receipt["message_id"].as_str().map(str::to_owned);
+                }
+                undelivered.retain(|row| row["request_id"].as_str() != Some(id.as_str()));
+                receipts.push(receipt);
+            }
+            delivered_external = Some(if receipts.len() == 1 {
+                receipts.remove(0)
+            } else {
+                Json::Array(receipts)
+            });
+        }
+        Err(_) if awaiting_only => return Err(Error::ExecutionUnknown),
+        _ => {}
+    }
 
     Ok(json!({
         "email_id": email_id,
@@ -982,19 +1023,85 @@ async fn post_sent_meta<H: Hold>(
     h: &Unlocked<'_, H>,
     email_id: &str,
     payload: &Json,
-) -> Result<()> {
-    post_signed_command(
-        h,
-        &format!("/v1/inboxes/{}/emails-sent", h.account),
-        CMD_EMAIL_SENT,
-        payload,
-    )
-    .await?;
+) -> Result<Vec<(String, Json)>> {
+    let mut wire = payload.clone();
+    let fields = wire.as_object_mut().ok_or(Error::IntegrityFailed)?;
+    let pending: Vec<String> = fields
+        .remove("pending_receipts")
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(|_| Error::IntegrityFailed)?
+        .unwrap_or_default();
+    let awaiting = fields.remove("awaiting_acceptance") == Some(Json::Bool(true));
+    let mut synced = fields.remove("sent_synced") == Some(Json::Bool(true));
+    let mut confirmed = Vec::new();
+    let mut remaining = Vec::new();
+    for id in pending {
+        validate_email_id(&id)?;
+        match h
+            .get(&format!("/v1/inboxes/{}/outbound-receipts/{id}", h.account))
+            .await
+        {
+            Ok(receipt) if receipt["message_id"].is_string() => confirmed.push((id, receipt)),
+            _ => remaining.push(id),
+        }
+    }
+    if awaiting && confirmed.is_empty() {
+        return Err(Error::ExecutionUnknown);
+    }
+    if let Some(mid) = confirmed
+        .first()
+        .and_then(|(_, receipt)| receipt["message_id"].as_str())
+    {
+        let updated = h
+            .with(|c| {
+                let mut meta: SentMeta = c.open_vrk_email_record(
+                    VRK_EMAIL_SENT_DOMAIN,
+                    wire["root_generation"]
+                        .as_u64()
+                        .ok_or(Error::IntegrityFailed)?,
+                    wire["ciphertext"].as_str().ok_or(Error::IntegrityFailed)?,
+                )?;
+                if meta.message_id.is_some() {
+                    return Ok(None);
+                }
+                meta.message_id = Some(mid.to_owned());
+                let local = c.local_sent_id(email_id)?;
+                if let Some(mut item) = c.load_cached_email(&local)? {
+                    item.message_id = Some(mid.to_owned());
+                    c.save_cached_email(&item)?;
+                }
+                c.seal_vrk_email_record(VRK_EMAIL_SENT_DOMAIN, &meta)
+                    .map(Some)
+            })
+            .await?;
+        if let Some((generation, ciphertext)) = updated {
+            wire["root_generation"] = json!(generation);
+            wire["ciphertext"] = json!(ciphertext);
+            synced = false;
+        }
+    }
+    if !synced {
+        post_signed_command(
+            h,
+            &format!("/v1/inboxes/{}/emails-sent", h.account),
+            CMD_EMAIL_SENT,
+            &wire,
+        )
+        .await?;
+    }
     h.with(|c| {
-        c.workspace
-            .delete_private(&format!("{EMAIL_SENT_JOB_PREFIX}{email_id}"))
+        let key = format!("{EMAIL_SENT_JOB_PREFIX}{email_id}");
+        if remaining.is_empty() {
+            c.workspace.delete_private(&key)
+        } else {
+            wire["pending_receipts"] = json!(remaining);
+            wire["sent_synced"] = json!(true);
+            c.workspace.put_private(c.keys()?, &key, &wire)
+        }
     })
-    .await
+    .await?;
+    Ok(confirmed)
 }
 
 fn email_upload_plan(
@@ -1198,8 +1305,9 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
         let Some(email_id) = job["email_id"].as_str() else {
             continue;
         };
-        if post_sent_meta(&h, email_id, &job).await.is_err() {
-            break;
+        match post_sent_meta(&h, email_id, &job).await {
+            Ok(_) | Err(Error::ExecutionUnknown) => {}
+            Err(_) => break,
         }
     }
 
@@ -1228,6 +1336,12 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                         c.workspace.store.atomic(|_| {
                             let mut count = 0;
                             for entry in &page.entries {
+                                if key == EMAIL_SENT_CURSOR_KEY && entry["deleted"] == true {
+                                    let id =
+                                        entry["email_id"].as_str().ok_or(Error::IntegrityFailed)?;
+                                    c.apply_email_deletion(id, true)?;
+                                    continue;
+                                }
                                 let rg = entry["root_generation"]
                                     .as_u64()
                                     .ok_or(Error::IntegrityFailed)?;
@@ -1380,6 +1494,16 @@ async fn apply_incoming_page<H: Hold>(
         let Some(email_id) = val["email_id"].as_str() else {
             continue;
         };
+        if val["deleted"] == true {
+            h.with(|c| {
+                c.workspace
+                    .store
+                    .atomic(|_| c.apply_email_deletion(email_id, false))
+            })
+            .await?;
+            synced_incoming += 1;
+            continue;
+        }
         let folder = val["folder"].as_str().unwrap_or("inbox").to_string();
         let source = val["source"]
             .as_str()
@@ -1751,12 +1875,19 @@ fn apply_header_index(c: &Client, idx: EmailHeaderIndex) -> Result<()> {
 
 fn apply_sent_meta(c: &Client, entry: &Json, meta: SentMeta) -> Result<bool> {
     let local_id = c.local_sent_id(&meta.email_id)?;
-    if c.load_cached_email(&local_id)?.is_some() {
+    let folder = entry["folder"].as_str().unwrap_or("sent");
+    let read = entry["read"].as_bool().unwrap_or(true);
+    let starred = entry["starred"].as_bool().unwrap_or(false);
+    if let Some(mut item) = c.load_cached_email(&local_id)? {
+        item.summary.folder = folder.into();
+        item.summary.read = read;
+        item.summary.starred = starred;
+        c.save_cached_email(&item)?;
         return Ok(false);
     }
     let summary = EmailMessageSummary {
         email_id: local_id,
-        folder: "sent".into(),
+        folder: folder.into(),
         source: "sent".into(),
         from: meta.from,
         sender_account: Some(c.account()?.id.to_string()),
@@ -1767,8 +1898,8 @@ fn apply_sent_meta(c: &Client, entry: &Json, meta: SentMeta) -> Result<bool> {
         snippet: meta.snippet,
         date_ms: meta.date_ms,
         stored_at: entry["stored_at"].as_u64().unwrap_or(meta.date_ms),
-        read: true,
-        starred: false,
+        read,
+        starred,
         has_attachments: meta.has_attachments,
         bytes: meta.bytes,
         security_tier: parse_security_tier(&meta.security_tier),
@@ -2041,12 +2172,23 @@ pub async fn mark_email<H: Hold>(
     read: Option<bool>,
     starred: Option<bool>,
 ) -> Result<Json> {
-    validate_email_id(email_id)?;
+    let wire_id = email_id.strip_prefix("sent:").unwrap_or(email_id);
+    validate_email_id(wire_id)?;
     if let Some(f) = folder {
         ensure_valid(matches!(f, "inbox" | "archive" | "trash"), "folder")?;
     }
     let h = Unlocked::new(h).await?;
-    let mut payload = json!({ "email_id": email_id });
+    let is_sent = h
+        .with(|c| {
+            Ok(c.load_cached_email(email_id)?
+                .is_some_and(|it| it.summary.source == "sent"))
+        })
+        .await?;
+    ensure(!email_id.starts_with("sent:") || is_sent, Error::NotFound)?;
+    let mut payload = json!({ "email_id": wire_id });
+    if is_sent {
+        payload["source"] = "sent".into();
+    }
     if let Some(f) = folder {
         payload["folder"] = Json::String(f.into());
     }
@@ -2085,38 +2227,31 @@ pub async fn mark_email<H: Hold>(
 
 /// Permanently purge trashed emails (`dmsg/email/empty-trash/v1`).
 pub async fn empty_trash<H: Hold>(h: &H, before_ms: Option<u64>) -> Result<Json> {
-    let h = Unlocked::new(h).await?;
-    let cutoff = before_ms.unwrap_or_else(now_ms);
-    let path = format!("/v1/inboxes/{}/emails/empty-trash", h.account);
-    let mut removed = 0;
-    let mut reclaimed_bytes = 0;
-    loop {
-        let page = post_signed_command(
-            &h,
-            &path,
-            CMD_EMAIL_EMPTY_TRASH,
-            &json!({"before_ms": cutoff}),
-        )
-        .await?;
-        let count = page["removed"].as_u64().ok_or(Error::IntegrityFailed)?;
-        removed += count;
-        reclaimed_bytes += page["reclaimed_bytes"]
-            .as_u64()
-            .ok_or(Error::IntegrityFailed)?;
-        if count < 200 {
-            break;
-        }
-    }
-    h.with(|c| {
-        for item in c.emails_list(Some("trash"))? {
-            if !item.email_id.starts_with("legacy") && item.stored_at <= cutoff {
-                c.delete_cached_email(&item.email_id)?;
-            }
-        }
-        Ok(())
-    })
+    empty_folder(h, before_ms, false).await
+}
+
+/// Permanently erase the sender's Sent copies through the current cutoff.
+pub async fn empty_sent<H: Hold>(h: &H, before_ms: Option<u64>) -> Result<Json> {
+    empty_folder(h, before_ms, true).await
+}
+
+async fn empty_folder<H: Hold>(holder: &H, before_ms: Option<u64>, sent: bool) -> Result<Json> {
+    let h = Unlocked::new(holder).await?;
+    let (suffix, action) = if sent {
+        ("emails-sent/empty", CMD_EMAIL_EMPTY_SENT)
+    } else {
+        ("emails/empty-trash", CMD_EMAIL_EMPTY_TRASH)
+    };
+    let result = post_signed_command(
+        &h,
+        &format!("/v1/inboxes/{}/{suffix}", h.account),
+        action,
+        &json!({"before_ms":before_ms.unwrap_or_else(now_ms)}),
+    )
     .await?;
-    Ok(json!({"removed":removed, "reclaimed_bytes":reclaimed_bytes}))
+    // Consume the relay's actual deletions, including moves made on another device.
+    sync_emails(holder).await?;
+    Ok(result)
 }
 
 /// Fetch Screener isolation pool utilization and tier limits.

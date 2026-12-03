@@ -35,6 +35,9 @@ test('attachments up to 25 MiB stay native while 25–100 MiB and overflows auto
   assert.deepEqual(external.modes, ['native', 'cloud'])
   assert.equal(external.cloudCount, 1)
 
+  assert.deepEqual(classifyComposeAttachments([item('scan.pdf', 96 * 1024)], 512, true).modes, ['cloud'])
+  assert.deepEqual(classifyComposeAttachments([item('scan.pdf', 80 * 1024)], 512, true).modes, ['native'])
+
   const tooBig = classifyComposeAttachments([item('huge.iso', EMAIL_CLOUD_MAX_BYTES + 1)], 512, false)
   assert.equal(tooBig.oversized.length, 1)
   assert.equal(formatAttachmentBytes(26 * MIB), '26.0 MiB')

@@ -333,6 +333,7 @@ export const WINDOW_METHODS = new Set([
   'email/screener_decide',
   'email/screener_status',
   'email/empty_trash',
+  'email/empty_sent',
   'email/publish_key',
   'email/settings_get',
   'email/settings_update',

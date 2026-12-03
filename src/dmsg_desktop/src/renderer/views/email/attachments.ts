@@ -2,8 +2,8 @@
 export const EMAIL_NATIVE_LIMIT = 25 * 1024 * 1024
 /** Hard ceiling per auto-converted encrypted ShareDO cloud attachment (100 MiB). */
 export const EMAIL_CLOUD_MAX_BYTES = 100 * 1024 * 1024
-/** External SMTP inline attachment raw ceiling to fit inside the 256 KiB signed control envelope. */
-export const EMAIL_EXTERNAL_INLINE_LIMIT = 128 * 1024
+/** Maximum encoded external SMTP MIME size inside the signed command. */
+export const EMAIL_EXTERNAL_MIME_LIMIT = 128 * 1024
 
 const PAYLOAD_HEADROOM = 16 * 1024
 const PAYLOAD_BUDGET = EMAIL_NATIVE_LIMIT - PAYLOAD_HEADROOM
@@ -39,6 +39,11 @@ export function classifyComposeAttachments(
   const oversized: ComposeAttachmentItem[] = []
   let nativeRaw = 0
   let estimatedPayload = Math.max(0, basePayloadBytes)
+  const mimeBytes = (n: number) => {
+    const encoded = 4 * Math.ceil(n / 3)
+    return encoded + 2 * Math.ceil(encoded / 76)
+  }
+  let externalBytes = 4096 + mimeBytes(estimatedPayload)
   let cloudCount = 0
 
   for (const item of items) {
@@ -57,8 +62,9 @@ export function classifyComposeAttachments(
     const fitsNative =
       nativeRaw + size <= EMAIL_NATIVE_LIMIT &&
       estimatedPayload + encodedCost <= PAYLOAD_BUDGET &&
-      (!hasExternal || nativeRaw + size <= EMAIL_EXTERNAL_INLINE_LIMIT)
+      (!hasExternal || externalBytes + mimeBytes(size) + 512 <= EMAIL_EXTERNAL_MIME_LIMIT)
     if (fitsNative) {
+      externalBytes += mimeBytes(size) + 512
       nativeRaw += size
       estimatedPayload += encodedCost
       modes.push('native')

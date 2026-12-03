@@ -211,6 +211,8 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(plan.cloudCount, 2)
         XCTAssertTrue(plan.oversized.isEmpty)
 
+        let scanned = EmailComposeLibraryAttachment(file: "f5", version: "v1", name: "scan.pdf", size: 96 * 1024)
+        XCTAssertEqual(classifyEmailComposeAttachments([scanned], basePayloadBytes: 512, hasExternal: true).modes, [.cloud])
         let rejected = classifyEmailComposeAttachments([over], basePayloadBytes: 512, hasExternal: false)
         XCTAssertEqual(rejected.oversized.count, 1)
 

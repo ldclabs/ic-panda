@@ -165,6 +165,9 @@ class EmailModelsTest {
         assertEquals(2, plan.cloudCount)
         assertTrue(plan.oversized.isEmpty())
 
+        val encodedAttachment = classifyEmailAttachments(listOf(EmailLibraryAttachment("scan", "v1", "scan.pdf", 96uL * 1024uL)), 512, true)
+        assertEquals(listOf(EmailAttachmentMode.CLOUD), encodedAttachment.modes)
+
         val rejected = classifyEmailAttachments(
             items = listOf(EmailLibraryAttachment("f3", "v1", "huge.iso", 100uL * mib + 1uL)),
             basePayloadBytes = 512,

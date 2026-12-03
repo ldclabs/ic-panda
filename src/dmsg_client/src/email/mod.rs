@@ -17,9 +17,9 @@ pub use mime::{
     parse_from_header, parse_mime_email, sanitize_email_html,
 };
 pub use operations::{
-    decide_screener, email_settings, empty_trash, ensure_and_publish_email_key, get_email,
-    manage_email_alias, manage_email_domain, mark_email, outbound_status, publish_email_key,
-    screener_status, send_email, sync_emails, update_email_settings,
+    decide_screener, email_settings, empty_sent, empty_trash, ensure_and_publish_email_key,
+    get_email, manage_email_alias, manage_email_domain, mark_email, outbound_status,
+    publish_email_key, screener_status, send_email, sync_emails, update_email_settings,
 };
 
 use crate::client::Client;
@@ -60,8 +60,8 @@ pub const EMAIL_CLOUD_ATTACHMENT_THRESHOLD: usize = MAX_EMAIL_NATIVE_BYTES;
 pub const EMAIL_CLOUD_ATTACHMENT_MAX_BYTES: u64 = crate::files::MAX_FILE;
 /// Maximum number of 1 MiB ciphertext chunks for a 25 MiB email body.
 pub const EMAIL_MAX_CHUNKS: usize = MAX_EMAIL_NATIVE_BYTES / crate::files::CHUNK;
-/// Inline attachment raw-byte ceiling for external SMTP commands (which share the 256 KiB signed control envelope).
-pub const EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT: usize = 128 * 1024;
+/// M1 raw MIME ceiling inside a 256 KiB signed command, including headers and transfer encoding.
+pub const EMAIL_EXTERNAL_MIME_LIMIT: usize = 128 * 1024;
 
 /// Deterministic content object ID for the account's synced `EmailKeyRecord`.
 pub fn email_key_object(account: &str) -> String {
@@ -420,6 +420,12 @@ pub fn plan_attachment_modes(
     let payload_budget = MAX_EMAIL_NATIVE_BYTES.saturating_sub(PAYLOAD_HEADROOM);
     let mut native_raw: u64 = 0;
     let mut estimated_payload = base_payload_bytes;
+    // Account for base64 padding and CRLF folding before deciding which files become links.
+    let mime_size = |n: usize| {
+        let encoded = n.div_ceil(3) * 4;
+        encoded + 2 * encoded.div_ceil(76)
+    };
+    let mut external_bytes = 4096usize.saturating_add(mime_size(base_payload_bytes));
     let mut modes = Vec::with_capacity(sizes.len());
 
     for &size in sizes {
@@ -437,9 +443,10 @@ pub fn plan_attachment_modes(
             <= EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64
             && estimated_payload.saturating_add(encoded_cost) <= payload_budget
             && (!has_external
-                || native_raw.saturating_add(size)
-                    <= EMAIL_EXTERNAL_INLINE_ATTACHMENT_LIMIT as u64);
+                || external_bytes.saturating_add(mime_size(raw_usize) + 512)
+                    <= EMAIL_EXTERNAL_MIME_LIMIT);
         if fits_native {
+            external_bytes = external_bytes.saturating_add(mime_size(raw_usize) + 512);
             native_raw = native_raw.saturating_add(size);
             estimated_payload = estimated_payload.saturating_add(encoded_cost);
             modes.push(AttachmentDeliveryMode::Native);
@@ -1043,11 +1050,33 @@ impl Client {
                 self.save_cached_email_body(&sent, &body)?;
             }
             item.summary.email_id = sent.clone();
-            item.summary.folder = "sent".into();
             self.save_cached_email(&item)?;
             self.delete_cached_email(email_id)
         })?;
         Ok(None)
+    }
+
+    fn apply_email_deletion(&self, email_id: &str, sent: bool) -> Result<()> {
+        validate_email_id(email_id)?;
+        let local = if sent {
+            self.local_sent_id(email_id)?
+        } else {
+            email_id.to_owned()
+        };
+        if self
+            .load_cached_email(&local)?
+            .is_some_and(|item| (item.summary.source == "sent") == sent)
+        {
+            self.delete_cached_email(&local)?;
+        }
+        if sent {
+            self.workspace.delete_private(&format!(
+                "{}{}",
+                operations::EMAIL_SENT_JOB_PREFIX,
+                email_id
+            ))?;
+        }
+        Ok(())
     }
 
     pub(crate) fn delete_cached_email(&self, email_id: &str) -> Result<()> {
@@ -1901,6 +1930,62 @@ mod tests {
         assert_eq!(detail.text, "sent body");
         assert!(!detail.summary.signature_verified);
         server.await.unwrap();
+        let original_id = &payload.email_id;
+        let deletion = |cursor, sent: bool| {
+            let value = json!({"email_id":original_id,"deleted":true});
+            if sent {
+                json!({"cursor":cursor,"email_id":original_id,"deleted":true})
+            } else {
+                json!({"cursor":cursor,"value":value})
+            }
+        };
+        let next = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                (
+                    "GET",
+                    format!("{base}/emails?after=101&limit=100"),
+                    page(vec![deletion(102, false)], 102),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-index?after=0&limit=100"),
+                    page(vec![], 0),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-sent?after=1&limit=100"),
+                    page(vec![], 1),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails?after=102&limit=100"),
+                    page(vec![], 102),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-index?after=0&limit=100"),
+                    page(vec![], 0),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-sent?after=1&limit=100"),
+                    page(vec![deletion(2, true)], 2),
+                ),
+            ],
+        )
+        .await;
+        sync_emails(&c.hold()).await.unwrap();
+        assert!(c.load_cached_email(original_id).unwrap().is_none());
+        assert!(c.load_cached_email(&sent_copy.email_id).unwrap().is_some());
+        sync_emails(&c.hold()).await.unwrap();
+        assert!(c.load_cached_email(&sent_copy.email_id).unwrap().is_none());
+        assert!(
+            c.load_cached_email_body(&sent_copy.email_id)
+                .unwrap()
+                .is_none()
+        );
+        next.await.unwrap();
     }
 
     #[tokio::test]
@@ -1966,6 +2051,78 @@ mod tests {
             assert_eq!(parsed.attachments[0].data, [0, 255, 3]);
             assert!(!String::from_utf8_lossy(&raw).contains("Bcc:"));
         }
+    }
+
+    #[tokio::test]
+    async fn smtp_unknown_receipt_repairs_the_sent_copy_without_resending() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        c.keys.as_mut().unwrap().pq_signing = None;
+        let base = format!("/v1/inboxes/{}", c.account().unwrap().id);
+        let receipt = format!("{base}/outbound-receipts/*");
+        let unknown =
+            Some(json!({"ok":false,"error":{"code":"EXECUTION_UNKNOWN","message":"awaiting SES"}}));
+        let page = Some(json!({"ok":true,"data":{"entries":[],"next_cursor":0}}));
+        let mid = "<receipt@eu-west-1.amazonses.com>";
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![
+                ("POST", "/v1/emails/send-external".into(), unknown.clone()),
+                ("GET", receipt.clone(), unknown),
+                (
+                    "GET",
+                    receipt,
+                    Some(json!({"ok":true,"data":{"message_id":mid}})),
+                ),
+                (
+                    "POST",
+                    format!("{base}/emails-sent"),
+                    Some(json!({"ok":true,"data":{}})),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails?after=0&limit=100"),
+                    page.clone(),
+                ),
+                (
+                    "GET",
+                    format!("{base}/emails-index?after=0&limit=100"),
+                    page.clone(),
+                ),
+                ("GET", format!("{base}/emails-sent?after=0&limit=100"), page),
+            ],
+        )
+        .await;
+        let input = serde_json::from_value(json!({"from_address":"private-alias@dmsg.net",
+            "to":["one@example.test"],"subject":"receipt","text":"test"}))
+        .unwrap();
+        assert_eq!(
+            send_email(&c.hold(), input).await.unwrap_err(),
+            Error::ExecutionUnknown
+        );
+        sync_emails(&c.hold()).await.unwrap();
+        let rows = c.emails_list(Some("sent")).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            c.load_cached_email(&rows[0].email_id)
+                .unwrap()
+                .unwrap()
+                .message_id
+                .as_deref(),
+            Some(mid)
+        );
+        assert!(
+            c.workspace
+                .private_after::<serde_json::Value>(
+                    c.keys().unwrap(),
+                    operations::EMAIL_SENT_JOB_PREFIX,
+                    "",
+                    1
+                )
+                .unwrap()
+                .is_empty()
+        );
+        server.await.unwrap();
     }
 
     #[tokio::test]
