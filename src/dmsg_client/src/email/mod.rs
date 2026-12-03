@@ -2427,4 +2427,144 @@ mod tests {
         assert_eq!(detail.cloud_attachments.len(), 1);
         assert_eq!(detail.cloud_attachments[0].share_url, share_url);
     }
+
+    #[tokio::test]
+    async fn smtp_inbound_sync_uses_sealed_envelope_and_isolates_unreadable_entries() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let me = c.account().unwrap().id.to_string();
+        let (_, xwing_pub) = c.ensure_email_key_ring(false).unwrap();
+
+        let good_id = "22".repeat(32);
+        let bad_id = "33".repeat(32);
+        let ctx = InboundContext {
+            recipient: &me,
+            email_id: &good_id,
+            generation: 1,
+        };
+        let secret = random_key();
+        let env = xwing_seal_info(&xwing_pub, secret.as_slice(), &ctx.kem_info()).unwrap();
+        let wrapped = b64(&[env.enc, env.ciphertext].concat());
+        let keys = InboundKeys::derive(&secret);
+        let raw_mime = b"From: Real Sender <real@example.org>\r\nSubject: Auth check\r\n\r\nBody";
+        let inline_ct = b64(&keys.seal_chunk(&ctx, 0, true, raw_mime).unwrap());
+        let meta = json!({
+            "v": 1,
+            "tls": {"active": true, "pq": true},
+            "dmarc_pass": false,
+            "mail_from": "real-bounce@example.org",
+            "rcpt_tos": ["alias@dmsg.net"],
+            "return_path": "<real-bounce@example.org>",
+            "received": "from mail.example.org ([203.0.113.1]) by mx1.dmsg.net with ESMTPS; Thu, 03 Dec 2026 00:00:00 +0000",
+        });
+        let sealed_meta = b64(&keys
+            .seal_meta(&ctx, &serde_json::to_vec(&meta).unwrap())
+            .unwrap());
+
+        let page = json!({
+            "ok": true,
+            "data": {
+                "entries": [
+                    {
+                        "cursor": 1,
+                        "value": {
+                            "email_id": bad_id,
+                            "folder": "screener",
+                            "source": "smtp_inbound",
+                            "mail_from": "future@example.org",
+                            "rcpt_to": "alice@dmsg.net",
+                            "suite": "xwing-hkdfsha256-aes256gcm/99",
+                            "email_key_gen": 1,
+                            "wrapped_mek": wrapped,
+                            "sealed_meta": sealed_meta,
+                            "inline_ciphertext": inline_ct,
+                            "bytes": 64,
+                            "stored_at": 1000,
+                            "read": false,
+                            "starred": false,
+                        }
+                    },
+                    {
+                        "cursor": 2,
+                        "value": {
+                            "email_id": good_id,
+                            "folder": "inbox",
+                            "source": "smtp_inbound",
+                            "mail_from": "tampered-by-relay@evil.example",
+                            "rcpt_to": "tampered@dmsg.net",
+                            "dmarc_pass": true,
+                            "suite": inbound::SUITE,
+                            "email_key_gen": 1,
+                            "wrapped_mek": wrapped,
+                            "sealed_meta": sealed_meta,
+                            "inline_ciphertext": inline_ct,
+                            "bytes": 64,
+                            "stored_at": 2000,
+                            "read": false,
+                            "starred": false,
+                        }
+                    }
+                ],
+                "next_cursor": 2
+            }
+        });
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        crate::testing::relay_to(&mut c, &format!("http://{addr}"));
+        crate::testing::warm(&mut c);
+        let server = tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    break;
+                };
+                let page = page.clone();
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 4096];
+                    let n = socket.read(&mut buf).await.unwrap_or(0);
+                    let head = String::from_utf8_lossy(&buf[..n]);
+                    let first = head.lines().next().unwrap_or("");
+                    let path = first.split_whitespace().nth(1).unwrap_or("");
+                    let body = if path.contains("/emails?") {
+                        page.to_string()
+                    } else {
+                        json!({"ok": true, "data": {"entries": [], "next_cursor": 0}}).to_string()
+                    };
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    let _ = socket.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+
+        use crate::hold::Hold;
+        let hold = c.hold();
+        let synced = sync_emails(&hold).await.unwrap();
+        server.abort();
+        assert_eq!(synced["synced_incoming"], 2);
+        assert_eq!(synced["cursor"], 2);
+
+        let bad = hold
+            .with(|c| c.load_cached_email(&bad_id))
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(bad.summary.legacy_body_unrecoverable);
+        assert_eq!(bad.summary.dmarc_pass, Some(false));
+        assert!(get_email(&hold, &bad_id, false).await.is_err());
+
+        let good = get_email(&hold, &good_id, false).await.unwrap();
+        assert!(!good.summary.legacy_body_unrecoverable);
+        assert_eq!(good.summary.security_tier, EmailSecurityTier::ExternalTlsPq);
+        assert_eq!(
+            good.summary.mail_from.as_deref(),
+            Some("real-bounce@example.org")
+        );
+        assert_eq!(good.summary.rcpt_to.as_deref(), Some("alias@dmsg.net"));
+        assert_eq!(good.summary.dmarc_pass, Some(false));
+        assert_eq!(good.summary.subject, "Auth check");
+    }
 }

@@ -153,27 +153,63 @@ pub fn verify_certified_path(
     )
 }
 
-fn verify_entry_path(
-    batch: &CertifiedBatch,
-    key: &[u8],
+/// Verify an IC subnet certificate and return the pinned canister's certified data root and
+/// certificate timestamp in Unix milliseconds, enforcing sixty-second freshness.
+pub fn verify_certified_root(
+    certificate: &[u8],
+    trusted_home: Principal,
+    trusted_ic_root_der: &[u8],
+    now_ms: u64,
+) -> Result<(Hash, u64)> {
+    verify_certificate_root(
+        certificate,
+        trusted_home,
+        trusted_ic_root_der,
+        u128::from(now_ms) * 1_000_000,
+        60_000_000_000,
+    )
+}
+
+/// Verify a single Merkle witness against an already-verified certified data root.
+pub fn verify_witness_path(
+    root: &Hash,
+    witness: &[u8],
     path: &[&[u8]],
+    expected: Option<&[u8]>,
+) -> Result<Option<Vec<u8>>> {
+    ensure(witness.len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
+    let tree: HashTree = cbor2::from_slice(witness).map_err(|_| Error::IntegrityFailed)?;
+    ensure(root.as_slice() == tree.digest(), Error::IntegrityFailed)?;
+    match expected {
+        Some(value) => {
+            ensure(
+                matches!(tree.lookup_path(path.iter().copied()), LookupResult::Found(bytes) if bytes == value),
+                Error::IntegrityFailed,
+            )?;
+            Ok(Some(value.to_vec()))
+        }
+        None => {
+            ensure(
+                matches!(tree.lookup_path(path.iter().copied()), LookupResult::Absent),
+                Error::IntegrityFailed,
+            )?;
+            Ok(None)
+        }
+    }
+}
+
+fn verify_certificate_root(
+    certificate_bytes: &[u8],
     trusted_home: Principal,
     trusted_ic_root_der: &[u8],
     now_ns: u128,
     max_offset_ns: u128,
-) -> Result<(Option<Vec<u8>>, u64)> {
+) -> Result<(Hash, u64)> {
     ensure(
-        batch.schema == 1
-            && batch.canister == trusted_home
-            && batch.entries.len() == 1
-            && batch.certificate.len() <= MAX_PAYLOAD
-            && trusted_ic_root_der.len() <= 256,
+        certificate_bytes.len() <= MAX_PAYLOAD && trusted_ic_root_der.len() <= 256,
         Error::IntegrityFailed,
     )?;
-    let entry = &batch.entries[0];
-    ensure(entry.witness.len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
-    ensure(entry.key.as_ref() == key, Error::IntegrityFailed)?;
-    let certificate = ic_auth_verifier::parse_certificate_cbor(&batch.certificate)
+    let certificate = ic_auth_verifier::parse_certificate_cbor(certificate_bytes)
         .map_err(|_| Error::IntegrityFailed)?;
     ic_auth_verifier::verify_certificate(
         &certificate,
@@ -187,35 +223,46 @@ fn verify_entry_path(
         return Err(Error::IntegrityFailed);
     };
     let at_ms = timestamp(time)? / 1_000_000;
-    let witness: HashTree =
-        cbor2::from_slice(&entry.witness).map_err(|_| Error::IntegrityFailed)?;
-    let LookupResult::Found(root) = certificate.tree.lookup_path([
+    let LookupResult::Found(root_bytes) = certificate.tree.lookup_path([
         b"canister".as_slice(),
         trusted_home.as_slice(),
         b"certified_data".as_slice(),
     ]) else {
         return Err(Error::IntegrityFailed);
     };
-    ensure(root == witness.digest(), Error::IntegrityFailed)?;
-    match &entry.value {
-        Some(value) => {
-            ensure(
-                matches!(witness.lookup_path(path.iter().copied()), LookupResult::Found(bytes) if bytes == value.as_ref()),
-                Error::IntegrityFailed,
-            )?;
-            Ok((Some(value.to_vec()), at_ms))
-        }
-        None => {
-            ensure(
-                matches!(
-                    witness.lookup_path(path.iter().copied()),
-                    LookupResult::Absent
-                ),
-                Error::IntegrityFailed,
-            )?;
-            Ok((None, at_ms))
-        }
-    }
+    let root: [u8; 32] = root_bytes.try_into().map_err(|_| Error::IntegrityFailed)?;
+    Ok((Hash::new(root), at_ms))
+}
+
+fn verify_entry_path(
+    batch: &CertifiedBatch,
+    key: &[u8],
+    path: &[&[u8]],
+    trusted_home: Principal,
+    trusted_ic_root_der: &[u8],
+    now_ns: u128,
+    max_offset_ns: u128,
+) -> Result<(Option<Vec<u8>>, u64)> {
+    ensure(
+        batch.schema == 1 && batch.canister == trusted_home && batch.entries.len() == 1,
+        Error::IntegrityFailed,
+    )?;
+    let entry = &batch.entries[0];
+    ensure(entry.key.as_ref() == key, Error::IntegrityFailed)?;
+    let (root, at_ms) = verify_certificate_root(
+        &batch.certificate,
+        trusted_home,
+        trusted_ic_root_der,
+        now_ns,
+        max_offset_ns,
+    )?;
+    let value = verify_witness_path(
+        &root,
+        &entry.witness,
+        path,
+        entry.value.as_deref().map(Vec::as_slice),
+    )?;
+    Ok((value, at_ms))
 }
 
 #[cfg(test)]

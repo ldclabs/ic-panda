@@ -1291,6 +1291,82 @@ fn save_email_cursor(c: &Client, key: &str, previous: u64, next: u64) -> Result<
     c.workspace.store.set_meta(key, &next)
 }
 
+struct OpenedSmtpInbound {
+    transport: EmailSecurityTier,
+    dmarc_pass: bool,
+    meta: Json,
+    mail_from: Option<String>,
+    rcpt_to: Option<String>,
+    parsed: Option<ParsedMimeEmail>,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn open_smtp_inbound(
+    c: &Client,
+    recipient: &str,
+    email_id: &str,
+    email_key_gen: u64,
+    val: &Json,
+    wrapped_mek: Option<&str>,
+    inline_ciphertext: Option<&str>,
+    upload_id: Option<&str>,
+    maybe_chunks: Option<&[Vec<u8>]>,
+) -> Result<OpenedSmtpInbound> {
+    validate_email_id(email_id)?;
+    ensure(
+        val["suite"] == inbound::SUITE && val["email_key_gen"].as_u64().is_some(),
+        Error::UnsupportedProtocol,
+    )?;
+    ensure(
+        inline_ciphertext.is_some() != upload_id.is_some(),
+        Error::IntegrityFailed,
+    )?;
+    let ctx = InboundContext {
+        recipient,
+        email_id,
+        generation: email_key_gen,
+    };
+    let keys = c.inbound_keys(&ctx, wrapped_mek.ok_or(Error::IntegrityFailed)?)?;
+    let sealed = unb64(val["sealed_meta"].as_str().ok_or(Error::IntegrityFailed)?)?;
+    let json = keys
+        .open_meta(&ctx, &sealed)
+        .map_err(|_| Error::IntegrityFailed)?;
+    let meta: Json = serde_json::from_slice(&json).map_err(|_| Error::IntegrityFailed)?;
+    ensure(meta["v"] == 1, Error::UnsupportedProtocol)?;
+    let transport = match (meta["tls"]["active"].as_bool(), meta["tls"]["pq"].as_bool()) {
+        (Some(false), Some(false)) => EmailSecurityTier::ExternalPlain,
+        (Some(true), Some(false)) => EmailSecurityTier::ExternalTls,
+        (Some(true), Some(true)) => EmailSecurityTier::ExternalTlsPq,
+        _ => return Err(Error::IntegrityFailed),
+    };
+    let dmarc_pass = meta["dmarc_pass"].as_bool().ok_or(Error::IntegrityFailed)?;
+    let mail_from = meta["mail_from"].as_str().map(str::to_string);
+    let rcpt_to = meta["rcpt_tos"]
+        .as_array()
+        .and_then(|list| list.first())
+        .and_then(Json::as_str)
+        .map(str::to_string);
+    let parsed = if let Some(inline) = inline_ciphertext {
+        let bytes = unb64(inline)?;
+        ensure(bytes.len() <= inbound::INLINE_LIMIT, Error::IntegrityFailed)?;
+        let raw = decrypt_inbound_chunks(&keys, &ctx, std::slice::from_ref(&bytes))?;
+        Some(parse_inbound_mime(&raw, &meta)?)
+    } else if let Some(parts) = maybe_chunks {
+        let raw = decrypt_inbound_chunks(&keys, &ctx, parts)?;
+        Some(parse_inbound_mime(&raw, &meta)?)
+    } else {
+        None
+    };
+    Ok(OpenedSmtpInbound {
+        transport,
+        dmarc_pass,
+        meta,
+        mail_from,
+        rcpt_to,
+        parsed,
+    })
+}
+
 async fn apply_incoming_page<H: Hold>(
     h: &Unlocked<'_, H>,
     trust: Option<&crate::evidence::Trust>,
@@ -1310,8 +1386,8 @@ async fn apply_incoming_page<H: Hold>(
             .unwrap_or("dmsg_internal")
             .to_string();
         let sender_account = val["sender_account"].as_str().map(str::to_string);
-        let mail_from = val["mail_from"].as_str().map(str::to_string);
-        let rcpt_to = val["rcpt_to"].as_str().map(str::to_string);
+        let mut mail_from = val["mail_from"].as_str().map(str::to_string);
+        let mut rcpt_to = val["rcpt_to"].as_str().map(str::to_string);
         let mut dmarc_pass = val["dmarc_pass"].as_bool();
         let mut auth_results = if val["auth_results"].is_null() {
             None
@@ -1364,56 +1440,37 @@ async fn apply_incoming_page<H: Hold>(
                 let mut parsed_external: Option<ParsedMimeEmail> = None;
 
                 let mut transport = EmailSecurityTier::ExternalPlain;
+                let mut inbound_unrecoverable = false;
                 if source == "smtp_inbound" {
-                    validate_email_id(email_id)?;
-                    ensure(
-                        val["suite"] == inbound::SUITE && val["email_key_gen"].as_u64().is_some(),
-                        Error::UnsupportedProtocol,
-                    )?;
-                    ensure(
-                        inline_ciphertext.is_some() != upload_id.is_some(),
-                        Error::IntegrityFailed,
-                    )?;
-                    let ctx = InboundContext {
-                        recipient: &h.account.to_string(),
+                    // Isolate unreadable, rotated-out or newer-suite copies so one entry never stalls sync.
+                    match open_smtp_inbound(
+                        c,
+                        &h.account.to_string(),
                         email_id,
-                        generation: email_key_gen,
-                    };
-                    let keys = c.inbound_keys(
-                        &ctx,
-                        wrapped_mek.as_deref().ok_or(Error::IntegrityFailed)?,
-                    )?;
-                    let sealed = unb64(val["sealed_meta"].as_str().ok_or(Error::IntegrityFailed)?)?;
-                    let json = keys
-                        .open_meta(&ctx, &sealed)
-                        .map_err(|_| Error::IntegrityFailed)?;
-                    let meta: Json =
-                        serde_json::from_slice(&json).map_err(|_| Error::IntegrityFailed)?;
-                    ensure(meta["v"] == 1, Error::UnsupportedProtocol)?;
-                    transport = match (meta["tls"]["active"].as_bool(), meta["tls"]["pq"].as_bool())
-                    {
-                        (Some(false), Some(false)) => EmailSecurityTier::ExternalPlain,
-                        (Some(true), Some(false)) => EmailSecurityTier::ExternalTls,
-                        (Some(true), Some(true)) => EmailSecurityTier::ExternalTlsPq,
-                        _ => return Err(Error::IntegrityFailed),
-                    };
-                    dmarc_pass = Some(meta["dmarc_pass"].as_bool().ok_or(Error::IntegrityFailed)?);
-                    auth_results = Some(meta);
-                    if let Some(inline) = &inline_ciphertext {
-                        let bytes = unb64(inline)?;
-                        ensure(bytes.len() <= inbound::INLINE_LIMIT, Error::IntegrityFailed)?;
-                        let raw =
-                            decrypt_inbound_chunks(&keys, &ctx, std::slice::from_ref(&bytes))?;
-                        parsed_external = Some(parse_inbound_mime(
-                            &raw,
-                            auth_results.as_ref().ok_or(Error::IntegrityFailed)?,
-                        )?);
-                    } else if let Some(parts) = &maybe_chunks {
-                        let raw = decrypt_inbound_chunks(&keys, &ctx, parts)?;
-                        parsed_external = Some(parse_inbound_mime(
-                            &raw,
-                            auth_results.as_ref().ok_or(Error::IntegrityFailed)?,
-                        )?);
+                        email_key_gen,
+                        val,
+                        wrapped_mek.as_deref(),
+                        inline_ciphertext.as_deref(),
+                        upload_id.as_deref(),
+                        maybe_chunks.as_deref(),
+                    ) {
+                        Ok(opened) => {
+                            transport = opened.transport;
+                            dmarc_pass = Some(opened.dmarc_pass);
+                            if let Some(auth_from) = opened.mail_from {
+                                mail_from = Some(auth_from);
+                            }
+                            if let Some(auth_rcpt) = opened.rcpt_to {
+                                rcpt_to = Some(auth_rcpt);
+                            }
+                            auth_results = Some(opened.meta);
+                            parsed_external = opened.parsed;
+                        }
+                        Err(_) => {
+                            inbound_unrecoverable = true;
+                            dmarc_pass = Some(false);
+                            auth_results = None;
+                        }
                     }
                 } else {
                     if let Some(wrapped) = wrapped_mek.as_deref()
@@ -1608,7 +1665,7 @@ async fn apply_incoming_page<H: Hold>(
                     dmarc_pass,
                     expires_at,
                     thread_id,
-                    legacy_body_unrecoverable: false,
+                    legacy_body_unrecoverable: inbound_unrecoverable,
                     spoof_warnings,
                 };
 
@@ -1758,8 +1815,17 @@ pub async fn get_email<H: Hold>(
 
     if let Some(cached) = maybe_need_fetch {
         let smtp = cached.summary.source == "smtp_inbound";
+        if smtp {
+            validate_email_id(email_id)?;
+        }
         let inline = match cached.inline_ciphertext.as_deref() {
-            Some(ct) => Some(unb64(ct)?),
+            Some(ct) => {
+                let bytes = unb64(ct)?;
+                if smtp {
+                    ensure(bytes.len() <= inbound::INLINE_LIMIT, Error::IntegrityFailed)?;
+                }
+                Some(bytes)
+            }
             _ => None,
         };
         let chunks = match (&inline, cached.upload_id.as_deref()) {

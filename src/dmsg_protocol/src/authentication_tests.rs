@@ -229,6 +229,44 @@ fn certified_entry_distinguishes_proven_absence_from_tampered_absence() {
 }
 
 #[test]
+fn verifies_certified_root_once_for_multiple_witnesses() {
+    let (batch, request, root_der) = fixture();
+    let at = request.issued_at_ms;
+    let (certified_root, cert_at) =
+        verify_certified_root(&batch.certificate, batch.canister, &root_der, at).unwrap();
+    assert_eq!(cert_at, at);
+    let entry = &batch.entries[0];
+    let expected = entry.value.as_deref().map(Vec::as_slice);
+    assert_eq!(
+        verify_witness_path(
+            &certified_root,
+            &entry.witness,
+            &[entry.key.as_ref()],
+            expected,
+        ),
+        Ok(expected.map(ToOwned::to_owned))
+    );
+    assert_eq!(
+        verify_witness_path(
+            &certified_root,
+            &entry.witness,
+            &[b"missing".as_slice()],
+            None,
+        ),
+        Ok(None)
+    );
+    assert_eq!(
+        verify_witness_path(
+            &Hash::new([0; 32]),
+            &entry.witness,
+            &[entry.key.as_ref()],
+            expected
+        ),
+        Err(Error::IntegrityFailed)
+    );
+}
+
+#[test]
 fn timestamp_encoding_is_bounded_and_canonical() {
     assert_eq!(timestamp(&[0]), Ok(0));
     assert_eq!(timestamp(&[128, 1]), Ok(128));
