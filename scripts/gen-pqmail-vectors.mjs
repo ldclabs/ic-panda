@@ -1,15 +1,12 @@
-// Reproducible generator for tests/vectors/pqmail-v1/pqmail-v1.vectors.json (PQMail/1 Draft v0.4).
+// Reproducible generator for tests/vectors/pqmail-v1/*.vectors.json (PQMail/1 Draft v0.5).
 //
 //   node scripts/gen-pqmail-vectors.mjs [output.json]
 //   node scripts/gen-pqmail-vectors.mjs --profile-b|--profile-c [output.json]
 //
 // Every input (seeds, keys, MEKs, encapsulation seeds, timestamps, content) is a fixed
-// constant, so repeated runs produce identical bytes. Node.js built-ins cover hashing,
-// AES-GCM, Ed25519, X25519 and decapsulation checks. Deterministic ML-DSA signing and
-// derandomized ML-KEM encapsulation are not exposed by node:crypto, so those two steps
-// call the OpenSSL 3.5+ command line (`OPENSSL` env var, default `openssl`). Each
-// signature and encapsulation is checked with node:crypto before it is written.
-// Validate the result with `node scripts/verify-pqmail-vectors.mjs`.
+// constant, so repeated runs produce identical bytes. Deterministic ML-DSA signing and
+// derandomized ML-KEM encapsulation call the OpenSSL 3.5+ CLI (`OPENSSL`, default `openssl`),
+// and every output is checked with `node:crypto` before writing.
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -80,6 +77,18 @@ function cbor(val) {
 
 const map = (entries) => new Map(entries)
 
+// RFC 9162 Section 2.1 binary Merkle tree over chunk ciphertexts
+function rfc9162ChunkMerkleRoot(chunks) {
+  assert(chunks.length >= 1)
+  const leaves = chunks.map((ct) => sha256(Buffer.concat([Buffer.from([0x00]), ct])))
+  const reduce = (list) => {
+    if (list.length === 1) return list[0]
+    const k = 2 ** Math.floor(Math.log2(list.length - 1))
+    return sha256(Buffer.concat([Buffer.from([0x01]), reduce(list.slice(0, k)), reduce(list.slice(k))]))
+  }
+  return reduce(leaves)
+}
+
 // ============================================================================
 // Keys
 // ============================================================================
@@ -135,13 +144,13 @@ function xwingRecipient(seed) {
   const pkM = spkiTail(mlkem, 1184)
   const pkX = spkiTail(x, 32)
   const key = akp(XWING_ALG, Buffer.concat([pkM, pkX]))
-  // X-Wing EncapsulateDerand(pk, eseed), draft-connolly-cfrg-xwing-kem Section 5.4.1.
   const encap = (eseed) => {
     assert.equal(eseed.length, 64)
     const { ss: ssM, ct: ctM } = mlkemEncapDerand(mlkem, eseed.subarray(0, 32))
     const ek = pkcs8('302e020100300506032b656e04220420', eseed.subarray(32, 64))
     const ctX = spkiTail(ek, 32)
     const ssX = diffieHellman({ privateKey: ek, publicKey: x25519Pub(pkX) })
+    assert(!ssX.equals(Buffer.alloc(32, 0)), 'zero X25519 shared secret')
     const ss = createHash('sha3-256').update(Buffer.concat([ssM, ssX, ctX, pkX, hex('5c2e2f2f5e5c')])).digest()
     return { ss, enc: Buffer.concat([ctM, ctX]) }
   }
@@ -161,7 +170,6 @@ function mlkem1024Recipient(seed) {
   return { seeds: { mlkem1024_seed_hex: seed }, key, kid: thumbprint(key), encap, suite }
 }
 
-// FIPS 203 ML-KEM.Encaps_internal(ek, m) through the OpenSSL CLI ("ikme"), checked with node:crypto.
 function mlkemEncapDerand(privateKey, m) {
   const pubPath = join(WORK, 'kem.pub.der')
   writeFileSync(pubPath, createPublicKey(privateKey).export({ format: 'der', type: 'spki' }))
@@ -176,7 +184,7 @@ function mlkemEncapDerand(privateKey, m) {
 }
 
 // ============================================================================
-// HKDF, HPKE (RFC 9180 Base mode) and AES-256-GCM
+// HKDF, HPKE (RFC 9180 Base mode) and AEAD
 // ============================================================================
 
 const hmac = (alg, key, data) => createHmac(alg, key).update(data).digest()
@@ -225,6 +233,7 @@ const AI_EXT = 'urn:pqmail:ext:ai-v1'
 const aliceSigning = compositeSigner('alice', fill(0x11, 32), fill(0x12, 32))
 const aliceAgent = mlDsaSigner('alice-agent', -50, fill(0x13, 32))
 const aliceMobile = mlDsaSigner('alice-mobile', -49, fill(0x14, 32))
+const aliceV3Signing = compositeSigner('alice-v3', fill(0x16, 32), fill(0x17, 32))
 const aliceXwing = xwingRecipient(fill(0x15, 32))
 const bob = xwingRecipient(fill(0x23, 32))
 const carol = mlkem1024Recipient(fill(0x33, 64))
@@ -236,14 +245,14 @@ function coseSign1(signer, protectedMap, unprotectedMap, payload, externalAad) {
   return cbor({ tag: 18, value: [protectedBytes, unprotectedMap, payload, signer.sign(tbs)] })
 }
 
-function signedManifest(signer, manifestBytes, { unprotected = map([]), extraCrit = [], extraHeaders = [] } = {}) {
+function signedManifest(signer, manifestBytes, { iat = 1796401800, unprotected = map([]), extraCrit = [], extraHeaders = [] } = {}) {
   const prot = map([
     [1, signer.key.get(3)],
     [2, [15, 16, ...extraCrit]],
     [3, 'application/pqmail-manifest+cbor'],
     [4, signer.kid],
-    [15, map([[1, ALICE], [6, 1796401800]])],
-    [16, 'application/pqmail-signed+cose;v=1.1'],
+    [15, map([[1, ALICE], [6, iat]])],
+    [16, 'application/pqmail-signed+cose;v=1'],
     ...extraHeaders,
   ])
   return coseSign1(signer, prot, unprotected, manifestBytes, 'pqmail/v1/signed-manifest')
@@ -286,7 +295,7 @@ const inputAddress = 'Alice@Provider-A.Example'
 const localLower = inputAddress.split('@')[0].replace(/[A-Z]/g, (c) => c.toLowerCase())
 const localHash = sha256(Buffer.from(localLower, 'utf8')).toString('hex')
 
-// --- Key bundle ---------------------------------------------------------------
+// --- Key bundles & rollover chain ---------------------------------------------
 
 const bundleFields = map([
   [1, 1],
@@ -302,6 +311,7 @@ const bundleFields = map([
   ]],
 ])
 const bundlePayload = cbor(bundleFields)
+
 const signBundle = (signer, fields = bundleFields, unprotected = map([])) =>
   coseSign1(
     signer,
@@ -311,23 +321,57 @@ const signBundle = (signer, fields = bundleFields, unprotected = map([])) =>
       [3, 'application/pqmail-key-bundle+cbor'],
       [4, signer.kid],
       [15, map([[1, fields.get(2)], [6, fields.get(4)]])],
-      [16, 'application/pqmail-key-bundle+cose;v=1.1'],
+      [16, 'application/pqmail-key-bundle+cose;v=1'],
     ]),
     unprotected,
     cbor(fields),
     'pqmail/v1/key-bundle',
   )
+
+function makeRolloverLink(address, prevVer, prevHash, nextVer, nextHash, nextSignerKid, endorsedAt, prevSigner) {
+  const msg = cbor(['pqmail/v1/bundle-rollover', address, prevVer, prevHash, nextVer, nextHash, nextSignerKid, endorsedAt])
+  return [prevVer, prevHash, nextVer, nextHash, nextSignerKid, endorsedAt, prevSigner.key, prevSigner.sign(msg)]
+}
+
 const bundle = signBundle(aliceSigning)
-// Negative: the same payload signed by the restricted agent key.
 const bundleByAgent = signBundle(aliceAgent)
-// A previously authorized mobile key signs the next version, which retires the old signer.
+
+// v2: co-key rotation signed by existing unrevoked `aliceMobile`, retiring `aliceSigning`
 const rotatedAt = 1796403600
 const rotatedFields = new Map(bundleFields)
 rotatedFields.set(3, 2)
 rotatedFields.set(4, rotatedAt)
 rotatedFields.set(7, [new Map([...bundleFields.get(7)[0], [3, rotatedAt]]), ...bundleFields.get(7).slice(1)])
 rotatedFields.set(8, sha256(bundlePayload))
+const rotatedPayload = cbor(rotatedFields)
 const rotatedBundle = signBundle(aliceMobile, rotatedFields)
+
+// v3: complete key replacement (both `aliceSigning` and `aliceMobile` retired; ONLY brand-new `aliceV3Signing` is active!),
+// carrying a 2-hop `rollover_chain` (`1 -> 2` endorsed by `aliceSigning`, `2 -> 3` endorsed by `aliceMobile`) so a client
+// pinned at v1 (even a single-device user or one that missed v2!) seamlessly verifies v3 in one step!
+const v3At = 1796407200
+const v3Fields = map([
+  [1, 1],
+  [2, ALICE],
+  [3, 3],
+  [4, v3At],
+  [5, 1799000000],
+  [6, [aliceXwing.key]],
+  [7, [
+    map([[1, aliceSigning.key], [2, 1796400000], [3, rotatedAt]]),
+    map([[1, aliceAgent.key], [2, 1796400000], [4, AI_EXT], [65536, 2]]),
+    map([[1, aliceMobile.key], [2, 1796400000], [3, v3At]]),
+    map([[1, aliceV3Signing.key], [2, v3At]]),
+  ]],
+  [8, sha256(rotatedPayload)],
+])
+const v3Payload = cbor(v3Fields)
+const link1to2 = makeRolloverLink(ALICE, 1, sha256(bundlePayload), 2, sha256(rotatedPayload), aliceMobile.kid, rotatedAt, aliceSigning)
+const link2to3 = makeRolloverLink(ALICE, 2, sha256(rotatedPayload), 3, sha256(v3Payload), aliceV3Signing.kid, v3At, aliceMobile)
+const rolloverV3Bundle = signBundle(aliceV3Signing, v3Fields, map([[-65541, [link1to2, link2to3]]]))
+// Negative: rollover link endorsed by restricted agent key MUST be rejected!
+const badAgentLink1to3 = makeRolloverLink(ALICE, 1, sha256(bundlePayload), 3, sha256(v3Payload), aliceV3Signing.kid, v3At, aliceAgent)
+const badRolloverByAgentBundle = signBundle(aliceV3Signing, v3Fields, map([[-65541, [badAgentLink1to3]]]))
 
 if (profile) {
   const { generateLogVectors, generateStateVectors } = await import('./pqmail/generate-proof-vectors.mjs')
@@ -336,15 +380,17 @@ if (profile) {
     cbor, first: bundleFields, second: rotatedFields,
     authority: (name, byte) => mlDsaSigner(name, -49, fill(byte, 32)),
     encryptionKey: (byte) => xwingRecipient(fill(byte, 32)).key,
-    attach: (fields, type, proof, signer = fields === bundleFields ? aliceSigning : aliceMobile) => signBundle(signer, fields,
-      map([[-65540, [map([[1, type], [2, cbor(proof)]])]]])),
+    attach: (fields, type, proof, signerHint) => {
+      const s = signerHint === 'mobile' ? aliceMobile : (signerHint ?? aliceSigning)
+      return signBundle(s, fields, map([[-65540, [map([[1, type], [2, cbor(proof)]])]]]))
+    },
   })
   writeFileSync(OUT, JSON.stringify(output, null, 2) + '\n')
   console.log(`Wrote ${profile} vectors to ${OUT instanceof URL ? OUT.pathname : OUT}`)
   process.exit(0)
 }
 
-// --- Attachment chunk stream --------------------------------------------------
+// --- Attachment chunk stream (RFC 9162 binary Merkle root) --------------------
 
 const streamId = hex('a1a2a3a4a5a6a7a8b1b2b3b4b5b6b7b8')
 const blobKey = fill(0x77, 32)
@@ -365,16 +411,18 @@ function encryptStream(id, secret, alg, plaintext, chunkCount) {
     const aad = cbor(['pqmail/v1/chunk', alg, id, i, i === chunkCount - 1])
     chunks.push(seal(alg, key, Buffer.concat([prefix, index]), aad, plaintext.subarray(i * chunkSize, (i + 1) * chunkSize)))
   }
-  return Buffer.concat(chunks)
+  return { chunks, ciphertext: Buffer.concat(chunks), merkleRoot: rfc9162ChunkMerkleRoot(chunks) }
 }
 
-const streamCiphertext = encryptStream(streamId, blobKey, 3, pdf, Math.ceil(pdf.length / chunkSize))
+const pdfStream = encryptStream(streamId, blobKey, 3, pdf, Math.ceil(pdf.length / chunkSize))
+const streamCiphertext = pdfStream.ciphertext
+const streamMerkleRoot = pdfStream.merkleRoot
 assert.equal(streamCiphertext.length, pdf.length + 3 * 16)
-// Each fixture has its own key and nonce space, including the invalid layout.
+
 function chunkFixture(id, secret, plaintext, count) {
-  const ciphertext = encryptStream(id, secret, 24, plaintext, count)
+  const { ciphertext, merkleRoot } = encryptStream(id, secret, 24, plaintext, count)
   const ref = map([[1, id], [2, 24], [3, secret], [4, chunkSize], [5, plaintext.length],
-    [6, sha256(ciphertext)], [7, map([[1, 'sample@provider-a.example']])]])
+    [6, merkleRoot], [7, map([[1, 'sample@provider-a.example']])]])
   return { ref_cbor_b64: b64(cbor(ref)), ciphertext_b64: b64(ciphertext) }
 }
 const emptyStream = chunkFixture(fill(0xa2, 16), fill(0x78, 32), Buffer.alloc(0), 1)
@@ -418,7 +466,7 @@ const manifestEntries = (id, blobSource) => [
         [3, blobKey],
         [4, chunkSize],
         [5, pdf.length],
-        [6, sha256(streamCiphertext)],
+        [6, streamMerkleRoot],
         [7, blobSource],
       ])],
     ]),
@@ -457,11 +505,9 @@ const main = envelope(msgId, mek, mainSigned, [
 ])
 const bcc = envelope(bccMsgId, bccMek, bccSigned, [recipientEntry(charlie, CHARLIE, bccMsgId, bccMek, eseeds.charlie)], 24)
 const withRecipients = (base, recipients) => map([...base.env].map(([k, v]) => [k, k === 4 ? recipients : v]))
-// Bob (a To recipient) re-wraps the main MEK for Charlie; Charlie (Bcc) re-wraps the Bcc MEK for Bob.
 const forwardToCharlie = withRecipients(main, [recipientEntry(charlie, CHARLIE, msgId, mek, eseeds.forwardToCharlie)])
 const bccForwardToBob = withRecipients(bcc, [recipientEntry(bob, BOB, bccMsgId, bccMek, eseeds.bccForwardToBob)])
 const badCommitment = map([...main.env].map(([k, v]) => [k, k === 5 ? Buffer.from(v.map((b, i) => (i === 0 ? b ^ 1 : b))) : v]))
-// A recipient re-seals the signed main manifest under a new msg_id and MEK for Carol.
 const replayMsgId = hex('019ae8f19c2d7e01b2c3d4e5f6a7b8c9')
 const replayMek = fill(0x99, 32)
 const replay = envelope(replayMsgId, replayMek, mainSigned, [recipientEntry(carol, CAROL, replayMsgId, replayMek, fill(0x66, 32))])
@@ -497,7 +543,6 @@ const rawEml = [
   ...smtpHeaders('019ae8f1-9c2a-7b4d-8f12-3c4d5e6f7a8b'),
   ...encryptedEntity(b64(mainEnvelopeBytes).match(/.{1,76}/g).join('\r\n')), '',
 ].join('\r\n')
-// The template reuses two published byte strings instead of duplicating the attachment.
 const relatedBcc = [
   ...smtpHeaders('bcc-7a8c'),
   'Content-Type: multipart/related; type="multipart/encrypted"; boundary="pqmail-rel-91c2"',
@@ -513,6 +558,11 @@ const xwingBadCoeff = Buffer.from(bob.key.get(-1))
 xwingBadCoeff[0] = 0x01 // first 12-bit coefficient becomes 0xd01 = 3329
 xwingBadCoeff[1] = (xwingBadCoeff[1] & 0xf0) | 0x0d
 
+// Order-8 Curve25519 point (u = 1) in X25519 component [1184..1216]
+const xwingLowOrder = Buffer.from(bob.key.get(-1))
+xwingLowOrder.fill(0, 1184, 1216)
+xwingLowOrder[1184] = 0x01
+
 const padEdge = Buffer.concat([fill(0xab, 999), Buffer.from([0x80]), Buffer.alloc(24)])
 
 const keyJson = (k, pubLen) => {
@@ -526,7 +576,7 @@ const keyJson = (k, pubLen) => {
 
 const vectors = {
   schema: 'pqmail-v1-test-vectors',
-  spec_version: '0.4',
+  spec_version: '0.5',
   generator: 'node scripts/gen-pqmail-vectors.mjs',
   discovery_local_hash: {
     input_address: inputAddress,
@@ -534,7 +584,6 @@ const vectors = {
     ascii_lower_local: localLower,
     local_hash_hex: localHash,
     well_known_path: `/.well-known/pqmail/keys/${localHash}`,
-    // These SMTP spellings, wire addresses and lookup preimages are specified independently.
     address_cases: [
       ['Alice@Provider-A.Example', 'mailto:Alice@provider-a.example', 'alice'],
       ['alice@provider-a.example', ALICE, 'alice'],
@@ -550,6 +599,7 @@ const vectors = {
     alice_signing: keyJson(aliceSigning, 1984),
     alice_agent_signing: keyJson(aliceAgent, 2592),
     alice_mobile_signing: keyJson(aliceMobile, 1952),
+    alice_v3_signing: keyJson(aliceV3Signing, 1984),
     alice_xwing: keyJson(aliceXwing, 1216),
     bob_xwing: keyJson(bob, 1216),
     carol_mlkem1024: keyJson(carol, 1568),
@@ -561,6 +611,8 @@ const vectors = {
     cose_sign1_b64: b64(bundle),
     successor_cose_sign1_b64: b64(rotatedBundle),
     successor_issued_at: rotatedAt,
+    rollover_v3_cose_sign1_b64: b64(rolloverV3Bundle),
+    rollover_v3_issued_at: v3At,
   },
   main_message: {
     msg_id_hex: msgId.toString('hex'),
@@ -591,7 +643,7 @@ const vectors = {
     plaintext_sha256_hex: sha256(pdf).toString('hex'),
     chunk_key_hex: chunkKey.toString('hex'),
     chunk_nonce_prefix_hex: chunkNoncePrefix.toString('hex'),
-    ciphertext_sha256_hex: sha256(streamCiphertext).toString('hex'),
+    ciphertext_merkle_root_hex: streamMerkleRoot.toString('hex'),
     ciphertext_b64: b64(streamCiphertext),
     empty_chacha: emptyStream,
   },
@@ -616,11 +668,13 @@ const vectors = {
     tv04_unknown_crit_cose_b64: b64(unknownCritSigned),
     tv04_bundle_signed_by_restricted_key_b64: b64(bundleByAgent),
     tv05_xwing_coeff_3329_b64: b64(xwingBadCoeff),
+    tv05_xwing_low_order_x25519_b64: b64(xwingLowOrder),
     tv09_bad_commitment_envelope_b64: b64(cbor(badCommitment)),
     tv09_resealed_manifest_envelope_b64: b64(cbor(replay.env)),
     tv10_surreptitious_forward_envelope_b64: b64(cbor(forwardToCharlie)),
     tv10_bcc_forward_envelope_b64: b64(cbor(bccForwardToBob)),
     tv11_extra_empty_chunk: extraChunk,
+    tv13_rollover_by_restricted_key_b64: b64(badRolloverByAgentBundle),
   },
 }
 

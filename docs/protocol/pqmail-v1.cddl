@@ -1,8 +1,11 @@
-; PQMail/1 post-quantum end-to-end encrypted email: core schema (Draft v0.4)
+; PQMail/1 post-quantum end-to-end encrypted email: core schema (Draft v0.5)
 ; Companion specification: docs/protocol/pqmail-v1_zh.md
-; Optional extension: docs/protocol/pqmail-ai-v1.cddl
+; Optional extensions:
+;   - docs/protocol/pqmail-ai-v1.cddl
+;   - docs/protocol/pqmail-profile-b-v1.cddl
+;   - docs/protocol/pqmail-profile-c-v1.cddl
 ;
-; Status: experimental. COSE header label -65540 and algorithm values
+; Status: experimental. COSE header labels -65540..-65541 and algorithm values
 ; -65552..-65550 are COSE Private Use placeholders pending IANA registration.
 ;
 ; Encoding: RFC 8949 Section 4.2.1 Core Deterministic Encoding. No floats,
@@ -22,16 +25,16 @@ pqmail-object =
 u64  = 0..18446744073709551615
 i64  = -9223372036854775808..9223372036854775807
 
-sha256     = bstr .size 32
-kid        = sha256                  ; SHA-256 of the CanonicalCBOR encoding of an AKP public key
-msg-id     = bstr .size 16           ; 128-bit random message identifier
-stream-id  = bstr .size 16           ; 128-bit random blob stream identifier
+sha256       = bstr .size 32
+kid          = sha256                ; SHA-256 of the CanonicalCBOR encoding of an AKP public key
+msg-id       = bstr .size 16         ; 128-bit random message identifier
+stream-id    = bstr .size 16         ; 128-bit random blob stream identifier
 absolute-uri = tstr .size (1..2048)  ; untagged absolute URI
-mailto-uri = tstr .size (1..512)     ; case-preserving percent-encoded local part, ASCII DNS domain (Section 2.1)
-media-type = tstr .size (1..256)     ; RFC 6838 media type
-ext-key    = int .ge 65536 / tstr .size (1..64)
+mailto-uri   = tstr .size (1..512)   ; RFC 3986 unreserved percent-encoded local part, ASCII DNS domain (Section 2.1)
+media-type   = tstr .size (1..256)   ; RFC 6838 media type
+ext-key      = int .ge 65536 / tstr .size (1..64)
 
-content-disposition = 1 / 2           ; inline or attachment
+content-disposition = 1 / 2          ; 1 = inline, 2 = attachment
 
 ; Symmetric AEAD for the manifest and blob chunks (COSE algorithm values)
 stream-aead-alg =
@@ -63,7 +66,7 @@ cwt-claims = {
 }
 
 ; ============================================================================
-; 2. L1: envelope, signed manifest and blobs
+; 2. L1: envelope, signed manifest and chunked blobs
 ; ============================================================================
 
 ; Top-level object (`application/pqmail+cbor; version=1`).
@@ -109,9 +112,9 @@ signature-bytes = bstr .size 3373 / bstr .size 3309 / bstr .size 4627
 timestamp = ( ? 270: bstr .size (1..131072) ) ; RFC 9921 3161-ctt
 manifest-unprotected = { timestamp, * int => any }
 
-; external_aad = "pqmail/v1/signed-manifest" (bstr)
+; external_aad = "pqmail/v1/signed-manifest" (bstr); encoded size MUST be <= 2,097,151 B.
 pqmail-signed-manifest = sign1<"application/pqmail-manifest+cbor",
-    "application/pqmail-signed+cose;v=1.1", manifest-unprotected, pqmail-manifest>
+    "application/pqmail-signed+cose;v=1", manifest-unprotected, pqmail-manifest>
 
 ; Signed email content. At least one of text_plain (15), text_html (16) or parts (17).
 ; To/Cc envelope: bcc (7) absent; to or cc non-empty.
@@ -160,13 +163,14 @@ part-data =
 
 ; n = max(1, ceil(plaintext_size / chunk_size)) chunks; ciphertext ct_0 || ... || ct_{n-1}
 ; is exactly plaintext_size + 16 * n bytes and chunk i starts at i * (chunk_size + 16).
+; ciphertext_merkle_root is the RFC 9162 Section 2.1 binary Merkle tree root over ct_0..ct_{n-1}.
 encrypted-blob-ref = {
   1: stream-id,                      ; stream_id
   2: stream-aead-alg,                ; aead_alg
   3: bstr .size 32,                  ; blob_key (never placed in URLs)
   4: 65536 / 131072 / 262144 / 524288 / 1048576 / 2097152 / 4194304, ; chunk_size
   5: u64,                            ; plaintext_size <= chunk_size * 2^32
-  6: sha256,                         ; ciphertext_sha256: SHA-256 of the whole ciphertext
+  6: sha256,                         ; ciphertext_merkle_root (RFC 9162 Section 2.1 over chunks)
   7: blob-source,
   * ext-key => any,
 }
@@ -178,21 +182,43 @@ blob-source = {
 }
 
 https-blob-locator = {
-  1: absolute-uri,                   ; url: HTTPS, supports Range
+  1: absolute-uri,                   ; url: HTTPS, supports Range and optional chunk proofs
   ? 2: tstr .size (1..2048),         ; auth_bearer: short-lived read-only token
   ? 3: i64,                          ; expires_at (Unix seconds)
   * ext-key => any,
 }
 
 ; ============================================================================
-; 3. L2: key bundle and trust proofs
+; 3. L2: key bundle, rollover endorsements and pluggable trust proofs
 ; ============================================================================
 
-; Self-signed by an unrestricted signing key listed in the bundle.
+; Self-signed by a currently active, unrestricted signing key listed in the bundle.
 ; external_aad = "pqmail/v1/key-bundle" (bstr)
 pqmail-key-bundle = sign1<"application/pqmail-key-bundle+cbor",
-    "application/pqmail-key-bundle+cose;v=1.1", bundle-unprotected, key-bundle-payload>
-bundle-unprotected = { timestamp, ? -65540: [+ trust-proof], * int => any }
+    "application/pqmail-key-bundle+cose;v=1", bundle-unprotected, key-bundle-payload>
+
+bundle-unprotected = {
+  timestamp,
+  ? -65540: [+ trust-proof],         ; pluggable directory / KT / certified-state proofs
+  ? -65541: [1*16 rollover-link],    ; optional transition chain for single-key & multi-hop rotation
+  * int => any,
+}
+
+; Signed by an unrestricted `prev_signer` active in `prev_version` at `endorsed_at`,
+; delegating bundle-signing authority of `next_version` to `next_signer_kid`:
+;   message = CanonicalCBOR(["pqmail/v1/bundle-rollover", address,
+;     prev_version, prev_payload_sha256, next_version, next_payload_sha256,
+;     next_signer_kid, endorsed_at])
+rollover-link = [
+  prev-version: u64 .ge 1,
+  prev-payload-sha256: sha256,
+  next-version: u64 .ge 2,
+  next-payload-sha256: sha256,
+  next-signer-kid: kid,
+  endorsed-at: i64,
+  prev-signer: signing-public-key,
+  signature: signature-bytes,
+]
 
 key-bundle-payload = {
   1: 1,                              ; v
@@ -202,7 +228,7 @@ key-bundle-payload = {
   5: i64,                            ; expires_at (> issued_at)
   6: [+ encryption-public-key],      ; encryption_keys: current keys only, most preferred first
   7: [+ signing-key-entry],          ; signing_keys (one per device or delegated unit)
-  ? 8: sha256,                       ; prev_bundle_hash: SHA-256 of the previous bundle's payload bytes
+  ? 8: sha256,                       ; prev_bundle_hash: SHA-256 of version - 1 payload bytes
   ? 9: absolute-uri,                 ; stable_subject_uri: immutable identity anchor
   * ext-key => any,
 }
@@ -218,7 +244,7 @@ signing-key-entry = {
 
 trust-proof = {
   1: tstr .size (1..64),             ; identifies the external verification profile and its version
-  2: bstr .size (1..131072),         ; proof bytes
+  2: bstr .size (1..131072),         ; profile-specific verifiable proof bytes
   ? 3: absolute-uri,                 ; verifier_hint: log or authority origin
   * ext-key => any,
 }

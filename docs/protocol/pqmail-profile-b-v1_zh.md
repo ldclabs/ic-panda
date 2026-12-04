@@ -1,43 +1,36 @@
-# PQMail Profile B · 有见证的邮箱密钥日志
+# PQMail Profile B · 有见证的全域密钥透明日志（草案 v0.5）
 
-可选规范 `pqmail-kt/1`，工作草案。收件方可验证某邮箱当前公布的公钥束出现在该邮箱日志的最后一项，并确认日志延续了此前保存的历史。证明装入公钥束的 `unprotected[-65540]`，条目为 `{1: "pqmail-kt/1", 2: proof_bytes}`。[核心规范 §4](pqmail-v1_zh.md#4-公钥发现) · [证明 CDDL](pqmail-profile-b-v1.cddl)
+可选规范 `pqmail-kt/1`，工作草案。每个域维护一棵 **256 层位图压缩稀疏状态树**，并将每个纪元的状态根追加到一棵由独立见证人共签的 **RFC 9162 追加纪元日志**中：无论域内有百名还是千万名用户，日志运营方与见证人每纪元仅需共签 **1 次全域根（`O(1)`）**，既不向见证人泄露明文用户名，又能为首次查询者提供全域统一防分叉保证。证明装入公钥束的 `unprotected[-65540]`：`{1: "pqmail-kt/1", 2: proof_bytes}`。[核心规范 §4](pqmail-v1_zh.md#4-公钥发现与无死锁轮换) · [证明 CDDL](pqmail-profile-b-v1.cddl)
 
-## 1. 信任根
+## 1. 信任根与两层树结构
 
-验证方通过独立可信配置，为一个确切的小写 ASCII 域固定两把不同的原始 ML-DSA-65 公钥，顺序为日志运营方、独立见证人，每把 1,952 字节。配置者负责核实域的发布授权和双方的独立运营。公钥变更须经相同的带外授权。束、下载响应和 `verifier_hint` 均不得改变配置。
-
-下文 `C` 表示核心规范 §2.4 的确定性 CBOR，`H` 表示 SHA-256，字符串常量为 CBOR 文本，`0x00`、`0x01` 各为一个字节。所有签名均为纯 ML-DSA-65，空上下文，直接签指定字节。域与 `lookup_local` 由核心 §2.1 从目标邮箱得到；仅 ASCII 大小写不同的拼写共享日志。叶中保留已发布的确切 `bundle.address`。[RFC 9964 §5](https://www.rfc-editor.org/rfc/rfc9964#section-5)
+验证方通过独立可信配置，为一个确切的小写 ASCII 域固定两把不同的原始 ML-DSA-65 公钥（顺序为日志运营方、独立见证人，各 1,952 字节）。下文 `C` 表示核心 §2.4 确定性 CBOR，`H` 表示 SHA-256，`MAX_CLOCK_SKEW = 300` 秒：
 
 ```text
-anchor = H(C(["pqmail/b/anchor/1", domain, log_public_key, witness_public_key]))
-entry  = C([bundle.address, H(bundle_payload_bytes)])
-leaf   = H(0x00 || entry)
-node(left, right) = H(0x01 || left || right)
+anchor     = H(C(["pqmail/b/anchor/1", domain, log_public_key, witness_public_key]))
+slot       = H(C(["pqmail/b/slot/1", anchor, lookup_local]))
+state_leaf = H(0x00 || C([bundle.address, bundle.version, H(bundle_payload_bytes)]))
+empty_0    = H(0x02)
+node(l, r) = H(0x01 || l || r)
+epoch_leaf = H(0x00 || state_root)
+head       = C(["pqmail/b/head/1", anchor, log_size, log_root, issued_at])
+proof_bytes = C([log_size, issued_at, bitmap, state_siblings, log_inclusion, log_consistency, log_sig, witness_sig])
 ```
 
-## 2. 发布与证明
+- **位图压缩稀疏状态树（256 层）**：`empty_{i+1} = node(empty_i, empty_i)`。从叶到根（`i = 0..255`），对应 `slot` 从根计数的第 `255 - i` 位（`slot[31 - floor(i/8)]` 的第 `i % 8` 位）：若该层兄弟不等于 `empty_i`，则 `bitmap` 同一位设为 `1` 并按 `i` 递增顺序将该 32 B 兄弟放入 `state_siblings`（若等于 `empty_i` 则位必须为 `0` 且不占体积，违反规范编码拒绝）。
+- **追加纪元日志（RFC 9162 §2.1）**：每个纪元将最新的全域 `state_root` 作为 `epoch_leaf` 追加至日志末尾（索引 `log_size - 1`）。`log_inclusion` 仅证明末项 `log_size - 1` 属于 `log_root`；`log_consistency` 证明 `log_root` 延续了客户端缓存的全域检查点 `(old_log_size, old_log_root)`。客户端可通过 `?pqmail-b-from=N`（首次 `N = 0`）请求相对本地日志长度的一致性路径。[RFC 9162 §2.1](https://www.rfc-editor.org/rfc/rfc9162#section-2.1) · [RFC 9964 §5](https://www.rfc-editor.org/rfc/rfc9964#section-5)
 
-每个 `(anchor, lookup_local)` 有一棵追加日志树。运营方认证发布者、验证束自签名，为每次获准的更高版本追加一条记录；撤销整项绑定时追加 `C([bundle.address])` 作为叶输入。见证人持久保存各邮箱的检查点，只对已核对追加历史的当前树头签名。两方均须按可信时钟签发，仅可为仍是当前状态的树头更新时间。公开可审计性依赖见证人或监视者实际保存、比较检查点；运营方的入驻授权仍是邮箱所有权的信任边界。
+## 2. 验证
 
-按 RFC 9162 §2.1 在最大且严格小于树长的 2 的幂处分割。包含路径和一致性路径分别使用 §2.1.3 和 §2.1.4 的 SHA-256 算法与原顺序。这里固定的是 PQMail 邮箱日志的线格式；不使用 CT 或 IETF KEYTRANS 消息编码。[RFC 9162 §2.1](https://www.rfc-editor.org/rfc/rfc9162#section-2.1)
+1. 按核心 §2.1、§4.1 验证目标地址、束有效期与自签名，取唯一 `pqmail-kt/1` 条目并按 CDDL 严格解码。
+2. 要求 `bundle.issued_at <= issued_at <= now + MAX_CLOCK_SKEW` 且 `now - issued_at < 3600` 秒。
+3. 核对 `state_siblings.length == popcount(bitmap)`，由 `state_leaf` 结合 `bitmap` 与 `state_siblings`（拒绝任何等于 `empty_i` 的冗余兄弟）逐层还原 `state_root`；再由 `epoch_leaf = H(0x00 || state_root)` 与 `log_inclusion`（长度须等于 `log_size - 1` 的二进制 `1` 个数）还原 `log_root`，并用两把已固定公钥各自验证 `head` 的纯 ML-DSA-65（空上下文）签名。
+4. 读取该域共享检查点 `(old_log_size, old_log_root, old_issued_at)`：首次接受时 `log_consistency` 须为空；已有检查点时，`log_size < old_log_size` 或 `issued_at < old_issued_at` 即拒绝；`log_size == old_log_size` 时须 `log_root == old_log_root` 且 `log_consistency` 为空；`log_size > old_log_size` 时须完整通过 RFC 9162 §2.1.4.2 一致性验证。
+5. 执行核心 §4.3 缓存更新检查，通过后原子保存全域检查点与邮箱绑定。
 
-```text
-head = C(["pqmail/b/head/1", anchor, lookup_local, size, root, issued_at])
-proof_bytes = C([size, issued_at, inclusion, consistency, log_sig, witness_sig])
-```
+## 3. 可复算向量
 
-`issued_at` 为 Unix 秒。`inclusion` 仅证明零基索引 `size-1`。客户端在 A 的同源目录 URL 后附 `?pqmail-b-from=N` 获取相对本地检查点的证明，`N` 为无前导零的十进制树长，首次为 `0`。若 `N > size`，服务端须返回失败。成功响应仍为完整公钥束，缓存须区分查询串。带内证明缺少所需路径时可按本地树长重新获取。
-
-## 3. 验证
-
-1. 按核心 §2.1、§4.1 验证目标地址、束有效期与自签名。只取固定域下唯一的 `pqmail-kt/1` 条目。按 CDDL 严格解码其字节，包括路径元素长度、定长数组与无尾随数据。
-2. 要求 `bundle.issued_at <= issued_at <= now` 且 `now - issued_at < 3600` 秒。从上述叶出发，按收到的顺序对每个兄弟计算 `node(sibling, current)`。路径项数必须等于 `size-1` 的二进制 1 的个数。所得根与本地配置组成 `head`，两把公钥各自的签名都必须通过。
-3. 首次接受时一致性路径须为空。有缓存时按 `(anchor, lookup_local)` 读取旧 `(size, root, issued_at)`。树长或时间减小即拒绝。树长相等时，根须相同且一致性路径为空；树长增大时，须用旧大小、旧根、新大小、新根完整验证 RFC 9162 §2.1.4.2 一致性路径。
-4. 执行核心 §4.2 的邮箱固定规则；与并发更新后的最新缓存比较，全部通过才一起保存新检查点及束。任一步失败均不得提升等级、覆盖缓存或回退首次信任。检查点证明该时刻的目录绑定；新鲜度窗口内仍可能收到稍早的状态。撤销叶或历史叶不能作为当前束使用。
-
-## 4. 可复算向量
-
-在仓库根目录运行以下命令，环境与核心向量相同。JSON 的 `trust_roots` 是独立配置输入，`samples.*.bundle_cose_b64` 是携带证明的完整公钥束；`root_hex`、`head_cbor_hex` 是预期结果。树长 3 的首次查找与 3→5 的更新覆盖非完整二叉树。负例还保留了一条对历史叶有效的 RFC 9162 包含路径，PQMail 必须拒绝它。[Profile B 向量](../../tests/vectors/pqmail-v1/profile-b.vectors.json)
+[profile-b.vectors.json](../../tests/vectors/pqmail-v1/profile-b.vectors.json) 覆盖多邮箱共享同一纪元根、日志从大小 3 扩展到 5 的非完整二叉树一致性、非最末纪元叶拦截、位图冗余空兄弟拒绝与时钟偏差校验：
 
 ```sh
 node scripts/gen-pqmail-vectors.mjs --profile-b /tmp/pqmail-b.json

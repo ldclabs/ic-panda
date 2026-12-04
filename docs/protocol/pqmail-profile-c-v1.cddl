@@ -1,8 +1,11 @@
-; PQMail Profile C: contents of trust-proof[2] for type "pqmail-state/1".
+; PQMail Profile C: contents of trust-proof[2] for type "pqmail-state/1" (Draft v0.5).
+; Bitmap-compressed 256-level sparse state tree authenticated by a configurable t-of-n validator quorum.
 c-proof = [
   height: 1..18446744073709551615,
-  issued-at: uint,
-  siblings: bstr .size 8192,          ; 256 SHA-256 values, leaf to root
-  signatures: [c-vote, c-vote, c-vote],
+  issued-at: 0..9223372036854775807,  ; non-negative i64 Unix seconds
+  bitmap: bstr .size 32,              ; 256-bit non-empty sibling bitmap (leaf-to-root)
+  siblings: [0*256 c-hash],           ; non-default sparse-tree siblings matching popcount(bitmap)
+  signatures: [1*64 c-vote],          ; strictly increasing validator indices meeting configured threshold
 ]
-c-vote = [index: 0..3, signature: bstr .size 3309]
+c-hash = bstr .size 32
+c-vote = [index: 0..63, signature: bstr .size 3309]

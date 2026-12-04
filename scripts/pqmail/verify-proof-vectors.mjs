@@ -1,18 +1,45 @@
-// Recipient side. Only the independently configured roots may authenticate a head.
+// Independent recipient-side verifier for optional directory profiles (Draft v0.5).
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
 const H = (...parts) => createHash('sha256').update(Buffer.concat(parts)).digest()
 const parent = (l, r) => H(Buffer.from([1]), l, r)
 const bytes = (v, len) => Buffer.isBuffer(v) && v.length === len
-const uint = (v) => (Number.isSafeInteger(v) || typeof v === 'bigint') && v >= 0 && v <= 0xffffffffffffffffn
+const nonNegI64 = (v) => (Number.isSafeInteger(v) || typeof v === 'bigint') && v >= 0 && v <= 0x7fffffffffffffffn
+const posU64 = (v) => (Number.isSafeInteger(v) || typeof v === 'bigint') && v >= 1 && v <= 0xffffffffffffffffn
 const b64 = (s) => Buffer.from(s, 'base64')
+const MAX_CLOCK_SKEW = 300n
+
+const EMPTY_HASHES = (() => {
+  const out = [H(Buffer.from([2]))]
+  for (let i = 1; i < 256; i++) out.push(parent(out[i - 1], out[i - 1]))
+  return out
+})()
 
 function requireProof(ok, reason) {
   if (!ok) throw new Error(reason)
 }
 
-// RFC 9162 section 2.1.4.2. Work only with integer counters, including above 2^53.
+function evalSparseRoot(leaf, slot, bitmap, siblings) {
+  requireProof(bytes(bitmap, 32) && Array.isArray(siblings) && siblings.every((s) => bytes(s, 32)), 'encoding')
+  let root = leaf
+  let sIdx = 0
+  for (let i = 0; i < 256; i++) {
+    const hasNonEmpty = (bitmap[31 - Math.floor(i / 8)] & (1 << (i % 8))) !== 0
+    let sib = EMPTY_HASHES[i]
+    if (hasNonEmpty) {
+      requireProof(sIdx < siblings.length, 'encoding')
+      sib = siblings[sIdx++]
+      requireProof(!sib.equals(EMPTY_HASHES[i]), 'encoding') // reject redundant default empty sibling
+    }
+    const right = (slot[31 - Math.floor(i / 8)] & (1 << (i % 8))) !== 0
+    root = right ? parent(sib, root) : parent(root, sib)
+  }
+  requireProof(sIdx === siblings.length, 'encoding')
+  return root
+}
+
+// RFC 9162 section 2.1.4.2 consistency verification.
 function consistent(oldSize, oldRoot, size, root, path) {
   let fn = oldSize - 1n
   let sn = size - 1n
@@ -36,50 +63,47 @@ function consistent(oldSize, oldRoot, size, root, path) {
 }
 
 function logHead(proof, leaf, cfg, local, prior, api) {
-  requireProof(proof.length === 6, 'encoding')
-  const [size, issued, path, consistency, logSig, witnessSig] = proof
+  requireProof(proof.length === 8, 'encoding')
+  const [size, issued, bitmap, stateSiblings, path, consistency, logSig, witnessSig] = proof
   for (const [list, limit] of [[path, 64], [consistency, 65]]) {
     requireProof(Array.isArray(list) && list.length <= limit && list.every((b) => bytes(b, 32)), 'encoding')
   }
-  let root = leaf, i = 0
+  const slot = H(api.encode(['pqmail/b/slot/1', cfg.anchor, local]))
+  const stateRoot = evalSparseRoot(leaf, slot, bitmap, stateSiblings)
+  let logRoot = H(Buffer.from([0]), stateRoot)
+  let i = 0
   for (let index = BigInt(size) - 1n; index > 0n; index >>= 1n) {
     if (index & 1n) {
       requireProof(i < path.length, 'inclusion')
-      root = parent(path[i++], root)
+      logRoot = parent(path[i++], logRoot)
     }
   }
   requireProof(i === path.length, 'inclusion')
-  const head = api.encode(['pqmail/b/head/1', cfg.anchor, local, size, root, issued])
+  const head = api.encode(['pqmail/b/head/1', cfg.anchor, size, logRoot, issued])
   for (const [key, signature] of [[cfg.keys[0], logSig], [cfg.keys[1], witnessSig]]) {
     requireProof(bytes(signature, 3309) && api.signatureValid({ alg: -49, pub: key }, head, signature), 'signature')
   }
   if (prior) {
-    requireProof(prior.local === local && prior.anchor.equals(cfg.anchor) && size >= prior.position && issued >= prior.issued, 'checkpoint')
-    if (size === prior.position) requireProof(root.equals(prior.root), 'checkpoint')
+    requireProof(prior.anchor.equals(cfg.anchor) && size >= prior.position && issued >= prior.issued, 'checkpoint')
+    if (size === prior.position) requireProof(logRoot.equals(prior.root) && issued === prior.issued, 'checkpoint')
   }
   if (!prior || size === prior.position) requireProof(consistency.length === 0, 'consistency')
-  else requireProof(consistent(BigInt(prior.position), prior.root, BigInt(size), root, consistency), 'consistency')
-  return { anchor: cfg.anchor, local, position: size, root, issued, head }
+  else requireProof(consistent(BigInt(prior.position), prior.root, BigInt(size), logRoot, consistency), 'consistency')
+  return { anchor: cfg.anchor, position: size, root: logRoot, stateRoot, slot, issued, head }
 }
 
 function stateHead(proof, leaf, cfg, local, prior, api) {
-  requireProof(proof.length === 4, 'encoding')
-  const [height, issued, siblings, sigs] = proof
-  requireProof(bytes(siblings, 8192), 'encoding')
+  requireProof(proof.length === 5, 'encoding')
+  const [height, issued, bitmap, siblings, sigs] = proof
   const slot = H(api.encode(['pqmail/c/slot/1', cfg.domain, local]))
-  let root = leaf
-  for (let i = 0; i < 256; i++) {
-    const sibling = siblings.subarray(i * 32, (i + 1) * 32)
-    const right = slot[31 - Math.floor(i / 8)] & (1 << (i % 8))
-    root = right ? parent(sibling, root) : parent(root, sibling)
-  }
+  const root = evalSparseRoot(leaf, slot, bitmap, siblings)
   const head = api.encode(['pqmail/c/head/1', cfg.anchor, height, root, issued])
-  requireProof(Array.isArray(sigs) && sigs.length === 3, 'quorum')
+  requireProof(Array.isArray(sigs) && sigs.length >= cfg.threshold && sigs.length <= cfg.keys.length, 'quorum')
   let previous = -1
   for (const vote of sigs) {
     requireProof(Array.isArray(vote) && vote.length === 2, 'encoding')
     const [i, sig] = vote
-    requireProof(Number.isInteger(i) && i > previous && i <= 3, 'quorum')
+    requireProof(Number.isInteger(i) && i > previous && i < cfg.keys.length, 'quorum')
     requireProof(bytes(sig, 3309) && api.signatureValid({ alg: -49, pub: cfg.keys[i] }, head, sig), 'signature')
     previous = i
   }
@@ -101,42 +125,61 @@ function verifyAttached(wire, cfg, target, now, checkpoint, bundlePin, api) {
   const raw = records[0].get(2)
   requireProof(Buffer.isBuffer(raw) && raw.length > 0 && raw.length <= 131072, 'encoding')
   const proof = api.decode(raw)
-  requireProof(Array.isArray(proof) && uint(proof[0]) && proof[0] > 0 && uint(proof[1]), 'encoding')
+  requireProof(Array.isArray(proof) && posU64(proof[0]) && nonNegI64(proof[1]), 'encoding')
   const issued = proof[1]
-  requireProof(issued >= bundle.payload.get(4) && issued <= now && BigInt(now) - BigInt(issued) < 3600n, 'freshness')
+  requireProof(
+    BigInt(issued) >= BigInt(bundle.payload.get(4)) &&
+      BigInt(issued) <= BigInt(now) + MAX_CLOCK_SKEW &&
+      BigInt(now) - BigInt(issued) < 3600n,
+    'freshness',
+  )
   const digest = H(bundle.payloadBytes)
-  const leaf = H(Buffer.from([0]), api.encode([bundle.address, digest]))
+  const version = bundle.payload.get(3)
+  const leaf = H(Buffer.from([0]), api.encode([bundle.address, version, digest]))
   const next = cfg.type === 'pqmail-kt/1'
     ? logHead(proof, leaf, cfg, id.lookup, checkpoint, api)
     : stateHead(proof, leaf, cfg, id.lookup, checkpoint, api)
   if (bundlePin) api.checkUpdate(bundlePin, bundle, now, 'verified')
-  return { checkpoint: next, bundlePin: {
-    address: bundle.address, version: bundle.payload.get(3), subject: bundle.payload.get(9),
-    hash: digest, signing: bundle.signing, verified: true,
-  } }
+  return {
+    checkpoint: next,
+    bundlePin: {
+      address: bundle.address,
+      version,
+      subject: bundle.payload.get(9),
+      hash: digest,
+      signing: bundle.signing,
+      verified: true,
+    },
+  }
 }
 
-function config(type, domain, keys, encode) {
+function config(type, domain, keys, threshold, encode) {
   requireProof(keys.every((key) => bytes(key, 1952)), 'trust root')
   if (type === 'pqmail-kt/1') {
     requireProof(keys.length === 2 && !keys[0].equals(keys[1]), 'trust root')
     return { type, domain, keys, anchor: H(encode(['pqmail/b/anchor/1', domain, ...keys])) }
   }
   const sorted = [...keys].sort(Buffer.compare)
-  requireProof(sorted.length === 4 && sorted.every((k, i) => i === 0 || !sorted[i - 1].equals(k)), 'trust root')
-  return { type, domain, keys: sorted, anchor: H(encode(['pqmail/c/anchor/1', domain, sorted])) }
+  requireProof(
+    sorted.length >= 1 &&
+      sorted.length <= 64 &&
+      Number.isInteger(threshold) &&
+      threshold >= 1 &&
+      threshold <= sorted.length &&
+      sorted.every((k, i) => i === 0 || !sorted[i - 1].equals(k)),
+    'trust root',
+  )
+  return { type, domain, threshold, keys: sorted, anchor: H(encode(['pqmail/c/anchor/1', domain, threshold, sorted])) }
 }
 
 export function verifyProfileVectors(profile, v, api) {
   const type = profile === 'profile-b' ? 'pqmail-kt/1' : 'pqmail-state/1'
   assert.equal(v.schema, type + '-vectors')
-  // The fixture supplies the trusted configuration separately from the COSE message.
-  const cfg = config(type, v.domain, v.trust_roots.map((r) => b64(r.public_key_b64)), api.encode)
+  assert.equal(v.spec_version, '0.5')
+  const cfg = config(type, v.domain, v.trust_roots.map((r) => b64(r.public_key_b64)), v.threshold ?? 0, api.encode)
   assert.equal(cfg.anchor.toString('hex'), v.anchor_hex)
   assert.equal(api.mailboxIdentity(v.target).lookup, v.lookup_local)
-  for (const item of v.leaf_inputs ?? []) {
-    assert.equal(H(Buffer.from([0]), api.encode([item.address, Buffer.from(item.payload_sha256_hex, 'hex')])).toString('hex'), item.leaf_hex)
-  }
+
   const accepted = new Map()
   for (const test of v.cases) {
     const sample = v.samples[test.sample]
@@ -162,7 +205,7 @@ export function verifyProfileVectors(profile, v, api) {
     if (test.replace_root) {
       const keys = [...cfg.keys]
       keys[test.replace_root[0]] = b64(test.replace_root[1])
-      trust = config(type, cfg.domain, keys, api.encode)
+      trust = config(type, cfg.domain, keys, cfg.threshold ?? 0, api.encode)
     }
     const target = test.target ?? sample.target ?? v.target
     const { domain, lookup } = api.mailboxIdentity(target)
@@ -173,7 +216,9 @@ export function verifyProfileVectors(profile, v, api) {
       continue
     }
     const result = run()
-    assert.equal(result.checkpoint.root.toString('hex'), sample.root_hex, test.name)
+    const expectedRootHex = sample.log_root_hex ?? sample.root_hex
+    assert.equal(result.checkpoint.root.toString('hex'), expectedRootHex, test.name)
+    if (sample.state_root_hex) assert.equal(result.checkpoint.stateRoot.toString('hex'), sample.state_root_hex, test.name)
     assert.equal(result.checkpoint.head.toString('hex'), sample.head_cbor_hex, test.name)
     assert.equal(result.checkpoint.issued, sample.issued_at, test.name)
     if (result.checkpoint.slot) assert.equal(result.checkpoint.slot.toString('hex'), sample.slot_hex)
@@ -181,5 +226,5 @@ export function verifyProfileVectors(profile, v, api) {
     accepted.set(test.sample, { checkpoint: result.checkpoint, bindings })
   }
   assert.equal(accepted.size, Object.keys(v.samples).length, 'all positive samples must be opened')
-  console.log(`Verified ${v.cases.length} ${type} cases, including the enclosing PQMail key bundle.`)
+  console.log(`Verified ${v.cases.length} ${type} v0.5 cases, including bitmap compression & domain-wide checkpoints.`)
 }

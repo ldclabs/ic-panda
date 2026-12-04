@@ -1,11 +1,14 @@
-; PQMail Profile B: contents of trust-proof[2] for type "pqmail-kt/1".
+; PQMail Profile B: contents of trust-proof[2] for type "pqmail-kt/1" (Draft v0.5).
+; Domain-wide sparse state tree anchored in a witnessed RFC 9162 epoch log (O(1) witness signing).
 b-proof = [
-  size: 1..18446744073709551615,
-  issued-at: uint,
-  inclusion: [0*64 b-hash],
-  consistency: [0*65 b-hash],
+  log-size: 1..18446744073709551615,
+  issued-at: 0..9223372036854775807,  ; non-negative i64 Unix seconds
+  bitmap: bstr .size 32,              ; 256-bit non-empty sibling bitmap (leaf-to-root)
+  state-siblings: [0*256 b-hash],     ; non-default sparse-tree siblings matching popcount(bitmap)
+  log-inclusion: [0*64 b-hash],       ; RFC 9162 inclusion path for epoch index `log-size - 1`
+  log-consistency: [0*65 b-hash],     ; RFC 9162 consistency path from cached `old-log-size`
   log-signature: b-signature,
   witness-signature: b-signature,
 ]
 b-hash = bstr .size 32
-b-signature = bstr .size 3309        ; raw ML-DSA-65
+b-signature = bstr .size 3309         ; raw ML-DSA-65
