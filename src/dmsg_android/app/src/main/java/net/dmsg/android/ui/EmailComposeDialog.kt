@@ -45,12 +45,14 @@ internal fun EmailComposeDialog(
         client.email.editors.close(composition)
     }
     val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
-    val initial = remember(draftKey) { MailDraft(from = initialFrom, to = composition.to, subject = composition.subject, body = composition.body) }
+    val initial = remember(draftKey) { MailDraft(from = initialFrom, to = composition.to, cc = composition.cc, subject = composition.subject, body = composition.body) }
     var draft by remember(draftKey) { mutableStateOf(client.email.editors.draft(draftKey) ?: initial) }
     var sending by remember { mutableStateOf(false) }
+    var confirmPlaintextRecipients by remember { mutableStateOf<List<String>?>(null) }
     fun edit(next: MailDraft) {
         if (sending) return
         draft = next
+        confirmPlaintextRecipients = null
         client.email.editors.edit(draftKey, next.takeUnless { it == initial })
     }
     var deciding by remember { mutableStateOf(false) }
@@ -103,7 +105,7 @@ internal fun EmailComposeDialog(
         attachmentPlan.oversized.isEmpty() &&
         (draft.subject.isNotBlank() || draft.body.isNotBlank() || draft.attachments.isNotEmpty())
 
-    fun send() {
+    fun dispatchSend(confirmPlaintext: Boolean) {
         if (!canSend) return
         sending = true
         error = null
@@ -115,6 +117,7 @@ internal fun EmailComposeDialog(
             subject = draft.subject.trim(), text = draft.body, libraryAttachments = draft.attachments,
             cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) draft.expiryDays.toULong() * 86_400_000uL else null,
             inReplyTo = composition.inReplyTo, threadId = composition.threadId,
+            confirmPlaintextRecipients = confirmPlaintext,
         ), onError = { code ->
             sending = false
             if (code in setOf("EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING")) edit(draft.copy(uncertain = true))
@@ -130,6 +133,16 @@ internal fun EmailComposeDialog(
                 str(R.string.email_partly_delivered, ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)))
             onDismiss()
         }
+    }
+
+    fun send() {
+        if (!canSend) return
+        val plaintextTargets = allRecipients.filter { externalMailRecipient(it, draft.from) }
+        if (plaintextTargets.isNotEmpty() && plaintextTargets.size < allRecipients.size) {
+            confirmPlaintextRecipients = plaintextTargets
+            return
+        }
+        dispatchSend(confirmPlaintext = false)
     }
     val formScroll = rememberScrollState()
     LaunchedEffect(error, draft.uncertain) { if (error != null || draft.uncertain) formScroll.scrollTo(0) }
@@ -278,6 +291,27 @@ internal fun EmailComposeDialog(
                 }
             }
         }
+    }
+
+    confirmPlaintextRecipients?.let { recipients ->
+        AlertDialog(
+            onDismissRequest = { confirmPlaintextRecipients = null },
+            title = { Text(str(R.string.email_plaintext_group_confirm_title)) },
+            text = { Text(str(R.string.email_plaintext_group_confirm_body, recipients.joinToString(", "))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmPlaintextRecipients = null
+                    dispatchSend(confirmPlaintext = true)
+                }) {
+                    Text(str(R.string.email_plaintext_group_confirm_action), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmPlaintextRecipients = null }) {
+                    Text(str(R.string.text_cancel_998b9c4))
+                }
+            },
+        )
     }
 
     if (deciding) AlertDialog(onDismissRequest = { deciding = false },

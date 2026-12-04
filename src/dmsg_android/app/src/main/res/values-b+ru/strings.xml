@@ -111,6 +111,8 @@
     <string name="email_active_aliases" formatted="false">"Active aliases"</string>
     <string name="email_add_cc_bcc" formatted="false">"Add Cc / Bcc"</string>
     <string name="email_add_domain" formatted="false">"Add custom domain"</string>
+    <string name="email_ai_attribution_automated" formatted="false">"Автоматический отправитель"</string>
+    <string name="email_ai_attribution_delegated" formatted="false">"Делегированный агент"</string>
     <string name="email_alias_custom" formatted="false">"Custom"</string>
     <string name="email_alias_random" formatted="false">"Случайный"</string>
     <string name="email_alias_tombstone_hint" formatted="false">"Destroyed aliases are permanently tombstoned so no one can re-register them."</string>
@@ -121,6 +123,8 @@
     <string name="email_archive" formatted="false">"Архивировать"</string>
     <string name="email_attachment_limit_hint" formatted="false">"Attachments up to 25 MiB inline; larger files use encrypted cloud links."</string>
     <string name="email_bcc" formatted="false">"Bcc"</string>
+    <string name="email_bcc_reply_all_confirm_body" formatted="false">"Вы получили это письмо в скрытой копии (Bcc). Ответ всем раскроет ваш адрес всем участникам переписки."</string>
+    <string name="email_bcc_reply_all_confirm_title" formatted="false">"Ответить всем на скрытую копию (Bcc)?"</string>
     <string name="email_catch_all" formatted="false">"Catch-all (*@domain)"</string>
     <string name="email_cc" formatted="false">"Cc"</string>
     <string name="email_choose_outbound" formatted="false">"Choose outbound addresses"</string>
@@ -170,6 +174,9 @@
     <string name="email_partly_delivered" formatted="true">"Отправлено, но не доставлено: %1$s."</string>
     <string name="email_paused" formatted="false">"Приостановлена"</string>
     <string name="email_pending_dns" formatted="false">"Pending DNS"</string>
+    <string name="email_plaintext_group_confirm_action" formatted="false">"Всё равно отправить"</string>
+    <string name="email_plaintext_group_confirm_body" formatted="true">"У этих внешних получателей нет ключа PQMail — они получат письмо по обычному SMTP без сквозного шифрования: %1$s"</string>
+    <string name="email_plaintext_group_confirm_title" formatted="false">"Отправить незашифрованную копию части получателей?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
     <string name="email_previous" formatted="false">"Предыдущее письмо"</string>
@@ -179,6 +186,7 @@
     <string name="email_regenerate" formatted="false">"Regenerate"</string>
     <string name="email_remote_images_blocked" formatted="false">"Remote images are blocked to protect your IP and privacy."</string>
     <string name="email_remove_star" formatted="false">"Remove star"</string>
+    <string name="email_reply_all" formatted="false">"Ответить всем"</string>
     <string name="email_rotate_key" formatted="false">"Rotate email key"</string>
     <string name="email_screener" formatted="false">"Screener"</string>
     <string name="email_screener_allow_add" formatted="false">"Allow and add contact"</string>
@@ -194,12 +202,18 @@
     <string name="email_security_pgp" formatted="false">"End-to-end encrypted · OpenPGP"</string>
     <string name="email_security_plain" formatted="false">"SMTP · Незашифрованное соединение"</string>
     <string name="email_security_pq" formatted="false">"End-to-end encrypted · Post-Quantum"</string>
+    <string name="email_security_pqmail_tofu" formatted="false">"Постквантовое E2EE (TOFU) · PQMail/1"</string>
+    <string name="email_security_pqmail_verified" formatted="false">"Подтверждённое постквантовое E2EE · PQMail/1"</string>
     <string name="email_select_prompt" formatted="false">"Select an email"</string>
     <string name="email_sender" formatted="false">"Отправитель"</string>
     <string name="email_sent" formatted="false">"Отправлено"</string>
     <string name="email_signature" formatted="false">"Подпись"</string>
+    <string name="email_spoof_outer_from_mismatch" formatted="true">"Внешний отправитель SMTP (%1$s) не совпадает с подписанным отправителем PQMail (%2$s)."</string>
+    <string name="email_spoof_resealed_forward" formatted="false">"Возможна скрытая пересылка: сообщение PQMail перешифровано для получателя, отсутствующего в подписанных заголовках."</string>
     <string name="email_spoof_warning" formatted="false">"Sender authentication or display name looks suspicious. Verify before replying or clicking links."</string>
     <string name="email_star" formatted="false">"В избранное"</string>
+    <string name="email_structured_parts_title" formatted="false">"Структурированные машинные данные (PQMail-AI/1)"</string>
+    <string name="email_structured_parts_untrusted" formatted="false">"Недоверенные машиночитаемые данные, отделённые от текста письма. Никогда не дают полномочий."</string>
     <string name="email_subject" formatted="false">"Тема"</string>
     <string name="email_title" formatted="false">"Эл. почта"</string>
     <string name="email_to_placeholder" formatted="false">"To (@handle, account ID, or email)"</string>

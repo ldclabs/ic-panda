@@ -178,8 +178,12 @@
 	<string>ID tác tử</string>
 	<key>Agents</key>
 	<string>Tác tử</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>Bạn đã đạt giới hạn tạo bí danh trong 365 ngày qua. Bạn có thể tạo thêm khi một lần tạo trước đó nằm ngoài khoảng thời gian này. Hủy bí danh không đặt lại giới hạn.</string>
 	<key>Alias type</key>
 	<string>Alias type</string>
+	<key>Aliases kept</key>
+	<string>Bí danh đang giữ</string>
 	<key>All</key>
 	<string>Tất cả</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>Tự động điền chỉ nhận các mục đăng nhập bạn chọn và yêu cầu xác thực hệ thống độc lập với không gian làm việc. Khi dMsg đang mở và đã mở khóa, ảnh chụp sẽ theo các thay đổi của những mục đó; nếu không được cập nhật, ảnh chụp hết hạn sau 24 giờ. Tên người dùng và tên trang web có thể xuất hiện trong gợi ý của hệ thống.</string>
 	<key>AutoFill snapshot updated</key>
 	<string>Đã cập nhật ảnh chụp nhanh Tự động điền</string>
+	<key>Automated sender</key>
+	<string>Người gửi tự động</string>
 	<key>Automatic foreground sync</key>
 	<string>Đồng bộ hóa tiền cảnh tự động</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>Ngày</string>
 	<key>Days before removal</key>
 	<string>Số ngày lưu giữ</string>
+	<key>Delegated agent</key>
+	<string>Tác nhân ủy quyền</string>
 	<key>Delegations</key>
 	<string>Đoàn đại biểu</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>Bản nháp và thư đã gửi được lưu trên thiết bị này.</string>
 	<key>Due %@</key>
 	<string>Hạn: %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>Khi đồng bộ tài khoản, thiết bị có quyền quản trị gốc tự động công bố khóa công khai để người khác có thể gửi email dMsg được mã hóa cho bạn.</string>
 	<key>EVM</key>
 	<string>EVM</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>Email</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email encryption key</key>
+	<string>Khóa mã hóa email</string>
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>Chìa khóa</string>
 	<key>Key fingerprint</key>
 	<string>Vân tay chìa khóa</string>
+	<key>Key generation</key>
+	<string>Thế hệ khóa</string>
 	<key>Key label</key>
 	<string>Nhãn chìa khóa</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>Không bao gồm</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>Chưa tạo; khóa được dẫn xuất khi thiết bị này đăng ký khóa của mình.</string>
+	<key>Not published</key>
+	<string>Chưa công bố</string>
 	<key>Not registered</key>
 	<string>Chưa đăng ký</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>Nếu không, dMsg sẽ khóa sau 3 phút. Khóa thiết bị luôn khóa không gian làm việc của bạn ngay lập tức.</string>
 	<key>Outcome no longer available</key>
 	<string>Kết quả không còn nữa</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>Người gửi SMTP bên ngoài (%1$@) không khớp với người gửi PQMail đã ký (%2$@).</string>
 	<key>Outputs swept</key>
 	<string>Output được quét</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>Tạm dừng chuyển</string>
 	<key>Paused</key>
 	<string>Tạm dừng</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>Bí danh tạm dừng vẫn được tính. Hủy một bí danh sẽ giải phóng một chỗ và ngừng sử dụng vĩnh viễn địa chỉ đó.</string>
 	<key>Payment card</key>
 	<string>Thẻ thanh toán</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>Chính sách trỏ đến một trường không có sẵn</string>
 	<key>Port</key>
 	<string>Cổng</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>Nghi ngờ chuyển tiếp ẩn: thư PQMail này đã được mã hóa lại cho người nhận không có trong tiêu đề đã ký.</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>E2EE hậu lượng tử (TOFU) · PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>Thay thế %@</string>
 	<key>Reply</key>
 	<string>Trả lời</string>
+	<key>Reply all</key>
+	<string>Trả lời tất cả</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>Trả lời tất cả cho thư Bcc?</string>
 	<key>Reply to message %llu</key>
 	<string>Trả lời tin nhắn %llu</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>Gửi</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>Gửi thư riêng miễn phí đến hỗ trợ dMsg. Kiểm tra mô tả, ảnh chụp và thông tin ứng dụng trước khi gửi.</string>
+	<key>Send anyway</key>
+	<string>Vẫn gửi</string>
 	<key>Send device request</key>
 	<string>Gửi yêu cầu thiết bị</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>Gửi đến thiết bị</string>
 	<key>Send to an administrator</key>
 	<string>Gửi cho quản trị viên</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>Gửi bản sao không mã hóa tới một số người nhận?</string>
 	<key>Send via code</key>
 	<string>Gửi qua mã</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>Việc mua dung lượng yêu cầu đăng ký App Store đang hoạt động.</string>
 	<key>Strict post-quantum active</key>
 	<string>Bảo vệ hậu lượng tử nghiêm ngặt đang bật</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>Dữ liệu máy có cấu trúc (PQMail-AI/1)</string>
 	<key>Subject</key>
 	<string>Chủ đề</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>Đây là những bản sao lưu đã được xác minh từ thiết bị trong tài khoản của bạn. Khôi phục rõ ràng để giữ một bản sao trên thiết bị này.</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>Các bản xuất này không bao giờ chứa khóa gốc của tài khoản hoặc khóa ký của thiết bị. Bản sao trong ứng dụng Tệp không theo các thay đổi của tệp nguồn; cần tạo ảnh chụp mới.</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>Những người nhận bên ngoài sau không có khóa PQMail và sẽ nhận thư qua SMTP tiêu chuẩn không có E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Các địa chỉ native này vẫn cần thiết bị cũ cho L1. Thành viên vẫn có thể quét chúng qua L2 khi mỗi output đủ lâu.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>Nhập ID tài khoản này để xác nhận</string>
 	<key>URL</key>
 	<string>URL</string>
+	<key>Unable to confirm publication</key>
+	<string>Chưa thể xác nhận việc công bố</string>
 	<key>Unable to open reminder</key>
 	<string>Không thể mở lời nhắc</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>Lời nhắc chưa đọc</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Quyền ủy quyền không hạn chế</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>Dữ liệu máy không đáng tin cậy được tách riêng khỏi nội dung thư. Không bao giờ cấp quyền.</string>
 	<key>Unverified</key>
 	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>Đã lưu tệp đính kèm đã được xác minh vào Tệp.</string>
 	<key>Verified package fingerprint</key>
 	<string>Dấu vân tay gói đã được xác minh</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>E2EE hậu lượng tử đã xác minh · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>Verify DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>Bạn chỉ có quyền đọc cuộc trò chuyện này.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>Bạn tự thực hiện thay đổi nhà cung cấp. dMsg ghi lại các tuyên bố của bạn và kiểm tra các sửa đổi cục bộ; nó không thể xác minh việc tạo, kiểm tra hoặc thu hồi ngược dòng.</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>Bạn nhận được thư này dưới dạng bản sao ẩn (Bcc). Trả lời tất cả sẽ tiết lộ địa chỉ của bạn cho mọi người trong chuỗi thư.</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>Bạn sẽ xác nhận giao dịch mua với Apple trước khi thanh toán.</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>Khóa mã hóa email</string>
-	<key>Key generation</key>
-	<string>Thế hệ khóa</string>
-	<key>Not published</key>
-	<string>Chưa công bố</string>
-	<key>Unable to confirm publication</key>
-	<string>Chưa thể xác nhận việc công bố</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>Khi đồng bộ tài khoản, thiết bị có quyền quản trị gốc tự động công bố khóa công khai để người khác có thể gửi email dMsg được mã hóa cho bạn.</string>
-	<key>Aliases kept</key>
-	<string>Bí danh đang giữ</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>Bí danh tạm dừng vẫn được tính. Hủy một bí danh sẽ giải phóng một chỗ và ngừng sử dụng vĩnh viễn địa chỉ đó.</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>Bạn đã đạt giới hạn tạo bí danh trong 365 ngày qua. Bạn có thể tạo thêm khi một lần tạo trước đó nằm ngoài khoảng thời gian này. Hủy bí danh không đặt lại giới hạn.</string>
 </dict>
 </plist>

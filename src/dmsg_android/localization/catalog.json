@@ -11107,5 +11107,103 @@
   "mail_alias_year_full": {
     "en": "Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.",
     "ios": "Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit."
+  },
+  "email_security_pqmail_verified": {
+    "en": "Verified post-quantum E2EE · PQMail/1",
+    "ios": "Verified post-quantum E2EE · PQMail/1"
+  },
+  "email_security_pqmail_tofu": {
+    "en": "Post-quantum E2EE (TOFU) · PQMail/1",
+    "ios": "Post-quantum E2EE (TOFU) · PQMail/1"
+  },
+  "email_spoof_outer_from_mismatch": {
+    "en": "Outer SMTP From (%1$s) does not match the signed PQMail sender (%2$s).",
+    "zh-Hans": "外层 SMTP 发件人（%1$s）与 PQMail 已签名发件人（%2$s）不一致。",
+    "zh-Hant": "外層 SMTP 寄件人（%1$s）與 PQMail 已簽章寄件人（%2$s）不一致。",
+    "fr": "L’expéditeur SMTP externe (%1$s) ne correspond pas à l’expéditeur PQMail signé (%2$s).",
+    "es": "El remitente SMTP externo (%1$s) no coincide con el remitente firmado de PQMail (%2$s).",
+    "ru": "Внешний отправитель SMTP (%1$s) не совпадает с подписанным отправителем PQMail (%2$s).",
+    "ar": "عنوان المرسل الخارجي SMTP (%1$s) لا يطابق المرسل الموقّع في PQMail (%2$s).",
+    "hi": "बाहरी SMTP प्रेषक (%1$s) हस्ताक्षरित PQMail प्रेषक (%2$s) से मेल नहीं खाता।",
+    "id": "Pengirim SMTP luar (%1$s) tidak cocok dengan pengirim PQMail bertanda tangan (%2$s).",
+    "pt-BR": "O remetente SMTP externo (%1$s) não corresponde ao remetente PQMail assinado (%2$s).",
+    "ja": "外側の SMTP 送信元（%1$s）が署名済み PQMail 送信者（%2$s）と一致しません。",
+    "de": "Äußerer SMTP-Absender (%1$s) stimmt nicht mit dem signierten PQMail-Absender (%2$s) überein.",
+    "ko": "외부 SMTP 발신자(%1$s)가 서명된 PQMail 발신자(%2$s)와 일치하지 않습니다.",
+    "it": "Il mittente SMTP esterno (%1$s) non corrisponde al mittente PQMail firmato (%2$s).",
+    "tr": "Dış SMTP göndereni (%1$s) imzalı PQMail göndereni (%2$s) ile eşleşmiyor.",
+    "vi": "Người gửi SMTP bên ngoài (%1$s) không khớp với người gửi PQMail đã ký (%2$s).",
+    "th": "ผู้ส่ง SMTP ภายนอก (%1$s) ไม่ตรงกับผู้ส่ง PQMail ที่ลงลายมือชื่อ (%2$s)",
+    "fil": "Hindi tugma ang panlabas na SMTP From (%1$s) sa nilagdaang PQMail sender (%2$s).",
+    "ms": "Pengirim SMTP luar (%1$s) tidak sepadan dengan pengirim PQMail bertandatangan (%2$s).",
+    "bn": "বাইরের SMTP প্রেরক (%1$s) স্বাক্ষরিত PQMail প্রেরকের (%2$s) সাথে মেলে না।",
+    "ur": "بیرونی SMTP مرسل (%1$s) دستخط شدہ PQMail مرسل (%2$s) سے میل نہیں کھاتا۔",
+    "pl": "Zewnętrzny nadawca SMTP (%1$s) nie zgadza się z podpisanym nadawcą PQMail (%2$s).",
+    "nl": "Buitenste SMTP-afzender (%1$s) komt niet overeen met de ondertekende PQMail-afzender (%2$s)."
+  },
+  "email_spoof_resealed_forward": {
+    "en": "Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.",
+    "ios": "Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers."
+  },
+  "email_plaintext_group_confirm_title": {
+    "en": "Send unencrypted copy to some recipients?",
+    "ios": "Send unencrypted copy to some recipients?"
+  },
+  "email_plaintext_group_confirm_body": {
+    "en": "These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %1$s",
+    "zh-Hans": "以下外部收件人未发现 PQMail 公钥，将通过普通 SMTP 发送（无端到端加密）：%1$s",
+    "zh-Hant": "以下外部收件人未找到 PQMail 公鑰，將透過一般 SMTP 傳送（無端對端加密）：%1$s",
+    "fr": "Ces destinataires externes n’ont pas de clé PQMail et recevront ce message par SMTP standard sans chiffrement de bout en bout : %1$s",
+    "es": "Estos destinatarios externos no tienen clave PQMail y recibirán el mensaje por SMTP estándar sin cifrado de extremo a extremo: %1$s",
+    "ru": "У этих внешних получателей нет ключа PQMail — они получат письмо по обычному SMTP без сквозного шифрования: %1$s",
+    "ar": "المستلمون الخارجيون التاليون لا يملكون مفتاح PQMail وسيتلقون الرسالة عبر SMTP عادي دون تشفير طرف لطرف: %1$s",
+    "hi": "इन बाहरी प्राप्तकर्ताओं के पास PQMail कुंजी नहीं है और वे बिना एंड-टू-एंड एन्क्रिप्शन के सामान्य SMTP पर संदेश पाएंगे: %1$s",
+    "id": "Penerima eksternal berikut tidak memiliki kunci PQMail dan akan menerima pesan ini lewat SMTP standar tanpa E2EE: %1$s",
+    "pt-BR": "Estes destinatários externos não têm chave PQMail e receberão a mensagem via SMTP padrão sem criptografia de ponta a ponta: %1$s",
+    "ja": "次の外部宛先には PQMail 鍵がないため、E2EE なしの通常 SMTP で送信されます：%1$s",
+    "de": "Diese externen Empfänger haben keinen PQMail-Schlüssel und erhalten die Nachricht ohne Ende-zu-Ende-Verschlüsselung per SMTP: %1$s",
+    "ko": "다음 외부 수신자는 PQMail 키가 없어 종단간 암호화 없이 일반 SMTP로 받게 됩니다: %1$s",
+    "it": "Questi destinatari esterni non dispongono di una chiave PQMail e riceveranno il messaggio via SMTP standard senza E2EE: %1$s",
+    "tr": "Bu dış alıcıların PQMail anahtarı yok ve iletiyi uçtan uca şifreleme olmadan standart SMTP ile alacaklar: %1$s",
+    "vi": "Những người nhận bên ngoài sau không có khóa PQMail và sẽ nhận thư qua SMTP tiêu chuẩn không có E2EE: %1$s",
+    "th": "ผู้รับภายนอกต่อไปนี้ไม่มีคีย์ PQMail และจะได้รับข้อความผ่าน SMTP ปกติโดยไม่มี E2EE: %1$s",
+    "fil": "Walang PQMail key ang mga panlabas na tatanggap na ito at matatanggap nila ang mensahe sa karaniwang SMTP nang walang E2EE: %1$s",
+    "ms": "Penerima luaran berikut tiada kunci PQMail dan akan menerima mesej ini melalui SMTP biasa tanpa E2EE: %1$s",
+    "bn": "এই বাহ্যিক প্রাপকদের PQMail কী নেই এবং তারা এন্ড-টু-এন্ড এনক্রিপশন ছাড়াই সাধারণ SMTP-তে বার্তাটি পাবেন: %1$s",
+    "ur": "ان بیرونی وصول کنندگان کے پاس PQMail کلید نہیں ہے اور وہ اینڈ ٹو اینڈ انکرپشن کے بغیر عام SMTP پر پیغام پائیں گے: %1$s",
+    "pl": "Ci zewnętrzni odbiorcy nie mają klucza PQMail i otrzymają wiadomość zwykłym SMTP bez E2EE: %1$s",
+    "nl": "Deze externe ontvangers hebben geen PQMail-sleutel en ontvangen dit bericht via standaard SMTP zonder E2EE: %1$s"
+  },
+  "email_plaintext_group_confirm_action": {
+    "en": "Send anyway",
+    "ios": "Send anyway"
+  },
+  "email_reply_all": {
+    "en": "Reply all",
+    "ios": "Reply all"
+  },
+  "email_bcc_reply_all_confirm_title": {
+    "en": "Reply all to a Bcc message?",
+    "ios": "Reply all to a Bcc message?"
+  },
+  "email_bcc_reply_all_confirm_body": {
+    "en": "You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.",
+    "ios": "You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread."
+  },
+  "email_ai_attribution_delegated": {
+    "en": "Delegated agent",
+    "ios": "Delegated agent"
+  },
+  "email_ai_attribution_automated": {
+    "en": "Automated sender",
+    "ios": "Automated sender"
+  },
+  "email_structured_parts_title": {
+    "en": "Structured machine data (PQMail-AI/1)",
+    "ios": "Structured machine data (PQMail-AI/1)"
+  },
+  "email_structured_parts_untrusted": {
+    "en": "Untrusted machine-readable payload kept separate from the human message body. Never grants authority.",
+    "ios": "Untrusted machine-readable payload kept separate from the human message body. Never grants authority."
   }
 }

@@ -2489,12 +2489,15 @@ dependencies = [
  "agent-protocols",
  "base64 0.23.1",
  "dmsg_types",
+ "hex",
  "hpke",
+ "pqmail_core",
  "reqwest",
  "rusqlite",
  "rustls",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "tokio",
  "url",
 ]
@@ -2607,6 +2610,7 @@ dependencies = [
  "mail-parser",
  "p256 0.14.0",
  "pinyin",
+ "pqmail_core",
  "pulldown-cmark",
  "qrcode",
  "reqwest",
@@ -2807,6 +2811,7 @@ dependencies = [
  "num-bigint 0.5.1",
  "num-traits",
  "p256 0.14.0",
+ "pqmail_core",
  "ripemd",
  "serde",
  "serde_bytes",
@@ -5751,6 +5756,7 @@ version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6f6d49c3f3f0e10e18ca975ffda66f8da0ec36521c1d911adcbc521bf0743f5c"
 dependencies = [
+ "const-oid 0.10.3",
  "crypto-common 0.2.2",
  "ctutils",
  "hybrid-array",
@@ -6432,6 +6438,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
 dependencies = [
  "zerocopy",
+]
+
+[[package]]
+name = "pqmail_core"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm 0.11.1",
+ "base64 0.23.1",
+ "chacha20poly1305",
+ "ed25519-dalek 3.0.0",
+ "getrandom 0.4.3",
+ "hex",
+ "hkdf 0.13.0",
+ "hpke",
+ "idna",
+ "ml-dsa",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "signature 2.2.0",
+ "thiserror 2.0.18",
+ "zeroize",
 ]
 
 [[package]]

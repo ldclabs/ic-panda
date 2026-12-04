@@ -31,6 +31,35 @@ struct EmailSpoofWarningData: Decodable, Equatable, Sendable {
     let displayName: String?
     let actualAddress: String?
     let sender: String?
+    let outerFrom: String?
+    let signedFrom: String?
+    let recipient: String?
+}
+
+struct EmailAiAttributionData: Decodable, Equatable, Sendable {
+    let subjectKind: String
+    let delegationRefHex: String?
+}
+
+struct EmailStructuredPartData: Decodable, Equatable, Identifiable, Sendable {
+    let schemaUri: String
+    let contentType: String
+    let originClass: String
+    let intentHint: String?
+    let dataB64: String?
+    let size: UInt64
+    var id: String { "\(schemaUri):\(contentType):\(size)" }
+
+    var previewText: String? {
+        guard let raw = dataB64, !raw.isEmpty else { return nil }
+        var normalized = raw.replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let rem = normalized.count % 4
+        if rem > 0 { normalized += String(repeating: "=", count: 4 - rem) }
+        guard let data = Data(base64Encoded: normalized),
+              let text = String(data: data, encoding: .utf8), !text.isEmpty else { return nil }
+        return text.count > 4096 ? String(text.prefix(4096)) + "…" : text
+    }
 }
 
 struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
@@ -56,13 +85,15 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
     let spoofWarnings: [EmailSpoofWarningData]
     let legacyBodyUnrecoverable: Bool
     let bytes: UInt64
+    let wireFormat: String?
+    let isBccCopy: Bool
     var id: String { emailId }
 
     private enum CodingKeys: String, CodingKey {
         case emailId, threadId, folder, source, from, mailFrom, senderAccount, to, rcptTo
         case subject, snippet, dateMs, read, starred, hasAttachments
         case securityTier, signatureVerified, postQuantumSigned, dmarcPass
-        case spoofWarnings, legacyBodyUnrecoverable, bytes
+        case spoofWarnings, legacyBodyUnrecoverable, bytes, wireFormat, isBccCopy
     }
 
     init(from decoder: Decoder) throws {
@@ -89,6 +120,8 @@ struct EmailSummaryData: Decodable, Equatable, Identifiable, Sendable {
         spoofWarnings = try c.decodeIfPresent([EmailSpoofWarningData].self, forKey: .spoofWarnings) ?? []
         legacyBodyUnrecoverable = try c.decodeIfPresent(Bool.self, forKey: .legacyBodyUnrecoverable) ?? false
         bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
+        wireFormat = try c.decodeIfPresent(String.self, forKey: .wireFormat)
+        isBccCopy = try c.decodeIfPresent(Bool.self, forKey: .isBccCopy) ?? false
     }
 
     var outgoing: Bool { source == "sent" || folder == "sent" }
@@ -180,10 +213,13 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     let cloudAttachments: [EmailCloudAttachmentData]
     let authResults: EmailAuthResults?
     let emailKeyGen: UInt64?
+    let aiAttribution: EmailAiAttributionData?
+    let structuredParts: [EmailStructuredPartData]
 
     private enum CodingKeys: String, CodingKey {
         case summary, cc, bcc, messageId, inReplyTo, text, sanitizedHtml
         case blockedRemoteImages, attachments, cloudAttachments, emailKeyGen, authResults
+        case aiAttribution, structuredParts
     }
 
     init(from decoder: Decoder) throws {
@@ -200,6 +236,8 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
         cloudAttachments = try c.decodeIfPresent([EmailCloudAttachmentData].self, forKey: .cloudAttachments) ?? []
         authResults = try c.decodeIfPresent(EmailAuthResults.self, forKey: .authResults)
         emailKeyGen = try c.decodeIfPresent(UInt64.self, forKey: .emailKeyGen)
+        aiAttribution = try c.decodeIfPresent(EmailAiAttributionData.self, forKey: .aiAttribution)
+        structuredParts = try c.decodeIfPresent([EmailStructuredPartData].self, forKey: .structuredParts) ?? []
     }
 }
 
@@ -318,6 +356,7 @@ struct EmailComposePayload: Encodable, Sendable {
     let inReplyTo: String?
     let threadId: String?
     let confirmSafetyWarnings: Bool
+    var confirmPlaintextRecipients: Bool = false
 }
 
 func encodeEmailCompose(_ payload: EmailComposePayload) throws -> String {
@@ -365,6 +404,10 @@ struct EmailSecurityDescriptor {
 
     static func forTier(_ tier: String) -> EmailSecurityDescriptor {
         switch tier {
+        case "pqmail_e2ee_verified":
+            return .init(label: "Verified post-quantum E2EE · PQMail/1", systemImage: "checkmark.shield.fill", tint: Theme.forest)
+        case "pqmail_e2ee_tofu":
+            return .init(label: "Post-quantum E2EE (TOFU) · PQMail/1", systemImage: "key.shield", tint: .orange)
         case "dmsg_e2ee_pq":
             return .init(label: "End-to-end encrypted · Post-Quantum", systemImage: "lock.shield.fill", tint: Theme.forest)
         case "dmsg_e2ee_classic":
@@ -450,6 +493,10 @@ struct EmailRowView: View {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.caption2)
                             .foregroundStyle(.orange)
+                    } else if item.securityTier == "pqmail_e2ee_tofu" {
+                        Image(systemName: "key.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
                     } else if item.securityTier == "external_tls" || item.securityTier == "external_tls_pq" {
                         Image(systemName: "globe")
                             .font(.caption2)
@@ -526,6 +573,7 @@ private struct EmailDetailView: View {
     @State private var automaticallyMarked = false
     @State private var confirmingBlock = false
     @State private var confirmingDelete = false
+    @State private var confirmingBccReplyAll = false
     @State private var showingHTML = false
     @State private var document: MailDocument?
     @State private var exportName = ""
@@ -598,6 +646,26 @@ private struct EmailDetailView: View {
                                  : String(localized: "Not verified"))
                                 .font(.footnote.monospaced())
                         }
+                        if let fmt = summary.wireFormat {
+                            LabeledContent("Format") {
+                                Text(verbatim: fmt).font(.footnote.monospaced())
+                            }
+                        }
+                        if let ai = detail.aiAttribution {
+                            LabeledContent("PQMail-AI/1") {
+                                Text(ai.subjectKind == "delegated_agent"
+                                     ? String(localized: "Delegated agent")
+                                     : ai.subjectKind == "automated"
+                                     ? String(localized: "Automated sender")
+                                     : ai.subjectKind)
+                                    .font(.footnote)
+                            }
+                            if let ref = ai.delegationRefHex {
+                                LabeledContent("Delegation") {
+                                    Text(verbatim: String(ref.prefix(16)) + "…").font(.footnote.monospaced())
+                                }
+                            }
+                        }
                         if let gen = detail.emailKeyGen {
                             LabeledContent("EmailKey") {
                                 Text(verbatim: "#\(gen)").font(.footnote.monospaced())
@@ -620,7 +688,9 @@ private struct EmailDetailView: View {
 
                 if !summary.spoofWarnings.isEmpty {
                     Section {
-                        NoticeBar(text: String(localized: "Sender authentication or display name looks suspicious. Verify before replying or clicking links."))
+                        ForEach(Array(summary.spoofWarnings.enumerated()), id: \.offset) { _, warning in
+                            NoticeBar(text: spoofWarningMessage(warning))
+                        }
                     }
                 }
 
@@ -680,6 +750,36 @@ private struct EmailDetailView: View {
                     }
                 }
 
+                if !detail.structuredParts.isEmpty {
+                    Section {
+                        ForEach(detail.structuredParts) { part in
+                            if let preview = part.previewText {
+                                DisclosureGroup {
+                                    Text(verbatim: preview)
+                                        .font(.footnote.monospaced())
+                                        .textSelection(.enabled)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(verbatim: part.schemaUri).font(.footnote.monospaced())
+                                        Text(verbatim: "\(part.contentType) · \(part.originClass) · \(formatEmailBytes(part.size))")
+                                            .rowSubtitle()
+                                    }
+                                }
+                            } else {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: part.schemaUri).font(.footnote.monospaced())
+                                    Text(verbatim: "\(part.contentType) · \(part.originClass) · \(formatEmailBytes(part.size))")
+                                        .rowSubtitle()
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("Structured machine data (PQMail-AI/1)")
+                    } footer: {
+                        Text("Untrusted machine-readable payload kept separate from the human message body. Never grants authority.")
+                    }
+                }
+
                 if !detail.attachments.isEmpty || !detail.cloudAttachments.isEmpty {
                     Section("Attachments") {
                         ForEach(Array(detail.attachments.enumerated()), id: \.offset) { _, attachment in
@@ -736,6 +836,15 @@ private struct EmailDetailView: View {
                             .disabled(busy).accessibilityIdentifier("email.reply")
                     }
                     Menu("Actions", systemImage: "ellipsis.circle") {
+                        if !summary.replyTo.isEmpty && ((detail?.cc.isEmpty == false) || summary.to.count > 1 || summary.isBccCopy) {
+                            Button("Reply all", systemImage: "arrowshape.turn.up.left.2") {
+                                if summary.isBccCopy {
+                                    confirmingBccReplyAll = true
+                                } else {
+                                    openReplyAll(detail)
+                                }
+                            }
+                        }
                         Button(LocalizedStringKey(summary.starred ? "Remove star" : "Star"), systemImage: summary.starred ? "star.slash" : "star") {
                             Task { await mark(folder: nil, read: nil, starred: !summary.starred) }
                         }
@@ -774,6 +883,48 @@ private struct EmailDetailView: View {
         .confirmationDialog("Delete this email?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await decideScreener("delete", allowSender: false) } }
         } message: { Text(verbatim: detail?.summary.displaySubject ?? "") }
+        .confirmationDialog("Reply all to a Bcc message?", isPresented: $confirmingBccReplyAll, titleVisibility: .visible) {
+            Button("Reply all", role: .destructive) { openReplyAll(detail) }
+        } message: { Text("You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.") }
+    }
+
+    private func spoofWarningMessage(_ warning: EmailSpoofWarningData) -> String {
+        switch warning.kind {
+        case "outer_from_mismatch":
+            return String(
+                format: NSLocalizedString("Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).", comment: ""),
+                warning.outerFrom ?? "—",
+                warning.signedFrom ?? "—"
+            )
+        case "resealed_forward_detected":
+            return String(localized: "Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.")
+        default:
+            return String(localized: "Sender authentication or display name looks suspicious. Verify before replying or clicking links.")
+        }
+    }
+
+    private func openReplyAll(_ detail: EmailDetailData?) {
+        guard let detail else { return }
+        let summary = detail.summary
+        let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
+        let primary = summary.replyTo
+        let selfAddr = (summary.rcptTo ?? "").lowercased()
+        var seen = Set<String>([selfAddr, primary.lowercased()].filter { !$0.isEmpty })
+        let ccItems = ((summary.outgoing ? [] : summary.to) + detail.cc).filter { addr in
+            let norm = addr.lowercased()
+            guard !norm.isEmpty, !seen.contains(norm) else { return false }
+            seen.insert(norm)
+            return true
+        }
+        model.mailEditor.open(EmailComposition(
+            initialTo: primary,
+            initialCc: ccItems.joined(separator: ", "),
+            initialFrom: summary.replyFrom,
+            initialSubject: subject,
+            replyDraftID: "all:" + emailId,
+            inReplyTo: detail.messageId ?? summary.emailId,
+            threadId: summary.threadId ?? summary.emailId
+        ), model: model)
     }
 
     private func openAdjacent(_ item: EmailSummaryData?) {
@@ -946,6 +1097,7 @@ struct EmailDraft: Equatable, Codable {
 
 struct EmailComposition: Identifiable, Equatable, Codable {
     var initialTo = ""
+    var initialCc = ""
     var initialFrom = ""
     var initialSubject = ""
     var initialBody = ""
@@ -969,6 +1121,8 @@ struct EmailComposeSheet: View {
     @State private var discarding = false
     @State private var pickingAttachment = false
     @State private var pickingTarget: RecipientField?
+    @State private var confirmingPlaintext = false
+    @State private var pendingPlaintextRecipients: [String] = []
     @State private var sending = false
     @State private var failure: String?
 
@@ -979,7 +1133,7 @@ struct EmailComposeSheet: View {
 
     private var draftKey: String { composition.id }
     private var initialDraft: EmailDraft {
-        EmailDraft(fromAddress: EmailDraft.replyIdentity(composition.initialFrom), toText: composition.initialTo, subject: composition.initialSubject, bodyText: composition.initialBody)
+        EmailDraft(fromAddress: EmailDraft.replyIdentity(composition.initialFrom), toText: composition.initialTo, ccText: composition.initialCc, subject: composition.initialSubject, bodyText: composition.initialBody)
     }
     private var draft: EmailDraft {
         get { model.mailEditor.draft(draftKey) ?? initialDraft }
@@ -1042,7 +1196,7 @@ struct EmailComposeSheet: View {
                     .labelStyle(.iconOnly).disabled(sending).accessibilityIdentifier("email.compose.attach")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await send() } } label: {
+                Button { Task { await send(confirmPlaintext: false) } } label: {
                     if sending { ProgressView().accessibilityLabel("Sending") }
                     else { Label("Send", systemImage: "arrow.up").labelStyle(.iconOnly) }
                 }
@@ -1056,6 +1210,15 @@ struct EmailComposeSheet: View {
             Button("Keep draft and leave") { model.mailEditor.edit(draft, id: draftKey, model: model); model.mailEditor.close(model) }
             Button("Discard draft", role: .destructive) { model.mailEditor.edit(nil, id: draftKey, model: model); model.mailEditor.close(model) }
             Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Send unencrypted copy to some recipients?", isPresented: $confirmingPlaintext, titleVisibility: .visible) {
+            Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: String(
+                format: NSLocalizedString("These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@", comment: ""),
+                pendingPlaintextRecipients.joined(separator: ", ")
+            ))
         }
         .onAppear {
             guard workspace == nil else { return }
@@ -1279,8 +1442,16 @@ struct EmailComposeSheet: View {
         fromChoices = list
     }
 
-    private func send() async {
+    private func send(confirmPlaintext: Bool) async {
         guard let engine = model.mailContactsEngine, canSend else { return }
+        if !confirmPlaintext {
+            let external = allRecipients.filter(draft.external)
+            if !external.isEmpty && external.count < allRecipients.count {
+                pendingPlaintextRecipients = external
+                confirmingPlaintext = true
+                return
+            }
+        }
         let epoch = model.epoch
         var submitted = false
         sending = true
@@ -1301,7 +1472,8 @@ struct EmailComposeSheet: View {
                 : nil,
             inReplyTo: composition.inReplyTo,
             threadId: composition.threadId,
-            confirmSafetyWarnings: false
+            confirmSafetyWarnings: false,
+            confirmPlaintextRecipients: confirmPlaintext
         )
         do {
             let json = try encodeEmailCompose(payload)

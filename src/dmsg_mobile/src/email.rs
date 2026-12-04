@@ -138,6 +138,36 @@ impl MobileEngine {
             .await
     }
 
+    /// Preview recipient security-delivery groups and whether mixed-recipient plaintext
+    /// confirmation is required before sending.
+    pub async fn email_plan_send_json(&self, input_json: String) -> Result<ObjectSnapshot> {
+        let input: ComposeEmailInput =
+            serde_json::from_str(&input_json).map_err(|_| dmsg_types::invalid("email input"))?;
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.plan_recipient_groups(&input)).await })
+        })
+        .await
+    }
+
+    /// Export a signed `PQMailKeyBundle` and Profile 0 `PQMail-Key` header for `address`.
+    pub async fn email_export_pqmail_bundle(&self, address: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| {
+                    c.export_pqmail_key_bundle(
+                        &address,
+                        dmsg_client::email::PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                        None,
+                        None,
+                        &[],
+                    )
+                })
+                .await
+            })
+        })
+        .await
+    }
+
     /// Update folder (`inbox`/`archive`/`trash`), `read`, or `starred` state on an email.
     pub async fn email_mark(
         &self,

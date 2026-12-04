@@ -11,6 +11,7 @@
 pub mod maintenance;
 pub mod mime;
 pub mod operations;
+pub mod pqmail;
 mod thread;
 
 pub use mime::{
@@ -22,6 +23,11 @@ pub use operations::{
     ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
     outbound_status, publish_email_key, screener_status, send_email, sync_emails,
     update_email_settings,
+};
+pub use pqmail::{
+    ExportedPqmailKeyBundle, OpenedPqmailMessage, PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+    PQMAIL_INLINE_PART_LIMIT, PqmailPinRecord, RecipientDeliveryPlan, SealedPqmailCopy,
+    should_attach_pqmail_key_header,
 };
 
 use crate::client::Client;
@@ -199,10 +205,14 @@ pub struct EmailPayload {
     pub pq_sig_pub: Option<String>,
 }
 
-/// Security tier displayed on every email card and detail view (EMAIL-D02).
+/// Security tier displayed on every email card and detail view (EMAIL-D02 & PQMail/1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EmailSecurityTier {
+    /// `PQMail/1` post-quantum E2EE with verified directory/ICP/KT/state proof.
+    PqmailE2eeVerified,
+    /// `PQMail/1` post-quantum E2EE with Profile 0/A TOFU key pinning.
+    PqmailE2eeTofu,
     /// Native `dmsg-email/1` with verified post-quantum X-Wing + strict PQ root history.
     DmsgE2eePq,
     /// Native `dmsg-email/1` where any recipient or key history is classical / non-strict PQ.
@@ -223,6 +233,8 @@ impl EmailSecurityTier {
     /// Wire string representation shared across `SentMeta`, `EmailHeaderIndex`, and UI layers.
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::PqmailE2eeVerified => "pqmail_e2ee_verified",
+            Self::PqmailE2eeTofu => "pqmail_e2ee_tofu",
             Self::DmsgE2eePq => "dmsg_e2ee_pq",
             Self::DmsgE2eeClassic => "dmsg_e2ee_classic",
             Self::PgpE2ee => "pgp_e2ee",
@@ -232,6 +244,35 @@ impl EmailSecurityTier {
             Self::LegacyLetter => "legacy_letter",
         }
     }
+}
+
+/// Verified `PQMail-AI/1` sender attribution (`human`, `delegated_agent`, or `automated`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailAiAttribution {
+    /// Effective subject kind (`"human"`, `"delegated_agent"`, or `"automated"`).
+    pub subject_kind: String,
+    /// Optional SHA-256 hex digest of the external delegation credential (`-65539`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delegation_ref_hex: Option<String>,
+}
+
+/// Machine-readable `PQMail-AI/1` structured part kept isolated from human display bodies.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailStructuredPart {
+    /// Schema URI identifying the machine-readable payload.
+    pub schema_uri: String,
+    /// RFC 6838 media type (e.g. `"application/json"`).
+    pub content_type: String,
+    /// Provenance class (`"author_signed"`, `"delegated_agent"`, or `"tool_output"`).
+    pub origin_class: String,
+    /// Optional routing/display hint; never grants authority.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intent_hint: Option<String>,
+    /// Inline base64-encoded bytes (omitted for unloaded remote blobs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_b64: Option<String>,
+    /// Plaintext byte length.
+    pub size: u64,
 }
 
 /// Summary record displayed in email lists (`Inbox`, `Screener`, `Sent`, `Archive`, `Trash`).
@@ -296,6 +337,13 @@ pub struct EmailMessageSummary {
     /// Spoofing / phishing warnings computed from headers and DMARC.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub spoof_warnings: Vec<EmailSpoofWarning>,
+    /// Wire format label explicitly distinguishing `"pqmail/1"` from `"dmsg-email/1"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wire_format: Option<String>,
+    /// True when this received message was delivered as an isolated `PQMail/1` Bcc copy
+    /// (UI MUST show a secondary confirmation before Reply-All).
+    #[serde(default)]
+    pub is_bcc_copy: bool,
 }
 
 /// Full decrypted email view including sanitized HTML, attachments, and security audit details.
@@ -334,6 +382,12 @@ pub struct EmailMessageDetail {
     /// Email key generation used to wrap this message's `MEK`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email_key_gen: Option<u64>,
+    /// Optional `PQMail-AI/1` sender attribution.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai_attribution: Option<EmailAiAttribution>,
+    /// Isolated `PQMail-AI/1` machine-readable structured parts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub structured_parts: Vec<EmailStructuredPart>,
 }
 
 /// Unread & folder counts for the email sidebar / tab badges.
@@ -509,6 +563,16 @@ pub struct ComposeEmailInput {
     /// Explicitly acknowledge hard-block contact safety warnings (handle transfer / root reset).
     #[serde(default)]
     pub confirm_safety_warnings: bool,
+    /// Explicitly confirm sending to mixed E2EE + plaintext SMTP recipient groups.
+    #[serde(default)]
+    pub confirm_plaintext_recipients: bool,
+    /// Override Profile 0 `PQMail-Key` outbound header inclusion (defaults to `true` for
+    /// regular addresses and `false` for privacy aliases).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_pqmail_key_header: Option<bool>,
+    /// Optional `PQMail-AI/1` machine-readable structured parts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub structured_parts: Vec<EmailStructuredPart>,
 }
 
 /// Locally cached sealed email record stored under LDK encryption (`email-item:<id>`).
@@ -540,6 +604,10 @@ pub(crate) struct CachedEmailBody {
     pub(crate) html: Option<String>,
     pub(crate) attachments: Vec<EmailAttachment>,
     pub(crate) cloud_attachments: Vec<CloudAttachmentRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) ai_attribution: Option<EmailAiAttribution>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) structured_parts: Vec<EmailStructuredPart>,
 }
 
 /// Build a canonical SHA-256 digest of the email payload's signable content (excluding `email_sig`/`pq_sig_pub`).
@@ -1234,6 +1302,8 @@ impl Client {
                     thread_id: None,
                     legacy_body_unrecoverable: false,
                     spoof_warnings: Vec::new(),
+                    wire_format: None,
+                    is_bcc_copy: false,
                 });
             }
         }
@@ -1281,6 +1351,8 @@ impl Client {
                     thread_id: None,
                     legacy_body_unrecoverable: unrecoverable,
                     spoof_warnings: Vec::new(),
+                    wire_format: None,
+                    is_bcc_copy: false,
                 });
             }
         }
@@ -1320,6 +1392,8 @@ impl Client {
                 message_id: None,
                 auth_results: None,
                 email_key_gen: None,
+                ai_attribution: None,
+                structured_parts: Vec::new(),
             });
         }
         if let Some(order_id) = email_id.strip_prefix("legacy-sent:") {
@@ -1347,6 +1421,8 @@ impl Client {
                 message_id: None,
                 auth_results: None,
                 email_key_gen: None,
+                ai_attribution: None,
+                structured_parts: Vec::new(),
             });
         }
 
@@ -1358,6 +1434,8 @@ impl Client {
                 html: None,
                 attachments: Vec::new(),
                 cloud_attachments: Vec::new(),
+                ai_attribution: None,
+                structured_parts: Vec::new(),
             });
         let (sanitized_html, blocked_remote_images) = match body.html.as_deref() {
             Some(raw_html) => {
@@ -1379,6 +1457,8 @@ impl Client {
             message_id: cached.message_id,
             auth_results: cached.auth_results,
             email_key_gen: cached.email_key_gen,
+            ai_attribution: body.ai_attribution,
+            structured_parts: body.structured_parts,
         })
     }
 
@@ -1511,6 +1591,8 @@ pub fn parse_account_recipient(raw: &str) -> Option<AccountId> {
 /// Helper to normalize an email security tier string back into [`EmailSecurityTier`].
 pub fn parse_security_tier(raw: &str) -> EmailSecurityTier {
     match raw {
+        "pqmail_e2ee_verified" => EmailSecurityTier::PqmailE2eeVerified,
+        "pqmail_e2ee_tofu" => EmailSecurityTier::PqmailE2eeTofu,
         "dmsg_e2ee_pq" => EmailSecurityTier::DmsgE2eePq,
         "dmsg_e2ee_classic" => EmailSecurityTier::DmsgE2eeClassic,
         "external_plain" => EmailSecurityTier::ExternalPlain,
@@ -1760,6 +1842,8 @@ mod tests {
             thread_id: payload.thread_id.clone(),
             legacy_body_unrecoverable: false,
             spoof_warnings: Vec::new(),
+            wire_format: Some("dmsg-email/1".into()),
+            is_bcc_copy: false,
         };
         c.save_cached_email(&CachedEmailItem {
             summary,
@@ -1785,6 +1869,8 @@ mod tests {
                 html: payload.html.clone(),
                 attachments: Vec::new(),
                 cloud_attachments: Vec::new(),
+                ai_attribution: None,
+                structured_parts: Vec::new(),
             },
         )
         .unwrap();
@@ -1848,6 +1934,8 @@ mod tests {
             html: None,
             attachments: vec![],
             cloud_attachments: vec![],
+            ai_attribution: None,
+            structured_parts: vec![],
         };
         payload.text = body.text.clone();
         let (mek, ciphertext) = c.encrypt_email_payload(&payload).unwrap();
@@ -2444,7 +2532,7 @@ mod tests {
                 json!({"to": to, "subject": "budget", "text": "a".repeat(text)}),
             )
             .unwrap();
-            mime::outbound_request(&input, "alice@dmsg.net", false, &to, &[], &[])
+            mime::outbound_request(&input, "alice@dmsg.net", false, &to, &[], &[], None)
         };
         assert!(request(64 * 1024).is_ok());
         assert!(matches!(request(100 * 1024), Err(Error::InvalidInput(_))));

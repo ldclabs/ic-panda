@@ -11,6 +11,10 @@ publish = false
 [dependencies]
 agent-protocols = { workspace = true, features = ["local-connector"] }
 dmsg_types = { path = "../dmsg_types" }
+pqmail_core = { path = "../pqmail_core" }
+base64.workspace = true
+hex.workspace = true
+sha2.workspace = true
 reqwest = { workspace = true, features = ["rustls"] }
 rusqlite = { workspace = true, features = ["bundled"] }
 serde = { workspace = true, features = ["derive"] }

@@ -29,6 +29,7 @@ internal fun replyIdentity(raw: String?): String {
 
 internal data class MailComposition(
     val to: String = "",
+    val cc: String = "",
     val from: String = "",
     val subject: String = "",
     val body: String = "",

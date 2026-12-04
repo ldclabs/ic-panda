@@ -185,4 +185,73 @@ class EmailModelsTest {
         assertEquals(emptyList<String>(), parseUndelivered(Json.parseToJsonElement("""{"email_id":"e2","undelivered":[]}""")))
         assertEquals(emptyList<String>(), parseUndelivered(Json.parseToJsonElement("""{"email_id":"e3"}""")))
     }
+
+    @Test
+    fun parsesPqmailTiersSpoofWarningsBccAndAiStructuredParts() {
+        val detail = parseEmailDetail(
+            Json.parseToJsonElement(
+                """
+                {
+                  "summary": {
+                    "email_id": "11112222333344445555666677778888",
+                    "folder": "inbox",
+                    "source": "smtp_inbound",
+                    "from": "alice@example.org",
+                    "to": ["bob@dmsg.net"],
+                    "subject": "PQMail/1 Invoice",
+                    "snippet": "Verified",
+                    "date_ms": 1760000200000,
+                    "read": false,
+                    "security_tier": "pqmail_e2ee_verified",
+                    "signature_verified": true,
+                    "post_quantum_signed": true,
+                    "wire_format": "pqmail/1",
+                    "is_bcc_copy": true,
+                    "spoof_warnings": [
+                      {"kind": "outer_from_mismatch", "outer_from": "spoof@evil.example", "signed_from": "alice@example.org"},
+                      {"kind": "resealed_forward_detected", "recipient": "bob@dmsg.net"}
+                    ]
+                  },
+                  "cc": ["carol@dmsg.net"],
+                  "text": "Human message body",
+                  "ai_attribution": {
+                    "subject_kind": "delegated_agent",
+                    "delegation_ref_hex": "0123456789abcdef0123456789abcdef"
+                  },
+                  "structured_parts": [
+                    {
+                      "schema_uri": "https://schema.example/invoice/v1",
+                      "content_type": "application/json",
+                      "origin_class": "delegated_agent",
+                      "intent_hint": "invoice.summary",
+                      "data_b64": "eyJ0b3RhbCI6NDJ9",
+                      "size": 12
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertEquals("pqmail_e2ee_verified", detail.summary.securityTier)
+        assertEquals("pqmail/1", detail.summary.wireFormat)
+        assertTrue(detail.summary.isBccCopy)
+        assertEquals(2, detail.summary.spoofWarningDetails.size)
+        assertEquals("outer_from_mismatch", detail.summary.spoofWarningDetails[0].kind)
+        assertEquals("spoof@evil.example", detail.summary.spoofWarningDetails[0].outerFrom)
+        assertEquals("alice@example.org", detail.summary.spoofWarningDetails[0].signedFrom)
+        assertEquals("resealed_forward_detected", detail.summary.spoofWarningDetails[1].kind)
+        assertEquals("delegated_agent", detail.aiAttribution?.subjectKind)
+        assertEquals(1, detail.structuredParts.size)
+        assertEquals("https://schema.example/invoice/v1", detail.structuredParts[0].schemaUri)
+
+        val encoded = encodeEmailComposeInput(
+            EmailComposeInput(
+                to = listOf("@alice", "ext@example.com"),
+                subject = "Mixed",
+                text = "Hello",
+                confirmPlaintextRecipients = true,
+            ),
+        )
+        assertTrue(encoded.contains("\"confirm_plaintext_recipients\":true"))
+    }
 }

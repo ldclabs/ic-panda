@@ -178,8 +178,12 @@
 	<string>ایجنٹ کی شناخت</string>
 	<key>Agents</key>
 	<string>ایجنٹس</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>گزشتہ 365 دنوں میں متبادل پتے بنانے کی حد پوری ہو گئی ہے۔ کسی پرانے پتے کو بنے 365 دن سے زیادہ ہو جائیں تو نیا پتہ بنا سکتے ہیں۔ پتہ تلف کرنے سے یہ حد دوبارہ شروع نہیں ہوتی۔</string>
 	<key>Alias type</key>
 	<string>Alias type</string>
+	<key>Aliases kept</key>
+	<string>محفوظ متبادل پتے</string>
 	<key>All</key>
 	<string>سب</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>آٹو فل صرف آپ کے منتخب کردہ لاگ ان آئٹمز وصول کرتا ہے اور ورک اسپیس سے الگ سسٹم کی تصدیق کا تقاضا کرتا ہے۔ جب dMsg کھلا اور غیر مقفل ہو تو اسنیپ شاٹ ان آئٹمز کی تبدیلیوں کی پیروی کرتا ہے؛ اپ ڈیٹ نہ ہونے پر یہ 24 گھنٹے بعد ختم ہو جاتا ہے۔ صارف نام اور ویب سائٹ کے نام سسٹم کی تجاویز میں ظاہر ہو سکتے ہیں۔</string>
 	<key>AutoFill snapshot updated</key>
 	<string>آٹو فل سنیپ شاٹ اپ ڈیٹ ہو گیا</string>
+	<key>Automated sender</key>
+	<string>خودکار مرسل</string>
 	<key>Automatic foreground sync</key>
 	<string>خودکار پیش منظر کی مطابقت پذیری</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>تاریخ</string>
 	<key>Days before removal</key>
 	<string>رکھنے کی مدت (دن)</string>
+	<key>Delegated agent</key>
+	<string>تفویض کردہ ایجنٹ</string>
 	<key>Delegations</key>
 	<string>وفود</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>مسودے اور بھیجے گئے خطوط اس آلے پر محفوظ ہوتے ہیں۔</string>
 	<key>Due %@</key>
 	<string>آخری وقت: %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>اکاؤنٹ کی ہم وقت سازی کے دوران روٹ منتظم کے اختیار والا آلہ خود بخود وہ عوامی کلید شائع کرتا ہے جس سے دوسرے لوگ آپ کو خفیہ کردہ dMsg ای میل بھیج سکتے ہیں۔</string>
 	<key>EVM</key>
 	<string>ای وی ایم</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>ای میل</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email encryption key</key>
+	<string>ای میل کی خفیہ کاری کی کلید</string>
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>کلید</string>
 	<key>Key fingerprint</key>
 	<string>کلیدی فنگر پرنٹ</string>
+	<key>Key generation</key>
+	<string>کلید کی نسل</string>
 	<key>Key label</key>
 	<string>کلیدی لیبل</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>شامل نہیں</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>ابھی نہیں بنی؛ جب یہ آلہ اپنی کلید رجسٹر کرے گا تب اخذ ہو گی۔</string>
+	<key>Not published</key>
+	<string>ابھی شائع نہیں ہوئی</string>
 	<key>Not registered</key>
 	<string>رجسٹرڈ نہیں ہے</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>بصورت دیگر، dMsg 3 منٹ کی دوری کے بعد لاک ہو جاتا ہے۔ ڈیوائس لاک ہمیشہ آپ کے ورک اسپیس کو فوری طور پر لاک کر دیتا ہے۔</string>
 	<key>Outcome no longer available</key>
 	<string>نتیجہ اب دستیاب نہیں ہے</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>بیرونی SMTP مرسل (%1$@) دستخط شدہ PQMail مرسل (%2$@) سے میل نہیں کھاتا۔</string>
 	<key>Outputs swept</key>
 	<string>منتقل ہونے والے آؤٹ پٹس</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>منتقلی روک دیں</string>
 	<key>Paused</key>
 	<string>رکا ہوا</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>عارضی طور پر روکے گئے پتے بھی شمار ہوتے ہیں۔ کسی متبادل پتے کو تلف کرنے سے جگہ خالی ہو جاتی ہے اور وہ پتہ ہمیشہ کے لیے بند ہو جاتا ہے۔</string>
 	<key>Payment card</key>
 	<string>ادائیگی کارڈ</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>پالیسی ایک غیر دستیاب فیلڈ کی طرف اشارہ کرتی ہے</string>
 	<key>Port</key>
 	<string>پورٹ</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>ممکنہ خفیہ فارورڈنگ: یہ PQMail پیغام ایسے وصول کنندہ کے لیے دوبارہ انکرپٹ کیا گیا ہے جو دستخط شدہ ہیڈرز میں نہیں ہے۔</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>پوسٹ کوانٹم E2EE (TOFU) · PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>%@ کی جگہ</string>
 	<key>Reply</key>
 	<string>جواب دیں</string>
+	<key>Reply all</key>
+	<string>سب کو جواب دیں</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>Bcc پیغام پر سب کو جواب دیں؟</string>
 	<key>Reply to message %llu</key>
 	<string>پیغام %llu کا جواب دیں</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>بھیجیں</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>dMsg معاونت کو مفت نجی خط بھیجیں۔ بھیجنے سے پہلے تفصیل، اسکرین شاٹس اور ایپ کی معلومات دیکھ لیں۔</string>
+	<key>Send anyway</key>
+	<string>پھر بھی بھیجیں</string>
 	<key>Send device request</key>
 	<string>آلے کی درخواست بھیجیں</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>کسی آلے کو بھیجیں</string>
 	<key>Send to an administrator</key>
 	<string>ایڈمنسٹریٹر کو بھیجیں</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>کچھ وصول کنندگان کو غیر انکرپٹ شدہ کاپی بھیجیں؟</string>
 	<key>Send via code</key>
 	<string>کوڈ کے ذریعے بھیجیں</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>اسٹوریج کی خریداری کے لیے ایک فعال App Store سبسکرپشن درکار ہے۔</string>
 	<key>Strict post-quantum active</key>
 	<string>سخت پوسٹ کوانٹم تحفظ فعال ہے</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>ساختہ مشینی ڈیٹا (PQMail-AI/1)</string>
 	<key>Subject</key>
 	<string>موضوع</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>یہ آپ کے اکاؤنٹ کے آلات سے تصدیق شدہ بیک اپس ہیں۔ اس آلہ پر ایک کاپی رکھنے کے لیے واضح طور پر بحال کریں۔</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>ان ایکسپورٹس میں کبھی اکاؤنٹ کی روٹ کلیدیں یا ڈیوائس کی دستخطی کلیدیں شامل نہیں ہوتیں۔ Files ایپ کی کاپیاں ماخذ فائلوں کی تبدیلیوں کی پیروی نہیں کرتیں؛ ان کے لیے نیا اسنیپ شاٹ درکار ہے۔</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>ان بیرونی وصول کنندگان کے پاس PQMail کلید نہیں ہے اور وہ اینڈ ٹو اینڈ انکرپشن کے بغیر عام SMTP پر پیغام پائیں گے: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>ان مقامی پتوں کے L1 کے لیے پرانا آلہ بدستور درکار رہے گا۔ ہر آؤٹ پٹ کافی پرانا ہو جانے پر ارکان انہیں L2 کے ذریعے منتقل کر سکتے ہیں۔</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>تصدیق کے لیے یہ اکاؤنٹ ID ٹائپ کریں</string>
 	<key>URL</key>
 	<string>URL</string>
+	<key>Unable to confirm publication</key>
+	<string>اشاعت کی تصدیق نہیں ہو سکی</string>
 	<key>Unable to open reminder</key>
 	<string>یاد دہانی نہیں کھل سکی</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>ان پڑھی یاد دہانی</string>
 	<key>Unrestricted delegation authority</key>
 	<string>غیر محدود وفد کی اتھارٹی</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>انسانی پیغام سے الگ رکھا گیا غیر معتبر مشینی ڈیٹا۔ یہ کبھی کوئی اختیار نہیں دیتا۔</string>
 	<key>Unverified</key>
 	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>تصدیق شدہ منسلکہ فائلوں میں محفوظ ہو گیا۔</string>
 	<key>Verified package fingerprint</key>
 	<string>تصدیق شدہ پیکیج فنگر پرنٹ</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>تصدیق شدہ پوسٹ کوانٹم E2EE · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>Verify DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>آپ کو اس گفتگو میں صرف پڑھنے کی اجازت ہے۔</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>آپ خود فراہم کنندہ تبدیلیاں انجام دیتے ہیں۔ dMsg آپ کے بیانات کو ریکارڈ کرتا ہے اور مقامی نظرثانی کو چیک کرتا ہے۔ یہ اپ اسٹریم تخلیق، جانچ یا منسوخی کی تصدیق نہیں کر سکتا۔</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>آپ کو یہ پیغام خفیہ Bcc کاپی کے طور پر ملا ہے۔ سب کو جواب دینے سے آپ کا پتہ سب کو نظر آ جائے گا۔</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>ادائیگی سے پہلے آپ Apple کے ذریعے خریداری کی تصدیق کریں گے۔</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>ای میل کی خفیہ کاری کی کلید</string>
-	<key>Key generation</key>
-	<string>کلید کی نسل</string>
-	<key>Not published</key>
-	<string>ابھی شائع نہیں ہوئی</string>
-	<key>Unable to confirm publication</key>
-	<string>اشاعت کی تصدیق نہیں ہو سکی</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>اکاؤنٹ کی ہم وقت سازی کے دوران روٹ منتظم کے اختیار والا آلہ خود بخود وہ عوامی کلید شائع کرتا ہے جس سے دوسرے لوگ آپ کو خفیہ کردہ dMsg ای میل بھیج سکتے ہیں۔</string>
-	<key>Aliases kept</key>
-	<string>محفوظ متبادل پتے</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>عارضی طور پر روکے گئے پتے بھی شمار ہوتے ہیں۔ کسی متبادل پتے کو تلف کرنے سے جگہ خالی ہو جاتی ہے اور وہ پتہ ہمیشہ کے لیے بند ہو جاتا ہے۔</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>گزشتہ 365 دنوں میں متبادل پتے بنانے کی حد پوری ہو گئی ہے۔ کسی پرانے پتے کو بنے 365 دن سے زیادہ ہو جائیں تو نیا پتہ بنا سکتے ہیں۔ پتہ تلف کرنے سے یہ حد دوبارہ شروع نہیں ہوتی۔</string>
 </dict>
 </plist>

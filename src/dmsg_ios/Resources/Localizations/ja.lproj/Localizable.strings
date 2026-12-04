@@ -178,8 +178,12 @@
 	<string>エージェントID</string>
 	<key>Agents</key>
 	<string>エージェント</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>過去365日間の作成上限に達しました。以前の作成がこの期間を過ぎると、新しいエイリアスを作成できます。破棄しても作成回数は戻りません。</string>
 	<key>Alias type</key>
 	<string>Alias type</string>
+	<key>Aliases kept</key>
+	<string>保有中のエイリアス</string>
 	<key>All</key>
 	<string>すべて</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>自動入力は選択したログイン項目のみを受け取り、ワークスペースとは別にシステム認証を必要とします。dMsg を開いてロックを解除している間、スナップショットはそれらの項目の変更に追従します。更新されない場合は 24 時間後に期限切れになります。ユーザー名と Web サイト名はシステムの候補に表示されることがあります。</string>
 	<key>AutoFill snapshot updated</key>
 	<string>自動入力スナップショットが更新されました</string>
+	<key>Automated sender</key>
+	<string>自動送信</string>
 	<key>Automatic foreground sync</key>
 	<string>自動フォアグラウンド同期</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>日付</string>
 	<key>Days before removal</key>
 	<string>保持日数</string>
+	<key>Delegated agent</key>
+	<string>委任エージェント</string>
 	<key>Delegations</key>
 	<string>代表団</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>下書きと送信済みの手紙はこのデバイスに保存されます。</string>
 	<key>Due %@</key>
 	<string>期限 %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>アカウントの同期時に、ルート管理権限を持つデバイスが公開鍵を自動的に公開します。ほかの人はこの鍵を使って、あなたに暗号化された dMsg メールを送信できます。</string>
 	<key>EVM</key>
 	<string>EVM</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>電子メール</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email encryption key</key>
+	<string>メール暗号化鍵</string>
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>キー</string>
 	<key>Key fingerprint</key>
 	<string>鍵の指紋</string>
+	<key>Key generation</key>
+	<string>鍵の世代</string>
 	<key>Key label</key>
 	<string>キーラベル</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>含まれません</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>まだありません。このデバイスがキーを登録するときに導出されます。</string>
+	<key>Not published</key>
+	<string>未公開</string>
 	<key>Not registered</key>
 	<string>未登録</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>それ以外の場合、dMsg は 3 分後にロックされます。デバイスをロックすると、常にワークスペースが即座にロックされます。</string>
 	<key>Outcome no longer available</key>
 	<string>結果は利用できなくなりました</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>外側の SMTP 送信元（%1$@）が署名済み PQMail 送信者（%2$@）と一致しません。</string>
 	<key>Outputs swept</key>
 	<string>移す出力</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>転送を一時停止する</string>
 	<key>Paused</key>
 	<string>一時停止中</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>一時停止中のエイリアスも含まれます。破棄すると枠が空き、そのアドレスは永久に使用できなくなります。</string>
 	<key>Payment card</key>
 	<string>支払いカード</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>ポリシーが使用できないフィールドを指しています</string>
 	<key>Port</key>
 	<string>ポート</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>不正転送の疑い：この PQMail メッセージは署名済み宛先に含まれない受信者向けに再暗号化されています。</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>耐量子 E2EE（初回信頼）· PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>%@ を置き換え</string>
 	<key>Reply</key>
 	<string>返信</string>
+	<key>Reply all</key>
+	<string>全員に返信</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>Bcc メッセージで全員に返信しますか？</string>
 	<key>Reply to message %llu</key>
 	<string>メッセージ %llu に返信</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>送信</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>dMsg サポートへ無料のプライベートな手紙を送ります。送信前に説明、スクリーンショット、アプリ情報を確認してください。</string>
+	<key>Send anyway</key>
+	<string>このまま送信</string>
 	<key>Send device request</key>
 	<string>デバイスのリクエストを送信</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>デバイスへ送信</string>
 	<key>Send to an administrator</key>
 	<string>管理者に送信する</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>一部の宛先に非暗号化コピーを送信しますか？</string>
 	<key>Send via code</key>
 	<string>コードで送信</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>ストレージを購入するには、有効な App Store サブスクリプションが必要です。</string>
 	<key>Strict post-quantum active</key>
 	<string>厳格な耐量子保護が有効</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>構造化マシンデータ（PQMail-AI/1）</string>
 	<key>Subject</key>
 	<string>件名</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>これらは、アカウントのデバイスからの検証済みのバックアップです。このデバイスにコピーを保存するには、明示的に復元します。</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>これらのエクスポートにアカウントのルートキーやデバイスの署名鍵が含まれることはありません。「ファイル」App のコピーは元のファイルの変更に追従しないため、新しいスナップショットが必要です。</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>次の外部宛先には PQMail 鍵がないため、E2EE なしの通常 SMTP で送信されます：%@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>これらのネイティブアドレスの L1 には引き続き古いデバイスが必要です。各出力が十分に古くなれば、メンバーは L2 経由で移せます。</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>確認のためにこのアカウント ID を入力してください</string>
 	<key>URL</key>
 	<string>URL</string>
+	<key>Unable to confirm publication</key>
+	<string>公開状態を確認できません</string>
 	<key>Unable to open reminder</key>
 	<string>リマインダーを開けません</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>未読のリマインダー</string>
 	<key>Unrestricted delegation authority</key>
 	<string>無制限の委任権限</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>本文とは分離された未検証の機械可読データです。権限を付与することはありません。</string>
 	<key>Unverified</key>
 	<string>未確認</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>添付ファイルがファイルに保存されたことを確認しました。</string>
 	<key>Verified package fingerprint</key>
 	<string>検証されたパッケージのフィンガープリント</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>検証済み耐量子 E2EE · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>Verify DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>この会話では閲覧のみが許可されています。</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>プロバイダーの変更は自分で行います。 dMsg はステートメントを記録し、ローカル リビジョンをチェックします。アップストリームの作成、テスト、または取り消しを検証することはできません。</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>このメールは Bcc で受信しました。全員に返信するとスレッド内の全員にあなたのアドレスが開示されます。</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>お支払い前にAppleの画面で購入を確認します。</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>メール暗号化鍵</string>
-	<key>Key generation</key>
-	<string>鍵の世代</string>
-	<key>Not published</key>
-	<string>未公開</string>
-	<key>Unable to confirm publication</key>
-	<string>公開状態を確認できません</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>アカウントの同期時に、ルート管理権限を持つデバイスが公開鍵を自動的に公開します。ほかの人はこの鍵を使って、あなたに暗号化された dMsg メールを送信できます。</string>
-	<key>Aliases kept</key>
-	<string>保有中のエイリアス</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>一時停止中のエイリアスも含まれます。破棄すると枠が空き、そのアドレスは永久に使用できなくなります。</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>過去365日間の作成上限に達しました。以前の作成がこの期間を過ぎると、新しいエイリアスを作成できます。破棄しても作成回数は戻りません。</string>
 </dict>
 </plist>

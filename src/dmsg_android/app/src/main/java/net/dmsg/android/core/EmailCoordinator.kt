@@ -4,6 +4,29 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
+data class EmailSpoofWarningDetail(
+    val kind: String,
+    val domain: String? = null,
+    val sender: String? = null,
+    val outerFrom: String? = null,
+    val signedFrom: String? = null,
+    val recipient: String? = null,
+)
+
+data class EmailAiAttribution(
+    val subjectKind: String,
+    val delegationRefHex: String? = null,
+)
+
+data class EmailStructuredPart(
+    val schemaUri: String,
+    val contentType: String,
+    val originClass: String,
+    val intentHint: String? = null,
+    val dataB64: String? = null,
+    val size: ULong = 0uL,
+)
+
 data class EmailSummary(
     val emailId: String,
     val threadId: String? = null,
@@ -25,9 +48,12 @@ data class EmailSummary(
     val postQuantumSigned: Boolean = false,
     val dmarcPass: Boolean? = null,
     val spoofWarnings: List<String> = emptyList(),
+    val spoofWarningDetails: List<EmailSpoofWarningDetail> = emptyList(),
     val legacyBodyUnrecoverable: Boolean = false,
     val sizeBytes: ULong = 0uL,
     val source: String = "",
+    val wireFormat: String? = null,
+    val isBccCopy: Boolean = false,
 ) {
     val outgoing: Boolean get() = source == "sent" || folder == "sent"
     val legacy: Boolean get() = securityTier == "legacy_letter" || emailId.startsWith("legacy:")
@@ -98,6 +124,8 @@ data class EmailDetail(
     val cloudAttachments: List<EmailCloudAttachment> = emptyList(),
     val emailKeyGen: UInt? = null,
     val authentication: Map<String, String> = emptyMap(),
+    val aiAttribution: EmailAiAttribution? = null,
+    val structuredParts: List<EmailStructuredPart> = emptyList(),
 )
 
 data class ScreenerStatus(
@@ -226,6 +254,7 @@ data class EmailComposeInput(
     val inReplyTo: String? = null,
     val threadId: String? = null,
     val confirmSafetyWarnings: Boolean = false,
+    val confirmPlaintextRecipients: Boolean = false,
 )
 
 fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject {
@@ -249,6 +278,7 @@ fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject 
     input.inReplyTo?.let { put("in_reply_to", it) }
     input.threadId?.let { put("thread_id", it) }
     put("confirm_safety_warnings", input.confirmSafetyWarnings)
+    if (input.confirmPlaintextRecipients) put("confirm_plaintext_recipients", true)
 }.toString()
 
 fun formatEmailSizeBytes(bytes: ULong): String {
@@ -289,13 +319,32 @@ fun parseEmailSummary(value: JsonElement): EmailSummary {
                 is JsonObject -> {
                     val kind = item.text("kind") ?: return@mapNotNull null
                     val detail = item.text("domain") ?: item.text("sender") ?: item.text("actual_address")
+                        ?: item.text("outer_from") ?: item.text("recipient")
                     if (detail.isNullOrBlank()) kind else "$kind:$detail"
+                }
+                else -> null
+            }
+        }.orEmpty(),
+        spoofWarningDetails = (row["spoof_warnings"] as? JsonArray)?.mapNotNull { item ->
+            when (item) {
+                is JsonPrimitive -> item.contentOrNull?.let { EmailSpoofWarningDetail(kind = it) }
+                is JsonObject -> item.text("kind")?.let { kind ->
+                    EmailSpoofWarningDetail(
+                        kind = kind,
+                        domain = item.text("domain"),
+                        sender = item.text("sender"),
+                        outerFrom = item.text("outer_from"),
+                        signedFrom = item.text("signed_from"),
+                        recipient = item.text("recipient"),
+                    )
                 }
                 else -> null
             }
         }.orEmpty(),
         legacyBodyUnrecoverable = row.flag("legacy_body_unrecoverable", false),
         sizeBytes = row.unsigned("bytes") ?: row.unsigned("size_bytes") ?: 0uL,
+        wireFormat = row.text("wire_format"),
+        isBccCopy = row.flag("is_bcc_copy", false),
     )
 }
 
@@ -343,6 +392,25 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
             shareUrl = obj.text("share_url").orEmpty(),
         )
     }
+    val aiAttribution = (row["ai_attribution"] as? JsonObject)?.let { obj ->
+        obj.text("subject_kind")?.let { kind ->
+            EmailAiAttribution(
+                subjectKind = kind,
+                delegationRefHex = obj.text("delegation_ref_hex"),
+            )
+        }
+    }
+    val structuredParts = (row["structured_parts"] as? JsonArray).orEmpty().mapNotNull { item ->
+        val obj = item as? JsonObject ?: return@mapNotNull null
+        EmailStructuredPart(
+            schemaUri = obj.text("schema_uri").orEmpty(),
+            contentType = obj.text("content_type").orEmpty(),
+            originClass = obj.text("origin_class").orEmpty(),
+            intentHint = obj.text("intent_hint"),
+            dataB64 = obj.text("data_b64"),
+            size = obj.unsigned("size") ?: 0uL,
+        )
+    }
     return EmailDetail(
         summary = parseEmailSummary(row["summary"] ?: error("INTEGRITY_FAILED")),
         cc = (row["cc"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
@@ -359,6 +427,8 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
             listOf("spf", "dkim", "dmarc").mapNotNull { key -> results.text(key)?.let { key.uppercase() to it } }.toMap()
         }.orEmpty(),
         emailKeyGen = row.unsigned("email_key_gen")?.toUInt(),
+        aiAttribution = aiAttribution,
+        structuredParts = structuredParts,
     )
 }
 

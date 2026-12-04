@@ -13,6 +13,7 @@ pub(super) fn outbound_request(
     to: &[String],
     cc: &[String],
     bcc: &[String],
+    pqmail_key_header: Option<&str>,
 ) -> dmsg_types::Result<serde_json::Value> {
     use dmsg_types::{Error, ensure_valid};
     use mail_builder::{MessageBuilder, headers::address::Address};
@@ -65,6 +66,9 @@ pub(super) fn outbound_request(
         }
         if let Some(id) = reply {
             request["in_reply_to"] = json!(id);
+        }
+        if let Some(pk) = pqmail_key_header {
+            request["pqmail_key"] = json!(pk);
         }
         return Ok(request);
     }
@@ -121,6 +125,10 @@ pub(super) fn outbound_request(
             file.filename.as_str(),
             crate::codec::unb64(&file.data_b64)?,
         );
+    }
+    if let Some(pk) = pqmail_key_header {
+        message = message.header("PQMail-Key", mail_builder::headers::raw::Raw::new(pk));
+        request["pqmail_key"] = json!(pk);
     }
     let raw = message
         .write_to_vec()
@@ -204,6 +212,18 @@ pub enum EmailSpoofWarning {
     DmarcFailed {
         /// Envelope or header sender address.
         sender: String,
+    },
+    /// Outer SMTP `From` differs from the authenticated `PQMail/1` signed inner `From`.
+    OuterFromMismatch {
+        /// Outer RFC 5322 `From` address.
+        outer_from: String,
+        /// Cryptographically signed inner `Manifest.from` address.
+        signed_from: String,
+    },
+    /// Re-wrapped / surreptitious forwarding detected (recipient absent from inner `To`/`Cc`/`Bcc`).
+    ResealedForwardDetected {
+        /// Local recipient address that opened the envelope.
+        recipient: String,
     },
 }
 

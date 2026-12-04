@@ -234,4 +234,69 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertTrue(encoded.contains("\"library_attachments\""))
         XCTAssertTrue(encoded.contains("\"cloud_attachment_expires_in_ms\":604800000"))
     }
+
+    func testPqmailTiersSpoofWarningsBccAndAiStructuredPartsDecodeCleanly() throws {
+        let json = """
+        {
+          "summary": {
+            "email_id": "1111222233334444555566667777888811112222333344445555666677778888",
+            "folder": "inbox",
+            "source": "smtp_inbound",
+            "from": "alice@example.org",
+            "to": ["bob@dmsg.net"],
+            "subject": "PQMail/1 Invoice",
+            "snippet": "Verified",
+            "date_ms": 1760000200000,
+            "stored_at": 1760000200500,
+            "read": false,
+            "starred": false,
+            "has_attachments": false,
+            "bytes": 1024,
+            "security_tier": "pqmail_e2ee_verified",
+            "pq_effective": true,
+            "signature_verified": true,
+            "post_quantum_signed": true,
+            "wire_format": "pqmail/1",
+            "is_bcc_copy": true,
+            "spoof_warnings": [
+              {"kind": "outer_from_mismatch", "outer_from": "spoof@evil.example", "signed_from": "alice@example.org"},
+              {"kind": "resealed_forward_detected", "recipient": "bob@dmsg.net"}
+            ]
+          },
+          "cc": ["carol@dmsg.net"],
+          "bcc": [],
+          "text": "Human message body",
+          "blocked_remote_images": 0,
+          "attachments": [],
+          "cloud_attachments": [],
+          "ai_attribution": {
+            "subject_kind": "delegated_agent",
+            "delegation_ref_hex": "0123456789abcdef0123456789abcdef"
+          },
+          "structured_parts": [
+            {
+              "schema_uri": "https://schema.example/invoice/v1",
+              "content_type": "application/json",
+              "origin_class": "delegated_agent",
+              "intent_hint": "invoice.summary",
+              "data_b64": "eyJ0b3RhbCI6NDJ9",
+              "size": 12
+            }
+          ]
+        }
+        """
+        let detail = try decoder.decode(EmailDetailData.self, from: Data(json.utf8))
+        XCTAssertEqual(detail.summary.securityTier, "pqmail_e2ee_verified")
+        XCTAssertEqual(detail.summary.wireFormat, "pqmail/1")
+        XCTAssertTrue(detail.summary.isBccCopy)
+        XCTAssertEqual(detail.summary.spoofWarnings.count, 2)
+        XCTAssertEqual(detail.summary.spoofWarnings[0].outerFrom, "spoof@evil.example")
+        XCTAssertEqual(detail.summary.spoofWarnings[0].signedFrom, "alice@example.org")
+        XCTAssertEqual(detail.summary.spoofWarnings[1].recipient, "bob@dmsg.net")
+        XCTAssertEqual(detail.aiAttribution?.subjectKind, "delegated_agent")
+        XCTAssertEqual(detail.structuredParts.count, 1)
+        XCTAssertEqual(detail.structuredParts[0].previewText, "{\"total\":42}")
+        XCTAssertEqual(EmailSecurityDescriptor.forTier("pqmail_e2ee_verified").systemImage, "checkmark.shield.fill")
+        XCTAssertEqual(EmailSecurityDescriptor.forTier("pqmail_e2ee_tofu").systemImage, "key.shield")
+    }
 }

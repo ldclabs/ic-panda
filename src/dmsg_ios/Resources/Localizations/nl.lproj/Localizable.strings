@@ -178,8 +178,12 @@
 	<string>Agent-ID</string>
 	<key>Agents</key>
 	<string>Agents</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>Je hebt de aanmaaklimiet voor de afgelopen 365 dagen bereikt. Je kunt weer een alias maken zodra een eerdere aanmaak buiten deze periode valt. Een alias vernietigen zet deze limiet niet terug.</string>
 	<key>Alias type</key>
 	<string>Alias type</string>
+	<key>Aliases kept</key>
+	<string>Bewaarde aliassen</string>
 	<key>All</key>
 	<string>Alles</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>Automatisch invullen ontvangt alleen de inloggegevens die je selecteert en vereist systeemverificatie, los van de werkruimte. Zolang dMsg open en ontgrendeld is, volgt de momentopname wijzigingen in die items; zonder update verloopt ze na 24 uur. Gebruikersnamen en websitenamen kunnen in systeemsuggesties verschijnen.</string>
 	<key>AutoFill snapshot updated</key>
 	<string>Momentopname van Automatisch aanvullen bijgewerkt</string>
+	<key>Automated sender</key>
+	<string>Geautomatiseerde afzender</string>
 	<key>Automatic foreground sync</key>
 	<string>Automatische voorgrondsynchronisatie</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>Datum</string>
 	<key>Days before removal</key>
 	<string>Bewaartermijn in dagen</string>
+	<key>Delegated agent</key>
+	<string>Gedelegeerde agent</string>
 	<key>Delegations</key>
 	<string>Delegaties</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>Concepten en verzonden brieven worden op dit apparaat opgeslagen.</string>
 	<key>Due %@</key>
 	<string>Uiterlijk: %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>Tijdens de accountsynchronisatie publiceert een apparaat met rootbeheerrechten automatisch de openbare sleutel waarmee anderen je versleutelde dMsg-mail kunnen sturen.</string>
 	<key>EVM</key>
 	<string>EVM</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>E-mail</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email encryption key</key>
+	<string>Versleutelingssleutel voor e-mail</string>
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>Sleutel</string>
 	<key>Key fingerprint</key>
 	<string>Sleutel vingerafdruk</string>
+	<key>Key generation</key>
+	<string>Sleutelgeneratie</string>
 	<key>Key label</key>
 	<string>Sleutellabel</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>Niet inbegrepen</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>Nog niet gemaakt; hij wordt afgeleid wanneer dit apparaat zijn sleutel registreert.</string>
+	<key>Not published</key>
+	<string>Niet gepubliceerd</string>
 	<key>Not registered</key>
 	<string>Niet geregistreerd</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>Anders wordt de dMsg na 3 minuten vergrendeld. Apparaatvergrendeling vergrendelt je werkruimte altijd onmiddellijk.</string>
 	<key>Outcome no longer available</key>
 	<string>Uitslag niet meer beschikbaar</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>Buitenste SMTP-afzender (%1$@) komt niet overeen met de ondertekende PQMail-afzender (%2$@).</string>
 	<key>Outputs swept</key>
 	<string>Overgehevelde outputs</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>Pauzeer de overdracht</string>
 	<key>Paused</key>
 	<string>Gepauzeerd</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>Gepauzeerde aliassen tellen ook mee. Als je een alias vernietigt, komt er een plek vrij en vervalt het adres voorgoed.</string>
 	<key>Payment card</key>
 	<string>Betaalkaart</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>Het beleid wijst naar een niet-beschikbaar veld</string>
 	<key>Port</key>
 	<string>Poort</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>Mogelijk heimelijk doorgestuurd: dit PQMail-bericht is opnieuw versleuteld voor een ontvanger buiten de ondertekende koppen.</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>Post-quantum E2EE (TOFU) · PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>Vervangt %@</string>
 	<key>Reply</key>
 	<string>Antwoord</string>
+	<key>Reply all</key>
+	<string>Allen beantwoorden</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>Allen beantwoorden op een Bcc-bericht?</string>
 	<key>Reply to message %llu</key>
 	<string>Bericht beantwoorden %llu</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>Verzenden</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>Stuur een gratis privébrief naar dMsg-ondersteuning. Controleer de beschrijving, schermafbeeldingen en appgegevens vóór het verzenden.</string>
+	<key>Send anyway</key>
+	<string>Toch verzenden</string>
 	<key>Send device request</key>
 	<string>Apparaatverzoek verzenden</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>Naar een apparaat sturen</string>
 	<key>Send to an administrator</key>
 	<string>Stuur naar een beheerder</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>Onversleutelde kopie naar sommige ontvangers sturen?</string>
 	<key>Send via code</key>
 	<string>Verzenden via code</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>Voor opslagaankopen is een actief App Store-abonnement vereist.</string>
 	<key>Strict post-quantum active</key>
 	<string>Strikte post-kwantumbescherming actief</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>Gestructureerde machinegegevens (PQMail-AI/1)</string>
 	<key>Subject</key>
 	<string>Onderwerp</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>Dit zijn geverifieerde back-ups van de apparaten van je account. Herstel expliciet om een kopie op dit apparaat te bewaren.</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>Deze exports bevatten nooit hoofdsleutels van het account of ondertekeningssleutels van het apparaat. Kopieën in de app Bestanden volgen wijzigingen in de bronbestanden niet; daarvoor is een nieuwe momentopname nodig.</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>Deze externe ontvangers hebben geen PQMail-sleutel en ontvangen dit bericht via standaard SMTP zonder E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Deze native adressen blijven het oude apparaat nodig hebben voor L1. De leden kunnen ze nog via L2 overhevelen zodra elke output oud genoeg is.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>Typ deze account-ID om te bevestigen</string>
 	<key>URL</key>
 	<string>URL</string>
+	<key>Unable to confirm publication</key>
+	<string>Publicatie kan niet worden bevestigd</string>
 	<key>Unable to open reminder</key>
 	<string>Herinnering kan niet worden geopend</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>Ongelezen herinnering</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Onbeperkte delegatiebevoegdheid</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>Niet-vertrouwde machineleesbare gegevens gescheiden van de berichttekst. Verleent nooit rechten.</string>
 	<key>Unverified</key>
 	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>Geverifieerde bijlage opgeslagen in Bestanden.</string>
 	<key>Verified package fingerprint</key>
 	<string>Geverifieerde pakketvingerafdruk</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>Geverifieerde post-quantum E2EE · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>Verify DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>Je hebt alleen leestoegang tot dit gesprek.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>Wijzigingen bij de provider voer je zelf uit. dMsg legt je verklaringen vast en controleert lokale revisies; het kan aanmaken, testen of intrekken bij de provider niet verifiëren.</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>Je hebt dit bericht als verborgen Bcc-kopie ontvangen. Allen beantwoorden maakt je adres zichtbaar voor iedereen in het gesprek.</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>Je bevestigt de aankoop bij Apple voordat je betaalt.</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>Versleutelingssleutel voor e-mail</string>
-	<key>Key generation</key>
-	<string>Sleutelgeneratie</string>
-	<key>Not published</key>
-	<string>Niet gepubliceerd</string>
-	<key>Unable to confirm publication</key>
-	<string>Publicatie kan niet worden bevestigd</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>Tijdens de accountsynchronisatie publiceert een apparaat met rootbeheerrechten automatisch de openbare sleutel waarmee anderen je versleutelde dMsg-mail kunnen sturen.</string>
-	<key>Aliases kept</key>
-	<string>Bewaarde aliassen</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>Gepauzeerde aliassen tellen ook mee. Als je een alias vernietigt, komt er een plek vrij en vervalt het adres voorgoed.</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>Je hebt de aanmaaklimiet voor de afgelopen 365 dagen bereikt. Je kunt weer een alias maken zodra een eerdere aanmaak buiten deze periode valt. Een alias vernietigen zet deze limiet niet terug.</string>
 </dict>
 </plist>

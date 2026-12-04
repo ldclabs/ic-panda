@@ -178,8 +178,12 @@
 	<string>รหัสเอเจนต์</string>
 	<key>Agents</key>
 	<string>เอเจนต์</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>คุณสร้างนามแฝงครบจำนวนที่กำหนดในช่วง 365 วันที่ผ่านมาแล้ว เมื่อการสร้างครั้งก่อนพ้นช่วงเวลานี้จึงจะสร้างใหม่ได้ การทำลายนามแฝงจะไม่คืนสิทธิ์ในการสร้าง</string>
 	<key>Alias type</key>
 	<string>Alias type</string>
+	<key>Aliases kept</key>
+	<string>นามแฝงที่เก็บไว้</string>
 	<key>All</key>
 	<string>ทั้งหมด</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>การป้อนอัตโนมัติจะได้รับเฉพาะรายการเข้าสู่ระบบที่คุณเลือก และต้องยืนยันตัวตนของระบบแยกจากพื้นที่ทำงาน ขณะที่ dMsg เปิดและปลดล็อกอยู่ สแนปช็อตจะติดตามการเปลี่ยนแปลงของรายการเหล่านั้น หากไม่มีการอัปเดตจะหมดอายุภายใน 24 ชั่วโมง ชื่อผู้ใช้และชื่อเว็บไซต์อาจปรากฏในคำแนะนำของระบบ</string>
 	<key>AutoFill snapshot updated</key>
 	<string>อัปเดตสแนปชอตการป้อนอัตโนมัติแล้ว</string>
+	<key>Automated sender</key>
+	<string>ผู้ส่งอัตโนมัติ</string>
 	<key>Automatic foreground sync</key>
 	<string>การซิงค์เบื้องหน้าอัตโนมัติ</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>วันที่</string>
 	<key>Days before removal</key>
 	<string>จำนวนวันที่เก็บไว้</string>
+	<key>Delegated agent</key>
+	<string>เอเจนต์ที่ได้รับมอบหมาย</string>
 	<key>Delegations</key>
 	<string>การมอบหมาย</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>ฉบับร่างและจดหมายที่ส่งแล้วจะบันทึกอยู่ในอุปกรณ์นี้</string>
 	<key>Due %@</key>
 	<string>ครบกำหนด %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>เมื่อซิงค์บัญชี อุปกรณ์ที่มีสิทธิ์ผู้ดูแลระบบระดับรากจะเผยแพร่กุญแจสาธารณะโดยอัตโนมัติ เพื่อให้ผู้อื่นส่งอีเมล dMsg ที่เข้ารหัสถึงคุณได้</string>
 	<key>EVM</key>
 	<string>อีวีเอ็ม</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>อีเมล</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email encryption key</key>
+	<string>กุญแจเข้ารหัสอีเมล</string>
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>คีย์</string>
 	<key>Key fingerprint</key>
 	<string>ลายนิ้วมือที่สำคัญ</string>
+	<key>Key generation</key>
+	<string>รุ่นของกุญแจ</string>
 	<key>Key label</key>
 	<string>ป้ายคีย์</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>ไม่รวม</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>ยังไม่ได้สร้าง จะได้มาเมื่ออุปกรณ์นี้ลงทะเบียนคีย์ของตน</string>
+	<key>Not published</key>
+	<string>ยังไม่ได้เผยแพร่</string>
 	<key>Not registered</key>
 	<string>ไม่ได้ลงทะเบียน</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>มิฉะนั้น dMsg จะล็อคหลังจากผ่านไป 3 นาที การล็อคอุปกรณ์จะล็อคพื้นที่ทำงานของคุณทันทีเสมอ</string>
 	<key>Outcome no longer available</key>
 	<string>ไม่มีผลลัพธ์อีกต่อไป</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>ผู้ส่ง SMTP ภายนอก (%1$@) ไม่ตรงกับผู้ส่ง PQMail ที่ลงลายมือชื่อ (%2$@)</string>
 	<key>Outputs swept</key>
 	<string>เอาต์พุตที่กวาด</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>หยุดการโอนชั่วคราว</string>
 	<key>Paused</key>
 	<string>หยุดชั่วคราว</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>นามแฝงที่หยุดใช้ชั่วคราวยังนับรวมอยู่ การทำลายนามแฝงจะคืนพื้นที่หนึ่งช่องและเลิกใช้ที่อยู่นั้นถาวร</string>
 	<key>Payment card</key>
 	<string>บัตรชำระเงิน</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>นโยบายชี้ไปที่ช่องที่ไม่พร้อมใช้งาน</string>
 	<key>Port</key>
 	<string>พอร์ต</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>อาจมีการส่งต่ออย่างลับ: ข้อความ PQMail นี้ถูกเข้ารหัสใหม่ให้ผู้รับที่ไม่อยู่ในส่วนหัวที่ลงลายมือชื่อ</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>การเข้ารหัสหลังควอนตัม (TOFU) · PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>แทนที่ %@</string>
 	<key>Reply</key>
 	<string>ตอบกลับ</string>
+	<key>Reply all</key>
+	<string>ตอบกลับทั้งหมด</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>ตอบกลับทั้งหมดในข้อความ Bcc หรือไม่?</string>
 	<key>Reply to message %llu</key>
 	<string>ตอบกลับข้อความ %llu</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>ส่ง</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>ส่งจดหมายส่วนตัวฟรีถึงฝ่ายสนับสนุน dMsg ตรวจสอบคำอธิบาย ภาพหน้าจอ และข้อมูลแอปก่อนส่ง</string>
+	<key>Send anyway</key>
+	<string>ส่งต่อไป</string>
 	<key>Send device request</key>
 	<string>ส่งคำขอของอุปกรณ์</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>ส่งไปยังอุปกรณ์</string>
 	<key>Send to an administrator</key>
 	<string>ส่งให้ผู้ดูแลระบบ</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>ส่งสำเนาที่ไม่เข้ารหัสไปยังผู้รับบางรายหรือไม่?</string>
 	<key>Send via code</key>
 	<string>ส่งด้วยรหัส</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>การซื้อพื้นที่เก็บข้อมูลจำเป็นต้องมีการสมัครสมาชิก App Store ที่ใช้งานได้</string>
 	<key>Strict post-quantum active</key>
 	<string>เปิดใช้การป้องกันหลังควอนตัมแบบเข้มงวดแล้ว</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>ข้อมูลเครื่องแบบมีโครงสร้าง (PQMail-AI/1)</string>
 	<key>Subject</key>
 	<string>เรื่อง</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>สิ่งเหล่านี้เป็นข้อมูลสำรองที่ได้รับการยืนยันจากอุปกรณ์ของบัญชีของคุณ กู้คืนอย่างชัดเจนเพื่อเก็บสำเนาไว้ในอุปกรณ์นี้</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>การส่งออกเหล่านี้ไม่มีคีย์รูทของบัญชีหรือคีย์ลงนามของอุปกรณ์ สำเนาในแอปไฟล์จะไม่ติดตามการเปลี่ยนแปลงของไฟล์ต้นฉบับ และต้องสร้างสแนปช็อตใหม่</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>ผู้รับภายนอกต่อไปนี้ไม่มีคีย์ PQMail และจะได้รับข้อความผ่าน SMTP ปกติโดยไม่มี E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>ที่อยู่ native เหล่านี้ยังต้องใช้อุปกรณ์เก่าสำหรับ L1 สมาชิกยังคงกวาดผ่าน L2 ได้เมื่อแต่ละเอาต์พุตมีอายุนานพอ</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>พิมพ์รหัสบัญชีนี้เพื่อยืนยัน</string>
 	<key>URL</key>
 	<string>URL</string>
+	<key>Unable to confirm publication</key>
+	<string>ยืนยันสถานะการเผยแพร่ไม่ได้</string>
 	<key>Unable to open reminder</key>
 	<string>ไม่สามารถเปิดการเตือนได้</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>การเตือนที่ยังไม่ได้อ่าน</string>
 	<key>Unrestricted delegation authority</key>
 	<string>อำนาจการมอบหมายไม่ จำกัด</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>ข้อมูลสำหรับเครื่องที่ยังไม่น่าเชื่อถือและแยกจากเนื้อหาข้อความ ไม่ได้ให้สิทธิ์ใดๆ</string>
 	<key>Unverified</key>
 	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>บันทึกไฟล์แนบที่ยืนยันแล้วลงในไฟล์แล้ว</string>
 	<key>Verified package fingerprint</key>
 	<string>ลายนิ้วมือบรรจุภัณฑ์ที่ตรวจสอบแล้ว</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>การเข้ารหัสหลังควอนตัมที่ยืนยันแล้ว · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>Verify DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>คุณมีสิทธิ์อ่านการสนทนานี้เท่านั้น</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>คุณเป็นผู้ดำเนินการเปลี่ยนแปลงกับผู้ให้บริการด้วยตนเอง dMsg จะบันทึกคำชี้แจงของคุณและตรวจสอบการแก้ไขในเครื่อง แต่ไม่สามารถตรวจสอบการสร้าง การทดสอบ หรือการเพิกถอนฝั่งผู้ให้บริการได้</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>คุณได้รับข้อความนี้แบบสำเนาลับ (Bcc) การตอบกลับทั้งหมดจะเปิดเผยที่อยู่ของคุณแก่ทุกคนในเธรด</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>คุณจะยืนยันการซื้อกับ Apple ก่อนชำระเงิน</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>กุญแจเข้ารหัสอีเมล</string>
-	<key>Key generation</key>
-	<string>รุ่นของกุญแจ</string>
-	<key>Not published</key>
-	<string>ยังไม่ได้เผยแพร่</string>
-	<key>Unable to confirm publication</key>
-	<string>ยืนยันสถานะการเผยแพร่ไม่ได้</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>เมื่อซิงค์บัญชี อุปกรณ์ที่มีสิทธิ์ผู้ดูแลระบบระดับรากจะเผยแพร่กุญแจสาธารณะโดยอัตโนมัติ เพื่อให้ผู้อื่นส่งอีเมล dMsg ที่เข้ารหัสถึงคุณได้</string>
-	<key>Aliases kept</key>
-	<string>นามแฝงที่เก็บไว้</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>นามแฝงที่หยุดใช้ชั่วคราวยังนับรวมอยู่ การทำลายนามแฝงจะคืนพื้นที่หนึ่งช่องและเลิกใช้ที่อยู่นั้นถาวร</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>คุณสร้างนามแฝงครบจำนวนที่กำหนดในช่วง 365 วันที่ผ่านมาแล้ว เมื่อการสร้างครั้งก่อนพ้นช่วงเวลานี้จึงจะสร้างใหม่ได้ การทำลายนามแฝงจะไม่คืนสิทธิ์ในการสร้าง</string>
 </dict>
 </plist>

@@ -178,8 +178,12 @@
 	<string>ID dell'agente</string>
 	<key>Agents</key>
 	<string>Agenti</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>Hai raggiunto il limite di creazione di alias negli ultimi 365 giorni. Potrai crearne un altro quando una creazione precedente uscirà da questo periodo. Distruggere un alias non azzera il limite.</string>
 	<key>Alias type</key>
 	<string>Alias type</string>
+	<key>Aliases kept</key>
+	<string>Alias conservati</string>
 	<key>All</key>
 	<string>Tutto</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>Il riempimento automatico riceve solo gli elementi di accesso che selezioni e richiede l'autenticazione di sistema, indipendente dallo spazio di lavoro. Finché dMsg è aperto e sbloccato, l'istantanea segue le modifiche di quegli elementi; se non viene aggiornata, scade dopo 24 ore. Nomi utente e nomi dei siti web possono apparire nei suggerimenti di sistema.</string>
 	<key>AutoFill snapshot updated</key>
 	<string>Istantanea di compilazione automatica aggiornata</string>
+	<key>Automated sender</key>
+	<string>Mittente automatizzato</string>
 	<key>Automatic foreground sync</key>
 	<string>Sincronizzazione automatica in primo piano</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>Data</string>
 	<key>Days before removal</key>
 	<string>Giorni di conservazione</string>
+	<key>Delegated agent</key>
+	<string>Agente delegato</string>
 	<key>Delegations</key>
 	<string>Delegazioni</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>Le bozze e le lettere inviate sono salvate su questo dispositivo.</string>
 	<key>Due %@</key>
 	<string>Scadenza: %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>Durante la sincronizzazione dell’account, un dispositivo con privilegi di amministratore root pubblica automaticamente la chiave pubblica necessaria per inviarti email dMsg cifrate.</string>
 	<key>EVM</key>
 	<string>EVM</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>E-mail</string>
 	<key>Email and domains</key>
 	<string>Email and domains</string>
+	<key>Email encryption key</key>
+	<string>Chiave di cifratura email</string>
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>Chiave</string>
 	<key>Key fingerprint</key>
 	<string>Impronta digitale della chiave</string>
+	<key>Key generation</key>
+	<string>Generazione della chiave</string>
 	<key>Key label</key>
 	<string>Etichetta chiave</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>Non incluso</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>Non ancora creata; viene derivata quando questo dispositivo registra la sua chiave.</string>
+	<key>Not published</key>
+	<string>Non pubblicata</string>
 	<key>Not registered</key>
 	<string>Non registrato</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>Altrimenti, dMsg si blocca dopo 3 minuti di distanza. Il blocco del dispositivo blocca sempre immediatamente il tuo spazio di lavoro.</string>
 	<key>Outcome no longer available</key>
 	<string>Risultato non più disponibile</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>Il mittente SMTP esterno (%1$@) non corrisponde al mittente PQMail firmato (%2$@).</string>
 	<key>Outputs swept</key>
 	<string>Output spostati</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>Metti in pausa il trasferimento</string>
 	<key>Paused</key>
 	<string>In pausa</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>Contano anche gli alias in pausa. Distruggendo un alias si libera un posto e il suo indirizzo viene ritirato definitivamente.</string>
 	<key>Payment card</key>
 	<string>Carta di pagamento</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>La policy indica un campo non disponibile</string>
 	<key>Port</key>
 	<string>Porta</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>Possibile inoltro nascosto: questo messaggio PQMail è stato ricifrato per un destinatario assente dalle intestazioni firmate.</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>E2EE post-quantistico (TOFU) · PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>Sostituisce %@</string>
 	<key>Reply</key>
 	<string>Rispondi</string>
+	<key>Reply all</key>
+	<string>Rispondi a tutti</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>Rispondere a tutti a un messaggio Ccn?</string>
 	<key>Reply to message %llu</key>
 	<string>Rispondi al messaggio %llu</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>Invia</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>Invia una lettera privata gratuita al supporto dMsg. Controlla descrizione, schermate e informazioni sull’app prima dell’invio.</string>
+	<key>Send anyway</key>
+	<string>Invia comunque</string>
 	<key>Send device request</key>
 	<string>Invia richiesta del dispositivo</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>Invia a un dispositivo</string>
 	<key>Send to an administrator</key>
 	<string>Invia a un amministratore</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>Inviare una copia non cifrata ad alcuni destinatari?</string>
 	<key>Send via code</key>
 	<string>Invia tramite codice</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>Gli acquisti di spazio di archiviazione richiedono un abbonamento App Store attivo.</string>
 	<key>Strict post-quantum active</key>
 	<string>Protezione post-quantistica rigorosa attiva</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>Dati macchina strutturati (PQMail-AI/1)</string>
 	<key>Subject</key>
 	<string>Oggetto</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>Questi sono backup verificati dai dispositivi del tuo account. Ripristina esplicitamente per conservarne una copia su questo dispositivo.</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>Queste esportazioni non contengono mai chiavi radice dell'account o chiavi di firma del dispositivo. Le copie nell'app File non seguono le modifiche dei file di origine; serve una nuova istantanea.</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>Questi destinatari esterni non dispongono di una chiave PQMail e riceveranno il messaggio via SMTP standard senza E2EE: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>Questi indirizzi nativi continuano a richiedere il vecchio dispositivo per L1. I membri possono comunque spostarli tramite L2 quando ogni output è abbastanza vecchio.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>Digita questo ID account per confermare</string>
 	<key>URL</key>
 	<string>URL</string>
+	<key>Unable to confirm publication</key>
+	<string>Impossibile confermare la pubblicazione</string>
 	<key>Unable to open reminder</key>
 	<string>Impossibile aprire il promemoria</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>Promemoria non letto</string>
 	<key>Unrestricted delegation authority</key>
 	<string>Potere di delega illimitata</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>Payload leggibile da macchina non attendibile separato dal corpo del messaggio. Non concede mai autorizzazioni.</string>
 	<key>Unverified</key>
 	<string>Unverified</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>Allegato verificato salvato in File.</string>
 	<key>Verified package fingerprint</key>
 	<string>Impronta digitale del pacchetto verificata</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>E2EE post-quantistico verificato · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>Verify DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>Hai accesso in sola lettura a questa conversazione.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>Esegui tu stesso le modifiche al provider. dMsg registra le tue dichiarazioni e controlla le revisioni locali; non può verificare la creazione, il test o la revoca a monte.</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>Hai ricevuto questo messaggio in copia nascosta (Ccn). Rispondere a tutti rivelerà il tuo indirizzo a tutti nella conversazione.</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>Confermerai l’acquisto con Apple prima di pagare.</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>Chiave di cifratura email</string>
-	<key>Key generation</key>
-	<string>Generazione della chiave</string>
-	<key>Not published</key>
-	<string>Non pubblicata</string>
-	<key>Unable to confirm publication</key>
-	<string>Impossibile confermare la pubblicazione</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>Durante la sincronizzazione dell’account, un dispositivo con privilegi di amministratore root pubblica automaticamente la chiave pubblica necessaria per inviarti email dMsg cifrate.</string>
-	<key>Aliases kept</key>
-	<string>Alias conservati</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>Contano anche gli alias in pausa. Distruggendo un alias si libera un posto e il suo indirizzo viene ritirato definitivamente.</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>Hai raggiunto il limite di creazione di alias negli ultimi 365 giorni. Potrai crearne un altro quando una creazione precedente uscirà da questo periodo. Distruggere un alias non azzera il limite.</string>
 </dict>
 </plist>

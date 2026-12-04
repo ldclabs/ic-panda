@@ -101,10 +101,12 @@
   let error = $state.raw<unknown>(null)
   let composeOpen = $state(false)
   let composeTo = $state('')
+  let composeCc = $state('')
   let composeSubject = $state('')
   let composeInReplyTo = $state('')
   let composeThreadId = $state('')
   let confirmEmptyTrash = $state(false)
+  let confirmBccReplyAll = $state(false)
   let handledQueryTo = ''
   let handledQueryOpen = ''
 
@@ -159,6 +161,10 @@
     labelKey: Label
   } {
     switch (tier) {
+      case 'pqmail_e2ee_verified':
+        return { tone: 'ok', icon: 'lock', labelKey: 'emailSecurityPqmailVerified' }
+      case 'pqmail_e2ee_tofu':
+        return { tone: 'warn', icon: 'key', labelKey: 'emailSecurityPqmailTofu' }
       case 'dmsg_e2ee_pq':
         return { tone: 'ok', icon: 'lock', labelKey: 'emailSecurityPqActive' }
       case 'dmsg_e2ee_classic':
@@ -171,6 +177,32 @@
         return { tone: 'neutral', icon: 'inbox', labelKey: 'emailSecurityLegacy' }
       default:
         return { tone: 'neutral', icon: 'website', labelKey: 'emailSecurityExternal' }
+    }
+  }
+
+  function spoofWarningText(warning: any): string {
+    if (warning?.kind === 'outer_from_mismatch') {
+      return t('emailSpoofOuterFromMismatch', {
+        outer: warning.outer_from || '—',
+        signed: warning.signed_from || '—'
+      })
+    }
+    if (warning?.kind === 'resealed_forward_detected') {
+      return t('emailSpoofResealedForward')
+    }
+    return t('emailSpoofWarningBanner')
+  }
+
+  function decodeStructuredPreview(dataB64?: string): string | null {
+    if (!dataB64) return null
+    try {
+      const normalized = dataB64.replace(/-/g, '+').replace(/_/g, '/')
+      const bin = atob(normalized)
+      const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0))
+      const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+      return text.length > 4096 ? `${text.slice(0, 4096)}…` : text
+    } catch {
+      return null
     }
   }
 
@@ -352,10 +384,11 @@
     await Promise.all([reloadLocal(), refreshCounts()])
   }
 
-  function startCompose(opts?: { to?: string; subject?: string; inReplyTo?: string; threadId?: string; from?: string }) {
+  function startCompose(opts?: { to?: string; cc?: string; subject?: string; inReplyTo?: string; threadId?: string; from?: string }) {
     returnFromCompose = document.activeElement instanceof HTMLElement ? document.activeElement : null
     composeFrom = opts?.from ?? ''
     composeTo = opts?.to ?? ''
+    composeCc = opts?.cc ?? ''
     composeSubject = opts?.subject ?? ''
     composeInReplyTo = opts?.inReplyTo ?? ''
     composeThreadId = opts?.threadId ?? ''
@@ -375,6 +408,35 @@
       inReplyTo: detail.message_id || s.email_id,
       threadId: s.thread_id || s.email_id
     })
+  }
+
+  function openReplyAll() {
+    if (!detail?.summary) return
+    const s = detail.summary
+    const outgoing = s.source === 'sent' || s.folder === 'sent'
+    const primaryTarget = outgoing ? (s.to ?? []).join(', ') : s.sender_account || s.mail_from || s.from || ''
+    const selfAddr = (s.rcpt_to || '').toLowerCase()
+    const ccCandidates = [...(outgoing ? [] : (s.to ?? [])), ...(detail.cc ?? [])]
+      .filter((addr) => addr && addr.toLowerCase() !== selfAddr && addr.toLowerCase() !== primaryTarget.toLowerCase())
+    const uniqueCc = [...new Set(ccCandidates)]
+    const subj = s.subject?.toLowerCase().startsWith('re:') ? s.subject : `Re: ${s.subject || ''}`.trim()
+    startCompose({
+      to: primaryTarget,
+      cc: uniqueCc.join(', '),
+      from: outgoing ? s.from : s.rcpt_to,
+      subject: subj,
+      inReplyTo: detail.message_id || s.email_id,
+      threadId: s.thread_id || s.email_id
+    })
+  }
+
+  function replyAllCurrent() {
+    if (!detail?.summary) return
+    if (detail.summary.is_bcc_copy) {
+      confirmBccReplyAll = true
+      return
+    }
+    openReplyAll()
   }
 
   function mailShortcut(event: KeyboardEvent) {
@@ -532,6 +594,11 @@
             <button type="button" class={iconButtonClass()} aria-label={t('reply')} title={`${t('reply')} · ${mod}R`} onclick={replyCurrent} data-testid="email-reply-btn">
               <Icon name="reply" />
             </button>
+            {#if (detail.cc?.length ?? 0) > 0 || (s.to?.length ?? 0) > 1 || s.is_bcc_copy}
+              <button type="button" class={buttonClass('ghost', 'xs')} onclick={replyAllCurrent} data-testid="email-reply-all-btn">
+                {t('emailReplyAll')}
+              </button>
+            {/if}
             {#if !s.email_id.startsWith('legacy')}
               <button
                 type="button"
@@ -724,6 +791,8 @@
                   {/if}
                   {#if item.security_tier === 'external_plain'}
                     <Pill tone="warn">{t('emailSecurityPlain')}</Pill>
+                  {:else if item.security_tier === 'pqmail_e2ee_tofu'}
+                    <Icon name="key" class="size-3 shrink-0 text-warn" />
                   {:else if item.security_tier === 'external_tls' || item.security_tier === 'external_tls_pq' || item.security_tier === 'dmsg_e2ee_classic'}
                     <Icon
                       name={item.security_tier === 'dmsg_e2ee_classic' ? 'warning' : 'website'}
@@ -817,11 +886,11 @@
               </div>
             </header>
 
-            <!-- Single-line Security Status Bar + Collapsible Technical Details (EMAIL-D02) -->
+            <!-- Single-line Security Status Bar + Collapsible Technical Details (EMAIL-D02 & PQMail/1) -->
             <div class="min-w-0" data-testid="email-security-bar">
               <Collapsible>
                 {#snippet title()}
-                  <span class="inline-flex items-center gap-2 text-callout">
+                  <span class="inline-flex flex-wrap items-center gap-2 text-callout">
                     <Icon
                       name={sec.icon}
                       class={cn(
@@ -832,10 +901,21 @@
                     <span class={sec.tone === 'ok' ? 'text-ok font-medium' : sec.tone === 'warn' ? 'text-warn font-medium' : 'text-muted'}>
                       {s.security_tier === 'external_tls_pq' ? 'SMTP · PQ TLS' : t(sec.labelKey)}
                     </span>
+                    {#if detail.ai_attribution?.subject_kind === 'delegated_agent'}
+                      <span data-testid="email-ai-attribution"><Pill tone="neutral">{t('emailAiAttributionDelegated')}</Pill></span>
+                    {:else if detail.ai_attribution?.subject_kind === 'automated'}
+                      <span data-testid="email-ai-attribution"><Pill tone="neutral">{t('emailAiAttributionAutomated')}</Pill></span>
+                    {/if}
                   </span>
                 {/snippet}
                 <div class="mt-2 grid gap-1 border-t border-line pt-2 text-caption text-muted">
                   <div>{t('emailDetailSignature')}: {s.signature_verified ? (s.post_quantum_signed ? 'Ed25519 + ML-DSA-65' : 'Ed25519') : t('emailDetailUnverified')}</div>
+                  {#if s.wire_format}
+                    <div>Format: <span class="font-mono">{s.wire_format}</span></div>
+                  {/if}
+                  {#if detail.ai_attribution?.delegation_ref_hex}
+                    <div>Delegation: <span class="font-mono">{detail.ai_attribution.delegation_ref_hex.slice(0, 16)}…</span></div>
+                  {/if}
                   {#if detail.email_key_gen}
                     <div>EmailKey Gen: <span class="font-mono">#{detail.email_key_gen}</span></div>
                   {/if}
@@ -849,11 +929,15 @@
               </Collapsible>
             </div>
 
-            <!-- Spoof / Phishing Warnings -->
+            <!-- Spoof / Phishing / PQMail Integrity Warnings -->
             {#if s.spoof_warnings?.length > 0}
-              <Notice tone="danger" testid="email-spoof-warning">
-                {t('emailSpoofWarningBanner')}
-              </Notice>
+              <div class="grid gap-2" data-testid="email-spoof-warning">
+                {#each s.spoof_warnings as warning, idx (idx)}
+                  <Notice tone="danger">
+                    {spoofWarningText(warning)}
+                  </Notice>
+                {/each}
+              </div>
             {/if}
 
             <!-- Screener Decision Card -->
@@ -951,6 +1035,43 @@
               {/if}
             </div>
 
+            <!-- Isolated PQMail-AI/1 Structured Parts (Never merged into human body) -->
+            {#if detail.structured_parts?.length > 0}
+              <div class="grid min-w-0 gap-2 rounded-xl border border-line bg-surface-2/60 p-3" data-testid="email-structured-parts">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-callout font-medium text-ink">{t('emailStructuredPartsTitle')}</span>
+                  <Pill tone="neutral">{detail.structured_parts.length}</Pill>
+                </div>
+                <p class="text-caption text-muted">{t('emailStructuredPartsUntrusted')}</p>
+                <div class="grid gap-2">
+                  {#each detail.structured_parts as part, index (index)}
+                    {@const preview = decodeStructuredPreview(part.data_b64)}
+                    <div class="grid gap-1 rounded-lg border border-line bg-paper p-2.5 text-caption">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-mono text-code text-ink break-all">{part.schema_uri}</span>
+                        <span class="tabular-nums text-muted">{formatBytes(part.size)}</span>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2 text-muted">
+                        <span class="font-mono">{part.content_type}</span>
+                        <span>·</span>
+                        <span class="font-mono">{part.origin_class}</span>
+                        {#if part.intent_hint}
+                          <span>·</span>
+                          <span>{part.intent_hint}</span>
+                        {/if}
+                      </div>
+                      {#if preview}
+                        <Collapsible>
+                          {#snippet title()}<span class="text-caption text-muted">{t('preview')}</span>{/snippet}
+                          <pre class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md bg-surface-2 p-2 font-mono text-code text-ink">{preview}</pre>
+                        </Collapsible>
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+
             <!-- Native & ShareDO Cloud Attachments -->
             {#if detail.attachments?.length > 0 || detail.cloud_attachments?.length > 0}
               <div class="grid min-w-0 gap-2 border-t border-line pt-3" data-testid="email-attachments">
@@ -983,10 +1104,11 @@
     </div>
   </div>
 
-  {#key composeInReplyTo || composeTo || 'compose'}
+  {#key composeInReplyTo || composeTo || composeCc || 'compose'}
   <ComposeEmail
     bind:open={composeOpen}
     to={composeTo}
+    cc={composeCc}
     replyFrom={composeFrom}
     subjectInit={composeSubject}
     inReplyTo={composeInReplyTo}
@@ -999,6 +1121,18 @@
     onSent={() => { void reloadLocal(); void refreshCounts(); void syncRemote() }}
   />
   {/key}
+
+  <Confirm
+    focusCancel
+    testid="email-bcc-reply-all-confirm"
+    bind:open={confirmBccReplyAll}
+    title={t('emailBccReplyAllConfirmTitle')}
+    description={t('emailBccReplyAllConfirmBody')}
+    confirm={t('emailReplyAll')}
+    tone="danger"
+    onConfirm={async () => { confirmBccReplyAll = false; openReplyAll() }}
+    onReview={reloadLocal}
+  />
 
   <Confirm
     bind:open={() => decision !== null, open => { if (!open) decision = null }}

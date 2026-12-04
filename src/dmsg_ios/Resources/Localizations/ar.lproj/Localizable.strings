@@ -178,8 +178,12 @@
 	<string>معرّف الوكيل</string>
 	<key>Agents</key>
 	<string>الوكلاء</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>بلغت حد إنشاء الأسماء المستعارة خلال آخر 365 يومًا. يمكنك إنشاء اسم جديد عندما يمر أكثر من 365 يومًا على إنشاء أحد الأسماء السابقة. إتلاف اسم لا يعيد ضبط هذا الحد.</string>
 	<key>Alias type</key>
 	<string>نوع الاسم المستعار</string>
+	<key>Aliases kept</key>
+	<string>الأسماء المستعارة المحتفَظ بها</string>
 	<key>All</key>
 	<string>الكل</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>لا يتلقى الملء التلقائي سوى عناصر تسجيل الدخول التي تحددها، ويتطلب مصادقة النظام بشكل مستقل عن مساحة العمل. أثناء فتح dMsg وإلغاء قفله، تتبع اللقطة تغييرات تلك العناصر؛ وإذا لم تُحدَّث تنتهي صلاحيتها بعد 24 ساعة. قد تظهر أسماء المستخدمين وأسماء المواقع في اقتراحات النظام.</string>
 	<key>AutoFill snapshot updated</key>
 	<string>تم تحديث لقطة الملء التلقائي</string>
+	<key>Automated sender</key>
+	<string>مرسل آلي</string>
 	<key>Automatic foreground sync</key>
 	<string>مزامنة تلقائية في الواجهة</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>تاريخ</string>
 	<key>Days before removal</key>
 	<string>أيام الاحتفاظ</string>
+	<key>Delegated agent</key>
+	<string>وكيل مفوّض</string>
 	<key>Delegations</key>
 	<string>التفويضات</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>تُحفظ المسودات والرسائل المرسلة على هذا الجهاز.</string>
 	<key>Due %@</key>
 	<string>الموعد: %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>أثناء مزامنة الحساب، ينشر جهاز يملك صلاحيات المسؤول الجذري تلقائيًا المفتاح العام الذي يحتاجه الآخرون لإرسال بريد dMsg مشفّر إليك.</string>
 	<key>EVM</key>
 	<string>EVM</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>البريد الإلكتروني</string>
 	<key>Email and domains</key>
 	<string>البريد والنطاقات</string>
+	<key>Email encryption key</key>
+	<string>مفتاح تشفير البريد</string>
 	<key>Email folder</key>
 	<string>Email folder</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>المفتاح</string>
 	<key>Key fingerprint</key>
 	<string>بصمة المفتاح</string>
+	<key>Key generation</key>
+	<string>جيل المفتاح</string>
 	<key>Key label</key>
 	<string>تسمية المفتاح</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>غير مشمول</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>لم يُنشأ بعد؛ يُشتق حين يسجّل هذا الجهاز مفتاحه.</string>
+	<key>Not published</key>
+	<string>لم يُنشر بعد</string>
 	<key>Not registered</key>
 	<string>غير مسجّل</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>خلاف ذلك، يُقفل dMsg بعد الابتعاد عنه 3 دقائق. قفل الجهاز يقفل مساحة العمل فورًا دائمًا.</string>
 	<key>Outcome no longer available</key>
 	<string>النتيجة لم تعد متاحة</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>عنوان المرسل الخارجي SMTP (%1$@) لا يطابق المرسل الموقّع في PQMail (%2$@).</string>
 	<key>Outputs swept</key>
 	<string>المخرجات المنقولة</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>إيقاف النقل مؤقتًا</string>
 	<key>Paused</key>
 	<string>متوقف مؤقتًا</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>تُحتسب الأسماء المستعارة المتوقفة مؤقتًا ضمن هذا الحد. يؤدي إتلاف اسم إلى إخلاء مكانه وإيقاف عنوانه نهائيًا.</string>
 	<key>Payment card</key>
 	<string>بطاقة دفع</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>السياسة تشير إلى حقل غير متاح</string>
 	<key>Port</key>
 	<string>المنفذ</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>احتمال إعادة توجيه خفية: أُعيد تشفير رسالة PQMail هذه لمستلم غير مدرج في الترويسات الموقّعة.</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>تشفير طرف لطرف ما بعد كمي (ثقة أولى) · PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>يحل محل %@</string>
 	<key>Reply</key>
 	<string>رد</string>
+	<key>Reply all</key>
+	<string>رد على الكل</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>الرد على الكل لرسالة نسخة مخفية؟</string>
 	<key>Reply to message %llu</key>
 	<string>الرد على الرسالة %llu</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>إرسال</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>أرسل رسالة خاصة مجانية إلى دعم dMsg. راجع الوصف ولقطات الشاشة ومعلومات التطبيق قبل الإرسال.</string>
+	<key>Send anyway</key>
+	<string>إرسال على أي حال</string>
 	<key>Send device request</key>
 	<string>إرسال طلب الجهاز</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>الإرسال إلى جهاز</string>
 	<key>Send to an administrator</key>
 	<string>إرسال إلى مسؤول</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>إرسال نسخة غير مشفرة لبعض المستلمين؟</string>
 	<key>Send via code</key>
 	<string>الإرسال عبر الرمز</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>تتطلب مشتريات التخزين اشتراكًا نشطًا في App Store.</string>
 	<key>Strict post-quantum active</key>
 	<string>الحماية ما بعد الكمّية الصارمة مفعّلة</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>بيانات آلية مهيكلة (PQMail-AI/1)</string>
 	<key>Subject</key>
 	<string>الموضوع</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>هذه نسخ احتياطية تم التحقق منها من أجهزة حسابك. اختر الاستعادة صراحةً للاحتفاظ بنسخة على هذا الجهاز.</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>لا تحتوي هذه التصديرات مطلقًا على مفاتيح جذر الحساب أو مفاتيح توقيع الجهاز. لا تتبع النسخ الموجودة في تطبيق الملفات تغييرات الملفات المصدر؛ وتحتاج إلى لقطة جديدة.</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>المستلمون الخارجيون التاليون لا يملكون مفتاح PQMail وسيتلقون الرسالة عبر SMTP عادي دون تشفير طرف لطرف: %@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>ستظل هذه العناوين الأصلية تحتاج إلى الجهاز القديم في L1. ويمكن للأعضاء نقلها عبر L2 حين يصبح كل مُخرج قديمًا بما يكفي.</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>أدخل معرّف هذا الحساب للتأكيد</string>
 	<key>URL</key>
 	<string>الرابط</string>
+	<key>Unable to confirm publication</key>
+	<string>تعذّر تأكيد النشر</string>
 	<key>Unable to open reminder</key>
 	<string>تعذر فتح التذكير</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>تذكير غير مقروء</string>
 	<key>Unrestricted delegation authority</key>
 	<string>صلاحيات تفويض غير مقيّدة</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>بيانات آلية غير موثوقة مفصولة عن نص الرسالة البشري، ولا تمنح أي صلاحيات.</string>
 	<key>Unverified</key>
 	<string>غير موثّق</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>تم التحقق من المرفق وحفظه في الملفات.</string>
 	<key>Verified package fingerprint</key>
 	<string>بصمة الحزمة المتحقق منها</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>تشفير طرف لطرف ما بعد كمي موثق · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>التحقق من DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>لديك صلاحية القراءة فقط في هذه المحادثة.</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>تنفّذ تغييرات المزود بنفسك. يسجّل dMsg إفاداتك ويفحص الإصدارات المحلية؛ ولا يستطيع التحقق من الإنشاء أو الاختبار أو الإبطال لدى المزود.</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>تلقيت هذه الرسالة كنسخة مخفية (Bcc). الرد على جميع المستلمين سيكشف عنوانك للجميع في المحادثة.</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>ستؤكد الشراء لدى Apple قبل الدفع.</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>مفتاح تشفير البريد</string>
-	<key>Key generation</key>
-	<string>جيل المفتاح</string>
-	<key>Not published</key>
-	<string>لم يُنشر بعد</string>
-	<key>Unable to confirm publication</key>
-	<string>تعذّر تأكيد النشر</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>أثناء مزامنة الحساب، ينشر جهاز يملك صلاحيات المسؤول الجذري تلقائيًا المفتاح العام الذي يحتاجه الآخرون لإرسال بريد dMsg مشفّر إليك.</string>
-	<key>Aliases kept</key>
-	<string>الأسماء المستعارة المحتفَظ بها</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>تُحتسب الأسماء المستعارة المتوقفة مؤقتًا ضمن هذا الحد. يؤدي إتلاف اسم إلى إخلاء مكانه وإيقاف عنوانه نهائيًا.</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>بلغت حد إنشاء الأسماء المستعارة خلال آخر 365 يومًا. يمكنك إنشاء اسم جديد عندما يمر أكثر من 365 يومًا على إنشاء أحد الأسماء السابقة. إتلاف اسم لا يعيد ضبط هذا الحد.</string>
 </dict>
 </plist>

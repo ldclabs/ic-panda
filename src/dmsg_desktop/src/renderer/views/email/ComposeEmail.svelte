@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte'
+  import Confirm from '../../components/Confirm.svelte'
   import ContactPicker from '../../components/ContactPicker.svelte'
   import Dialog from '../../components/Dialog.svelte'
   import Icon from '../../components/Icon.svelte'
@@ -23,6 +24,7 @@
   let {
     open = $bindable(false),
     to = '',
+    cc = '',
     subjectInit = '',
     replyFrom = '',
     inReplyTo = '',
@@ -36,6 +38,7 @@
   }: {
     open?: boolean
     to?: string
+    cc?: string
     subjectInit?: string
     replyFrom?: string
     inReplyTo?: string
@@ -49,6 +52,7 @@
   } = $props()
 
   const initialTo = untrack(() => to)
+  const initialCc = untrack(() => cc)
   const initialSubject = untrack(() => subjectInit)
   const draftKey = untrack(() => inReplyTo ? `email.reply.${inReplyTo}` : initialTo ? `email.to.${initialTo}` : 'email.compose')
   const initialFrom = untrack(() => {
@@ -75,9 +79,9 @@
 
   let fromIdentity = $state(saved?.fromIdentity ?? initialFrom)
   let toText = $state(saved?.toText ?? initialTo)
-  let ccText = $state(saved?.ccText ?? '')
+  let ccText = $state(saved?.ccText ?? initialCc)
   let bccText = $state(saved?.bccText ?? '')
-  let showCcBcc = $state(!!(saved?.ccText || saved?.bccText))
+  let showCcBcc = $state(!!(saved?.ccText || initialCc || saved?.bccText))
   let subject = $state(saved?.subject ?? initialSubject)
   let body = $state(saved?.body ?? '')
   let attachments = $state<ComposeAttachmentItem[]>(saved?.attachments ?? [])
@@ -86,6 +90,8 @@
   let uncertain = $state(saved?.uncertain ?? false)
   let pickerOpen = $state(false)
   let pickerTarget = $state<'to' | 'cc' | 'bcc'>('to')
+  let plaintextConfirmOpen = $state(false)
+  let pendingPlaintextRecipients = $state<string[]>([])
   let busy = $state(false)
   let error = $state('')
   let generation = 0
@@ -177,6 +183,8 @@
   $effect(() => {
     void [toText, ccText, bccText, subject, body, fromIdentity]
     error = ''
+    plaintextConfirmOpen = false
+    pendingPlaintextRecipients = []
   })
 
   onDestroy(() => {
@@ -249,27 +257,54 @@
     error = ''
   }
 
-  async function send() {
+  async function send(confirmPlaintext = false) {
     if (!canSend) return
     const at = generation
     busy = true
     error = ''
+    const payload = {
+      from_address: resolvedFromAddress,
+      to: toList,
+      cc: ccList,
+      bcc: bccList,
+      subject: subject.trim(),
+      text: body,
+      library_attachments: attachments.map((a) => ({ file: a.file, version: a.version })),
+      cloud_attachment_expires_in_ms:
+        attachmentPlan.cloudCount > 0 ? Number(cloudExpiryDays) * 86_400_000 : undefined,
+      in_reply_to: inReplyTo || undefined,
+      thread_id: threadId || undefined,
+      confirm_safety_warnings: false,
+      confirm_plaintext_recipients: confirmPlaintext
+    }
     try {
-      const result = await call<{ undelivered?: { recipient: string; name?: string }[] }>('email/send', {
-        input: {
-          from_address: resolvedFromAddress,
-          to: toList,
-          cc: ccList,
-          bcc: bccList,
-          subject: subject.trim(),
-          text: body,
-          library_attachments: attachments.map((a) => ({ file: a.file, version: a.version })),
-          cloud_attachment_expires_in_ms:
-            attachmentPlan.cloudCount > 0 ? Number(cloudExpiryDays) * 86_400_000 : undefined,
-          in_reply_to: inReplyTo || undefined,
-          thread_id: threadId || undefined,
-          confirm_safety_warnings: false
+      if (!confirmPlaintext) {
+        try {
+          const plan = await call<{
+            plaintext_smtp?: string[]
+            requires_plaintext_confirmation?: boolean
+          }>('email/plan_send', { input: payload })
+          if (at !== generation) return
+          if (plan?.requires_plaintext_confirmation && (plan.plaintext_smtp?.length ?? 0) > 0) {
+            pendingPlaintextRecipients = plan.plaintext_smtp ?? []
+            plaintextConfirmOpen = true
+            return
+          }
+        } catch {
+          // If the daemon lacks email/plan_send, fall back to local mixed-recipient detection.
+          if (externalCount > 0 && externalCount < allRecipients.length) {
+            pendingPlaintextRecipients = allRecipients.filter((recipient) => {
+              const [local, host] = recipient.toLowerCase().split('@')
+              if (!local || !host?.includes('.')) return false
+              return usingPrivacyAlias || host !== 'dmsg.net' || /[-.]/.test(local.split('+')[0])
+            })
+            plaintextConfirmOpen = true
+            return
+          }
         }
+      }
+      const result = await call<{ undelivered?: { recipient: string; name?: string }[] }>('email/send', {
+        input: payload
       })
       if (at !== generation) return
       // The mail went out and sits in Sent; name the dMsg recipients who refused it.
@@ -476,7 +511,7 @@
           class={buttonClass('primary', 'sm')}
           disabled={!canSend}
           aria-busy={busy}
-          onclick={send}
+          onclick={() => void send(false)}
           data-testid="email-compose-send"
         >
           <Icon name={busy ? 'pending' : 'send'} class={busy ? 'motion-safe:animate-spin' : ''} />
@@ -488,3 +523,18 @@
 </Dialog>
 
 <ContactPicker bind:open={pickerOpen} mode="all" onPick={handlePicked} />
+
+<Confirm
+  focusCancel
+  testid="email-plaintext-group-confirm"
+  bind:open={plaintextConfirmOpen}
+  title={t('emailPlaintextGroupConfirmTitle')}
+  description={t('emailPlaintextGroupConfirmBody', { recipients: pendingPlaintextRecipients.join(', ') })}
+  confirm={t('emailPlaintextGroupConfirmAction')}
+  tone="danger"
+  onConfirm={async () => {
+    plaintextConfirmOpen = false
+    await send(true)
+  }}
+  {onReview}
+/>

@@ -1,5 +1,6 @@
 [workspace]
 members = [
+  "src/pqmail_core",
   "src/dmsg_types",
   "src/dmsg_protocol",
   "src/dmsg_client",

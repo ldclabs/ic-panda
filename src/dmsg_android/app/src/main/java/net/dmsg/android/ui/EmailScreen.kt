@@ -236,6 +236,8 @@ fun EmailScreen(
                                         if (item.starred) Icon(Icons.Outlined.Star, str(R.string.mail_starred), Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                                         if (item.securityTier == "dmsg_e2ee_classic") {
                                             Icon(Icons.Outlined.WarningAmber, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.error)
+                                        } else if (item.securityTier == "pqmail_e2ee_tofu") {
+                                            Icon(Icons.Outlined.VpnKey, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                                         } else if (item.securityTier == "external_tls" || item.securityTier == "external_tls_pq") {
                                             Icon(Icons.Outlined.Public, null, Modifier.size(14.dp))
                                         }
@@ -344,6 +346,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     var recipientsOpen by remember(emailId) { mutableStateOf(false) }
     var showHtml by remember(emailId) { mutableStateOf(false) }
     var confirmDecision by remember(emailId) { mutableStateOf<String?>(null) }
+    var confirmBccReplyAll by remember(emailId) { mutableStateOf(false) }
     val mailbox by client.email.emails.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.epoch, emailId) {
@@ -376,6 +379,23 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
             threadId = summary.threadId ?: emailId))
     }
 
+    fun openReplyAll(message: EmailDetail) {
+        val summary = message.summary
+        val subject = if (summary.subject.startsWith("Re:", ignoreCase = true)) summary.subject else "Re: ${summary.subject}"
+        val primaryTarget = summary.replyTo
+        val selfAddr = summary.rcptTo?.lowercase().orEmpty()
+        val ccList = ((if (summary.outgoing) emptyList() else summary.to) + message.cc)
+            .filter { it.isNotBlank() && !it.equals(selfAddr, ignoreCase = true) && !it.equals(primaryTarget, ignoreCase = true) }
+            .distinctBy { it.lowercase() }
+        client.email.editors.open(MailComposition(to = primaryTarget, cc = ccList.joinToString(", "),
+            from = summary.replyFrom, subject = subject, key = "reply-all:" + emailId,
+            inReplyTo = message.messageId ?: emailId, threadId = summary.threadId ?: emailId))
+    }
+
+    fun replyAll(message: EmailDetail) {
+        if (message.summary.isBccCopy) confirmBccReplyAll = true else openReplyAll(message)
+    }
+
     val subject = detail?.summary?.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject))
     ScreenBar(
         title = if (inPane && subject != null) subject else str(R.string.email_title),
@@ -390,7 +410,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     )
 
     EmailReaderLayout(bottomBar = {
-        EmailReaderActions(client, detail, busy, ::reply, ::leaveMessage)
+        EmailReaderActions(client, detail, busy, ::reply, ::replyAll, ::leaveMessage)
     }) {
         if (threaded) {
             Text(subject ?: members[position].displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject)),
@@ -420,6 +440,8 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                     }
                 }
                 val (secLabel, secIcon, secTint) = when (summary.securityTier) {
+                    "pqmail_e2ee_verified" -> Triple(str(R.string.email_security_pqmail_verified), Icons.Outlined.VerifiedUser, MaterialTheme.colorScheme.primary)
+                    "pqmail_e2ee_tofu" -> Triple(str(R.string.email_security_pqmail_tofu), Icons.Outlined.VpnKey, MaterialTheme.colorScheme.tertiary)
                     "dmsg_e2ee_pq" -> Triple(str(R.string.email_security_pq), Icons.Outlined.VerifiedUser, MaterialTheme.colorScheme.primary)
                     "dmsg_e2ee_classic" -> Triple(str(R.string.email_security_classic), Icons.Outlined.WarningAmber, MaterialTheme.colorScheme.error)
                     "pgp_e2ee" -> Triple(str(R.string.email_security_pgp), Icons.Outlined.Key, MaterialTheme.colorScheme.primary)
@@ -460,6 +482,16 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                         str(R.string.email_not_verified)
                     }
                     LabelValue(str(R.string.email_signature), sigText, code = true)
+                    summary.wireFormat?.let { fmt -> LabelValue("Format", fmt, code = true) }
+                    detail.aiAttribution?.let { ai ->
+                        val aiLabel = when (ai.subjectKind) {
+                            "delegated_agent" -> str(R.string.email_ai_attribution_delegated)
+                            "automated" -> str(R.string.email_ai_attribution_automated)
+                            else -> ai.subjectKind
+                        }
+                        LabelValue("PQMail-AI/1", aiLabel)
+                        ai.delegationRefHex?.let { ref -> LabelValue("Delegation", ref.take(16) + "…", code = true) }
+                    }
                     detail.emailKeyGen?.let { gen -> LabelValue("EmailKey", "#$gen", code = true) }
                     if (detail.authentication.isEmpty()) {
                         summary.dmarcPass?.let { pass -> LabelValue("DMARC", if (pass) "pass" else "fail") }
@@ -469,7 +501,20 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                 }
             }
 
-            if (summary.spoofWarnings.isNotEmpty()) {
+            if (summary.spoofWarningDetails.isNotEmpty()) {
+                summary.spoofWarningDetails.forEach { warning ->
+                    val warningCopy = when (warning.kind) {
+                        "outer_from_mismatch" -> str(
+                            R.string.email_spoof_outer_from_mismatch,
+                            warning.outerFrom.orEmpty().ifBlank { "—" },
+                            warning.signedFrom.orEmpty().ifBlank { "—" },
+                        )
+                        "resealed_forward_detected" -> str(R.string.email_spoof_resealed_forward)
+                        else -> str(R.string.email_spoof_warning)
+                    }
+                    Notice(text = warningCopy, warning = true)
+                }
+            } else if (summary.spoofWarnings.isNotEmpty()) {
                 Notice(text = str(R.string.email_spoof_warning), warning = true)
             }
 
@@ -522,6 +567,47 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                 }
             }
 
+            if (detail.structuredParts.isNotEmpty()) {
+                DetailCard {
+                    Text(str(R.string.email_structured_parts_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        str(R.string.email_structured_parts_untrusted),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    detail.structuredParts.forEachIndexed { idx, part ->
+                        var expandedPart by remember(emailId, idx) { mutableStateOf(false) }
+                        if (idx > 0) HorizontalDivider()
+                        LabelValue(part.schemaUri, formatEmailSizeBytes(part.size), code = true)
+                        Text(
+                            "${part.contentType} · ${part.originClass}" + (part.intentHint?.let { " · $it" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall.code(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        val preview = remember(part.dataB64) {
+                            part.dataB64?.let { raw ->
+                                runCatching {
+                                    val normalized = raw.replace('-', '+').replace('_', '/')
+                                    val padded = normalized + "=".repeat((4 - normalized.length % 4) % 4)
+                                    val bytes = java.util.Base64.getDecoder().decode(padded)
+                                    String(bytes, Charsets.UTF_8).take(4096)
+                                }.getOrNull()
+                            }
+                        }
+                        if (!preview.isNullOrBlank()) {
+                            TextButton(onClick = { expandedPart = !expandedPart }) {
+                                Text(str(R.string.text_show_more_items_688023e))
+                            }
+                            if (expandedPart) {
+                                SelectionContainer {
+                                    Text(preview, style = MaterialTheme.typography.bodySmall.code())
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (detail.attachments.isNotEmpty() || detail.cloudAttachments.isNotEmpty()) {
                 Section(title = str(R.string.text_attachments_be5733e)) {
                     detail.attachments.forEach { attachment -> MailAttachmentRow(attachment) }
@@ -532,6 +618,27 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
             }
         }
         if (threaded) ThreadRows(members.subList(position + 1, members.size), showAll, expand, select)
+    }
+
+    if (confirmBccReplyAll && detail != null) {
+        AlertDialog(
+            onDismissRequest = { confirmBccReplyAll = false },
+            title = { Text(str(R.string.email_bcc_reply_all_confirm_title)) },
+            text = { Text(str(R.string.email_bcc_reply_all_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmBccReplyAll = false
+                    openReplyAll(detail)
+                }) {
+                    Text(str(R.string.email_reply_all), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmBccReplyAll = false }) {
+                    Text(str(R.string.text_cancel_998b9c4))
+                }
+            },
+        )
     }
 
     confirmDecision?.let { decision ->
@@ -557,7 +664,7 @@ private fun EmailReaderLayout(bottomBar: @Composable () -> Unit, content: @Compo
 
 @Composable
 private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, busy: Boolean,
-    reply: (EmailDetail) -> Unit, leaveMessage: () -> Unit) {
+    reply: (EmailDetail) -> Unit, replyAll: (EmailDetail) -> Unit, leaveMessage: () -> Unit) {
     val summary = detail?.summary
     val canReply = summary != null && summary.folder != "screener" && summary.replyTo.isNotBlank()
     Row(Modifier.fillMaxWidth().padding(horizontal = pageMargin(), vertical = 8.dp),
@@ -581,6 +688,10 @@ private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, b
                         var open by remember { mutableStateOf(false) }
                         IconButton(enabled = !busy, onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, str(R.string.more)) }
                         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            if (canReply && (detail.cc.isNotEmpty() || summary.to.size > 1 || summary.isBccCopy)) {
+                                DropdownMenuItem(text = { Text(str(R.string.email_reply_all)) },
+                                    onClick = { open = false; replyAll(detail) })
+                            }
                             DropdownMenuItem(text = { Text(str(if (summary.starred) R.string.email_remove_star else R.string.email_star)) },
                                 onClick = { open = false; client.email.mark(summary.emailId, starred = !summary.starred) })
                             DropdownMenuItem(text = { Text(str(if (summary.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },

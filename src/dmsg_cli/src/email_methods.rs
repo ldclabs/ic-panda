@@ -16,13 +16,14 @@ use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 18] = [
+pub(crate) const METHODS: [&str; 20] = [
     "email/list",
     "email/counts",
     "email/get",
     "email/thread",
     "email/search",
     "email/sync",
+    "email/plan_send",
     "email/send",
     "email/mark",
     "email/screener_decide",
@@ -30,6 +31,7 @@ pub(crate) const METHODS: [&str; 18] = [
     "email/empty_trash",
     "email/empty_sent",
     "email/publish_key",
+    "email/pqmail_bundle_export",
     "email/settings_get",
     "email/settings_update",
     "email/alias",
@@ -121,6 +123,11 @@ impl Daemon {
                 .await
             }
             "email/sync" => sync_emails(&hold).await,
+            "email/plan_send" => {
+                let input: ComposeEmailInput = parse(params, "input")?;
+                hold.with(|c| Ok(to_json(&c.plan_recipient_groups(&input)?)))
+                    .await
+            }
             "email/send" => {
                 let input: ComposeEmailInput = parse(params, "input")?;
                 send_email(&hold, input).await
@@ -150,6 +157,21 @@ impl Daemon {
             "email/publish_key" => {
                 let rotate = params["rotate"].as_bool().unwrap_or(false);
                 ensure_and_publish_email_key(&hold, rotate).await
+            }
+            "email/pqmail_bundle_export" => {
+                let address = text(params, "address")?;
+                let ttl_secs = optional(params, "ttl_secs", number::<i64>)?
+                    .unwrap_or(dmsg_client::email::PQMAIL_DEFAULT_BUNDLE_TTL_SECS);
+                hold.with(|c| {
+                    Ok(to_json(&c.export_pqmail_key_bundle(
+                        &address,
+                        ttl_secs,
+                        None,
+                        None,
+                        &[],
+                    )?))
+                })
+                .await
             }
             "email/outbound_status" => outbound_status(&hold).await,
             "email/settings_get" => email_settings(&hold).await,

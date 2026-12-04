@@ -178,8 +178,12 @@
 	<string>Agent ID</string>
 	<key>Agents</key>
 	<string>智能体</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>过去 365 天的别名创建次数已达上限。等较早的一次创建超出这段时间，即可再建。销毁别名不会恢复创建次数。</string>
 	<key>Alias type</key>
 	<string>别名模式</string>
+	<key>Aliases kept</key>
+	<string>当前保留的别名</string>
 	<key>All</key>
 	<string>全部</string>
 	<key>All caught up</key>
@@ -372,6 +376,8 @@
 	<string>AutoFill 只接收你选择的登录项，并独立于工作区要求系统身份验证。dMsg 打开且已解锁时，快照会跟随这些条目的变化；长时间未更新时，快照会在 24 小时后过期。用户名和网站名称可能出现在系统建议中。</string>
 	<key>AutoFill snapshot updated</key>
 	<string>自动填充快照已更新</string>
+	<key>Automated sender</key>
+	<string>自动化发送</string>
 	<key>Automatic foreground sync</key>
 	<string>前台自动同步</string>
 	<key>Available after</key>
@@ -984,6 +990,8 @@
 	<string>日期</string>
 	<key>Days before removal</key>
 	<string>保留天数</string>
+	<key>Delegated agent</key>
+	<string>委托代理</string>
 	<key>Delegations</key>
 	<string>委托</string>
 	<key>Delete</key>
@@ -1142,6 +1150,8 @@
 	<string>草稿和已发送的信保存在此设备上。</string>
 	<key>Due %@</key>
 	<string>截止 %@</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>拥有根管理权限的设备会在账户同步时自动发布公钥，其他人用它给你发送 dMsg 加密邮件。</string>
 	<key>EVM</key>
 	<string>EVM</string>
 	<key>Each mobile package is limited to 8 MiB, including selected attachments. The final approval shows the exact immutable selection and destination.</key>
@@ -1168,6 +1178,8 @@
 	<string>邮箱</string>
 	<key>Email and domains</key>
 	<string>邮箱与域名</string>
+	<key>Email encryption key</key>
+	<string>邮箱加密密钥</string>
 	<key>Email folder</key>
 	<string>邮箱文件夹</string>
 	<key>Email key published</key>
@@ -1600,6 +1612,8 @@
 	<string>密钥</string>
 	<key>Key fingerprint</key>
 	<string>钥匙指纹</string>
+	<key>Key generation</key>
+	<string>密钥代数</string>
 	<key>Key label</key>
 	<string>密钥标签</string>
 	<key>Keys</key>
@@ -2030,6 +2044,8 @@
 	<string>不包含</string>
 	<key>Not made yet; it is derived when this device registers its key.</key>
 	<string>尚未生成；本设备登记钥匙时才会派生。</string>
+	<key>Not published</key>
+	<string>尚未发布</string>
 	<key>Not registered</key>
 	<string>未注册</string>
 	<key>Not verified</key>
@@ -2198,6 +2214,8 @@
 	<string>关闭后，离开 dMsg 3 分钟将锁定。设备锁屏时始终立即锁定工作区。</string>
 	<key>Outcome no longer available</key>
 	<string>执行结果已不可用</string>
+	<key>Outer SMTP From (%1$@) does not match the signed PQMail sender (%2$@).</key>
+	<string>外层 SMTP 发件人（%1$@）与 PQMail 已签名发件人（%2$@）不一致。</string>
 	<key>Outputs swept</key>
 	<string>扫出的输出</string>
 	<key>Owner</key>
@@ -2250,6 +2268,8 @@
 	<string>暂停传输</string>
 	<key>Paused</key>
 	<string>已暂停</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>暂停的别名仍占名额。销毁别名会腾出名额，该地址将永久停用。</string>
 	<key>Payment card</key>
 	<string>银行卡</string>
 	<key>Payments</key>
@@ -2302,6 +2322,10 @@
 	<string>策略引用了不可用的字段</string>
 	<key>Port</key>
 	<string>端口</string>
+	<key>Possible surreptitious forwarding: this PQMail message was re-encrypted to a recipient not listed in the signed headers.</key>
+	<string>疑似隐蔽转发：此 PQMail 邮件被重新封装给了未出现在已签名收件人列表中的地址。</string>
+	<key>Post-quantum E2EE (TOFU) · PQMail/1</key>
+	<string>后量子端到端加密（首次信任）· PQMail/1</string>
 	<key>Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65).</key>
 	<string>后量子端到端加密（X-Wing + ML-DSA-65）。</string>
 	<key>Post-quantum end-to-end encrypted private workspace</key>
@@ -2656,6 +2680,10 @@
 	<string>替换了 %@</string>
 	<key>Reply</key>
 	<string>回复</string>
+	<key>Reply all</key>
+	<string>全部回复</string>
+	<key>Reply all to a Bcc message?</key>
+	<string>确认全部回复密送邮件？</string>
 	<key>Reply to message %llu</key>
 	<string>回复消息 %llu</string>
 	<key>Report a problem</key>
@@ -3090,6 +3118,8 @@
 	<string>发送</string>
 	<key>Send a private, free letter to dMsg support. Review your description, screenshots and app information before sending.</key>
 	<string>免费发送私密来信给 dMsg 支持。发送前请核对描述、截图和应用信息。</string>
+	<key>Send anyway</key>
+	<string>仍然发送</string>
 	<key>Send device request</key>
 	<string>发送设备请求</string>
 	<key>Send failed</key>
@@ -3104,6 +3134,8 @@
 	<string>发送到设备</string>
 	<key>Send to an administrator</key>
 	<string>发送给管理员</string>
+	<key>Send unencrypted copy to some recipients?</key>
+	<string>向部分收件人发送非端到端加密副本？</string>
 	<key>Send via code</key>
 	<string>通过连接码发送</string>
 	<key>Sender</key>
@@ -3334,6 +3366,8 @@
 	<string>购买存储包需要有效的 App Store 订阅。</string>
 	<key>Strict post-quantum active</key>
 	<string>严格抗量子已生效</string>
+	<key>Structured machine data (PQMail-AI/1)</key>
+	<string>结构化机器数据（PQMail-AI/1）</string>
 	<key>Subject</key>
 	<string>主题</string>
 	<key>Subject Agent ID</key>
@@ -3518,6 +3552,8 @@
 	<string>这些是账号内设备的已验证备份。请明确选择恢复，将副本保存到本机。</string>
 	<key>These exports never contain account root keys or device signing keys. Files app copies do not follow changes to the source files; those need a new snapshot.</key>
 	<string>这些导出绝不包含账号根密钥或设备签名密钥。「文件」App 中的副本不会跟随源文件变化，需要重新生成快照。</string>
+	<key>These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@</key>
+	<string>以下外部收件人未发现 PQMail 公钥，将通过普通 SMTP 发送（无端到端加密）：%@</string>
 	<key>These native addresses keep needing the old device for L1. Members can still sweep them through L2 once each output is old enough.</key>
 	<string>这些原生地址的 L1 仍需要旧设备签名。等每笔输出足够久后，成员仍可经 L2 扫回。</string>
 	<key>This Apple subscription belongs to another dMsg account. Switch accounts to manage it. Restoring purchases does not transfer it.</key>
@@ -3722,6 +3758,8 @@
 	<string>输入此账号 ID 以确认</string>
 	<key>URL</key>
 	<string>网址</string>
+	<key>Unable to confirm publication</key>
+	<string>暂时无法确认发布状态</string>
 	<key>Unable to open reminder</key>
 	<string>暂时无法打开提醒</string>
 	<key>Unable to verify the account linked to this Apple subscription. Try again before purchasing.</key>
@@ -3782,6 +3820,8 @@
 	<string>未读提醒</string>
 	<key>Unrestricted delegation authority</key>
 	<string>不受限的委托权限</string>
+	<key>Untrusted machine-readable payload kept separate from the human message body. Never grants authority.</key>
+	<string>与人工正文隔离的不可信机器载荷，绝不自动授予权限。</string>
 	<key>Unverified</key>
 	<string>未验证</string>
 	<key>Unverified discovery · Compare this 6-digit code face-to-face before accepting.</key>
@@ -3892,6 +3932,8 @@
 	<string>附件验证完成，已保存到文件库。</string>
 	<key>Verified package fingerprint</key>
 	<string>已验证的包指纹</string>
+	<key>Verified post-quantum E2EE · PQMail/1</key>
+	<string>已验证后量子端到端加密 · PQMail/1</string>
 	<key>Verify DNS</key>
 	<string>校验 DNS</string>
 	<key>Verify and finish</key>
@@ -4038,6 +4080,8 @@
 	<string>你对此会话只有读取权限。</string>
 	<key>You perform provider changes yourself. dMsg records your statements and checks local revisions; it cannot verify upstream creation, testing or revocation.</key>
 	<string>服务提供方的变更由你自行完成。dMsg 记录你的声明并检查本地版本，无法核实上游凭据是否已创建、测试或撤销。</string>
+	<key>You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.</key>
+	<string>您是以密送（Bcc）副本收到此邮件的。全部回复将向线程中的其他所有收件人暴露您的地址。</string>
 	<key>You'll confirm with Apple before paying.</key>
 	<string>付款前需在 Apple 确认页确认购买。</string>
 	<key>Your Apple subscription status could not be checked. Retry before purchasing.</key>
@@ -4240,21 +4284,5 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
-	<key>Email encryption key</key>
-	<string>邮箱加密密钥</string>
-	<key>Key generation</key>
-	<string>密钥代数</string>
-	<key>Not published</key>
-	<string>尚未发布</string>
-	<key>Unable to confirm publication</key>
-	<string>暂时无法确认发布状态</string>
-	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
-	<string>拥有根管理权限的设备会在账户同步时自动发布公钥，其他人用它给你发送 dMsg 加密邮件。</string>
-	<key>Aliases kept</key>
-	<string>当前保留的别名</string>
-	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
-	<string>暂停的别名仍占名额。销毁别名会腾出名额，该地址将永久停用。</string>
-	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
-	<string>过去 365 天的别名创建次数已达上限。等较早的一次创建超出这段时间，即可再建。销毁别名不会恢复创建次数。</string>
 </dict>
 </plist>

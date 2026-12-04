@@ -54,7 +54,7 @@ pub const MAX_GRANTS: usize = 64;
 /// accepts when the member lists the Agent ID, and `wallet.execute` only
 /// carries out what members approved; no capability approves. The last
 /// eight are the [`HOST_CAPABILITIES`].
-pub const CAPABILITIES: [&str; 27] = [
+pub const CAPABILITIES: [&str; 29] = [
     "account.read",
     "vault.list",
     "vault.read:",
@@ -66,6 +66,8 @@ pub const CAPABILITIES: [&str; 27] = [
     "channel.publish:",
     "inbox.read",
     "inbox.contact",
+    "email.structured.read",
+    "email.attachment.read:",
     "profile.read",
     "attest.request",
     "action.request",
@@ -114,6 +116,7 @@ pub fn vocabulary() -> Vec<String> {
                     "secret.use" => "policy",
                     "files.read" | "files.write" => "folder",
                     "channel.read" | "channel.publish" => "channel",
+                    "email.attachment.read" => "email_id:sha256",
                     "wallet.propose" | "wallet.execute" => "wallet",
                     _ => "origin",
                 };
@@ -232,6 +235,16 @@ pub fn validate_capability(capability: &str) -> Result<()> {
         Some("secret.use") => capability
             .strip_prefix(c)
             .is_some_and(|target| crate::secrets::hex_id(target, 32)),
+        Some("email.attachment.read") => capability.strip_prefix(c).is_some_and(|target| {
+            // Single-attachment least-privilege disclosure: never allow wildcards.
+            target.split_once(':').is_some_and(|(email_id, sha)| {
+                (1..=128).contains(&email_id.len())
+                    && email_id != "*"
+                    && !email_id.contains(char::is_whitespace)
+                    && sha.len() == 64
+                    && sha.bytes().all(|b| b.is_ascii_hexdigit())
+            })
+        }),
         Some(_) => capability.strip_prefix(c).is_some_and(|target| {
             (1..=128).contains(&target.len())
                 && !target.contains(char::is_whitespace)

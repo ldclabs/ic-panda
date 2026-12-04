@@ -1063,6 +1063,62 @@ impl Daemon {
                     "abort_reason": letter.abort_reason,
                 }));
             }
+            "dmsg_pqmail_structured_parts" => {
+                granted("email.structured.read").await?;
+                let email_id = text(input, "email_id")?;
+                return h
+                    .with(|c| {
+                        let detail = c.email_get_local(&email_id, false)?;
+                        Ok(json!({
+                            "email_id": detail.summary.email_id,
+                            "from": detail.summary.from,
+                            "security_tier": detail.summary.security_tier,
+                            "ai_attribution": detail.ai_attribution,
+                            "human_body_omitted": true,
+                            "attachments_omitted": true,
+                            "structured_parts": detail.structured_parts,
+                            "untrusted_data": true,
+                        }))
+                    })
+                    .await;
+            }
+            "dmsg_pqmail_attachment_read" => {
+                let email_id = text(input, "email_id")?;
+                let part_index = input["part_index"]
+                    .as_u64()
+                    .and_then(|v| usize::try_from(v).ok())
+                    .ok_or_else(|| Error::InvalidInput("part_index".into()))?;
+                let sha256_hex = text(input, "sha256")?;
+                let cap = format!("email.attachment.read:{email_id}:{sha256_hex}");
+                granted(&cap).await?;
+                let grant = dmsg_agent::pqmail_ai::AttachmentDisclosureGrant {
+                    email_id: email_id.clone(),
+                    part_index,
+                    sha256_hex,
+                };
+                return h
+                    .with(|c| {
+                        let detail = c.email_get_local(&email_id, false)?;
+                        let mut parts = Vec::with_capacity(detail.attachments.len());
+                        for att in &detail.attachments {
+                            let bytes = att
+                                .data_b64
+                                .as_deref()
+                                .map(dmsg_client::codec::unb64)
+                                .transpose()?
+                                .unwrap_or_default();
+                            parts.push((att.filename.clone(), att.content_type.clone(), bytes));
+                        }
+                        let disclosed = dmsg_agent::pqmail_ai::disclose_single_attachment(
+                            &email_id,
+                            part_index,
+                            &grant,
+                            &parts,
+                        )?;
+                        Ok(to_json(&disclosed))
+                    })
+                    .await;
+            }
             "dmsg_profile_read" => {
                 granted("profile.read").await?;
                 return Ok(match input["account"].as_str() {

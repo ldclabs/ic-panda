@@ -25,6 +25,7 @@ unicode-segmentation = "1"
 tempfile = "3"
 dmsg_protocol = { path = "../dmsg_protocol" }
 dmsg_types = { path = "../dmsg_types" }
+pqmail_core = { path = "../pqmail_core" }
 ed25519-dalek.workspace = true
 x25519-dalek.workspace = true
 futures-util = { workspace = true, features = ["sink", "std"] }
@@ -83,3 +84,7 @@ testing = []
 h2 = "0.4"
 ic-verify-bls-signature.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
+
+[[test]]
+name = "pqmail_cleanroom_interop"
+required-features = ["testing"]

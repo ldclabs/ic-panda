@@ -161,7 +161,7 @@ pub async fn outbound_status<H: Hold>(h: &H) -> Result<Json> {
         .await
 }
 
-fn is_external_email_address(raw: &str) -> bool {
+pub(super) fn is_external_email_address(raw: &str) -> bool {
     let trimmed = raw.trim().to_ascii_lowercase();
     let Some((local, domain)) = trimmed.rsplit_once('@') else {
         return false;
@@ -181,7 +181,7 @@ fn is_external_email_address(raw: &str) -> bool {
     true
 }
 
-fn extract_dmsg_handle_candidate(raw: &str) -> Option<String> {
+pub(super) fn extract_dmsg_handle_candidate(raw: &str) -> Option<String> {
     let trimmed = raw.trim().to_ascii_lowercase();
     let candidate = if let Some(rest) = trimmed.strip_prefix('@') {
         rest
@@ -407,6 +407,30 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 .collect()
         };
 
+        // Decision #3: attach Profile 0 PQMail-Key header by default for regular addresses;
+        // privacy aliases opt out unless explicitly enabled.
+        let pqmail_key_header = if should_attach_pqmail_key_header(
+            is_privacy_alias,
+            input.include_pqmail_key_header,
+        ) {
+            h.with(|c| {
+                Ok(c.export_pqmail_key_bundle(
+                    from_addr,
+                    PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                    None,
+                    None,
+                    &[],
+                )
+                .ok()
+                .map(|exported| exported.pqmail_key_header))
+            })
+            .await
+            .ok()
+            .flatten()
+        } else {
+            None
+        };
+
         for (to, cc, bcc) in batches {
             let request = mime::outbound_request(
                 &external_input,
@@ -415,6 +439,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 &to,
                 &cc,
                 &bcc,
+                pqmail_key_header.as_deref(),
             )?;
             // Check the signed command size before any recipient sees the message.
             h.signed(|c| {
@@ -743,6 +768,8 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 thread_id: payload.thread_id.clone(),
                 legacy_body_unrecoverable: false,
                 spoof_warnings: Vec::new(),
+                wire_format: (!has_external).then(|| "dmsg-email/1".into()),
+                is_bcc_copy: false,
             };
             c.save_cached_email(&CachedEmailItem {
                 summary,
@@ -767,6 +794,8 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                     html: payload.html.clone(),
                     attachments: payload.attachments.clone(),
                     cloud_attachments: payload.cloud_attachments.clone(),
+                    ai_attribution: None,
+                    structured_parts: input.structured_parts.clone(),
                 },
             )?;
             Ok((sent_payload, security_tier, pq_effective))
@@ -1451,6 +1480,7 @@ struct OpenedSmtpInbound {
     mail_from: Option<String>,
     rcpt_to: Option<String>,
     parsed: Option<ParsedMimeEmail>,
+    raw_mime: Option<Vec<u8>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1499,16 +1529,18 @@ fn open_smtp_inbound(
         .and_then(|list| list.first())
         .and_then(Json::as_str)
         .map(str::to_string);
-    let parsed = if let Some(inline) = inline_ciphertext {
+    let (parsed, raw_mime) = if let Some(inline) = inline_ciphertext {
         let bytes = unb64(inline)?;
         ensure(bytes.len() <= inbound::INLINE_LIMIT, Error::IntegrityFailed)?;
         let raw = decrypt_inbound_chunks(&keys, &ctx, std::slice::from_ref(&bytes))?;
-        Some(parse_inbound_mime(&raw, &meta)?)
+        let parsed = parse_inbound_mime(&raw, &meta)?;
+        (Some(parsed), Some(raw))
     } else if let Some(parts) = maybe_chunks {
         let raw = decrypt_inbound_chunks(&keys, &ctx, parts)?;
-        Some(parse_inbound_mime(&raw, &meta)?)
+        let parsed = parse_inbound_mime(&raw, &meta)?;
+        (Some(parsed), Some(raw))
     } else {
-        None
+        (None, None)
     };
     Ok(OpenedSmtpInbound {
         transport,
@@ -1517,6 +1549,7 @@ fn open_smtp_inbound(
         mail_from,
         rcpt_to,
         parsed,
+        raw_mime,
     })
 }
 
@@ -1601,6 +1634,7 @@ async fn apply_incoming_page<H: Hold>(
                 let mut recipient_pq = false;
                 let mut decrypted: Option<EmailPayload> = None;
                 let mut parsed_external: Option<ParsedMimeEmail> = None;
+                let mut raw_external_mime: Option<Vec<u8>> = None;
 
                 let mut transport = EmailSecurityTier::ExternalPlain;
                 let mut inbound_unrecoverable = false;
@@ -1629,6 +1663,7 @@ async fn apply_incoming_page<H: Hold>(
                             }
                             auth_results = Some(opened.meta);
                             parsed_external = opened.parsed;
+                            raw_external_mime = opened.raw_mime;
                         }
                         Err(Error::RecoveryIncomplete)
                             if c.email_key_record()
@@ -1674,9 +1709,28 @@ async fn apply_incoming_page<H: Hold>(
                     _ => (false, false),
                 };
 
-                let references = parsed_external
-                    .as_mut()
-                    .map(|mime| std::mem::take(&mut mime.references))
+                // Dual-format inbound PQMail/1 check for SMTP pass-through ciphertext.
+                let opened_pqmail = raw_external_mime.as_deref().and_then(|raw| {
+                    let rcpt = rcpt_to.as_deref()?;
+                    c.try_open_inbound_pqmail_from_pins(
+                        raw,
+                        rcpt,
+                        dmarc_pass.unwrap_or(false),
+                        None,
+                        stored_at,
+                    )
+                });
+                let pqmail_tier = opened_pqmail.as_ref().map(|m| m.security_tier);
+                let is_bcc_copy = opened_pqmail.as_ref().is_some_and(|m| m.is_bcc_copy);
+
+                let references = opened_pqmail
+                    .as_ref()
+                    .map(|m| m.references.clone())
+                    .or_else(|| {
+                        parsed_external
+                            .as_mut()
+                            .map(|mime| std::mem::take(&mut mime.references))
+                    })
                     .or_else(|| cached.as_ref().map(|item| item.references.clone()))
                     .unwrap_or_default();
                 let (
@@ -1692,12 +1746,38 @@ async fn apply_incoming_page<H: Hold>(
                     message_id,
                     body_opt,
                     spoof_warnings,
-                ) = if let Some(payload) = decrypted {
+                ) = if let Some(pqm) = opened_pqmail {
+                    let has_att = !pqm.attachments.is_empty();
+                    let body = CachedEmailBody {
+                        text: pqm.text.clone(),
+                        html: pqm.html,
+                        attachments: pqm.attachments,
+                        cloud_attachments: Vec::new(),
+                        ai_attribution: Some(pqm.ai_attribution),
+                        structured_parts: pqm.structured_parts,
+                    };
+                    (
+                        pqm.from,
+                        pqm.to,
+                        pqm.cc,
+                        pqm.subject,
+                        make_snippet(&pqm.text),
+                        pqm.date_ms,
+                        has_att,
+                        None,
+                        pqm.in_reply_to,
+                        Some(pqm.message_id),
+                        Some(body),
+                        pqm.spoof_warnings,
+                    )
+                } else if let Some(payload) = decrypted {
                     let body = CachedEmailBody {
                         text: payload.text.clone(),
                         html: payload.html.clone(),
                         attachments: payload.attachments.clone(),
                         cloud_attachments: payload.cloud_attachments.clone(),
+                        ai_attribution: None,
+                        structured_parts: Vec::new(),
                     };
                     (
                         payload.from,
@@ -1743,6 +1823,8 @@ async fn apply_incoming_page<H: Hold>(
                         html: parsed.html_body,
                         attachments,
                         cloud_attachments: Vec::new(),
+                        ai_attribution: None,
+                        structured_parts: Vec::new(),
                     };
                     (
                         from_str,
@@ -1800,14 +1882,24 @@ async fn apply_incoming_page<H: Hold>(
                     )
                 };
 
-                let pq_effective =
-                    source == "dmsg_internal" && sig_verified && pq_signed && recipient_pq;
-                let security_tier = if source == "smtp_inbound" {
+                let is_pqmail = pqmail_tier.is_some();
+                let pq_effective = is_pqmail
+                    || (source == "dmsg_internal" && sig_verified && pq_signed && recipient_pq);
+                let security_tier = if let Some(tier) = pqmail_tier {
+                    tier
+                } else if source == "smtp_inbound" {
                     transport
                 } else if pq_effective {
                     EmailSecurityTier::DmsgE2eePq
                 } else {
                     EmailSecurityTier::DmsgE2eeClassic
+                };
+                let wire_format = if is_pqmail {
+                    Some("pqmail/1".to_owned())
+                } else if source == "dmsg_internal" {
+                    Some("dmsg-email/1".to_owned())
+                } else {
+                    None
                 };
                 // The payload's `from` is the sender's own claim; name internal mail by the
                 // account `InboxDO` attested instead.
@@ -1837,13 +1929,15 @@ async fn apply_incoming_page<H: Hold>(
                     bytes: bytes_len,
                     security_tier,
                     pq_effective,
-                    signature_verified: sig_verified,
-                    post_quantum_signed: pq_signed,
+                    signature_verified: is_pqmail || sig_verified,
+                    post_quantum_signed: is_pqmail || pq_signed,
                     dmarc_pass,
                     expires_at,
                     thread_id,
                     legacy_body_unrecoverable: inbound_unrecoverable,
                     spoof_warnings,
+                    wire_format,
+                    is_bcc_copy,
                 };
 
                 let mut maybe_wb = None;
@@ -1955,7 +2049,7 @@ fn apply_sent_meta(c: &Client, entry: &Json, meta: SentMeta) -> Result<bool> {
         pq_effective: meta.pq_effective,
         signature_verified: matches!(
             meta.security_tier.as_str(),
-            "dmsg_e2ee_pq" | "dmsg_e2ee_classic"
+            "pqmail_e2ee_verified" | "pqmail_e2ee_tofu" | "dmsg_e2ee_pq" | "dmsg_e2ee_classic"
         ),
         post_quantum_signed: meta.pq_effective,
         dmarc_pass: None,
@@ -1963,6 +2057,12 @@ fn apply_sent_meta(c: &Client, entry: &Json, meta: SentMeta) -> Result<bool> {
         thread_id: meta.thread_id,
         legacy_body_unrecoverable: false,
         spoof_warnings: Vec::new(),
+        wire_format: match meta.security_tier.as_str() {
+            "pqmail_e2ee_verified" | "pqmail_e2ee_tofu" => Some("pqmail/1".into()),
+            "dmsg_e2ee_pq" | "dmsg_e2ee_classic" => Some("dmsg-email/1".into()),
+            _ => None,
+        },
+        is_bcc_copy: false,
     };
     c.save_cached_email(&CachedEmailItem {
         summary,
@@ -2086,6 +2186,8 @@ pub async fn get_email<H: Hold>(
                         html: parsed.html_body,
                         attachments,
                         cloud_attachments: Vec::new(),
+                        ai_attribution: None,
+                        structured_parts: Vec::new(),
                     }
                 } else {
                     let (mek, recipient_pq) = if let (Some(gen_num), Some(wrapped)) =
@@ -2141,6 +2243,8 @@ pub async fn get_email<H: Hold>(
                         html: payload.html,
                         attachments: payload.attachments,
                         cloud_attachments: payload.cloud_attachments,
+                        ai_attribution: None,
+                        structured_parts: Vec::new(),
                     }
                 };
 

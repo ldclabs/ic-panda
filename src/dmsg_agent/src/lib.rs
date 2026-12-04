@@ -2,6 +2,7 @@
 #![warn(missing_docs)]
 
 pub mod mail_events;
+pub mod pqmail_ai;
 pub mod resources;
 pub mod runtime;
 pub mod tools;
