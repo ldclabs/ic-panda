@@ -75,7 +75,7 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
   and Screener counts. Swipe a regular message to mark it read or unread, archive it,
   return it to Inbox, or move it to Trash. The reader places the expandable address
   header above the subject and body, with reply and filing actions in the bottom bar.
-  Related mail shares a subject above chronological, expandable sender previews.
+  The reader shows the expanded message's subject above chronological, expandable sender previews.
   Reply, attachments and message actions belong to the expanded message.
 - Contacts uses localized alphabetical sections while browsing and keeps search results in
   relevance order. The contact card puts the portrait, name and available actions above

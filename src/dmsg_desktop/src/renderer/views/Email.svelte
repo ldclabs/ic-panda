@@ -281,13 +281,18 @@
         folder = res.summary.folder
         remember('email.folder', folder)
       }
-      if (id === selectedId && !id.startsWith('legacy') && ['inbox', 'sent', 'archive'].includes(res.summary.folder)) {
-        void loadThread(id)
+      if (selectedId && !id.startsWith('legacy') && ['inbox', 'sent', 'archive'].includes(res.summary.folder)) {
+        void loadThread(selectedId)
       }
       if (explicitRead === id && document.hasFocus() && !document.querySelector('[aria-modal="true"]') && !res.summary.read && !id.startsWith('legacy') && res.summary.folder === 'inbox') {
         explicitRead = null
         void call('email/mark', { email_id: id, read: true })
-          .then(() => { if (alive) { void reloadLocal(); void refreshCounts() } })
+          .then(() => {
+            if (!alive || !unlocked) return
+            if (detail?.summary.email_id === id) detail = { ...detail, summary: { ...detail.summary, read: true } }
+            void reloadLocal()
+            void refreshCounts()
+          })
           .catch(e => { if (alive) toast(() => errorText(e)) })
       }
     } catch (e) {
@@ -788,7 +793,8 @@
           {@const recipients = [
             { label: t('emailToLabel'), values: s.to?.length ? s.to : s.rcpt_to ? [s.rcpt_to] : [] },
             { label: t('emailCcLabel'), values: detail.cc },
-            { label: t('emailBccLabel'), values: detail.bcc }
+            { label: t('emailBccLabel'), values: detail.bcc },
+            { label: `${t('recipient')} · SMTP`, values: s.rcpt_to && s.to?.length && !s.to.includes(s.rcpt_to) ? [s.rcpt_to] : [] }
           ].filter(row => row.values?.length)}
           {#key s.email_id}
           <article class="mx-auto grid w-full max-w-3xl min-w-0 grid-cols-[minmax(0,1fr)] gap-4 [overflow-wrap:anywhere]">
@@ -808,7 +814,7 @@
                   <Collapsible class="text-callout text-muted" testid="email-recipients">
                     {#snippet title()}
                       <span class="flex min-w-0 items-center gap-2">
-                        <span>{first.label}</span><bdi class="truncate">{s.rcpt_to || first.values[0]}</bdi>
+                        <span>{first.label}</span><bdi class="truncate">{first.values[0]}</bdi>
                         {#if first.values.length > 1}<span>+{first.values.length - 1}</span>{/if}
                       </span>
                     {/snippet}

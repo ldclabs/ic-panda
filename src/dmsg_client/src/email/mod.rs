@@ -1494,6 +1494,10 @@ pub fn validate_email_id(id: &str) -> Result<()> {
     )
 }
 
+fn wire_email_id(local_id: &str) -> &str {
+    local_id.strip_prefix("sent:").unwrap_or(local_id)
+}
+
 /// Parse an account ID recipient (`AccountId` directly, or normalized from contacts).
 pub fn parse_account_recipient(raw: &str) -> Option<AccountId> {
     let address = raw.trim().to_ascii_lowercase();
@@ -1957,6 +1961,14 @@ mod tests {
         assert_eq!(sync_emails(&c.hold()).await.unwrap()["synced_sent"], 1);
         let sent_copy = c.emails_list(Some("sent")).unwrap().remove(0);
         assert_eq!(sent_copy.email_id, format!("sent:{}", payload.email_id));
+        assert_eq!(
+            c.email_thread(&sent_copy.email_id)
+                .unwrap()
+                .into_iter()
+                .map(|item| item.email_id)
+                .collect::<Vec<_>>(),
+            [payload.email_id.clone(), sent_copy.email_id.clone()]
+        );
         let detail = get_email(&c.hold(), &sent_copy.email_id, false)
             .await
             .unwrap();

@@ -446,7 +446,8 @@ struct MessagesView: View {
                             Button("Delete", systemImage: "trash", role: .destructive) { Task { await markEmail(item, folder: "trash") } }
                         }
                         let restore = ["archive", "trash"].contains(item.folder)
-                        Button(LocalizedStringKey(restore ? "Move to Inbox" : "Archive"), systemImage: restore ? "tray" : "archivebox") {
+                        let filingLabel: LocalizedStringKey = restore ? (item.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                        Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
                             Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
                         }.tint(Theme.forest)
                     }

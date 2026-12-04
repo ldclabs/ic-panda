@@ -209,6 +209,7 @@ class MailContactsFlowTest {
             }
         }
         show(summary)
+        compose.onNodeWithText(summary.subject).assertIsDisplayed()
         compose.onNodeWithTag("mail-thread-more").performScrollTo().assertIsDisplayed()
         capture("thread-reader")
         compose.onNodeWithTag("mail-thread-more").performClick()

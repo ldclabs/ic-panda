@@ -514,8 +514,9 @@ class EmailCoordinator(private val client: ClientController) {
             browse(lastFolder, lastQuery, syncRemote = false)
             detail.value()?.takeIf { it.summary.emailId == emailId }?.let { current ->
                 val summary = current.summary
+                val target = if (folder == "inbox" && summary.outgoing) "sent" else folder
                 detail.accept(detail.begin(), current.copy(summary = summary.copy(
-                    folder = folder ?: summary.folder, read = read ?: summary.read, starred = starred ?: summary.starred)))
+                    folder = target ?: summary.folder, read = read ?: summary.read, starred = starred ?: summary.starred)))
             }
             onDone()
         }

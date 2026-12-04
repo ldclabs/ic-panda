@@ -80,6 +80,8 @@ final class MailContactUITests: XCTestCase {
         for _ in 0..<4 where !sent.isHittable { app.swipeUp() }
         sent.tap()
         XCTAssertTrue(app.buttons["email.thread.mail-in"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Latest notes"].waitForExistence(timeout: 5))
+        capture(app, "thread-selected-message")
         app.buttons["email.reply"].tap()
         XCTAssertEqual(app.textFields["email.compose.to"].firstMatch.value as? String, "ada@studio.example")
         XCTAssertEqual(app.textFields["email.compose.subject"].firstMatch.value as? String, "Re: Latest notes")

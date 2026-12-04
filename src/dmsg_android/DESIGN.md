@@ -323,7 +323,7 @@ The small motion follows the desktop's seven verbs
 - **Email.** The list shows up to two preview lines at standard font sizes. Long press a
   regular message to change its read state or file it. The reader groups addresses and
   transport details in the header, then shows the subject with the selectable body.
-  Related mail shares a subject and shows collapsed sender previews in date order.
+  The reader shows the expanded message's subject and collapsed sender previews in date order.
   Reply is available from the bar and after the message and addresses the expanded item.
 - **Lists.** Conversations and emails lead with an `Avatar`. Unread rows set
   the title in bold, the preview in the body colour, the time in primary and a

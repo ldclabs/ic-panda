@@ -246,7 +246,7 @@ fun EmailScreen(
                             DropdownMenuItem(text = { Text(str(if (item.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },
                                 onClick = { actionsOpen = false; client.email.mark(item.emailId, read = !item.read) })
                             val restore = item.folder == "archive" || item.folder == "trash"
-                            DropdownMenuItem(text = { Text(str(if (restore) R.string.email_move_to_inbox else R.string.email_archive)) },
+                            DropdownMenuItem(text = { Text(str(filingLabel(item, restore))) },
                                 onClick = { actionsOpen = false; client.email.mark(item.emailId, folder = if (restore) "inbox" else "archive") {
                                     val current = client.navigation.state.value.current
                                     if (current.page == "email" && current.id == item.emailId) client.navigation.back()
@@ -278,6 +278,12 @@ fun EmailScreen(
             },
         )
     }
+}
+
+private fun filingLabel(item: EmailSummary, restore: Boolean): Int = when {
+    !restore -> R.string.email_archive
+    item.outgoing -> R.string.text_restore_b04c493
+    else -> R.string.email_move_to_inbox
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -387,7 +393,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                             })
                         if (summary.folder != "screener") {
                             val restore = summary.folder == "trash" || summary.folder == "archive"
-                            DropdownMenuItem(text = { Text(str(if (restore) R.string.email_move_to_inbox else R.string.email_archive)) },
+                            DropdownMenuItem(text = { Text(str(filingLabel(summary, restore))) },
                                 leadingIcon = { Icon(if (restore) Icons.Outlined.Unarchive else Icons.Outlined.Archive, null) },
                                 onClick = {
                                     menuOpen = false
@@ -409,7 +415,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (threaded) {
-            Text(members.first().displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject)),
+            Text(subject ?: members[position].displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject)),
                 style = MaterialTheme.typography.titleLarge)
             ThreadRows(members.subList(0, position), showAll, expand, select)
         }
@@ -418,7 +424,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
             val summary = detail.summary
             val sender = summary.authorName?.takeIf { summary.spoofWarnings.isEmpty() } ?: summary.from.ifBlank { summary.senderAccount ?: summary.mailFrom ?: str(R.string.email_unknown_sender) }
 
-            if (threadState is ReadState.Failed || threadState is ReadState.Stale) {
+            if (canShowThread && (threadState is ReadState.Failed || threadState is ReadState.Stale)) {
                 ReadFeedback(threadState) { client.email.loadThread(emailId) }
             }
             DetailCard {

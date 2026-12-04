@@ -2100,7 +2100,7 @@ pub async fn get_email<H: Hold>(
                         return Err(Error::IntegrityFailed);
                     };
                     let ciphertext = inline.unwrap_or_else(|| concat_chunks(&chunks));
-                    let wire_id = email_id.strip_prefix("sent:").unwrap_or(email_id);
+                    let wire_id = wire_email_id(email_id);
                     let payload = c.decrypt_email_payload(wire_id, &mek, &ciphertext)?;
                     let summary = &mut cached.summary;
                     if summary.source == "dmsg_internal" {
@@ -2223,7 +2223,7 @@ pub async fn mark_email<H: Hold>(
     read: Option<bool>,
     starred: Option<bool>,
 ) -> Result<Json> {
-    let wire_id = email_id.strip_prefix("sent:").unwrap_or(email_id);
+    let wire_id = wire_email_id(email_id);
     validate_email_id(wire_id)?;
     if let Some(f) = folder {
         ensure_valid(matches!(f, "inbox" | "archive" | "trash"), "folder")?;

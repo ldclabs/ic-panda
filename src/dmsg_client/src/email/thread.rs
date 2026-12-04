@@ -10,7 +10,7 @@ impl Client {
         let mut members: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut start = None;
         for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
-            let Some(item) = self.workspace.private::<CachedEmailItem>(keys, &key)? else {
+            let Ok(Some(item)) = self.workspace.private::<CachedEmailItem>(keys, &key) else {
                 continue;
             };
             if !matches!(item.summary.folder.as_str(), "inbox" | "sent" | "archive") {
@@ -49,14 +49,14 @@ impl Client {
 
 impl CachedEmailItem {
     fn thread_links(&self) -> Vec<String> {
-        let mut links = vec![format!("dmsg:{}", self.summary.email_id)];
+        let mut links = vec![format!("dmsg:{}", wire_email_id(&self.summary.email_id))];
         if let Some(id) = self
             .summary
             .thread_id
             .as_deref()
             .filter(|id| !id.is_empty())
         {
-            links.push(format!("dmsg:{id}"));
+            links.push(format!("dmsg:{}", wire_email_id(id)));
         }
         // Older copies already retain Message-ID and In-Reply-To. References can
         // bridge siblings even when the parent is missing from this device.
@@ -79,8 +79,10 @@ impl CachedEmailItem {
                     && !id.chars().any(|c| c.is_control() || c.is_whitespace())
                 {
                     links.push(format!("rfc:{id}"));
-                } else if self.summary.source != "smtp_inbound" && validate_email_id(id).is_ok() {
-                    links.push(format!("dmsg:{id}"));
+                } else if self.summary.source != "smtp_inbound"
+                    && validate_email_id(wire_email_id(id)).is_ok()
+                {
+                    links.push(format!("dmsg:{}", wire_email_id(id)));
                 }
             }
         }

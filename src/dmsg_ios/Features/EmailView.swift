@@ -533,7 +533,7 @@ private struct EmailDetailView: View {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await loadThread() } }
             }
             if thread.count > 1, let position {
-                Text(verbatim: thread[0].displaySubject)
+                Text(verbatim: detail?.summary.displaySubject ?? thread[position].displaySubject)
                     .font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 collapsedMessages(thread[..<position])
             }
@@ -710,7 +710,8 @@ private struct EmailDetailView: View {
                             .disabled(busy)
                     }
                     let restore = ["trash", "archive"].contains(summary.folder)
-                    Button(LocalizedStringKey(restore ? "Move to Inbox" : "Archive"), systemImage: restore ? "tray" : "archivebox") {
+                    let filingLabel: LocalizedStringKey = restore ? (summary.outgoing ? "Restore" : "Move to Inbox") : "Archive"
+                    Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
                         Task { await mark(folder: restore ? "inbox" : "archive", read: nil, starred: nil) }
                     }.disabled(busy)
                     Spacer()
