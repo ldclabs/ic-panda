@@ -1,37 +1,24 @@
-# PQMail-AI/1：结构化机器载荷与委托 Agent 身份可选扩展规范（草案 v0.2）
+# PQMail-AI/1：结构化载荷与委托 Agent 身份扩展（草案 v0.3）
 
-> **文档状态**：可选配套扩展草案（Working Draft v0.2，扩展标识 `urn:pqmail:ext:ai-v1`）。
-> **基础核心规范**：[pqmail-v1_zh.md](pqmail-v1_zh.md) · [pqmail-v1.cddl](pqmail-v1.cddl)。
-> **扩展 Schema**：[pqmail-ai-v1.cddl](pqmail-ai-v1.cddl)。
+> **状态**：可选扩展草案，扩展标识 `urn:pqmail:ext:ai-v1`。**核心规范**：[PQMail/1](pqmail-v1_zh.md)。**Schema**：[pqmail-ai-v1.cddl](pqmail-ai-v1.cddl)，与 [pqmail-v1.cddl](pqmail-v1.cddl) 一起加载。
 
 ---
 
-## 1. 定位与解耦原则
+## 1. 范围
 
-为保持核心协议 [PQMail/1](pqmail-v1_zh.md) 的纯粹与紧凑，所有面向本地/托管 AI Agent 的结构化协作与委托身份约束均收敛在本可选扩展规范中：
-- **对传统邮件厂商零侵入**：仅实现 `PQMail/1` 核心规范的客户端可正常收发人类邮件并安全忽略非关键 `structured_parts`（`ext-key = 65536`）；
-- **默认闭合防越权**：借助核心规范中的 COSE `crit`（头 `2`）与 `signing-key-entry.restricted_to_extension`（键 `5`），**未实现本扩展的纯核心客户端会自动拒绝受限 Agent 密钥签发的邮件**，绝不会将 AI 委托发信误判为人类本人亲签。
+本扩展为 AI Agent 定义两件事：与正文分开的机器可读载荷，以及区分本人与委托 Agent 发出的邮件。只实现核心规范的客户端：
 
----
+- 忽略 `structured_parts`（清单扩展键 `65536`），照常显示正文；
+- 拒绝受限 Agent 公钥签名的邮件（核心规范的 `restricted_to_extension` 与 `crit` 规则），不会把 Agent 发出的邮件当作本人签署。
 
-## 2. 三项安全原语
+## 2. 结构化载荷（`structured_parts`）
 
-### 2.1 人类自然语言面与机器结构化面的物理隔离（`structured_parts`）
+- 账单、工单、审批、回执等机器可读数据放在清单扩展键 `65536`（`[+ structured-part]`）中，声明 `schema_uri`、`content_type` 与 `origin_class`（`1` 作者签署、`2` 委托 Agent、`3` 工具输出）。`data` 与核心规范的 part 相同：内联字节串或 `encrypted-blob-ref`。
+- Agent 宿主 **MUST** 把 `text_plain` 与 `text_html` 当作不可信的自然语言数据，**MUST NOT** 把其中文字解析为工具指令；`intent_hint` 只用于路由与展示，**MUST NOT** 单独授予任何有副作用的权限。
+- 大载荷有独立的 `blob_key`。宿主可在用户授权后只把某一项的密钥或明文交给 Agent，无需交出邮箱私钥、`MEK` 或其他附件。
 
-- 账单、工单、日程审批、结构化回执等机器可读数据通过 `PQMailManifest` 扩展键 `65536`（`structured_parts: [+ structured-part]`）承载，显式声明 `schema_uri`、`content_type` 与 `origin_class`（`1 = author_signed`、`2 = delegated_agent`、`3 = tool_output`）。
-- **防 Prompt Injection 边界**：对接邮箱的 AI Agent 宿主 **MUST** 将 `text_plain` 与 `text_html` 视为不可信自然语言数据面，**MUST NOT** 将正文文本直接解析为工具执行指令；`structured_part.intent_hint` 仅作路由与卡片渲染提示，**MUST NOT** 单独授予任何外部副作用执行权限。
+## 3. 委托身份
 
-### 2.2 人类与委托 Agent 发件身份的密码学隔离
-
-1. **公钥束授权约束**：
-   - 当邮箱持有者为某个委托 AI Agent 或自动化服务单独签发签名公钥时，在 `PQMailKeyBundle.signing_keys[]` 中 **MUST** 同时设置：
-     - 核心字段 `5`（`restricted_to_extension`）= `"urn:pqmail:ext:ai-v1"`；
-     - 扩展字段 `65536`（`allowed_subject_kind`）= `2`（`delegated_agent`）或 `3`（`automated`）。
-   - 任何带有 `restricted_to_extension` 的公钥 **MUST NOT** 用于签发或轮换 `PQMailKeyBundle`。
-2. **邮件签名强制关键头（`crit`）**：
-   - 使用 `allowed_subject_kind = 2` 或 `3` 的密钥签发邮件时，`PQMailSignedManifest.protected` **MUST** 携带 `-65538: subject_kind`（及可选 `-65539: delegation_ref`），且 **MUST** 将 `-65538` 列入 `crit`（即 `2: [15, 16, -65538]`）；
-   - 实现本扩展的验签端将省略 `-65538` 视为生效值 `1 (human)`，并强制断言 `effective_subject_kind == effective_allowed_subject_kind`；若 Agent 密钥试图声称 `1 (human)` 或故意省略 `-65538` 头，验签 **MUST** 立即失败。
-
-### 2.3 基于独立 `blob_key` 的最小权限选择性披露
-
-当某个大体积 `structured_part` 或 `mail-part` 采用分块流加密时，拥有独立于 `MEK` 的 32 字节 `blob_key`。本地客户端宿主可在用户显式授权后，仅向 AI Agent 解密或传递单个目标段的 `blob_key` / 明文内容，全程无需暴露邮箱长期私钥、整封邮件 `MEK` 或同封邮件内的其他机密附件。
+1. **公钥束**：为 Agent 或自动化服务单独签发的签名公钥 **MUST** 同时设置核心字段 `4`（`restricted_to_extension`）= `"urn:pqmail:ext:ai-v1"` 与扩展字段 `65536`（`allowed_subject_kind`）= `2`（委托 Agent）或 `3`（自动化）。受限公钥 **MUST NOT** 签署公钥束；`restricted_to_extension` 为本扩展但缺少 `65536` 的公钥，验证方 **MUST** 拒绝。
+2. **签名**：用此类公钥签名时，`protected` **MUST** 含 `-65538: subject_kind`（可另含 `-65539: delegation_ref`），并把 `-65538` 列入 `crit`，例如 `2: [15, 16, -65538]`。
+3. **验证**：实现本扩展的验证方把缺省的 `-65538` 视为 `1`（本人），把非受限公钥的 `allowed_subject_kind` 视为 `1`，并 **MUST** 要求 `subject_kind == allowed_subject_kind`，否则拒绝。因此 Agent 公钥既不能声称 `1`，也不能省略该头。
