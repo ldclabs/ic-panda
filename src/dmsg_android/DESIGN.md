@@ -224,10 +224,10 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
   adds the page's actions. On wide windows the detail pane (`DetailPane`) has
   its own compact bar for them.
 - **The activity bell** sits on workspace roots and the scopes beside them
-  (Letters, Cloud backups), never on sub-pages.
+  (Email, Cloud backups), never on sub-pages.
 - **One floating action.** A page declares its primary action with `ScreenFab`:
-  New item in the vault, New conversation in messages, Write a letter in
-  letters, Import files in files.
+  New item in the vault, New conversation in messages, Compose in
+  Email, Import files in files.
   The extended FAB collapses to its icon once the list scrolls. It hides its
   text from accessibility, so the icon carries the same label.
 - **Work in progress** shows as a thin bar across the top of the page instead
@@ -309,7 +309,12 @@ The small motion follows the desktop's seven verbs
 
 ## Messages
 
-- **Lists.** Conversations and letters lead with an `Avatar`. Unread rows set
+- **Navigation.** The mailbox folder menu shares the Conversations and Email row.
+  Contacts opens from Account, with direct access to matching people from global
+  search and recipient selection in the email composer. The composer uses compact
+  message headers, an expandable Cc/Bcc row and toolbar actions for attaching and
+  sending. Its account-local encrypted draft reopens after unlock.
+- **Lists.** Conversations and emails lead with an `Avatar`. Unread rows set
   the title in bold, the preview in the body colour, the time in primary and a
   count badge. Times read as a clock today, a weekday this week and a short
   date before; a missing time shows nothing. A draft reads quieter, in

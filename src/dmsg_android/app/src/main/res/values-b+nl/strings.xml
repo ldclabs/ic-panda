@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Lokaal wachtwoord"</string>
     <string name="local_password_length" formatted="false">"Gebruik minstens 12 tekens."</string>
     <string name="mail_alias_recipients" formatted="false">"Vul bij een privéalias voor elke ontvanger een e-mailadres in."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Gepauzeerde aliassen tellen ook mee. Als je een alias vernietigt, komt er een plek vrij en vervalt het adres voorgoed."</string>
+    <string name="mail_alias_year_full" formatted="false">"Je hebt de aanmaaklimiet voor de afgelopen 365 dagen bereikt. Je kunt weer een alias maken zodra een eerdere aanmaak buiten deze periode valt. Een alias vernietigen zet deze limiet niet terug."</string>
+    <string name="mail_aliases_kept" formatted="false">"Bewaarde aliassen"</string>
     <string name="mail_allow_future" formatted="false">"Deze afzender altijd toestaan"</string>
     <string name="mail_check_sent" formatted="false">"Verzonden bekijken"</string>
     <string name="mail_checked_sent" formatted="false">"Ik heb Verzonden gecontroleerd"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Opgemaakt bericht bekijken"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identiteit kon niet worden gecontroleerd. Probeer het opnieuw als je online bent."</string>
     <string name="mail_imported" formatted="false">"Geïmporteerd"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Tijdens de accountsynchronisatie publiceert een apparaat met rootbeheerrechten automatisch de openbare sleutel waarmee anderen je versleutelde dMsg-mail kunnen sturen."</string>
     <string name="mail_key_check" formatted="false">"Bij verzending controleert dMsg de encryptiesleutels van elke ontvanger."</string>
+    <string name="mail_key_generation" formatted="false">"Sleutelgeneratie"</string>
+    <string name="mail_key_not_published" formatted="false">"Niet gepubliceerd"</string>
+    <string name="mail_key_title" formatted="false">"Versleutelingssleutel voor e-mail"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Publicatie kan niet worden bevestigd"</string>
     <string name="mail_pq_tls" formatted="false">"Postkwantum-TLS vereisen"</string>
     <string name="mail_recipient_hint" formatted="false">"@gebruikersnaam of e-mailadres"</string>
     <string name="mail_recipients" formatted="false">"Ontvangers"</string>

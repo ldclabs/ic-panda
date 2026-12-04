@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>Klucz szyfrowania poczty</string>
+	<key>Key generation</key>
+	<string>Generacja klucza</string>
+	<key>Not published</key>
+	<string>Nie opublikowano</string>
+	<key>Unable to confirm publication</key>
+	<string>Nie można potwierdzić publikacji</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>Podczas synchronizacji konta urządzenie z uprawnieniami administratora głównego automatycznie publikuje klucz publiczny potrzebny innym do wysyłania zaszyfrowanych wiadomości dMsg.</string>
+	<key>Aliases kept</key>
+	<string>Zachowane aliasy</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>Wstrzymane aliasy również się liczą. Zniszczenie aliasu zwalnia miejsce i trwale wycofuje jego adres.</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>Osiągnięto limit tworzenia aliasów w ciągu ostatnich 365 dni. Nowy alias można utworzyć, gdy jedno z wcześniejszych utworzeń wypadnie poza ten okres. Zniszczenie aliasu nie zeruje limitu.</string>
 </dict>
 </plist>

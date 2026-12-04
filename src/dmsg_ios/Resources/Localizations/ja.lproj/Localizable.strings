@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>メール暗号化鍵</string>
+	<key>Key generation</key>
+	<string>鍵の世代</string>
+	<key>Not published</key>
+	<string>未公開</string>
+	<key>Unable to confirm publication</key>
+	<string>公開状態を確認できません</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>アカウントの同期時に、ルート管理権限を持つデバイスが公開鍵を自動的に公開します。ほかの人はこの鍵を使って、あなたに暗号化された dMsg メールを送信できます。</string>
+	<key>Aliases kept</key>
+	<string>保有中のエイリアス</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>一時停止中のエイリアスも含まれます。破棄すると枠が空き、そのアドレスは永久に使用できなくなります。</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>過去365日間の作成上限に達しました。以前の作成がこの期間を過ぎると、新しいエイリアスを作成できます。破棄しても作成回数は戻りません。</string>
 </dict>
 </plist>

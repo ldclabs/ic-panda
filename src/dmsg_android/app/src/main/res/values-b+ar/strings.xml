@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"كلمة المرور المحلية"</string>
     <string name="local_password_length" formatted="false">"استخدم 12 حرفًا على الأقل."</string>
     <string name="mail_alias_recipients" formatted="false">"عند استخدام اسم مستعار للخصوصية، أدخل عنوان بريد لكل مستلم."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"تُحتسب الأسماء المستعارة المتوقفة مؤقتًا ضمن هذا الحد. يؤدي إتلاف اسم إلى إخلاء مكانه وإيقاف عنوانه نهائيًا."</string>
+    <string name="mail_alias_year_full" formatted="false">"بلغت حد إنشاء الأسماء المستعارة خلال آخر 365 يومًا. يمكنك إنشاء اسم جديد عندما يمر أكثر من 365 يومًا على إنشاء أحد الأسماء السابقة. إتلاف اسم لا يعيد ضبط هذا الحد."</string>
+    <string name="mail_aliases_kept" formatted="false">"الأسماء المستعارة المحتفَظ بها"</string>
     <string name="mail_allow_future" formatted="false">"السماح دائمًا لهذا المرسل"</string>
     <string name="mail_check_sent" formatted="false">"عرض المرسلة"</string>
     <string name="mail_checked_sent" formatted="false">"راجعت البريد المرسل"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"عرض الرسالة المنسّقة"</string>
     <string name="mail_identity_unavailable" formatted="false">"تعذّر التحقق من الهوية. أعد المحاولة عند الاتصال."</string>
     <string name="mail_imported" formatted="false">"تم استيرادها"</string>
+    <string name="mail_key_auto_hint" formatted="false">"أثناء مزامنة الحساب، ينشر جهاز يملك صلاحيات المسؤول الجذري تلقائيًا المفتاح العام الذي يحتاجه الآخرون لإرسال بريد dMsg مشفّر إليك."</string>
     <string name="mail_key_check" formatted="false">"يتحقق dMsg من مفاتيح التشفير لكل مستلم عند الإرسال."</string>
+    <string name="mail_key_generation" formatted="false">"جيل المفتاح"</string>
+    <string name="mail_key_not_published" formatted="false">"لم يُنشر بعد"</string>
+    <string name="mail_key_title" formatted="false">"مفتاح تشفير البريد"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"تعذّر تأكيد النشر"</string>
     <string name="mail_pq_tls" formatted="false">"اشتراط TLS المقاوم للحوسبة الكمّية"</string>
     <string name="mail_recipient_hint" formatted="false">"اسم مستخدم يبدأ بـ @ أو بريد إلكتروني"</string>
     <string name="mail_recipients" formatted="false">"المستلمون"</string>

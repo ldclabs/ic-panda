@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>กุญแจเข้ารหัสอีเมล</string>
+	<key>Key generation</key>
+	<string>รุ่นของกุญแจ</string>
+	<key>Not published</key>
+	<string>ยังไม่ได้เผยแพร่</string>
+	<key>Unable to confirm publication</key>
+	<string>ยืนยันสถานะการเผยแพร่ไม่ได้</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>เมื่อซิงค์บัญชี อุปกรณ์ที่มีสิทธิ์ผู้ดูแลระบบระดับรากจะเผยแพร่กุญแจสาธารณะโดยอัตโนมัติ เพื่อให้ผู้อื่นส่งอีเมล dMsg ที่เข้ารหัสถึงคุณได้</string>
+	<key>Aliases kept</key>
+	<string>นามแฝงที่เก็บไว้</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>นามแฝงที่หยุดใช้ชั่วคราวยังนับรวมอยู่ การทำลายนามแฝงจะคืนพื้นที่หนึ่งช่องและเลิกใช้ที่อยู่นั้นถาวร</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>คุณสร้างนามแฝงครบจำนวนที่กำหนดในช่วง 365 วันที่ผ่านมาแล้ว เมื่อการสร้างครั้งก่อนพ้นช่วงเวลานี้จึงจะสร้างใหม่ได้ การทำลายนามแฝงจะไม่คืนสิทธิ์ในการสร้าง</string>
 </dict>
 </plist>

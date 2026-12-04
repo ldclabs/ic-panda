@@ -55,6 +55,55 @@ pub(super) async fn public_email_key(relay: &Cloud, account: &AccountId) -> Resu
         .await
 }
 
+fn verified_public_key(
+    descriptor: &Json,
+    security: &crate::account::Security,
+) -> Result<dmsg_protocol::email::VerifiedEmailKeyDescriptor> {
+    let bytes = unb64(
+        descriptor["cose_sign"]
+            .as_str()
+            .ok_or(Error::IntegrityFailed)?,
+    )?;
+    let pq_key = decode_optional_pq_sig_pub(descriptor["pq_sig_pub"].as_str())?;
+    verify_email_key_descriptor(
+        &bytes,
+        &security.snapshot,
+        &security.devices,
+        security.pq.as_ref(),
+        Some(&security.pq_commitments),
+        pq_key.as_deref(),
+    )
+}
+
+/// Check what senders can fetch now, independently of this device's cached key ring.
+pub async fn email_key_publication<H: Hold>(h: &H) -> Result<Json> {
+    let h = Unlocked::new(h).await?;
+    let (relay, device) = h.with(|c| Ok((c.relay(), c.device_id()?))).await?;
+    let (_, security) = crate::client::read_peers_security(&h, &[h.account])
+        .await?
+        .pop()
+        .ok_or(Error::NotFound)?;
+    let can_publish = maintenance::is_root_administrator(&security, &device);
+    let public = public_email_key(&relay, &h.account)
+        .await
+        .and_then(|value| {
+            value
+                .as_ref()
+                .map(|descriptor| verified_public_key(descriptor, &security))
+                .transpose()
+        });
+    let (status, generation) = match public {
+        Ok(Some(verified)) => ("published", Some(verified.payload.email_key_gen)),
+        Ok(None) => ("missing", None),
+        Err(Error::RekeyRequired) => ("needs_update", None),
+        Err(error) => return Err(error),
+    };
+    h.with(|_| {
+        Ok(json!({ "status": status, "generation": generation, "can_publish": can_publish }))
+    })
+    .await
+}
+
 /// Publish the account's synced `EmailKeyDescriptor` (`dmsg/email/key/v1`) to `InboxDO`.
 pub async fn publish_email_key<H: Hold>(
     h: &H,
@@ -323,19 +372,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             let desc_json = public_email_key(&relay, acc)
                 .await?
                 .ok_or(Error::NotFound)?;
-            let cose_b64 = desc_json["cose_sign"]
-                .as_str()
-                .ok_or(Error::IntegrityFailed)?;
-            let cose_bytes = unb64(cose_b64)?;
-            let pq_sig_pub = decode_optional_pq_sig_pub(desc_json["pq_sig_pub"].as_str())?;
-            let verified = verify_email_key_descriptor(
-                &cose_bytes,
-                &peer_sec.snapshot,
-                &peer_sec.devices,
-                peer_sec.pq.as_ref(),
-                Some(&peer_sec.pq_commitments),
-                pq_sig_pub.as_deref(),
-            )?;
+            let verified = verified_public_key(&desc_json, peer_sec)?;
             weakest_pq &= verified.pq_effective && verified.post_quantum_signed;
             verified_recipients.push((*acc, verified));
         }

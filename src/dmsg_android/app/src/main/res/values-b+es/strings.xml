@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Contraseña local"</string>
     <string name="local_password_length" formatted="false">"Usa al menos 12 caracteres."</string>
     <string name="mail_alias_recipients" formatted="false">"Con un alias privado, introduce una dirección de correo para cada destinatario."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Los alias en pausa también cuentan. Destruir un alias libera un espacio y retira su dirección de forma permanente."</string>
+    <string name="mail_alias_year_full" formatted="false">"Has alcanzado el límite de creación de alias de los últimos 365 días. Podrás crear otro cuando una creación anterior quede fuera de ese período. Destruir un alias no reinicia el límite."</string>
+    <string name="mail_aliases_kept" formatted="false">"Alias que conservas"</string>
     <string name="mail_allow_future" formatted="false">"Permitir siempre a este remitente"</string>
     <string name="mail_check_sent" formatted="false">"Ver enviados"</string>
     <string name="mail_checked_sent" formatted="false">"Ya revisé los enviados"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Ver mensaje con formato"</string>
     <string name="mail_identity_unavailable" formatted="false">"No se pudo verificar la identidad. Inténtalo de nuevo con conexión."</string>
     <string name="mail_imported" formatted="false">"Importados"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Al sincronizar la cuenta, un dispositivo con permisos de administrador raíz publica automáticamente la clave pública que otros necesitan para enviarte correo cifrado de dMsg."</string>
     <string name="mail_key_check" formatted="false">"Al enviar, dMsg comprueba las claves de cifrado de cada destinatario."</string>
+    <string name="mail_key_generation" formatted="false">"Generación de la clave"</string>
+    <string name="mail_key_not_published" formatted="false">"Sin publicar"</string>
+    <string name="mail_key_title" formatted="false">"Clave de cifrado del correo"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"No se pudo confirmar la publicación"</string>
     <string name="mail_pq_tls" formatted="false">"Exigir TLS poscuántico"</string>
     <string name="mail_recipient_hint" formatted="false">"@usuario o correo"</string>
     <string name="mail_recipients" formatted="false">"Destinatarios"</string>

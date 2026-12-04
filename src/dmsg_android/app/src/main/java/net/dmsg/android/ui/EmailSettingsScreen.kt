@@ -28,6 +28,7 @@ private fun generateRandomAliasName(): String {
 
 @Composable
 fun EmailSettingsScreen(client: ClientController, state: UiState) {
+    val publication by client.email.keyPublication.state.collectAsStateWithLifecycle()
     val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
     var showAddDomain by remember { mutableStateOf(false) }
     var resumeDomain by remember { mutableStateOf<ClaimedDomainResponse?>(null) }
@@ -39,6 +40,7 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
 
     LaunchedEffect(state.epoch) {
         client.email.loadSettings()
+        client.email.readKeyPublication()
     }
 
     val settings = settingsState.valueOrNull()
@@ -122,9 +124,8 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
             }
 
             SectionTitle(str(R.string.email_privacy_aliases))
-            Section(footer = str(R.string.email_alias_tombstone_hint)) {
-                InfoRow(label = str(R.string.email_active_aliases), value = "${liveAliases.size} / ${settings.aliasLimit}")
-                InfoRow(label = str(R.string.email_annual_creations), value = "${settings.aliasAnnualUsed} / ${settings.aliasAnnualCap}")
+            Section(footer = str(R.string.mail_alias_slots_hint)) {
+                InfoRow(label = str(R.string.mail_aliases_kept), value = "${liveAliases.size} / ${settings.aliasLimit}")
                 liveAliases.forEach { alias ->
                     val address = "${alias.aliasNorm}@dmsg.net"
                     CodeRow(
@@ -142,6 +143,9 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                         destroyAliasTarget = alias.aliasNorm
                     }
                 }
+                if (settings.aliasAnnualCap > 0 && settings.aliasAnnualUsed >= settings.aliasAnnualCap) {
+                    Notice(str(R.string.mail_alias_year_full))
+                }
                 ListRow(
                     headline = str(R.string.email_create_alias),
                     icon = Icons.Outlined.Add,
@@ -151,11 +155,32 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                 }
             }
 
-            Section(title = str(R.string.email_policy_and_keys), footer = str(R.string.email_key_hint)) {
-                ListRow(str(R.string.email_publish_key), icon = Icons.Outlined.Key, enabled = !state.working("email:publish-key")) {
-                    client.email.publishKey(false) { client.noticeText(str(R.string.mail_saved)) }
+        }
+        Section(title = str(R.string.mail_key_title), footer = str(R.string.mail_key_auto_hint)) {
+            when (val read = publication) {
+                is ReadState.Ready -> {
+                    val key = read.value
+                    InfoRow(label = str(R.string.text_state_91c2d40), value = str(when (key.status) {
+                        "published" -> R.string.text_published_e9a862a
+                        "missing" -> R.string.mail_key_not_published
+                        else -> R.string.text_status_needs_updating_1842722
+                    }))
+                    key.generation?.let { InfoRow(label = str(R.string.mail_key_generation), value = net.dmsg.android.platform.localizedNumber(it)) }
+                    if (key.canPublish) {
+                        if (key.status == "published") {
+                            ListRow(str(R.string.email_rotate_key), icon = Icons.Outlined.Refresh, enabled = !state.working("email:publish-key")) { rotate = true }
+                        } else {
+                            ListRow(str(R.string.email_publish_key), icon = Icons.Outlined.Key, enabled = !state.working("email:publish-key")) {
+                                client.email.publishKey(false) { client.noticeText(str(R.string.mail_saved)) }
+                            }
+                        }
+                    }
                 }
-                ListRow(str(R.string.email_rotate_key), icon = Icons.Outlined.Refresh, enabled = !state.working("email:publish-key")) { rotate = true }
+                is ReadState.Failed, is ReadState.Stale -> {
+                    InfoRow(label = str(R.string.text_state_91c2d40), value = str(R.string.mail_key_unconfirmed))
+                    ListRow(str(R.string.text_retry_563171c), icon = Icons.Outlined.Refresh) { client.email.readKeyPublication() }
+                }
+                else -> LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
     }

@@ -205,7 +205,7 @@ struct GlobalSearchResponse: Decodable, Sendable {
     let vault: [VaultSummary]
     let channels: [GlobalChannelHit]
     let messages: [RichMessageSearchHit]
-    let letters: [LetterSearchHit]
+    var letters: [LetterSearchHit]
     let files: [GlobalFileHit]
 
     // The shared response supplies the original workspace sections. Mail and contacts
@@ -262,10 +262,8 @@ extension SessionModel {
         async let emails = engine.emailsSearch(query: result.query, folder: nil, limit: limit)
         async let contacts = engine.contactsSearch(query: result.query, filterKind: "all", group: nil, limit: limit)
         var combined = result
-        do {
-            let matches: [EmailSearchHitData] = try await decodeInBackground(emails)
-            combined.emails = matches.filter { !$0.summary.legacy }
-        } catch { combined.incomplete.append(String(localized: "Email")) }
+        combined.letters = result.letters.filter { $0.boxKind == "draft" }
+        do { combined.emails = try await decodeInBackground(emails) } catch { combined.incomplete.append(String(localized: "Email")) }
         do { combined.contacts = try await decodeInBackground(contacts) }
         catch { combined.incomplete.append(String(localized: "Contacts")) }
         try Task.checkCancellation()
@@ -293,23 +291,17 @@ extension SessionModel {
         guard !localAccount else { return }
         selectedTab = .messages
         route.letterDraft = nil
-        route.messagesMode = 0
+        route.messagesMode = .conversations
         if let sequence { route.message = "hit:\(channelID):\(sequence)" }
         else { route.message = channelID }
     }
 
-    func openGlobalLetterHit(_ hit: LetterSearchHit) {
+    func openLegacyDraft(_ id: String) {
         guard !localAccount else { return }
         selectedTab = .messages
-        route.messagesMode = 1
-        route.letterDraft = hit.boxKind == "draft" ? hit.id : nil
-        if hit.boxKind == "sent" || hit.boxKind == "pending" {
-            route.message = "sent:" + hit.id
-        } else if hit.boxKind == "inbox" || hit.boxKind == "archive" {
-            route.message = "received:" + hit.id
-        } else {
-            route.message = nil
-        }
+        route.messagesMode = .email
+        route.message = nil
+        route.letterDraft = id
     }
 
     func openGlobalFileHit(_ hit: GlobalFileHit, compact: Bool) {

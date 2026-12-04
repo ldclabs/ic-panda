@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
+import net.dmsg.android.platform.localizedNumber
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
@@ -44,7 +45,6 @@ fun EmailScreen(
     state: UiState,
     select: (String) -> Unit,
     openMessages: () -> Unit,
-    openLetters: () -> Unit,
     openSettings: () -> Unit,
     folderHint: String?,
     selectedId: String?,
@@ -55,8 +55,11 @@ fun EmailScreen(
     val channelsState by client.messages.channels.state.collectAsStateWithLifecycle()
     var folder by remember { mutableStateOf(EmailFolderTab.entries.first { it.key == client.email.lastFolder }) }
     var query by remember { mutableStateOf(client.email.lastQuery) }
-    LaunchedEffect(folderHint) { if (folderHint == "sent") { folder = EmailFolderTab.SENT; query = "" } }
-    var composing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(folderHint) {
+        EmailFolderTab.entries.firstOrNull { it.key == folderHint }?.let {
+            if (it != folder) { folder = it; query = "" }
+        }
+    }
     var confirmEmptyTrash by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var searchAll by remember { mutableStateOf(false) }
@@ -81,7 +84,7 @@ fun EmailScreen(
         change = { query = it },
         prompt = str(R.string.email_search) + " · " + str(folder.label),
         actions = {
-            if (shortWindow) IconButton(onClick = { composing = true }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
+            if (shortWindow) IconButton(onClick = { client.email.editors.open(MailComposition()) }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Outlined.MoreVert, str(R.string.more))
@@ -106,7 +109,7 @@ fun EmailScreen(
             ScreenFab {
                 val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
                 ExtendedFloatingActionButton(
-                    onClick = { composing = true },
+                    onClick = { client.email.editors.open(MailComposition()) },
                     expanded = atTop,
                     icon = { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) },
                     text = { Text(str(R.string.email_compose)) },
@@ -123,24 +126,29 @@ fun EmailScreen(
                 if (searching) BrowseScopes {
                     BrowseChoice(str(folder.label), !searchAll) { searchAll = false }
                     BrowseChoice(str(R.string.search_scope_all), searchAll) { searchAll = true }
-                } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BrowseScopes {
-                        BrowseChoice(str(R.string.text_conversations_23a085e), false, badge = unreadConversations, onClick = openMessages)
-                        BrowseChoice(str(R.string.email_title), true, badge = counts.inboxUnread) {}
-                        BrowseChoice(str(R.string.text_letters_cfbff5c), false, onClick = openLetters)
-                    }
-                    BrowseScopes {
+                } else BrowseScopes(trailing = {
+                    MenuChoice(str(folder.label), selected = false, modifier = Modifier.testTag("email-folder")) { close ->
                         EmailFolderTab.entries.forEach { tab ->
-                            val badge = when (tab) {
+                            val count = when (tab) {
                                 EmailFolderTab.INBOX -> counts.inboxUnread
                                 EmailFolderTab.SCREENER -> counts.screener
                                 else -> 0
                             }
-                            BrowseChoice(label = str(tab.label), selected = folder == tab, badge = badge) {
-                                folder = tab
-                            }
+                            DropdownMenuItem(
+                                text = { Text(str(tab.label)) },
+                                leadingIcon = { if (folder == tab) Icon(Icons.Outlined.Check, null) },
+                                trailingIcon = { CountBadge(count.toLong()) { localizedNumber(it) } },
+                                onClick = {
+                                    close()
+                                    folder = tab
+                                    client.navigation.messageScope("email", tab.key)
+                                },
+                            )
                         }
                     }
+                }) {
+                    BrowseChoice(str(R.string.text_conversations_23a085e), false, badge = unreadConversations, onClick = openMessages)
+                    BrowseChoice(str(R.string.email_title), true, badge = counts.inboxUnread) {}
                 }
             }
             if (searching && searchAll) {
@@ -244,14 +252,6 @@ fun EmailScreen(
         }
     }
 
-    if (composing) {
-        EmailComposeDialog(
-            client = client,
-            onDismiss = { composing = false },
-            onSent = { composing = false },
-        )
-    }
-
     if (confirmEmptyTrash) {
         AlertDialog(
             onDismissRequest = { confirmEmptyTrash = false },
@@ -282,7 +282,6 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String,
     var recipientsOpen by remember(emailId) { mutableStateOf(false) }
     var showHtml by remember(emailId) { mutableStateOf(false) }
     var confirmDecision by remember(emailId) { mutableStateOf<String?>(null) }
-    var replying by androidx.compose.runtime.saveable.rememberSaveable(emailId) { mutableStateOf(false) }
     var menuOpen by remember(emailId) { mutableStateOf(false) }
 
     LaunchedEffect(state.epoch, emailId) {
@@ -454,7 +453,9 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String,
                             androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }.orEmpty() }
                     }
                     if (readable.isNotBlank()) SelectionContainer {
-                        Text(readable, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                        Text(readable, modifier = if (summary.emailId.startsWith("legacy:"))
+                            Modifier.reminderVisible(client, NoticeTarget("inbox", summary.emailId.removePrefix("legacy:")), revision = detail)
+                            else Modifier, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
                     }
                     if (html != null) {
                         TextButton(onClick = { showHtml = true }) { Text(str(R.string.mail_formatted)) }
@@ -473,7 +474,12 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String,
             }
 
             if (summary.folder != "screener" && summary.replyTo.isNotBlank()) FilledTonalButton(
-                onClick = { replying = true },
+                onClick = {
+                    val subject = if (summary.subject.startsWith("Re:", ignoreCase = true)) summary.subject else "Re: ${summary.subject}"
+                    client.email.editors.open(MailComposition(to = summary.replyTo, from = summary.replyFrom,
+                        subject = subject, key = "reply:" + emailId, inReplyTo = detail.messageId ?: emailId,
+                        threadId = summary.threadId ?: emailId))
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.AutoMirrored.Outlined.Reply, null)
@@ -492,21 +498,5 @@ fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String,
                 client.email.decideScreener(emailId, decision, allowSender = decision == "allow") { leaveMessage() }
             }) { Text(str(if (decision == "delete") R.string.contacts_delete else label)) } },
             dismissButton = { TextButton(onClick = { confirmDecision = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
-    }
-    if (replying && detail != null) {
-        val summary = detail.summary
-        val target = summary.replyTo
-        val subj = if (summary.subject.lowercase().startsWith("re:")) summary.subject else "Re: ${summary.subject}"
-        EmailComposeDialog(
-            client = client,
-            initialTo = target,
-            initialFrom = summary.replyFrom,
-            draftKey = "reply:" + emailId,
-            initialSubject = subj,
-            inReplyTo = detail.messageId ?: summary.emailId,
-            threadId = summary.threadId ?: summary.emailId,
-            onDismiss = { replying = false },
-            onSent = { replying = false },
-        )
     }
 }

@@ -4,7 +4,7 @@ import XCTest
 final class MessagingUITests: XCTestCase {
     private func start(_ args: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--ui-inbox", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + args
+        app.launchArguments = ["--ui-testing", "--ui-inbox", "--ui-mail-contacts", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + args
         app.launch(); return app
     }
     private func field(_ app: XCUIApplication, _ id: String) -> XCUIElement {
@@ -12,49 +12,6 @@ final class MessagingUITests: XCTestCase {
     }
     private func capture(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
-    }
-    private func letters(_ app: XCUIApplication) {
-        let tab = app.buttons["messages.mode.letters"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10)); tab.tap()
-    }
-    private func folder(_ app: XCUIApplication, _ label: String) {
-        app.buttons["letters.folder"].tap(); app.buttons[label].tap()
-    }
-    func testDraftReturnsAndSuccessfulLetterRemainsInSent() {
-        let app = start(); letters(app)
-        app.buttons["letters.compose"].tap()
-        let recipient = field(app, "message.recipient"); XCTAssertTrue(recipient.waitForExistence(timeout: 5))
-        recipient.tap(); recipient.typeText("040g2082040g2082040g")
-        let text = field(app, "letter.text"); text.tap(); text.typeText("Keep this letter draft")
-        app.navigationBars.buttons["Done"].tap()
-        folder(app, "Drafts")
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "letter.draft.")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5)); row.tap()
-        XCTAssertEqual(field(app, "letter.text").value as? String, "Keep this letter draft")
-        let send = app.buttons["letter.send"]
-        XCTAssertTrue(send.isEnabled); send.tap()
-        XCTAssertTrue(app.staticTexts["Sent"].waitForExistence(timeout: 5))
-        capture(app, "Letter acceptance retains recipient and body")
-        app.navigationBars.buttons["Done"].tap(); folder(app, "Sent letters")
-        let sent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "letter.sent.")).firstMatch
-        XCTAssertTrue(sent.waitForExistence(timeout: 5)); sent.tap()
-        XCTAssertTrue(app.staticTexts["Keep this letter draft"].waitForExistence(timeout: 5))
-        capture(app, "Sent letter can be reopened")
-    }
-
-    func testPartialRecipientIsValidatedAfterLeavingTheField() {
-        let app = start()
-        letters(app)
-        app.buttons["letters.compose"].tap()
-        let recipient = field(app, "message.recipient")
-        recipient.tap(); recipient.typeText("040")
-        let invalid = app.staticTexts["Enter a valid account ID."]
-        XCTAssertFalse(invalid.exists)
-        capture(app, "Partial recipient while editing")
-        field(app, "letter.text").tap()
-        XCTAssertTrue(invalid.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["letter.send"].isEnabled)
-        capture(app, "Incomplete recipient after leaving the field")
     }
     func testSelectingAnAttachmentDoesNotSendIt() {
         let app = start(["--ui-channel", "--ui-detail-navigation"])
@@ -197,48 +154,21 @@ final class MessagingUITests: XCTestCase {
 final class MessagingLayoutUITests: XCTestCase {
     private func inspect(language: String, locale: String, dark: Bool, large: Bool = false) {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--ui-inbox", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launchArguments = ["--ui-testing", "--ui-inbox", "--ui-mail-contacts", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         if dark { app.launchArguments.append("--ui-dark") }
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
-        let letters = app.buttons["messages.mode.letters"]
         if large {
-            // Accessibility text sizes offer the two scopes as a menu.
-            let scopes = app.buttons["messages.mode.conversations"]
-            XCTAssertTrue(scopes.waitForExistence(timeout: 10)); scopes.tap()
-            app.buttons["Lettres"].tap()
-            XCTAssertTrue(letters.waitForExistence(timeout: 5))
+            app.buttons["messages.mode.conversations"].tap()
+            app.buttons["messages.mode.email.choice"].firstMatch.tap()
         } else {
-            XCTAssertTrue(letters.waitForExistence(timeout: 10))
-            XCTAssertTrue(app.searchFields.firstMatch.exists)
-            letters.tap()
-            let selection = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: letters)
-            if XCTWaiter.wait(for: [selection], timeout: 2) != .completed { letters.tap() }
-            XCTAssertTrue(letters.isSelected)
+            app.buttons["messages.mode.email"].tap()
         }
-        let row = app.buttons["inbox.row.fixture-letter"]
-        for _ in 0..<4 {
-            if row.exists && row.isHittable { break }
-            app.collectionViews.firstMatch.swipeUp()
-        }
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        capture(app, "Letters · \(language) · \(large ? "accessibility" : "standard")")
-        row.tap()
-        let detail = app.collectionViews["inbox.detail"]
-        XCTAssertTrue(detail.waitForExistence(timeout: 5))
-        // Lists materialize offscreen rows lazily, especially at AX text sizes.
-        for _ in 0..<4 {
-            if app.buttons["inbox.reply"].exists && app.buttons["inbox.reply"].isHittable { break }
-            detail.swipeUp()
-        }
-        // The tab bar floats over the list: a button under it still counts as hittable.
-        detail.swipeUp()
-        XCTAssertTrue(app.buttons["inbox.reply"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["inbox.reply"].isHittable)
-        capture(app, "Letter detail · \(language)")
-        app.buttons["inbox.reply"].tap()
-        XCTAssertTrue(app.textFields["message.recipient"].waitForExistence(timeout: 5))
-        capture(app, "Reply keeps the original sender · \(language)")
+        let folder = app.buttons["email.folder"]
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        capture(app, "Mailbox · \(language)")
+        folder.tap()
+        capture(app, "Mailbox folders · \(language)")
     }
     private func capture(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = name; shot.lifetime = .keepAlways; add(shot)

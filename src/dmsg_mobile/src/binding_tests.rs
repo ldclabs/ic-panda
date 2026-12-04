@@ -355,6 +355,7 @@ async fn locking_after_a_letter_queue_commit_does_not_revive_it_or_drop_other_dr
             ],
             None,
             vec![],
+            None,
         )
         .await
         .unwrap();
@@ -437,6 +438,7 @@ async fn vault_drafts_cross_pause_and_lock_barriers_without_accepting_old_handle
             vec![],
             None,
             vec![draft.clone()],
+            None,
         )
         .await
         .unwrap();
@@ -535,6 +537,10 @@ async fn android_draft_lock_survives_pause_a_dropped_waiter_and_workspace_restar
             form: serde_json::json!({"field":last,"tags":"unfinished,"}).to_string(),
             active: true,
         }],
+        Some(email::EmailEditorCheckpoint {
+            revision: 5,
+            state: last.into(),
+        }),
     );
     drop(lock);
     assert!(engine.scoped(state.generation).is_err());
@@ -545,6 +551,17 @@ async fn android_draft_lock_survives_pause_a_dropped_waiter_and_workspace_restar
     let mut reopened = testing::reopen_fixture(&dir.0).unwrap();
     let restored = crate::draft_lock::recover(&mut reopened).unwrap();
     assert!(restored.is_none());
+    assert_eq!(
+        reopened.email_editor_checkpoint().unwrap(),
+        Some((5, last.into()))
+    );
+    reopened.save_email_editor_checkpoint(6, "{}").unwrap();
+    reopened.save_email_editor_checkpoint(5, last).unwrap();
+    assert_eq!(
+        reopened.email_editor_checkpoint().unwrap(),
+        Some((6, "{}".into()))
+    );
+
     let composer = &reopened.message_composers().unwrap()[0]["draft"];
     assert_eq!(composer["text"], last);
     assert_eq!(composer["reply_to"]["seq"], 3);
@@ -577,6 +594,7 @@ async fn rejected_letter_remains_editable_after_unlock_until_corrected() {
             }],
             None,
             vec![],
+            None,
         )
         .finish()
         .await

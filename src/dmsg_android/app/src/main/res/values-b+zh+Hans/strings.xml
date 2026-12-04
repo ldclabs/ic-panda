@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"本地解锁口令"</string>
     <string name="local_password_length" formatted="false">"请至少输入 12 个字符。"</string>
     <string name="mail_alias_recipients" formatted="false">"使用隐私别名时，每位收件人都需要填写邮箱地址。"</string>
+    <string name="mail_alias_slots_hint" formatted="false">"暂停的别名仍占名额。销毁别名会腾出名额，该地址将永久停用。"</string>
+    <string name="mail_alias_year_full" formatted="false">"过去 365 天的别名创建次数已达上限。等较早的一次创建超出这段时间，即可再建。销毁别名不会恢复创建次数。"</string>
+    <string name="mail_aliases_kept" formatted="false">"当前保留的别名"</string>
     <string name="mail_allow_future" formatted="false">"以后允许此发件人来信"</string>
     <string name="mail_check_sent" formatted="false">"查看已发送"</string>
     <string name="mail_checked_sent" formatted="false">"我已检查已发送邮件"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"查看排版后的邮件"</string>
     <string name="mail_identity_unavailable" formatted="false">"暂时无法核对身份。联网后可重试。"</string>
     <string name="mail_imported" formatted="false">"已导入"</string>
+    <string name="mail_key_auto_hint" formatted="false">"拥有根管理权限的设备会在账户同步时自动发布公钥，其他人用它给你发送 dMsg 加密邮件。"</string>
     <string name="mail_key_check" formatted="false">"发送时，dMsg 会逐一检查收件人的加密密钥。"</string>
+    <string name="mail_key_generation" formatted="false">"密钥代数"</string>
+    <string name="mail_key_not_published" formatted="false">"尚未发布"</string>
+    <string name="mail_key_title" formatted="false">"邮箱加密密钥"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"暂时无法确认发布状态"</string>
     <string name="mail_pq_tls" formatted="false">"要求后量子 TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@用户名或邮箱地址"</string>
     <string name="mail_recipients" formatted="false">"收件人"</string>

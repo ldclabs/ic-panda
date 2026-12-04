@@ -408,6 +408,7 @@ impl MobileEngine {
         letters: Vec<LetterDraftInput>,
         feedback: Option<FeedbackDraftInput>,
         vault: Vec<vault::VaultDraftInput>,
+        email: Option<email::EmailEditorCheckpoint>,
     ) -> Result<SessionSnapshot> {
         ensure_valid(drafts.len() <= 100 && vault.len() <= 100, "drafts")?;
         let transition = self.host.begin_transition()?;
@@ -435,6 +436,9 @@ impl MobileEngine {
                             c.session_state().account.as_deref() == Some(account.as_str()),
                             Error::Locked,
                         )?;
+                        if let Some(email) = email {
+                            email.save(c)?;
+                        }
                         for draft in drafts {
                             let content = draft.content()?;
                             match draft.stamp {

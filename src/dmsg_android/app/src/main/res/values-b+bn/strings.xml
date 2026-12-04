@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"স্থানীয় পাসওয়ার্ড"</string>
     <string name="local_password_length" formatted="false">"অন্তত ১২টি অক্ষর ব্যবহার করুন।"</string>
     <string name="mail_alias_recipients" formatted="false">"ব্যক্তিগত ছদ্মনাম ব্যবহার করলে প্রত্যেক প্রাপকের ইমেল ঠিকানা দিন।"</string>
+    <string name="mail_alias_slots_hint" formatted="false">"সাময়িকভাবে বন্ধ উপনামও গণনা করা হয়। উপনাম ধ্বংস করলে একটি স্থান খালি হয় এবং ঠিকানাটি স্থায়ীভাবে বন্ধ হয়।"</string>
+    <string name="mail_alias_year_full" formatted="false">"গত ৩৬৫ দিনে উপনাম তৈরির সীমা পূর্ণ হয়েছে। আগের কোনো উপনাম তৈরির পর ৩৬৫ দিন পেরোলে আরেকটি তৈরি করতে পারবেন। উপনাম ধ্বংস করলে এই সীমা বদলায় না।"</string>
+    <string name="mail_aliases_kept" formatted="false">"রাখা উপনাম"</string>
     <string name="mail_allow_future" formatted="false">"এই প্রেরককে সব সময় অনুমতি দিন"</string>
     <string name="mail_check_sent" formatted="false">"পাঠানো মেল দেখুন"</string>
     <string name="mail_checked_sent" formatted="false">"পাঠানো মেল দেখেছি"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"বিন্যাসসহ বার্তা দেখুন"</string>
     <string name="mail_identity_unavailable" formatted="false">"পরিচয় যাচাই করা যায়নি। সংযোগ হলে আবার চেষ্টা করুন।"</string>
     <string name="mail_imported" formatted="false">"আমদানিকৃত"</string>
+    <string name="mail_key_auto_hint" formatted="false">"অ্যাকাউন্ট সিঙ্ক করার সময় রুট প্রশাসকের ডিভাইস স্বয়ংক্রিয়ভাবে পাবলিক কী প্রকাশ করে। অন্যরা এই কী দিয়ে আপনাকে এনক্রিপ্ট করা dMsg ইমেল পাঠান।"</string>
     <string name="mail_key_check" formatted="false">"পাঠানোর সময় dMsg প্রত্যেক প্রাপকের এনক্রিপশন কী পরীক্ষা করে।"</string>
+    <string name="mail_key_generation" formatted="false">"কী প্রজন্ম"</string>
+    <string name="mail_key_not_published" formatted="false">"প্রকাশিত হয়নি"</string>
+    <string name="mail_key_title" formatted="false">"ইমেল এনক্রিপশন কী"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"প্রকাশের অবস্থা নিশ্চিত করা যায়নি"</string>
     <string name="mail_pq_tls" formatted="false">"পোস্ট-কোয়ান্টাম TLS আবশ্যক"</string>
     <string name="mail_recipient_hint" formatted="false">"@নাম বা ইমেল"</string>
     <string name="mail_recipients" formatted="false">"প্রাপক"</string>

@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Локальный пароль"</string>
     <string name="local_password_length" formatted="false">"Используйте не менее 12 символов."</string>
     <string name="mail_alias_recipients" formatted="false">"Для отправки с приватного псевдонима укажите адрес почты каждого получателя."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Приостановленные псевдонимы тоже учитываются. Уничтожение псевдонима освобождает место и навсегда выводит адрес из обращения."</string>
+    <string name="mail_alias_year_full" formatted="false">"Достигнут лимит создания псевдонимов за последние 365 дней. Вы сможете создать новый, когда одно из предыдущих созданий выйдет за этот период. Уничтожение псевдонима не сбрасывает лимит."</string>
+    <string name="mail_aliases_kept" formatted="false">"Сохранённые псевдонимы"</string>
     <string name="mail_allow_future" formatted="false">"Всегда разрешать письма этого отправителя"</string>
     <string name="mail_check_sent" formatted="false">"Проверить отправленные"</string>
     <string name="mail_checked_sent" formatted="false">"Отправленные проверены"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Показать письмо с оформлением"</string>
     <string name="mail_identity_unavailable" formatted="false">"Не удалось проверить личность. Повторите после подключения."</string>
     <string name="mail_imported" formatted="false">"Импортировано"</string>
+    <string name="mail_key_auto_hint" formatted="false">"При синхронизации аккаунта устройство с правами корневого администратора автоматически публикует открытый ключ, с помощью которого вам могут отправлять зашифрованные письма dMsg."</string>
     <string name="mail_key_check" formatted="false">"При отправке dMsg проверит ключи шифрования каждого получателя."</string>
+    <string name="mail_key_generation" formatted="false">"Поколение ключа"</string>
+    <string name="mail_key_not_published" formatted="false">"Не опубликован"</string>
+    <string name="mail_key_title" formatted="false">"Ключ шифрования почты"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Не удалось подтвердить публикацию"</string>
     <string name="mail_pq_tls" formatted="false">"Требовать постквантовый TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@имя или эл. почта"</string>
     <string name="mail_recipients" formatted="false">"Получатели"</string>

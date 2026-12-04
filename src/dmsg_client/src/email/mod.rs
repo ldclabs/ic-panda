@@ -17,9 +17,10 @@ pub use mime::{
     parse_from_header, parse_mime_email, sanitize_email_html,
 };
 pub use operations::{
-    decide_screener, email_settings, empty_sent, empty_trash, ensure_and_publish_email_key,
-    get_email, manage_email_alias, manage_email_domain, mark_email, outbound_status,
-    publish_email_key, screener_status, send_email, sync_emails, update_email_settings,
+    decide_screener, email_key_publication, email_settings, empty_sent, empty_trash,
+    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
+    outbound_status, publish_email_key, screener_status, send_email, sync_emails,
+    update_email_settings,
 };
 
 use crate::client::Client;
@@ -597,6 +598,33 @@ pub fn make_snippet(text: &str) -> String {
 }
 
 impl Client {
+    /// This account's device-local, LDK-encrypted mobile composition state.
+    pub fn email_editor_checkpoint(&self) -> Result<Option<(u64, String)>> {
+        self.workspace.private_bounded(
+            self.keys()?,
+            "email-editor:v1",
+            MAX_EMAIL_NATIVE_BYTES + 1024,
+        )
+    }
+
+    /// A late autosave cannot resurrect a sent or discarded composition.
+    pub fn save_email_editor_checkpoint(&self, revision: u64, state: &str) -> Result<()> {
+        ensure_valid(
+            revision > 0 && state.len() <= MAX_EMAIL_NATIVE_BYTES,
+            "email draft",
+        )?;
+        if let Some((stored, previous)) = self.email_editor_checkpoint()? {
+            if stored > revision {
+                return Ok(());
+            }
+            if stored == revision {
+                return ensure(previous == state, Error::VersionConflict);
+            }
+        }
+        self.workspace
+            .put_private(self.keys()?, "email-editor:v1", &(revision, state))
+    }
+
     /// Load the account's synced `EmailKeyRecord`, if initialized.
     ///
     /// # Errors

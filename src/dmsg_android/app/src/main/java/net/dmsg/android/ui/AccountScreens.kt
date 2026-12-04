@@ -43,6 +43,7 @@ import net.dmsg.core.*
             ListRow(str(R.string.text_approvals_1b5e94c), glyph = R.drawable.glyph_approvals,
                 trailing = { CountBadge((waiting ?: 0u).toLong()) { count -> if (count > 99) "99+" else localizedNumber(count) } }) { go("approvals") }
             ListRow(str(R.string.text_account_security_41c2886), glyph = R.drawable.glyph_security) { go("security") }
+            ListRow(str(R.string.contacts_title), glyph = R.drawable.glyph_identity) { go("contacts") }
             ListRow(str(R.string.email_and_domains), icon = Icons.Outlined.MailOutline) { go("email-settings") }
             ListRow(str(R.string.text_devices_bebe058), glyph = R.drawable.glyph_device) { go("devices") }
             ListRow(str(R.string.text_switch_account_52f71df), glyph = R.drawable.glyph_account) { go("accounts") }

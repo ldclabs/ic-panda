@@ -1,7 +1,19 @@
 package net.dmsg.android.ui
 
 import android.icu.text.ListFormatter
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -25,23 +37,21 @@ import net.dmsg.android.ui.kit.*
 @Composable
 internal fun EmailComposeDialog(
     client: ClientController,
-    initialTo: String = "",
-    initialSubject: String = "",
-    initialFrom: String = "",
-    draftKey: String = "to:" + initialTo,
-    inReplyTo: String? = null,
-    threadId: String? = null,
-    onDismiss: () -> Unit,
-    onSent: () -> Unit,
+    composition: MailComposition,
 ) {
+    val draftKey = composition.key
+    val initialFrom = composition.from
+    fun onDismiss() {
+        client.email.editors.close(composition)
+    }
     val settingsState by client.email.settings.state.collectAsStateWithLifecycle()
-    val initial = remember(draftKey) { MailDraft(from = initialFrom, to = initialTo, subject = initialSubject) }
-    var draft by remember(draftKey) { mutableStateOf(client.email.drafts[draftKey] ?: initial) }
+    val initial = remember(draftKey) { MailDraft(from = initialFrom, to = composition.to, subject = composition.subject, body = composition.body) }
+    var draft by remember(draftKey) { mutableStateOf(client.email.editors.draft(draftKey) ?: initial) }
     var sending by remember { mutableStateOf(false) }
     fun edit(next: MailDraft) {
         if (sending) return
         draft = next
-        if (next == initial) client.email.drafts.remove(draftKey) else client.email.drafts[draftKey] = next
+        client.email.editors.edit(draftKey, next.takeUnless { it == initial })
     }
     var deciding by remember { mutableStateOf(false) }
     fun close() { if (draft != initial) deciding = true else onDismiss() }
@@ -99,12 +109,12 @@ internal fun EmailComposeDialog(
         error = null
         refused = false
         // If a lock or background transition interrupts the result, the draft must first be reconciled with Sent.
-        client.email.drafts[draftKey] = draft.copy(uncertain = true)
+        client.email.editors.edit(draftKey, draft.copy(uncertain = true))
         client.email.send(EmailComposeInput(
             fromAddress = draft.from.ifEmpty { null }, to = toList, cc = ccList, bcc = bccList,
             subject = draft.subject.trim(), text = draft.body, libraryAttachments = draft.attachments,
             cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) draft.expiryDays.toULong() * 86_400_000uL else null,
-            inReplyTo = inReplyTo, threadId = threadId,
+            inReplyTo = composition.inReplyTo, threadId = composition.threadId,
         ), onError = { code ->
             sending = false
             if (code in setOf("EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING")) edit(draft.copy(uncertain = true))
@@ -115,18 +125,28 @@ internal fun EmailComposeDialog(
             }
         }) { undelivered ->
             sending = false
-            client.email.drafts.remove(draftKey)
+            client.email.editors.edit(draftKey, null)
             client.noticeText(if (undelivered.isEmpty()) str(R.string.mail_sent_ok) else
                 str(R.string.email_partly_delivered, ListFormatter.getInstance(AppLanguage.locale()).format(undelivered)))
-            onSent()
+            onDismiss()
         }
     }
     val formScroll = rememberScrollState()
     LaunchedEffect(error, draft.uncertain) { if (error != null || draft.uncertain) formScroll.scrollTo(0) }
-    MailContactForm(str(if (inReplyTo == null) R.string.email_new_email else R.string.text_reply_b4c9334),
-        str(R.string.text_send_06acd73), canSend, sending, ::close, ::send) {
+    var choosingSender by remember { mutableStateOf(false) }
+    val initialFocus = remember { client.email.editors.focused ?: "to".takeIf { draft == initial && draft.to.isEmpty() } }
+    MailContactForm(str(if (composition.inReplyTo == null) R.string.email_new_email else R.string.text_reply_b4c9334),
+        str(R.string.text_send_06acd73), canSend, sending, ::close, ::send, mailActions = {
+            IconButton(enabled = !sending, onClick = { pickingFiles = true }) {
+                Icon(Icons.Outlined.AttachFile, str(R.string.text_attach_from_files_d9fc92f))
+            }
+            IconButton(enabled = canSend, onClick = ::send, modifier = Modifier.testTag("mail-send")) {
+                if (sending) CircularProgressIndicator(Modifier.size(24.dp))
+                else Icon(Icons.AutoMirrored.Outlined.Send, str(R.string.text_send_06acd73))
+            }
+        }) {
         Column(Modifier.fillMaxWidth().verticalScroll(formScroll).padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            verticalArrangement = Arrangement.Top) {
             error?.let { issue ->
                 Notice(issue, warning = true) {
                     if (refused) TextButton(onClick = { onDismiss(); client.navigation.open("contacts") }) { Text(str(R.string.contacts_title)) }
@@ -146,23 +166,23 @@ internal fun EmailComposeDialog(
                     Text(str(R.string.mail_checked_sent))
                 }
             }
-            if (fromChoices.isNotEmpty() || draft.from.isNotBlank()) {
-                Text(
-                    text = str(R.string.email_sender),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                BrowseScopes {
-                    BrowseChoice(label = str(R.string.text_account_4ab56e9), selected = draft.from.isEmpty()) {
-                        edit(draft.copy(from = ""))
-                    }
-                    (fromChoices + listOfNotNull(draft.from.takeIf(String::isNotBlank))).distinct().forEach { addr ->
-                        BrowseChoice(label = addr, selected = draft.from == addr) {
-                            edit(draft.copy(from = addr))
-                        }
+            Box {
+                val hasChoices = fromChoices.isNotEmpty() || draft.from.isNotBlank()
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = hasChoices && !sending) { choosingSender = true },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(str(R.string.email_sender), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(draft.from.ifEmpty { str(R.string.text_account_4ab56e9) }, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    if (hasChoices) Icon(Icons.Outlined.ArrowDropDown, null)
+                }
+                DropdownMenu(choosingSender, { choosingSender = false }) {
+                    (listOf("") + fromChoices).distinct().forEach { address ->
+                        DropdownMenuItem(text = { Text(address.ifEmpty { str(R.string.text_account_4ab56e9) }) },
+                            leadingIcon = { if (draft.from == address) Icon(Icons.Outlined.Check, null) },
+                            onClick = { edit(draft.copy(from = address)); choosingSender = false })
                     }
                 }
             }
+            HorizontalDivider()
             if (!availableFrom) Text(str(R.string.mail_choose_sender), color = MaterialTheme.colorScheme.error)
             if (settingsState is ReadState.Failed || settingsState is ReadState.Stale) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -175,18 +195,22 @@ internal fun EmailComposeDialog(
             for (target in targets) {
                 val value = when (target) { "cc" -> draft.cc; "bcc" -> draft.bcc; else -> draft.to }
                 val label = str(when (target) { "cc" -> R.string.email_cc; "bcc" -> R.string.email_bcc; else -> R.string.text_to_50fd5b7 })
-                OutlinedTextField(value = value, onValueChange = { next ->
-                    edit(when (target) { "cc" -> draft.copy(cc = next); "bcc" -> draft.copy(bcc = next); else -> draft.copy(to = next) })
-                    error = null
-                }, modifier = Modifier.fillMaxWidth().testTag("mail-" + target), enabled = !sending,
-                    keyboardOptions = mailboxKeyboard,
-                    label = { Text(label) }, placeholder = { Text(str(R.string.mail_recipient_hint)) },
-                    isError = mailAddresses(value).any { !validMailRecipient(it) }, maxLines = 3,
-                    trailingIcon = { IconButton(enabled = !sending, onClick = { pickTarget = target }) {
-                        Icon(Icons.Outlined.PersonSearch, str(R.string.contacts_title) + " · " + label)
-                    } })
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ComposeMailField(client.email.editors, target, initialFocus, value, label, Modifier.weight(1f).padding(horizontal = 8.dp)
+                        .testTag("mail-" + target), !sending, keyboard = mailboxKeyboard) { next ->
+                        edit(when (target) { "cc" -> draft.copy(cc = next); "bcc" -> draft.copy(bcc = next); else -> draft.copy(to = next) })
+                        error = null
+                    }
+                    IconButton(enabled = !sending, onClick = { pickTarget = target }) {
+                        Icon(Icons.Outlined.PersonAdd, str(R.string.contacts_title) + " · " + label)
+                    }
+                    if (target == "to") IconToggleButton(checked = showCcBcc, enabled = !sending, onCheckedChange = { showCcBcc = it }) {
+                        Icon(if (showCcBcc) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, str(R.string.email_add_cc_bcc))
+                    }
+                }
+                HorizontalDivider()
             }
-            if (!showCcBcc) TextButton(onClick = { showCcBcc = true }) { Text(str(R.string.email_add_cc_bcc)) }
             if (allRecipients.size > 20) {
                 Notice(text = str(R.string.email_max_recipients), warning = true)
             } else if (invalid || incompatibleAlias) {
@@ -200,20 +224,16 @@ internal fun EmailComposeDialog(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            OutlinedTextField(
-                value = draft.subject, enabled = !sending,
-                onValueChange = { edit(draft.copy(subject = it)); error = null },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(str(R.string.email_subject)) },
-                singleLine = true,
-            )
-            OutlinedTextField(
-                value = draft.body, enabled = !sending,
-                onValueChange = { edit(draft.copy(body = it)); error = null },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                label = { Text(str(R.string.text_message_373be16)) },
-                maxLines = 8,
-            )
+            ComposeMailField(client.email.editors, "subject", initialFocus, draft.subject, str(R.string.email_subject), Modifier.fillMaxWidth()
+                .testTag("mail-subject").padding(vertical = 14.dp), !sending, placeholder = true) {
+                edit(draft.copy(subject = it)); error = null
+            }
+            HorizontalDivider()
+            ComposeMailField(client.email.editors, "body", initialFocus, draft.body, str(R.string.text_message_373be16), Modifier.fillMaxWidth()
+                .testTag("mail-body").heightIn(min = 200.dp).padding(vertical = 16.dp), !sending,
+                placeholder = true, multiline = true) {
+                edit(draft.copy(body = it)); error = null
+            }
             draft.attachments.forEachIndexed { idx, att ->
                 val isCloud = idx < attachmentPlan.modes.size && attachmentPlan.modes[idx] == EmailAttachmentMode.CLOUD
                 Row(
@@ -260,24 +280,13 @@ internal fun EmailComposeDialog(
                     BrowseChoice(label = str(R.string.email_cloud_30_days), selected = draft.expiryDays == 30) { edit(draft.copy(expiryDays = 30)) }
                 }
             }
-            OutlinedButton(
-                enabled = !sending,
-                onClick = {
-                    pickingFiles = true
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Outlined.AttachFile, null)
-                Spacer(Modifier.width(8.dp))
-                Text(str(R.string.text_attach_from_files_d9fc92f))
-            }
         }
     }
 
     if (deciding) AlertDialog(onDismissRequest = { deciding = false },
         title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.text_keep_draft_89639c8)) } },
-        dismissButton = { TextButton(onClick = { client.email.drafts.remove(draftKey); onDismiss() }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
+        confirmButton = { TextButton(onClick = ::onDismiss) { Text(str(R.string.text_keep_draft_89639c8)) } },
+        dismissButton = { TextButton(onClick = { client.email.editors.edit(draftKey, null); onDismiss() }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
     pickTarget?.let { target ->
         MailContactPicker(client, close = { pickTarget = null }) { address ->
             fun append(value: String) = (mailAddresses(value) + address).distinctBy { it.lowercase() }.joinToString(", ")
@@ -372,4 +381,49 @@ private fun MailContactPicker(client: ClientController, close: () -> Unit, pick:
             }
         } },
         confirmButton = { TextButton(onClick = close) { Text(str(R.string.text_close_6cf4a77)) } })
+}
+
+@Composable
+private fun ComposeMailField(editors: MailEditorStore, field: String, initialFocus: String?, value: String, label: String, modifier: Modifier, enabled: Boolean,
+    keyboard: KeyboardOptions = KeyboardOptions.Default, placeholder: Boolean = false, multiline: Boolean = false,
+    change: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val focus = remember { FocusRequester() }
+    var editor by remember {
+        val caret = editors.selection(field)
+        mutableStateOf(TextFieldValue(value, TextRange((caret?.first ?: value.length).coerceIn(0, value.length),
+            (caret?.second ?: value.length).coerceIn(0, value.length))))
+    }
+    val current = if (editor.text == value) editor else TextFieldValue(value, TextRange(value.length))
+    LaunchedEffect(Unit) { if (initialFocus == field) focus.requestFocus() }
+    BasicTextField(value = current, onValueChange = { next ->
+        editor = next
+        editors.select(field, next.selection.start, next.selection.end)
+        if (next.text != value) change(next.text)
+    }, enabled = enabled, singleLine = !multiline,
+        modifier = modifier.focusRequester(focus).onFocusChanged { if (it.isFocused) editors.focused = field }.semantics { contentDescription = label }, keyboardOptions = keyboard,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary), decorationBox = { input ->
+            Box {
+                if (placeholder && value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                input()
+            }
+        })
+}
+
+/** Open an existing pre-email draft with its full saved text in the email composer. */
+@Composable
+internal fun LegacyEmailDraftScreen(client: ClientController, id: String) {
+    val saved by client.letters.saved.state.collectAsStateWithLifecycle()
+    LaunchedEffect(id) { client.letters.refresh(network = false) }
+    val draft = saved.valueOrNull()?.find { it.id == id }
+    if (draft != null) {
+        LaunchedEffect(draft.id) {
+            client.navigation.messageScope("email")
+            client.email.editors.open(MailComposition(to = draft.recipient, body = draft.text, key = "legacy:" + id))
+        }
+    } else {
+        ReadFeedback(saved, { client.letters.refresh(network = false) })
+        if (saved is ReadState.Ready || saved is ReadState.Empty) EmptyState(str(R.string.text_unavailable_4ae32d2))
+    }
 }

@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
-enum class Workspace(val route: String) { VAULT("vault"), MESSAGES("messages"), CONTACTS("contacts"), FILES("files"), ACCOUNT("account") }
+enum class Workspace(val route: String) { VAULT("vault"), MESSAGES("messages"), FILES("files"), ACCOUNT("account") }
 data class Route(val page: String, val id: String? = null, val folder: String = "root", val revision: String? = null, val field: String? = null,
     val channel: String? = null, val sequence: ULong? = null)
 data class NavigationState(val workspace: Workspace = Workspace.VAULT,
@@ -43,16 +43,21 @@ class WorkspaceNavigation {
         if (account == id) { account = null; mutable.value = NavigationState() }
     }
     fun open(page: String) {
+        if (page == "contacts") {
+            open("account")
+            setStack(listOf(Route("account"), Route("contacts")))
+            return
+        }
         val workspace = Workspace.entries.firstOrNull { it.route == page }
         if (workspace != null) mutable.value = mutable.value.copy(workspace = workspace)
         else push(Route(page))
     }
-    /** Conversations, Email and Letters are peer lists under the same workspace. */
-    fun messageScope(page: String) {
-        require(page in setOf("messages", "email", "inbox"))
+    /** Conversations and Email are peer lists under the same workspace. */
+    fun messageScope(page: String, folder: String? = null) {
+        require(page in setOf("messages", "email"))
         open("messages")
         val root = Route("messages")
-        setStack(if (page == root.page) listOf(root) else listOf(root, Route(page)))
+        setStack(if (page == root.page) listOf(root) else listOf(root, Route(page, field = folder)))
     }
 
     fun select(id: String) {
@@ -114,12 +119,25 @@ class WorkspaceNavigation {
             check(snapshots.size <= 32)
             val restored = snapshots.mapValues { (_, value) ->
                 val row = value.objectValue()
-                val workspace = Workspace.entries.single { it.route == row.required("workspace") }
+                val savedWorkspace = row.required("workspace")
+                val contactsTab = savedWorkspace == "contacts"
+                val workspace = if (contactsTab) Workspace.ACCOUNT else Workspace.entries.single { it.route == savedWorkspace }
                 val stacks = row["stacks"]!!.objectValue()
                 NavigationState(workspace, Workspace.entries.associateWith { entry ->
-                    if (stacks[entry.route] == null) listOf(Route(entry.route))
-                    else stacks.rows(entry.route).map { route -> Route(route.required("page"), route.text("id"), route.required("folder"), route.text("revision"), route.text("field"), route.text("channel"), route.unsigned("sequence")) }
-                        .also { check(it.isNotEmpty() && it.size <= 32 && it.first() == Route(entry.route) && it.all { route -> route.page.length <= 64 && (route.id?.length ?: 0) <= 128 && route.folder.length <= 128 && (route.revision?.length ?: 0) <= 128 && (route.field?.length ?: 0) <= 128 && (route.channel?.length ?: 0) <= 128 }) }
+                    val source = if (contactsTab && entry == Workspace.ACCOUNT) "contacts" else entry.route
+                    val savedStack = if (stacks[source] == null) listOf(Route(source))
+                    else stacks.rows(source).map { route -> Route(route.required("page"), route.text("id"), route.required("folder"), route.text("revision"), route.text("field"), route.text("channel"), route.unsigned("sequence")) }
+                        .also { check(it.isNotEmpty() && it.size <= 32 && it.first() == Route(source) && it.all { route -> route.page.length <= 64 && (route.id?.length ?: 0) <= 128 && route.folder.length <= 128 && (route.revision?.length ?: 0) <= 128 && (route.field?.length ?: 0) <= 128 && (route.channel?.length ?: 0) <= 128 }) }
+                    val stack = savedStack.map { route ->
+                        if (route.page != "inbox") route
+                        else if (route.field == "draft" && route.id != null) Route("email-draft", id = route.id)
+                        else {
+                            val sent = route.field == "sent"
+                            Route("email", id = route.id?.let { (if (sent) "legacy-sent:" else "legacy:") + it },
+                                field = if (sent) "sent" else "inbox")
+                        }
+                    }
+                    if (source == "contacts") listOf(Route("account")) + stack else stack
                 })
             }
             val restoredPositions = snapshots.mapValues { (_, value) ->

@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Kata sandi lokal"</string>
     <string name="local_password_length" formatted="false">"Gunakan setidaknya 12 karakter."</string>
     <string name="mail_alias_recipients" formatted="false">"Saat memakai alias pribadi, masukkan alamat email untuk setiap penerima."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Alias yang dijeda tetap dihitung. Memusnahkan alias mengosongkan satu slot dan menonaktifkan alamatnya secara permanen."</string>
+    <string name="mail_alias_year_full" formatted="false">"Batas pembuatan alias dalam 365 hari terakhir telah tercapai. Anda dapat membuat alias baru setelah salah satu pembuatan sebelumnya berada di luar periode ini. Memusnahkan alias tidak mengatur ulang batas ini."</string>
+    <string name="mail_aliases_kept" formatted="false">"Alias yang disimpan"</string>
     <string name="mail_allow_future" formatted="false">"Selalu izinkan pengirim ini"</string>
     <string name="mail_check_sent" formatted="false">"Periksa Terkirim"</string>
     <string name="mail_checked_sent" formatted="false">"Saya sudah memeriksa Terkirim"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Lihat pesan berformat"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identitas tidak dapat diperiksa. Coba lagi setelah terhubung."</string>
     <string name="mail_imported" formatted="false">"Diimpor"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Saat akun disinkronkan, perangkat administrator root otomatis menerbitkan kunci publik yang diperlukan orang lain untuk mengirimi Anda email dMsg terenkripsi."</string>
     <string name="mail_key_check" formatted="false">"Saat mengirim, dMsg memeriksa kunci enkripsi setiap penerima."</string>
+    <string name="mail_key_generation" formatted="false">"Generasi kunci"</string>
+    <string name="mail_key_not_published" formatted="false">"Belum diterbitkan"</string>
+    <string name="mail_key_title" formatted="false">"Kunci enkripsi email"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Publikasi belum dapat dikonfirmasi"</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
     <string name="mail_recipient_hint" formatted="false">"@nama atau email"</string>
     <string name="mail_recipients" formatted="false">"Penerima"</string>

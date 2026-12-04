@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"로컬 비밀번호"</string>
     <string name="local_password_length" formatted="false">"12자 이상 입력하세요."</string>
     <string name="mail_alias_recipients" formatted="false">"비공개 별칭을 사용할 때는 받는 사람마다 이메일 주소를 입력하세요."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"일시 중지한 별칭도 포함됩니다. 별칭을 폐기하면 자리가 하나 비고 해당 주소는 영구적으로 사용 중지됩니다."</string>
+    <string name="mail_alias_year_full" formatted="false">"최근 365일 동안의 별칭 생성 한도에 도달했습니다. 이전 생성일로부터 365일이 지나면 새로 만들 수 있습니다. 별칭을 폐기해도 생성 횟수는 복구되지 않습니다."</string>
+    <string name="mail_aliases_kept" formatted="false">"보유 중인 별칭"</string>
     <string name="mail_allow_future" formatted="false">"이 발신자 항상 허용"</string>
     <string name="mail_check_sent" formatted="false">"보낸 편지함 확인"</string>
     <string name="mail_checked_sent" formatted="false">"보낸 편지함을 확인했어요"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"서식이 적용된 메일 보기"</string>
     <string name="mail_identity_unavailable" formatted="false">"신원을 확인하지 못했습니다. 연결 후 다시 시도하세요."</string>
     <string name="mail_imported" formatted="false">"가져옴"</string>
+    <string name="mail_key_auto_hint" formatted="false">"계정을 동기화하면 루트 관리자 권한이 있는 기기가 공개 키를 자동으로 게시합니다. 다른 사람은 이 키를 사용해 암호화된 dMsg 이메일을 보낼 수 있습니다."</string>
     <string name="mail_key_check" formatted="false">"보낼 때 dMsg가 각 수신자의 암호화 키를 확인합니다."</string>
+    <string name="mail_key_generation" formatted="false">"키 세대"</string>
+    <string name="mail_key_not_published" formatted="false">"게시되지 않음"</string>
+    <string name="mail_key_title" formatted="false">"이메일 암호화 키"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"게시 상태를 확인할 수 없음"</string>
     <string name="mail_pq_tls" formatted="false">"양자 내성 TLS 필수"</string>
     <string name="mail_recipient_hint" formatted="false">"@사용자 이름 또는 이메일"</string>
     <string name="mail_recipients" formatted="false">"수신자"</string>

@@ -47,19 +47,18 @@ import kotlinx.coroutines.launch
     val state by client.state.collectAsStateWithLifecycle()
     val joiningAccount by client.joiningAccount.collectAsStateWithLifecycle()
     val local = state.session?.accountKind == "local"
-    val destinations = if (local) workspaceDestinations.filter { it.id !in setOf("messages", "contacts") } else workspaceDestinations
+    val destinations = if (local) workspaceDestinations.filter { it.id != "messages" } else workspaceDestinations
     LaunchedEffect(state.unlocked, state.concealed, state.session?.account) { client.routePendingChannel(); client.routePendingConnect(); client.routePendingWorkspace(); client.routePendingNotice() }
     val context = LocalContext.current
     val channelListing by client.messages.channels.state.collectAsStateWithLifecycle()
-    val incomingLetters by client.letters.incoming.state.collectAsStateWithLifecycle()
-    val blockedListing by client.safety.blocked.state.collectAsStateWithLifecycle()
+    val mailComposition by client.email.editors.composition.collectAsStateWithLifecycle()
+    val emailCounts by client.email.counts.collectAsStateWithLifecycle()
     val syncStatus by client.synchronization.status.collectAsStateWithLifecycle()
     val noticeStatus by client.notifications.status.state.collectAsStateWithLifecycle()
     val updateState by client.appUpdates.state.collectAsStateWithLifecycle()
-    val navBadges = remember(channelListing, incomingLetters, blockedListing, state.session?.account) {
+    val navBadges = remember(channelListing, emailCounts) {
         val conversations = unreadConversationCount(channelListing.valueOrNull().orEmpty())
-        val letters = unreadLetterCount(incomingLetters.valueOrNull().orEmpty(), state.session?.account, blockedListing.valueOrNull())
-        val total = if (conversations > Int.MAX_VALUE - letters) Int.MAX_VALUE else conversations + letters
+        val total = (conversations.toLong() + emailCounts.inboxUnread).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         if (total > 0) mapOf("messages" to total) else emptyMap()
     }
     LaunchedEffect(state.unlocked, state.concealed, state.epoch) { if (state.unlocked && !local && !state.concealed) while (true) { client.notifications.status(); kotlinx.coroutines.delay(30_000) } }
@@ -140,12 +139,12 @@ import kotlinx.coroutines.launch
                     val inConversation = route == "messages" && selected.isNotEmpty()
                     var threadSearch by remember(state.epoch, route, selected) { mutableStateOf(BrowseSearchMode.Browse) }
                     val scopeList = selected.isEmpty() && when (route) {
-                        "inbox", "email" -> navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.page == "messages"
+                        "email" -> navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.page == "messages"
                         "cloud-files" -> navigation.stack.getOrNull(navigation.stack.lastIndex - 1)?.page == "files"
                         else -> false
                     }
                     val navigationBar = !wide && (root || scopeList) && selected.isEmpty() && !imeVisible
-                    val browseRoutes = setOf("vault", "messages", "contacts", "email", "inbox", "files", "file-trash", "cloud-files")
+                    val browseRoutes = setOf("vault", "messages", "contacts", "email", "files", "file-trash", "cloud-files")
                     val backButton: @Composable () -> Unit = {
                         IconButton(onClick = client.navigation::back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, str(R.string.text_back_5db5cac)) }
                     }
@@ -205,7 +204,7 @@ import kotlinx.coroutines.launch
                         val bar = !browsing && (wide || !conversation || !current || threadSearch == BrowseSearchMode.Browse)
                         val back = if (key.depth > 1) backButton else null
                         val parent = navigation.stacks.getValue(key.workspace).getOrNull(key.depth - 2)?.page
-                        val pageScopeList = id.isEmpty() && (page.page in setOf("inbox", "email") && parent == "messages" || page.page == "cloud-files" && parent == "files")
+                        val pageScopeList = id.isEmpty() && (page.page == "email" && parent == "messages" || page.page == "cloud-files" && parent == "files")
                         // The activity bell belongs to workspace roots and the scopes beside them.
                         val pageRoot = page.page in destinations.map { it.id }
                         val rootLike = pageRoot && (wide || id.isEmpty()) || pageScopeList
@@ -282,7 +281,7 @@ import kotlinx.coroutines.launch
                                         else VaultScreen(client, ::select)
                                     }
                                     "messages" -> {
-                                        val list: @Composable () -> Unit = { MessagesScreen(client, state, ::select, email = { client.navigation.messageScope("email") }, inbox = { client.navigation.messageScope("inbox") }) }
+                                        val list: @Composable () -> Unit = { MessagesScreen(client, state, ::select, email = { client.navigation.messageScope("email") }) }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.text_choose_a_conversation_f1e5111), glyph = R.drawable.glyph_channels)
                                             else ConversationScreen(client, state, selected, page.sequence, threadSearch) { threadSearch = it }
@@ -299,7 +298,6 @@ import kotlinx.coroutines.launch
                                                 openMessages = { client.navigation.messageScope("messages") },
                                                 folderHint = page.field,
                                                 selectedId = selected.takeIf { wide },
-                                                openLetters = { client.navigation.messageScope("inbox") },
                                                 openSettings = { go("email-settings") },
                                             )
                                         }
@@ -312,15 +310,10 @@ import kotlinx.coroutines.launch
                                     }
                                     "email-settings" -> EmailSettingsScreen(client, state)
                                     "contacts" -> {
-                                        val list: @Composable () -> Unit = { ContactsScreen(client, state, ::select, selected.takeIf { wide }) }
-                                        val detail: @Composable () -> Unit = {
-                                            if (selected.isEmpty()) EmptyState(str(R.string.contacts_title), glyph = R.drawable.glyph_profile)
-                                            else ContactDetailScreen(client, state, selected)
-                                        }
-                                        if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
-                                        else if (selected.isNotEmpty()) detail() else list()
+                                        if (selected.isEmpty()) ContactsScreen(client, state, ::select, null)
+                                        else ContactDetailScreen(client, state, selected)
                                     }
-                                    "inbox" -> InboxScreen(client, state, page, showScopes = pageScopeList)
+                                    "email-draft" -> LegacyEmailDraftScreen(client, selected)
                                     "invite-letter-sender" -> InviteLetterSenderScreen(client, selected)
                                     "message-settings" -> MessageSettingsScreen(client)
                                     "inbox-settings" -> InboxSettingsScreen(client)
@@ -460,6 +453,9 @@ import kotlinx.coroutines.launch
             if (discardEditor && state.unlocked && !state.concealed) AlertDialog(onDismissRequest = { discardEditor = false }, title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
                 confirmButton = { TextButton(onClick = { discardEditor = false; client.vaultDrafts.keep() }) { Text(str(R.string.text_keep_draft_89639c8)) } },
                 dismissButton = { TextButton(onClick = { client.vaultDrafts.discard(); discardEditor = false }) { Text(str(R.string.text_discard_changes_9c7370b)) } })
+            if (state.unlocked && !state.concealed) mailComposition?.let { composition ->
+                key(composition) { EmailComposeDialog(client, composition) }
+            }
             val updatePrompt = updateState.prompt
             if (updatePrompt != null && state.unlocked && !state.concealed && !local && !joiningAccount && !showEditor && !discardEditor && activePreview == null) {
                 AlertDialog(
@@ -590,7 +586,7 @@ private fun title(route: String) = when (route) {
     "local-import" -> str(R.string.import_local_account)
     "vault-backup" -> str(R.string.vault_backup_title)
     "vault-history" -> str(R.string.text_version_history_8a6bf11); "vault-version" -> str(R.string.text_historical_version_119b50c); "vault-compare" -> str(R.string.text_compare_versions_9f9b2e0)
-    "inbox" -> str(R.string.text_letters_cfbff5c)
+    "email-draft" -> str(R.string.email_compose)
     "email" -> str(R.string.email_title)
     "email-settings" -> str(R.string.email_and_domains)
     "contacts" -> str(R.string.contacts_title)

@@ -14,7 +14,7 @@ final class SessionModel {
     private(set) var epoch: UInt64 = 0 { didSet { messageSending.reset(); letters.suspend(); feedback.suspend(); vaultEditing.suspend(); people.suspend(); resetFilePresentation() } }
     // Background invalidates reads through epoch while retaining this workspace's forms.
     private(set) var viewGeneration: UInt64 = 0 { didSet {
-        domainSetupRecords.removeAll(); emailDrafts.removeAll(); settingsDrafts = [:]; attachmentDrafts = [:]; replyDrafts = [:]; queuingChannels = []; composerQueue = ComposerQueue()
+        domainSetupRecords.removeAll(); mailEditor.reset(); settingsDrafts = [:]; attachmentDrafts = [:]; replyDrafts = [:]; queuingChannels = []; composerQueue = ComposerQueue()
         letters.reset(); feedback.reset(); vaultEditing.reset(); people.reset(); thumbnails.reset()
     } }
     var lifecycle = SessionLifecycle.inactive
@@ -88,7 +88,8 @@ final class SessionModel {
     private(set) var deviceLabels: [String: String] = [:]
     let messageSending = MessageSending()
     var domainSetupRecords: [String: ClaimedDomainResponseData] = [:]
-    var emailDrafts: [String: EmailDraft] = [:]
+    let mailEditor = MailEditorStore()
+    var emailRevision = 0
     let letters = LetterWorkspace()
     let feedback = FeedbackWorkspace()
     let vaultEditing = VaultEditing()
@@ -200,7 +201,7 @@ final class SessionModel {
     private var backgroundFinish: (operation: OperationToken, task: UIBackgroundTaskIdentifier)?
     private var cursorReports: [String: Task<Void, Never>] = [:]
     private var pendingCursorChannels: Set<String> = []
-    private(set) var unreadLetters: Int = 0
+    var emailCounts: EmailCountsData?
     private var channelChecked: [String: ContinuousClock.Instant] = [:]
     private var channelReadAhead: [String: ContinuousClock.Instant] = [:]
     private var isForeground: Bool { lifecycle == .active || lifecycle == .resuming }
@@ -389,7 +390,7 @@ final class SessionModel {
             backupHintDismissed = preferences.backupHintDismissed ?? []
             appUpdates.restore(cachedCheck: preferences.cachedAppUpdate,
                                dismissedVersion: preferences.dismissedUpdateVersion)
-            selectedTab = preferences.lastTab.flatMap(AppTab.init(rawValue:)) ?? .vault
+            selectedTab = preferences.lastTab == "contacts" ? .account : preferences.lastTab.flatMap(AppTab.init(rawValue:)) ?? .vault
             let security = try await Task.detached {
                 try AppleSecurity(installation: files.installation, environment: deployment.name,
                                   notificationWorkspace: files.workspace)
@@ -675,21 +676,15 @@ final class SessionModel {
 
     var unreadMessagesCount: Int {
         let conversations = unreadConversations
-        return conversations > Int.max - unreadLetters ? Int.max : conversations + unreadLetters
+        let unread = emailCounts?.inboxUnread ?? 0
+        return conversations > Int.max - unread ? Int.max : conversations + unread
     }
 
-    func loadUnreadLetters() async {
-        #if DEBUG
-        if uiTesting {
-            unreadLetters = Self.unreadLetterCount(fixtureInboxLetters, account: session?.account, blocked: blockedAccounts)
-            return
-        }
-        #endif
-        struct Counts: Decodable { let unread: Int }
+    func loadEmailCounts() async {
         let current = epoch
-        guard let engine, let status = try? await engine.cachedInboxStatus(),
-              let counts: Counts = try? decode(status), current == epoch, !Task.isCancelled else { return }
-        unreadLetters = counts.unread
+        guard let engine = mailContactsEngine, let value = try? await engine.emailCounts(),
+              let counts: EmailCountsData = try? decode(value), current == epoch, !Task.isCancelled else { return }
+        emailCounts = counts
     }
 
     /// Route a message/inbox target for the currently unlocked account directly
@@ -703,7 +698,7 @@ final class SessionModel {
             if let item { notifications.pendingOpenedReminder = item }
             reminderEntry = nil
             selectedTab = .messages
-            route.messagesMode = 0
+            route.messagesMode = .conversations
             route.message = id
             if !channels.contains(where: { $0.id == id }) {
                 Task { await loadChannels() }
@@ -713,8 +708,9 @@ final class SessionModel {
             if let item { notifications.pendingOpenedReminder = item }
             reminderEntry = nil
             selectedTab = .messages
-            route.messagesMode = 1
-            route.message = id.map { "received:" + $0 }
+            route.messagesMode = .email
+            route.emailFolder = .inbox
+            route.message = id.map { "email:legacy:" + $0 }
             return true
         default:
             return false
@@ -843,7 +839,7 @@ final class SessionModel {
             passkeySessionLimitCredential = nil
             epoch &+= 1; viewGeneration &+= 1
             vault = []; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; drafts = [:]; library = .empty; filesListings = [:]; filesSearch = ""; approvals = []; search = ""
-            unreadLetters = 0
+            emailCounts = nil
             clearCloudBackups()
         }
         if session?.state != "unlocked" && state.state == "unlocked" { unlockRetryDue = true }
@@ -854,7 +850,7 @@ final class SessionModel {
             return header.accountHash != IncomingShares.accountHash(account)
         }) { invalidateSystemExports() }
         self.engine = handle; session = state; lastSessionSequence = state.sequence
-        if localAccount { if selectedTab == .messages || selectedTab == .contacts { selectedTab = .vault }; filesScope = .local }
+        if localAccount { if selectedTab == .messages { selectedTab = .vault }; filesScope = .local }
         uncoverIfActive()
     }
 
@@ -1148,7 +1144,7 @@ final class SessionModel {
         let current = epoch
         _ = try? await engine.inbox(refresh: true)
         guard current == epoch, !Task.isCancelled else { return }
-        await loadUnreadLetters()
+        await loadEmailCounts()
         if current == epoch { await notifications.refresh(self, receive: true) }
     }
 
@@ -1258,7 +1254,7 @@ final class SessionModel {
             guard current == epoch, !Task.isCancelled else { return }
             let result = try await engine.channels()
             guard current == epoch, !Task.isCancelled else { return }; channels = result.items
-            await loadUnreadLetters()
+            await loadEmailCounts()
         } catch { if current == epoch { reportBackground(error) } }
     }
 
@@ -1295,6 +1291,7 @@ final class SessionModel {
     func background() {
         let vaultDrafts = vaultEditing.pendingInputs
         vaultEditing.prepareLockFixture(self)
+        let mailDraft = mailEditor.pending
         let letterDrafts = letters.pendingInputs
         let feedbackDraft = feedback.pendingInput
         let messageDrafts = pendingMessageDrafts
@@ -1316,18 +1313,24 @@ final class SessionModel {
         nearbyShare.background()
         backgroundAt = .now
         if finishing, let engine {
-            finishInBackground(engine, vaultDrafts: vaultDrafts, pendingCursors: pendingCursors)
+            finishInBackground(engine, vaultDrafts: vaultDrafts, pendingCursors: pendingCursors, mailDraft: mailDraft)
         } else if !immediateBackgroundLock {
             engine?.suspend()
         }
         if immediateBackgroundLock {
-            // lockWithDrafts establishes its own barrier. Pausing this handle
-            // first would invalidate it before the final local checkpoint.
             let engine = engine
+            // The native lock takes ownership of the final email input before scene teardown.
+            let checkpoint: DraftLock?
+            if let mailDraft, let account, let device = session?.deviceId {
+                checkpoint = engine?.beginDraftLock(account: account, device: device, drafts: messageDrafts, letters: letterDrafts,
+                                                    feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft)
+            } else { checkpoint = nil }
             clearContent(clearClipboard: false)
-            if let account, !letterDrafts.isEmpty || !messageDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty {
+            if let checkpoint {
+                closing = Task { do { try await checkpoint.finish() } catch { reportBackground(error) } }
+            } else if let account, mailDraft != nil || !letterDrafts.isEmpty || !messageDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty {
                 closing = Task {
-                    do { _ = try await engine?.lockWithDrafts(account: account, drafts: messageDrafts, letters: letterDrafts, feedback: feedbackDraft, vault: vaultDrafts) }
+                    do { _ = try await engine?.lockWithDrafts(account: account, drafts: messageDrafts, letters: letterDrafts, feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft) }
                     catch { engine?.lockNow() }
                 }
             } else { engine?.lockNow() }
@@ -1336,7 +1339,7 @@ final class SessionModel {
 
     /// What the person just did leaves before the app stops: sends an
     /// interruption left open, then already signed versions. The screen is covered.
-    private func finishInBackground(_ engine: MobileEngine, vaultDrafts: [VaultDraftInput], pendingCursors: [String]) {
+    private func finishInBackground(_ engine: MobileEngine, vaultDrafts: [VaultDraftInput], pendingCursors: [String], mailDraft: EmailEditorCheckpoint?) {
         endBackgroundFinish()
         let operation = OperationToken(), syncing = automaticSyncEnabled
         let task = UIApplication.shared.beginBackgroundTask(withName: "dMsg finish") { [weak self] in
@@ -1345,6 +1348,9 @@ final class SessionModel {
         guard task != .invalid else { engine.suspend(); return }
         backgroundFinish = (operation, task)
         Task { [weak self] in
+            if let mailDraft {
+                do { try await engine.saveEmailEditorCheckpoint(checkpoint: mailDraft) } catch { self?.reportBackground(error) }
+            }
             do { for draft in vaultDrafts { _ = try await engine.checkpointVaultDraft(draft: draft) } }
             catch { self?.reportBackground(error) }
             for row in (try? await engine.recoverableMessages()) ?? [] {
@@ -1447,6 +1453,11 @@ final class SessionModel {
     }
 
     func protectedDataUnavailable() {
+        let checkpoint: DraftLock?
+        if let mail = mailEditor.pending, let account = session?.account, let device = session?.deviceId {
+            checkpoint = engine?.beginDraftLock(account: account, device: device, drafts: pendingMessageDrafts,
+                letters: letters.pendingInputs, feedback: feedback.pendingInput, vault: vaultEditing.pendingInputs, email: mail)
+        } else { checkpoint = nil }
         endBackgroundFinish()
         stopAutomaticSync(.locked); contentSync = nil
         automaticUnlock.rearm()
@@ -1464,9 +1475,16 @@ final class SessionModel {
         busyOperation = nil
         privacyShield.show()
         epoch &+= 1; viewGeneration &+= 1; drafts = [:]; dirtyDrafts = [:]
-        vault = []; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; unreadLetters = 0; library = .empty; filesListings = [:]; filesSearch = ""; approvals = []; session = nil
+        vault = []; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; emailCounts = nil; library = .empty; filesListings = [:]; filesSearch = ""; approvals = []; session = nil
         clearCloudBackups()
-        if let engine { engine.suspend(); engine.lockNow(); closing = Task { _ = try? await engine.shutdown() } }
+        if let engine {
+            if let checkpoint {
+                closing = Task {
+                    do { try await checkpoint.finish() } catch { reportBackground(error) }
+                    _ = try? await engine.shutdown()
+                }
+            } else { engine.suspend(); engine.lockNow(); closing = Task { _ = try? await engine.shutdown() } }
+        }
         engine = nil; security?.cancelPresence()
     }
 
@@ -1475,17 +1493,18 @@ final class SessionModel {
         if clearClipboard { lifecycleGeneration &+= 1 }
         let account = session?.account, engine = engine
         let drafts = pendingMessageDrafts
+        let mailDraft = mailEditor.pending
         let letterDrafts = letters.pendingInputs
         let feedbackDraft = feedback.pendingInput
         let vaultDrafts = vaultEditing.pendingInputs
         vaultEditing.prepareLockFixture(self)
-        let flush = unlocked && account != nil && (!drafts.isEmpty || !letterDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty)
+        let flush = unlocked && account != nil && (mailDraft != nil || !drafts.isEmpty || !letterDrafts.isEmpty || feedbackDraft != nil || !vaultDrafts.isEmpty)
         clearContent(clearClipboard: clearClipboard)
         deviceTransfer.reset()
         nearbyShare.reset()
         let work = beginBusyOperation(); defer { finishBusyOperation(work) }
         do {
-            if flush, let account { try adopt(try await engine?.lockWithDrafts(account: account, drafts: drafts, letters: letterDrafts, feedback: feedbackDraft, vault: vaultDrafts)) }
+            if flush, let account { try adopt(try await engine?.lockWithDrafts(account: account, drafts: drafts, letters: letterDrafts, feedback: feedbackDraft, vault: vaultDrafts, email: mailDraft)) }
             else { try adopt(try await engine?.lock()) }
         } catch {
             _ = try? await engine?.lock()
@@ -1506,7 +1525,7 @@ final class SessionModel {
         for task in cursorReports.values { task.cancel() }
         cursorReports.removeAll()
         pendingCursorChannels.removeAll()
-        vault = []; vaultSearchMeta = [:]; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; unreadLetters = 0; library = .empty; filesListings = [:]; filesSearch = ""; filesFavoritesOnly = false; filesTag = ""; fileTags = []; fileSearchMeta = [:]; folderSearchMeta = [:]; approvals = []; search = ""
+        vault = []; vaultSearchMeta = [:]; blockedAccounts = []; vaultCounts = VaultCounts(); vaultLoaded = false; vaultFailed = false; vaultFilter = "all"; vaultTag = ""; vaultRequest = nil; loadingVault = false; activeChannel = nil; channels = []; emailCounts = nil; library = .empty; filesListings = [:]; filesSearch = ""; filesFavoritesOnly = false; filesTag = ""; fileTags = []; fileSearchMeta = [:]; folderSearchMeta = [:]; approvals = []; search = ""
         clearCloudBackups()
         notice = nil; error = nil; passkeySessionLimitCredential = nil
         busyOperation = nil
@@ -1726,12 +1745,11 @@ final class SessionModel {
             guard current == epoch else { return }
             let result = try await engine.channels()
             guard current == epoch else { return }; if channels != result.items { channels = result.items }
-            await loadUnreadLetters()
+            await loadEmailCounts()
             guard current == epoch else { return }
             switch selectedTab {
             case .vault: await loadVault()
             case .messages: break
-            case .contacts: contactsRevision &+= 1
             case .files:
                 await loadFiles(quiet: true)
                 await loadCloudBackups(refresh: false)
@@ -2004,27 +2022,30 @@ enum ForegroundResumePolicy {
 }
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case vault, messages, contacts, files, account
+    case vault, messages, files, account
     var id: Self { self }
     var title: LocalizedStringKey {
-        switch self { case .vault: "Vault"; case .messages: "Messages"; case .contacts: "Contacts"; case .files: "Files"; case .account: "Account" }
+        switch self { case .vault: "Vault"; case .messages: "Messages"; case .files: "Files"; case .account: "Account" }
     }
     var icon: AppGlyph {
-        switch self { case .vault: .vault; case .messages: .channels; case .contacts: .profile; case .files: .folder; case .account: .account }
+        switch self { case .vault: .vault; case .messages: .channels; case .files: .folder; case .account: .account }
     }
 }
+
+enum MessagesMode: Hashable { case conversations, email }
 
 /// See `SessionModel.route`.
 struct WorkspaceRoute: Equatable {
     var emailFolder: EmailFolderKind = .inbox
     var vaultItem: String?
-    var messagesMode = 0 {
+    var messagesMode = MessagesMode.conversations {
         didSet {
             if messagesMode != oldValue { message = nil; letterDraft = nil }
         }
     }
     var message: String?
     var letterDraft: String?
+    var showingContacts = false
     var contact: String?
     var filesPath: [FilesRoute] = []
     var file: String?

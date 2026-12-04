@@ -7,6 +7,8 @@ use zeroize::Zeroizing;
 /// a pasted letter over its local size limit. They stay editable on Android.
 #[derive(Default, uniffi::Record, Serialize, Deserialize)]
 pub struct EditorDrafts {
+    #[serde(default)]
+    pub email: Option<email::EmailEditorCheckpoint>,
     pub drafts: Vec<MessageDraft>,
     pub letters: Vec<LetterDraftInput>,
     pub feedback: Option<FeedbackDraftInput>,
@@ -15,7 +17,8 @@ pub struct EditorDrafts {
 
 impl EditorDrafts {
     fn is_empty(&self) -> bool {
-        self.drafts.is_empty()
+        self.email.is_none()
+            && self.drafts.is_empty()
             && self.letters.is_empty()
             && self.feedback.is_none()
             && self.vault.is_empty()
@@ -42,6 +45,9 @@ impl EditorDrafts {
             }
         }
         let mut pending = Self::default();
+        if let Some(email) = self.email.take() {
+            email.save(c)?;
+        }
         for draft in self.drafts {
             let saved = draft.content().and_then(|content| match &draft.stamp {
                 Some(stamp) => c
@@ -114,6 +120,7 @@ impl DraftLock {
 #[uniffi::export]
 impl MobileEngine {
     /// Fence ordinary work synchronously, including work already waiting on I/O.
+    #[allow(clippy::too_many_arguments)]
     pub fn begin_draft_lock(
         &self,
         account: String,
@@ -122,8 +129,10 @@ impl MobileEngine {
         letters: Vec<LetterDraftInput>,
         feedback: Option<FeedbackDraftInput>,
         vault: Vec<vault::VaultDraftInput>,
+        email: Option<email::EmailEditorCheckpoint>,
     ) -> Arc<DraftLock> {
         let input = EditorDrafts {
+            email,
             drafts,
             letters,
             feedback,

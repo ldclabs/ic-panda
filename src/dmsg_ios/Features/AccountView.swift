@@ -52,6 +52,17 @@ struct AccountView: View {
                         if model.recoveryWarning?.pending == true { Text("Account recovery is pending").font(.footnote).foregroundStyle(.orange) }
                     }
                 }.accessibilityIdentifier("account.security")
+                Button {
+                    model.route.contact = nil
+                    model.route.showingContacts = true
+                } label: {
+                    HStack {
+                        Label("Contacts", glyph: .identity)
+                        Spacer()
+                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                .accessibilityIdentifier("account.contacts")
                 NavigationLink { EmailSettingsView() } label: {
                     Label("Email and domains", systemImage: "envelope.badge")
                 }.accessibilityIdentifier("account.email-settings")
@@ -101,6 +112,9 @@ struct AccountView: View {
                 do { try await Task.sleep(for: .seconds(delay)) } catch { return }
                 guard !Task.isCancelled else { return }
                 loginCheckedAt = .now
+            }
+            .navigationDestination(isPresented: Binding(get: { model.route.showingContacts }, set: { model.route.showingContacts = $0 })) {
+                if inSplitView { NavigationStack { ContactsView() } } else { ContactsView() }
             }
             .navigationDestination(item: $destination) { target in
                 switch target {

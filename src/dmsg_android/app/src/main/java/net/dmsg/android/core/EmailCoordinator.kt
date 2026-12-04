@@ -432,10 +432,13 @@ fun parseClaimedDomain(value: JsonElement): ClaimedDomainResponse {
     )
 }
 
+data class EmailKeyPublication(val status: String, val generation: ULong?, val canPublish: Boolean)
+
 class EmailCoordinator(private val client: ClientController) {
     val emails = ReadStore<List<EmailSummary>>()
     val detail = ReadStore<EmailDetail>()
     val settings = ReadStore<EmailSettings>()
+    val keyPublication = ReadStore<EmailKeyPublication>()
 
     private val countsValue = MutableStateFlow(EmailCounts())
     val counts = countsValue.asStateFlow()
@@ -447,7 +450,7 @@ class EmailCoordinator(private val client: ClientController) {
         private set
     internal var lastQuery = ""
         private set
-    internal val drafts = mutableMapOf<String, MailDraft>()
+    internal val editors = MailEditorStore(client)
     internal val claimedDomains = mutableMapOf<String, ClaimedDomainResponse>()
 
     fun browse(folder: String = lastFolder, query: String = lastQuery, syncRemote: Boolean = false) {
@@ -485,7 +488,9 @@ class EmailCoordinator(private val client: ClientController) {
 
     /** Sends the email; [onDone] receives the recipients who refused it, empty when all accepted. */
     fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (undelivered: List<String>) -> Unit) {
+        val checkpoint = editors.pending()
         client.perform({ core ->
+            if (checkpoint != null) core.saveEmailEditorCheckpoint(checkpoint)
             parseUndelivered(core.emailSendJson(encodeEmailComposeInput(input)).decode())
         }, key = "email:send", quiet = true, onError = onError) { undelivered ->
             browse(lastFolder, lastQuery, syncRemote = true)
@@ -583,16 +588,29 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
+    fun readKeyPublication() {
+        val request = keyPublication.begin(keep = false)
+        client.perform({ core ->
+            val row = core.emailKeyPublication().decode().objectValue()
+            val status = row.required("status")
+            check(status in setOf("published", "missing", "needs_update"))
+            EmailKeyPublication(status, row.unsigned("generation"), row.requiredFlag("can_publish"))
+        }, key = "email:key-status", replace = true, quiet = true, onError = { keyPublication.fail(request, it) }) {
+            keyPublication.accept(request, it)
+        }
+    }
+
     fun publishKey(rotate: Boolean, onDone: () -> Unit = {}) {
         client.perform({ core ->
             core.emailPublishKey(rotate)
-        }, key = "email:publish-key") {
+        }, key = "email:publish-key", onError = { readKeyPublication() }) {
+            readKeyPublication()
             onDone()
         }
     }
 
-    fun clear() {
-        drafts.clear()
+    fun clear(retainDrafts: Boolean = false) {
+        if (retainDrafts) editors.suspendReads() else editors.clear()
         claimedDomains.clear()
         syncError.value = null
         lastFolder = "inbox"
@@ -600,6 +618,7 @@ class EmailCoordinator(private val client: ClientController) {
         emails.reset()
         detail.reset()
         settings.reset()
+        keyPublication.reset()
         countsValue.value = EmailCounts()
         screenerValue.value = null
     }

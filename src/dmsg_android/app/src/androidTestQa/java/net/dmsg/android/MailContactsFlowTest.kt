@@ -154,6 +154,8 @@ class MailContactsFlowTest {
         route("email-settings")
         compose.waitForIdle()
         compose.runOnIdle {
+            client.cancelOperation("email:key-status")
+            client.email.keyPublication.accept(client.email.keyPublication.begin(false), EmailKeyPublication("published", 1u, true))
             client.email.settings.accept(client.email.settings.begin(false), EmailSettings(externalPolicy = "external_off", inboundTls = "pq_tls",
                 aliases = listOf(EmailAliasItem("studio", "active", true)), domains = listOf(EmailDomainItem("studio.example", "pending_verify", true, listOf("studio"), false))))
         }
@@ -192,7 +194,7 @@ class MailContactsFlowTest {
         val composeRow = hasText(address) and hasText(str(R.string.email_compose))
         compose.onNode(composeRow).performScrollTo().performClick()
         compose.onNodeWithTag("mail-to").assert(hasText(address))
-        compose.onNodeWithText(str(R.string.email_subject)).performTextInput("Meeting notes")
+        compose.onNodeWithTag("mail-subject").performTextInput("Meeting notes")
         compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
         compose.onNodeWithText(str(R.string.text_keep_draft_89639c8)).performClick()
         compose.onNode(composeRow).performScrollTo().performClick()
@@ -214,7 +216,7 @@ class MailContactsFlowTest {
         route("email")
         compose.onNodeWithContentDescription(str(R.string.email_compose)).performClick()
         compose.onNodeWithTag("mail-to").performTextInput("@studio")
-        compose.onNodeWithText(str(R.string.email_add_cc_bcc)).performClick()
+        compose.onNodeWithContentDescription(str(R.string.email_add_cc_bcc)).performClick()
         compose.onNodeWithContentDescription(str(R.string.contacts_title) + " · " + str(R.string.email_bcc)).performScrollTo().performClick()
         compose.onNodeWithText(str(R.string.contacts_search)).performTextInput("desk")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("desk@studio.test").fetchSemanticsNodes().isNotEmpty() }
@@ -296,7 +298,8 @@ class MailContactsFlowTest {
         try {
             compose.waitUntil(15_000) { compose.activity.resources.configuration.screenWidthDp >= 840 }
             route("email")
-            compose.onNodeWithText(str(R.string.email_sent)).performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithTag("email-folder").performClick()
+            compose.onNodeWithText(str(R.string.email_sent)).assertIsDisplayed().performClick()
             compose.waitForIdle()
             if (client.email.lastFolder != "sent") capture("wide-folder")
             assertEquals("The Sent chip must select its folder in the list pane", "sent", client.email.lastFolder)
@@ -355,11 +358,92 @@ class MailContactsFlowTest {
         assertNull(client.contacts.detail.value()?.record?.dmsg?.verifiedAt)
     }
 
+    @Test fun keyPublicationAndAliasLimitsHaveDistinctStates() {
+        prepare()
+        route("email-settings")
+        val normal = EmailSettings(aliasLimit = 3, aliasAnnualUsed = 2, aliasAnnualCap = 6,
+            aliases = listOf(EmailAliasItem("studio-7c", "paused", false)))
+        compose.runOnIdle {
+            client.cancelOperation("email:settings")
+            client.cancelOperation("email:key-status")
+            client.email.settings.accept(client.email.settings.begin(false), normal)
+            client.email.keyPublication.accept(client.email.keyPublication.begin(false), EmailKeyPublication("missing", null, true))
+        }
+        compose.onNodeWithText(str(R.string.mail_alias_year_full)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.email_publish_key)).performScrollTo().assertIsEnabled()
+        compose.onNodeWithText(str(R.string.email_rotate_key)).assertDoesNotExist()
+        compose.runOnIdle { client.email.keyPublication.accept(client.email.keyPublication.begin(), EmailKeyPublication("published", 2u, true)) }
+        compose.onNodeWithText(str(R.string.email_publish_key)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.email_rotate_key)).performScrollTo().assertIsEnabled()
+        capture("key-published")
+        compose.runOnIdle {
+            client.email.keyPublication.accept(client.email.keyPublication.begin(), EmailKeyPublication("published", 2u, false))
+            client.email.settings.accept(client.email.settings.begin(), normal.copy(aliasAnnualUsed = 6))
+        }
+        compose.onNodeWithText(str(R.string.email_rotate_key)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.mail_alias_year_full)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.email_create_alias)).assertIsNotEnabled()
+        compose.runOnIdle { client.email.keyPublication.fail(client.email.keyPublication.begin(false), "OFFLINE") }
+        compose.onNodeWithText(str(R.string.mail_key_unconfirmed)).performScrollTo().assertIsDisplayed()
+        capture("alias-limit-key-offline")
+    }
+
+    @Test fun composeSurvivesSwitchingAppsAndUnlocking() {
+        prepare()
+        route("email")
+        compose.onNodeWithContentDescription(str(R.string.email_compose)).performClick()
+        compose.onNodeWithTag("mail-to").performTextInput("peer@example.test")
+        compose.onNodeWithTag("mail-subject").performTextInput("Unsent subject")
+        compose.onNodeWithTag("mail-body").performTextInput("Keep this paragraph.")
+        capture("compose")
+        compose.runOnIdle { client.background() }
+        compose.runOnIdle { client.foreground() }
+        compose.waitUntil(10_000) { !client.state.value.concealed }
+        compose.onNodeWithTag("mail-body").assertTextContains("Keep this paragraph.")
+        compose.onNodeWithTag("mail-body").performTextInput(" Second paragraph.")
+        compose.runOnIdle { client.lock() }
+        compose.waitUntil(10_000) { !client.state.value.unlocked && !client.state.value.busy }
+        compose.onNodeWithTag("mail-body").assertDoesNotExist()
+        compose.runOnIdle { client.perform({ it.unlockUiFixture() }, transition = true) }
+        compose.waitUntil(10_000) { client.state.value.unlocked && client.email.editors.composition.value != null }
+        compose.onNodeWithTag("mail-to").assertTextContains("peer@example.test")
+        compose.onNodeWithTag("mail-subject").assertTextContains("Unsent subject")
+        compose.onNodeWithTag("mail-body").assertTextContains("Keep this paragraph. Second paragraph.")
+    }
+
+    @Test fun mailboxMenuAndAccountContacts() {
+        prepare()
+        compose.runOnIdle { client.navigation.messageScope("messages") }
+        compose.onNode(hasText(str(R.string.text_letters_cfbff5c)) and hasAnyAncestor(hasScrollAction())).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.email_title)).performScrollTo().performClick()
+        val folder = compose.onNodeWithTag("email-folder")
+        folder.assertIsDisplayed()
+        compose.waitUntil(15_000) { client.email.emails.state.value !is ReadState.Loading }
+        compose.runOnIdle { presentMailbox(summary) }
+        capture("mailbox-bar")
+        folder.performClick()
+        capture("mailbox-folders")
+        compose.onNodeWithText(str(R.string.email_sent)).performClick()
+        compose.waitUntil(10_000) { client.email.lastFolder == "sent" }
+        val bottom = hasAnyAncestor(hasTestTag("workspace-navigation"))
+        compose.onNode(bottom and hasText(str(R.string.contacts_title))).assertDoesNotExist()
+        compose.onNode(bottom and hasText(str(R.string.text_account_4ab56e9))).performClick()
+        val contacts = compose.onNodeWithText(str(R.string.contacts_title))
+        contacts.performScrollTo()
+        capture("account-home")
+        contacts.performClick()
+        compose.onNodeWithTag("contacts-list").assertExists()
+        capture("account-contacts")
+        assertEquals(Workspace.ACCOUNT, client.navigation.state.value.workspace)
+    }
+
     @Test fun siblingMailboxesAndFilteredTrashHavePredictableActions() {
         prepare()
-        compose.runOnIdle { client.navigation.messageScope("inbox") }
+        compose.runOnIdle { client.navigation.messageScope("messages") }
+        compose.onNode(hasText(str(R.string.text_letters_cfbff5c)) and hasAnyAncestor(hasScrollAction())).assertDoesNotExist()
         compose.onNodeWithText(str(R.string.email_title)).performScrollTo().performClick()
-        compose.onNodeWithText(str(R.string.email_trash)).performScrollTo().performClick()
+        compose.onNodeWithTag("email-folder").performClick()
+        compose.onNodeWithText(str(R.string.email_trash)).performClick()
         compose.waitUntil(10_000) { client.email.lastFolder == "trash" && client.email.emails.state.value is ReadState.Ready }
         compose.runOnIdle { client.email.emails.accept(client.email.emails.begin(), listOf(summary.copy(folder = "trash"))) }
         compose.onNodeWithText(str(R.string.email_empty_trash)).performScrollTo().performClick()
@@ -393,7 +477,7 @@ class MailContactsFlowTest {
 
         route("email")
         compose.onNodeWithContentDescription(str(R.string.email_compose)).performClick()
-        compose.onNodeWithText(str(R.string.text_attach_from_files_d9fc92f)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(str(R.string.text_attach_from_files_d9fc92f)).performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Project materials").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Project materials").performClick()
         compose.onNodeWithText(str(R.string.empty_folder)).assertExists()

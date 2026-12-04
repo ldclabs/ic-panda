@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"本機解鎖密碼"</string>
     <string name="local_password_length" formatted="false">"請至少輸入 12 個字元。"</string>
     <string name="mail_alias_recipients" formatted="false">"使用隱私別名時，每位收件人都需要填寫電子郵件地址。"</string>
+    <string name="mail_alias_slots_hint" formatted="false">"暫停的別名仍占名額。銷毀別名會釋出名額，該地址將永久停用。"</string>
+    <string name="mail_alias_year_full" formatted="false">"過去 365 天建立別名的次數已達上限。較早的一次建立超出這段期間後，即可再建。銷毀別名不會恢復建立次數。"</string>
+    <string name="mail_aliases_kept" formatted="false">"目前保留的別名"</string>
     <string name="mail_allow_future" formatted="false">"日後允許此寄件者來信"</string>
     <string name="mail_check_sent" formatted="false">"查看寄件備份"</string>
     <string name="mail_checked_sent" formatted="false">"我已檢查寄件備份"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"查看排版後的郵件"</string>
     <string name="mail_identity_unavailable" formatted="false">"暫時無法核對身分。連線後可再試一次。"</string>
     <string name="mail_imported" formatted="false">"已匯入"</string>
+    <string name="mail_key_auto_hint" formatted="false">"具有根管理權限的裝置會在帳戶同步時自動發布公鑰，其他人可用它寄送 dMsg 加密郵件給你。"</string>
     <string name="mail_key_check" formatted="false">"傳送時，dMsg 會逐一檢查收件人的加密金鑰。"</string>
+    <string name="mail_key_generation" formatted="false">"金鑰世代"</string>
+    <string name="mail_key_not_published" formatted="false">"尚未發布"</string>
+    <string name="mail_key_title" formatted="false">"信箱加密金鑰"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"暫時無法確認發布狀態"</string>
     <string name="mail_pq_tls" formatted="false">"要求後量子 TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@使用者名稱或電郵地址"</string>
     <string name="mail_recipients" formatted="false">"收件人"</string>

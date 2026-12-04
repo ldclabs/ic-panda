@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>Kunci penyulitan e-mel</string>
+	<key>Key generation</key>
+	<string>Generasi kunci</string>
+	<key>Not published</key>
+	<string>Belum diterbitkan</string>
+	<key>Unable to confirm publication</key>
+	<string>Penerbitan tidak dapat disahkan</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>Semasa penyegerakan akaun, peranti pentadbir akar menerbitkan kunci awam secara automatik supaya orang lain boleh menghantar e-mel dMsg yang disulitkan kepada anda.</string>
+	<key>Aliases kept</key>
+	<string>Alias yang disimpan</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>Alias yang dijeda turut dikira. Memusnahkan alias mengosongkan satu tempat dan menamatkan penggunaan alamatnya secara kekal.</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>Had penciptaan alias dalam 365 hari lepas telah dicapai. Anda boleh mencipta alias lain apabila salah satu penciptaan terdahulu berada di luar tempoh ini. Memusnahkan alias tidak menetapkan semula had ini.</string>
 </dict>
 </plist>

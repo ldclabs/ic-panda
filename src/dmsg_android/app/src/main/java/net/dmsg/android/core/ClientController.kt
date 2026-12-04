@@ -196,7 +196,11 @@ class ClientController internal constructor(private val application: Application
             "channel", "message" -> messages.hint(resource)
             "read" -> messages.hintRead(resource)
             "approval", "connect" -> refresh("approvals")
-            "inbox", "letter" -> { refresh("inbox"); notices.refresh(receive = true) }
+            "inbox", "letter" -> {
+                letters.refresh()
+                email.browse(syncRemote = true)
+                notices.refresh(receive = true)
+            }
             "notification" -> notices.refresh(receive = true)
             "file-request" -> fileRequests.browse()
         }
@@ -302,10 +306,11 @@ class ClientController internal constructor(private val application: Application
         val letterDrafts = letters.pending()
         val feedbackDraft = feedback.pending()
         val vaultInputs = vaultDrafts.pending()
-        val needsFlush = pending.isNotEmpty() || letterDrafts.isNotEmpty() || feedbackDraft != null || vaultInputs.isNotEmpty()
+        val mailEditor = email.editors.pending()
+        val needsFlush = mailEditor != null || pending.isNotEmpty() || letterDrafts.isNotEmpty() || feedbackDraft != null || vaultInputs.isNotEmpty()
         val device = session?.deviceId
         val checkpoint = if (needsFlush && account != null && device != null) {
-            root.beginDraftLock(account, device, pending.map { it.native() }, letterDrafts, feedbackDraft, vaultInputs)
+            root.beginDraftLock(account, device, pending.map { it.native() }, letterDrafts, feedbackDraft, vaultInputs, mailEditor)
         } else { root.lockNow(); null }
         prompts.cancel()
         authentication.cancel()
@@ -377,12 +382,15 @@ class ClientController internal constructor(private val application: Application
             prompts.cancel()
             val handle = runCatching { sessions.handle() }.getOrNull()
             messages.suspend(); transfers.suspend()
+            val mailEditor = email.editors.pending()
+            email.editors.suspendReads()
             val backgroundEpoch = epoch
             backgroundFinish = scope.launch {
                 try {
                     if (handle != null) {
                         val savedFeedback = withContext(Dispatchers.IO) {
                             withTimeout(2000) {
+                                if (mailEditor != null) handle.saveEmailEditorCheckpoint(mailEditor)
                                 for (draft in vaultInputs) handle.checkpointVaultDraft(draft)
                                 for (draft in pending) { handle.saveAuthoredDraft(draft.native()); messages.saved(draft) }
                                 for (draft in letterDrafts) handle.saveLetterDraft(draft.id, draft.recipient, draft.text, draft.invitation)
@@ -507,7 +515,7 @@ class ClientController internal constructor(private val application: Application
             messages.clear(before?.account, retainDrafts = retain)
             channels.clear(retainForms = retain); participants.clear()
             library.clear(retainForms = retain); cloudFiles.clear(retainBatch = retain); fileLinks.clear(retain); fileRequests.clear(); filePreview.clear(); fullscreenPreview.clear(); messageAttachments.clear(); fileWork.stop(clear = !retain); backgroundFiles.clear(); approvals.clear(retainReceipts = retain); account.clear(retainForms = retain); accountWorkspace.clear(); browserConnections.clear(); accountDeletion.clear(retainDraft = retain); wallets.clear(retainForms = retain); agents.clear(retainForms = retain); incoming.clear(); deviceTransfers.clear(retainPlan = retain); nearby.clear(); handovers.clear(retainForms = retain); membership.clear(); purchases.clear(); notifications.clear(retainDraft = retain); profile.clear(retainForm = retain)
-            letters.clear(retain); contacts.clear(); email.clear(); mailDocuments.clear(); safety.clear(retain); feedback.clear(retain)
+            letters.clear(retain); contacts.clear(); email.clear(retain); mailDocuments.clear(); safety.clear(retain); feedback.clear(retain)
             if (retain) transfers.suspend() else transfers.clear()
         }
         if (before?.account != next.account || next.state != "unlocked") vaultDrafts.clear()
@@ -535,7 +543,8 @@ class ClientController internal constructor(private val application: Application
         // Every completed operation adopts a new snapshot and calls this again.
         if (messages.channels.state.value is ReadState.Idle) messages.browse()
         if (safety.blocked.state.value is ReadState.Idle) safety.loadBlocks()
-        if (letters.incoming.state.value is ReadState.Idle) letters.refresh(network = false)
+        email.editors.load()
+        if (email.emails.state.value is ReadState.Idle) email.browse()
         incoming.checkPending()
         routePendingWorkspace()
     }
@@ -829,7 +838,6 @@ class ClientController internal constructor(private val application: Application
             "messages" -> messages.browse()
             "contacts" -> contacts.browse()
             "email" -> email.browse(syncRemote = true)
-            "inbox" -> letters.refresh()
             "files" -> library.browse(navigation.state.value.current.folder)
             "approvals" -> approvals.refresh()
         }

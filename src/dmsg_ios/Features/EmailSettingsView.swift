@@ -19,6 +19,13 @@ struct EmailDomainItemData: Decodable, Equatable, Identifiable, Sendable {
     var id: String { domainNorm }
 }
 
+struct EmailKeyPublication: Decodable, Equatable {
+    enum Status: String, Decodable { case published, missing, needsUpdate = "needs_update" }
+    let status: Status
+    let generation: UInt64?
+    let canPublish: Bool
+}
+
 struct EmailSettingsData: Decodable, Equatable, Sendable {
     let externalPolicy: String
     let inboundTls: String?
@@ -57,6 +64,9 @@ struct EmailSettingsView: View {
     @State private var loading = false
     @State private var failed = false
     @State private var busy = false
+    @State private var publication: EmailKeyPublication?
+    @State private var readingKey = true
+    @State private var keyRead = 0
     @State private var publishingKey: Bool?
     @State private var showAddDomain = false
     @State private var resumeDomain: ClaimedDomainResponseData?
@@ -169,8 +179,7 @@ struct EmailSettingsView: View {
                 }
 
                 Section {
-                    LabeledContent("Active aliases", value: "\(liveAliases.count) / \(settings.aliasLimit)")
-                    LabeledContent("Annual creations", value: "\(settings.aliasAnnualUsed) / \(settings.aliasAnnualCap)")
+                    LabeledContent("Aliases kept", value: "\(liveAliases.count) / \(settings.aliasLimit)")
                     ForEach(liveAliases) { alias in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
@@ -193,37 +202,66 @@ struct EmailSettingsView: View {
                             .disabled(busy)
                         }
                     }
+                    if settings.aliasAnnualCap > 0 && settings.aliasAnnualUsed >= settings.aliasAnnualCap {
+                        Text("Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.")
+                            .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("email.alias.annual-limit")
+                    }
                     SettingsAction("Create alias", systemImage: "plus.circle") {
                         showAddAlias = true
                     }
-                    .disabled(busy || liveAliases.count >= settings.aliasLimit)
+                    .disabled(busy || liveAliases.count >= settings.aliasLimit || settings.aliasAnnualUsed >= settings.aliasAnnualCap)
                     .accessibilityIdentifier("email.settings.add-alias")
                 } header: {
                     Text("Privacy Aliases")
                 } footer: {
-                    Text("Destroyed aliases are permanently tombstoned so no one can re-register them.")
+                    Text("Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.")
                 }
 
 
-                Section {
-                    SettingsAction("Publish email key", systemImage: "key", working: publishingKey == false) {
-                        Task { await publishKey(rotate: false) }
-                    }.disabled(busy)
-                    SettingsAction("Rotate email key", systemImage: "arrow.triangle.2.circlepath", working: publishingKey == true) {
-                        rotate = true
-                    }.disabled(busy)
-                } header: {
-                    Text("EmailKey")
-                } footer: {
-                    Text("Your post-quantum EmailKey (X-Wing + ML-DSA-65) is independent from session key refreshes so older encrypted emails remain readable.")
+            }
+            Section {
+                if readingKey {
+                    ProgressView("Loading…")
+                } else if let publication {
+                    LabeledContent("Status") {
+                        switch publication.status {
+                        case .published: Text("Published")
+                        case .missing: Text("Not published")
+                        case .needsUpdate: Text("Update required")
+                        }
+                    }.accessibilityIdentifier("email.key.status")
+                    if let generation = publication.generation {
+                        LabeledContent("Key generation", value: generation.formatted()).accessibilityIdentifier("email.key.generation")
+                    }
+                    if publication.canPublish {
+                        if publication.status == .published {
+                            SettingsAction("Rotate email key", systemImage: "arrow.triangle.2.circlepath", working: publishingKey == true) {
+                                rotate = true
+                            }.disabled(busy).accessibilityIdentifier("email.key.rotate")
+                        } else {
+                            SettingsAction("Publish email key", systemImage: "key", working: publishingKey == false) {
+                                Task { await publishKey(rotate: false) }
+                            }.disabled(busy).accessibilityIdentifier("email.key.publish")
+                        }
+                    }
+                } else {
+                    LabeledContent("Status") { Text("Unable to confirm publication") }
+                    SettingsAction("Retry", systemImage: "arrow.clockwise") { Task { await readKey() } }.accessibilityIdentifier("email.key.retry")
                 }
+            } header: { Text("Email encryption key") } footer: {
+                Text("During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.")
             }
         }
         .privateScreen()
         .navigationTitle("Email and domains")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("email.settings")
-        .refreshable { await refresh() }
+        .refreshable {
+            async let settings: Void = refresh()
+            await readKey()
+            await settings
+        }
+        .task(id: "key:\(model.epoch):\(model.concealed)") { await readKey() }
         .task(id: "\(model.epoch):\(model.concealed)") {
             await refresh()
         }
@@ -382,17 +420,34 @@ struct EmailSettingsView: View {
         } catch { model.report(error) }
     }
 
+    private func readKey() async {
+        guard !model.concealed else { return }
+        guard let engine = model.mailContactsEngine else { publication = nil; readingKey = false; return }
+        let epoch = model.epoch
+        keyRead += 1
+        let request = keyRead
+        readingKey = true
+        let observed: EmailKeyPublication?
+        do { observed = try model.decode(try await engine.emailKeyPublication()) } catch { observed = nil }
+        guard epoch == model.epoch, !model.concealed, !Task.isCancelled, keyRead == request else { return }
+        publication = observed
+        readingKey = false
+    }
+
     private func publishKey(rotate: Bool) async {
         guard let engine = model.mailContactsEngine, !busy else { return }
+        let epoch = model.epoch
         busy = true
         publishingKey = rotate
         defer { busy = false; publishingKey = nil }
         do {
             _ = try await engine.emailPublishKey(rotate: rotate)
+            guard model.epoch == epoch, !model.concealed else { return }
             model.notice = String(localized: "Email key published")
         } catch {
-            model.report(error)
+            if model.epoch == epoch { model.report(error) }
         }
+        if model.epoch == epoch { await readKey() }
     }
 }
 

@@ -280,7 +280,7 @@ class SearchCoordinator(private val client: ClientController) {
             else {
                 val emails = read("email", emptyList()) { parseEmailSearchSummaries(core.emailsSearch(term, null, 12u).decode()) }
                 val contacts = read("contacts", emptyList()) { parseContactHits(core.contactsSearch(term, "all", null, 12u).decode()) }
-                base.copy(emails = emails, contacts = contacts, failures = failures)
+                base.copy(letters = base.letters.filter { it.boxKind == "draft" }, emails = emails, contacts = contacts, failures = failures)
             }
         }, key = "search:global", replace = true, quiet = true, onError = { global.fail(request, it) }) {
             global.accept(request, it)

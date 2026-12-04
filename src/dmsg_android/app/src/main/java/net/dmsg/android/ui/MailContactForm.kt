@@ -3,6 +3,7 @@ package net.dmsg.android.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
@@ -21,7 +22,7 @@ internal val identifierKeyboard = KeyboardOptions(keyboardType = KeyboardType.As
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MailContactForm(title: String, action: String, enabled: Boolean, busy: Boolean,
-    close: () -> Unit, save: () -> Unit, content: @Composable () -> Unit) {
+    close: () -> Unit, save: () -> Unit, mailActions: (@Composable RowScope.() -> Unit)? = null, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = { if (!busy) close() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
         SyncSystemBars()
@@ -29,13 +30,13 @@ internal fun MailContactForm(title: String, action: String, enabled: Boolean, bu
             topBar = {
                 TopAppBar(title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = { IconButton(enabled = !busy, onClick = close) {
-                        Icon(Icons.Outlined.Close, str(R.string.text_close_6cf4a77))
+                        Icon(if (mailActions == null) Icons.Outlined.Close else Icons.AutoMirrored.Outlined.ArrowBack, str(R.string.text_close_6cf4a77))
                     } },
-                    actions = { TextButton(enabled = enabled && !busy, onClick = save) { Text(action) } },
+                    actions = mailActions ?: { TextButton(enabled = enabled && !busy, onClick = save) { Text(action) } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page))
             }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (busy && mailActions == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Box(Modifier.fillMaxSize().padding(horizontal = pageMargin())) { content() }
             }
         }

@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Kata laluan setempat"</string>
     <string name="local_password_length" formatted="false">"Gunakan sekurang-kurangnya 12 aksara."</string>
     <string name="mail_alias_recipients" formatted="false">"Apabila menggunakan alias peribadi, masukkan alamat e-mel untuk setiap penerima."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Alias yang dijeda turut dikira. Memusnahkan alias mengosongkan satu tempat dan menamatkan penggunaan alamatnya secara kekal."</string>
+    <string name="mail_alias_year_full" formatted="false">"Had penciptaan alias dalam 365 hari lepas telah dicapai. Anda boleh mencipta alias lain apabila salah satu penciptaan terdahulu berada di luar tempoh ini. Memusnahkan alias tidak menetapkan semula had ini."</string>
+    <string name="mail_aliases_kept" formatted="false">"Alias yang disimpan"</string>
     <string name="mail_allow_future" formatted="false">"Sentiasa benarkan penghantar ini"</string>
     <string name="mail_check_sent" formatted="false">"Semak e-mel dihantar"</string>
     <string name="mail_checked_sent" formatted="false">"Saya telah menyemak e-mel dihantar"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Lihat mesej berformat"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identiti tidak dapat disemak. Cuba lagi setelah disambungkan."</string>
     <string name="mail_imported" formatted="false">"Diimport"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Semasa penyegerakan akaun, peranti pentadbir akar menerbitkan kunci awam secara automatik supaya orang lain boleh menghantar e-mel dMsg yang disulitkan kepada anda."</string>
     <string name="mail_key_check" formatted="false">"Semasa menghantar, dMsg menyemak kunci penyulitan setiap penerima."</string>
+    <string name="mail_key_generation" formatted="false">"Generasi kunci"</string>
+    <string name="mail_key_not_published" formatted="false">"Belum diterbitkan"</string>
+    <string name="mail_key_title" formatted="false">"Kunci penyulitan e-mel"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Penerbitan tidak dapat disahkan"</string>
     <string name="mail_pq_tls" formatted="false">"Wajibkan TLS pascakuantum"</string>
     <string name="mail_recipient_hint" formatted="false">"@nama atau e-mel"</string>
     <string name="mail_recipients" formatted="false">"Penerima"</string>

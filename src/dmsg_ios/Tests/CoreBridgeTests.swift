@@ -245,6 +245,59 @@ final class CoreBridgeTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testEncryptedMailDraftRestoresAfterReopeningAndUnlocking() async throws {
+        let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let hardware = FixtureHardware()
+        let directory = base.appending(path: "account").path, staging = base.appending(path: "staging").path
+        let composition = EmailComposition(initialTo: "peer@example.test", initialSubject: "Re: Agenda",
+                                           replyDraftID: "original", inReplyTo: "message-id", threadId: "thread")
+        let draft = EmailDraft(fromAddress: "sender@example.test", toText: "peer@example.test", ccText: "cc@example.test",
+                               bccText: "private@example.test", subject: "Unsaved agenda", bodyText: "Last line before locking",
+                               attachments: [.init(file: "file-id", version: "v1", name: "notes.txt", size: 54)])
+        do {
+            let root = try await MobileEngine.open(directory: directory, staging: staging, platform: hardware)
+            let session = try await root.createLocalAccount()
+            let model = SessionModel()
+            model.installFixtures(session, items: [], engine: try root.scoped(generation: session.generation))
+            model.lifecycle = .active
+            await model.mailEditor.load(model)
+            model.mailEditor.open(composition, model: model)
+            model.mailEditor.edit(draft, id: composition.id, model: model)
+            model.immediateBackgroundLock = true
+            model.background()
+            XCTAssertNil(model.mailEditor.active)
+            XCTAssertNil(model.mailEditor.draft(composition.id))
+            try await root.shutdown()
+            let files = FileManager.default.enumerator(atPath: directory)
+            while let path = files?.nextObject() as? String {
+                if let bytes = FileManager.default.contents(atPath: directory + "/" + path) {
+                    XCTAssertNil(bytes.range(of: Data(draft.bodyText.utf8)))
+                    XCTAssertNil(bytes.range(of: Data(draft.bccText.utf8)))
+                }
+            }
+        }
+        let root = try await MobileEngine.open(directory: directory, staging: staging, platform: hardware)
+        let locked = try await root.sessionState()
+        XCTAssertEqual(locked.state, "locked")
+        let unlocked = try await root.unlockFast()
+        let model = SessionModel()
+        model.installFixtures(unlocked, items: [], engine: try root.scoped(generation: unlocked.generation))
+        model.lifecycle = .active
+        await model.mailEditor.load(model)
+        XCTAssertEqual(model.mailEditor.active, composition)
+        XCTAssertEqual(model.mailEditor.draft(composition.id), draft)
+        model.mailEditor.edit(nil, id: composition.id, model: model)
+        model.mailEditor.close(model)
+        try await model.mailEditor.flush(model)
+        model.mailEditor.reset()
+        await model.mailEditor.load(model)
+        XCTAssertNil(model.mailEditor.active)
+        XCTAssertNil(model.mailEditor.draft(composition.id))
+    }
+
     func testOfflineAccountRestartsWithItsOwnVault() async throws {
         let base = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: base) }

@@ -59,7 +59,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import net.dmsg.android.core.*
 import net.dmsg.core.MessageItem
 
-@Composable fun MessagesScreen(client: ClientController, state: UiState, select: (String) -> Unit, email: () -> Unit, inbox: () -> Unit) {
+@Composable fun MessagesScreen(client: ClientController, state: UiState, select: (String) -> Unit, email: () -> Unit) {
     val listing by client.messages.channels.state.collectAsStateWithLifecycle()
     val emailCounts by client.email.counts.collectAsStateWithLifecycle()
     val drafts by client.messages.composers.collectAsStateWithLifecycle()
@@ -70,13 +70,9 @@ import net.dmsg.core.MessageItem
     val globalRead by client.search.global.state.collectAsStateWithLifecycle()
     val revision by client.messages.directoryRevision.collectAsStateWithLifecycle()
     val blocks by client.safety.blocked.state.collectAsStateWithLifecycle()
-    val incomingLetters by client.letters.incoming.state.collectAsStateWithLifecycle()
     var searchAll by remember { mutableStateOf(false) }
     val channels = listing.valueOrNull().orEmpty()
     val unreadConversations = remember(channels) { unreadConversationCount(channels) }
-    val unreadLetters = remember(incomingLetters, blocks, state.session?.account) {
-        unreadLetterCount(incomingLetters.valueOrNull().orEmpty(), state.session?.account, blocks.valueOrNull())
-    }
     val channelById = remember(channels) { channels.associateBy { it.id } }
     val ids = remember(channels) { channels.map { it.id } }
     val blocked = blocks.valueOrNull()?.takeIf { blocks is ReadState.Ready || blocks is ReadState.Empty }
@@ -128,7 +124,6 @@ import net.dmsg.core.MessageItem
                     } else {
                         BrowseChoice(str(R.string.text_conversations_23a085e), true, badge = unreadConversations) {}
                         BrowseChoice(str(R.string.email_title), false, badge = emailCounts.inboxUnread, onClick = email)
-                        BrowseChoice(str(R.string.text_letters_cfbff5c), false, badge = unreadLetters, onClick = inbox)
                     }
                 }
             }

@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"ローカルパスワード"</string>
     <string name="local_password_length" formatted="false">"12 文字以上入力してください。"</string>
     <string name="mail_alias_recipients" formatted="false">"プライバシーエイリアスを使う場合は、各宛先のメールアドレスを入力してください。"</string>
+    <string name="mail_alias_slots_hint" formatted="false">"一時停止中のエイリアスも含まれます。破棄すると枠が空き、そのアドレスは永久に使用できなくなります。"</string>
+    <string name="mail_alias_year_full" formatted="false">"過去365日間の作成上限に達しました。以前の作成がこの期間を過ぎると、新しいエイリアスを作成できます。破棄しても作成回数は戻りません。"</string>
+    <string name="mail_aliases_kept" formatted="false">"保有中のエイリアス"</string>
     <string name="mail_allow_future" formatted="false">"この差出人を常に許可"</string>
     <string name="mail_check_sent" formatted="false">"送信済みを確認"</string>
     <string name="mail_checked_sent" formatted="false">"送信済みを確認しました"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"書式付きで表示"</string>
     <string name="mail_identity_unavailable" formatted="false">"本人確認ができませんでした。接続後にもう一度お試しください。"</string>
     <string name="mail_imported" formatted="false">"読み込み済み"</string>
+    <string name="mail_key_auto_hint" formatted="false">"アカウントの同期時に、ルート管理権限を持つデバイスが公開鍵を自動的に公開します。ほかの人はこの鍵を使って、あなたに暗号化された dMsg メールを送信できます。"</string>
     <string name="mail_key_check" formatted="false">"送信時に dMsg が各受信者の暗号鍵を確認します。"</string>
+    <string name="mail_key_generation" formatted="false">"鍵の世代"</string>
+    <string name="mail_key_not_published" formatted="false">"未公開"</string>
+    <string name="mail_key_title" formatted="false">"メール暗号化鍵"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"公開状態を確認できません"</string>
     <string name="mail_pq_tls" formatted="false">"耐量子 TLS を必須にする"</string>
     <string name="mail_recipient_hint" formatted="false">"@ユーザー名またはメールアドレス"</string>
     <string name="mail_recipients" formatted="false">"受信者"</string>

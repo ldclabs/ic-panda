@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>邮箱加密密钥</string>
+	<key>Key generation</key>
+	<string>密钥代数</string>
+	<key>Not published</key>
+	<string>尚未发布</string>
+	<key>Unable to confirm publication</key>
+	<string>暂时无法确认发布状态</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>拥有根管理权限的设备会在账户同步时自动发布公钥，其他人用它给你发送 dMsg 加密邮件。</string>
+	<key>Aliases kept</key>
+	<string>当前保留的别名</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>暂停的别名仍占名额。销毁别名会腾出名额，该地址将永久停用。</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>过去 365 天的别名创建次数已达上限。等较早的一次创建超出这段时间，即可再建。销毁别名不会恢复创建次数。</string>
 </dict>
 </plist>

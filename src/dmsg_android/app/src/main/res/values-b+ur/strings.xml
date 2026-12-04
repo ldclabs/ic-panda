@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"مقامی پاس ورڈ"</string>
     <string name="local_password_length" formatted="false">"کم از کم 12 حروف استعمال کریں۔"</string>
     <string name="mail_alias_recipients" formatted="false">"نجی عرف استعمال کرتے وقت ہر وصول کنندہ کا ای میل پتہ درج کریں۔"</string>
+    <string name="mail_alias_slots_hint" formatted="false">"عارضی طور پر روکے گئے پتے بھی شمار ہوتے ہیں۔ کسی متبادل پتے کو تلف کرنے سے جگہ خالی ہو جاتی ہے اور وہ پتہ ہمیشہ کے لیے بند ہو جاتا ہے۔"</string>
+    <string name="mail_alias_year_full" formatted="false">"گزشتہ 365 دنوں میں متبادل پتے بنانے کی حد پوری ہو گئی ہے۔ کسی پرانے پتے کو بنے 365 دن سے زیادہ ہو جائیں تو نیا پتہ بنا سکتے ہیں۔ پتہ تلف کرنے سے یہ حد دوبارہ شروع نہیں ہوتی۔"</string>
+    <string name="mail_aliases_kept" formatted="false">"محفوظ متبادل پتے"</string>
     <string name="mail_allow_future" formatted="false">"اس بھیجنے والے کو ہمیشہ اجازت دیں"</string>
     <string name="mail_check_sent" formatted="false">"بھیجی گئی میل دیکھیں"</string>
     <string name="mail_checked_sent" formatted="false">"میں نے بھیجی گئی میل دیکھ لی ہے"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"فارمیٹ شدہ پیغام دیکھیں"</string>
     <string name="mail_identity_unavailable" formatted="false">"شناخت کی تصدیق نہیں ہو سکی۔ کنکشن ملنے پر دوبارہ کوشش کریں۔"</string>
     <string name="mail_imported" formatted="false">"درآمد شدہ"</string>
+    <string name="mail_key_auto_hint" formatted="false">"اکاؤنٹ کی ہم وقت سازی کے دوران روٹ منتظم کے اختیار والا آلہ خود بخود وہ عوامی کلید شائع کرتا ہے جس سے دوسرے لوگ آپ کو خفیہ کردہ dMsg ای میل بھیج سکتے ہیں۔"</string>
     <string name="mail_key_check" formatted="false">"بھیجتے وقت dMsg ہر وصول کنندہ کی خفیہ کاری کی کلیدوں کی جانچ کرتا ہے۔"</string>
+    <string name="mail_key_generation" formatted="false">"کلید کی نسل"</string>
+    <string name="mail_key_not_published" formatted="false">"ابھی شائع نہیں ہوئی"</string>
+    <string name="mail_key_title" formatted="false">"ای میل کی خفیہ کاری کی کلید"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"اشاعت کی تصدیق نہیں ہو سکی"</string>
     <string name="mail_pq_tls" formatted="false">"پوسٹ کوانٹم TLS لازمی"</string>
     <string name="mail_recipient_hint" formatted="false">"@نام یا ای میل"</string>
     <string name="mail_recipients" formatted="false">"وصول کنندگان"</string>

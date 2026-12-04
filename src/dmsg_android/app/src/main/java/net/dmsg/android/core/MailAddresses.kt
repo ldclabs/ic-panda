@@ -27,6 +27,16 @@ internal fun replyIdentity(raw: String?): String {
     return if (privacyAlias(address)) address.substringBefore('@').substringBefore('+') + "@dmsg.net" else address
 }
 
+internal data class MailComposition(
+    val to: String = "",
+    val from: String = "",
+    val subject: String = "",
+    val body: String = "",
+    val key: String = "to:" + to,
+    val inReplyTo: String? = null,
+    val threadId: String? = null,
+)
+
 internal data class MailDraft(
     val from: String = "",
     val to: String = "",

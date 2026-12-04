@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>ইমেল এনক্রিপশন কী</string>
+	<key>Key generation</key>
+	<string>কী প্রজন্ম</string>
+	<key>Not published</key>
+	<string>প্রকাশিত হয়নি</string>
+	<key>Unable to confirm publication</key>
+	<string>প্রকাশের অবস্থা নিশ্চিত করা যায়নি</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>অ্যাকাউন্ট সিঙ্ক করার সময় রুট প্রশাসকের ডিভাইস স্বয়ংক্রিয়ভাবে পাবলিক কী প্রকাশ করে। অন্যরা এই কী দিয়ে আপনাকে এনক্রিপ্ট করা dMsg ইমেল পাঠান।</string>
+	<key>Aliases kept</key>
+	<string>রাখা উপনাম</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>সাময়িকভাবে বন্ধ উপনামও গণনা করা হয়। উপনাম ধ্বংস করলে একটি স্থান খালি হয় এবং ঠিকানাটি স্থায়ীভাবে বন্ধ হয়।</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>গত ৩৬৫ দিনে উপনাম তৈরির সীমা পূর্ণ হয়েছে। আগের কোনো উপনাম তৈরির পর ৩৬৫ দিন পেরোলে আরেকটি তৈরি করতে পারবেন। উপনাম ধ্বংস করলে এই সীমা বদলায় না।</string>
 </dict>
 </plist>

@@ -27,16 +27,6 @@ internal fun openGlobalChannelHit(client: ClientController, channelId: String, s
     client.navigation.push(Route("messages", id = channelId, sequence = sequence))
 }
 
-internal fun openGlobalLetterHit(client: ClientController, hit: LetterSearchHit) {
-    client.navigation.open("messages")
-    val field = when (hit.boxKind) {
-        "sent", "pending" -> "sent"
-        "draft" -> "draft"
-        else -> null
-    }
-    client.navigation.push(Route("inbox", id = hit.id, field = field))
-}
-
 internal fun openGlobalFileHit(client: ClientController, id: String, isFolder: Boolean, parent: String = "root") {
     client.navigation.open("files")
     if (isFolder) client.navigation.folder(id) else client.navigation.push(Route("files", id = id, folder = parent))
@@ -84,8 +74,8 @@ internal fun LazyListScope.globalSearchResults(
         items(result.emails, key = { "email:" + it.emailId }) { message ->
             ListRow(message.displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject)),
                 supporting = message.displaySender(str(R.string.email_no_recipient), str(R.string.email_unknown_sender))) {
-                client.navigation.open("messages")
-                client.navigation.push(Route("email", id = message.emailId))
+                client.navigation.messageScope("email", message.folder)
+                client.navigation.select(message.emailId)
             }
         }
     }
@@ -140,12 +130,12 @@ internal fun LazyListScope.globalSearchResults(
         }
     }
     if (result.letters.isNotEmpty()) {
-        item(key = "global-h-letters") { SectionTitle(str(R.string.text_letters_cfbff5c)) }
+        item(key = "global-h-letters") { SectionTitle(str(R.string.text_drafts_14a9642)) }
         items(result.letters, key = { "gl:${it.boxKind}:${it.id}" }) { hit ->
             val who = hit.displayName?.takeIf(String::isNotBlank) ?: hit.account
             BrowseRow(
                 buildHighlightedText(who, hit.nameSpans),
-                Modifier.clickable { openGlobalLetterHit(client, hit) },
+                Modifier.clickable { client.navigation.messageScope("email"); client.navigation.push(Route("email-draft", id = hit.id)) },
                 leading = { BrowseIcon(Icons.Outlined.MailOutline) },
                 supporting = {
                     if (hit.snippetSpans.isNotEmpty()) {

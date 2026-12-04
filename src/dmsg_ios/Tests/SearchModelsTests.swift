@@ -50,14 +50,13 @@ final class SearchModelsTests: XCTestCase {
     @MainActor func testGlobalHitsReplaceThePreviousWorkspaceDestination() {
         let model = SessionModel()
         model.route.message = "old-channel"
-        model.openGlobalLetterHit(LetterSearchHit(id: "draft-1", boxKind: "draft", account: "",
-                                                  createdAt: 0, read: true, archived: false, state: "draft"))
-        XCTAssertEqual(model.route.messagesMode, 1)
+        model.openLegacyDraft("draft-1")
+        XCTAssertEqual(model.route.messagesMode, .email)
         XCTAssertEqual(model.route.letterDraft, "draft-1")
         XCTAssertNil(model.route.message)
         model.openGlobalChannelHit("channel-1", sequence: 5)
         XCTAssertEqual(model.route.message, "hit:channel-1:5")
-        model.route.messagesMode = 1
+        model.route.messagesMode = .email
         XCTAssertNil(model.route.message)
 
         model.route.file = "old-file"

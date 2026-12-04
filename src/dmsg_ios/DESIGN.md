@@ -68,6 +68,10 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
 
 ## Screens
 
+- Messages keeps Conversations, Email and the active mailbox folder menu in one row under
+  search. Contacts opens from Account and from matching global search results. The email
+  composer offers its own contact picker.
+
 - Vault fields work as in Passwords: tapping the value copies it, a hidden value has its
   own eye button, and the `⋯` menu keeps the rarer actions (website, large type, field
   reference). The header reads as one line, "Password · Synced".

@@ -232,7 +232,7 @@ struct ScreenerStatusData: Decodable, Equatable, Sendable {
     }
 }
 
-struct EmailComposeLibraryAttachment: Equatable, Identifiable, Sendable {
+struct EmailComposeLibraryAttachment: Codable, Equatable, Identifiable, Sendable {
     let file: String
     let version: String
     let name: String
@@ -475,7 +475,6 @@ struct EmailDetailView: View {
     @State private var busy = false
     @State private var allowRemoteImages = false
     @State private var showSecurityDetails = false
-    @State private var replying = false
 
     @Environment(\.openURL) private var openURL
     @State private var automaticallyMarked = false
@@ -492,7 +491,7 @@ struct EmailDetailView: View {
             if failed {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
             } else if detail == nil {
-                ProgressView("Loading…")
+                ProgressView("Loading…").accessibilityIdentifier("email.reader.loading")
             } else if let detail {
                 let summary = detail.summary
                 let sec = EmailSecurityDescriptor.forTier(summary.securityTier)
@@ -600,7 +599,13 @@ struct EmailDetailView: View {
                         let readable = !detail.text.isEmpty
                             ? detail.text
                             : (detail.sanitizedHtml.map(stripBasicHTML) ?? "—")
-                        if !readable.isEmpty, readable != "—" { Text(verbatim: readable).textSelection(.enabled) }
+                        if !readable.isEmpty, readable != "—" {
+                            let body = Text(verbatim: readable).textSelection(.enabled)
+                            if summary.emailId.hasPrefix("legacy:") {
+                                body.reminderVisible(.inbox(String(summary.emailId.dropFirst("legacy:".count))), watermark: 1,
+                                                     ready: !model.blockedAccounts.contains(summary.from))
+                            } else { body }
+                        }
                         if detail.sanitizedHtml?.isEmpty == false {
                             Button("View formatted message", systemImage: "doc.richtext") { showingHTML = true }
                         }
@@ -636,7 +641,12 @@ struct EmailDetailView: View {
             if let summary = detail?.summary, !summary.legacy, summary.folder != "screener" {
                 ToolbarItemGroup(placement: .primaryAction) {
                     if !summary.replyTo.isEmpty {
-                        Button("Reply", systemImage: "arrowshape.turn.up.left") { replying = true }
+                        Button("Reply", systemImage: "arrowshape.turn.up.left") {
+                            let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
+                            model.mailEditor.open(EmailComposition(initialTo: summary.replyTo, initialFrom: summary.replyFrom,
+                                initialSubject: subject, replyDraftID: emailId, inReplyTo: detail?.messageId ?? summary.emailId,
+                                threadId: summary.threadId ?? summary.emailId), model: model)
+                        }
                             .disabled(busy).accessibilityIdentifier("email.reply")
                     }
                     Menu("Actions", systemImage: "ellipsis.circle") {
@@ -659,7 +669,7 @@ struct EmailDetailView: View {
                 }
             }
         }
-        .task(id: "\(emailId):\(model.epoch)") {
+        .task(id: "\(emailId):\(model.epoch):\(model.concealed)") {
             await load()
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .data, defaultFilename: exportName) { result in
@@ -681,23 +691,6 @@ struct EmailDetailView: View {
         .confirmationDialog("Delete this email?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await decideScreener("delete", allowSender: false) } }
         } message: { Text(verbatim: detail?.summary.displaySubject ?? "") }
-        .sheet(isPresented: $replying) {
-            if let summary = detail?.summary {
-                let subj = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
-                NavigationStack {
-                    EmailComposeSheet(
-                        initialTo: summary.replyTo,
-                        initialFrom: summary.replyFrom,
-                        initialSubject: subj,
-                        replyDraftID: emailId,
-                        inReplyTo: detail?.messageId ?? summary.emailId,
-                        threadId: summary.threadId ?? summary.emailId
-                    ) {
-                        await onChanged()
-                    }
-                }
-            }
-        }
     }
 
     @ViewBuilder private func addressRow(_ label: LocalizedStringKey, _ addresses: [String]) -> some View {
@@ -734,24 +727,25 @@ struct EmailDetailView: View {
     }
 
     private func load() async {
-        guard let engine = model.mailContactsEngine, !model.concealed else { return }
+        guard !model.concealed else { return }
+        guard let engine = model.mailContactsEngine else { failed = true; return }
         let epoch = model.epoch
         failed = false
         do {
             let loaded: EmailDetailData = try model.decode(
                 try await engine.emailGet(emailId: emailId, allowRemoteImages: allowRemoteImages)
             )
-            guard epoch == model.epoch, !Task.isCancelled else { return }
+            guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
             detail = loaded
             if !automaticallyMarked && !loaded.summary.read && !loaded.summary.legacy && loaded.summary.folder == "inbox" {
                 automaticallyMarked = true
                 _ = try await engine.emailMark(emailId: emailId, folder: nil, read: true, starred: nil)
-                guard epoch == model.epoch, !Task.isCancelled else { return }
+                guard epoch == model.epoch, !model.concealed, !Task.isCancelled else { return }
                 detail?.summary.read = true
                 await onChanged()
             }
         } catch {
-            if epoch == model.epoch, !Task.isCancelled {
+            if epoch == model.epoch, !model.concealed, !Task.isCancelled {
                 if detail == nil { failed = true } else { allowRemoteImages = false; model.report(error) }
             }
         }
@@ -787,7 +781,7 @@ struct EmailDetailView: View {
     }
 }
 
-struct EmailDraft: Equatable {
+struct EmailDraft: Equatable, Codable {
     var fromAddress = ""
     var toText = ""
     var ccText = ""
@@ -824,25 +818,30 @@ struct EmailDraft: Equatable {
     }
 }
 
-struct EmailComposeSheet: View {
+struct EmailComposition: Identifiable, Equatable, Codable {
     var initialTo = ""
     var initialFrom = ""
     var initialSubject = ""
+    var initialBody = ""
+    var legacyDraftID: String?
     var replyDraftID: String? = nil
     var inReplyTo: String? = nil
     var threadId: String? = nil
-    let onSent: () async -> Void
+    var id: String { legacyDraftID.map { "legacy:" + $0 } ?? replyDraftID.map { "reply:" + $0 } ?? "to:" + initialTo }
+}
+
+struct EmailComposeSheet: View {
+    let composition: EmailComposition
 
     @Environment(SessionModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var draft = EmailDraft()
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @FocusState private var focusedField: RecipientField?
     @State private var workspace: UInt64?
     @State private var fromChoices: [String] = []
     @State private var choicesFailed = false
     @State private var showCcBcc = false
     @State private var discarding = false
     @State private var pickingAttachment = false
-    @State private var completed = false
     @State private var pickingTarget: RecipientField?
     @State private var sending = false
     @State private var failure: String?
@@ -852,10 +851,18 @@ struct EmailComposeSheet: View {
         var id: String { rawValue }
     }
 
-    private var draftKey: String { replyDraftID.map { "reply:" + $0 } ?? "to:" + initialTo }
+    private var draftKey: String { composition.id }
     private var initialDraft: EmailDraft {
-        EmailDraft(fromAddress: EmailDraft.replyIdentity(initialFrom), toText: initialTo, subject: initialSubject)
+        EmailDraft(fromAddress: EmailDraft.replyIdentity(composition.initialFrom), toText: composition.initialTo, subject: composition.initialSubject, bodyText: composition.initialBody)
     }
+    private var draft: EmailDraft {
+        get { model.mailEditor.draft(draftKey) ?? initialDraft }
+        nonmutating set {
+            guard workspace == model.viewGeneration, model.mailEditor.active?.id == draftKey else { return }
+            model.mailEditor.edit(newValue == initialDraft ? nil : newValue, id: draftKey, model: model)
+        }
+    }
+    private var fields: Binding<EmailDraft> { Binding(get: { draft }, set: { draft = $0 }) }
     private var dirty: Bool { workspace != nil && draft != initialDraft }
     private var toList: [String] { EmailDraft.addresses(draft.toText) }
     private var ccList: [String] { EmailDraft.addresses(draft.ccText) }
@@ -890,158 +897,47 @@ struct EmailComposeSheet: View {
     }
 
     var body: some View {
-        Form {
-            if let failure {
-                Section {
-                    NoticeBar(text: failure)
-
-                }
-            }
-            if draft.uncertain {
-                Section {
-                    NoticeBar(text: String(localized: "Delivery is unconfirmed. Check Sent before sending again."))
-                    Button("Check Sent") {
-                        model.emailDrafts[draftKey] = draft
-                        model.route.messagesMode = 2
-                        model.route.emailFolder = .sent
-                        model.route.message = nil
-                        model.selectedTab = .messages
-                        dismiss()
-                    }
-                    Button("I checked Sent") { draft.uncertain = false }
-                }
-            }
-            if !fromChoices.isEmpty || !draft.fromAddress.isEmpty || choicesFailed {
-                Section {
-                    Picker("Sender", selection: $draft.fromAddress) {
-                        Text("Account").tag("")
-                        if !availableFrom { Text(verbatim: draft.fromAddress).tag(draft.fromAddress) }
-                        ForEach(fromChoices, id: \.self) { addr in
-                            Text(verbatim: addr).tag(addr)
-                        }
-                    }
-                    if !availableFrom { Text("Choose an available sender to reply.").rowSubtitle() }
-                    if choicesFailed { SettingsLoadStatus(loading: false, failed: true) { Task { await loadFromChoices() } } }
-                }
-            }
-            Section {
-                recipientField("To", text: $draft.toText, field: .to)
-                if showCcBcc {
-                    recipientField("Cc", text: $draft.ccText, field: .cc)
-                    recipientField("Bcc", text: $draft.bccText, field: .bcc)
-                } else {
-                    Button("Add Cc / Bcc") { showCcBcc = true }
-                        .font(.footnote)
-                }
-            } footer: {
-                if allRecipients.count > 20 {
-                    Text("A single email supports at most 20 recipients.")
-                        .foregroundStyle(.red)
-                } else if invalidAddress {
-                    Text("Enter a valid email address.").foregroundStyle(.red)
-                } else if incompatibleAlias {
-                    Text("Use an email address for each recipient when sending from a privacy alias.")
-                } else if externalCount > 0 {
-                    Text("External recipients receive this message by email (SMTP).")
-                } else if !allRecipients.isEmpty {
-                    Text("dMsg checks recipient keys before sending.")
-                        .foregroundStyle(Theme.forest)
-                }
-            }
-            Section {
-                SettingsField("Subject") {
-                    TextField("Subject", text: $draft.subject, prompt: Text(verbatim: "")).accessibilityIdentifier("email.compose.subject")
-                }
-                SettingsField("Message") {
-                    TextEditor(text: $draft.bodyText)
-                        .frame(minHeight: 140)
-                        .accessibilityIdentifier("email.compose.body")
-                }
-            }
-            Section {
-                ForEach(Array(draft.attachments.enumerated()), id: \.element.id) { idx, att in
-                    let isCloud = idx < attachmentPlan.modes.count && attachmentPlan.modes[idx] == .cloud
-                    HStack(spacing: 8) {
-                        Image(systemName: isCloud ? "link" : "paperclip")
-                            .foregroundStyle(Theme.forest)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: att.name)
-                                .font(.body)
-                                .lineLimit(1)
-                            HStack(spacing: 6) {
-                                Text(verbatim: formatEmailBytes(att.size))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                if isCloud {
-                                    Text("Encrypted cloud link")
-                                        .font(.caption2.weight(.medium))
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(Theme.fill, in: Capsule())
-                                        .foregroundStyle(Theme.forest)
-                                }
-                            }
-                        }
-                        Spacer(minLength: 4)
-                        Button(role: .destructive) {
-                            draft.attachments.removeAll { $0.id == att.id }
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Remove")
-                    }
-                }
-                if attachmentPlan.cloudCount > 0 {
-                    Picker("Expires after", selection: $draft.cloudExpiryDays) {
-                        Text("1 day").tag(1)
-                        Text("7 days").tag(7)
-                        Text("30 days").tag(30)
-                    }
-                }
-                Button("Attach file", systemImage: "paperclip") {
-                    pickingAttachment = true
-                }
-                .disabled(sending)
-                .accessibilityIdentifier("email.compose.attach")
-            } header: {
-                Text("Attachments")
-            } footer: {
-                Text("Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.")
-            }
+        List {
+            composerRows.plainListRows()
         }
+        .listStyle(.plain)
         .disabled(sending)
-        .privateScreen()
+        .privateScreen(.plain)
         .navigationTitle("New Email")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { if dirty { discarding = true } else { dismiss() } }.disabled(sending)
+                Button("Cancel", systemImage: "xmark") { if dirty { discarding = true } else { model.mailEditor.close(model) } }
+                    .labelStyle(.iconOnly).disabled(sending)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Attach file", systemImage: "paperclip") { pickingAttachment = true }
+                    .labelStyle(.iconOnly).disabled(sending).accessibilityIdentifier("email.compose.attach")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await send() } } label: { if sending { ProgressView("Sending") } else { Text("Send") } }
+                Button { Task { await send() } } label: {
+                    if sending { ProgressView().accessibilityLabel("Sending") }
+                    else { Label("Send", systemImage: "arrow.up").labelStyle(.iconOnly) }
+                }
+                .accessibilityLabel(sending ? Text("Sending") : Text("Send"))
                     .disabled(!canSend)
                     .accessibilityIdentifier("email.compose.send")
             }
         }
         .background(DraftDismissGuard(blocked: dirty || sending) { if !sending { discarding = true } })
         .confirmationDialog("Leave this form?", isPresented: $discarding, titleVisibility: .visible) {
-            Button("Keep draft and leave") { model.emailDrafts[draftKey] = draft; dismiss() }
-            Button("Discard draft", role: .destructive) { completed = true; model.emailDrafts[draftKey] = nil; dismiss() }
+            Button("Keep draft and leave") { model.mailEditor.edit(draft, id: draftKey, model: model); model.mailEditor.close(model) }
+            Button("Discard draft", role: .destructive) { model.mailEditor.edit(nil, id: draftKey, model: model); model.mailEditor.close(model) }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("Your draft stays until this workspace locks. Nothing is submitted.") }
+        }
         .onAppear {
             guard workspace == nil else { return }
             workspace = model.viewGeneration
-            draft = model.emailDrafts[draftKey] ?? initialDraft
             showCcBcc = !draft.ccText.isEmpty || !draft.bccText.isEmpty
+            if draft == initialDraft && draft.toText.isEmpty { focusedField = .to }
         }
-        .onChange(of: draft) { _, value in
-            if workspace == model.viewGeneration, !completed { model.emailDrafts[draftKey] = value == initialDraft ? nil : value }
-        }
-        .task {
+        .task(id: model.concealed) {
+            guard !model.concealed else { return }
             await loadFromChoices()
         }
         .sheet(isPresented: $pickingAttachment) {
@@ -1087,17 +983,143 @@ struct EmailComposeSheet: View {
         }
     }
 
-    private func recipientField(_ title: LocalizedStringKey, text: Binding<String>, field: RecipientField) -> some View {
-        SettingsField(title) {
-            HStack {
-                TextField(title, text: text, prompt: field == .to ? Text("@handle or email") : Text(verbatim: ""), axis: .vertical)
-                    .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .environment(\.layoutDirection, .leftToRight)
-                    .accessibilityLabel(title).accessibilityIdentifier("email.compose." + field.rawValue)
-                Button { pickingTarget = field } label: { Image(systemName: "person.crop.circle.badge.plus") }
-                    .frame(minWidth: 44, minHeight: 44).buttonStyle(.borderless)
-                    .accessibilityLabel(Text("Pick from contacts") + Text(verbatim: " · ") + Text(title))
+    @ViewBuilder private var composerRows: some View {
+        if let failure {
+            Section {
+                NoticeBar(text: failure)
             }
+        }
+        if draft.uncertain && !sending {
+            Section {
+                NoticeBar(text: String(localized: "Delivery is unconfirmed. Check Sent before sending again."))
+                Button("Check Sent") {
+                    model.mailEditor.edit(draft, id: draftKey, model: model)
+                    model.route.messagesMode = .email
+                    model.route.emailFolder = .sent
+                    model.route.message = nil
+                    model.selectedTab = .messages
+                    model.mailEditor.close(model)
+                }
+                Button("I checked Sent") { draft.uncertain = false }
+            }
+        }
+        Section {
+            recipientField("To", text: fields.toText, field: .to)
+            DisclosureGroup(isExpanded: $showCcBcc) {
+                recipientField("Cc", text: fields.ccText, field: .cc)
+                recipientField("Bcc", text: fields.bccText, field: .bcc)
+                Picker("Sender", selection: fields.fromAddress) {
+                    Text("Account").tag("")
+                    if !availableFrom { Text(verbatim: draft.fromAddress).tag(draft.fromAddress) }
+                    ForEach(fromChoices, id: \.self) { Text(verbatim: $0).tag($0) }
+                }
+                if !availableFrom { Text("Choose an available sender to reply.").rowSubtitle() }
+            } label: {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(spacing: 6))
+                layout {
+                    Text("Cc") + Text(verbatim: " / ") + Text("Bcc")
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    (Text("Sender") + Text(verbatim: " · ") + Text(draft.fromAddress.isEmpty ? String(localized: "Account") : draft.fromAddress))
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1).truncationMode(.middle)
+                }.foregroundStyle(.secondary)
+            }.accessibilityIdentifier("email.compose.headers")
+            if choicesFailed { SettingsLoadStatus(loading: false, failed: true) { Task { await loadFromChoices() } } }
+            HStack(alignment: .firstTextBaseline) {
+                Text("Subject").foregroundStyle(.secondary)
+                TextField("Subject", text: fields.subject, prompt: Text(verbatim: ""), axis: .vertical)
+                    .accessibilityIdentifier("email.compose.subject")
+            }
+        } footer: {
+            if allRecipients.count > 20 {
+                Text("A single email supports at most 20 recipients.")
+                    .foregroundStyle(.red)
+            } else if invalidAddress {
+                Text("Enter a valid email address.").foregroundStyle(.red)
+            } else if incompatibleAlias {
+                Text("Use an email address for each recipient when sending from a privacy alias.")
+            } else if externalCount > 0 {
+                Text("External recipients receive this message by email (SMTP).")
+            } else if !allRecipients.isEmpty {
+                Text("dMsg checks recipient keys before sending.")
+                    .foregroundStyle(Theme.forest)
+            }
+        }
+        Section {
+            TextEditor(text: fields.bodyText)
+                    .scrollContentBackground(.hidden)
+                .frame(minHeight: 220, alignment: .topLeading)
+                .accessibilityLabel("Message").accessibilityIdentifier("email.compose.body")
+                .listRowSeparator(.hidden)
+        }
+        if !draft.attachments.isEmpty {
+            Section {
+                ForEach(Array(draft.attachments.enumerated()), id: \.element.id) { idx, att in
+                    let isCloud = idx < attachmentPlan.modes.count && attachmentPlan.modes[idx] == .cloud
+                    HStack(spacing: 8) {
+                        Image(systemName: isCloud ? "link" : "paperclip")
+                            .foregroundStyle(Theme.forest)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: att.name)
+                                .font(.body)
+                                .lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(verbatim: formatEmailBytes(att.size))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                if isCloud {
+                                    Text("Encrypted cloud link")
+                                        .font(.caption2.weight(.medium))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Theme.fill, in: Capsule())
+                                        .foregroundStyle(Theme.forest)
+                                }
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        Button(role: .destructive) {
+                            draft.attachments.removeAll { $0.id == att.id }
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove")
+                    }
+                }
+                if attachmentPlan.cloudCount > 0 {
+                    Picker("Expires after", selection: fields.cloudExpiryDays) {
+                        Text("1 day").tag(1)
+                        Text("7 days").tag(7)
+                        Text("30 days").tag(30)
+                    }
+                }
+            } header: { Text("Attachments") } footer: {
+                Text("Files that exceed the message limit are sent as encrypted links. Maximum file size is 100 MiB.")
+            }
+        }
+    }
+
+    private func recipientField(_ title: LocalizedStringKey, text: Binding<String>, field: RecipientField) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 8))
+        let picker = Button { pickingTarget = field } label: { Image(systemName: "plus.circle.fill").font(.title3) }
+            .frame(minWidth: 44, minHeight: 44).buttonStyle(.borderless)
+            .accessibilityLabel(Text("Pick from contacts") + Text(verbatim: " · ") + Text(title))
+        return layout {
+            if typeSize.isAccessibilitySize {
+                HStack { Text(title).foregroundStyle(.secondary); Spacer(); picker }
+            } else { Text(title).foregroundStyle(.secondary) }
+            TextField(title, text: text, prompt: Text(verbatim: ""), axis: .vertical)
+                .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                .environment(\.layoutDirection, .leftToRight)
+                .focused($focusedField, equals: field)
+                .accessibilityLabel(title).accessibilityIdentifier("email.compose." + field.rawValue)
+            if !typeSize.isAccessibilitySize { picker }
         }
     }
 
@@ -1126,6 +1148,8 @@ struct EmailComposeSheet: View {
 
     private func send() async {
         guard let engine = model.mailContactsEngine, canSend else { return }
+        let epoch = model.epoch
+        var submitted = false
         sending = true
         failure = nil
         defer { sending = false }
@@ -1142,26 +1166,32 @@ struct EmailComposeSheet: View {
             cloudAttachmentExpiresInMs: attachmentPlan.cloudCount > 0
                 ? UInt64(draft.cloudExpiryDays) * 86_400_000
                 : nil,
-            inReplyTo: inReplyTo,
-            threadId: threadId,
+            inReplyTo: composition.inReplyTo,
+            threadId: composition.threadId,
             confirmSafetyWarnings: false
         )
         do {
             let json = try encodeEmailCompose(payload)
+            draft.uncertain = true
+            try await model.mailEditor.flush(model)
+            guard workspace == model.viewGeneration else { return }
+            guard epoch == model.epoch, !model.concealed else { draft.uncertain = false; return }
+            submitted = true
             let sent = try await engine.emailSendJson(inputJson: json)
             // The mail went out and sits in Sent; name the dMsg recipients who refused it.
             guard workspace == model.viewGeneration else { return }
-            completed = true
-            model.emailDrafts[draftKey] = nil
+            model.mailEditor.edit(nil, id: draftKey, model: model)
             let result: EmailSendResult? = try? model.decode(sent)
             let missed = result?.missed ?? []
             model.notice = missed.isEmpty
                 ? String(localized: "Email sent")
                 : String(localized: "Sent, but not delivered to \(missed.formatted(.list(type: .and))).")
-            dismiss()
-            await onSent()
+            model.mailEditor.close(model)
+            model.emailRevision &+= 1
         } catch {
             guard workspace == model.viewGeneration else { return }
+            if submitted && (epoch != model.epoch || model.concealed || Task.isCancelled) { return }
+            draft.uncertain = false
             if case MobileError.Failure(let code) = error, ["EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING"].contains(code) {
                 draft.uncertain = true
             } else if case MobileError.Failure("FORBIDDEN") = error {
@@ -1216,7 +1246,7 @@ private struct EmailContactPickerSheet: View {
                 Button("Cancel") { dismiss() }
             }
         }
-        .task(id: "\(query):\(model.epoch)") {
+        .task(id: "\(query):\(model.epoch):\(model.concealed)") {
             await load()
         }
     }

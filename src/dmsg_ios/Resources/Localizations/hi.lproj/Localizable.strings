@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>ईमेल एन्क्रिप्शन कुंजी</string>
+	<key>Key generation</key>
+	<string>कुंजी की पीढ़ी</string>
+	<key>Not published</key>
+	<string>प्रकाशित नहीं हुई</string>
+	<key>Unable to confirm publication</key>
+	<string>प्रकाशन की पुष्टि नहीं हो सकी</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>खाता सिंक होने पर रूट व्यवस्थापक की अनुमति वाला डिवाइस वह सार्वजनिक कुंजी अपने आप प्रकाशित करता है जिससे दूसरे लोग आपको एन्क्रिप्टेड dMsg ईमेल भेज सकते हैं।</string>
+	<key>Aliases kept</key>
+	<string>रखे गए उपनाम</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>रोके गए उपनाम भी गिनती में आते हैं। उपनाम नष्ट करने पर उसकी जगह खाली हो जाती है और उसका पता स्थायी रूप से बंद हो जाता है।</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>पिछले 365 दिनों में उपनाम बनाने की सीमा पूरी हो गई है। पहले बनाए गए किसी उपनाम को 365 दिन से अधिक होने पर आप नया उपनाम बना सकते हैं। उपनाम नष्ट करने से यह सीमा रीसेट नहीं होती।</string>
 </dict>
 </plist>

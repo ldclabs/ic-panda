@@ -20,7 +20,17 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     private let recipient = "040g2081040g2081040g"
 
     private actor Mailbox {
+        var checkpoint: EmailEditorCheckpoint?
+        func save(_ value: EmailEditorCheckpoint) { if value.revision >= (checkpoint?.revision ?? 0) { checkpoint = value } }
+        var emailKeyGeneration: UInt64 = ProcessInfo.processInfo.arguments.contains("--ui-mail-key-missing") ? 0 : 1
+        func publish(rotate: Bool) { emailKeyGeneration = rotate ? emailKeyGeneration + 1 : max(1, emailKeyGeneration) }
         var read = false
+        private var firstDetailRead = true
+        func beginDetailRead() -> Bool {
+            defer { firstDetailRead = false }
+            return firstDetailRead
+        }
+
         var inbox = "inbox"
         var screened = "screener"
         var savedContact: String?
@@ -64,6 +74,10 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
             }
     }
 
+    override func emailEditorCheckpoint() async throws -> EmailEditorCheckpoint? { await mailbox.checkpoint }
+
+    override func saveEmailEditorCheckpoint(checkpoint: EmailEditorCheckpoint) async throws { await mailbox.save(checkpoint) }
+
     override func emailsList(folder: String?) async throws -> ObjectSnapshot {
         try snapshot(await summaries().filter { $0["folder"] as? String == folder })
     }
@@ -78,6 +92,9 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     }
     override func emailScreenerStatus() async throws -> ObjectSnapshot { try snapshot(["used_count": 1, "max_count": 50, "max_bytes": 26214400]) }
     override func emailGet(emailId: String, allowRemoteImages: Bool) async throws -> ObjectSnapshot {
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-slow-first-read"), await mailbox.beginDetailRead() {
+            try await Task.sleep(for: .seconds(30))
+        }
         guard let summary = await summaries().first(where: { $0["email_id"] as? String == emailId }) else { throw MobileError.Failure(code: "NOT_FOUND") }
         return try snapshot(["summary": summary, "sanitized_html": "<p>The revised notes are ready for <b>review</b>.</p>", "message_id": "<review@studio.example>",
                              "cc": ["team@studio.example"], "text": "The revised notes are ready for review.",
@@ -95,8 +112,8 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     override func emailEmptyTrash(beforeMs: UInt64?) async throws -> ObjectSnapshot { try snapshot([:]) }
     override func emailSendJson(inputJson: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "OFFLINE") }
     override func emailSettingsGet() async throws -> ObjectSnapshot {
-        try snapshot(["inbound_tls": "tls", "external_policy": "external_screener", "outbound_allowed": true, "alias_limit": 3, "alias_annual_cap": 10,
-                      "alias_annual_used": 1, "domain_limit": 1, "excess_aliases": 0, "excess_domains": 0,
+        try snapshot(["inbound_tls": "tls", "external_policy": "external_screener", "outbound_allowed": true, "alias_limit": 3, "alias_annual_cap": 6,
+                      "alias_annual_used": ProcessInfo.processInfo.arguments.contains("--ui-alias-cap") ? 6 : 1, "domain_limit": 1, "excess_aliases": 0, "excess_domains": 0,
                       "aliases": [["alias_norm": "studio-7c", "status": "active", "outbound_enabled": true]],
                       "domains": [["domain_norm": "studio.example", "status": "pending_verify", "catch_all": false,
                                    "senders": ["me"], "outbound_enabled": false, "verify_token": "fixture-token",
@@ -130,7 +147,16 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     override func contactBlockExternal(rule: String, blocked: Bool) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
     override func contactDelete(id: String, parent: String?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
     override func emailAliasManage(action: String, alias: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
-    override func emailPublishKey(rotate: Bool) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
+    override func emailKeyPublication() async throws -> ObjectSnapshot {
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-key-offline") { throw MobileError.Failure(code: "UNAVAILABLE") }
+        let generation = await mailbox.emailKeyGeneration
+        if generation == 0 { return try snapshot(["status": "missing", "can_publish": true] as [String: Any]) }
+        return try snapshot(["status": "published", "generation": generation, "can_publish": !ProcessInfo.processInfo.arguments.contains("--ui-mail-key-readonly")] as [String: Any])
+    }
+    override func emailPublishKey(rotate: Bool) async throws -> ObjectSnapshot {
+        await mailbox.publish(rotate: rotate)
+        return try snapshot([:])
+    }
     override func emailSettingsUpdate(externalPolicy: String?, outboundAliases: [String]?, outboundDomains: [String]?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
     override func emailInboundTlsUpdate(inboundTls: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }
     override func emailDomainManage(action: String, domain: String, catchAll: Bool?, senders: [String]?) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "UNAVAILABLE") }

@@ -41,7 +41,10 @@ class NotificationCoordinator(private val client: ClientController) {
         }
         when (target.kind) {
             "channel" -> client.navigation.push(Route("messages", id = target.id))
-            "inbox" -> client.navigation.push(Route("inbox", id = target.id))
+            "inbox" -> {
+                client.navigation.messageScope("email", "inbox")
+                target.id?.let { client.navigation.select("legacy:" + it) }
+            }
             "approval" -> client.approvals.open(target.id!!)
             "wallet" -> {
                 val wallet = target.wallet

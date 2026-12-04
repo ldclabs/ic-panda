@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Yerel parola"</string>
     <string name="local_password_length" formatted="false">"En az 12 karakter kullanın."</string>
     <string name="mail_alias_recipients" formatted="false">"Gizlilik takma adı kullanırken her alıcı için bir e-posta adresi girin."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Duraklatılan takma adresler de sayılır. Bir takma adresi yok etmek bir yer açar ve o adresi kalıcı olarak kullanımdan kaldırır."</string>
+    <string name="mail_alias_year_full" formatted="false">"Son 365 gündeki takma adres oluşturma sınırına ulaştınız. Önceki oluşturmalardan biri bu dönemin dışında kaldığında yeni bir adres oluşturabilirsiniz. Bir adresi yok etmek sınırı sıfırlamaz."</string>
+    <string name="mail_aliases_kept" formatted="false">"Tutulan takma adresler"</string>
     <string name="mail_allow_future" formatted="false">"Bu gönderene her zaman izin ver"</string>
     <string name="mail_check_sent" formatted="false">"Gönderilenleri kontrol et"</string>
     <string name="mail_checked_sent" formatted="false">"Gönderilenleri kontrol ettim"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Biçimlendirilmiş iletiyi görüntüle"</string>
     <string name="mail_identity_unavailable" formatted="false">"Kimlik doğrulanamadı. Bağlantı kurulduğunda tekrar deneyin."</string>
     <string name="mail_imported" formatted="false">"İçe aktarılan"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Hesap eşitlenirken kök yönetici yetkisine sahip bir cihaz, başkalarının size şifreli dMsg e-postası göndermek için ihtiyaç duyduğu açık anahtarı otomatik olarak yayımlar."</string>
     <string name="mail_key_check" formatted="false">"dMsg gönderim sırasında her alıcının şifreleme anahtarlarını denetler."</string>
+    <string name="mail_key_generation" formatted="false">"Anahtar nesli"</string>
+    <string name="mail_key_not_published" formatted="false">"Yayımlanmadı"</string>
+    <string name="mail_key_title" formatted="false">"E-posta şifreleme anahtarı"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Yayım durumu doğrulanamadı"</string>
     <string name="mail_pq_tls" formatted="false">"Kuantum sonrası TLS gerektir"</string>
     <string name="mail_recipient_hint" formatted="false">"@kullanıcı adı veya e-posta"</string>
     <string name="mail_recipients" formatted="false">"Alıcılar"</string>

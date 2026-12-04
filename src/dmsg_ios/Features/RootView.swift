@@ -31,7 +31,6 @@ struct RootView: View {
                     TabView(selection: $model.selectedTab) {
                         VaultView().tabItem { Label(AppTab.vault.title, glyph: AppTab.vault.icon) }.tag(AppTab.vault)
                         if !model.localAccount { MessagesView().tabItem { Label(AppTab.messages.title, glyph: AppTab.messages.icon) }.tag(AppTab.messages).badge(unreadMessages) }
-                        if !model.localAccount { ContactsView().tabItem { Label(AppTab.contacts.title, glyph: AppTab.contacts.icon) }.tag(AppTab.contacts) }
                         FilesView().tabItem { Label(AppTab.files.title, glyph: AppTab.files.icon) }.tag(AppTab.files)
                         Group { if model.localAccount { LocalAccountSettings() } else { AccountWorkspace() } }.tabItem { Label(AppTab.account.title, glyph: AppTab.account.icon) }.tag(AppTab.account)
                     }
@@ -52,6 +51,14 @@ struct RootView: View {
         .modifier(WorkspaceOverlays())
         .background(TouchActivityProbe { model.activity() })
         .modifier(VaultEditorPresentation())
+        .sheet(item: Binding(get: { model.unlocked ? model.mailEditor.active : nil }, set: { value in
+            if value == nil, !model.concealed { model.mailEditor.close(model) }
+        })) { composition in
+            NavigationStack { EmailComposeSheet(composition: composition) }
+        }
+        .task(id: "mail-editor:\(model.unlocked):\(model.concealed):\(model.viewGeneration)") {
+            if !model.localAccount { await model.mailEditor.load(model) }
+        }
         .task(id: "vault-editor:\(model.unlocked):\(model.concealed):\(model.viewGeneration)") {
             await model.vaultEditing.load(model)
         }

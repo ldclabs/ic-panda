@@ -1,75 +1,44 @@
 import SwiftUI
 @preconcurrency import DMsgCore
 
-enum LetterFolder: String, CaseIterable, Identifiable {
-    case inbox, sent, pending, drafts, archived
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .inbox: String(localized: "Inbox")
-        case .sent: String(localized: "Sent letters")
-        case .pending: String(localized: "Pending letters")
-        case .drafts: String(localized: "Drafts")
-        case .archived: String(localized: "Archived")
-        }
-    }
-}
-
 struct MessagesView: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.horizontalSizeClass) private var horizontalSize
     @State private var creating = false
-    @State private var writing: LetterDraft?
-    @State private var composingEmail = false
     private var emailFolder: EmailFolderKind { model.route.emailFolder }
     @State private var emails: [EmailSummaryData] = []
-    @State private var emailCounts: EmailCountsData?
     @State private var emailScreener: ScreenerStatusData?
     @State private var loadedEmailKey: EmailListKey?
     @State private var emailRead = 0
     @State private var emailSyncFailed = false
     @State private var emptyingTrash = false
     private var emailListKey: EmailListKey {
-        EmailListKey(folder: emailFolder, query: trimmedQuery, epoch: model.epoch, visible: mode == 2 && !searchingAll && !model.concealed)
+        EmailListKey(folder: emailFolder, query: trimmedQuery, epoch: model.epoch, revision: model.emailRevision, visible: mode == .email && !searchingAll && !model.concealed)
     }
     @State private var loadingEmails = false
     @State private var emailFailed = false
     @State private var confirmingEmptyTrash = false
-    @State private var inbox = InboxLoading()
-    @State private var folder = LetterFolder.inbox
-    @State private var unreadOnly = false
     @State private var query = ""
     @State private var searchScope: WorkspaceSearchScope = .current
     @State private var globalSearch = GlobalSearchStore()
     @State private var hasFileOnly = false
     @State private var channelHits: [ChannelDirectoryHit] = []
     @State private var richGroups: [RichChannelSearchGroup] = []
-    @State private var letterHits: [LetterSearchHit] = []
-    @State private var completedLetterSearch = ""
     @State private var searched: ChannelSearchKey?
     @State private var searchingChannels = false
-    @State private var searchingLetters = false
-    @State private var letterSearchFailed = false
     @State private var searchFailed = false
     @State private var searchRetry = 0
     @State private var paging: Set<String> = []
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var searchingAll: Bool { searchScope == .all && !trimmedQuery.isEmpty }
     private var searchKey: ChannelSearchKey {
-        ChannelSearchKey(query: mode == 0 && !searchingAll ? trimmedQuery : "",
-                         hasFile: mode == 0 && !searchingAll && hasFileOnly,
+        ChannelSearchKey(query: mode == .conversations && !searchingAll ? trimmedQuery : "",
+                         hasFile: mode == .conversations && !searchingAll && hasFileOnly,
                          epoch: model.epoch, revision: model.contentRevision, concealed: model.concealed || !model.unlocked,
                          channels: model.channels.map { ChannelSearchSource(id: $0.id, lastAt: $0.lastAt) },
                          messagesRevision: model.messageSearchRevision, blocked: model.blockedAccounts, retry: searchRetry)
     }
-    private var letterSearchKey: String {
-        guard mode == 1, !searchingAll, !trimmedQuery.isEmpty, !model.concealed, model.unlocked else { return "" }
-        return "\(model.epoch):\(model.contentRevision):\(folder.rawValue):\(trimmedQuery):\(searchRetry)"
-    }
-    @State private var limit = 50
-    @State private var marking: Set<String> = []
-    private var mode: Int { model.route.messagesMode }
+    private var mode: MessagesMode { model.route.messagesMode }
     private var channels: [ChannelItem] {
         let term = searchKey.query
         if term.isEmpty { return model.channels }
@@ -97,9 +66,8 @@ struct MessagesView: View {
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 Group {
-                    if mode == 0 { channelRows }
-                    else if mode == 2 { emailRows }
-                    else { letterRows }
+                    if mode == .conversations { channelRows }
+                    else { emailRows }
                 }.plainListRows(selectable: listSelection != nil)
                 }
             }.listStyle(.plain)
@@ -107,13 +75,12 @@ struct MessagesView: View {
                 // New, removed, reordered and newly read conversations animate, except with Reduce Motion.
                 .motion(Motion.move, value: channels.map { "\($0.id):\($0.unread)" })
                 .refreshable {
-                    if mode == 2 { await loadEmails(syncRemote: true) }
-                    else if mode == 1 { await loadLetters(refresh: true) }
+                    if mode == .email { await loadEmails(syncRemote: true) }
                     else { await model.synchronize() }
                 }
                 .scopeBar { if !barInList && !searchingAll { bars } }
                 .privateScreen(.plain).navigationTitle("Messages")
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == 0 ? "Search messages" : (mode == 2 ? "Search email" : "Search letters"))
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == .conversations ? "Search messages" : "Search email")
                 .searchScopes($searchScope) {
                     Text("Current").tag(WorkspaceSearchScope.current)
                     Text("All").tag(WorkspaceSearchScope.all)
@@ -121,10 +88,9 @@ struct MessagesView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { ActivityButton() }
                     ToolbarItemGroup(placement: .primaryAction) {
-                        if mode == 0 { Button("New conversation", systemImage: "plus") { creating = true } }
-                        else if mode == 2 { Button("Compose", systemImage: "square.and.pencil") { composingEmail = true }.accessibilityIdentifier("email.compose") }
-                        else { Button("Write a letter", systemImage: "square.and.pencil") { writing = LetterDraft() }.accessibilityIdentifier("letters.compose") }
-                        if mode == 2 {
+                        if mode == .conversations { Button("New conversation", systemImage: "plus") { creating = true } }
+                        else { Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(), model: model) }.accessibilityIdentifier("email.compose") }
+                        if mode == .email {
                             NavigationLink { EmailSettingsView() } label: { Label("Email and domains", systemImage: "gearshape") }.accessibilityIdentifier("email.settings.link")
                         } else {
                             NavigationLink { MessageSettingsView() } label: { Label("Message settings", systemImage: "ellipsis.circle") }.accessibilityIdentifier("messages.settings")
@@ -132,66 +98,51 @@ struct MessagesView: View {
                     }
                 }
                 .task(id: searchKey) { await searchAll(searchKey) }
-                .task(id: letterSearchKey) { await searchLetters() }
                 .task(id: emailListKey) {
                     guard emailListKey.visible else { return }
                     await loadEmails(syncRemote: false)
                 }
                 .task(id: "\(mode):\(model.epoch):\(model.concealed)") {
                     guard !model.concealed else { return }
-                    if mode == 0 {
+                    if mode == .conversations {
                         await model.refresh()
                         while !Task.isCancelled {
                             await model.checkChannels()
                             do { try await Task.sleep(for: .seconds(model.pollSeconds(60))) } catch { break }
                         }
-                    } else if mode == 2 {
-                        await synchronizeMail()
                     } else {
-                        await loadLetters(refresh: false)
-                        while !Task.isCancelled {
-                            await loadLetters(refresh: true)
-                            do { try await Task.sleep(for: .seconds(model.pollSeconds(30))) } catch { break }
-                        }
+                        await synchronizeMail()
                     }
                 }
-                .onChange(of: model.contentRevision) { _, _ in if mode == 1 { Task { await loadLetters(refresh: false) } } }
                 .onChange(of: model.inboxHints) { _, _ in
-                    if mode == 1 { Task { await loadLetters(refresh: true) } }
-                    else if mode == 2 { Task { await loadEmails(syncRemote: true) } }
+                    if mode == .email { Task { await loadEmails(syncRemote: true) } }
                 }
         } detail: { id in
-            if mode == 2, let id, id.hasPrefix("email:") {
+            if mode == .email, let id, id.hasPrefix("email:") {
                 let emailId = String(id.dropFirst("email:".count))
                 EmailDetailView(emailId: emailId) { await loadEmails(syncRemote: false) }.id(emailId)
-            } else if mode == 1, let id, id.hasPrefix("received:"), let letter = inbox.letters.first(where: { "received:" + $0.id == id }) {
-                InboxDetail(letter: letter) { await loadLetters(refresh: false) }.id(letter.id)
-            } else if mode == 1, let letter = model.letters.history.first(where: { "sent:" + $0.id == id }) { SentLetterDetail(source: letter).id(letter.id) }
-            else if mode == 0, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
+            } else if mode == .conversations, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
                 ConversationView(channel: channel, at: target.sequence).id(id)
-            } else if mode == 0, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
-            else if id != nil && (mode == 0 && model.channels.isEmpty || mode == 1 && !inbox.known) { ProgressView("Loading…") }
-            else if mode == 2 { ContentUnavailableView("Select an email", systemImage: "envelope") }
-            else if mode == 1 { ContentUnavailableView("Select a letter", image: AppGlyph.inbox.assetName) }
+            } else if mode == .conversations, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
+            else if id != nil && mode == .conversations && model.channels.isEmpty { ProgressView("Loading…") }
+            else if mode == .email { ContentUnavailableView("Select an email", systemImage: "envelope") }
             else { ContentUnavailableView("Select a conversation", image: AppGlyph.channels.assetName) }
         }
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
-        .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false; limit = 50 }
-        .onChange(of: model.route.letterDraft.flatMap { model.letters.drafts[$0] }, initial: true) { _, draft in
-            if let draft { writing = draft; model.route.letterDraft = nil }
+        .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false }
+        .task(id: model.route.letterDraft) {
+            guard let id = model.route.letterDraft else { return }
+            await model.letters.load(model)
+            guard !Task.isCancelled, model.route.letterDraft == id else { return }
+            model.route.letterDraft = nil
+            if let draft = model.letters.drafts[id] {
+                model.mailEditor.open(EmailComposition(initialTo: draft.recipient, initialBody: draft.text, legacyDraftID: draft.id), model: model)
+            }
         }
-        .onChange(of: folder) { _, _ in model.route.message = nil; limit = 50; unreadOnly = false }
         .onChange(of: query) { _, value in
-            limit = 50
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { searchScope = .current; hasFileOnly = false }
         }
         .sheet(isPresented: $creating) { NavigationStack { ConversationSetupView { model.route.message = $0 } } }
-        .sheet(item: $writing) { draft in NavigationStack { LetterComposerView(draft: draft) } }
-        .sheet(isPresented: $composingEmail) {
-            NavigationStack {
-                EmailComposeSheet { await loadEmails(syncRemote: true) }
-            }
-        }
         .confirmationDialog("Empty Trash?", isPresented: $confirmingEmptyTrash, titleVisibility: .visible) {
             Button("Empty Trash", role: .destructive) { Task { await emptyEmailTrash() } }
         } message: {
@@ -202,12 +153,14 @@ struct MessagesView: View {
     @ViewBuilder private var bars: some View {
         @Bindable var model = model
         VStack(spacing: 0) {
-            BrowseScopes(title: "Messages", selection: $model.route.messagesMode, options: [
-                .init(value: 0, title: "Conversations", icon: AppGlyph.channels.image, identifier: "messages.mode.conversations", badge: model.unreadConversations),
-                .init(value: 2, title: "Email", icon: Image(systemName: "envelope"), identifier: "messages.mode.email", badge: emailCounts?.inboxUnread ?? 0),
-                .init(value: 1, title: "Letters", icon: AppGlyph.inbox.image, identifier: "messages.mode.letters", badge: model.unreadLetters),
-            ]).font(.subheadline).padding(.bottom, 8)
-            if mode == 0 && (!trimmedQuery.isEmpty || hasFileOnly) {
+            HStack(spacing: 0) {
+                BrowseScopes(title: "Messages", selection: $model.route.messagesMode, options: [
+                    .init(value: .conversations, title: "Conversations", icon: AppGlyph.channels.image, identifier: "messages.mode.conversations", badge: model.unreadConversations),
+                    .init(value: .email, title: "Email", icon: Image(systemName: "envelope"), identifier: "messages.mode.email", badge: model.emailCounts?.inboxUnread ?? 0),
+                ])
+                if mode == .email { emailFolderMenu.padding(.trailing, 16) }
+            }.font(.subheadline).padding(.bottom, 8)
+            if mode == .conversations && (!trimmedQuery.isEmpty || hasFileOnly) {
                 HStack(spacing: 6) {
                     BrowseTab(selected: hasFileOnly) { hasFileOnly.toggle() } label: {
                         Image(systemName: "paperclip").accessibilityHidden(true)
@@ -216,61 +169,32 @@ struct MessagesView: View {
                     Spacer(minLength: 0)
                 }.font(.subheadline).padding(.horizontal, 16).padding(.bottom, 8)
             }
-            if mode == 1 { letterFilters }
-            if mode == 2 { emailFilters }
         }
     }
 
-    private var emailFilters: some View {
-        HStack(spacing: 6) {
-            Menu {
-                Picker("Folder", selection: Binding(get: { emailFolder }, set: { next in
-                    model.route.message = nil
-                    model.route.emailFolder = next
-                })) {
-                    ForEach(EmailFolderKind.allCases) { f in
-                        Label(f.title, systemImage: f.systemImage).tag(f)
-                    }
+    private var emailFolderMenu: some View {
+        Menu {
+            Picker("Folder", selection: Binding(get: { emailFolder }, set: { next in
+                model.route.message = nil
+                model.route.emailFolder = next
+            })) {
+                ForEach(EmailFolderKind.allCases) { f in
+                    Label(f.title, systemImage: f.systemImage).tag(f)
                 }
-            } label: {
-                HStack(spacing: 5) {
-                    Text(emailFolder.title)
-                    if emailFolder == .screener, let count = emailCounts?.screener, count > 0 {
-                        Text(verbatim: "\(count)").font(.caption2.bold().monospacedDigit())
-                    }
-                    Image(systemName: "chevron.down").font(.footnote)
-                }
-                .browseTabShape(selected: true)
             }
-            .accessibilityLabel("Email folder").accessibilityValue(Text(emailFolder.title))
-            .accessibilityIdentifier("email.folder")
-
-            if emailFolder == .trash && (emailCounts?.trash ?? 0) > 0 {
-                BrowseTab(selected: false) { confirmingEmptyTrash = true } label: {
-                    Text("Empty Trash")
+        } label: {
+            HStack(spacing: 5) {
+                Text(emailFolder.title)
+                if emailFolder == .screener, let count = model.emailCounts?.screener, count > 0 {
+                    Text(verbatim: "\(count)").font(.caption2.bold().monospacedDigit())
                 }
-                .accessibilityIdentifier("email.empty-trash")
+                Image(systemName: "chevron.down").font(.footnote)
             }
-            Spacer(minLength: 0)
+            .browseTabShape(selected: false)
         }
-        .font(.subheadline)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-    }
+        .accessibilityLabel("Email folder").accessibilityValue(Text(emailFolder.title))
+        .accessibilityIdentifier("email.folder")
 
-    private var letterFilters: some View {
-        HStack(spacing: 6) {
-            Menu {
-                Picker("Folder", selection: $folder) { ForEach(LetterFolder.allCases) { Text($0.title).tag($0) } }
-            } label: {
-                HStack(spacing: 5) { Text(folder.title); Image(systemName: "chevron.down").font(.footnote) }.browseTabShape(selected: true)
-            }.accessibilityLabel("Folder").accessibilityValue(folder.title).accessibilityIdentifier("letters.folder")
-            if folder == .inbox {
-                BrowseTab(selected: unreadOnly) { unreadOnly.toggle() } label: { Text("Unread only") }
-                    .accessibilityIdentifier("letters.unread")
-            }
-            Spacer(minLength: 0)
-        }.font(.subheadline).padding(.horizontal, 16).padding(.bottom, 8)
     }
 
     @ViewBuilder private var channelRows: some View {
@@ -422,41 +346,6 @@ struct MessagesView: View {
         } catch { if searchKey == key && !Task.isCancelled { searchFailed = true } }
     }
 
-    private func searchLetters() async {
-        let key = letterSearchKey
-        let term = trimmedQuery
-        guard !key.isEmpty, !term.isEmpty else {
-            letterHits = []; searchingLetters = false
-            return
-        }
-        #if DEBUG
-        if model.uiTesting { letterHits = []; searchingLetters = false; return }
-        #endif
-        guard let engine = model.engine else { return }
-        searchingLetters = true
-        letterSearchFailed = false
-        defer { if letterSearchKey == key { searchingLetters = false } }
-        do {
-            try await Task.sleep(for: .milliseconds(160))
-            guard letterSearchKey == key, !Task.isCancelled else { return }
-            let boxKind: String = {
-                switch folder {
-                case .inbox: "inbox"
-                case .archived: "archive"
-                case .sent: "sent"
-                case .pending: "pending"
-                case .drafts: "draft"
-                }
-            }()
-            let hits: [LetterSearchHit] = try await model.decodeInBackground(try await engine.searchInbox(query: term, boxKind: boxKind))
-            guard letterSearchKey == key, !Task.isCancelled else { return }
-            letterHits = hits
-            completedLetterSearch = key
-        } catch {
-            if letterSearchKey == key, !Task.isCancelled { letterSearchFailed = true; completedLetterSearch = key }
-        }
-    }
-
     /// Renaming a conversation stays in its settings; muting only keeps the name it has.
     private func setMuted(_ channel: ChannelItem, muted: Bool) async {
         guard let engine = model.engine else { return }
@@ -481,150 +370,13 @@ struct MessagesView: View {
         } catch { if epoch == model.epoch { model.report(error) } }
     }
 
-    private var emptyLetterFolder: some View {
-        ContentUnavailableView(query.isEmpty ? "No letters yet" : "No matching results", image: AppGlyph.inbox.assetName)
-    }
-
-    private func matches(_ account: String, _ text: String) -> Bool {
-        query.isEmpty || account.localizedCaseInsensitiveContains(query) || text.localizedCaseInsensitiveContains(query) || model.people.people[account]?.name?.localizedCaseInsensitiveContains(query) == true
-    }
-
-    @ViewBuilder private var letterRows: some View {
-        if !trimmedQuery.isEmpty && !model.uiTesting {
-            let hits = letterHits.filter { !model.blockedAccounts.contains($0.account) && (folder != .inbox || !unreadOnly || !$0.read) }
-            if completedLetterSearch != letterSearchKey || searchingLetters {
-                ProgressView("Searching…").frame(maxWidth: .infinity)
-            } else if letterSearchFailed {
-                NoticeBar(text: String(localized: "The operation could not be completed. Please try again."))
-                Button("Retry") { searchRetry += 1 }
-            } else if hits.isEmpty {
-                emptyLetterFolder
-            } else {
-                ForEach(hits.prefix(limit)) { hit in
-                    if hit.boxKind == "draft", let draft = model.letters.drafts[hit.id] {
-                        Button { writing = draft } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(highlightedText(hit.displayName ?? hit.account, spans: hit.nameSpans)).font(.body.weight(.medium)).lineLimit(1)
-                                Text(highlightedText(draft.text, spans: hit.snippetSpans)).rowSubtitle().lineLimit(2)
-                            }
-                        }.compactObjectRow().accessibilityIdentifier("letter.draft.\(hit.id)")
-                    } else {
-                        let routeValue = (hit.boxKind == "sent" || hit.boxKind == "pending") ? "sent:" + hit.id : "received:" + hit.id
-                        NavigationLink(value: routeValue) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 6) {
-                                    Text(highlightedText(hit.displayName ?? hit.account, spans: hit.nameSpans)).font(.body.weight(.medium)).lineLimit(1)
-                                    Spacer(minLength: 4)
-                                    if hit.createdAt > 0 {
-                                        Text(Date(timeIntervalSince1970: Double(hit.createdAt) / 1000), style: .date).font(.footnote).foregroundStyle(.secondary)
-                                    }
-                                }
-                                if let spans = hit.snippetSpans, !spans.isEmpty {
-                                    Text(highlightedText("", spans: spans)).rowSubtitle().lineLimit(2)
-                                }
-                            }
-                        }.tag(routeValue).compactObjectRow()
-                    }
-                }
-                if hits.count > limit { LoadMoreRow(trigger: limit) { limit += 50 } }
-            }
-        } else if folder == .inbox || folder == .archived {
-            let received = inbox.letters.filter { $0.archived == (folder == .archived) && (!unreadOnly || $0.read == false) && !model.blockedAccounts.contains($0.sender) && matches($0.sender, $0.text) }
-            ForEach(Array(received.prefix(limit))) { letter in
-                NavigationLink(value: "received:" + letter.id) { InboxRow(letter: letter, selected: horizontalSize == .regular && model.route.message == "received:" + letter.id) }.compactObjectRow().accessibilityIdentifier("inbox.row.\(letter.id)")
-                    .tag("received:" + letter.id)
-                    .swipeActions {
-                        Button(LocalizedStringKey(letter.archived ? "Restore" : "Archive")) { Task { await mark(letter, read: letter.read, archived: !letter.archived) } }.tint(Theme.forest)
-                        Button(LocalizedStringKey(letter.read ? "Mark as unread" : "Mark as read")) { Task { await mark(letter, read: !letter.read, archived: letter.archived) } }
-                    }
-                    .disabled(marking.contains(letter.id))
-            }
-            if let failure = inbox.failure {
-                NoticeBar(text: failure).accessibilityIdentifier("inbox.failure")
-                Button("Retry") { Task { await loadLetters(refresh: true) } }.disabled(inbox.refreshing).accessibilityIdentifier("inbox.retry")
-            } else if received.isEmpty && inbox.known && !inbox.refreshing {
-                ContentUnavailableView(query.isEmpty && !unreadOnly ? (folder == .archived ? "No archived letters" : "No letters yet") : "No matching results", image: AppGlyph.inbox.assetName).accessibilityIdentifier("inbox.empty")
-                if folder == .inbox && query.isEmpty && !unreadOnly {
-                    Button("Write a letter") { writing = LetterDraft() }
-                    InboxPolicyHint()
-                }
-            }
-            if inbox.refreshing && received.isEmpty || !inbox.known && inbox.failure == nil { PlaceholderRows(identifier: "inbox.loading") }
-            if received.count > limit { LoadMoreRow(trigger: limit) { limit += 50 } }
-        } else {
-            SettingsLoadStatus(loading: model.letters.loading, failed: model.letters.failed) { Task { await model.letters.load(model) } }
-            if folder == .drafts {
-                let drafts = model.letters.drafts.values.filter { !$0.empty && matches($0.recipient, $0.text) }.sorted { $0.updatedAt > $1.updatedAt }
-                ForEach(Array(drafts.prefix(limit))) { draft in
-                    Button { writing = draft } label: { LetterSummary(account: draft.recipient, text: draft.text, date: draft.updatedAt, status: String(localized: "Drafts")) }
-                        .compactObjectRow().accessibilityIdentifier("letter.draft.\(draft.id)")
-                }
-                if !model.letters.loading && !model.letters.failed && drafts.isEmpty { emptyLetterFolder }
-                if drafts.count > limit { LoadMoreRow(trigger: limit) { limit += 50 } }
-            } else {
-                let sent = model.letters.history.filter { $0.pending == (folder == .pending) && matches($0.recipient, $0.text ?? "") }
-                ForEach(Array(sent.prefix(limit))) { letter in
-                    NavigationLink(value: "sent:" + letter.id) { LetterSummary(account: letter.recipient, text: letter.text ?? "", date: letter.createdAt, status: letterStateTitle(letter.state)) }
-                        .tag("sent:" + letter.id)
-                        .compactObjectRow().accessibilityIdentifier("letter.sent.\(letter.id)")
-                }
-                if !model.letters.loading && !model.letters.failed && sent.isEmpty { emptyLetterFolder }
-                if sent.count > limit { LoadMoreRow(trigger: limit) { limit += 50 } }
-            }
-            Text("Drafts and sent letters are saved on this device.").font(.footnote).foregroundStyle(.secondary)
-        }
-    }
-
-    private func mark(_ letter: InboxLetter, read: Bool, archived: Bool) async {
-        guard !marking.contains(letter.id) else { return }
-        marking.insert(letter.id); defer { marking.remove(letter.id) }
-        let epoch = model.epoch
-        do {
-            #if DEBUG
-            if model.uiTesting { model.markInboxFixture(order: letter.id, read: read, archived: archived) }
-            else { _ = try await model.engine?.markLetter(order: letter.id, read: read, archived: archived) }
-            #else
-            _ = try await model.engine?.markLetter(order: letter.id, read: read, archived: archived)
-            #endif
-            if epoch == model.epoch {
-                await loadLetters(refresh: false)
-                await model.notifications.refresh(model)
-            }
-        } catch { if epoch == model.epoch { model.report(error) } }
-    }
-
-    private func loadLetters(refresh: Bool) async {
-        guard model.unlocked, !model.concealed else { return }
-        let epoch = model.epoch
-        if refresh { await inbox.refresh(read: readLetters) } else { await inbox.cached(read: readLetters) }
-        guard epoch == model.epoch, !Task.isCancelled else { return }
-        await model.loadUnreadLetters()
-        await model.letters.load(model)
-        model.people.request(inbox.letters.map(\.sender) + model.letters.history.map(\.recipient), model: model)
-    }
-
-    private func readLetters(refresh: Bool) async throws -> InboxSnapshot {
-        let epoch = model.epoch
-        #if DEBUG
-        if model.uiTesting { return try await model.inboxFixture(refresh: refresh) }
-        #endif
-        guard let engine = model.engine else { throw CancellationError() }
-        do {
-            let incoming: [InboxLetter] = try await model.decodeInBackground(try await engine.inbox(refresh: refresh))
-            struct Observation: Decodable { let complete: Bool }
-            let known: Observation = try model.decode(try await engine.cachedInboxStatus())
-            guard epoch == model.epoch, !Task.isCancelled else { throw CancellationError() }
-            return InboxSnapshot(letters: incoming, complete: known.complete)
-        } catch {
-            guard epoch == model.epoch, !Task.isCancelled else { throw CancellationError() }
-            if case MobileError.Failure(let code) = error, code == "DEVICE_NOT_APPROVED" { model.report(error) }
-            throw error
-        }
-    }
-
     @ViewBuilder private var emailRows: some View {
         let current = loadedEmailKey == emailListKey
         let shown = current ? emails : []
+        if emailFolder == .trash && trimmedQuery.isEmpty && (model.emailCounts?.trash ?? 0) > 0 {
+            Button("Empty Trash", role: .destructive) { confirmingEmptyTrash = true }
+                .accessibilityIdentifier("email.empty-trash")
+        }
         if emailFolder == .screener, let pool = emailScreener {
             let used = ByteCountFormatter.string(fromByteCount: Int64(min(pool.usedBytes, UInt64(Int64.max))), countStyle: .binary)
             let max = ByteCountFormatter.string(fromByteCount: Int64(min(pool.maxBytes, UInt64(Int64.max))), countStyle: .binary)
@@ -648,7 +400,7 @@ struct MessagesView: View {
                 else { Text(emailFolder.title) }
             } actions: {
                 if trimmedQuery.isEmpty && [.inbox, .sent].contains(emailFolder) {
-                    Button("Compose") { composingEmail = true }.buttonStyle(.borderedProminent)
+                    Button("Compose") { model.mailEditor.open(EmailComposition(), model: model) }.buttonStyle(.borderedProminent)
                 }
             }
         } else {
@@ -664,17 +416,17 @@ struct MessagesView: View {
     }
 
     private func synchronizeMail() async {
-        guard let engine = model.mailContactsEngine, mode == 2, !model.concealed else { return }
+        guard let engine = model.mailContactsEngine, mode == .email, !model.concealed else { return }
         let epoch = model.epoch
         do {
             _ = try await engine.emailsSync()
-            guard epoch == model.epoch, mode == 2, !Task.isCancelled else { return }
+            guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = false
             if let status = try? await engine.emailScreenerStatus(), epoch == model.epoch, !Task.isCancelled {
                 emailScreener = try? model.decode(status)
             }
         } catch {
-            guard epoch == model.epoch, mode == 2, !Task.isCancelled else { return }
+            guard epoch == model.epoch, mode == .email, !Task.isCancelled else { return }
             emailSyncFailed = true
         }
         await loadEmails(syncRemote: false)
@@ -703,7 +455,7 @@ struct MessagesView: View {
             loadedEmailKey = key
             emailFailed = false
             let counts: EmailCountsData = try model.decode(try await engine.emailCounts())
-            if key == emailListKey, request == emailRead, !Task.isCancelled { emailCounts = counts }
+            if key == emailListKey, request == emailRead, !Task.isCancelled { model.emailCounts = counts }
         } catch {
             guard key == emailListKey, request == emailRead, !Task.isCancelled else { return }
             loadedEmailKey = key
@@ -731,6 +483,7 @@ private struct EmailListKey: Equatable {
     let folder: EmailFolderKind
     let query: String
     let epoch: UInt64
+    let revision: Int
     let visible: Bool
 }
 
@@ -792,47 +545,6 @@ private struct ChannelRow: View {
         if channel.lastAt > 0 {
             Text(listDateText(ConversationTimeline.date(channel.lastAt))).rowSubtitle().fixedSize()
         }
-    }
-}
-
-struct LetterSummary: View {
-    let account: String
-    let text: String
-    let date: UInt64?
-    let status: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if !account.isEmpty { MessageIdentity(account: account) }
-            Text(text).rowSubtitle().lineLimit(2)
-            HStack { Text(status); Spacer(); if let date, date > 0 { Text(Date(timeIntervalSince1970: Double(date) / 1000), style: .date) } }.font(.footnote).foregroundStyle(.secondary)
-        }
-    }
-}
-
-private struct InboxPolicyHint: View {
-    @Environment(SessionModel.self) private var model
-    @State private var mode: String?
-    private var title: String {
-        switch mode {
-        case "closed": String(localized: "Closed")
-        case "contacts": String(localized: "Selected accounts")
-        case "free": String(localized: "Anyone, free of charge")
-        default: String(localized: "Closed")
-        }
-    }
-    var body: some View {
-        if mode != nil { LabeledContent("Who may contact you", value: title).font(.footnote) }
-        NavigationLink("Inbox settings") { InboxSettingsView() }
-            .task {
-                let epoch = model.epoch
-                if model.uiTesting { mode = "closed"; return }
-                struct Policy: Decodable { let mode: String }
-                do {
-                    guard let engine = model.mailContactsEngine else { return }
-                    let policy: Policy? = try model.decode(try await engine.inboxPolicy())
-                    if epoch == model.epoch, !Task.isCancelled { mode = policy?.mode ?? "closed" }
-                } catch { /* Unknown policy stays unknown; settings offers retry. */ }
-            }
     }
 }
 

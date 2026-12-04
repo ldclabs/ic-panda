@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>ای میل کی خفیہ کاری کی کلید</string>
+	<key>Key generation</key>
+	<string>کلید کی نسل</string>
+	<key>Not published</key>
+	<string>ابھی شائع نہیں ہوئی</string>
+	<key>Unable to confirm publication</key>
+	<string>اشاعت کی تصدیق نہیں ہو سکی</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>اکاؤنٹ کی ہم وقت سازی کے دوران روٹ منتظم کے اختیار والا آلہ خود بخود وہ عوامی کلید شائع کرتا ہے جس سے دوسرے لوگ آپ کو خفیہ کردہ dMsg ای میل بھیج سکتے ہیں۔</string>
+	<key>Aliases kept</key>
+	<string>محفوظ متبادل پتے</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>عارضی طور پر روکے گئے پتے بھی شمار ہوتے ہیں۔ کسی متبادل پتے کو تلف کرنے سے جگہ خالی ہو جاتی ہے اور وہ پتہ ہمیشہ کے لیے بند ہو جاتا ہے۔</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>گزشتہ 365 دنوں میں متبادل پتے بنانے کی حد پوری ہو گئی ہے۔ کسی پرانے پتے کو بنے 365 دن سے زیادہ ہو جائیں تو نیا پتہ بنا سکتے ہیں۔ پتہ تلف کرنے سے یہ حد دوبارہ شروع نہیں ہوتی۔</string>
 </dict>
 </plist>

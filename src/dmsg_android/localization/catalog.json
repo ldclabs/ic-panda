@@ -3303,9 +3303,9 @@
     "zh-Hans": "每位成员均可发送消息。"
   },
   "text_every_plan_includes_end_to_end_encryption_and_device_revocation_3f9af04": {
-    "en": "Every plan includes end-to-end encryption and device revocation.",
-    "zh-Hans": "所有套餐均支持端到端加密和设备撤销。",
-    "ios": "Every plan includes end-to-end encryption and device revocation."
+    "en": "Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation.",
+    "zh-Hans": "所有套餐均包含后量子端到端加密、站内加密邮件，以及撤销设备时自动轮换密钥。",
+    "ios": "Every plan includes post-quantum end-to-end encryption, native encrypted email and automatic key rotation on device revocation."
   },
   "text_execute_approved_proposal_99a02a0": {
     "en": "Execute approved proposal",
@@ -10048,16 +10048,16 @@
     "ios": "Share to another app"
   },
   "product_category": {
-    "en": "End-to-end encrypted private workspace",
-    "ios": "End-to-end encrypted private workspace"
+    "en": "Post-quantum end-to-end encrypted private workspace",
+    "ios": "Post-quantum end-to-end encrypted private workspace"
   },
   "product_summary": {
-    "en": "Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser.",
-    "ios": "Keep passwords, keys and notes in your vault. Share files by expiring link. With Plus or above, you can also collect files from anyone through their browser."
+    "en": "Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above.",
+    "ios": "Keep passwords, keys, notes and contacts in your post-quantum vault. Exchange encrypted email verified against ICP keys, share files by expiring link, and collect browser uploads from anyone on Plus or above."
   },
   "access_workspace_intro": {
-    "en": "Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy.",
-    "ios": "Sync your encrypted vault across devices you authorize. Files stay on this device until you back them up or share a copy."
+    "en": "Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy.",
+    "ios": "Sync your post-quantum vault, encrypted email and contacts across devices you authorize. Local files stay on this device until you back them up or share a copy."
   },
   "app_name": {
     "en": "dMsg",
@@ -11067,5 +11067,37 @@
   "mail_sender_addresses_unavailable": {
     "en": "Other sender addresses could not be loaded.",
     "zh-Hans": "暂时无法加载其他发件地址。"
+  },
+  "mail_key_title": {
+    "en": "Email encryption key",
+    "ios": "Email encryption key"
+  },
+  "mail_key_generation": {
+    "en": "Key generation",
+    "ios": "Key generation"
+  },
+  "mail_key_not_published": {
+    "en": "Not published",
+    "ios": "Not published"
+  },
+  "mail_key_unconfirmed": {
+    "en": "Unable to confirm publication",
+    "ios": "Unable to confirm publication"
+  },
+  "mail_key_auto_hint": {
+    "en": "During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.",
+    "ios": "During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email."
+  },
+  "mail_aliases_kept": {
+    "en": "Aliases kept",
+    "ios": "Aliases kept"
+  },
+  "mail_alias_slots_hint": {
+    "en": "Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.",
+    "ios": "Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address."
+  },
+  "mail_alias_year_full": {
+    "en": "Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.",
+    "ios": "Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit."
   }
 }

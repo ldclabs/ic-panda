@@ -226,138 +226,132 @@ struct ContactsView: View {
 
     var body: some View {
         @Bindable var model = model
-        WorkspaceNavigation(selection: $model.route.contact, sidebarInitiallyVisible: true) { listSelection in
-            let barInList = dynamicTypeSize.isAccessibilitySize && listSelection == nil
-            List(selection: listSelection) {
-                if barInList {
-                    scopeControls.buttonStyle(.borderless)
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
-                }
-                if pendingJobs > 0 {
-                    VStack(alignment: .leading, spacing: 8) {
-                        NoticeBar(text: String(localized: "Cloud contact rules are waiting to sync."))
-                        Button {
-                            Task { await syncProjection() }
-                        } label: {
-                            Label("Retry sync", systemImage: "arrow.triangle.2.circlepath")
-                        }
-                        .disabled(syncingProjection)
+        let barInList = dynamicTypeSize.isAccessibilitySize
+        List {
+            if barInList {
+                scopeControls.buttonStyle(.borderless)
+                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            if pendingJobs > 0 {
+                VStack(alignment: .leading, spacing: 8) {
+                    NoticeBar(text: String(localized: "Cloud contact rules are waiting to sync."))
+                    Button {
+                        Task { await syncProjection() }
+                    } label: {
+                        Label("Retry sync", systemImage: "arrow.triangle.2.circlepath")
                     }
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .disabled(syncingProjection)
                 }
-                if scope == .blocked {
-                    Section("Blocked email rules") {
-                        HStack(spacing: 8) {
-                            TextField("user@example.com or @domain.com", text: $newBlockedRule)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+            if scope == .blocked {
+                Section("Blocked email rules") {
+                    HStack(spacing: 8) {
+                        TextField("user@example.com or @domain.com", text: $newBlockedRule)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .environment(\.layoutDirection, .leftToRight)
+                        Button("Block") {
+                            Task { await addExternalBlock() }
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(addingRule || newBlockedRule.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    ForEach(blockedExternalRules, id: \.self) { rule in
+                        HStack {
+                            Text(verbatim: rule)
+                                .font(.footnote.monospaced())
                                 .environment(\.layoutDirection, .leftToRight)
-                            Button("Block") {
-                                Task { await addExternalBlock() }
-                            }
-                            .buttonStyle(.borderless)
-                            .disabled(addingRule || newBlockedRule.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        }
-                        ForEach(blockedExternalRules, id: \.self) { rule in
-                            HStack {
-                                Text(verbatim: rule)
-                                    .font(.footnote.monospaced())
-                                    .environment(\.layoutDirection, .leftToRight)
-                                Spacer()
-                                if projection?.standaloneBlockedExternal.contains(rule) == true {
-                                    Button("Unblock") { Task { await removeExternalBlock(rule) } }.buttonStyle(.borderless)
-                                } else { Text("Contacts").rowSubtitle() }
-                            }
+                            Spacer()
+                            if projection?.standaloneBlockedExternal.contains(rule) == true {
+                                Button("Unblock") { Task { await removeExternalBlock(rule) } }.buttonStyle(.borderless)
+                            } else { Text("Contacts").rowSubtitle() }
                         }
                     }
                 }
-                if scope == .blocked {
-                    ForEach(otherBlockedAccounts, id: \.self) { account in
-                        VStack(alignment: .leading) {
-                            Text(verbatim: account).font(.body.monospaced()).textSelection(.enabled)
-                            Button("Unblock") { unblockTarget = account }.buttonStyle(.borderless)
-                        }
-                    }
-                }
-                if failed {
-                    SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
-                        .plainListRows(selectable: false)
-                } else if loadedKey != reloadKey || loading && hits.isEmpty {
-                    PlaceholderRows(identifier: "contacts.loading").plainListRows(selectable: false)
-                } else if hits.isEmpty && (scope != .blocked || blockedExternalRules.isEmpty && otherBlockedAccounts.isEmpty) {
-                    ContentUnavailableView {
-                        Label(scope == .blocked && query.isEmpty ? "No blocked accounts" : (query.isEmpty && activeGroup == nil ? "No contacts" : "No results"), glyph: .profile)
-                    } description: {
-                        if !query.isEmpty { Text("Try another name, handle or email.") }
-                        else if scope != .blocked { Text("Add trusted dMsg accounts and external email contacts.") }
-                    } actions: {
-                        if query.isEmpty && scope == .all && activeGroup == nil {
-                            Button("New contact") { creating = true }
-                                .buttonStyle(.borderedProminent)
-                        }
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                } else {
-                    ForEach(hits) { hit in
-                        contactRow(hit.entry, selectable: listSelection != nil)
-                    }
-                    .plainListRows(selectable: listSelection != nil)
-                }
             }
-            .listStyle(.plain)
-            .refreshable { await load(syncRemote: true) }
-            .scopeBar { if !barInList { scopeControls } }
-            .privateScreen(.plain)
-            .navigationTitle("Contacts")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search contacts")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { ActivityButton() }
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Button("vCard", systemImage: "square.and.arrow.up.on.square") { vcardSheet = true }
-                        .accessibilityIdentifier("contacts.vcard")
-                    Button("New contact", systemImage: "plus") { creating = true }
-                        .accessibilityIdentifier("contacts.new")
-                }
-            }
-            .task(id: reloadKey) {
-                guard !model.concealed else { return }
-                await load()
-            }
-            .confirmationDialog("Unblock contact", isPresented: Binding(get: { unblockTarget != nil },
-                set: { if !$0 { unblockTarget = nil } }), titleVisibility: .visible, presenting: unblockTarget) { target in
-                Button("Unblock contact") {
-                    Task {
-                        guard let engine = model.mailContactsEngine else { return }
-                        do {
-                            _ = try await engine.contactBlockAccount(accountId: target, blocked: false)
-                            model.noteContactsChanged()
-                        } catch { model.report(error) }
-                    }
-                }
-            } message: { target in Text(verbatim: target) }
-            .sheet(isPresented: $vcardSheet) {
-                NavigationStack {
-                    ContactVcardSheet {
-                        model.noteContactsChanged()
+            if scope == .blocked {
+                ForEach(otherBlockedAccounts, id: \.self) { account in
+                    VStack(alignment: .leading) {
+                        Text(verbatim: account).font(.body.monospaced()).textSelection(.enabled)
+                        Button("Unblock") { unblockTarget = account }.buttonStyle(.borderless)
                     }
                 }
             }
-            .sheet(isPresented: $creating) {
-                NavigationStack {
-                    ContactEditorView(entry: nil) { saved in
-                        model.route.contact = saved.id
-                        model.noteContactsChanged()
+            if failed {
+                SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
+                    .plainListRows(selectable: false)
+            } else if loadedKey != reloadKey || loading && hits.isEmpty {
+                PlaceholderRows(identifier: "contacts.loading").plainListRows(selectable: false)
+            } else if hits.isEmpty && (scope != .blocked || blockedExternalRules.isEmpty && otherBlockedAccounts.isEmpty) {
+                ContentUnavailableView {
+                    Label(scope == .blocked && query.isEmpty ? "No blocked accounts" : (query.isEmpty && activeGroup == nil ? "No contacts" : "No results"), glyph: .profile)
+                } description: {
+                    if !query.isEmpty { Text("Try another name, handle or email.") }
+                    else if scope != .blocked { Text("Add trusted dMsg accounts and external email contacts.") }
+                } actions: {
+                    if query.isEmpty && scope == .all && activeGroup == nil {
+                        Button("New contact") { creating = true }
+                            .buttonStyle(.borderedProminent)
                     }
                 }
-            }
-        } detail: { selectedId in
-            if let selectedId {
-                ContactDetailView(contactId: selectedId, projection: projection).id(selectedId)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else {
-                ContentUnavailableView("Contacts", image: AppGlyph.profile.assetName)
+                ForEach(hits) { hit in
+                    contactRow(hit.entry)
+                }
+                .plainListRows(selectable: false)
             }
+        }
+        .listStyle(.plain)
+        .refreshable { await load(syncRemote: true) }
+        .scopeBar { if !barInList { scopeControls } }
+        .privateScreen(.plain)
+        .navigationTitle("Contacts")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search contacts")
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("vCard", systemImage: "square.and.arrow.up.on.square") { vcardSheet = true }
+                    .accessibilityIdentifier("contacts.vcard")
+                Button("New contact", systemImage: "plus") { creating = true }
+                    .accessibilityIdentifier("contacts.new")
+            }
+        }
+        .task(id: reloadKey) {
+            guard !model.concealed else { return }
+            await load()
+        }
+        .confirmationDialog("Unblock contact", isPresented: Binding(get: { unblockTarget != nil },
+            set: { if !$0 { unblockTarget = nil } }), titleVisibility: .visible, presenting: unblockTarget) { target in
+            Button("Unblock contact") {
+                Task {
+                    guard let engine = model.mailContactsEngine else { return }
+                    do {
+                        _ = try await engine.contactBlockAccount(accountId: target, blocked: false)
+                        model.noteContactsChanged()
+                    } catch { model.report(error) }
+                }
+            }
+        } message: { target in Text(verbatim: target) }
+        .sheet(isPresented: $vcardSheet) {
+            NavigationStack {
+                ContactVcardSheet {
+                    model.noteContactsChanged()
+                }
+            }
+        }
+        .sheet(isPresented: $creating) {
+            NavigationStack {
+                ContactEditorView(entry: nil) { saved in
+                    model.route.contact = saved.id
+                    model.noteContactsChanged()
+                }
+            }
+        }
+        .navigationDestination(item: $model.route.contact) { id in
+            ContactDetailView(contactId: id, projection: projection).id(id)
         }
     }
 
@@ -408,7 +402,7 @@ struct ContactsView: View {
     }
 
     @ViewBuilder
-    private func contactRow(_ entry: ContactEntryData, selectable: Bool) -> some View {
+    private func contactRow(_ entry: ContactEntryData) -> some View {
         let rowContent = HStack(spacing: 12) {
             Avatar(entry.record.effectiveName, seed: entry.record.dmsg?.accountId ?? entry.id, size: 40)
             VStack(alignment: .leading, spacing: 2) {
@@ -439,14 +433,12 @@ struct ContactsView: View {
                 }
             }
             Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
         }
         .compactObjectRow()
 
-        if selectable {
-            rowContent.tag(entry.id).accessibilityIdentifier("contacts.row." + entry.id)
-        } else {
-            NavigationLink(value: entry.id) { rowContent }.accessibilityIdentifier("contacts.row." + entry.id)
-        }
+        Button { model.route.contact = entry.id } label: { rowContent.contentShape(Rectangle()) }
+            .buttonStyle(.plain).accessibilityIdentifier("contacts.row." + entry.id)
     }
 
     private func load(syncRemote: Bool = false) async {
@@ -539,7 +531,6 @@ struct ContactDetailView: View {
     @State private var failed = false
     @State private var working = false
     @State private var editing = false
-    @State private var writingTo: String?
     @State private var reviewFailed = false
     @State private var confirmingBlock = false
     @State private var confirmingDelete = false
@@ -589,7 +580,7 @@ struct ContactDetailView: View {
                     }
                     .padding(.vertical, 4)
                     if let dmsg = rec.dmsg {
-                        Button("Compose", systemImage: "square.and.pencil") { writingTo = dmsg.accountId }
+                        Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(initialTo: dmsg.accountId), model: model) }
                             .disabled(working || isBlocked || safetyReport?.warnings.isEmpty == false)
                         Button("Verify identity", systemImage: "checkmark.shield") {
                             Task { await review(entry, present: true) }
@@ -638,7 +629,7 @@ struct ContactDetailView: View {
                         ForEach(Array(rec.externalEmails.enumerated()), id: \.element.address) { index, item in
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
-                                    Button { writingTo = item.address } label: {
+                                    Button { model.mailEditor.open(EmailComposition(initialTo: item.address), model: model) } label: {
                                         Label { Text(verbatim: item.address) } icon: { Image(systemName: "envelope") }
                                     }.buttonStyle(.borderless).disabled(isBlocked || working || projection?.blocks(item.address) == true)
                                     .accessibilityHint("Compose")
@@ -724,9 +715,6 @@ struct ContactDetailView: View {
                     }
                 }
             }
-        }
-        .sheet(isPresented: Binding(get: { writingTo != nil }, set: { if !$0 { writingTo = nil } })) {
-            if let writingTo { NavigationStack { EmailComposeSheet(initialTo: writingTo) {} } }
         }
         .sheet(isPresented: $showingSafety) {
             if let entry, let report = safetyReport {

@@ -111,8 +111,7 @@ struct ReminderDestinationView: View {
                 }
             }
         case .inbox:
-            if let letter { InboxDetail(letter: letter, changed: {}) }
-            else { MessagesView().task { model.route.messagesMode = 1 } }
+            Color.clear.task { model.openWorkspaceReminder(account: destination.account, target: destination.target, item: item) }
         case .approval: if let approval { ApprovalDetailView(request: approval) }
         case .recovery: RecoveryView()
         case .wallet:
@@ -185,7 +184,7 @@ struct ReminderDestinationView: View {
                 }
                 let rows: [InboxLetter] = try model.decode(try await engine.inbox(refresh: true))
                 guard epoch == model.epoch, !Task.isCancelled else { return }
-                await model.loadUnreadLetters()
+                await model.loadEmailCounts()
                 guard epoch == model.epoch, !Task.isCancelled else { return }
                 letter = rows.first { $0.orderId == id }; unavailable = id != nil && letter == nil ? .missing : nil
                 if unavailable == nil, model.openWorkspaceReminder(account: destination.account, target: destination.target, item: item) { return }

@@ -108,18 +108,33 @@ class ContactsModelsTest {
         assertEquals("040g2081040g2099040g", safety.warnings[0].observedAccountId)
     }
 
-    @Test fun contactsWorkspaceNavigationRestoresLegacyFourTabState() {
+    @Test fun contactsOpenInAccountAndRestoreTheirDetail() {
         val nav = WorkspaceNavigation()
         nav.activate("a")
         nav.open("contacts")
         nav.select("contact-1")
-        assertEquals(Workspace.CONTACTS, nav.state.value.workspace)
+        assertEquals(Workspace.ACCOUNT, nav.state.value.workspace)
         assertEquals("contact-1", nav.state.value.current.id)
         val restored = WorkspaceNavigation()
         restored.restore(nav.save())
         restored.activate("a")
-        assertEquals(Workspace.CONTACTS, restored.state.value.workspace)
+        assertEquals(Workspace.ACCOUNT, restored.state.value.workspace)
         assertEquals("contact-1", restored.state.value.current.id)
+    }
+
+    @Test fun storedContactsTabAndLetterDetailsMoveToTheirNewDestinations() {
+        val saved = """{"v":2,"accounts":{"a":{"workspace":"contacts","positions":{},"stacks":{
+            "contacts":[{"page":"contacts","folder":"root"},{"page":"contacts","folder":"root","id":"ada"}],
+            "messages":[{"page":"messages","folder":"root"},{"page":"inbox","folder":"root"},
+                {"page":"inbox","folder":"root","id":"old","field":"sent"}]}}}}"""
+        val nav = WorkspaceNavigation()
+        nav.restore(saved)
+        nav.activate("a")
+        assertEquals(listOf(Route("account"), Route("contacts"), Route("contacts", id = "ada")), nav.state.value.stack)
+        nav.open("messages")
+        assertEquals(Route("email", id = "legacy-sent:old", field = "sent"), nav.state.value.current)
+        nav.back()
+        assertEquals(Route("email", field = "inbox"), nav.state.value.current)
     }
 
     @Test fun parsesVcardImportSummary() {

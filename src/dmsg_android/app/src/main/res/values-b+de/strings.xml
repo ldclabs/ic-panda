@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Lokales Passwort"</string>
     <string name="local_password_length" formatted="false">"Mindestens 12 Zeichen verwenden."</string>
     <string name="mail_alias_recipients" formatted="false">"Für einen privaten Alias benötigen Sie für jeden Empfänger eine E-Mail-Adresse."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Pausierte Aliasse zählen mit. Wenn du einen Alias löschst, wird ein Platz frei und die Adresse dauerhaft stillgelegt."</string>
+    <string name="mail_alias_year_full" formatted="false">"Das Erstellungslimit für die letzten 365 Tage ist erreicht. Sobald eine frühere Erstellung länger als 365 Tage zurückliegt, kannst du einen weiteren Alias erstellen. Das Löschen eines Alias setzt dieses Limit nicht zurück."</string>
+    <string name="mail_aliases_kept" formatted="false">"Vorhandene Aliasse"</string>
     <string name="mail_allow_future" formatted="false">"Diesen Absender immer zulassen"</string>
     <string name="mail_check_sent" formatted="false">"Gesendet prüfen"</string>
     <string name="mail_checked_sent" formatted="false">"Gesendet geprüft"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Formatierte Nachricht anzeigen"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identität konnte nicht geprüft werden. Versuche es mit einer Verbindung erneut."</string>
     <string name="mail_imported" formatted="false">"Importiert"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Bei der Kontosynchronisierung veröffentlicht ein Gerät mit Root-Administratorrechten automatisch den öffentlichen Schlüssel, mit dem andere dir verschlüsselte dMsg-E-Mails senden können."</string>
     <string name="mail_key_check" formatted="false">"dMsg prüft beim Senden die Schlüssel aller Empfänger."</string>
+    <string name="mail_key_generation" formatted="false">"Schlüsselgeneration"</string>
+    <string name="mail_key_not_published" formatted="false">"Nicht veröffentlicht"</string>
+    <string name="mail_key_title" formatted="false">"E-Mail-Verschlüsselungsschlüssel"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Veröffentlichung nicht bestätigt"</string>
     <string name="mail_pq_tls" formatted="false">"Post-Quanten-TLS erforderlich"</string>
     <string name="mail_recipient_hint" formatted="false">"@Kennung oder E-Mail"</string>
     <string name="mail_recipients" formatted="false">"Empfänger"</string>

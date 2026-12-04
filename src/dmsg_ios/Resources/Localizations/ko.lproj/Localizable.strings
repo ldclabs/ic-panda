@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>이메일 암호화 키</string>
+	<key>Key generation</key>
+	<string>키 세대</string>
+	<key>Not published</key>
+	<string>게시되지 않음</string>
+	<key>Unable to confirm publication</key>
+	<string>게시 상태를 확인할 수 없음</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>계정을 동기화하면 루트 관리자 권한이 있는 기기가 공개 키를 자동으로 게시합니다. 다른 사람은 이 키를 사용해 암호화된 dMsg 이메일을 보낼 수 있습니다.</string>
+	<key>Aliases kept</key>
+	<string>보유 중인 별칭</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>일시 중지한 별칭도 포함됩니다. 별칭을 폐기하면 자리가 하나 비고 해당 주소는 영구적으로 사용 중지됩니다.</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>최근 365일 동안의 별칭 생성 한도에 도달했습니다. 이전 생성일로부터 365일이 지나면 새로 만들 수 있습니다. 별칭을 폐기해도 생성 횟수는 복구되지 않습니다.</string>
 </dict>
 </plist>

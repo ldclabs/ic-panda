@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Mật khẩu cục bộ"</string>
     <string name="local_password_length" formatted="false">"Dùng ít nhất 12 ký tự."</string>
     <string name="mail_alias_recipients" formatted="false">"Khi dùng bí danh riêng tư, hãy nhập địa chỉ email cho từng người nhận."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Bí danh tạm dừng vẫn được tính. Hủy một bí danh sẽ giải phóng một chỗ và ngừng sử dụng vĩnh viễn địa chỉ đó."</string>
+    <string name="mail_alias_year_full" formatted="false">"Bạn đã đạt giới hạn tạo bí danh trong 365 ngày qua. Bạn có thể tạo thêm khi một lần tạo trước đó nằm ngoài khoảng thời gian này. Hủy bí danh không đặt lại giới hạn."</string>
+    <string name="mail_aliases_kept" formatted="false">"Bí danh đang giữ"</string>
     <string name="mail_allow_future" formatted="false">"Luôn cho phép người gửi này"</string>
     <string name="mail_check_sent" formatted="false">"Kiểm tra thư đã gửi"</string>
     <string name="mail_checked_sent" formatted="false">"Đã kiểm tra thư đã gửi"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Xem thư có định dạng"</string>
     <string name="mail_identity_unavailable" formatted="false">"Không kiểm tra được danh tính. Hãy thử lại khi có kết nối."</string>
     <string name="mail_imported" formatted="false">"Đã nhập"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Khi đồng bộ tài khoản, thiết bị có quyền quản trị gốc tự động công bố khóa công khai để người khác có thể gửi email dMsg được mã hóa cho bạn."</string>
     <string name="mail_key_check" formatted="false">"Khi gửi, dMsg kiểm tra khóa mã hóa của từng người nhận."</string>
+    <string name="mail_key_generation" formatted="false">"Thế hệ khóa"</string>
+    <string name="mail_key_not_published" formatted="false">"Chưa công bố"</string>
+    <string name="mail_key_title" formatted="false">"Khóa mã hóa email"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Chưa thể xác nhận việc công bố"</string>
     <string name="mail_pq_tls" formatted="false">"Yêu cầu TLS hậu lượng tử"</string>
     <string name="mail_recipient_hint" formatted="false">"@tên hoặc email"</string>
     <string name="mail_recipients" formatted="false">"Người nhận"</string>

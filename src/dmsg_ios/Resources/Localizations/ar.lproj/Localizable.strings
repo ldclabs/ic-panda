@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>مفتاح تشفير البريد</string>
+	<key>Key generation</key>
+	<string>جيل المفتاح</string>
+	<key>Not published</key>
+	<string>لم يُنشر بعد</string>
+	<key>Unable to confirm publication</key>
+	<string>تعذّر تأكيد النشر</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>أثناء مزامنة الحساب، ينشر جهاز يملك صلاحيات المسؤول الجذري تلقائيًا المفتاح العام الذي يحتاجه الآخرون لإرسال بريد dMsg مشفّر إليك.</string>
+	<key>Aliases kept</key>
+	<string>الأسماء المستعارة المحتفَظ بها</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>تُحتسب الأسماء المستعارة المتوقفة مؤقتًا ضمن هذا الحد. يؤدي إتلاف اسم إلى إخلاء مكانه وإيقاف عنوانه نهائيًا.</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>بلغت حد إنشاء الأسماء المستعارة خلال آخر 365 يومًا. يمكنك إنشاء اسم جديد عندما يمر أكثر من 365 يومًا على إنشاء أحد الأسماء السابقة. إتلاف اسم لا يعيد ضبط هذا الحد.</string>
 </dict>
 </plist>

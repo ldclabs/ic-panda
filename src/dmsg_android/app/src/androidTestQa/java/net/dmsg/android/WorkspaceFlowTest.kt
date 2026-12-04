@@ -15,8 +15,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import net.dmsg.android.core.QrRequest
 import net.dmsg.android.core.QrState
@@ -159,7 +157,7 @@ class WorkspaceFlowTest {
         val entry = compose.onNodeWithTag("browse-search-entry")
         val editor = compose.onNodeWithTag("browse-search-editor")
         val cancel = compose.onNodeWithTag("browse-cancel")
-        for (route in listOf("vault", "messages", "inbox", "files", "cloud-files")) {
+        for (route in listOf("vault", "messages", "email", "files", "cloud-files")) {
             compose.runOnIdle { client.navigation.open(route) }
             val initialTop = entry.getUnclippedBoundsInRoot().top
             entry.performClick()
@@ -1164,8 +1162,8 @@ class WorkspaceFlowTest {
     @Test fun searchPrecedesScopeAndReturningKeepsTheOriginalDirectory() {
         compose.onAllNodesWithText("Messages").onLast().performClick()
         val entry = compose.onNodeWithTag("browse-search-entry")
-        val letters = compose.onNodeWithText("Letters")
-        assertTrue(entry.getUnclippedBoundsInRoot().bottom <= letters.getUnclippedBoundsInRoot().top)
+        val email = compose.onNodeWithText("Email")
+        assertTrue(entry.getUnclippedBoundsInRoot().bottom <= email.getUnclippedBoundsInRoot().top)
         entry.performClick()
         val editor = compose.onNodeWithTag("browse-search-editor")
         editor.performTextInput("test")
@@ -1174,7 +1172,7 @@ class WorkspaceFlowTest {
         compose.onNodeWithText("Current").performClick()
         entry.assertTextContains("test")
         compose.onNodeWithTag("browse-cancel").performClick()
-        letters.performClick()
+        email.performClick()
         compose.onNodeWithText("Conversations").performClick()
         compose.onAllNodesWithText("Files").onLast().performClick()
         compose.onNodeWithText("Project materials").performClick()
@@ -1703,59 +1701,45 @@ class WorkspaceFlowTest {
         compose.onNodeWithContentDescription("Close").assertExists()
     }
 
-    @Test fun markingAnOpenLetterUnreadDoesNotImmediatelyMarkItReadAgain() {
-        val letter = net.dmsg.android.core.Letter("ac".repeat(32), "040g2082040g2082040g",
-            "An already read sample letter", true, false, "visible", 1u)
-        compose.runOnIdle { client.navigation.open("inbox") }
-        compose.waitUntil(10_000) {
-            client.letters.incoming.value() != null && client.safety.blocked.value() != null &&
-                client.state.value.operations.none { it.startsWith("letter:") }
-        }
-        compose.runOnIdle { client.letters.incoming.accept(client.letters.incoming.begin(), listOf(letter)) }
-        compose.onNodeWithText(letter.text).performClick()
-        compose.onNodeWithText("Mark unread").performScrollTo().performClick()
-        compose.waitUntil(10_000) { !client.isWorking("letter:mark:" + letter.id) }
-        var markedAgain = false
-        val observer = runBlocking { withContext(Dispatchers.Main.immediate) {
-            CoroutineScope(Dispatchers.Main.immediate).launch(start = CoroutineStart.UNDISPATCHED) {
-                client.state.collect { if (it.working("letter:mark:" + letter.id)) markedAgain = true }
+    @Test fun freshWorkspaceRestoresTheEncryptedMailEditor() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as DMsgApplication
+        val composer = net.dmsg.android.core.MailComposition(to = "peer@example.test", key = "reply:original",
+            inReplyTo = "message-id", threadId = "thread")
+        val draft = net.dmsg.android.core.MailDraft(to = composer.to, bcc = "private@example.test", subject = "Agenda",
+            body = "Last paragraph before locking.", attachments = listOf(net.dmsg.android.core.EmailLibraryAttachment("file", "v1", "notes.txt", 54u)))
+        compose.runOnIdle { client.email.editors.open(composer) }
+        compose.waitUntil(10_000) { client.email.editors.composition.value == composer }
+        compose.runOnIdle { client.email.editors.edit(composer.key, draft); client.lock() }
+        compose.waitUntil(10_000) { !client.state.value.unlocked && !client.state.value.busy }
+        assertNull(client.email.editors.composition.value)
+        assertNull(client.email.editors.draft(composer.key))
+        runBlocking { withContext(Dispatchers.Main.immediate) { client.shutdown() } }
+        compose.runOnUiThread {
+            client = ClientController(app, uptime = { uptime }) { paths, platform ->
+                MobileEngine.reopenUiFixture(directory.path, paths.staging.path, platform).also { native = it }
             }
-        } }
-        try {
-            // Supply the acknowledged unread projection without requiring a live inbox service.
-            compose.runOnIdle { client.letters.incoming.accept(client.letters.incoming.begin(), listOf(letter.copy(read = false))) }
-            compose.waitForIdle()
-            compose.onNodeWithText("Mark read").assertExists()
-            compose.runOnIdle { assertFalse("The explicit unread choice must survive the detail recomposition", markedAgain) }
-        } finally { observer.cancel() }
+            uiVersion++
+            client.start()
+        }
+        compose.waitUntil(15_000) { client.state.value.unlocked && client.email.editors.composition.value == composer }
+        assertEquals(draft, client.email.editors.draft(composer.key))
+        compose.onNodeWithTag("mail-subject").assertTextContains("Agenda")
+        compose.onNodeWithTag("mail-body").assertTextContains(draft.body)
     }
 
-    @Test fun letterTextSurvivesClosingTheEditorAndIsSealedInTheNativeWorkspace() {
-        compose.onAllNodesWithText("Messages").onLast().performClick()
-        compose.onNodeWithText("Letters").performClick()
-        compose.onNodeWithContentDescription("Write a letter").performClick()
-        compose.onNodeWithText("Recipient account ID").performTextReplacement("040g2081040g2081040g")
+    @Test fun savedLetterDraftOpensInTheEmailComposer() {
+        val id = net.dmsg.android.core.requestId()
         val text = "Last authored line · 中文 🧪"
-        compose.onNodeWithText("Message", substring = false).performTextInput(text)
-        compose.onNodeWithText("Keep draft").performScrollTo().assertIsDisplayed()
-            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction() and hasText(text)).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("letter-folders").performClick()
-        compose.onNodeWithText("Drafts").performClick()
-        compose.waitUntil(10_000) { !client.state.value.operations.any { it.startsWith("letter:save:") } }
-        compose.onNodeWithText(text).assertExists()
-        capture("qa-letter-drafts")
-        val saved = runBlocking { native.letterDrafts().json }
-        assertTrue(saved.contains(text))
-        // No plaintext form state is written by Android or SQLite's clear metadata.
-        directory.walkTopDown().filter { it.isFile && (it.name.endsWith("sqlite") || it.name.endsWith("-wal")) }.forEach {
-            assertFalse(it.readBytes().toString(Charsets.ISO_8859_1).contains("Last authored line"))
+        compose.runOnIdle {
+            client.letters.update(net.dmsg.android.core.LetterDraft(id, recipient = "040g2081040g2081040g", text = text))
         }
-        compose.runOnIdle { client.navigation.open("vault") }
-        compose.onNodeWithContentDescription("New item").assertExists()
-        compose.runOnIdle { client.navigation.open("messages") }
-        compose.onNodeWithTag("letter-folders").assertTextContains("Drafts")
-        compose.onNodeWithText(text).assertExists()
+        compose.waitUntil(10_000) { client.letters.pending().isEmpty() }
+        compose.runOnIdle {
+            client.navigation.messageScope("email")
+            client.navigation.push(net.dmsg.android.core.Route("email-draft", id = id))
+        }
+        compose.onNode(hasSetTextAction() and hasText(text)).assertExists()
+        compose.onNode(hasSetTextAction() and hasText("040g2081040g2081040g")).assertExists()
     }
 
     @Test fun qrAcceptsOnlyTheChosenSourceAndDeliversItsResultOnce() {
@@ -2444,17 +2428,10 @@ class WorkspaceFlowTest {
             compose.waitUntil(10_000) { client.library.detail.value()?.file?.id == detail.file.id }
             captureLook("file-detail")
 
-            // 7. Letter detail
-            val letter = net.dmsg.android.core.Letter("ac".repeat(32), "040g2081040g2081040g",
-                "Thank you for your feedback on the new Android interface.", true, false, "delivered", 1_795_000_000_000u)
-            compose.runOnIdle { client.navigation.open("inbox") }
-            compose.waitUntil(10_000) { client.letters.incoming.value() != null && client.safety.blocked.value() != null }
-            compose.runOnIdle {
-                client.letters.incoming.accept(client.letters.incoming.begin(), listOf(letter))
-                client.navigation.push(net.dmsg.android.core.Route("inbox", id = letter.id))
-            }
-            compose.onNodeWithText(letter.text).assertExists()
-            captureLook("letter-detail")
+            // 7. Mailbox
+            compose.runOnIdle { client.navigation.messageScope("email") }
+            compose.onNodeWithTag("email-folder").assertExists()
+            captureLook("mailbox")
         } finally {
             compose.runOnIdle { client.systemAppearance() }
         }

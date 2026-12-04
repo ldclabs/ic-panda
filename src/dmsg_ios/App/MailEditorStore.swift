@@ -1,0 +1,108 @@
+import Foundation
+import Observation
+@preconcurrency import DMsgCore
+
+/// The active presentation and its contents are restored from the same encrypted account record.
+@MainActor @Observable
+final class MailEditorStore {
+    private struct State: Codable {
+        var version = 1
+        var active: EmailComposition?
+        var drafts: [String: EmailDraft] = [:]
+    }
+
+    private var state = State()
+    private(set) var loaded = false
+    private var revision: UInt64 = 0
+    private var saved: UInt64 = 0
+    private var pendingOpen: EmailComposition?
+    private var readNumber = 0
+    private var saveTask: Task<Void, Never>?
+    var active: EmailComposition? { state.active }
+
+    func draft(_ id: String) -> EmailDraft? { state.drafts[id] }
+
+    func reset() {
+        saveTask?.cancel()
+        state = State(); revision = 0; saved = 0
+        pendingOpen = nil; readNumber += 1; loaded = false
+    }
+
+    func load(_ model: SessionModel) async {
+        guard model.unlocked, !model.concealed else { return }
+        guard !loaded else {
+            if saved != revision { do { try await flush(model) } catch { model.reportBackground(error) } }
+            return
+        }
+        let generation = model.viewGeneration
+        readNumber += 1
+        let read = readNumber
+        do {
+            let engine = model.mailContactsEngine
+            // An immediate or protected-data lock can finish writing its sealed recovery file after the view disappears.
+            if let real = model.engine { _ = try await real.restoreEditorDrafts() }
+            let checkpoint = try await engine?.emailEditorCheckpoint()
+            guard generation == model.viewGeneration, read == readNumber, !Task.isCancelled else { return }
+            if let checkpoint {
+                let stored = try JSONDecoder().decode(State.self, from: Data(checkpoint.state.utf8))
+                guard stored.version == 1 else { throw MobileError.Failure(code: "INTEGRITY_FAILED") }
+                state = stored
+                revision = checkpoint.revision; saved = revision
+            }
+            loaded = true
+            if let requested = pendingOpen, active == nil { open(requested, model: model) }
+            pendingOpen = nil
+        } catch {
+            if generation == model.viewGeneration, read == readNumber, !Task.isCancelled { model.report(error) }
+        }
+    }
+
+    func open(_ composition: EmailComposition, model: SessionModel) {
+        guard loaded else {
+            pendingOpen = composition
+            Task { await load(model) }
+            return
+        }
+        guard active != composition else { return }
+        state.active = composition
+        changed(model)
+    }
+
+    func close(_ model: SessionModel) {
+        guard active != nil else { return }
+        state.active = nil
+        changed(model)
+    }
+
+    func edit(_ draft: EmailDraft?, id: String, model: SessionModel) {
+        guard loaded, active?.id == id, state.drafts[id] != draft else { return }
+        state.drafts[id] = draft
+        changed(model)
+    }
+
+    var pending: EmailEditorCheckpoint? {
+        guard loaded, saved != revision else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        // Every field is a string, a finite integer, a Boolean or an attachment reference.
+        guard let data = try? encoder.encode(state) else { return nil }
+        return EmailEditorCheckpoint(revision: revision, state: String(decoding: data, as: UTF8.self))
+    }
+
+    func flush(_ model: SessionModel) async throws {
+        guard let checkpoint = pending, let engine = model.mailContactsEngine else { return }
+        let generation = model.viewGeneration
+        try await engine.saveEmailEditorCheckpoint(checkpoint: checkpoint)
+        if generation == model.viewGeneration { saved = max(saved, checkpoint.revision) }
+    }
+
+    private func changed(_ model: SessionModel) {
+        revision += 1
+        saveTask?.cancel()
+        saveTask = Task {
+            guard !Task.isCancelled else { return }
+            do { try await flush(model) }
+            catch { if !Task.isCancelled, !model.concealed { model.report(error) } }
+        }
+    }
+}

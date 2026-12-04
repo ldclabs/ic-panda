@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Local password"</string>
     <string name="local_password_length" formatted="false">"Use at least 12 characters."</string>
     <string name="mail_alias_recipients" formatted="false">"Use an email address for each recipient when sending from a privacy alias."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address."</string>
+    <string name="mail_alias_year_full" formatted="false">"Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit."</string>
+    <string name="mail_aliases_kept" formatted="false">"Aliases kept"</string>
     <string name="mail_allow_future" formatted="false">"Allow future emails from this sender"</string>
     <string name="mail_check_sent" formatted="false">"Check Sent"</string>
     <string name="mail_checked_sent" formatted="false">"I checked Sent"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"View formatted message"</string>
     <string name="mail_identity_unavailable" formatted="false">"Identity could not be checked. Try again when connected."</string>
     <string name="mail_imported" formatted="false">"Imported"</string>
+    <string name="mail_key_auto_hint" formatted="false">"During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email."</string>
     <string name="mail_key_check" formatted="false">"dMsg checks recipient keys before sending."</string>
+    <string name="mail_key_generation" formatted="false">"Key generation"</string>
+    <string name="mail_key_not_published" formatted="false">"Not published"</string>
+    <string name="mail_key_title" formatted="false">"Email encryption key"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Unable to confirm publication"</string>
     <string name="mail_pq_tls" formatted="false">"Require post-quantum TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@handle or email"</string>
     <string name="mail_recipients" formatted="false">"Recipients"</string>

@@ -3,13 +3,47 @@
 
 use super::*;
 use dmsg_client::email::{
-    ComposeEmailInput, decide_screener, email_settings, empty_sent, empty_trash,
-    ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
-    outbound_status, screener_status, send_email, sync_emails, update_email_settings,
+    ComposeEmailInput, decide_screener, email_key_publication, email_settings, empty_sent,
+    empty_trash, ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain,
+    mark_email, outbound_status, screener_status, send_email, sync_emails, update_email_settings,
 };
+
+/// Account-local UI state. Only attachment references belong in the serialized draft.
+#[derive(Clone, uniffi::Record, serde::Serialize, serde::Deserialize)]
+pub struct EmailEditorCheckpoint {
+    pub revision: u64,
+    pub state: String,
+}
+
+impl EmailEditorCheckpoint {
+    pub(crate) fn save(&self, client: &Client) -> dmsg_types::Result<()> {
+        client.save_email_editor_checkpoint(self.revision, &self.state)
+    }
+}
 
 #[uniffi::export]
 impl MobileEngine {
+    pub async fn email_editor_checkpoint(&self) -> Result<Option<EmailEditorCheckpoint>> {
+        self.held(|h| {
+            Box::pin(async {
+                h.with(|c| {
+                    Ok(c.email_editor_checkpoint()?
+                        .map(|(revision, state)| EmailEditorCheckpoint { revision, state }))
+                })
+                .await
+            })
+        })
+        .await
+    }
+
+    pub async fn save_email_editor_checkpoint(
+        &self,
+        checkpoint: EmailEditorCheckpoint,
+    ) -> Result<()> {
+        self.held(move |h| Box::pin(async move { h.with(|c| checkpoint.save(c)).await }))
+            .await
+    }
+
     /// List locally cached emails (plus migrated historical private letters), optionally filtered by folder.
     pub async fn emails_list(&self, folder: Option<String>) -> Result<ObjectSnapshot> {
         self.held_object(move |h| {
@@ -140,6 +174,12 @@ impl MobileEngine {
     /// Permanently purge sent emails.
     pub async fn email_empty_sent(&self, before_ms: Option<u64>) -> Result<ObjectSnapshot> {
         self.held_object(move |h| Box::pin(async move { empty_sent(h, before_ms).await }))
+            .await
+    }
+
+    /// Read the public descriptor using the same signature verification as a sender.
+    pub async fn email_key_publication(&self) -> Result<ObjectSnapshot> {
+        self.held_object(|h| Box::pin(async move { email_key_publication(h).await }))
             .await
     }
 

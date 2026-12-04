@@ -291,7 +291,6 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
     val detailState by client.contacts.detail.state.collectAsStateWithLifecycle()
     val projection by client.contacts.projection.collectAsStateWithLifecycle()
     val editor by client.contacts.editor.collectAsStateWithLifecycle()
-    var composeTo by remember(contactId) { mutableStateOf<String?>(null) }
     var review by remember(contactId) { mutableStateOf<ContactSafetyReport?>(null) }
     var reviewError by remember(contactId) { mutableStateOf<String?>(null) }
     var confirmingBlock by remember(contactId) { mutableStateOf(false) }
@@ -358,18 +357,8 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (!blocked) Button(onClick = { composeTo = rec.dmsg.accountId }) {
+                        if (!blocked) Button(onClick = { client.email.editors.open(MailComposition(to = rec.dmsg.accountId)) }) {
                             Icon(Icons.Outlined.MailOutline, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.email_compose))
-                        }
-                        if (!blocked) OutlinedButton(onClick = {
-                            val draft = LetterDraft(recipient = rec.dmsg.accountId)
-                            client.letters.update(draft)
-                            client.navigation.open("messages")
-                            client.navigation.push(Route("inbox", id = draft.id, field = "draft"))
-                        }) {
-                            Icon(Icons.Outlined.Edit, null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(str(R.string.text_write_a_letter_1a8f9c9))
                         }
                         if (!blocked) OutlinedButton(onClick = { showSafetyDialog = true }) {
                             Text(str(R.string.mail_verify_identity))
@@ -416,7 +405,7 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                     ListRow(email.address, icon = Icons.Outlined.MailOutline, supporting = str(R.string.email_compose),
                         enabled = !rec.blocked && !projection.blocksAddress(email.address),
                         trailing = { CopyIconButton(str(R.string.text_copy_d6e9651), key = email.address) { client.clipboard.copy(email.address) } }
-                    ) { composeTo = email.address }
+                    ) { client.email.editors.open(MailComposition(to = email.address)) }
                     fun update(item: ContactExternalEmail) {
                         val emails = rec.externalEmails.toMutableList().also { it[index] = item }
                         client.contacts.upsert(entry.id, entry.revision, ContactInput(rec.nickname, rec.displayName,
@@ -468,8 +457,6 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
         }
     }
 
-    composeTo?.let { address -> EmailComposeDialog(client, initialTo = address,
-        onDismiss = { composeTo = null }, onSent = { composeTo = null }) }
 
     editor?.takeIf { it.entry?.id == contactId }?.let { draft ->
         val original = requireNotNull(draft.entry)

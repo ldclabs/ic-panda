@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"स्थानीय पासवर्ड"</string>
     <string name="local_password_length" formatted="false">"कम से कम 12 वर्ण इस्तेमाल करें।"</string>
     <string name="mail_alias_recipients" formatted="false">"निजी उपनाम का उपयोग करते समय हर प्राप्तकर्ता का ईमेल पता दर्ज करें।"</string>
+    <string name="mail_alias_slots_hint" formatted="false">"रोके गए उपनाम भी गिनती में आते हैं। उपनाम नष्ट करने पर उसकी जगह खाली हो जाती है और उसका पता स्थायी रूप से बंद हो जाता है।"</string>
+    <string name="mail_alias_year_full" formatted="false">"पिछले 365 दिनों में उपनाम बनाने की सीमा पूरी हो गई है। पहले बनाए गए किसी उपनाम को 365 दिन से अधिक होने पर आप नया उपनाम बना सकते हैं। उपनाम नष्ट करने से यह सीमा रीसेट नहीं होती।"</string>
+    <string name="mail_aliases_kept" formatted="false">"रखे गए उपनाम"</string>
     <string name="mail_allow_future" formatted="false">"इस प्रेषक को हमेशा अनुमति दें"</string>
     <string name="mail_check_sent" formatted="false">"भेजे गए मेल देखें"</string>
     <string name="mail_checked_sent" formatted="false">"मैंने भेजे गए मेल देख लिए हैं"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"स्वरूपित संदेश देखें"</string>
     <string name="mail_identity_unavailable" formatted="false">"पहचान की जाँच नहीं हो सकी। कनेक्ट होने पर फिर कोशिश करें।"</string>
     <string name="mail_imported" formatted="false">"आयातित"</string>
+    <string name="mail_key_auto_hint" formatted="false">"खाता सिंक होने पर रूट व्यवस्थापक की अनुमति वाला डिवाइस वह सार्वजनिक कुंजी अपने आप प्रकाशित करता है जिससे दूसरे लोग आपको एन्क्रिप्टेड dMsg ईमेल भेज सकते हैं।"</string>
     <string name="mail_key_check" formatted="false">"भेजते समय dMsg हर प्राप्तकर्ता की एन्क्रिप्शन कुंजियाँ जाँचता है।"</string>
+    <string name="mail_key_generation" formatted="false">"कुंजी की पीढ़ी"</string>
+    <string name="mail_key_not_published" formatted="false">"प्रकाशित नहीं हुई"</string>
+    <string name="mail_key_title" formatted="false">"ईमेल एन्क्रिप्शन कुंजी"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"प्रकाशन की पुष्टि नहीं हो सकी"</string>
     <string name="mail_pq_tls" formatted="false">"पोस्ट-क्वांटम TLS आवश्यक"</string>
     <string name="mail_recipient_hint" formatted="false">"@नाम या ईमेल"</string>
     <string name="mail_recipients" formatted="false">"प्राप्तकर्ता"</string>

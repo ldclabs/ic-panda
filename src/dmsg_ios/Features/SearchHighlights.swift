@@ -256,7 +256,7 @@ struct GlobalSearchResultsContent: View {
                             ForEach(result.emails) { hit in
                                 Button {
                                     model.selectedTab = .messages
-                                    model.route.messagesMode = 2
+                                    model.route.messagesMode = .email
                                     model.route.emailFolder = EmailFolderKind(rawValue: hit.summary.folder) ?? .inbox
                                     model.route.message = "email:" + hit.id
                                     onSelect?()
@@ -269,7 +269,8 @@ struct GlobalSearchResultsContent: View {
                         Section("Contacts") {
                             ForEach(result.contacts) { hit in
                                 Button {
-                                    model.selectedTab = .contacts
+                                    model.selectedTab = .account
+                                    model.route.showingContacts = true
                                     model.route.contact = hit.id
                                     onSelect?()
                                 } label: {
@@ -282,10 +283,10 @@ struct GlobalSearchResultsContent: View {
                         }
                     }
                     if !model.localAccount && !result.letters.isEmpty {
-                        Section("Letters") {
+                        Section("Drafts") {
                             ForEach(result.letters) { hit in
                                 Button {
-                                    model.openGlobalLetterHit(hit)
+                                    model.openLegacyDraft(hit.id)
                                     onSelect?()
                                 } label: {
                                     VStack(alignment: .leading, spacing: 3) {

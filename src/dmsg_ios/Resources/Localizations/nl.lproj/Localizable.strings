@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>Versleutelingssleutel voor e-mail</string>
+	<key>Key generation</key>
+	<string>Sleutelgeneratie</string>
+	<key>Not published</key>
+	<string>Niet gepubliceerd</string>
+	<key>Unable to confirm publication</key>
+	<string>Publicatie kan niet worden bevestigd</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>Tijdens de accountsynchronisatie publiceert een apparaat met rootbeheerrechten automatisch de openbare sleutel waarmee anderen je versleutelde dMsg-mail kunnen sturen.</string>
+	<key>Aliases kept</key>
+	<string>Bewaarde aliassen</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>Gepauzeerde aliassen tellen ook mee. Als je een alias vernietigt, komt er een plek vrij en vervalt het adres voorgoed.</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>Je hebt de aanmaaklimiet voor de afgelopen 365 dagen bereikt. Je kunt weer een alias maken zodra een eerdere aanmaak buiten deze periode valt. Een alias vernietigen zet deze limiet niet terug.</string>
 </dict>
 </plist>

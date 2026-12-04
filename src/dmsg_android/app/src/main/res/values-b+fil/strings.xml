@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"Lokal na password"</string>
     <string name="local_password_length" formatted="false">"Gumamit ng hindi bababa sa 12 character."</string>
     <string name="mail_alias_recipients" formatted="false">"Kapag gumagamit ng pribadong alias, ilagay ang email address ng bawat tatanggap."</string>
+    <string name="mail_alias_slots_hint" formatted="false">"Kasama sa bilang ang mga naka-pause na alias. Kapag sinira mo ang isang alias, lumuluwag ang isang puwesto at permanenteng ihihinto ang address nito."</string>
+    <string name="mail_alias_year_full" formatted="false">"Naabot na ang limitasyon sa paggawa ng alias sa nakaraang 365 araw. Maaari kang gumawa muli kapag lumampas na sa panahong ito ang isang naunang paggawa. Hindi nare-reset ang limitasyon kapag sinira ang isang alias."</string>
+    <string name="mail_aliases_kept" formatted="false">"Mga alias na nakatabi"</string>
     <string name="mail_allow_future" formatted="false">"Palaging payagan ang nagpadalang ito"</string>
     <string name="mail_check_sent" formatted="false">"Tingnan ang Naipadala"</string>
     <string name="mail_checked_sent" formatted="false">"Nasuri ko na ang Naipadala"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"Tingnan ang naka-format na mensahe"</string>
     <string name="mail_identity_unavailable" formatted="false">"Hindi masuri ang pagkakakilanlan. Subukan muli kapag nakakonekta na."</string>
     <string name="mail_imported" formatted="false">"Na-import"</string>
+    <string name="mail_key_auto_hint" formatted="false">"Kapag sini-sync ang account, awtomatikong inilalathala ng device na may pahintulot ng root administrator ang pampublikong susi na kailangan ng iba para padalhan ka ng naka-encrypt na dMsg email."</string>
     <string name="mail_key_check" formatted="false">"Susuriin ng dMsg ang mga encryption key ng bawat tatanggap kapag ipinadala mo ang email."</string>
+    <string name="mail_key_generation" formatted="false">"Henerasyon ng susi"</string>
+    <string name="mail_key_not_published" formatted="false">"Hindi pa nailalathala"</string>
+    <string name="mail_key_title" formatted="false">"Susi sa pag-encrypt ng email"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"Hindi makumpirma ang paglalathala"</string>
     <string name="mail_pq_tls" formatted="false">"Kailangan ang post-quantum TLS"</string>
     <string name="mail_recipient_hint" formatted="false">"@pangalan o email"</string>
     <string name="mail_recipients" formatted="false">"Mga tatanggap"</string>

@@ -27,19 +27,14 @@ Failed sends retain their original ID and show specific network, key and
 permission failures; native diagnostics record fixed error codes without message
 text, account IDs or URLs. Receiving the latest message is not a send prerequisite.
 
-Messages groups conversations and letters. Letters have Inbox, Sent, Pending,
-Drafts and Archived folders, local search and bounded list presentation. The iPad
-split view initially shows the messages sidebar and routes selected letters to
-their details. Drafts
-and outgoing text/status remain encrypted in the account's local workspace;
-these sender records are device-local, not replicated history. They also remain
-on the source device during the current record-transfer flow. Older sender
-journals without text or a timestamp remain visible without invented values.
-Draft input is saved while editing and flushed on an explicit lock. Queueing
-validates the same 6,000 UTF-8-byte limit and invitation format as submission,
-then atomically moves the draft to the original send intent. Retries keep its ID
-and bytes; only an intent with no prepared contact request can return to editing.
-Service acceptance is distinct from delivery or reading.
+Messages contains Conversations and Email. The folder menu beside Email switches
+between Inbox, Screener, Sent, Archive and Trash. Historical received and sent
+letters appear in their mailbox folders. Older sent records with no saved text
+show that the original body is unavailable. Open Contacts from the Account home
+screen, find a contact in global search, or pick recipients while composing an email.
+The open composer and kept drafts are encrypted on this device under the account's
+local data key. Unlocking the same account restores an interrupted composition,
+including recipients, reply context and attachment references.
 
 On iOS, archiving only changes organization. Allow another letter is a separate
 confirmed action and does not add a contact or channel member. Existing desktop

@@ -237,6 +237,9 @@
     <string name="local_password" formatted="false">"รหัสผ่านในเครื่อง"</string>
     <string name="local_password_length" formatted="false">"ใช้อย่างน้อย 12 ตัวอักษร"</string>
     <string name="mail_alias_recipients" formatted="false">"เมื่อใช้นามแฝงส่วนตัว ให้ระบุที่อยู่อีเมลของผู้รับทุกคน"</string>
+    <string name="mail_alias_slots_hint" formatted="false">"นามแฝงที่หยุดใช้ชั่วคราวยังนับรวมอยู่ การทำลายนามแฝงจะคืนพื้นที่หนึ่งช่องและเลิกใช้ที่อยู่นั้นถาวร"</string>
+    <string name="mail_alias_year_full" formatted="false">"คุณสร้างนามแฝงครบจำนวนที่กำหนดในช่วง 365 วันที่ผ่านมาแล้ว เมื่อการสร้างครั้งก่อนพ้นช่วงเวลานี้จึงจะสร้างใหม่ได้ การทำลายนามแฝงจะไม่คืนสิทธิ์ในการสร้าง"</string>
+    <string name="mail_aliases_kept" formatted="false">"นามแฝงที่เก็บไว้"</string>
     <string name="mail_allow_future" formatted="false">"อนุญาตผู้ส่งนี้เสมอ"</string>
     <string name="mail_check_sent" formatted="false">"ตรวจสอบเมลที่ส่ง"</string>
     <string name="mail_checked_sent" formatted="false">"ตรวจสอบเมลที่ส่งแล้ว"</string>
@@ -248,7 +251,12 @@
     <string name="mail_formatted" formatted="false">"ดูข้อความที่จัดรูปแบบ"</string>
     <string name="mail_identity_unavailable" formatted="false">"ตรวจสอบตัวตนไม่ได้ โปรดลองอีกครั้งเมื่อเชื่อมต่อแล้ว"</string>
     <string name="mail_imported" formatted="false">"นำเข้าแล้ว"</string>
+    <string name="mail_key_auto_hint" formatted="false">"เมื่อซิงค์บัญชี อุปกรณ์ที่มีสิทธิ์ผู้ดูแลระบบระดับรากจะเผยแพร่กุญแจสาธารณะโดยอัตโนมัติ เพื่อให้ผู้อื่นส่งอีเมล dMsg ที่เข้ารหัสถึงคุณได้"</string>
     <string name="mail_key_check" formatted="false">"ขณะส่ง dMsg จะตรวจสอบกุญแจเข้ารหัสของผู้รับแต่ละคน"</string>
+    <string name="mail_key_generation" formatted="false">"รุ่นของกุญแจ"</string>
+    <string name="mail_key_not_published" formatted="false">"ยังไม่ได้เผยแพร่"</string>
+    <string name="mail_key_title" formatted="false">"กุญแจเข้ารหัสอีเมล"</string>
+    <string name="mail_key_unconfirmed" formatted="false">"ยืนยันสถานะการเผยแพร่ไม่ได้"</string>
     <string name="mail_pq_tls" formatted="false">"ต้องใช้ TLS แบบหลังควอนตัม"</string>
     <string name="mail_recipient_hint" formatted="false">"@ชื่อผู้ใช้หรืออีเมล"</string>
     <string name="mail_recipients" formatted="false">"ผู้รับ"</string>

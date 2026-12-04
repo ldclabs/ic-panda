@@ -10,13 +10,14 @@ final class MailContactUITests: XCTestCase {
         app.launchArguments = ["--ui-testing", "--ui-inbox", "--ui-mail-contacts", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", ["zh-Hans": "zh_CN", "ar": "ar_SA"][language] ?? "en_US"] + extra
         app.launch()
+        XCTAssertFalse(app.buttons["messages.mode.letters"].exists)
         let mail = app.buttons["messages.mode.email"]
         if extra.contains("UICTContentSizeCategoryAccessibilityL") {
             let menu = app.buttons["messages.mode.conversations"]
             XCTAssertTrue(menu.waitForExistence(timeout: 12))
             menu.tap()
             let title = ["ar": "البريد الإلكتروني", "zh-Hans": "邮箱"][language] ?? "Email"
-            let choice = app.buttons["messages.mode.email.choice"]
+            let choice = app.buttons["messages.mode.email.choice"].firstMatch
             if choice.waitForExistence(timeout: 2) { choice.tap() }
             else { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch.tap() }
         } else {
@@ -26,6 +27,16 @@ final class MailContactUITests: XCTestCase {
         return app
     }
 
+    private func openContacts(_ app: XCUIApplication, language: String = "en") {
+        let label = ["zh-Hans": "账户", "ar": "الحساب"][language] ?? "Account"
+        let account = app.tabBars.buttons[label].exists ? app.tabBars.buttons[label] : app.buttons[label].firstMatch
+        account.tap()
+        let contacts = app.buttons["account.contacts"]
+        for _ in 0..<3 where !contacts.isHittable { app.swipeUp() }
+        XCTAssertTrue(contacts.isHittable)
+        contacts.tap()
+    }
+
     private func capture(_ app: XCUIApplication, _ name: String) {
         Thread.sleep(forTimeInterval: 0.55)
         let screenshot = UIDevice.current.userInterfaceIdiom == .pad ? XCUIScreen.main.screenshot() : app.screenshot()
@@ -33,6 +44,81 @@ final class MailContactUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    func testMailboxNavigationAndAccountContacts() {
+        for (language, extra) in [("en", [String]()), ("zh-Hans", ["--ui-dark"]),
+                                  ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])] {
+            let app = launch(language, extra: extra)
+            let folder = app.buttons["email.folder"]
+            XCTAssertTrue(folder.waitForExistence(timeout: 5))
+            let mail = app.buttons["messages.mode.email"]
+            XCTAssertEqual(folder.frame.midY, mail.frame.midY, accuracy: 3)
+            capture(app, "mailbox-bar-\(language)")
+            folder.tap()
+            capture(app, "mailbox-folders-\(language)")
+            app.buttons[["zh-Hans": "已发送", "ar": "تم الإرسال"][language] ?? "Sent"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["email.row.mail-out"].waitForExistence(timeout: 5))
+            openContacts(app, language: language)
+            let row = app.buttons["contacts.row.ada"]
+            XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+            capture(app, "account-contacts-\(language)")
+            row.tap()
+            XCTAssertTrue(app.buttons[["zh-Hans": "编辑", "ar": "تعديل"][language] ?? "Edit"].firstMatch.waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    func testComposeReturnsWithAddressesSubjectAndBody() {
+        for (lang, extra) in [("en", [String]()), ("zh-Hans", ["--ui-dark"]),
+                              ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])] {
+            let app = launch(lang, extra: extra)
+            app.buttons["email.compose"].tap()
+            let to = app.textFields["email.compose.to"].firstMatch
+            XCTAssertTrue(to.waitForExistence(timeout: 5))
+            to.tap(); to.typeText("peer@example.test")
+            let subject = app.textFields["email.compose.subject"].firstMatch
+            subject.tap(); subject.typeText("Unsent subject")
+            let body = app.textViews["email.compose.body"].firstMatch
+            body.tap(); body.typeText("Keep this paragraph.")
+            capture(app, "compose-\(lang)")
+            XCUIDevice.shared.press(.home)
+            app.activate()
+            XCTAssertTrue(body.waitForExistence(timeout: 10))
+            XCTAssertEqual(body.value as? String, "Keep this paragraph.")
+            XCTAssertEqual(to.value as? String, "peer@example.test")
+            XCTAssertEqual(subject.value as? String, "Unsent subject")
+            body.tap(); body.typeText(" More.")
+            XCTAssertTrue((body.value as? String)?.contains("More.") == true)
+            app.terminate()
+        }
+    }
+
+    func testReturningToAnInterruptedEmailReadShowsTheSameMessage() {
+        let app = launch(extra: ["--ui-mail-slow-first-read"])
+        app.buttons["email.row.mail-in"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["email.reader.loading"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let subject = app.staticTexts["Friday design review"]
+        XCTAssertTrue(subject.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["email.reply"].exists)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(subject.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["email.reply"].exists)
+    }
+
+    func testContactSearchOpensInAccount() {
+        let app = launch()
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("Ada")
+        app.segmentedControls.buttons["All"].firstMatch.tap()
+        let result = app.buttons["global.contact.ada"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(app.buttons["Verify identity"].waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(app.tabBars.buttons["Account"].isSelected)
     }
 
     func testMailAndContactScreens() {
@@ -54,10 +140,9 @@ final class MailContactUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 5))
             capture(app, "04-settings-\(suffix)")
             app.navigationBars.buttons.firstMatch.tap()
-            let contacts = app.tabBars.buttons[["zh-Hans": "联系人", "ar": "جهات الاتصال"][language] ?? "Contacts"]
-            contacts.tap()
+            openContacts(app, language: language)
             let person = app.buttons["contacts.row.ada"]
-            XCTAssertTrue(person.waitForExistence(timeout: 5))
+            XCTAssertTrue(person.waitForExistence(timeout: 5), app.debugDescription)
             capture(app, "05-contacts-\(suffix)")
             person.tap()
             XCTAssertTrue(app.buttons[["zh-Hans": "编辑", "ar": "تعديل"][language] ?? "Edit"].firstMatch.waitForExistence(timeout: 5))
@@ -81,7 +166,7 @@ final class MailContactUITests: XCTestCase {
         for _ in 0..<4 where !reply.isHittable { app.swipeUp() }
         reply.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "value == %@ OR label CONTAINS %@", "studio-7c@dmsg.net", "studio-7c@dmsg.net")).firstMatch.exists)
-        let body = app.textViews["email.compose.body"]
+        let body = app.textViews["email.compose.body"].firstMatch
         body.tap()
         body.typeText("Keep the review notes")
         app.buttons["Cancel"].firstMatch.tap()
@@ -102,7 +187,7 @@ final class MailContactUITests: XCTestCase {
 
     func testReviewIdentityRequiresAnExplicitComparison() {
         let app = launch()
-        app.tabBars.buttons["Contacts"].tap()
+        openContacts(app)
         app.buttons["contacts.row.ada"].tap()
         app.buttons["Verify identity"].tap()
         let confirm = app.buttons["Mark as verified"]
@@ -121,11 +206,17 @@ final class MailContactUITests: XCTestCase {
         XCTAssertTrue(screened.waitForExistence(timeout: 5))
         screened.tap()
         let block = app.buttons["Block globally"].firstMatch
-        for _ in 0..<4 where !block.isHittable { app.swipeUp() }
+        for _ in 0..<4 where !block.isHittable || block.frame.midY > app.frame.maxY - 120 { app.swipeUp() }
         block.tap()
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        cancel.tap()
+        let popover = app.popovers.firstMatch
+        if popover.waitForExistence(timeout: 2) {
+            let outside = popover.frame.midY < app.frame.midY ? 0.85 : 0.15
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: outside)).tap()
+        } else {
+            XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+            cancel.tap()
+        }
         capture(app, "10-screener-en")
         app.buttons["Allow once"].tap()
         XCTAssertTrue(app.buttons["email.folder"].waitForExistence(timeout: 5))
@@ -134,7 +225,7 @@ final class MailContactUITests: XCTestCase {
 
     func testAddressIsSavedWithoutAnExtraAddAndComposesMail() {
         let app = launch()
-        app.tabBars.buttons["Contacts"].tap()
+        openContacts(app)
         app.buttons["contacts.new"].tap()
         let save = app.buttons["Save"]
         XCTAssertFalse(save.isEnabled)
@@ -146,7 +237,7 @@ final class MailContactUITests: XCTestCase {
         let address = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "mira@studio.example")).firstMatch
         XCTAssertTrue(address.waitForExistence(timeout: 6))
         address.tap()
-        let to = app.textFields["email.compose.to"]
+        let to = app.textFields["email.compose.to"].firstMatch
         XCTAssertTrue(to.waitForExistence(timeout: 5))
         XCTAssertEqual(to.value as? String, "mira@studio.example")
     }
@@ -168,6 +259,37 @@ final class MailContactUITests: XCTestCase {
         let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "notes")).firstMatch
         XCTAssertTrue(filename.waitForExistence(timeout: 3))
         capture(app, "12-save-attachment-en")
+    }
+
+    func testKeyPublicationAndAliasCreationLimit() {
+        let app = launch("zh-Hans", extra: ["--ui-mail-key-missing"])
+        app.buttons["email.settings.link"].tap()
+        let publish = app.buttons["email.key.publish"].firstMatch
+        for _ in 0..<8 where !publish.isHittable { app.swipeUp() }
+        XCTAssertFalse(app.descendants(matching: .any)["email.alias.annual-limit"].exists)
+        XCTAssertTrue(publish.isHittable)
+        publish.tap()
+        let rotate = app.buttons["email.key.rotate"].firstMatch
+        XCTAssertTrue(rotate.waitForExistence(timeout: 5))
+        XCTAssertFalse(publish.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["email.key.generation"].firstMatch.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["email.settings.link"].tap()
+        for _ in 0..<8 where !rotate.isHittable { app.swipeUp() }
+        XCTAssertTrue(rotate.isHittable)
+        capture(app, "key-published-zh")
+        app.terminate()
+
+        let limited = launch("zh-Hans", extra: ["--ui-dark", "--ui-alias-cap", "--ui-mail-key-offline"])
+        limited.buttons["email.settings.link"].tap()
+        let add = limited.buttons["email.settings.add-alias"].firstMatch
+        for _ in 0..<8 where !add.exists || !limited.descendants(matching: .any)["email.alias.annual-limit"].exists { limited.swipeUp() }
+        XCTAssertFalse(add.isEnabled)
+        XCTAssertTrue(limited.descendants(matching: .any)["email.alias.annual-limit"].exists)
+        let retry = limited.buttons["email.key.retry"].firstMatch
+        for _ in 0..<3 where !retry.isHittable { limited.swipeUp() }
+        XCTAssertTrue(retry.isHittable)
+        capture(limited, "alias-limit-key-offline-zh")
     }
 
     func testDomainRecordsCanBeCopiedAfterReopeningSettings() {
@@ -192,7 +314,7 @@ final class MailContactUITests: XCTestCase {
         result.tap()
         XCTAssertTrue(app.staticTexts["Latest notes"].waitForExistence(timeout: 5))
         app.buttons["email.reply"].tap()
-        let to = app.textFields["email.compose.to"]
+        let to = app.textFields["email.compose.to"].firstMatch
         XCTAssertTrue(to.waitForExistence(timeout: 5))
         XCTAssertEqual(to.value as? String, "ada@studio.example")
     }
@@ -208,7 +330,7 @@ final class MailContactUITests: XCTestCase {
         let readerVisible = app.buttons["email.reply"].waitForExistence(timeout: 8)
         capture(app, "14-ipad-reader")
         XCTAssertTrue(readerVisible, app.debugDescription)
-        app.buttons["Contacts"].firstMatch.tap()
+        openContacts(app)
         let person = app.descendants(matching: .any)["contacts.row.ada"].firstMatch
         XCTAssertTrue(person.waitForExistence(timeout: 8))
         person.tap()
@@ -219,8 +341,7 @@ final class MailContactUITests: XCTestCase {
 
     func testVcardImportNamesEachCountAndExportOpensFiles() {
         let app = launch()
-        let contacts = app.tabBars.buttons["Contacts"].exists ? app.tabBars.buttons["Contacts"] : app.buttons["Contacts"].firstMatch
-        contacts.tap()
+        openContacts(app)
         app.buttons["contacts.vcard"].tap()
         let input = app.textFields["Paste vCard 3.0 / 4.0 (.vcf) content"]
         let paste = input.exists ? input : app.textViews["Paste vCard 3.0 / 4.0 (.vcf) content"]

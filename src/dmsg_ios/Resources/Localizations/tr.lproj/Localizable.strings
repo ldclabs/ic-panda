@@ -4236,5 +4236,21 @@
 	<string>vCard 4.0</string>
 	<key>yourdomain.com</key>
 	<string>yourdomain.com</string>
+	<key>Email encryption key</key>
+	<string>E-posta şifreleme anahtarı</string>
+	<key>Key generation</key>
+	<string>Anahtar nesli</string>
+	<key>Not published</key>
+	<string>Yayımlanmadı</string>
+	<key>Unable to confirm publication</key>
+	<string>Yayım durumu doğrulanamadı</string>
+	<key>During account sync, a root administrator device automatically publishes the public key others need to send you encrypted dMsg email.</key>
+	<string>Hesap eşitlenirken kök yönetici yetkisine sahip bir cihaz, başkalarının size şifreli dMsg e-postası göndermek için ihtiyaç duyduğu açık anahtarı otomatik olarak yayımlar.</string>
+	<key>Aliases kept</key>
+	<string>Tutulan takma adresler</string>
+	<key>Paused aliases count toward this limit. Destroying an alias frees its slot and permanently retires its address.</key>
+	<string>Duraklatılan takma adresler de sayılır. Bir takma adresi yok etmek bir yer açar ve o adresi kalıcı olarak kullanımdan kaldırır.</string>
+	<key>Alias creation limit reached for the past 365 days. You can create another when an earlier creation falls outside this period. Destroying an alias does not reset this limit.</key>
+	<string>Son 365 gündeki takma adres oluşturma sınırına ulaştınız. Önceki oluşturmalardan biri bu dönemin dışında kaldığında yeni bir adres oluşturabilirsiniz. Bir adresi yok etmek sınırı sıfırlamaz.</string>
 </dict>
 </plist>
