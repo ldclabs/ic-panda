@@ -1,4 +1,4 @@
-# PQMail-AI/1：结构化载荷与委托 Agent 身份扩展（草案 v0.3）
+# PQMail-AI/1：结构化载荷与委托 Agent 身份扩展（草案 v0.4）
 
 > **状态**：可选扩展草案，扩展标识 `urn:pqmail:ext:ai-v1`。**核心规范**：[PQMail/1](pqmail-v1_zh.md)。**Schema**：[pqmail-ai-v1.cddl](pqmail-ai-v1.cddl)，与 [pqmail-v1.cddl](pqmail-v1.cddl) 一起加载。
 
@@ -15,6 +15,7 @@
 
 - 账单、工单、审批、回执等机器可读数据放在清单扩展键 `65536`（`[+ structured-part]`）中，声明 `schema_uri`、`content_type` 与 `origin_class`（`1` 作者签署、`2` 委托 Agent、`3` 工具输出）。`data` 与核心规范的 part 相同：内联字节串或 `encrypted-blob-ref`。
 - Agent 宿主 **MUST** 把 `text_plain` 与 `text_html` 当作不可信的自然语言数据，**MUST NOT** 把其中文字解析为工具指令；`intent_hint` 只用于路由与展示，**MUST NOT** 单独授予任何有副作用的权限。
+- `origin_class` 是邮件签名者对来源的声明。执行操作仍须按宿主的授权策略决定；需要证明工具或第三方本人签署时，须另验其凭据。
 - 大载荷有独立的 `blob_key`。宿主可在用户授权后只把某一项的密钥或明文交给 Agent，无需交出邮箱私钥、`MEK` 或其他附件。
 
 ## 3. 委托身份

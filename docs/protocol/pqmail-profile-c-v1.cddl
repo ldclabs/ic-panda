@@ -1,0 +1,8 @@
+; PQMail Profile C: contents of trust-proof[2] for type "pqmail-state/1".
+c-proof = [
+  height: 1..18446744073709551615,
+  issued-at: uint,
+  siblings: bstr .size 8192,          ; 256 SHA-256 values, leaf to root
+  signatures: [c-vote, c-vote, c-vote],
+]
+c-vote = [index: 0..3, signature: bstr .size 3309]

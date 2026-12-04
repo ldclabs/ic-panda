@@ -1,0 +1,11 @@
+; PQMail Profile B: contents of trust-proof[2] for type "pqmail-kt/1".
+b-proof = [
+  size: 1..18446744073709551615,
+  issued-at: uint,
+  inclusion: [0*64 b-hash],
+  consistency: [0*65 b-hash],
+  log-signature: b-signature,
+  witness-signature: b-signature,
+]
+b-hash = bstr .size 32
+b-signature = bstr .size 3309        ; raw ML-DSA-65

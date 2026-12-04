@@ -1,8 +1,8 @@
-; PQMail-AI/1 optional extension: structured parts and agent attribution (Draft v0.3)
+; PQMail-AI/1 optional extension: structured parts and agent attribution (Draft v0.4)
 ; Extension URI: "urn:pqmail:ext:ai-v1"
 ; Companion document: docs/protocol/pqmail-ai-v1_zh.md
 ;
-; Load together with docs/protocol/pqmail-v1.cddl, which defines uri,
+; Load together with docs/protocol/pqmail-v1.cddl, which defines absolute-uri,
 ; media-type, sha256, part-data and ext-key.
 
 pqmail-ai-extension-object =
@@ -14,11 +14,7 @@ pqmail-ai-extension-object =
 ; Value of signing-key-entry key 4 (restricted_to_extension).
 pqmail-ai-ext-uri = "urn:pqmail:ext:ai-v1"
 
-subject-kind = (
-    1 ; human (effective value when header -65538 is absent)
-  / 2 ; delegated_agent
-  / 3 ; automated
-)
+subject-kind = 1 / 2 / 3              ; human (default), delegated_agent, automated
 
 ; pqmail-signed-manifest protected header additions. A non-human subject_kind
 ; MUST be listed in crit, e.g. `2: [15, 16, -65538]`.
@@ -40,7 +36,7 @@ ai-manifest-extensions = {
 
 ; Machine-readable payload kept apart from text_plain / text_html.
 structured-part = {
-  1: uri,                            ; schema_uri
+  1: absolute-uri,                   ; schema_uri
   2: media-type,                     ; content_type, e.g. "application/json"
   3: (1 / 2 / 3),                    ; origin_class: 1=author_signed, 2=delegated_agent, 3=tool_output
   4: part-data,                      ; data

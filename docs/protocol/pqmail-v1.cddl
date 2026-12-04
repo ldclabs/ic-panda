@@ -1,9 +1,9 @@
-; PQMail/1 post-quantum end-to-end encrypted email: core schema (Draft v0.3)
+; PQMail/1 post-quantum end-to-end encrypted email: core schema (Draft v0.4)
 ; Companion specification: docs/protocol/pqmail-v1_zh.md
 ; Optional extension: docs/protocol/pqmail-ai-v1.cddl
 ;
 ; Status: experimental. COSE header label -65540 and algorithm values
-; -65550..-65552 are COSE Private Use placeholders pending IANA registration.
+; -65552..-65550 are COSE Private Use placeholders pending IANA registration.
 ;
 ; Encoding: RFC 8949 Section 4.2.1 Core Deterministic Encoding. No floats,
 ; null, duplicate keys or trailing bytes; absent optional entries are omitted.
@@ -19,7 +19,6 @@ pqmail-object =
   / pqmail-key-bundle
   / pqmail-signed-manifest
 
-u32  = 0..4294967295
 u64  = 0..18446744073709551615
 i64  = -9223372036854775808..9223372036854775807
 
@@ -27,36 +26,25 @@ sha256     = bstr .size 32
 kid        = sha256                  ; SHA-256 of the CanonicalCBOR encoding of an AKP public key
 msg-id     = bstr .size 16           ; 128-bit random message identifier
 stream-id  = bstr .size 16           ; 128-bit random blob stream identifier
-uri        = tstr .size (1..2048)    ; absolute URI
-mailto-uri = tstr .size (1..512)     ; "mailto:" || local || "@" || a-label-domain, no percent-encoding
+absolute-uri = tstr .size (1..2048)  ; untagged absolute URI
+mailto-uri = tstr .size (1..512)     ; case-preserving percent-encoded local part, ASCII DNS domain (Section 2.1)
 media-type = tstr .size (1..256)     ; RFC 6838 media type
 ext-key    = int .ge 65536 / tstr .size (1..64)
 
-content-disposition = (
-    1 ; inline (HTML cid: media)
-  / 2 ; attachment
-)
-
-; HPKE public key algorithms (AKP `alg`, Private Use placeholders); each fixes an RFC 9180 suite.
-cose-hpke-key-alg =
-    -65551 ; default: X-Wing (KEM 0x647a) + HKDF-SHA256 (0x0001) + AES-256-GCM (0x0002); 1,216 B key
-  / -65552 ; ML-KEM-1024 (KEM 0x0042) + HKDF-SHA384 (0x0002) + AES-256-GCM (0x0002); 1,568 B key
-  / int    ; future registered values
+content-disposition = 1 / 2           ; inline or attachment
 
 ; Symmetric AEAD for the manifest and blob chunks (COSE algorithm values)
 stream-aead-alg =
     3   ; default: AES-256-GCM (12 B nonce, 16 B tag)
   / 24  ; ChaCha20/Poly1305 (12 B nonce, 16 B tag)
-  / int ; future registered AEADs
 
 ; COSE_Sign1 signature algorithms
 cose-sig-alg =
     -65550 ; default: MLDSA65-Ed25519-SHA512 (RFC 10073 construction, empty ctx);
-           ;   COSE "ML-DSA-65-Ed25519" in draft-ietf-jose-pq-composite-sigs (requests -59);
+           ;   COSE "ML-DSA-65-Ed25519" in draft-ietf-jose-pq-composite-sigs;
            ;   1,984 B public key, 3,373 B signature
   / -49    ; ML-DSA-65 (RFC 9964); 1,952 B public key, 3,309 B signature
   / -50    ; ML-DSA-87 (RFC 9964); 2,592 B public key, 4,627 B signature
-  / int    ; future registered algorithms
 
 ; ============================================================================
 ; 1. AKP public keys and COSE_Sign1 (Tag 18) building blocks
@@ -64,17 +52,9 @@ cose-sig-alg =
 
 ; RFC 9964 AKP public keys, closed maps (no kid, key_ops or private parameter -2).
 ; Their CanonicalCBOR encoding is the RFC 9964 Section 6 thumbprint preimage.
-signing-public-key = {
-  1: 7,                              ; kty: AKP
-  3: cose-sig-alg,                   ; alg
-  -1: bstr .size (32..8192),         ; pub
-}
-
-encryption-public-key = {
-  1: 7,                              ; kty: AKP
-  3: cose-hpke-key-alg,              ; alg
-  -1: bstr .size (32..8192),         ; pub
-}
+akp<alg, length> = { 1: 7, 3: alg, -1: bstr .size length }
+signing-public-key = akp<-65550, 1984> / akp<-49, 1952> / akp<-50, 2592>
+encryption-public-key = akp<-65551, 1216> / akp<-65552, 1568>
 
 cwt-claims = {
   1: mailto-uri,                     ; iss: signer address (bundle address = manifest from)
@@ -102,32 +82,36 @@ pqmail-envelope = {
 
 ; HPKE Base mode, the 32-byte MEK sealed directly with empty aad:
 ;   info = CanonicalCBOR(["pqmail/v1/recipient", recipient_address, msg_id, kid])
-;   ciphertext = SealBase(pkR, info, "", MEK)
+;   (enc, ciphertext) = SealBase(pkR, info, "", MEK)
 pqmail-recipient = {
   1: kid,                            ; recipient encryption key (its alg selects the HPKE suite)
-  2: bstr .size (32..4096),          ; enc (1,120 B X-Wing; 1,568 B ML-KEM-1024)
+  2: (bstr .size 1120 / bstr .size 1568), ; enc: exact size selected by the recipient key
   3: bstr .size 48,                  ; ciphertext (32 B MEK + 16 B tag)
   * ext-key => any,
 }
 
-; external_aad = "pqmail/v1/signed-manifest" (bstr)
-pqmail-signed-manifest = #6.18([
-  protected: bstr .cbor {
+sign1<content, typ, unprotected-map, body> = #6.18([
+  protected: bstr .cbor ({
     1: cose-sig-alg,                 ; alg
     2: [+ int],                      ; crit: MUST include 15 and 16
-    3: "application/pqmail-manifest+cbor", ; content type
+    3: content,
     4: kid,                          ; signer's signing key
-    15: cwt-claims,                  ; iss MUST equal the manifest from address
-    16: "application/pqmail-signed+cose;v=1", ; typ
+    15: cwt-claims,                  ; iss = manifest from or bundle address
+    16: typ,
     * int => any,
-  },
-  unprotected: {
-    ? 270: bstr .size (1..131072),   ; RFC 9921 3161-ctt timestamp token
-    * int => any,
-  },
-  payload: bstr .cbor pqmail-manifest,
-  signature: bstr .size (64..65536),
+  }),
+  unprotected: unprotected-map,
+  payload: bstr .cbor body,
+  signature: signature-bytes,
 ])
+
+signature-bytes = bstr .size 3373 / bstr .size 3309 / bstr .size 4627
+timestamp = ( ? 270: bstr .size (1..131072) ) ; RFC 9921 3161-ctt
+manifest-unprotected = { timestamp, * int => any }
+
+; external_aad = "pqmail/v1/signed-manifest" (bstr)
+pqmail-signed-manifest = sign1<"application/pqmail-manifest+cbor",
+    "application/pqmail-signed+cose;v=1.1", manifest-unprotected, pqmail-manifest>
 
 ; Signed email content. At least one of text_plain (15), text_html (16) or parts (17).
 ; To/Cc envelope: bcc (7) absent; to or cc non-empty.
@@ -137,7 +121,7 @@ pqmail-manifest = {
   2: msg-id,                         ; msg_id: MUST equal the envelope msg_id
   3: tstr .size (3..256),            ; rfc5322_message_id "<id@domain>" (shared by Bcc copies)
   4: mailbox-addr,                   ; from: MUST equal the signer iss
-  5: [* mailbox-addr],               ; to (empty only in Bcc-only mail)
+  5: [* mailbox-addr],               ; to (may be empty for Cc-only or Bcc-only mail)
   ? 6: [+ mailbox-addr],             ; cc
   ? 7: mailbox-addr,                 ; bcc: only in a Bcc envelope
   ? 8: mailbox-addr,                 ; sender (RFC 5322 Sender)
@@ -180,23 +164,21 @@ encrypted-blob-ref = {
   1: stream-id,                      ; stream_id
   2: stream-aead-alg,                ; aead_alg
   3: bstr .size 32,                  ; blob_key (never placed in URLs)
-  4: u32,                            ; chunk_size: power of two in 65536..4194304
-  5: u64,                            ; plaintext_size
+  4: 65536 / 131072 / 262144 / 524288 / 1048576 / 2097152 / 4194304, ; chunk_size
+  5: u64,                            ; plaintext_size <= chunk_size * 2^32
   6: sha256,                         ; ciphertext_sha256: SHA-256 of the whole ciphertext
   7: blob-source,
   * ext-key => any,
 }
 
-; At least one source MUST be present.
+; HTTPS-only delivery requires known recipient support.
 blob-source = {
-  ? 1: tstr .size (1..256),          ; mime_cid: Content-ID (without <>) of a sibling MIME part
-  ? 2: [+ https-blob-locator],       ; https_locators
-  ? 3: tstr .size (1..256),          ; jmap_blob_id
+  (1: tstr .size (1..256), ? 2: [+ https-blob-locator] // 2: [+ https-blob-locator]),
   * ext-key => any,
 }
 
 https-blob-locator = {
-  1: uri,                            ; url: HTTPS, supports Range
+  1: absolute-uri,                   ; url: HTTPS, supports Range
   ? 2: tstr .size (1..2048),         ; auth_bearer: short-lived read-only token
   ? 3: i64,                          ; expires_at (Unix seconds)
   * ext-key => any,
@@ -208,35 +190,20 @@ https-blob-locator = {
 
 ; Self-signed by an unrestricted signing key listed in the bundle.
 ; external_aad = "pqmail/v1/key-bundle" (bstr)
-pqmail-key-bundle = #6.18([
-  protected: bstr .cbor {
-    1: cose-sig-alg,
-    2: [+ int],                      ; crit: MUST include 15 and 16
-    3: "application/pqmail-key-bundle+cbor",
-    4: kid,                          ; an unrestricted signing key in this bundle
-    15: cwt-claims,                  ; iss MUST equal the payload address
-    16: "application/pqmail-key-bundle+cose;v=1",
-    * int => any,
-  },
-  unprotected: {
-    ? 270: bstr .size (1..131072),   ; RFC 9921 3161-ctt timestamp token
-    ? -65540: [+ trust-proof],       ; trust_proofs
-    * int => any,
-  },
-  payload: bstr .cbor key-bundle-payload,
-  signature: bstr .size (64..65536),
-])
+pqmail-key-bundle = sign1<"application/pqmail-key-bundle+cbor",
+    "application/pqmail-key-bundle+cose;v=1.1", bundle-unprotected, key-bundle-payload>
+bundle-unprotected = { timestamp, ? -65540: [+ trust-proof], * int => any }
 
 key-bundle-payload = {
   1: 1,                              ; v
   2: mailto-uri,                     ; address
   3: u64 .ge 1,                      ; bundle_version (strictly increasing)
-  4: i64,                            ; issued_at (Unix seconds)
+  4: i64,                            ; issued_at = protected iat (Unix seconds)
   5: i64,                            ; expires_at (> issued_at)
   6: [+ encryption-public-key],      ; encryption_keys: current keys only, most preferred first
   7: [+ signing-key-entry],          ; signing_keys (one per device or delegated unit)
   ? 8: sha256,                       ; prev_bundle_hash: SHA-256 of the previous bundle's payload bytes
-  ? 9: uri,                          ; stable_subject_uri: immutable identity anchor
+  ? 9: absolute-uri,                 ; stable_subject_uri: immutable identity anchor
   * ext-key => any,
 }
 
@@ -244,20 +211,14 @@ signing-key-entry = {
   1: signing-public-key,             ; public_key
   2: i64,                            ; valid_from (Unix seconds)
   ? 3: i64,                          ; revoked_at (Unix seconds)
-  ? 4: uri,                          ; restricted_to_extension: verifiers that do not implement the
+  ? 4: absolute-uri,                 ; restricted_to_extension: verifiers that do not implement the
                                      ;   extension MUST reject the key; it MUST NOT sign a key bundle
   * ext-key => any,
 }
 
 trust-proof = {
-  1: trust-proof-type,
+  1: tstr .size (1..64),             ; identifies the external verification profile and its version
   2: bstr .size (1..131072),         ; proof bytes
-  ? 3: uri,                          ; verifier_hint: log or authority origin
+  ? 3: absolute-uri,                 ; verifier_hint: log or authority origin
   * ext-key => any,
 }
-
-trust-proof-type =
-    "dnssec-dane/1"                  ; Profile A: DNSSEC chain (RFC 9102) / DANE
-  / "ietf-keytrans/1"                ; Profile B: Key Transparency inclusion + consistency proofs
-  / "certified-state/1"              ; Profile C: certified registry state
-  / (tstr .size (1..64))             ; other verifiable directories
