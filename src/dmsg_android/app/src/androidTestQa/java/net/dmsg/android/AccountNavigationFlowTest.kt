@@ -49,6 +49,27 @@ class AccountNavigationFlowTest {
         capture("navigation-files")
     }
 
+    @Test fun cloudBackupsShowBackOnlyWhenOpenedAsASubpage() {
+        compose.waitUntil(20_000) { compose.activity.qaClient.state.value.unlocked }
+        val navigation = compose.activity.qaClient.navigation
+        val cloud = compose.onNodeWithText(str(R.string.text_cloud_backups_ab4daf1))
+        val local = compose.onNodeWithText(str(R.string.text_on_this_device_6032118))
+        val arrow = compose.onNodeWithContentDescription(str(R.string.text_back_5db5cac))
+
+        compose.runOnIdle { navigation.open("files") }
+        cloud.performScrollTo().performClick()
+        local.assertIsDisplayed()
+        arrow.assertDoesNotExist()
+        capture("cloud-backups-scope")
+        local.performClick()
+        compose.runOnIdle { assertEquals(Route("files"), navigation.state.value.current) }
+
+        compose.runOnIdle { navigation.open("account"); navigation.open("sync") }
+        cloud.performScrollTo().performClick()
+        arrow.assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(Route("sync"), navigation.state.value.current) }
+    }
+
     @Test fun pagesMoveAlongTheSharedAxisAndTheBackGestureRevealsTheParent() {
         compose.waitUntil(20_000) { compose.activity.qaClient.state.value.unlocked }
         val client = compose.activity.qaClient

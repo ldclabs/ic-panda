@@ -1904,6 +1904,8 @@
 	<string>Mới nhất trước</string>
 	<key>Next</key>
 	<string>Tiếp theo</string>
+	<key>Next email</key>
+	<string>Email tiếp theo</string>
 	<key>Next match</key>
 	<string>Kết quả tiếp theo</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>Xem trước chuyển khoản</string>
 	<key>Previewable</key>
 	<string>Xem trước được</string>
+	<key>Previous email</key>
+	<string>Email trước</string>
 	<key>Previous match</key>
 	<string>Kết quả trước</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

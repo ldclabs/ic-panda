@@ -225,6 +225,9 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
   its own compact bar for them.
 - **The activity bell** sits on workspace roots and the scopes beside them
   (Email, Cloud backups), never on sub-pages.
+- Email and Cloud backups use the scope chips to switch back to Conversations
+  and On this device. Their toolbars omit the Back arrow in this context.
+  Opening Cloud backups from Account synchronization shows the Back arrow.
 - **One floating action.** A page declares its primary action with `ScreenFab`:
   New item in the vault, New conversation in messages, Compose in
   Email, Import files in files.
@@ -324,7 +327,9 @@ The small motion follows the desktop's seven verbs
   regular message to change its read state or file it. The reader groups addresses and
   transport details in the header, then shows the subject with the selectable body.
   The reader shows the expanded message's subject and collapsed sender previews in date order.
-  Reply is available from the bar and after the message and addresses the expanded item.
+  Up and down in the reader's top bar follow the current mailbox list, including its search filter.
+  The fixed bottom bar groups Trash, Archive or Restore, Reply and More and keeps Compose separate.
+  Reply and filing actions apply to the expanded message.
 - **Lists.** Conversations and emails lead with an `Avatar`. Unread rows set
   the title in bold, the preview in the body colour, the time in primary and a
   count badge. Times read as a clock today, a weekday this week and a short
@@ -349,7 +354,8 @@ The small motion follows the desktop's seven verbs
 
 - **Account root.** A large bar; the identity card on the card colour with the
   account's `Avatar`, name, "Public profile" and the plan chip. Waiting
-  approvals show as a badge. Appearance is its own group: the theme as a
+  approvals show as a badge. Choosing a saved account opens its Account root
+  after unlock. Appearance is its own group: the theme as a
   `SegmentedChoice` (System, Light, Dark), dynamic colour (off by default; the
   wallpaper scheme with the page one container step down so cards stay
   lighter, and the app's own error roles) and the app language. Sign out is a

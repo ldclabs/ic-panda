@@ -472,6 +472,7 @@ struct EmailRowView: View {
 
 struct EmailThreadView: View {
     let anchor: String
+    let mailbox: [EmailSummaryData]
     let onChanged: () async -> Void
     @Environment(SessionModel.self) private var model
     @State private var selection: String?
@@ -481,7 +482,10 @@ struct EmailThreadView: View {
 
     var body: some View {
         let current = selection ?? anchor
-        EmailDetailView(emailId: current, anchor: anchor, thread: messages, showAll: $showAll,
+        let index = mailbox.firstIndex { $0.id == anchor }
+        let previous = index.flatMap { $0 > 0 ? mailbox[$0 - 1] : nil }
+        let next = index.flatMap { $0 + 1 < mailbox.count ? mailbox[$0 + 1] : nil }
+        EmailDetailView(emailId: current, anchor: anchor, previous: previous, next: next, thread: messages, showAll: $showAll,
                         threadFailed: failed, select: { showAll = false; selection = $0 }, loadThread: {
             guard let engine = model.mailContactsEngine, !model.concealed else { return }
             let epoch = model.epoch
@@ -501,6 +505,8 @@ struct EmailThreadView: View {
 private struct EmailDetailView: View {
     let emailId: String
     let anchor: String
+    let previous: EmailSummaryData?
+    let next: EmailSummaryData?
     let thread: [EmailSummaryData]
     @Binding var showAll: Bool
     let threadFailed: Bool
@@ -703,6 +709,12 @@ private struct EmailDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("email.detail")
         .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Previous email", systemImage: "chevron.up") { openAdjacent(previous) }
+                    .disabled(previous == nil || busy).accessibilityIdentifier("email.previous")
+                Button("Next email", systemImage: "chevron.down") { openAdjacent(next) }
+                    .disabled(next == nil || busy).accessibilityIdentifier("email.next")
+            }
             if let summary = detail?.summary, !summary.legacy, summary.folder != "screener" {
                 ToolbarItemGroup(placement: .bottomBar) {
                     if summary.folder != "trash" {
@@ -714,7 +726,6 @@ private struct EmailDetailView: View {
                     Button(filingLabel, systemImage: restore ? "tray" : "archivebox") {
                         Task { await mark(folder: restore ? "inbox" : "archive", read: nil, starred: nil) }
                     }.disabled(busy)
-                    Spacer()
                     if !summary.replyTo.isEmpty {
                         Button("Reply", systemImage: "arrowshape.turn.up.left") {
                             let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
@@ -763,6 +774,13 @@ private struct EmailDetailView: View {
         .confirmationDialog("Delete this email?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await decideScreener("delete", allowSender: false) } }
         } message: { Text(verbatim: detail?.summary.displaySubject ?? "") }
+    }
+
+    private func openAdjacent(_ item: EmailSummaryData?) {
+        guard let item, let folder = EmailFolderKind(rawValue: item.folder),
+              !busy, model.route.message == "email:" + anchor else { return }
+        model.route.emailFolder = folder
+        model.route.message = "email:" + item.id
     }
 
     @ViewBuilder private func collapsedMessages(_ rows: ArraySlice<EmailSummaryData>) -> some View {
@@ -1009,6 +1027,7 @@ struct EmailComposeSheet: View {
             composerRows.plainListRows()
         }
         .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 48)
         .disabled(sending)
         .privateScreen(.plain)
         .navigationTitle(Text(composition.inReplyTo == nil ? "New Email" : "Reply"))
@@ -1134,9 +1153,10 @@ struct EmailComposeSheet: View {
                 }.foregroundStyle(.secondary)
             }.accessibilityIdentifier("email.compose.headers")
             if choicesFailed { SettingsLoadStatus(loading: false, failed: true) { Task { await loadFromChoices() } } }
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .top) {
                 Text("Subject").foregroundStyle(.secondary)
                 TextField("Subject", text: fields.subject, prompt: Text(verbatim: ""), axis: .vertical)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("email.compose.subject")
             }
         } footer: {
@@ -1154,9 +1174,10 @@ struct EmailComposeSheet: View {
                     .foregroundStyle(Theme.forest)
             }
         }
+        .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
         Section {
             TextEditor(text: fields.bodyText)
-                    .scrollContentBackground(.hidden)
+                .scrollContentBackground(.hidden)
                 .frame(minHeight: 220, alignment: .topLeading)
                 .accessibilityLabel("Message").accessibilityIdentifier("email.compose.body")
                 .listRowSeparator(.hidden)
@@ -1215,9 +1236,13 @@ struct EmailComposeSheet: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: 8))
-        let picker = Button { pickingTarget = field } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-            .frame(minWidth: 44, minHeight: 44).buttonStyle(.borderless)
-            .accessibilityLabel(Text("Pick from contacts") + Text(verbatim: " · ") + Text(title))
+        let picker = Button { pickingTarget = field } label: {
+            Image(systemName: "plus.circle.fill").font(.title3)
+                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text("Pick from contacts") + Text(verbatim: " · ") + Text(title))
+        .accessibilityIdentifier("email.compose.pick." + field.rawValue)
         return layout {
             if typeSize.isAccessibilitySize {
                 HStack { Text(title).foregroundStyle(.secondary); Spacer(); picker }

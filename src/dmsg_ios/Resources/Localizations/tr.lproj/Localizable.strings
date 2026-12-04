@@ -1904,6 +1904,8 @@
 	<string>Önce en yeni</string>
 	<key>Next</key>
 	<string>Sıradaki</string>
+	<key>Next email</key>
+	<string>Sonraki e-posta</string>
 	<key>Next match</key>
 	<string>Sonraki eşleşme</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>Transferi önizle</string>
 	<key>Previewable</key>
 	<string>Önizlenebilir</string>
+	<key>Previous email</key>
+	<string>Önceki e-posta</string>
 	<key>Previous match</key>
 	<string>Önceki eşleşme</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

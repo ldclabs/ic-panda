@@ -149,7 +149,7 @@
     <string name="email_empty_trash_confirm_body" formatted="false">"永久刪除此帳戶垃圾桶中的所有郵件？"</string>
     <string name="email_empty_trash_confirm_title" formatted="false">"清空废纸篓？"</string>
     <string name="email_external_off" formatted="false">"关闭（仅限 dMsg）"</string>
-    <string name="email_external_open" formatted="false">"直接进入收件箱"</string>
+    <string name="email_external_open" formatted="false">"直接進入收件匣"</string>
     <string name="email_external_policy" formatted="false">"外部收信策略"</string>
     <string name="email_external_screener" formatted="false">"筛选区（推荐）"</string>
     <string name="email_inbound_only" formatted="false">"仅收信"</string>
@@ -161,8 +161,9 @@
     <string name="email_load_remote_once" formatted="false">"本次加载远程图片"</string>
     <string name="email_max_recipients" formatted="false">"单封邮件最多支持 20 个收件人。"</string>
     <string name="email_mixed_external_notice" formatted="false">"外部收件人无法使用 dMsg 后量子端到端加密，未配置 OpenPGP 时将降级为 SMTP TLS。"</string>
-    <string name="email_move_to_inbox" formatted="false">"移回收件箱"</string>
-    <string name="email_new_email" formatted="false">"撰写新邮件"</string>
+    <string name="email_move_to_inbox" formatted="false">"移回收件匣"</string>
+    <string name="email_new_email" formatted="false">"新郵件"</string>
+    <string name="email_next" formatted="false">"下一封郵件"</string>
     <string name="email_no_recipient" formatted="false">"无收件人"</string>
     <string name="email_no_subject" formatted="false">"无主题"</string>
     <string name="email_not_verified" formatted="false">"未验签"</string>
@@ -171,6 +172,7 @@
     <string name="email_pending_dns" formatted="false">"等待 DNS 验证"</string>
     <string name="email_policy_and_keys" formatted="false">"接收原則與金鑰"</string>
     <string name="email_pq_preview" formatted="false">"后量子端到端加密（X-Wing + ML-DSA-65）。"</string>
+    <string name="email_previous" formatted="false">"上一封郵件"</string>
     <string name="email_privacy_aliases" formatted="false">"隱私別名"</string>
     <string name="email_publish_key" formatted="false">"发布邮箱密钥"</string>
     <string name="email_quota" formatted="false">"配额"</string>
@@ -1199,8 +1201,8 @@
     <string name="text_in_progress_b2d2451" formatted="false">"進行中 · "</string>
     <string name="text_in_the_file_trash_21810a4" formatted="false">"位於檔案回收站"</string>
     <string name="text_in_trash_3b5e1bf" formatted="false">"已在回收站"</string>
-    <string name="text_inbox_2cd8ee3" formatted="false">"來信"</string>
-    <string name="text_inbox_8460020" formatted="false">"來信"</string>
+    <string name="text_inbox_2cd8ee3" formatted="false">"收件匣"</string>
+    <string name="text_inbox_8460020" formatted="false">"收件匣"</string>
     <string name="text_inbox_capacity_e9297a7" formatted="false">"收件容量 · "</string>
     <string name="text_include_notes_bab8a75" formatted="false">"包含備註"</string>
     <string name="text_include_this_message_s_text_359f600" formatted="false">"附上此訊息正文"</string>

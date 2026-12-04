@@ -200,9 +200,9 @@ import kotlinx.coroutines.launch
                         val conversation = page.page == "messages" && id.isNotEmpty()
                         val browsing = !wide && id.isEmpty() && page.page in browseRoutes
                         val bar = !browsing && (wide || !conversation || !current || threadSearch == BrowseSearchMode.Browse)
-                        val back = if (key.depth > 1) backButton else null
                         val parent = navigation.stacks.getValue(key.workspace).getOrNull(key.depth - 2)?.page
                         val pageScopeList = id.isEmpty() && (page.page == "email" && parent == "messages" || page.page == "cloud-files" && parent == "files")
+                        val back = if (key.depth > 1 && !pageScopeList) backButton else null
                         // The activity bell belongs to workspace roots and the scopes beside them.
                         val pageRoot = page.page in destinations.map { it.id }
                         val rootLike = pageRoot && (wide || id.isEmpty()) || pageScopeList
@@ -304,7 +304,7 @@ import kotlinx.coroutines.launch
                                         }
                                         val detail: @Composable () -> Unit = {
                                             if (selected.isEmpty()) EmptyState(str(R.string.email_select_prompt), icon = Icons.Outlined.MailOutline)
-                                            else EmailDetailScreen(client, state, selected, inPane = wide)
+                                            else EmailDetailScreen(client, state, selected, inPane = wide, folderHint = page.field)
                                         }
                                         if (wide) WorkspacePanes(fold, list = list, detail = { if (selected.isEmpty()) detail() else DetailPane(detail) })
                                         else if (selected.isNotEmpty()) detail() else list()

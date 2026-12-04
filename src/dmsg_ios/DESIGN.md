@@ -71,10 +71,11 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
 - Messages keeps Conversations, Email and the active mailbox folder picker in one row under
   search. Contacts opens from Account and from matching global search results. The email
   composer offers its own contact picker.
-- Email names the active folder in the navigation title. The folder sheet shows Inbox unread
+- The mailbox picker names the active folder below search. The folder sheet shows Inbox unread
   and Screener counts. Swipe a regular message to mark it read or unread, archive it,
   return it to Inbox, or move it to Trash. The reader places the expandable address
-  header above the subject and body, with reply and filing actions in the bottom bar.
+  header above the subject and body. Up and down open adjacent messages in list order.
+  Filing, reply and more actions share one bottom toolbar group, with Compose at the trailing edge.
   The reader shows the expanded message's subject above chronological, expandable sender previews.
   Reply, attachments and message actions belong to the expanded message.
 - Contacts uses localized alphabetical sections while browsing and keeps search results in

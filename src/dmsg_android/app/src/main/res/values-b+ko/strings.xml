@@ -163,6 +163,7 @@
     <string name="email_mixed_external_notice" formatted="false">"External recipients cannot use dMsg post-quantum E2EE and fall back to SMTP TLS unless OpenPGP is configured."</string>
     <string name="email_move_to_inbox" formatted="false">"Move to Inbox"</string>
     <string name="email_new_email" formatted="false">"New Email"</string>
+    <string name="email_next" formatted="false">"다음 이메일"</string>
     <string name="email_no_recipient" formatted="false">"No recipient"</string>
     <string name="email_no_subject" formatted="false">"제목 없음"</string>
     <string name="email_not_verified" formatted="false">"Not verified"</string>
@@ -171,6 +172,7 @@
     <string name="email_pending_dns" formatted="false">"Pending DNS"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_previous" formatted="false">"이전 이메일"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
     <string name="email_quota" formatted="false">"Quota"</string>

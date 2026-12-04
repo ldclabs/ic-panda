@@ -64,7 +64,7 @@ struct AccountView: View {
                 }.buttonStyle(.plain)
                 .accessibilityIdentifier("account.contacts")
                 NavigationLink { EmailSettingsView() } label: {
-                    Label("Email and domains", systemImage: "envelope.badge")
+                    Label("Email and domains", glyph: .mail)
                 }.accessibilityIdentifier("account.email-settings")
                 NavigationLink { DevicesView() } label: { Label("Authorized devices", glyph: .device) }.accessibilityIdentifier("account.devices")
                 NavigationLink { AccountsView() } label: { Label("Switch account", glyph: .account) }.accessibilityIdentifier("account.switch")

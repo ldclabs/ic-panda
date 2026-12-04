@@ -1521,7 +1521,7 @@
 	<key>Inbound only</key>
 	<string>仅收信</string>
 	<key>Inbox</key>
-	<string>来信</string>
+	<string>收件箱</string>
 	<key>Inbox policy</key>
 	<string>收件策略</string>
 	<key>Inbox settings</key>
@@ -1873,7 +1873,7 @@
 	<key>Never</key>
 	<string>从未</string>
 	<key>New Email</key>
-	<string>撰写新邮件</string>
+	<string>新邮件</string>
 	<key>New address</key>
 	<string>新地址</string>
 	<key>New contact</key>
@@ -1904,6 +1904,8 @@
 	<string>时间从新到旧</string>
 	<key>Next</key>
 	<string>下一步</string>
+	<key>Next email</key>
+	<string>下一封邮件</string>
 	<key>Next match</key>
 	<string>下一条匹配</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>预览转账</string>
 	<key>Previewable</key>
 	<string>可预览</string>
+	<key>Previous email</key>
+	<string>上一封邮件</string>
 	<key>Previous match</key>
 	<string>上一条匹配</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

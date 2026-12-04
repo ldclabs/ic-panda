@@ -52,6 +52,13 @@ class WorkspaceNavigation {
         if (workspace != null) mutable.value = mutable.value.copy(workspace = workspace)
         else push(Route(page))
     }
+
+    fun openAccountHome() {
+        val workspace = Workspace.ACCOUNT
+        val state = mutable.value
+        mutable.value = state.copy(workspace = workspace, stacks = state.stacks + (workspace to listOf(Route(workspace.route))))
+    }
+
     /** Conversations and Email are peer lists under the same workspace. */
     fun messageScope(page: String, folder: String? = null) {
         require(page in setOf("messages", "email"))

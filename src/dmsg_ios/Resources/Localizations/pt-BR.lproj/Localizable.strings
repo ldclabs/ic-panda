@@ -1904,6 +1904,8 @@
 	<string>Mais recentes primeiro</string>
 	<key>Next</key>
 	<string>Próxima etapa</string>
+	<key>Next email</key>
+	<string>Próximo e-mail</string>
 	<key>Next match</key>
 	<string>Próximo resultado</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>Prévia da transferência</string>
 	<key>Previewable</key>
 	<string>Visualizáveis</string>
+	<key>Previous email</key>
+	<string>E-mail anterior</string>
 	<key>Previous match</key>
 	<string>Resultado anterior</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

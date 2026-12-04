@@ -3863,7 +3863,7 @@
   },
   "text_inbox_2cd8ee3": {
     "en": "Inbox",
-    "zh-Hans": "来信",
+    "zh-Hans": "收件箱",
     "ios": "Inbox"
   },
   "text_inbox_8460020": {
@@ -10520,6 +10520,14 @@
   "email_search": {
     "en": "Search email",
     "ios": "Search email"
+  },
+  "email_previous": {
+    "en": "Previous email",
+    "ios": "Previous email"
+  },
+  "email_next": {
+    "en": "Next email",
+    "ios": "Next email"
   },
   "email_compose": {
     "en": "Compose",

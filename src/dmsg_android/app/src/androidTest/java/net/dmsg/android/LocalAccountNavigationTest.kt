@@ -148,6 +148,9 @@ class LocalAccountNavigationTest {
             compose.waitUntil(15_000) { client.state.value.session?.account == LOCAL_ACCOUNT && !client.state.value.busy }
             compose.onNodeWithText("Unlock workspace").performClick()
             compose.waitUntil(15_000) { client.state.value.unlocked }
+            compose.runOnIdle { assertEquals(listOf(Route("account")), client.navigation.state.value.stack) }
+            compose.onNodeWithText("Switch account").assertHasClickAction()
+            compose.onNodeWithContentDescription("Back").assertDoesNotExist()
         } finally {
             runBlocking { withContext(Dispatchers.Main.immediate) { client.shutdown() } }
             directory.deleteRecursively()

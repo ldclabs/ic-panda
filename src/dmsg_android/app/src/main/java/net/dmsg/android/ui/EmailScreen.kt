@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -88,7 +89,7 @@ fun EmailScreen(
         change = { query = it },
         prompt = str(R.string.email_search) + " · " + str(folder.label),
         actions = {
-            if (shortWindow) IconButton(onClick = { client.email.editors.open(MailComposition()) }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
+            if (shortWindow && selectedId == null) IconButton(onClick = { client.email.editors.open(MailComposition()) }) { Icon(Icons.Outlined.Edit, str(R.string.email_compose)) }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Outlined.MoreVert, str(R.string.more))
@@ -109,7 +110,7 @@ fun EmailScreen(
         },
     ) { searching ->
         LaunchedEffect(searching) { if (!searching) searchAll = false }
-        if (!searching && !shortWindow) {
+        if (!searching && !shortWindow && selectedId == null) {
             ScreenFab {
                 val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
                 ExtendedFloatingActionButton(
@@ -322,9 +323,12 @@ private fun MailboxPicker(folder: EmailFolderTab, counts: EmailCounts, select: (
 }
 
 @Composable
-fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String, inPane: Boolean) {
+fun EmailDetailScreen(client: ClientController, state: UiState, emailId: String, inPane: Boolean, folderHint: String?) {
     var current by remember(emailId, state.epoch) { mutableStateOf(emailId) }
     var showAll by remember(emailId, state.epoch) { mutableStateOf(false) }
+    LaunchedEffect(state.epoch, folderHint) {
+        if (folderHint != null && folderHint != client.email.lastFolder) client.email.browse(folderHint, "")
+    }
     key(current) {
         EmailReader(client, state, current, emailId, inPane, { showAll = false; current = it }, showAll, { showAll = true })
     }
@@ -340,7 +344,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     var recipientsOpen by remember(emailId) { mutableStateOf(false) }
     var showHtml by remember(emailId) { mutableStateOf(false) }
     var confirmDecision by remember(emailId) { mutableStateOf<String?>(null) }
-    var menuOpen by remember(emailId) { mutableStateOf(false) }
+    val mailbox by client.email.emails.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.epoch, emailId) {
         client.email.loadDetail(emailId, markRead = true)
@@ -354,7 +358,11 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     val members = threadState.valueOrNull().orEmpty()
     val position = members.indexOfFirst { it.emailId == emailId }
     val threaded = members.size > 1 && position >= 0 && (detail == null || canShowThread)
-    val isLegacy = detail?.summary?.legacy == true
+    val rows = mailbox.valueOrNull().orEmpty()
+    val anchorIndex = rows.indexOfFirst { it.emailId == anchorId }
+    val previous = rows.getOrNull(anchorIndex - 1)
+    val next = if (anchorIndex >= 0) rows.getOrNull(anchorIndex + 1) else null
+    val busy = state.working("email:mark:$emailId") || state.working("email:screener:$emailId")
     fun leaveMessage() {
         val current = client.navigation.state.value.current
         if (current.page == "email" && current.id == anchorId) client.navigation.back()
@@ -372,48 +380,18 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     ScreenBar(
         title = if (inPane && subject != null) subject else str(R.string.email_title),
         actions = {
-            if (detail != null && !isLegacy) {
-                val summary = detail.summary
-                if (summary.folder != "screener" && summary.replyTo.isNotBlank()) {
-                    IconButton(onClick = { reply(detail) }) { Icon(Icons.AutoMirrored.Outlined.Reply, str(R.string.text_reply_b4c9334)) }
-                }
-                Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Outlined.MoreVert, str(R.string.more))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(text = { Text(str(if (summary.starred) R.string.email_remove_star else R.string.email_star)) },
-                            leadingIcon = { Icon(if (summary.starred) Icons.Outlined.Star else Icons.Outlined.StarBorder, null) },
-                            onClick = { menuOpen = false; client.email.mark(emailId, starred = !summary.starred) })
-                        DropdownMenuItem(
-                            text = { Text(str(if (summary.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },
-                            onClick = {
-                                menuOpen = false
-                                client.email.mark(emailId, read = !summary.read) { if (summary.read) leaveMessage() }
-                            })
-                        if (summary.folder != "screener") {
-                            val restore = summary.folder == "trash" || summary.folder == "archive"
-                            DropdownMenuItem(text = { Text(str(filingLabel(summary, restore))) },
-                                leadingIcon = { Icon(if (restore) Icons.Outlined.Unarchive else Icons.Outlined.Archive, null) },
-                                onClick = {
-                                    menuOpen = false
-                                    client.email.mark(emailId, folder = if (restore) "inbox" else "archive") { leaveMessage() }
-                                })
-                            if (summary.folder != "trash") DropdownMenuItem(
-                                text = { Text(str(R.string.text_move_to_trash_c4056f9)) },
-                                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
-                                onClick = { menuOpen = false; client.email.mark(emailId, folder = "trash") { leaveMessage() } })
-                        }
-                    }
-                }
+            IconButton(enabled = previous != null && !busy, onClick = { previous?.let { client.navigation.select(it.emailId) } }) {
+                Icon(Icons.Outlined.KeyboardArrowUp, str(R.string.email_previous))
+            }
+            IconButton(enabled = next != null && !busy, onClick = { next?.let { client.navigation.select(it.emailId) } }) {
+                Icon(Icons.Outlined.KeyboardArrowDown, str(R.string.email_next))
             }
         },
     )
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()).testTag("email-detail"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    EmailReaderLayout(bottomBar = {
+        EmailReaderActions(client, detail, busy, ::reply, ::leaveMessage)
+    }) {
         if (threaded) {
             Text(subject ?: members[position].displaySubject(str(R.string.email_legacy_letter), str(R.string.email_no_subject)),
                 style = MaterialTheme.typography.titleLarge)
@@ -552,15 +530,6 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                     }
                 }
             }
-
-            if (summary.folder != "screener" && summary.replyTo.isNotBlank()) FilledTonalButton(
-                onClick = { reply(detail) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.AutoMirrored.Outlined.Reply, null)
-                Spacer(Modifier.width(8.dp))
-                Text(str(R.string.text_reply_b4c9334))
-            }
         }
         if (threaded) ThreadRows(members.subList(position + 1, members.size), showAll, expand, select)
     }
@@ -574,6 +543,60 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                 client.email.decideScreener(emailId, decision, allowSender = decision == "allow") { leaveMessage() }
             }) { Text(str(if (decision == "delete") R.string.contacts_delete else label)) } },
             dismissButton = { TextButton(onClick = { confirmDecision = null }) { Text(str(R.string.text_cancel_998b9c4)) } })
+    }
+}
+
+@Composable
+private fun EmailReaderLayout(bottomBar: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(pagePadding()).testTag("email-detail"),
+            verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        bottomBar()
+    }
+}
+
+@Composable
+private fun EmailReaderActions(client: ClientController, detail: EmailDetail?, busy: Boolean,
+    reply: (EmailDetail) -> Unit, leaveMessage: () -> Unit) {
+    val summary = detail?.summary
+    val canReply = summary != null && summary.folder != "screener" && summary.replyTo.isNotBlank()
+    Row(Modifier.fillMaxWidth().padding(horizontal = pageMargin(), vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (summary != null && (!summary.legacy || canReply)) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Row {
+                    if (!summary.legacy && summary.folder != "screener") {
+                        if (summary.folder != "trash") IconButton(enabled = !busy, onClick = {
+                            client.email.mark(summary.emailId, folder = "trash", onDone = leaveMessage)
+                        }) { Icon(Icons.Outlined.Delete, str(R.string.text_move_to_trash_c4056f9)) }
+                        val restore = summary.folder == "archive" || summary.folder == "trash"
+                        IconButton(enabled = !busy, onClick = {
+                            client.email.mark(summary.emailId, folder = if (restore) "inbox" else "archive", onDone = leaveMessage)
+                        }) { Icon(if (restore) Icons.Outlined.Unarchive else Icons.Outlined.Archive, str(filingLabel(summary, restore))) }
+                    }
+                    if (canReply) IconButton(enabled = !busy, onClick = { reply(detail) }) {
+                        Icon(Icons.AutoMirrored.Outlined.Reply, str(R.string.text_reply_b4c9334))
+                    }
+                    if (!summary.legacy) Box {
+                        var open by remember { mutableStateOf(false) }
+                        IconButton(enabled = !busy, onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, str(R.string.more)) }
+                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                            DropdownMenuItem(text = { Text(str(if (summary.starred) R.string.email_remove_star else R.string.email_star)) },
+                                onClick = { open = false; client.email.mark(summary.emailId, starred = !summary.starred) })
+                            DropdownMenuItem(text = { Text(str(if (summary.read) R.string.text_mark_unread_b10bd76 else R.string.text_mark_as_read_008b048)) },
+                                onClick = {
+                                    open = false
+                                    client.email.mark(summary.emailId, read = !summary.read) { if (summary.read) leaveMessage() }
+                                })
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        FilledTonalIconButton(onClick = { client.email.editors.open(MailComposition()) }) {
+            Icon(Icons.Outlined.Edit, str(R.string.email_compose))
+        }
     }
 }
 

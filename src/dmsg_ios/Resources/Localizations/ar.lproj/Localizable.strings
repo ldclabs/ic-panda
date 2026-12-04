@@ -1904,6 +1904,8 @@
 	<string>الأحدث أولاً</string>
 	<key>Next</key>
 	<string>التالي</string>
+	<key>Next email</key>
+	<string>الرسالة التالية</string>
 	<key>Next match</key>
 	<string>النتيجة التالية</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>معاينة التحويل</string>
 	<key>Previewable</key>
 	<string>قابل للمعاينة</string>
+	<key>Previous email</key>
+	<string>الرسالة السابقة</string>
 	<key>Previous match</key>
 	<string>النتيجة السابقة</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

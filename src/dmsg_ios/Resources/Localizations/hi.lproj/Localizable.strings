@@ -1904,6 +1904,8 @@
 	<string>सबसे नई पहले</string>
 	<key>Next</key>
 	<string>अगला</string>
+	<key>Next email</key>
+	<string>अगला ईमेल</string>
 	<key>Next match</key>
 	<string>अगला मिलान</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>ट्रांसफ़र का पूर्वावलोकन</string>
 	<key>Previewable</key>
 	<string>पूर्वावलोकन योग्य</string>
+	<key>Previous email</key>
+	<string>पिछला ईमेल</string>
 	<key>Previous match</key>
 	<string>पिछला मिलान</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

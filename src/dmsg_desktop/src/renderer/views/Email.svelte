@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte'
+  import { onDestroy, onMount, tick, untrack } from 'svelte'
   import Avatar from '../components/Avatar.svelte'
   import Collapsible from '../components/Collapsible.svelte'
   import Confirm from '../components/Confirm.svelte'
@@ -16,6 +16,7 @@
   import Locked from '../components/page/Locked.svelte'
   import Notice from '../components/page/Notice.svelte'
   import Pill from '../components/page/Pill.svelte'
+  import TabBar from '../components/page/TabBar.svelte'
   import PaneHandle from '../components/PaneHandle.svelte'
   import Select from '../components/Select.svelte'
   import TextField from '../components/TextField.svelte'
@@ -33,16 +34,12 @@
     status,
     mod,
     route = '/email',
-    go,
-    sidebarCollapsed = true,
-    onMailboxNavigation
+    go
   }: {
     status: any
     mod: string
     route?: string
     go?: (path: string) => void
-    sidebarCollapsed?: boolean
-    onMailboxNavigation?: (navigation?: Snippet) => void
   } = $props()
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
@@ -77,6 +74,9 @@
   let subjectSpans = $state(new Map<string, HighlightSpan[]>())
   let width = $state(0)
   const compact = $derived(width > 0 && width < 740)
+  let folderSpace = $state(0)
+  let tabsWidth = $state(0)
+  const useFolderPicker = $derived(compact || tabsWidth > folderSpace)
   let reading = $state(false)
   let detailError = $state.raw<unknown>(null)
   let syncError = $state.raw<unknown>(null)
@@ -117,13 +117,13 @@
   const wantedTo = $derived(routeParams.get('to') ?? '')
   const wantedOpen = $derived(routeParams.get('open') ?? '')
 
-  const folders: { value: Folder; label: Label; icon: 'inbox' | 'filter' | 'send' | 'archive' | 'trash' }[] = [
-    { value: 'inbox', label: 'emailFolderInbox', icon: 'inbox' },
-    { value: 'screener', label: 'emailFolderScreener', icon: 'filter' },
-    { value: 'sent', label: 'emailFolderSent', icon: 'send' },
-    { value: 'archive', label: 'emailFolderArchive', icon: 'archive' },
-    { value: 'trash', label: 'emailFolderTrash', icon: 'trash' }
-  ]
+  const folderLabels: Record<Folder, Label> = {
+    inbox: 'emailFolderInbox', screener: 'emailFolderScreener', sent: 'emailFolderSent',
+    archive: 'emailFolderArchive', trash: 'emailFolderTrash'
+  }
+  const folders = $derived(Object.entries(folderLabels).map(([value, label]) => ({
+    value, label: t(label), count: value === 'inbox' ? counts.inbox_unread : value === 'screener' ? counts.screener : 0
+  })))
 
   const focusRow = $derived(items.some(row => row.email_id === selectedId) ? selectedId : items[0]?.email_id)
 
@@ -493,8 +493,7 @@
       if (folder === 'screener') void pool()
     })
     const offSettings = onChange(['email/settings_changed'], refreshSettings)
-    onMailboxNavigation?.(mailboxNavigation)
-    return () => { offList(); offSettings(); onMailboxNavigation?.() }
+    return () => { offList(); offSettings() }
   })
 
   onDestroy(() => {
@@ -504,40 +503,29 @@
 
 <svelte:window onkeydown={mailShortcut} />
 
-{#snippet mailboxNavigation()}
-  <nav aria-label={t('emailFolders')} class="ms-5 grid gap-0.5 border-s border-line ps-2">
-    {#each folders as f (f.value)}
-      {@const active = folder === f.value}
-      {@const count = f.value === 'inbox' ? counts.inbox_unread : f.value === 'screener' ? counts.screener : 0}
-      <button type="button" data-testid={`email-folder-${f.value}`} aria-current={active ? 'page' : undefined}
-        class={buttonClass(active ? 'subtle' : 'ghost', 'sm', 'h-auto min-h-8 w-full justify-start gap-2 whitespace-normal py-1 text-start')}
-        onclick={() => selectFolder(f.value)}>
-        <Icon name={f.icon} /><span class="min-w-0 flex-1">{t(f.label)}</span>
-        {#if count}<span class="text-caption tabular-nums">{count}</span>{/if}
-      </button>
-    {/each}
-  </nav>
-{/snippet}
-
 {#if !unlocked}
   <Locked {status} />
 {:else}
   <div class="flex h-full min-h-0 flex-col bg-paper" bind:clientWidth={width} data-testid="email-view">
-    <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-paper px-3 py-1.5">
+    <header class="flex min-h-11 shrink-0 items-center gap-2 border-b border-line bg-paper px-3">
       {#if compact && reading}
-        <button class={buttonClass('subtle', 'sm')} onclick={backToList} data-testid="email-back"><Icon name="back" class="rtl:rotate-180" />{t(folders.find(f => f.value === folder)!.label)}</button>
-      {:else if sidebarCollapsed}
-        <div class="min-w-0 max-w-52">
-          <Select value={folder} options={folders.map(f => ({ value: f.value, label: t(f.label) + (f.value === 'screener' && counts.screener ? ` (${counts.screener})` : f.value === 'inbox' && counts.inbox_unread ? ` (${counts.inbox_unread})` : '') }))}
-            label={t('emailFolders')} onChange={v => selectFolder(v as Folder)} testid="email-folder-select" />
-        </div>
+        <button class={buttonClass('subtle', 'sm', 'min-w-0 shrink')} onclick={backToList} data-testid="email-back"><Icon name="back" class="rtl:rotate-180" /><span class="truncate">{t(folderLabels[folder])}</span></button>
       {:else}
-        <h2 class="flex min-w-0 items-baseline gap-2 px-1 text-title-3 font-semibold">
-          {t(folders.find(f => f.value === folder)!.label)}
-          {#if counts[folder]}<span class="text-caption font-normal text-muted tabular-nums">{counts[folder]}</span>{/if}
-        </h2>
+        <div class="relative min-w-0 flex-1" bind:clientWidth={folderSpace}>
+          <!-- Keep the translated tabs measurable as the available actions and counts change. -->
+          <div class={useFolderPicker ? 'invisible absolute inset-0 overflow-clip' : undefined} inert={useFolderPicker}>
+            <div class="w-max" bind:clientWidth={tabsWidth}>
+              <TabBar embedded value={folder} items={folders} label={t('emailFolders')}
+                onPick={v => selectFolder(v as Folder)} testid="email-folder" />
+            </div>
+          </div>
+          {#if useFolderPicker}
+            <Select value={folder} options={folders.map(f => ({ value: f.value, label: f.count ? `${f.label} (${f.count})` : f.label }))}
+              label={t('emailFolders')} onChange={v => selectFolder(v as Folder)} testid="email-folder-select" />
+          {/if}
+        </div>
       {/if}
-      <div class="ms-auto flex flex-wrap items-center gap-1.5">
+      <div class="ms-auto flex shrink-0 items-center gap-1.5">
         {#if detail && (!compact || reading)}
           {@const s = detail.summary}
           <div class="flex items-center gap-0.5 border-e border-line pe-2" role="group" aria-label={t('moreActions')} data-testid="email-message-actions">

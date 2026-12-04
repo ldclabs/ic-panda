@@ -93,7 +93,8 @@ import net.dmsg.android.core.*
                     val canChoose = !account.current || onSelected != null
                     ListItem(
                         modifier = if (canChoose) Modifier.clickable(enabled = !state.busy, role = Role.Button) {
-                            if (!account.current) client.switchAccount(account.id)
+                            if (account.current) client.navigation.openAccountHome()
+                            else client.switchAccount(account.id, client.navigation::openAccountHome)
                             onSelected?.invoke()
                         } else Modifier,
                         leadingContent = {
@@ -134,7 +135,7 @@ import net.dmsg.android.core.*
                     Text(str(R.string.access_existing_account))
                 }
                 if ((entries is ReadState.Ready || entries is ReadState.Empty) && entries.valueOrNull()?.none { it.id == LOCAL_ACCOUNT } == true) {
-                    OutlinedButton(onClick = { client.openLocal(); onSelected?.invoke() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { client.openLocal(client.navigation::openAccountHome); onSelected?.invoke() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(str(R.string.use_on_device))
                     }
                 }

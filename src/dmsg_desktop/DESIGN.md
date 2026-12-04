@@ -290,14 +290,18 @@ monospace face: Arabic loses its letter joining there, so only the value
   the person chose, and comes back with the room. The window's place and
   size return when it opens again.
 - **Secondary navigation** uses Paper across the toolbar and Paper Dim in the
-  navigation column. Email folders sit under Email in the expanded application
-  sidebar and move to the toolbar picker when the sidebar folds. The mail
+  navigation column. Email folder tabs share the toolbar above the message
+  list and reader with the message actions and Compose. In the compact list,
+  or when the translated tabs exceed the remaining space, a folder picker
+  takes their place. The compact reader has a back button to its folder. The mail
   list gives the sender and date one line, then the subject and up to two lines
   of preview. Message actions stay in the toolbar while the letter scrolls.
   In Email, ⌘N writes and ⌘R replies (Ctrl on other platforms). Development
   builds use ⌘/Ctrl+Shift+R for window reload.
   Contact identities and external addresses use a single copyable value. Mail
   and contact editors share labelled header rows with visible keyboard focus.
+  In Settings, Email & Domains presents custom domains, privacy aliases and
+  receive policy and keys as consecutive sections on one scrollable page.
 - **Pane views** (vault, files, channels, inbox) run edge to edge: a filter
   or list column (248–320px), the open object, and for channels a members
   drawer (256–280px); the file library adds a folder tree (220px) before

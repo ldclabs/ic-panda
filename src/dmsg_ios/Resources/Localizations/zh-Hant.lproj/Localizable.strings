@@ -1169,7 +1169,7 @@
 	<key>Email and domains</key>
 	<string>郵箱與網域</string>
 	<key>Email folder</key>
-	<string>邮箱文件夹</string>
+	<string>郵箱資料夾</string>
 	<key>Email key published</key>
 	<string>邮箱密钥已发布</string>
 	<key>Email sent</key>
@@ -1521,11 +1521,11 @@
 	<key>Inbound only</key>
 	<string>仅收信</string>
 	<key>Inbox</key>
-	<string>來信</string>
+	<string>收件匣</string>
 	<key>Inbox policy</key>
 	<string>收件原則</string>
 	<key>Inbox settings</key>
-	<string>收件箱設定</string>
+	<string>收件匣設定</string>
 	<key>Include linked files</key>
 	<string>包含關聯附件</string>
 	<key>Include notes</key>
@@ -1821,7 +1821,7 @@
 	<key>Move this secret to Trash?</key>
 	<string>將這個秘密移到回收站？</string>
 	<key>Move to Inbox</key>
-	<string>移回收件箱</string>
+	<string>移回收件匣</string>
 	<key>Move to Trash</key>
 	<string>移到回收站</string>
 	<key>Move to another folder</key>
@@ -1873,7 +1873,7 @@
 	<key>Never</key>
 	<string>從未</string>
 	<key>New Email</key>
-	<string>撰写新邮件</string>
+	<string>新郵件</string>
 	<key>New address</key>
 	<string>新地址</string>
 	<key>New contact</key>
@@ -1904,6 +1904,8 @@
 	<string>時間由新到舊</string>
 	<key>Next</key>
 	<string>下一步</string>
+	<key>Next email</key>
+	<string>下一封郵件</string>
 	<key>Next match</key>
 	<string>下一筆符合</string>
 	<key>Next retry</key>
@@ -2169,7 +2171,7 @@
 	<key>Open the original account to verify and finish this download.</key>
 	<string>請開啟原帳號，驗證並完成此次下載。</string>
 	<key>Open to Inbox</key>
-	<string>直接进入收件箱</string>
+	<string>直接進入收件匣</string>
 	<key>Open website</key>
 	<string>開啟網站</string>
 	<key>Open workspace</key>
@@ -2348,6 +2350,8 @@
 	<string>預覽轉帳</string>
 	<key>Previewable</key>
 	<string>可預覽</string>
+	<key>Previous email</key>
+	<string>上一封郵件</string>
 	<key>Previous match</key>
 	<string>上一筆符合</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

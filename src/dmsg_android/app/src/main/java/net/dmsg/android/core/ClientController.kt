@@ -758,14 +758,17 @@ class ClientController internal constructor(private val application: Application
             } else showAccess(AccessPage.SIGN_IN_ANOTHER)
         }
     }
-    fun openLocal() {
+    fun openLocal(onOpened: () -> Unit = {}) {
         lock {
             perform({ engine ->
                 backgroundFiles.pauseForLocalAccount()
                 systemExports.invalidate()
                 val saved = parseSavedAccounts(engine.accounts().decode()).firstOrNull { it.id == LOCAL_ACCOUNT }
                 if (saved == null) engine.createLocalAccount() else engine.switchAccount(saved.id)
-            }, transition = true) { refresh("vault") }
+            }, transition = true) {
+                refresh("vault")
+                onOpened()
+            }
         }
     }
 
@@ -797,10 +800,17 @@ class ClientController internal constructor(private val application: Application
     }
     fun refreshAccount() = perform({ it.refreshAccount() }, transition = true) { refresh("vault") }
     fun logout() { val account = state.value.session?.account; account?.let(push::forget); lock { perform({ systemExports.invalidate(); account?.let { owner -> backgroundFiles.forget(owner); incoming.forget(owner) }; it.logout() }, transition = true) } }
-    fun switchAccount(account: String) { lock { perform({
-        if (account == LOCAL_ACCOUNT) backgroundFiles.pauseForLocalAccount()
-        systemExports.invalidate(); it.switchAccount(account)
-    }, transition = true) } }
+    fun switchAccount(account: String, onSwitched: () -> Unit = {}) {
+        lock {
+            perform({ engine ->
+                if (account == LOCAL_ACCOUNT) backgroundFiles.pauseForLocalAccount()
+                systemExports.invalidate()
+                engine.switchAccount(account)
+            }, transition = true) {
+                if (state.value.session?.account == account) onSwitched()
+            }
+        }
+    }
     fun removeLocalAccount(account: String) {
         if (!state.value.unlocked || state.value.session?.account != account) return
         push.forget(account)

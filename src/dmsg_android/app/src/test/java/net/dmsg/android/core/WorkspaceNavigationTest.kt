@@ -14,6 +14,26 @@ class WorkspaceNavigationTest {
         nav.back(); assertNull(nav.state.value.current.id)
         nav.open("messages"); assertEquals("channel-a", nav.state.value.current.id)
     }
+    @Test fun accountHomeReplacesTheSavedPickerAndPreservesOtherWorkspaceHistory() {
+        val nav = WorkspaceNavigation()
+        nav.activate("a")
+        nav.open("account")
+        nav.open("accounts")
+        nav.open("files")
+        nav.folder("folder-a")
+        nav.activate("b")
+        nav.openAccountHome()
+        assertEquals(listOf(Route("account")), nav.state.value.stack)
+
+        nav.activate("a")
+        nav.openAccountHome()
+        assertEquals(Workspace.ACCOUNT, nav.state.value.workspace)
+        assertFalse(nav.state.value.canGoBack)
+        assertEquals(Route("account"), nav.state.value.current)
+        nav.open("files")
+        assertEquals("folder-a", nav.state.value.current.folder)
+    }
+
     @Test fun processStateContainsOnlyRoutesAndRestoresNestedFolderBackPath() {
         val nav = WorkspaceNavigation(); nav.activate("a"); nav.open("files")
         nav.folder("folder-1"); nav.folder("folder-2"); nav.select("file")

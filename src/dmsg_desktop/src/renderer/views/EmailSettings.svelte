@@ -20,9 +20,6 @@
 
   let { status }: { status: any; go?: (path: string) => void } = $props()
 
-  type Tab = 'domains' | 'aliases' | 'policy'
-
-  let tab = $state<Tab>('domains')
   let settings = $state<any>(null)
   let busy = $state(false)
   let width = $state(0)
@@ -30,11 +27,6 @@
   let rotateOpen = $state(false)
   let alive = true
   const compact = $derived(width > 0 && width < 540)
-  const sections = $derived([
-    { value: 'domains', label: t('emailTabDomains') },
-    { value: 'aliases', label: t('emailTabAliases') },
-    { value: 'policy', label: t('emailTabPolicy') }
-  ])
   const policies = $derived([
     { value: 'external_off', label: t('emailExternalOff') },
     { value: 'external_screener', label: t('emailExternalScreener') },
@@ -284,7 +276,7 @@
 {#if !unlocked}
   <Locked {status} />
 {:else}
-  <div class="grid min-w-0 gap-4" bind:clientWidth={width} data-testid="email-settings-view">
+  <div class="grid min-w-0 gap-8" bind:clientWidth={width} data-testid="email-settings-view">
     {#if error}
       <Notice tone="danger">{error}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={refreshSettings}>{t('retry')}</button>{/snippet}</Notice>
     {/if}
@@ -302,15 +294,9 @@
       </Notice>
     {/if}
 
-    {#if compact}
-      <Select bind:value={tab} options={sections} label={t('emailAndDomains')} testid="email-settings-select" />
-    {:else}
-      <Segmented bind:value={tab} options={sections} label={t('emailAndDomains')} testid="email-settings-tabs" />
-    {/if}
-
     {#if !settings}
       {#if !error}<p role="status" class="text-callout text-muted">{t('loading')}</p>{/if}
-    {:else if tab === 'domains'}
+    {:else}
       <Section title={t('emailTabDomains')} description={t('emailDomainsHint')} icon="website">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <Pill tone="neutral">
@@ -338,8 +324,8 @@
             {#each domains as d (d.domain_norm)}
               <div class="grid gap-2 rounded-xl border border-line bg-surface-2/60 p-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <bdi dir="ltr" class="font-mono text-body font-medium text-ink">{d.domain_norm}</bdi>
-                  <div class="flex items-center gap-2">
+                  <bdi dir="ltr" class="min-w-0 break-all font-mono text-body font-medium text-ink">{d.domain_norm}</bdi>
+                  <div class="flex flex-wrap items-center gap-2">
                     <Pill
                       tone={d.status === 'active_full'
                         ? 'ok'
@@ -386,7 +372,7 @@
           </div>
         {/if}
       </Section>
-    {:else if tab === 'aliases'}
+
       <Section title={t('emailTabAliases')} description={t('emailAliasesHint')} icon="key">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
@@ -449,8 +435,8 @@
           </div>
         {/if}
       </Section>
-    {:else}
-      <Section title={t('emailTabPolicy')} description={t('emailPolicyHint')} icon="security">
+
+      <Section title={t('emailTabPolicy')} description={t('emailPolicyHint')} icon="security" testid="email-policy-section">
         <div class="grid gap-4">
           <div class="grid gap-1.5">
             <span class="text-callout font-medium text-ink">{t('emailExternalReceivePolicy')}</span>

@@ -1904,6 +1904,8 @@
 	<string>Сначала новые</string>
 	<key>Next</key>
 	<string>Далее</string>
+	<key>Next email</key>
+	<string>Следующее письмо</string>
 	<key>Next match</key>
 	<string>Следующее совпадение</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>Предпросмотр перевода</string>
 	<key>Previewable</key>
 	<string>Доступные</string>
+	<key>Previous email</key>
+	<string>Предыдущее письмо</string>
 	<key>Previous match</key>
 	<string>Предыдущее совпадение</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

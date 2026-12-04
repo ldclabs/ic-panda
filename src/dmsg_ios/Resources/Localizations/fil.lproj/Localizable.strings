@@ -1904,6 +1904,8 @@
 	<string>Pinakabago muna</string>
 	<key>Next</key>
 	<string>Susunod</string>
+	<key>Next email</key>
+	<string>Susunod na email</string>
 	<key>Next match</key>
 	<string>Susunod na tugma</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>I-preview ang paglilipat</string>
 	<key>Previewable</key>
 	<string>Mapi-preview</string>
+	<key>Previous email</key>
+	<string>Nakaraang email</string>
 	<key>Previous match</key>
 	<string>Nakaraang tugma</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

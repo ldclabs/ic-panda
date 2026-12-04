@@ -1904,6 +1904,8 @@
 	<string>新しい順</string>
 	<key>Next</key>
 	<string>次の手順</string>
+	<key>Next email</key>
+	<string>次のメール</string>
 	<key>Next match</key>
 	<string>次の一致</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>送金をプレビュー</string>
 	<key>Previewable</key>
 	<string>プレビュー可能</string>
+	<key>Previous email</key>
+	<string>前のメール</string>
 	<key>Previous match</key>
 	<string>前の一致</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

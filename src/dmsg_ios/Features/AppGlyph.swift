@@ -7,6 +7,7 @@ import SwiftUI
 enum AppGlyph: String, CaseIterable {
     case vault
     case channels
+    case mail
     case inbox
     case approvals
     case agents

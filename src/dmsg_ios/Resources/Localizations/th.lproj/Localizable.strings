@@ -1904,6 +1904,8 @@
 	<string>ใหม่ที่สุดก่อน</string>
 	<key>Next</key>
 	<string>ถัดไป</string>
+	<key>Next email</key>
+	<string>อีเมลถัดไป</string>
 	<key>Next match</key>
 	<string>รายการที่ตรงกันถัดไป</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>ดูตัวอย่างการโอน</string>
 	<key>Previewable</key>
 	<string>ดูตัวอย่างได้</string>
+	<key>Previous email</key>
+	<string>อีเมลก่อนหน้า</string>
 	<key>Previous match</key>
 	<string>รายการที่ตรงกันก่อนหน้า</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

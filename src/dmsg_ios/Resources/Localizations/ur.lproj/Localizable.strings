@@ -1904,6 +1904,8 @@
 	<string>تازہ ترین پہلے</string>
 	<key>Next</key>
 	<string>اگلا</string>
+	<key>Next email</key>
+	<string>اگلی ای میل</string>
 	<key>Next match</key>
 	<string>اگلا نتیجہ</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>منتقلی کا پیش منظر</string>
 	<key>Previewable</key>
 	<string>پیش منظر کے قابل</string>
+	<key>Previous email</key>
+	<string>پچھلی ای میل</string>
 	<key>Previous match</key>
 	<string>پچھلا نتیجہ</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

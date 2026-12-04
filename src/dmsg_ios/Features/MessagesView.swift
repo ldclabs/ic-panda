@@ -41,6 +41,13 @@ struct MessagesView: View {
                          messagesRevision: model.messageSearchRevision, blocked: model.blockedAccounts, retry: searchRetry)
     }
     private var mode: MessagesMode { model.route.messagesMode }
+    private var visibleEmails: [EmailSummaryData] {
+        if searchingAll {
+            guard !globalSearch.failed, let result = globalSearch.result, result.query == trimmedQuery else { return [] }
+            return result.emails.map(\.summary)
+        }
+        return loadedEmailKey == emailListKey && !emailFailed ? emails : []
+    }
     private var channels: [ChannelItem] {
         let term = searchKey.query
         if term.isEmpty { return model.channels }
@@ -56,7 +63,7 @@ struct MessagesView: View {
 
     var body: some View {
         @Bindable var model = model
-        WorkspaceNavigation(selection: $model.route.message, sidebarInitiallyVisible: true, showsRootTitle: mode == .email) { listSelection in
+        WorkspaceNavigation(selection: $model.route.message, sidebarInitiallyVisible: true) { listSelection in
             // Large text scrolls the bar away on phones. A selectable list would swallow taps on its menu.
             let barInList = dynamicTypeSize.isAccessibilitySize && listSelection == nil
             List(selection: listSelection) {
@@ -100,10 +107,6 @@ struct MessagesView: View {
                     }
                 }
                 .task(id: searchKey) { await searchAll(searchKey) }
-                .task(id: emailListKey) {
-                    guard emailListKey.visible else { return }
-                    await loadEmails(syncRemote: false)
-                }
                 .task(id: "\(mode):\(model.epoch):\(model.concealed)") {
                     guard !model.concealed else { return }
                     if mode == .conversations {
@@ -122,7 +125,7 @@ struct MessagesView: View {
         } detail: { id in
             if mode == .email, let id, id.hasPrefix("email:") {
                 let emailId = String(id.dropFirst("email:".count))
-                EmailThreadView(anchor: emailId) { await loadEmails(syncRemote: false) }.id(emailId)
+                EmailThreadView(anchor: emailId, mailbox: visibleEmails) { await loadEmails(syncRemote: false) }.id(emailId)
             } else if mode == .conversations, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
                 ConversationView(channel: channel, at: target.sequence).id(id)
             } else if mode == .conversations, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
@@ -130,6 +133,7 @@ struct MessagesView: View {
             else if mode == .email { ContentUnavailableView("Select an email", systemImage: "envelope") }
             else { ContentUnavailableView("Select a conversation", image: AppGlyph.channels.assetName) }
         }
+        .task(id: emailListKey) { await loadEmails(syncRemote: false) }
         .onChange(of: model.route.message) { _, value in if value != nil { model.activity() } }
         .onChange(of: mode) { _, _ in query = ""; searchScope = .current; hasFileOnly = false }
         .task(id: model.route.letterDraft) {
@@ -158,7 +162,7 @@ struct MessagesView: View {
             HStack(spacing: 0) {
                 BrowseScopes(title: "Messages", selection: $model.route.messagesMode, options: [
                     .init(value: .conversations, title: "Conversations", icon: AppGlyph.channels.image, identifier: "messages.mode.conversations", badge: model.unreadConversations),
-                    .init(value: .email, title: "Email", icon: Image(systemName: "envelope"), identifier: "messages.mode.email", badge: model.emailCounts?.inboxUnread ?? 0),
+                    .init(value: .email, title: "Email", icon: AppGlyph.mail.image, identifier: "messages.mode.email", badge: model.emailCounts?.inboxUnread ?? 0),
                 ])
                 if mode == .email { emailFolderMenu.padding(.trailing, 16) }
             }.font(.subheadline).padding(.bottom, 8)
@@ -393,7 +397,7 @@ struct MessagesView: View {
 
     @ViewBuilder private var emailRows: some View {
         let current = loadedEmailKey == emailListKey
-        let shown = current ? emails : []
+        let shown = visibleEmails
         if emailFolder == .trash && trimmedQuery.isEmpty && (model.emailCounts?.trash ?? 0) > 0 {
             Button("Empty Trash", role: .destructive) { confirmingEmptyTrash = true }
                 .accessibilityIdentifier("email.empty-trash")

@@ -1904,6 +1904,8 @@
 	<string>Nieuwste eerst</string>
 	<key>Next</key>
 	<string>Volgende</string>
+	<key>Next email</key>
+	<string>Volgende e-mail</string>
 	<key>Next match</key>
 	<string>Volgende overeenkomst</string>
 	<key>Next retry</key>
@@ -2348,6 +2350,8 @@
 	<string>Overboeking bekijken</string>
 	<key>Previewable</key>
 	<string>Met voorbeeld</string>
+	<key>Previous email</key>
+	<string>Vorige e-mail</string>
 	<key>Previous match</key>
 	<string>Vorige overeenkomst</string>
 	<key>Previously delivered credentials and copies are independent. Revoke delegations separately where required.</key>

@@ -144,7 +144,7 @@ class MailContactsFlowTest {
         compose.waitUntil(10_000) { matches.get() > 0 }
         compose.runOnUiThread { reader()?.clearMatches() }
         compose.onNodeWithTag("mail-formatted-close").performClick()
-        compose.onNodeWithText(str(R.string.text_reply_b4c9334)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(str(R.string.text_reply_b4c9334)).performClick()
         compose.onNodeWithTag("mail-to").assert(hasText("leila@example.test"))
         capture("03-compose")
         compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
@@ -188,6 +188,49 @@ class MailContactsFlowTest {
         compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
         compose.onNodeWithContentDescription(str(R.string.contacts_edit)).performClick()
         capture("08-edit")
+    }
+
+    @Test fun readerNavigatesFilteredMailAndReturnsDirectlyToTheList() {
+        prepare()
+        compose.runOnIdle { client.navigation.messageScope("email") }
+        compose.onNodeWithTag("browse-search-entry").performClick()
+        val editor = compose.onNodeWithTag("browse-search-editor")
+        editor.performTextInput("design")
+        editor.performImeAction()
+        compose.waitUntil(15_000) { client.email.lastQuery == "design" && !client.isWorking("email:browse") }
+        val first = summary.copy(emailId = "first")
+        val last = summary.copy(emailId = "last")
+        compose.runOnIdle { presentMailbox(first, summary, last) }
+        compose.onNodeWithTag("email-row-" + summary.emailId).performClick()
+        compose.waitForIdle()
+        compose.waitUntil(15_000) { !client.isWorking("email:detail") }
+        compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message) }
+        val previous = compose.onNodeWithContentDescription(str(R.string.email_previous))
+        val next = compose.onNodeWithContentDescription(str(R.string.email_next))
+        val reply = compose.onNodeWithContentDescription(str(R.string.text_reply_b4c9334))
+        val composeMail = compose.onNodeWithContentDescription(str(R.string.email_compose))
+        previous.assertIsDisplayed().assertIsEnabled()
+        next.assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithContentDescription(str(R.string.text_move_to_trash_c4056f9)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(str(R.string.email_archive)).assertIsDisplayed()
+        assertTrue(reply.getUnclippedBoundsInRoot().top > next.getUnclippedBoundsInRoot().bottom)
+        capture("reader-actions")
+        compose.onNodeWithContentDescription(str(R.string.more)).performClick()
+        compose.onNodeWithText(str(R.string.email_star)).assertIsDisplayed()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        composeMail.performClick()
+        compose.onNodeWithTag("mail-to").assertTextContains("")
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
+        next.performClick()
+        compose.runOnIdle { assertEquals(last.emailId, client.navigation.state.value.current.id) }
+        next.assertIsNotEnabled()
+        previous.performClick()
+        compose.runOnIdle { assertEquals(summary.emailId, client.navigation.state.value.current.id) }
+        previous.performClick()
+        compose.runOnIdle { assertEquals(first.emailId, client.navigation.state.value.current.id) }
+        previous.assertIsNotEnabled()
+        compose.onNodeWithContentDescription(str(R.string.text_back_5db5cac)).performClick()
+        compose.onNodeWithTag("browse-search-entry").assertTextContains("design")
     }
 
     @Test fun threadShowsHistoryAndRepliesToTheExpandedMessage() {
@@ -363,7 +406,7 @@ class MailContactsFlowTest {
             compose.onNode(hasText(sent.subject) and hasAnyAncestor(hasTestTag("email-detail"))).performScrollTo().assertIsDisplayed()
             capture("10-wide")
             compose.onNodeWithTag("email-row-" + sent.emailId).assertIsDisplayed()
-            compose.onNodeWithText(str(R.string.text_reply_b4c9334)).performScrollTo().performClick()
+            compose.onNodeWithContentDescription(str(R.string.text_reply_b4c9334)).performClick()
             compose.onNodeWithTag("mail-to").assert(hasText("rita@example.test"))
             compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
             compose.runOnIdle { client.navigation.back() }
@@ -457,9 +500,21 @@ class MailContactsFlowTest {
         compose.onNodeWithText(str(R.string.email_title)).performScrollTo().performClick()
         val folder = compose.onNodeWithTag("email-folder")
         folder.assertIsDisplayed()
+        val back = compose.onNodeWithContentDescription(str(R.string.text_back_5db5cac))
+        back.assertDoesNotExist()
+        val inbox = when (arguments.getString("language")) {
+            "zh-Hans" -> "收件箱"
+            "zh-Hant" -> "收件匣"
+            else -> str(R.string.text_inbox_2cd8ee3)
+        }
+        folder.assertTextContains(inbox)
         compose.waitUntil(15_000) { client.email.emails.state.value !is ReadState.Loading }
         compose.runOnIdle { presentMailbox(summary) }
         capture("mailbox-bar")
+        compose.onNodeWithTag("email-row-" + summary.emailId).performClick()
+        back.assertIsDisplayed().performClick()
+        folder.assertIsDisplayed()
+        back.assertDoesNotExist()
         folder.performClick()
         capture("mailbox-folders")
         compose.onNodeWithText(str(R.string.email_sent)).performClick()

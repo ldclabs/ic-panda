@@ -162,7 +162,8 @@
     <string name="email_max_recipients" formatted="false">"单封邮件最多支持 20 个收件人。"</string>
     <string name="email_mixed_external_notice" formatted="false">"外部收件人无法使用 dMsg 后量子端到端加密，未配置 OpenPGP 时将降级为 SMTP TLS。"</string>
     <string name="email_move_to_inbox" formatted="false">"移回收件箱"</string>
-    <string name="email_new_email" formatted="false">"撰写新邮件"</string>
+    <string name="email_new_email" formatted="false">"新邮件"</string>
+    <string name="email_next" formatted="false">"下一封邮件"</string>
     <string name="email_no_recipient" formatted="false">"无收件人"</string>
     <string name="email_no_subject" formatted="false">"无主题"</string>
     <string name="email_not_verified" formatted="false">"未验签"</string>
@@ -171,6 +172,7 @@
     <string name="email_pending_dns" formatted="false">"等待 DNS 验证"</string>
     <string name="email_policy_and_keys" formatted="false">"接收策略与密钥"</string>
     <string name="email_pq_preview" formatted="false">"后量子端到端加密（X-Wing + ML-DSA-65）。"</string>
+    <string name="email_previous" formatted="false">"上一封邮件"</string>
     <string name="email_privacy_aliases" formatted="false">"隐私别名"</string>
     <string name="email_publish_key" formatted="false">"发布邮箱密钥"</string>
     <string name="email_quota" formatted="false">"配额"</string>
@@ -1199,7 +1201,7 @@
     <string name="text_in_progress_b2d2451" formatted="false">"处理中 · "</string>
     <string name="text_in_the_file_trash_21810a4" formatted="false">"位于文件回收站"</string>
     <string name="text_in_trash_3b5e1bf" formatted="false">"在回收站"</string>
-    <string name="text_inbox_2cd8ee3" formatted="false">"来信"</string>
+    <string name="text_inbox_2cd8ee3" formatted="false">"收件箱"</string>
     <string name="text_inbox_8460020" formatted="false">"收件箱"</string>
     <string name="text_inbox_capacity_e9297a7" formatted="false">"收件容量 · "</string>
     <string name="text_include_notes_bab8a75" formatted="false">"包含备注"</string>
