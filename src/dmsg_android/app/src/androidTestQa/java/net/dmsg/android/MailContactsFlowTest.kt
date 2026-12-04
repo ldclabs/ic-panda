@@ -104,6 +104,11 @@ class MailContactsFlowTest {
         compose.runOnIdle { presentMailbox(summary) }
         compose.onNodeWithTag("email-row-" + summary.emailId).assertIsDisplayed()
         capture("01-mailbox")
+        compose.onNodeWithTag("email-row-" + summary.emailId).performTouchInput { longClick() }
+        compose.onNodeWithText(str(R.string.text_mark_unread_b10bd76)).assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.email_archive)).assertIsDisplayed()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+
         compose.onNodeWithTag("email-row-" + summary.emailId).performClick()
         compose.waitForIdle()
         compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message) }
@@ -177,8 +182,41 @@ class MailContactsFlowTest {
         compose.onNodeWithText("Leila Haddad").performClick()
         compose.onNodeWithText("leila@example.test").performScrollTo().assertExists()
         capture("07-contact")
+        compose.onNodeWithTag("contact-quick-compose").performScrollTo().performClick()
+        compose.onNode(hasText("studio@example.test") and hasAnyAncestor(isPopup())).performClick()
+        compose.onNodeWithTag("mail-to").assert(hasText("studio@example.test"))
+        compose.onNodeWithContentDescription(str(R.string.text_close_6cf4a77)).performClick()
         compose.onNodeWithContentDescription(str(R.string.contacts_edit)).performClick()
         capture("08-edit")
+    }
+
+    @Test fun threadShowsHistoryAndRepliesToTheExpandedMessage() {
+        prepare()
+        route("email", summary.emailId)
+        val earlier = (1..4).map { index ->
+            summary.copy(emailId = "earlier-$index", folder = "sent", source = "sent",
+                from = "studio@dmsg.net", to = listOf("peer-$index@example.test"), subject = "Original subject")
+        }
+        val members = earlier + summary
+        fun show(selected: EmailSummary) {
+            compose.waitForIdle()
+            compose.waitUntil(15_000) { !client.isWorking("email:detail") }
+            compose.runOnIdle { client.email.detail.accept(client.email.detail.begin(false), message.copy(summary = selected)) }
+            compose.waitForIdle()
+            compose.runOnIdle {
+                client.cancelOperation("email:thread")
+                client.email.thread.accept(client.email.thread.begin(false), members)
+            }
+        }
+        show(summary)
+        compose.onNodeWithTag("mail-thread-more").performScrollTo().assertIsDisplayed()
+        capture("thread-reader")
+        compose.onNodeWithTag("mail-thread-more").performClick()
+        compose.onNodeWithTag("mail-thread-earlier-2").performScrollTo().performClick()
+        show(earlier[1])
+        compose.onNodeWithContentDescription(str(R.string.text_reply_b4c9334)).performClick()
+        compose.onNodeWithTag("mail-to").assert(hasText("peer-2@example.test"))
+        compose.onNodeWithTag("mail-subject").assert(hasText("Re: Original subject"))
     }
 
     @Test fun typedContactSurvivesRotationAndCanAddressMailWithoutCopying() {

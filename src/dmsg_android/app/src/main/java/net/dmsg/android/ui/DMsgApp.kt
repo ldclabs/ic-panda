@@ -19,8 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -209,7 +207,11 @@ import kotlinx.coroutines.launch
                         val pageRoot = page.page in destinations.map { it.id }
                         val rootLike = pageRoot && (wide || id.isEmpty()) || pageScopeList
                         val pageBar = remember { PageBar() }
-                        val compactBar = pageRoot && (wide || conversation || page.page == "files" && id.isNotEmpty()) || wide && page.page == "email"
+                        val compactBar = when (page.page) {
+                            "email" -> wide || id.isNotEmpty()
+                            "contacts" -> id.isNotEmpty()
+                            else -> pageRoot && (wide || conversation || page.page == "files" && id.isNotEmpty())
+                        }
                         val collapse = if (bar && !compactBar) TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState()) else null
                         val pageModifier = when {
                             !bar -> Modifier.statusBarsPadding()
@@ -236,8 +238,7 @@ import kotlinx.coroutines.launch
                                 }
                                 val colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page,
                                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer)
-                                // Wide roots keep one bar over both panes and a conversation or an open file stays compact;
-                                // other pages, a vault item included, show a large title that collapses.
+                                // Readers and contact cards have their own content headings.
                                 if (compactBar) TopAppBar(title, navigationIcon = navigationIcon, actions = actions, colors = colors)
                                 else LargeTopAppBar(title, navigationIcon = navigationIcon, actions = actions, colors = colors, scrollBehavior = collapse)
                             }
@@ -445,11 +446,7 @@ import kotlinx.coroutines.launch
             if (activePreview != null) {
                 FullscreenFilePreviewOverlay(client, activePreview, browser, share, snackbar)
             }
-            if (showEditor && state.unlocked && !state.concealed) Dialog(onDismissRequest = ::closeEditor,
-                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
-                SyncSystemBars()
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.page) { VaultEditor(client, close = ::closeEditor) }
-            }
+            if (showEditor && state.unlocked && !state.concealed) VaultEditor(client, close = ::closeEditor)
             if (discardEditor && state.unlocked && !state.concealed) AlertDialog(onDismissRequest = { discardEditor = false }, title = { Text(str(R.string.text_keep_your_changes_01fdac5)) },
                 confirmButton = { TextButton(onClick = { discardEditor = false; client.vaultDrafts.keep() }) { Text(str(R.string.text_keep_draft_89639c8)) } },
                 dismissButton = { TextButton(onClick = { client.vaultDrafts.discard(); discardEditor = false }) { Text(str(R.string.text_discard_changes_9c7370b)) } })

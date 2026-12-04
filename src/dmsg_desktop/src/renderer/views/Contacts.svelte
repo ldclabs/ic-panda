@@ -5,6 +5,8 @@
   import { focusListRow } from '../components/list-keys'
   import Avatar from '../components/Avatar.svelte'
   import Checkbox from '../components/Checkbox.svelte'
+  import Collapsible from '../components/Collapsible.svelte'
+  import Fact from '../components/page/Fact.svelte'
   import Confirm from '../components/Confirm.svelte'
   import CopyButton from '../components/CopyButton.svelte'
   import Dialog from '../components/Dialog.svelte'
@@ -130,6 +132,7 @@
 
   // Editor dialog state (preserved on error for zero-loss retry)
   let editorOpen = $state(false)
+  let editorTrigger: HTMLElement | null = null
   let editingEntry = $state<ContactEntry | null>(null)
   let draftNickname = $state('')
   let draftDisplayName = $state('')
@@ -252,6 +255,7 @@
   })
 
   async function selectContact(id: string) {
+    if (id !== selectedId) detailPane?.scrollTo({ top: 0 })
     selectedId = id
     reading = true
     if (compact) { await tick(); detailPane?.focus() }
@@ -270,6 +274,7 @@
   }
 
   function openNew() {
+    editorTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
     editingEntry = null
     draftNickname = ''
     draftDisplayName = ''
@@ -286,6 +291,7 @@
   }
 
   function openEdit(entry: ContactEntry) {
+    editorTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
     editingEntry = entry
     draftNickname = entry.record.nickname
     draftDisplayName = entry.record.display_name ?? ''
@@ -596,13 +602,13 @@
   <Locked {status} />
 {:else}
   <div bind:clientWidth={width} class="flex h-full min-h-0 min-w-0 flex-col bg-paper" data-testid="contacts-view">
-    <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-1.5">
+    <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-paper px-3 py-1.5">
       {#if compact && reading}
         <button class={buttonClass('subtle', 'sm')} onclick={backToList} data-testid="contact-back"><Icon name="back" class="rtl:rotate-180" />{t('contacts')}</button>
       {:else if compact}
         <div class="max-w-52"><Select value={tab} options={tabs.map(item => ({value: item.value, label: item.label}))} label={t('contacts')} onChange={pickTab} testid="contacts-filter" /></div>
       {:else}
-        <TabBar value={tab} items={tabs} label={t('contacts')} testid="contacts-tab" onPick={pickTab} />
+        <TabBar embedded value={tab} items={tabs} label={t('contacts')} testid="contacts-tab" onPick={pickTab} />
       {/if}
       <div class="ms-auto flex flex-wrap items-center gap-2">
         <button class={buttonClass('secondary','sm')} onclick={() => { vcardError = ''; vcardResult = null; vcardExportText = ''; vcardOpen = true }} data-testid="contacts-vcard">{t('contactsVcard')}</button>
@@ -610,7 +616,7 @@
       </div>
     </header>
     <div class="flex min-h-0 flex-1">
-    <aside class={cn('min-w-0 flex-col bg-surface', compact ? (reading ? 'hidden' : 'flex flex-1') : 'flex w-[min(var(--pane,288px),42%)] shrink-0 border-e border-line')}>
+    <aside class={cn('min-w-0 flex-col bg-paper-dim', compact ? (reading ? 'hidden' : 'flex flex-1') : 'flex w-[min(var(--pane,288px),42%)] shrink-0 border-e border-line')}>
       <div class="border-b border-line px-3 py-2">
         <TextField type="search" bind:value={query} label={t('contactsSearchPlaceholder')} hideLabel placeholder={t('contactsSearchPlaceholder')} data-testid="contacts-search" />
       </div>
@@ -681,7 +687,7 @@
             {/snippet}
           </Empty>
         {:else}
-          <ul data-list class="divide-y divide-line" aria-label={t('contacts')}>
+          <ul data-list class="grid gap-0.5 px-2 py-1" aria-label={t('contacts')}>
             {#each hits as hit (hit.entry.id)}
               {@const rec = hit.entry.record}
               {@const name = effectiveName(rec)}
@@ -692,8 +698,8 @@
                   data-row onkeydown={focusListRow} tabindex={active || !selectedId ? 0 : -1}
                   id={`contact-${hit.entry.id}`} aria-current={active ? 'true' : undefined}
                   class={cn(
-                    'flex min-h-14 w-full items-center gap-2.5 px-4 py-2 text-start transition-colors duration-100',
-                    active ? 'bg-pale text-ink' : 'hover:bg-wash text-ink-2'
+                    'flex min-h-14 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors duration-100',
+                    active ? 'bg-select text-ink' : 'hover:bg-wash text-ink-2'
                   )}
                   onclick={() => selectContact(hit.entry.id)}
                   data-testid={`contact-row-${hit.entry.id}`}
@@ -711,9 +717,9 @@
                         <Pill tone="danger">{t('contactsTabBlocked')}</Pill>
                       {/if}
                     </span>
-                    <span class="block truncate text-caption text-muted" dir="ltr">
-                      {subtitle(rec)}
-                    </span>
+                    {#if subtitle(rec) && subtitle(rec) !== name}
+                      <bdi dir="ltr" class="block truncate text-caption text-muted">{subtitle(rec)}</bdi>
+                    {/if}
                   </span>
                 </button>
               </li>
@@ -740,7 +746,7 @@
               <Avatar id={rec.dmsg?.account_id ?? selected.id} {name} size="lg" person />
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="text-title-2 font-semibold text-ink">{name}</h2>
+                  <h2 dir="auto" class="select-text text-title-2 font-semibold text-ink">{name}</h2>
                   {#if rec.blocked}
                     <Pill tone="danger">{t('contactsTabBlocked')}</Pill>
                   {:else if rec.dmsg?.verified_at}
@@ -750,7 +756,7 @@
                   {/if}
                 </div>
                 {#if rec.display_name && rec.display_name !== name}
-                  <p class="mt-0.5 text-callout text-muted">{rec.display_name}</p>
+                  <p dir="auto" class="mt-0.5 select-text text-callout text-muted">{rec.display_name}</p>
                 {/if}
                 {#if sources && formatSources(sources)}
                   <p class="mt-1 text-caption text-danger">
@@ -762,13 +768,24 @@
 
             <div class="flex flex-wrap items-center gap-2">
               {#if (rec.dmsg || rec.external_emails.length) && go && !rec.blocked}
-                <button
-                  type="button"
-                  class={buttonClass('primary', 'sm')}
-                  onclick={() => go(`/inbox?to=${encodeURIComponent(rec.dmsg?.account_id ?? rec.external_emails[0].address)}`)}
-                >
-                  <Icon name="mail" />{t('emailWrite')}
-                </button>
+                {#if !rec.dmsg && rec.external_emails.length > 1}
+                  <DropdownMenu.Root dir={localeDir(locale())}>
+                    <DropdownMenu.Trigger class={buttonClass('primary', 'sm')}><Icon name="mail" />{t('emailWrite')}<Icon name="chevron-down" /></DropdownMenu.Trigger>
+                    <DropdownMenu.Portal><DropdownMenu.Content class={menuContentClass}>
+                      {#each rec.external_emails as email (email.address)}
+                        <DropdownMenu.Item class={menuItemClass} onSelect={() => go?.(`/inbox?to=${encodeURIComponent(email.address)}`)}><bdi dir="ltr">{email.address}</bdi></DropdownMenu.Item>
+                      {/each}
+                    </DropdownMenu.Content></DropdownMenu.Portal>
+                  </DropdownMenu.Root>
+                {:else}
+                  <button
+                    type="button"
+                    class={buttonClass('primary', 'sm')}
+                    onclick={() => go(`/inbox?to=${encodeURIComponent(rec.dmsg?.account_id ?? rec.external_emails[0].address)}`)}
+                  >
+                    <Icon name="mail" />{t('emailWrite')}
+                  </button>
+                {/if}
                 {#if rec.dmsg}<button
                   type="button"
                   class={buttonClass('secondary', 'sm')}
@@ -798,53 +815,47 @@
           </header>
 
           {#if rec.dmsg}
-            <div class="grid min-w-0 gap-3">
-              <h3 class="text-title-3 font-semibold text-ink">{t('contactsTabDmsg')}</h3>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-callout text-muted">{t('contactsAccountId')}</span>
-                <Id id={rec.dmsg.account_id} copyLabel={t('copy')} />
-              </div>
-              {#if rec.dmsg.pinned_handle}
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-callout text-muted">{t('contactsPinnedHandle')}</span>
-                  <div class="flex items-center gap-1.5" dir="ltr">
-                    <span class="font-mono text-code text-ink">@{rec.dmsg.pinned_handle}</span>
-                    <CopyButton value={`@${rec.dmsg.pinned_handle}`} label={t('copy')} />
-                  </div>
-                </div>
-              {/if}
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-callout text-muted">{t('contactsInboxAllow')}</span>
-                <Pill tone={rec.dmsg.inbox_allow ? 'ok' : 'neutral'}>
-                  {rec.dmsg.inbox_allow ? t('on') : t('off')}
-                </Pill>
-              </div>
-            </div>
+            <section class="@container">
+              <h3 class="mb-1 text-title-3 font-semibold text-ink">{t('contactsTabDmsg')}</h3>
+              <dl class="divide-y divide-line">
+                <Fact compact label={t('contactsAccountId')}><Id id={rec.dmsg.account_id} copyLabel={t('copy')} /></Fact>
+                {#if rec.dmsg.pinned_handle}
+                  <Fact compact label={t('contactsPinnedHandle')}>
+                    <Id id={`@${rec.dmsg.pinned_handle}`} full wrap copyLabel={t('copy')} testid="contact-copy-handle" />
+                  </Fact>
+                {/if}
+                <Fact compact label={t('contactsInboxAllow')}>
+                  <Pill tone={rec.dmsg.inbox_allow ? 'ok' : 'neutral'}>{t(rec.dmsg.inbox_allow ? 'on' : 'off')}</Pill>
+                </Fact>
+              </dl>
+            </section>
           {/if}
 
-          {#if rec.external_emails.length > 0}
-            <div class="grid min-w-0 gap-3">
+          {#if rec.external_emails.length}
+            <section class="grid min-w-0 gap-1">
               <h3 class="text-title-3 font-semibold text-ink">{t('contactsExternalEmails')}</h3>
-              {#each rec.external_emails as email, idx (email.address)}
-                <div class="grid gap-2 rounded-lg border border-line bg-paper p-3">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-code text-ink" dir="ltr">{email.address}</span>
-                    {#if go && !rec.blocked}<button class={iconButtonClass('ghost', 'md', 'ms-auto shrink-0')} title={t('emailWrite')} aria-label={t('emailWrite') + ' · ' + email.address} onclick={() => go(`/inbox?to=${encodeURIComponent(email.address)}`)}><Icon name="mail" /></button>{/if}
-                    <CopyButton value={email.address} label={t('copy')} />
+              {#each rec.external_emails as email, idx (selected.id + ':' + email.address)}
+                <div class="grid min-w-0 gap-1 border-b border-line py-2">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <Id id={email.address} full wrap copyLabel={t('copy')} />
+                    {#if go && !rec.blocked}
+                      <button class={iconButtonClass('ghost', 'md', 'shrink-0')} title={t('emailWrite')} aria-label={t('emailWrite') + ' · ' + email.address} onclick={() => go(`/inbox?to=${encodeURIComponent(email.address)}`)}><Icon name="mail" /></button>
+                    {/if}
                   </div>
-                  <Switch
-                    disabled={ruleBusy} bind:checked={() => email.trust_screener, v => void toggleEmailRule(selected!, idx, 'trust_screener', v)}
-                  >
-                    <span class="text-callout text-ink-2">{t('contactsTrustScreener')}</span>
-                  </Switch>
-                  <Switch
-                    disabled={ruleBusy} bind:checked={() => email.auto_load_images, v => void toggleEmailRule(selected!, idx, 'auto_load_images', v)}
-                  >
-                    <span class="text-callout text-ink-2">{t('contactsAutoLoadImages')}</span>
-                  </Switch>
+                  <Collapsible class="text-callout text-muted">
+                    {#snippet title()}{t('settings')}{/snippet}
+                    <div class="grid gap-2 py-2">
+                      <Switch disabled={ruleBusy} bind:checked={() => email.trust_screener, v => void toggleEmailRule(selected!, idx, 'trust_screener', v)}>
+                        <span class="text-callout text-ink-2">{t('contactsTrustScreener')}</span>
+                      </Switch>
+                      <Switch disabled={ruleBusy} bind:checked={() => email.auto_load_images, v => void toggleEmailRule(selected!, idx, 'auto_load_images', v)}>
+                        <span class="text-callout text-ink-2">{t('contactsAutoLoadImages')}</span>
+                      </Switch>
+                    </div>
+                  </Collapsible>
                 </div>
               {/each}
-            </div>
+            </section>
           {/if}
 
           {#if rec.fields.length}
@@ -880,44 +891,40 @@
 
   <Dialog
     bind:open={editorOpen} dismissible={!saving}
+    onCloseAutoFocus={e => {
+      if (editorTrigger?.isConnected) { e.preventDefault(); editorTrigger.focus() }
+    }}
     onOpenAutoFocus={e => { e.preventDefault(); document.getElementById('contact-nickname')?.focus() }}
     title={editingEntry ? t('contactsEdit') : t('contactsNew')}
     icon="profile"
     wide
     testid="contact-editor-dialog"
   >
-    <fieldset class="grid min-w-0 gap-4" disabled={saving}>
+    <fieldset class="editor-fields grid min-w-0 gap-4" disabled={saving}>
       {#if draftFailure}
         <Notice tone="danger">{errorText(draftFailure)}</Notice>
       {/if}
-      <TextField
-        id="contact-nickname" bind:value={draftNickname}
-        label={t('contactsNickname')}
-        hint={t('contactsNicknameHint')}
-        data-testid="contact-nickname-input"
-      />
-      <TextField bind:value={draftDisplayName} label={t('contactsDisplayName')} />
-      <div class="grid gap-3 sm:grid-cols-2">
-        <TextField bind:value={draftAccountId} label={t('contactsAccountId')} mono />
-        <TextField
-          bind:value={draftPinnedHandle} disabled={!draftAccountId.trim()}
-          label={t('contactsPinnedHandle')}
-          hint={t('contactsPinnedHandleHint')}
-          mono
-        />
+      <div class="divide-y divide-line border-y border-line">
+        <TextField inline id="contact-nickname" bind:value={draftNickname} label={t('contactsNickname')}
+          hint={t('contactsNicknameHint')} data-testid="contact-nickname-input" />
+        <TextField inline bind:value={draftDisplayName} label={t('contactsDisplayName')} />
       </div>
-      {#if draftAccountId.trim()}
-        <Checkbox bind:checked={draftInboxAllow}>
-          <span class="text-callout text-ink-2">{t('contactsInboxAllow')}</span>
-        </Checkbox>
-      {/if}
-      <div>
-        <p class="mb-1.5 text-callout font-medium text-ink-2">{t('contactsGroups')}</p>
-        <TagInput label={t('contactsGroups')} max={32} maxLength={64} bind:tags={draftGroups} placeholder={t('contactsGroupsPlaceholder')} />
-      </div>
+      <section>
+        <h3 class="mb-1 text-body font-semibold">{t('contactsTabDmsg')}</h3>
+        <div class="divide-y divide-line border-y border-line">
+          <TextField inline bind:value={draftAccountId} label={t('contactsAccountId')} mono dir="ltr" />
+          <TextField inline bind:value={draftPinnedHandle} disabled={!draftAccountId.trim()} label={t('contactsPinnedHandle')}
+            hint={t('contactsPinnedHandleHint')} mono dir="ltr" />
+        </div>
+        {#if draftAccountId.trim()}
+          <div class="pt-2"><Checkbox bind:checked={draftInboxAllow}>
+            <span class="text-callout text-ink-2">{t('contactsInboxAllow')}</span>
+          </Checkbox></div>
+        {/if}
+      </section>
       <div class="grid gap-2">
         <p class="text-callout font-medium text-ink-2">{t('contactsExternalEmails')}</p>
-        <div class="flex gap-2">
+        <div class="flex items-start gap-2">
           <TextField
             id="contact-email-input" bind:value={newExternalEmail} error={addressError}
             oninput={() => addressError = ''} onkeydown={event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); addDraftEmail() } }}
@@ -940,7 +947,7 @@
           <ul class="divide-y divide-line rounded-lg border border-line">
             {#each draftExternalEmails as item, idx (item.address)}
               <li class="flex items-center justify-between gap-2 px-3 py-1.5">
-                <span class="font-mono text-code text-ink" dir="ltr">{item.address}</span>
+                <span class="min-w-0 break-all font-mono text-code text-ink" dir="ltr">{item.address}</span>
                 <button
                   type="button"
                   class={buttonClass('subtle', 'xs')}
@@ -953,6 +960,10 @@
             {/each}
           </ul>
         {/if}
+      </div>
+      <div>
+        <p class="mb-1.5 text-callout font-medium text-ink-2">{t('contactsGroups')}</p>
+        <TagInput label={t('contactsGroups')} max={32} maxLength={64} bind:tags={draftGroups} placeholder={t('contactsGroupsPlaceholder')} />
       </div>
       <TextArea bind:value={draftNotes} label={t('contactsNotes')} rows={3} />
     </fieldset>

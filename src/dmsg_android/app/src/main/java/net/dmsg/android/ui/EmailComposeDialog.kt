@@ -135,14 +135,11 @@ internal fun EmailComposeDialog(
     LaunchedEffect(error, draft.uncertain) { if (error != null || draft.uncertain) formScroll.scrollTo(0) }
     var choosingSender by remember { mutableStateOf(false) }
     val initialFocus = remember { client.email.editors.focused ?: "to".takeIf { draft == initial && draft.to.isEmpty() } }
-    MailContactForm(str(if (composition.inReplyTo == null) R.string.email_new_email else R.string.text_reply_b4c9334),
-        str(R.string.text_send_06acd73), canSend, sending, ::close, ::send, mailActions = {
+    EditorForm(str(if (composition.inReplyTo == null) R.string.email_new_email else R.string.text_reply_b4c9334),
+        str(R.string.text_send_06acd73), canSend, sending, ::close, ::send,
+        actionModifier = Modifier.testTag("mail-send"), actionIcon = Icons.AutoMirrored.Outlined.Send, tools = {
             IconButton(enabled = !sending, onClick = { pickingFiles = true }) {
                 Icon(Icons.Outlined.AttachFile, str(R.string.text_attach_from_files_d9fc92f))
-            }
-            IconButton(enabled = canSend, onClick = ::send, modifier = Modifier.testTag("mail-send")) {
-                if (sending) CircularProgressIndicator(Modifier.size(24.dp))
-                else Icon(Icons.AutoMirrored.Outlined.Send, str(R.string.text_send_06acd73))
             }
         }) {
         Column(Modifier.fillMaxWidth().verticalScroll(formScroll).padding(vertical = 12.dp),
@@ -165,6 +162,26 @@ internal fun EmailComposeDialog(
                 if (draft.checkedSent) TextButton(onClick = { edit(draft.copy(uncertain = false, checkedSent = false)) }) {
                     Text(str(R.string.mail_checked_sent))
                 }
+            }
+            val targets = if (showCcBcc) listOf("to", "cc", "bcc") else listOf("to")
+            for (target in targets) {
+                val value = when (target) { "cc" -> draft.cc; "bcc" -> draft.bcc; else -> draft.to }
+                val label = str(when (target) { "cc" -> R.string.email_cc; "bcc" -> R.string.email_bcc; else -> R.string.text_to_50fd5b7 })
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ComposeMailField(client.email.editors, target, initialFocus, value, label, Modifier.weight(1f).padding(horizontal = 8.dp)
+                        .testTag("mail-" + target), !sending, keyboard = mailboxKeyboard) { next ->
+                        edit(when (target) { "cc" -> draft.copy(cc = next); "bcc" -> draft.copy(bcc = next); else -> draft.copy(to = next) })
+                        error = null
+                    }
+                    IconButton(enabled = !sending, onClick = { pickTarget = target }) {
+                        Icon(Icons.Outlined.PersonAdd, str(R.string.contacts_title) + " · " + label)
+                    }
+                    if (target == "to") IconToggleButton(checked = showCcBcc, enabled = !sending, onCheckedChange = { showCcBcc = it }) {
+                        Icon(if (showCcBcc) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, str(R.string.email_add_cc_bcc))
+                    }
+                }
+                HorizontalDivider()
             }
             Box {
                 val hasChoices = fromChoices.isNotEmpty() || draft.from.isNotBlank()
@@ -190,26 +207,6 @@ internal fun EmailComposeDialog(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { client.email.loadSettings() }) { Text(str(R.string.text_try_again_672e778)) }
                 }
-            }
-            val targets = if (showCcBcc) listOf("to", "cc", "bcc") else listOf("to")
-            for (target in targets) {
-                val value = when (target) { "cc" -> draft.cc; "bcc" -> draft.bcc; else -> draft.to }
-                val label = str(when (target) { "cc" -> R.string.email_cc; "bcc" -> R.string.email_bcc; else -> R.string.text_to_50fd5b7 })
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    ComposeMailField(client.email.editors, target, initialFocus, value, label, Modifier.weight(1f).padding(horizontal = 8.dp)
-                        .testTag("mail-" + target), !sending, keyboard = mailboxKeyboard) { next ->
-                        edit(when (target) { "cc" -> draft.copy(cc = next); "bcc" -> draft.copy(bcc = next); else -> draft.copy(to = next) })
-                        error = null
-                    }
-                    IconButton(enabled = !sending, onClick = { pickTarget = target }) {
-                        Icon(Icons.Outlined.PersonAdd, str(R.string.contacts_title) + " · " + label)
-                    }
-                    if (target == "to") IconToggleButton(checked = showCcBcc, enabled = !sending, onCheckedChange = { showCcBcc = it }) {
-                        Icon(if (showCcBcc) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, str(R.string.email_add_cc_bcc))
-                    }
-                }
-                HorizontalDivider()
             }
             if (allRecipients.size > 20) {
                 Notice(text = str(R.string.email_max_recipients), warning = true)

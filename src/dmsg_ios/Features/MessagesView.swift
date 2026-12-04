@@ -5,6 +5,8 @@ struct MessagesView: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var creating = false
+    @State private var choosingEmailFolder = false
+    @State private var markingEmails: Set<String> = []
     private var emailFolder: EmailFolderKind { model.route.emailFolder }
     @State private var emails: [EmailSummaryData] = []
     @State private var emailScreener: ScreenerStatusData?
@@ -54,7 +56,7 @@ struct MessagesView: View {
 
     var body: some View {
         @Bindable var model = model
-        WorkspaceNavigation(selection: $model.route.message, sidebarInitiallyVisible: true) { listSelection in
+        WorkspaceNavigation(selection: $model.route.message, sidebarInitiallyVisible: true, showsRootTitle: mode == .email) { listSelection in
             // Large text scrolls the bar away on phones. A selectable list would swallow taps on its menu.
             let barInList = dynamicTypeSize.isAccessibilitySize && listSelection == nil
             List(selection: listSelection) {
@@ -79,7 +81,7 @@ struct MessagesView: View {
                     else { await model.synchronize() }
                 }
                 .scopeBar { if !barInList && !searchingAll { bars } }
-                .privateScreen(.plain).navigationTitle("Messages")
+                .privateScreen(.plain).navigationTitle(Text(mode == .email ? emailFolder.title : "Messages"))
                 .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: mode == .conversations ? "Search messages" : "Search email")
                 .searchScopes($searchScope) {
                     Text("Current").tag(WorkspaceSearchScope.current)
@@ -120,7 +122,7 @@ struct MessagesView: View {
         } detail: { id in
             if mode == .email, let id, id.hasPrefix("email:") {
                 let emailId = String(id.dropFirst("email:".count))
-                EmailDetailView(emailId: emailId) { await loadEmails(syncRemote: false) }.id(emailId)
+                EmailThreadView(anchor: emailId) { await loadEmails(syncRemote: false) }.id(emailId)
             } else if mode == .conversations, let id, let target = ChannelSearchTarget(route: id), let channel = model.channels.first(where: { $0.id == target.channel }) {
                 ConversationView(channel: channel, at: target.sequence).id(id)
             } else if mode == .conversations, let channel = model.channels.first(where: { $0.id == id }) { ConversationView(channel: channel).id(channel.id) }
@@ -173,16 +175,7 @@ struct MessagesView: View {
     }
 
     private var emailFolderMenu: some View {
-        Menu {
-            Picker("Folder", selection: Binding(get: { emailFolder }, set: { next in
-                model.route.message = nil
-                model.route.emailFolder = next
-            })) {
-                ForEach(EmailFolderKind.allCases) { f in
-                    Label(f.title, systemImage: f.systemImage).tag(f)
-                }
-            }
-        } label: {
+        Button { choosingEmailFolder = true } label: {
             HStack(spacing: 5) {
                 Text(emailFolder.title)
                 if emailFolder == .screener, let count = model.emailCounts?.screener, count > 0 {
@@ -194,6 +187,34 @@ struct MessagesView: View {
         }
         .accessibilityLabel("Email folder").accessibilityValue(Text(emailFolder.title))
         .accessibilityIdentifier("email.folder")
+        .sheet(isPresented: $choosingEmailFolder) {
+            NavigationStack {
+                List(EmailFolderKind.allCases) { folder in
+                    let count = folder == .inbox ? model.emailCounts?.inboxUnread : folder == .screener ? model.emailCounts?.screener : nil
+                    Button {
+                        if folder != emailFolder {
+                            model.route.message = nil
+                            model.route.emailFolder = folder
+                        }
+                        choosingEmailFolder = false
+                    } label: {
+                        HStack {
+                            Label(folder.title, systemImage: folder.systemImage)
+                            Spacer()
+                            if let count, count > 0 { Text(count, format: .number).foregroundStyle(.secondary) }
+                            if folder == emailFolder { Image(systemName: "checkmark").foregroundStyle(Theme.forest) }
+                        }
+                    }
+                    .accessibilityLabel(Text(folder.title))
+                    .accessibilityValue(count.flatMap { $0 > 0 ? $0.formatted() : nil } ?? "")
+                    .accessibilityAddTraits(folder == emailFolder ? .isSelected : [])
+                }
+                .navigationTitle("Email")
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { choosingEmailFolder = false } } }
+                .privateScreen()
+            }
+            .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+        }
 
     }
 
@@ -411,7 +432,40 @@ struct MessagesView: View {
                 .tag("email:" + item.emailId)
                 .compactObjectRow()
                 .accessibilityIdentifier("email.row.\(item.emailId)")
+                .swipeActions(edge: .leading) {
+                    if !item.legacy && item.folder != "screener" {
+                        Button(LocalizedStringKey(item.read ? "Mark as unread" : "Mark as read"),
+                               systemImage: item.read ? "envelope.badge" : "envelope.open") {
+                            Task { await markEmail(item, read: !item.read) }
+                        }.tint(Theme.forest)
+                    }
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if !item.legacy && item.folder != "screener" {
+                        if item.folder != "trash" {
+                            Button("Delete", systemImage: "trash", role: .destructive) { Task { await markEmail(item, folder: "trash") } }
+                        }
+                        let restore = ["archive", "trash"].contains(item.folder)
+                        Button(LocalizedStringKey(restore ? "Move to Inbox" : "Archive"), systemImage: restore ? "tray" : "archivebox") {
+                            Task { await markEmail(item, folder: restore ? "inbox" : "archive") }
+                        }.tint(Theme.forest)
+                    }
+                }
             }
+        }
+    }
+
+    private func markEmail(_ item: EmailSummaryData, folder: String? = nil, read: Bool? = nil) async {
+        guard let engine = model.mailContactsEngine, markingEmails.insert(item.id).inserted else { return }
+        defer { markingEmails.remove(item.id) }
+        let epoch = model.epoch
+        do {
+            _ = try await engine.emailMark(emailId: item.id, folder: folder, read: read, starred: nil)
+            guard model.epoch == epoch, !model.concealed else { return }
+            if folder != nil, model.route.message == "email:" + item.id { model.route.message = nil }
+            await loadEmails(syncRemote: false)
+        } catch {
+            if model.epoch == epoch, !model.concealed { model.report(error) }
         }
     }
 

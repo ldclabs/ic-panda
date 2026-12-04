@@ -68,9 +68,19 @@ The diagnosis behind it is the 2026-11-23 UI quality review.
 
 ## Screens
 
-- Messages keeps Conversations, Email and the active mailbox folder menu in one row under
+- Messages keeps Conversations, Email and the active mailbox folder picker in one row under
   search. Contacts opens from Account and from matching global search results. The email
   composer offers its own contact picker.
+- Email names the active folder in the navigation title. The folder sheet shows Inbox unread
+  and Screener counts. Swipe a regular message to mark it read or unread, archive it,
+  return it to Inbox, or move it to Trash. The reader places the expandable address
+  header above the subject and body, with reply and filing actions in the bottom bar.
+  Related mail shares a subject above chronological, expandable sender previews.
+  Reply, attachments and message actions belong to the expanded message.
+- Contacts uses localized alphabetical sections while browsing and keeps search results in
+  relevance order. The contact card puts the portrait, name and available actions above
+  email addresses. Each address opens a draft and has its own inbox settings. Contact
+  editing uses the mail composer’s plain sheet, large title and confirmation toolbar.
 
 - Vault fields work as in Passwords: tapping the value copies it, a hidden value has its
   own eye button, and the `⋯` menu keeps the rarer actions (website, large type, field

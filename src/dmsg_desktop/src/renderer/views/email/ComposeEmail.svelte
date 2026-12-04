@@ -339,93 +339,38 @@
       </Notice>
     {/if}
 
-    {#if shownFrom.length > 1}
-      <div class="grid gap-1">
-        <span class="text-caption text-muted">{t('emailFromLabel')}</span>
-        <Select
-          bind:value={fromIdentity}
-          options={shownFrom} disabled={busy}
-          label={t('emailFromLabel')}
-          testid="email-from-select"
-        />
-      </div>
-    {/if}
-
     {#if !availableFrom}<Notice tone="warn">{t('emailChooseSender')}</Notice>{/if}
-    <div class="grid gap-1.5">
-      <div class="flex items-end gap-2">
-        <div class="min-w-0 flex-1">
-          <TextField
-            id="email-compose-to"
-            bind:value={toText}
-            label={t('emailToLabel')}
-            placeholder={t('emailToPlaceholder')}
-            disabled={busy}
-            data-testid="email-compose-to"
-          />
-        </div>
-        <button
-          type="button"
-          class={buttonClass('secondary', 'sm')}
-          disabled={busy}
-          onclick={() => openPicker('to')}
-          data-testid="email-pick-to"
-        >
-          <Icon name="profile" />
-          {t('contactsPickButton')}
-        </button>
-        <button
-          type="button"
-          class={buttonClass('ghost', 'sm')}
-          aria-expanded={showCcBcc} disabled={busy}
-          onclick={() => (showCcBcc = !showCcBcc)}
-        >
+    <div class="editor-fields divide-y divide-line border-y border-line">
+      <div class="flex items-center gap-1">
+        <TextField inline class="flex-1" id="email-compose-to" bind:value={toText} label={t('emailToLabel')}
+          placeholder={t('emailToPlaceholder')} disabled={busy} data-testid="email-compose-to" />
+        <button type="button" class={iconButtonClass()} disabled={busy} aria-label={t('contactsPickerLabel')} title={t('contactsPickerLabel')}
+          onclick={() => openPicker('to')} data-testid="email-pick-to"><Icon name="profile" /></button>
+        <button type="button" class={buttonClass('ghost', 'sm')} aria-expanded={showCcBcc} disabled={busy}
+          onclick={() => (showCcBcc = !showCcBcc)}>
           {t('emailCcBcc')}{!showCcBcc && ccList.length + bccList.length ? ` (${ccList.length + bccList.length})` : ''}
         </button>
       </div>
-
       {#if showCcBcc}
-        <div class="grid gap-2 sm:grid-cols-2">
-          <div class="flex items-end gap-1.5">
-            <div class="min-w-0 flex-1">
-              <TextField
-                id="email-compose-cc"
-                bind:value={ccText}
-                label={t('emailCcLabel')}
-                disabled={busy}
-                data-testid="email-compose-cc"
-              />
-            </div>
-            <button
-              type="button"
-              class={buttonClass('subtle', 'sm')}
-              disabled={busy}
-              aria-label={t('contactsPickerLabel') + ' · ' + t('emailCcLabel')} title={t('contactsPickerLabel')}
-              onclick={() => openPicker('cc')}
-            >
-              <Icon name="profile" />
-            </button>
+        {#each ['cc', 'bcc'] as field}
+          {@const isCc = field === 'cc'}
+          {@const label = t(isCc ? 'emailCcLabel' : 'emailBccLabel')}
+          <div class="flex items-center gap-1">
+            <TextField inline class="flex-1" id={`email-compose-${field}`} {label} disabled={busy}
+              bind:value={() => isCc ? ccText : bccText, v => { if (isCc) ccText = v; else bccText = v }}
+              data-testid={`email-compose-${field}`} />
+            <button type="button" class={iconButtonClass()} disabled={busy} aria-label={t('contactsPickerLabel') + ' · ' + label}
+              title={t('contactsPickerLabel')} onclick={() => openPicker(isCc ? 'cc' : 'bcc')}><Icon name="profile" /></button>
           </div>
-          <div class="flex items-end gap-1.5">
-            <div class="min-w-0 flex-1">
-              <TextField
-                id="email-compose-bcc"
-                bind:value={bccText}
-                label={t('emailBccLabel')}
-                disabled={busy}
-                data-testid="email-compose-bcc"
-              />
-            </div>
-            <button
-              type="button"
-              class={buttonClass('subtle', 'sm')}
-              disabled={busy}
-              aria-label={t('contactsPickerLabel') + ' · ' + t('emailBccLabel')} title={t('contactsPickerLabel')}
-              onclick={() => openPicker('bcc')}
-            >
-              <Icon name="profile" />
-            </button>
-          </div>
+        {/each}
+      {/if}
+      <TextField inline id="email-compose-subject" bind:value={subject} label={t('emailSubjectLabel')}
+        disabled={busy} data-testid="email-compose-subject" />
+      {#if shownFrom.length > 1}
+        <div class="editor-row">
+          <label for="email-compose-from">{t('emailFromLabel')}</label>
+          <Select id="email-compose-from" bind:value={fromIdentity} options={shownFrom} disabled={busy}
+            label={t('emailFromLabel')} testid="email-from-select" />
         </div>
       {/if}
     </div>
@@ -440,7 +385,7 @@
           {t('emailMixedRecipientsNotice', { n: externalCount })}
         </Notice>
       {:else}
-        <div class="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-callout text-muted" data-testid="email-native-preview">
+        <div class="flex items-center gap-2 text-callout text-muted" data-testid="email-native-preview">
           <Icon name="lock" class="size-3.5 shrink-0" />
           <span>{t('emailProtectionOnSend')}</span>
           <Pill tone="neutral" class="ms-auto">{allRecipients.length}</Pill>
@@ -448,18 +393,11 @@
       {/if}
     {/if}
 
-    <TextField
-      id="email-compose-subject"
-      bind:value={subject}
-      label={t('emailSubjectLabel')}
-      disabled={busy}
-      data-testid="email-compose-subject"
-    />
-
     <TextArea
       id="email-compose-body"
       bind:value={body}
       label={t('emailBodyLabel')}
+      class="editor-writing"
       rows={9}
       disabled={busy}
       data-testid="email-compose-body"

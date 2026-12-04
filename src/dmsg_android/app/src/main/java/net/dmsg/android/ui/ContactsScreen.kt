@@ -1,5 +1,7 @@
 package net.dmsg.android.ui
 
+import android.icu.text.AlphabeticIndex
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.platform.testTag
@@ -23,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
+import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
@@ -58,6 +62,19 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
 
     val shortWindow = LocalWindowInfo.current.containerDpSize.height < 480.dp
     val rows = hitsState.valueOrNull().orEmpty()
+    val locale = AppLanguage.locale()
+    val directory = remember(rows, locale, query, scope) {
+        if (query.isNotBlank() || scope == ContactScopeTab.BLOCKED) listOf(null to rows)
+        else {
+            val index = AlphabeticIndex<Unit>(locale).buildImmutableIndex()
+            val collator = java.text.Collator.getInstance(locale)
+            rows.groupBy { index.getBucketIndex(it.entry.record.effectiveName) }.toSortedMap().map { (bucket, hits) ->
+                index.getBucket(bucket).label to hits.sortedWith { a, b ->
+                    collator.compare(a.entry.record.effectiveName, b.entry.record.effectiveName)
+                }
+            }
+        }
+    }
     val blockedExternalRules = projection?.blockedExternal.orEmpty().union(projection?.standaloneBlockedExternal.orEmpty())
         .filter { it.contains(query.trim(), ignoreCase = true) }.sorted()
     val listedAccounts = rows.mapNotNull { it.entry.record.dmsg?.accountId }.toSet()
@@ -209,35 +226,41 @@ fun ContactsScreen(client: ClientController, state: UiState, select: (String) ->
                     )
                 }
             } else {
-                items(rows, key = { it.entry.id }) { hit ->
-                    val entry = hit.entry
-                    val rec = entry.record
-                    ListRow(
-                        headline = rec.effectiveName,
-                        modifier = Modifier.semantics { if (selectedId != null) selected = entry.id == selectedId },
-                        supporting = hit.matchValue?.takeIf { query.isNotBlank() && it.isNotBlank() && it != rec.effectiveName } ?: rec.subtitle.ifEmpty { null },
-                        trailing = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (entry.id == selectedId) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary)
-                                if (rec.dmsg?.verifiedAt != null) {
-                                    Icon(
-                                        Icons.Outlined.Verified,
-                                        contentDescription = str(R.string.contacts_verified),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                                if (rec.blocked || rec.dmsg?.accountId?.let { projection.blocksAccount(it) } == true) {
-                                    Badge(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError,
-                                    ) {
-                                        Text(str(R.string.contacts_blocked))
+                directory.forEach { (label, members) ->
+                    if (label != null) item { SectionTitle(label) }
+                    items(members, key = { it.entry.id }) { hit ->
+                        val entry = hit.entry
+                        val rec = entry.record
+                        BrowseRow(
+                            title = rec.effectiveName,
+                            leading = { Avatar(rec.effectiveName, rec.dmsg?.accountId ?: entry.id) },
+                            modifier = Modifier.clickable { select(entry.id) }.semantics { if (selectedId != null) selected = entry.id == selectedId },
+                            supporting = {
+                                val subtitle = hit.matchValue?.takeIf { query.isNotBlank() && it.isNotBlank() && it != rec.effectiveName } ?: rec.subtitle
+                                if (subtitle.isNotEmpty()) Text(subtitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            },
+                            trailing = {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (entry.id == selectedId) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                    if (rec.dmsg?.verifiedAt != null) {
+                                        Icon(
+                                            Icons.Outlined.Verified,
+                                            contentDescription = str(R.string.contacts_verified),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                    if (rec.blocked || rec.dmsg?.accountId?.let { projection.blocksAccount(it) } == true) {
+                                        Badge(
+                                            containerColor = MaterialTheme.colorScheme.error,
+                                            contentColor = MaterialTheme.colorScheme.onError,
+                                        ) {
+                                            Text(str(R.string.contacts_blocked))
+                                        }
                                     }
                                 }
-                            }
-                        },
-                        onClick = { select(entry.id) },
-                    )
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -308,7 +331,7 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
         reviewError = null
         if (entry?.record?.dmsg != null) client.contacts.reviewIdentity(entry, onError = { reviewError = it }) { review = it }
     }
-    ScreenBar(entry?.record?.effectiveName ?: str(R.string.contacts_title), actions = {
+    ScreenBar(str(R.string.contacts_title), actions = {
         if (entry != null) IconButton(onClick = { client.contacts.editor.value = ContactEditorDraft(entry) }) {
             Icon(Icons.Outlined.Edit, str(R.string.contacts_edit))
         }
@@ -328,41 +351,69 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                 TextButton(onClick = { showSafetyDialog = true }) { Text(str(R.string.mail_verify_identity)) }
             }
             DetailCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Avatar(rec.effectiveName, rec.dmsg?.accountId ?: entry.id, size = 48.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(rec.effectiveName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        rec.displayName?.takeIf { it.isNotBlank() && it != rec.effectiveName }?.let {
-                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(
-                            text = when {
-                                blocked -> str(R.string.contacts_blocked)
-                                rec.dmsg?.verifiedAt != null -> str(R.string.contacts_verified)
-                                rec.dmsg != null -> str(R.string.contacts_unverified)
-                                else -> str(R.string.contacts_external)
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                        )
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Avatar(rec.effectiveName, rec.dmsg?.accountId ?: entry.id, size = 72.dp)
+                    Text(rec.effectiveName, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    rec.displayName?.takeIf { it.isNotBlank() && it != rec.effectiveName }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
-                if (rec.dmsg != null) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (!blocked) Button(onClick = { client.email.editors.open(MailComposition(to = rec.dmsg.accountId)) }) {
-                            Icon(Icons.Outlined.MailOutline, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.email_compose))
+                    Text(str(when {
+                        blocked -> R.string.contacts_blocked
+                        rec.dmsg?.verifiedAt != null && review?.warnings.isNullOrEmpty() -> R.string.contacts_verified
+                        rec.dmsg != null -> R.string.contacts_unverified
+                        else -> R.string.contacts_external
+                    }), style = MaterialTheme.typography.labelMedium,
+                        color = if (blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        var chooseAddress by remember(entry.id) { mutableStateOf(false) }
+                        val targets = rec.dmsg?.let { listOf(it.accountId) } ?: rec.externalEmails.map { it.address }
+                        if (targets.isNotEmpty()) Box {
+                            Button(modifier = Modifier.testTag("contact-quick-compose"), enabled = !blocked && if (rec.dmsg != null) review?.warnings.isNullOrEmpty() else targets.any { !projection.blocksAddress(it) },
+                                onClick = {
+                                    if (targets.size == 1) client.email.editors.open(MailComposition(to = targets.single()))
+                                    else chooseAddress = true
+                                }) {
+                                Icon(Icons.Outlined.MailOutline, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(str(R.string.email_compose))
+                            }
+                            DropdownMenu(chooseAddress, { chooseAddress = false }) {
+                                targets.forEach { address ->
+                                    DropdownMenuItem(text = { Text(address) }, enabled = !projection.blocksAddress(address),
+                                        onClick = { chooseAddress = false; client.email.editors.open(MailComposition(to = address)) })
+                                }
+                            }
                         }
-                        if (!blocked) OutlinedButton(onClick = { showSafetyDialog = true }) {
+                        if (rec.dmsg != null) OutlinedButton(enabled = !blocked, onClick = { showSafetyDialog = true }) {
                             Text(str(R.string.mail_verify_identity))
                         }
+                    }
+                }
+            }
+
+            rec.externalEmails.forEachIndexed { index, email ->
+                Section(title = if (index == 0) str(R.string.contacts_external_email) else null,
+                    footer = if (index == rec.externalEmails.lastIndex) str(R.string.contacts_dmarc_hint) else null) {
+                    ListRow(email.address, icon = Icons.Outlined.MailOutline, supporting = str(R.string.email_compose),
+                        enabled = !blocked && !projection.blocksAddress(email.address),
+                        trailing = { CopyIconButton(str(R.string.text_copy_d6e9651), key = email.address) { client.clipboard.copy(email.address) } }
+                    ) { client.email.editors.open(MailComposition(to = email.address)) }
+                    fun update(item: ContactExternalEmail) {
+                        val emails = rec.externalEmails.toMutableList().also { it[index] = item }
+                        client.contacts.upsert(entry.id, entry.revision, ContactInput(rec.nickname, rec.displayName,
+                            rec.groups, rec.notes, rec.dmsg, emails, rec.fields, rec.blocked)) {}
+                    }
+                    var rulesOpen by remember(entry.id, email.address) { mutableStateOf(false) }
+                    ListRow(str(R.string.contacts_source_policy), trailing = {
+                        Icon(if (rulesOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+                    }) { rulesOpen = !rulesOpen }
+                    if (rulesOpen) {
+                        SettingToggle(str(R.string.contacts_bypass_screener), email.trustScreener,
+                            { update(email.copy(trustScreener = it)) }, enabled = !state.working("contacts:upsert"))
+                        SettingToggle(str(R.string.contacts_auto_images), email.autoLoadImages,
+                            { update(email.copy(autoLoadImages = it)) }, enabled = !state.working("contacts:upsert"))
                     }
                 }
             }
@@ -396,25 +447,6 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                             }
                         }
                     }
-                }
-            }
-
-            rec.externalEmails.forEachIndexed { index, email ->
-                Section(title = if (index == 0) str(R.string.contacts_external_email) else null,
-                    footer = if (index == rec.externalEmails.lastIndex) str(R.string.contacts_dmarc_hint) else null) {
-                    ListRow(email.address, icon = Icons.Outlined.MailOutline, supporting = str(R.string.email_compose),
-                        enabled = !rec.blocked && !projection.blocksAddress(email.address),
-                        trailing = { CopyIconButton(str(R.string.text_copy_d6e9651), key = email.address) { client.clipboard.copy(email.address) } }
-                    ) { client.email.editors.open(MailComposition(to = email.address)) }
-                    fun update(item: ContactExternalEmail) {
-                        val emails = rec.externalEmails.toMutableList().also { it[index] = item }
-                        client.contacts.upsert(entry.id, entry.revision, ContactInput(rec.nickname, rec.displayName,
-                            rec.groups, rec.notes, rec.dmsg, emails, rec.fields, rec.blocked)) {}
-                    }
-                    SettingToggle(str(R.string.contacts_bypass_screener), email.trustScreener,
-                        { update(email.copy(trustScreener = it)) }, enabled = !state.working("contacts:upsert"))
-                    SettingToggle(str(R.string.contacts_auto_images), email.autoLoadImages,
-                        { update(email.copy(autoLoadImages = it)) }, enabled = !state.working("contacts:upsert"))
                 }
             }
 
@@ -607,7 +639,7 @@ private fun ContactEditorDialog(
     fun close() { if (dirty) discard = true else onDismiss() }
     val formScroll = rememberScrollState()
     LaunchedEffect(errorCode) { if (errorCode != null) formScroll.scrollTo(0) }
-    MailContactForm(str(if (entry == null) R.string.contacts_new else R.string.contacts_edit), str(R.string.text_save_ec8e6d5),
+    EditorForm(str(if (entry == null) R.string.contacts_new else R.string.contacts_edit), str(R.string.text_save_ec8e6d5),
         validAddress && validId && !handleNeedsId && hasIdentity && dirty, saving, ::close, save = {
             errorCode = null
             onSave(ContactInput(draft.nickname.trim(), draft.displayName.trim().ifEmpty { null }, groups,
@@ -615,58 +647,32 @@ private fun ContactEditorDialog(
                 errorCode = it
             }
         }) {
-            Column(Modifier.verticalScroll(formScroll).padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(formScroll).padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 errorCode?.let { Notice(errorText(it), warning = true) }
-                OutlinedTextField(
+                EditorField(
+                    enabled = !saving,
                     value = draft.nickname,
                     onValueChange = { edit(draft.copy(nickname = it)) },
                     label = { Text(str(R.string.contacts_private_nickname)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                EditorField(
+                    enabled = !saving,
                     value = draft.displayName,
                     onValueChange = { edit(draft.copy(displayName = it)) },
                     label = { Text(str(R.string.contacts_display_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = draft.groups,
-                    onValueChange = { edit(draft.copy(groups = it)) },
-                    label = { Text(str(R.string.contacts_groups)) },
-                    placeholder = { Text(str(R.string.contacts_groups_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = draft.account,
-                    keyboardOptions = identifierKeyboard,
-                    isError = !validId || handleNeedsId,
-                    supportingText = if (!validId || handleNeedsId) ({ Text(str(R.string.mail_valid_account)) }) else null,
-                    onValueChange = { edit(draft.copy(account = it.trim())) },
-                    label = { Text(str(R.string.text_account_id_e4ff381)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = draft.handle,
-                    keyboardOptions = identifierKeyboard,
-                    onValueChange = { edit(draft.copy(handle = it.trim().removePrefix("@"))) },
-                    label = { Text(str(R.string.contacts_handle)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (draft.account.isNotBlank()) {
-                        SettingToggle(str(R.string.contacts_allow_inbox), draft.inboxAllow, { edit(draft.copy(inboxAllow = it)) })
-                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedTextField(
+                    EditorField(
+                        enabled = !saving,
                         value = draft.pendingEmail,
                         keyboardOptions = mailboxKeyboard,
                         isError = !validAddress,
@@ -677,7 +683,7 @@ private fun ContactEditorDialog(
                         modifier = Modifier.weight(1f).testTag("contact-email"),
                     )
                     TextButton(
-                        enabled = pending.isNotEmpty() && validAddress,
+                        enabled = !saving && pending.isNotEmpty() && validAddress,
                         onClick = {
                             edit(draft.copy(emails = emails, pendingEmail = ""))
                         },
@@ -692,12 +698,45 @@ private fun ContactEditorDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(email.address, style = MaterialTheme.typography.bodySmall.code(), modifier = Modifier.weight(1f))
-                        TextButton(onClick = { edit(draft.copy(emails = draft.emails - email)) }) {
+                        TextButton(enabled = !saving, onClick = { edit(draft.copy(emails = draft.emails - email)) }) {
                             Text(str(R.string.contacts_delete), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
-                OutlinedTextField(
+                EditorField(
+                    enabled = !saving,
+                    value = draft.groups,
+                    onValueChange = { edit(draft.copy(groups = it)) },
+                    label = { Text(str(R.string.contacts_groups)) },
+                    placeholder = { Text(str(R.string.contacts_groups_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                EditorField(
+                    enabled = !saving,
+                    value = draft.account,
+                    keyboardOptions = identifierKeyboard,
+                    isError = !validId || handleNeedsId,
+                    supportingText = if (!validId || handleNeedsId) ({ Text(str(R.string.mail_valid_account)) }) else null,
+                    onValueChange = { edit(draft.copy(account = it.trim())) },
+                    label = { Text(str(R.string.text_account_id_e4ff381)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                EditorField(
+                    enabled = !saving,
+                    value = draft.handle,
+                    keyboardOptions = identifierKeyboard,
+                    onValueChange = { edit(draft.copy(handle = it.trim().removePrefix("@"))) },
+                    label = { Text(str(R.string.contacts_handle)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (draft.account.isNotBlank()) {
+                        SettingToggle(str(R.string.contacts_allow_inbox), draft.inboxAllow, { edit(draft.copy(inboxAllow = it)) })
+                }
+                EditorField(
+                    enabled = !saving,
                     value = draft.notes,
                     onValueChange = { edit(draft.copy(notes = it)) },
                     label = { Text(str(R.string.contacts_notes)) },

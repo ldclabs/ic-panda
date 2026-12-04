@@ -437,6 +437,7 @@ data class EmailKeyPublication(val status: String, val generation: ULong?, val c
 class EmailCoordinator(private val client: ClientController) {
     val emails = ReadStore<List<EmailSummary>>()
     val detail = ReadStore<EmailDetail>()
+    val thread = ReadStore<List<EmailSummary>>()
     val settings = ReadStore<EmailSettings>()
     val keyPublication = ReadStore<EmailKeyPublication>()
 
@@ -474,6 +475,14 @@ class EmailCoordinator(private val client: ClientController) {
     }
 
     internal val syncError = MutableStateFlow<String?>(null)
+
+    fun loadThread(emailId: String) {
+        val request = thread.begin(thread.value()?.any { it.emailId == emailId } == true)
+        client.perform({ core -> parseEmailSummaries(core.emailThread(emailId).decode()) },
+            key = "email:thread", replace = true, quiet = true, onError = { thread.fail(request, it) }) {
+            thread.accept(request, it)
+        }
+    }
 
     fun loadDetail(emailId: String, allowRemoteImages: Boolean = false, markRead: Boolean = false) {
         val request = detail.begin(detail.value()?.summary?.emailId == emailId)
@@ -617,6 +626,7 @@ class EmailCoordinator(private val client: ClientController) {
         lastQuery = ""
         emails.reset()
         detail.reset()
+        thread.reset()
         settings.reset()
         keyPublication.reset()
         countsValue.value = EmailCounts()

@@ -69,6 +69,54 @@ final class MailContactUITests: XCTestCase {
         }
     }
 
+    func testSwitchMessageWithinThreadAndReplyToThatMessage() {
+        let app = launch(extra: ["--ui-mail-thread"])
+        app.buttons["email.row.mail-in"].tap()
+        let sent = app.buttons["email.thread.mail-out"]
+        XCTAssertTrue(sent.waitForExistence(timeout: 8))
+        capture(app, "thread-reader")
+        app.buttons["email.thread.more"].tap()
+        XCTAssertTrue(app.buttons["email.thread.mail-history-2"].exists)
+        for _ in 0..<4 where !sent.isHittable { app.swipeUp() }
+        sent.tap()
+        XCTAssertTrue(app.buttons["email.thread.mail-in"].waitForExistence(timeout: 8))
+        app.buttons["email.reply"].tap()
+        XCTAssertEqual(app.textFields["email.compose.to"].firstMatch.value as? String, "ada@studio.example")
+        XCTAssertEqual(app.textFields["email.compose.subject"].firstMatch.value as? String, "Re: Latest notes")
+    }
+
+    func testThreadInDarkModeAndAtAccessibilitySize() {
+        for (language, options, name) in [("zh-Hans", ["--ui-dark"], "thread-zh-dark"),
+                                          ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"], "thread-ar-ax")] {
+            let app = launch(language, extra: options + ["--ui-mail-thread"])
+            app.buttons["email.row.mail-in"].tap()
+            XCTAssertTrue(app.buttons["email.thread.more"].waitForExistence(timeout: 8))
+            capture(app, name)
+            app.terminate()
+        }
+    }
+
+    func testArchiveFromListAndRestoreFromReader() {
+        let app = launch()
+        let row = app.buttons["email.row.mail-in"]
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        row.swipeLeft()
+        app.buttons["Archive"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 6))
+        app.buttons["email.folder"].tap()
+        app.buttons["Archive"].firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        row.tap()
+        let restore = app.buttons["Move to Inbox"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 6))
+        restore.tap()
+        XCTAssertTrue(app.buttons["email.folder"].waitForExistence(timeout: 6))
+        XCTAssertTrue(row.waitForNonExistence(timeout: 6))
+        app.buttons["email.folder"].tap()
+        app.buttons["Inbox"].firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+    }
+
     func testComposeReturnsWithAddressesSubjectAndBody() {
         for (lang, extra) in [("en", [String]()), ("zh-Hans", ["--ui-dark"]),
                               ("ar", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])] {
@@ -227,17 +275,22 @@ final class MailContactUITests: XCTestCase {
         let app = launch()
         openContacts(app)
         app.buttons["contacts.new"].tap()
-        let save = app.buttons["Save"]
+        let save = app.buttons["contacts.editor.save"]
         XCTAssertFalse(save.isEnabled)
         let email = app.textFields["contacts.editor.pendingEmail"]
         for _ in 0..<5 where !email.isHittable { app.swipeUp() }
         email.tap()
         email.typeText("mira@studio.example")
+        wait(for: [expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)], timeout: 5)
         save.tap()
-        let address = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "mira@studio.example")).firstMatch
-        XCTAssertTrue(address.waitForExistence(timeout: 6))
+        let address = app.buttons["contacts.address.mira@studio.example"]
+        XCTAssertTrue(address.waitForExistence(timeout: 8), app.debugDescription)
         address.tap()
         let to = app.textFields["email.compose.to"].firstMatch
+        XCTAssertTrue(to.waitForExistence(timeout: 5))
+        XCTAssertEqual(to.value as? String, "mira@studio.example")
+        app.buttons["Cancel"].firstMatch.tap()
+        app.buttons["contacts.quick.compose"].tap()
         XCTAssertTrue(to.waitForExistence(timeout: 5))
         XCTAssertEqual(to.value as? String, "mira@studio.example")
     }
@@ -257,8 +310,8 @@ final class MailContactUITests: XCTestCase {
         let picker = app.otherElements["Browse View (Picker)"]
         XCTAssertTrue(picker.waitForExistence(timeout: 8))
         let filename = app.textFields.matching(NSPredicate(format: "value BEGINSWITH %@", "notes")).firstMatch
-        XCTAssertTrue(filename.waitForExistence(timeout: 3))
         capture(app, "12-save-attachment-en")
+        XCTAssertTrue(filename.waitForExistence(timeout: 8), app.debugDescription)
     }
 
     func testKeyPublicationAndAliasCreationLimit() {

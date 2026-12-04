@@ -1,10 +1,9 @@
 import SwiftUI
 
 extension View {
-    /// The tab bar already names a workspace, so its root shows no title and the
-    /// title only serves VoiceOver. Screens pushed from it inherit compact titles.
-    func workspaceRootTitle() -> some View {
-        navigationBarTitleDisplayMode(.inline).toolbar(removing: .title)
+    /// The tab names the workspace. A mailbox can also name the folder being browsed.
+    func workspaceRootTitle(visible: Bool = false) -> some View {
+        navigationBarTitleDisplayMode(visible ? .large : .inline).toolbar(removing: visible ? nil : .title)
     }
 }
 
@@ -15,6 +14,7 @@ struct WorkspaceNavigation<Sidebar: View, Detail: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Binding var selection: String?
     var sidebarInitiallyVisible = false
+    var showsRootTitle = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @ViewBuilder var sidebar: (Binding<String?>?) -> Sidebar
     @ViewBuilder var detail: (String?) -> Detail
@@ -26,12 +26,12 @@ struct WorkspaceNavigation<Sidebar: View, Detail: View>: View {
                 set: { selection = $0.last }
             )) {
                 sidebar(nil)
-                    .workspaceRootTitle()
+                    .workspaceRootTitle(visible: showsRootTitle)
                     .navigationDestination(for: String.self) { detail($0) }
             }
         } else {
             NavigationSplitView(columnVisibility: $columnVisibility) {
-                sidebar($selection).workspaceRootTitle()
+                sidebar($selection).workspaceRootTitle(visible: showsRootTitle)
             } detail: {
                 detail(selection).navigationBarTitleDisplayMode(.inline)
             }

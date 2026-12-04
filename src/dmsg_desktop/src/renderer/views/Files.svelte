@@ -964,7 +964,7 @@
       <button class={buttonClass('ghost', 'sm')} onclick={() => (placesOpen = true)} data-testid="files-places-open"><Icon name="folder" />{t('files')}</button>
     </div>
     <div class="flex min-h-0 min-w-0 flex-1">
-    <aside class="hidden w-[220px] shrink-0 flex-col border-e border-line @min-[800px]:flex">
+    <aside class="hidden w-[220px] shrink-0 flex-col border-e border-line bg-paper-dim @min-[800px]:flex">
       {@render places()}
     </aside>
 

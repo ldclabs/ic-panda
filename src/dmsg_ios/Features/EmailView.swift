@@ -407,9 +407,11 @@ struct EmailRowView: View {
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     }
                     if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
-                    Text(listDateText(Date(timeIntervalSince1970: Double(item.dateMs) / 1000)))
-                        .rowSubtitle()
-                        .fixedSize(horizontal: true, vertical: false)
+                    if item.dateMs > 0 {
+                        Text(listDateText(Date(timeIntervalSince1970: Double(item.dateMs) / 1000)))
+                            .rowSubtitle()
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
                 HStack(spacing: 6) {
                     Text(verbatim: item.displaySubject)
@@ -426,11 +428,13 @@ struct EmailRowView: View {
                     }
                 }
                 HStack(spacing: 6) {
-                    Text(verbatim: item.legacyBodyUnrecoverable
-                         ? String(localized: "Legacy outgoing body unavailable")
-                         : (item.snippet.isEmpty ? "—" : item.snippet))
-                        .rowSubtitle()
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    if item.legacyBodyUnrecoverable || !item.snippet.isEmpty {
+                        Text(verbatim: item.legacyBodyUnrecoverable
+                             ? String(localized: "Legacy outgoing body unavailable")
+                             : item.snippet)
+                            .rowSubtitle()
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    }
                     Spacer(minLength: 4)
                     if item.hasAttachments {
                         Image(systemName: "paperclip").accessibilityLabel("Attachments")
@@ -466,10 +470,46 @@ struct EmailRowView: View {
     }
 }
 
-struct EmailDetailView: View {
-    let emailId: String
+struct EmailThreadView: View {
+    let anchor: String
     let onChanged: () async -> Void
     @Environment(SessionModel.self) private var model
+    @State private var selection: String?
+    @State private var messages: [EmailSummaryData] = []
+    @State private var showAll = false
+    @State private var failed = false
+
+    var body: some View {
+        let current = selection ?? anchor
+        EmailDetailView(emailId: current, anchor: anchor, thread: messages, showAll: $showAll,
+                        threadFailed: failed, select: { showAll = false; selection = $0 }, loadThread: {
+            guard let engine = model.mailContactsEngine, !model.concealed else { return }
+            let epoch = model.epoch
+            do {
+                let rows: [EmailSummaryData] = try await model.decodeInBackground(try await engine.emailThread(emailId: current))
+                guard model.epoch == epoch, !model.concealed, !Task.isCancelled, current == (selection ?? anchor) else { return }
+                messages = rows
+                failed = false
+            } catch {
+                if model.epoch == epoch, !model.concealed, !Task.isCancelled { failed = true }
+            }
+        }, onChanged: onChanged)
+        .id(current)
+    }
+}
+
+private struct EmailDetailView: View {
+    let emailId: String
+    let anchor: String
+    let thread: [EmailSummaryData]
+    @Binding var showAll: Bool
+    let threadFailed: Bool
+    let select: (String) -> Void
+    let loadThread: () async -> Void
+    let onChanged: () async -> Void
+    @Environment(SessionModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var detail: EmailDetailData?
     @State private var failed = false
     @State private var busy = false
@@ -488,6 +528,16 @@ struct EmailDetailView: View {
 
     var body: some View {
         List {
+            let position = thread.firstIndex { $0.id == emailId }
+            if threadFailed {
+                SettingsLoadStatus(loading: false, failed: true) { Task { await loadThread() } }
+            }
+            if thread.count > 1, let position {
+                Text(verbatim: thread[0].displaySubject)
+                    .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                collapsedMessages(thread[..<position])
+            }
+
             if failed {
                 SettingsLoadStatus(loading: false, failed: true) { Task { await load() } }
             } else if detail == nil {
@@ -495,39 +545,46 @@ struct EmailDetailView: View {
             } else if let detail {
                 let summary = detail.summary
                 let sec = EmailSecurityDescriptor.forTier(summary.securityTier)
-                let name = summary.correspondentAccount.flatMap { model.people.people[$0]?.name }
-                    ?? (!summary.outgoing ? summary.authorDisplayName : nil) ?? summary.displaySender
+                let name = summary.senderAccount.flatMap { model.people.people[$0]?.name }
+                    ?? (summary.spoofWarnings.isEmpty ? summary.authorDisplayName : nil)
+                    ?? [summary.from, summary.mailFrom, summary.senderAccount].compactMap { $0 }.first { !$0.isEmpty }
+                    ?? String(localized: "Unknown sender")
+                let recipients = summary.to.isEmpty ? [summary.rcptTo ?? ""] : summary.to
 
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: summary.displaySubject)
-                            .font(.title3.weight(.semibold))
-                        HStack(spacing: 8) {
-                            Avatar(name, seed: summary.correspondentAccount ?? summary.displaySender, kind: .person)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: name)
-                                    .font(.body.weight(.medium))
-                                if !summary.outgoing, let address = summary.authorMailbox, name != address {
-                                    Text(verbatim: address).rowSubtitle().textSelection(.enabled)
-                                        .environment(\.layoutDirection, .leftToRight)
+                    DisclosureGroup(isExpanded: $showRecipients) {
+                        addressRow("Sender", [summary.from])
+                        addressRow("To", recipients)
+                        if let rcpt = summary.rcptTo, !recipients.contains(rcpt) { addressRow("Recipient address", [rcpt]) }
+                        addressRow("Cc", detail.cc)
+                        addressRow("Bcc", detail.bcc)
+                    } label: {
+                        HStack(alignment: .top, spacing: 10) {
+                            Avatar(name, seed: summary.senderAccount ?? summary.from, kind: .person)
+                            VStack(alignment: .leading, spacing: 3) {
+                                let header = typeSize.isAccessibilitySize
+                                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                                header {
+                                    Text(verbatim: name).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                                    if summary.dateMs > 0 {
+                                        let date = Date(timeIntervalSince1970: Double(summary.dateMs) / 1000)
+                                        Text(listDateText(date)).rowSubtitle()
+                                            .accessibilityLabel(Text(date, format: .dateTime))
+                                    }
                                 }
-                                Text(Date(timeIntervalSince1970: Double(summary.dateMs) / 1000), format: .dateTime)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                if let address = summary.authorMailbox, name != address {
+                                    Text(verbatim: address).rowSubtitle()
+                                }
+                                if let first = recipients.first, !first.isEmpty {
+                                    (Text("To") + Text(verbatim: " · " + first)).rowSubtitle()
+                                }
                             }
                         }
                     }
-                    DisclosureGroup("Recipients", isExpanded: $showRecipients) {
-                        addressRow("Sender", [summary.from])
-                        addressRow("To", summary.to.isEmpty ? [summary.rcptTo ?? ""] : summary.to)
-                        if let rcpt = summary.rcptTo, !summary.to.contains(rcpt) { addressRow("Recipient address", [rcpt]) }
-                        addressRow("Cc", detail.cc)
-                        addressRow("Bcc", detail.bcc)
-                    }
+                    .accessibilityHint("Recipients")
 
-                }
-
-                Section {
                     DisclosureGroup(isExpanded: $showSecurityDetails) {
                         LabeledContent("Signature") {
                             Text(summary.signatureVerified
@@ -589,6 +646,11 @@ struct EmailDetailView: View {
                 }
 
                 Section {
+                    if thread.count < 2 || position == nil {
+                        Text(verbatim: summary.displaySubject)
+                            .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                            .listRowSeparator(.hidden)
+                    }
                     if summary.legacyBodyUnrecoverable {
                         ContentUnavailableView(
                             "Original outgoing body unavailable",
@@ -629,17 +691,29 @@ struct EmailDetailView: View {
                         }
                     }
                 }
-
-
+            }
+            if thread.count > 1, let position {
+                collapsedMessages(thread[(position + 1)...])
             }
         }
-        .privateScreen()
-        .navigationTitle("Email")
+        .listStyle(.plain)
+        .privateScreen(.plain)
+        .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
+        .navigationTitle(Text(EmailFolderKind(rawValue: detail?.summary.folder ?? "")?.title ?? "Email"))
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("email.detail")
         .toolbar {
             if let summary = detail?.summary, !summary.legacy, summary.folder != "screener" {
-                ToolbarItemGroup(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    if summary.folder != "trash" {
+                        Button("Delete", systemImage: "trash") { Task { await mark(folder: "trash", read: nil, starred: nil) } }
+                            .disabled(busy)
+                    }
+                    let restore = ["trash", "archive"].contains(summary.folder)
+                    Button(LocalizedStringKey(restore ? "Move to Inbox" : "Archive"), systemImage: restore ? "tray" : "archivebox") {
+                        Task { await mark(folder: restore ? "inbox" : "archive", read: nil, starred: nil) }
+                    }.disabled(busy)
+                    Spacer()
                     if !summary.replyTo.isEmpty {
                         Button("Reply", systemImage: "arrowshape.turn.up.left") {
                             let subject = summary.subject.lowercased().hasPrefix("re:") ? summary.subject : "Re: \(summary.subject)"
@@ -653,19 +727,16 @@ struct EmailDetailView: View {
                         Button(LocalizedStringKey(summary.starred ? "Remove star" : "Star"), systemImage: summary.starred ? "star.slash" : "star") {
                             Task { await mark(folder: nil, read: nil, starred: !summary.starred) }
                         }
-                        Button(LocalizedStringKey(["archive", "trash"].contains(summary.folder) ? "Move to Inbox" : "Archive"), systemImage: "archivebox") {
-                            Task { await mark(folder: ["archive", "trash"].contains(summary.folder) ? "inbox" : "archive", read: nil, starred: nil) }
-                        }
                         Button(LocalizedStringKey(summary.read ? "Mark as unread" : "Mark as read"), systemImage: "envelope.open") {
                             Task { await mark(folder: nil, read: !summary.read, starred: nil) }
                         }
-                        if summary.folder != "trash" {
-                            Button("Delete", systemImage: "trash", role: .destructive) {
-                                Task { await mark(folder: "trash", read: nil, starred: nil) }
-                            }
-                        }
                     }
                     .disabled(busy)
+                    Spacer()
+                    Button("Compose", systemImage: "square.and.pencil") {
+                        model.mailEditor.open(EmailComposition(), model: model)
+                    }
+                    .accessibilityIdentifier("email.reader.compose")
                 }
             }
         }
@@ -691,6 +762,37 @@ struct EmailDetailView: View {
         .confirmationDialog("Delete this email?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await decideScreener("delete", allowSender: false) } }
         } message: { Text(verbatim: detail?.summary.displaySubject ?? "") }
+    }
+
+    @ViewBuilder private func collapsedMessages(_ rows: ArraySlice<EmailSummaryData>) -> some View {
+        if rows.count > 2 && !showAll, let first = rows.first, let last = rows.last {
+            threadRow(first)
+            Button { showAll = true } label: {
+                Label { Text("More") + Text(verbatim: " · " + (rows.count - 2).formatted()) }
+                icon: { Image(systemName: "ellipsis") }
+            }.accessibilityIdentifier("email.thread.more")
+            threadRow(last)
+        } else {
+            ForEach(rows) { threadRow($0) }
+        }
+    }
+
+    private func threadRow(_ item: EmailSummaryData) -> some View {
+        let name = item.spoofWarnings.isEmpty ? item.authorDisplayName ?? item.from : item.from
+        return Button { select(item.id) } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Avatar(name, seed: item.senderAccount ?? item.from, kind: .person)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: name.isEmpty ? String(localized: "Unknown sender") : name)
+                        .font(.body.weight(.medium)).foregroundStyle(.primary)
+                    if !item.snippet.isEmpty { Text(verbatim: item.snippet).rowSubtitle().lineLimit(1) }
+                }
+                Spacer(minLength: 4)
+                if item.dateMs > 0 {
+                    Text(listDateText(Date(timeIntervalSince1970: Double(item.dateMs) / 1000))).rowSubtitle()
+                }
+            }
+        }.disabled(busy).accessibilityIdentifier("email.thread." + item.id)
     }
 
     @ViewBuilder private func addressRow(_ label: LocalizedStringKey, _ addresses: [String]) -> some View {
@@ -744,6 +846,9 @@ struct EmailDetailView: View {
                 detail?.summary.read = true
                 await onChanged()
             }
+            if !Task.isCancelled && !model.concealed && !loaded.summary.legacy && ["inbox", "sent", "archive"].contains(loaded.summary.folder) {
+                await loadThread()
+            }
         } catch {
             if epoch == model.epoch, !model.concealed, !Task.isCancelled {
                 if detail == nil { failed = true } else { allowRemoteImages = false; model.report(error) }
@@ -758,7 +863,9 @@ struct EmailDetailView: View {
         do {
             _ = try await engine.emailMark(emailId: emailId, folder: folder, read: read, starred: starred)
             automaticallyMarked = true
-            if folder != nil { model.route.message = nil } else { await load() }
+            if folder != nil || read == false {
+                if model.route.message == "email:" + anchor { model.route.message = nil }
+            } else { await load() }
             await onChanged()
         } catch {
             model.report(error)
@@ -903,7 +1010,7 @@ struct EmailComposeSheet: View {
         .listStyle(.plain)
         .disabled(sending)
         .privateScreen(.plain)
-        .navigationTitle("New Email")
+        .navigationTitle(Text(composition.inReplyTo == nil ? "New Email" : "Reply"))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

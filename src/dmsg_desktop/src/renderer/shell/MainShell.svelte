@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack, type Component } from 'svelte'
+  import { onMount, untrack, type Component, type Snippet } from 'svelte'
   import LinkConfirm from '../components/LinkConfirm.svelte'
   import Toaster from '../components/Toaster.svelte'
   import { t } from '../i18n/index.svelte'
@@ -67,6 +67,7 @@
     [views.settings.path]: () => import('../views/Settings.svelte'),
     [views.vault.path]: () => import('../views/Vault.svelte')
   }
+  let mailboxNavigation = $state<Snippet>()
   let loaded = $state.raw<Record<string, Component<any>>>({})
 
   function load(path: string) {
@@ -355,6 +356,7 @@
       {mod}
       {legacyNotice}
       {reminderAccounts}
+      mailboxNavigation={unlocked && view === views.inbox ? mailboxNavigation : undefined}
       onDismissLegacy={dismissLegacy}
       onNearbyReceive={unlocked ? () => (nearbyReceiveOpen = true) : undefined}
       {go}
@@ -374,6 +376,8 @@
             <section class="mx-auto max-w-xl p-6"><Moved {status} {refresh} /></section>
           {:else if local && status?.state === 'locked'}
             <div class="grid h-full place-content-center justify-items-center gap-4"><h1>{t('offlineAccount')}</h1><LocalAccount action="unlock" {status} {refresh} /></div>
+          {:else if viewSession && Page && view === views.inbox}
+            <Page {status} {mod} {route} {go} sidebarCollapsed={collapsed} onMailboxNavigation={(navigation?: Snippet) => mailboxNavigation = navigation} />
           {:else if viewSession && Page}
             <Page {status} {mod} {route} {go} {closeRoute} {cancelTravel} {refresh} {deliveries} {messageDeliveries} />
           {/if}

@@ -16,10 +16,11 @@ use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 17] = [
+pub(crate) const METHODS: [&str; 18] = [
     "email/list",
     "email/counts",
     "email/get",
+    "email/thread",
     "email/search",
     "email/sync",
     "email/send",
@@ -101,6 +102,10 @@ impl Daemon {
                         .await;
                 }
                 Ok(to_json(&detail))
+            }
+            "email/thread" => {
+                let id = text(params, "email_id")?;
+                hold.with(|c| Ok(to_json(&c.email_thread(&id)?))).await
             }
             "email/search" => {
                 let query = optional(params, "query", text)?.unwrap_or_default();

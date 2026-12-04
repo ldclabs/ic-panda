@@ -732,7 +732,7 @@
   {#if error === 'LOCKED'}
     <Locked {status} testid="vault-locked" />
   {:else}
-    <aside class="hidden w-[184px] shrink-0 flex-col border-e border-line @min-[860px]:flex">
+    <aside class="hidden w-[184px] shrink-0 flex-col border-e border-line bg-paper-dim @min-[860px]:flex">
       <Filters {workflows} {scope} {workflow} onScope={pickScope} onWorkflow={() => pickScope('workflow:' + (lastWorkflow && workflows.includes(lastWorkflow) ? lastWorkflow : workflows[0]))} {facets} flagged={flagged.size} onAccess={status?.account_kind === 'local' ? undefined : (tag) => (accessTag = tag)} onNearbyReceive={unlocked ? () => finishEditing(() => { nearby = { mode: 'receive' } }) : undefined} />
     </aside>
 

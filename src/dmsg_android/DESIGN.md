@@ -217,7 +217,7 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
 - **Bars belong to pages.** `DMsgApp` frames every page with its own bar inside
   the page transition, so a title moves with its page. On phones a workspace
   root shows its search field as the top bar, with the activity bell and ⋮
-  inside it. Wide roots, conversations and open files keep a compact
+  inside it. Wide roots, conversations, open files, email readers and contact cards keep a compact
   `TopAppBar`; every other page, a vault item included, has a `LargeTopAppBar`
   that collapses as the page scrolls. Titles come from the route table in
   `DMsgApp.kt` unless the page declares its own with `ScreenBar`, which also
@@ -232,9 +232,12 @@ targets and saves screenshots under the app's external files (`kit-gallery/`).
   text from accessibility, so the icon carries the same label.
 - **Work in progress** shows as a thin bar across the top of the page instead
   of a reserved strip.
-- **Full-screen forms.** The vault editor is a full-screen dialog: Close at the
-  start of its bar, Save at the end. Secret inputs carry Show and Generate as
-  trailing icons.
+- **Full-screen forms.** Mail, contact and vault editors share the page surface, IME
+  insets and pinned bar. Back closes the form, Save or Send sits at the end, and
+  the paperclip opens the file picker for mail and vault items. Contact and vault
+  fields use Material text inputs with a quiet underline and persistent labels.
+  Vault items open on their values. Customize fields exposes type, order and
+  section controls, and secret inputs keep their Show and Generate actions.
 
 ## Vault
 
@@ -309,11 +312,19 @@ The small motion follows the desktop's seven verbs
 
 ## Messages
 
-- **Navigation.** The mailbox folder menu shares the Conversations and Email row.
+- **Navigation.** The mailbox folder chip shares the Conversations and Email row and opens a Material bottom sheet.
   Contacts opens from Account, with direct access to matching people from global
   search and recipient selection in the email composer. The composer uses compact
   message headers, an expandable Cc/Bcc row and toolbar actions for attaching and
   sending. Its account-local encrypted draft reopens after unlock.
+- **Contacts.** Browsing groups people under localized alphabetic headings. Search keeps
+  relevance order. The card leads with the name, avatar and available actions. Addresses
+  precede account details and keep their delivery preferences behind a disclosure.
+- **Email.** The list shows up to two preview lines at standard font sizes. Long press a
+  regular message to change its read state or file it. The reader groups addresses and
+  transport details in the header, then shows the subject with the selectable body.
+  Related mail shares a subject and shows collapsed sender previews in date order.
+  Reply is available from the bar and after the message and addresses the expanded item.
 - **Lists.** Conversations and emails lead with an `Avatar`. Unread rows set
   the title in bold, the preview in the body colour, the time in primary and a
   count badge. Times read as a clock today, a weekday this week and a short

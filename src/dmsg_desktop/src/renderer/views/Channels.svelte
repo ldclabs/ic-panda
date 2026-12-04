@@ -1075,7 +1075,7 @@
   {#if error === 'LOCKED'}
     <Locked {status} />
   {:else}
-    <section class="flex w-[var(--pane,248px)] shrink-0 flex-col border-e border-line @min-[1100px]:w-[var(--pane,284px)]">
+    <section class="flex w-[var(--pane,248px)] shrink-0 flex-col border-e border-line bg-paper-dim @min-[1100px]:w-[var(--pane,284px)]">
       <div class="flex items-center gap-1.5 p-3 pb-2">
         <label class="relative min-w-0 flex-1">
           <Icon name="search" class="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-faint" />

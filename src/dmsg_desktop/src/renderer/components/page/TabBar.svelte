@@ -14,11 +14,12 @@
     items,
     label,
     testid = 'tab',
+    embedded = false,
     onPick
-  }: { value?: string | null; items: { value: string; label: string; icon?: Glyph; count?: number }[]; label: string; testid?: string; onPick?: (value: string) => void } = $props()
+  }: { value?: string | null; items: { value: string; label: string; icon?: Glyph; count?: number }[]; label: string; testid?: string; embedded?: boolean; onPick?: (value: string) => void } = $props()
 </script>
 
-<nav class="relative flex shrink-0 flex-wrap gap-x-1 border-b border-line px-6" aria-label={label}>
+<nav class={cn('relative flex shrink-0 flex-wrap gap-x-1', !embedded && 'border-b border-line bg-paper px-6')} aria-label={label}>
   {#each items as item (item.value)}
     <button
       class={cn(

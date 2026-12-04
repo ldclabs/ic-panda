@@ -757,6 +757,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 bcc: input.bcc.clone(),
                 in_reply_to: payload.in_reply_to.clone(),
                 message_id: external_message_id.clone(),
+                references: Vec::new(),
                 body_cached: true,
             })?;
             c.save_cached_email_body(
@@ -1673,6 +1674,11 @@ async fn apply_incoming_page<H: Hold>(
                     _ => (false, false),
                 };
 
+                let references = parsed_external
+                    .as_mut()
+                    .map(|mime| std::mem::take(&mut mime.references))
+                    .or_else(|| cached.as_ref().map(|item| item.references.clone()))
+                    .unwrap_or_default();
                 let (
                     from,
                     to,
@@ -1861,6 +1867,7 @@ async fn apply_incoming_page<H: Hold>(
                     bcc: Vec::new(),
                     in_reply_to,
                     message_id,
+                    references,
                     body_cached: body_opt.is_some(),
                 })?;
                 Ok(maybe_wb)
@@ -1970,6 +1977,7 @@ fn apply_sent_meta(c: &Client, entry: &Json, meta: SentMeta) -> Result<bool> {
         bcc: meta.bcc,
         in_reply_to: meta.in_reply_to,
         message_id: meta.message_id,
+        references: Vec::new(),
         body_cached: false,
     })?;
     Ok(true)
@@ -2060,6 +2068,7 @@ pub async fn get_email<H: Hold>(
                     cached.cc = parsed.cc;
                     cached.in_reply_to = parsed.in_reply_to;
                     cached.message_id = parsed.message_id;
+                    cached.references = parsed.references;
                     let attachments: Vec<EmailAttachment> = parsed
                         .attachments
                         .into_iter()

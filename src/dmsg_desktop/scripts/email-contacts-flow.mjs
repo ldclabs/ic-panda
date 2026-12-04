@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+const longContactAddress = 'editorial-correspondence-and-project-coordination@north-american-design-studio.example'
+
 export function emailContactsFixture(methods, peer) {
   const now = Date.now()
   const attachment = Buffer.from('Thursday agenda\n10:00 — Design review')
@@ -15,12 +17,12 @@ export function emailContactsFixture(methods, peer) {
     ['archive', 'archive', 'February workshop', 'The final schedule is ready.', 'Mira Chen'],
     ['trash', 'trash', 'Old meeting link', 'This meeting has moved.', 'Robin Patel']
   ].map(([id, folder, subject, text, from], index) => ({
-    summary: { email_id: id, folder, subject, snippet: text, from, to: ['team@example.org'], date_ms: now - (index + 1) * 3_600_000,
+    summary: { email_id: id, folder, subject, snippet: text, from, to: id === 'notes' ? [] : ['team@example.org'], date_ms: now - (index + 1) * 3_600_000,
       read: true, starred: false, has_attachments: id === 'project', source: ['screen', 'html'].includes(id) ? 'smtp_inbound' : folder === 'sent' ? 'sent' : 'dmsg_internal',
       security_tier: ['screen', 'html'].includes(id) ? 'external_tls' : 'dmsg_e2ee_pq',
       signature_verified: !['screen','html'].includes(id), post_quantum_signed: !['screen','html'].includes(id),
       rcpt_to: id === 'html' ? 'design-studio@dmsg.net' : undefined, sender_account: ['screen','html'].includes(id) ? undefined : peer },
-    text, cc: [], bcc: [], cloud_attachments: id === 'project' ? [{filename: 'Design proofs.zip', size: 32 * 1048576, share_url: 'https://files.example.org/s/review#fixture'}] : [],
+    text, cc: id === 'notes' ? ['editorial@example.org'] : [], bcc: [], cloud_attachments: id === 'project' ? [{filename: 'Design proofs.zip', size: 32 * 1048576, share_url: 'https://files.example.org/s/review#fixture'}] : [],
     attachments: id === 'project' ? [{ filename: 'Review agenda.txt', sha256: createHash('sha256').update(attachment).digest('hex'), size: attachment.length, data_b64: attachment.toString('base64url') }] : []
   }))
   const contacts = [
@@ -29,7 +31,7 @@ export function emailContactsFixture(methods, peer) {
   ].map(([id, nickname, account_id, pinned_handle, address]) => ({ id, revision: 'r1', record: {
     contact_id: id, nickname, groups: ['Design'], notes: 'Design reviews and project coordination.',
     dmsg: account_id ? { account_id, pinned_handle, inbox_allow: true } : null,
-    external_emails: [{ address, trust_screener: false, auto_load_images: false }], fields: [], blocked: false
+    external_emails: (id === 'robin' ? [address, longContactAddress] : [address]).map(address => ({ address, trust_screener: false, auto_load_images: false })), fields: [], blocked: false
   } }))
   const settings = { aliases: [{ alias_norm: 'design-studio', status: 'active', outbound_enabled: true }], domains: [],
     external_policy: 'external_screener', alias_limit: 3, domain_limit: 2, alias_annual_used: 1, alias_annual_cap: 4, outbound_allowed: true }
@@ -73,6 +75,12 @@ export function emailContactsFixture(methods, peer) {
     'contacts/import_vcard': () => ({total_cards: 1, imported: 1, updated: 0, skipped: 0}),
     'contacts/export_vcard': () => ({vcard: 'BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Mira Chen\r\nEND:VCARD\r\n'}),
     'email/list': ({ folder }) => messages.map(m => m.summary).filter(s => s.folder === folder),
+    'email/thread': ({ email_id }) => {
+      const rows = messages.map(m => m.summary).filter(row => ['inbox','sent','archive'].includes(row.folder))
+      return ['project', 'sent'].includes(email_id)
+        ? rows.filter(row => ['project', 'sent'].includes(row.email_id)).sort((a,b) => a.date_ms - b.date_ms)
+        : rows.filter(row => row.email_id === email_id)
+    },
     'email/counts': () => ({ ...Object.fromEntries(['inbox','screener','sent','archive','trash'].map(f => [f, messages.filter(m => m.summary.folder === f).length])), inbox_unread: 0 }),
     'email/get': ({ email_id, allow_remote_images }) => {
       const message = messages.find(m => m.summary.email_id === email_id)
@@ -112,6 +120,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   const out = join(shots, 'email-contacts', 'after')
   await mkdir(out, {recursive: true})
   const id = name => main.getByTestId(name)
+  const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
   const go = route => main.evaluate(r => { location.hash = r }, route)
   const window = await app.browserWindow(main)
   const size = (w,h) => window.evaluate((win, [w,h]) => win.setContentSize(w,h), [w,h])
@@ -126,7 +135,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await size(760,540)
   await capture('02-narrow-reader', id('email-text-body'))
   await size(1180,760)
-  await id('email-compose-btn').click()
+  await main.keyboard.press(modifier + '+n')
   await id('email-compose-to').fill('@mira')
   await capture('03-compose', id('email-compose-body'))
   await id('email-pick-to').click()
@@ -230,7 +239,17 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-folder-inbox').click()
   await id('email-row-project').click()
   await id('email-recipients').getByRole('button').click()
-  await id('email-recipients').getByText('team@example.org').waitFor()
+  await id('email-recipients').locator('dd').getByText('team@example.org').waitFor()
+  await id('email-thread').getByRole('button', {name:/History/}).press('Enter')
+  await id('email-thread-sent').press('Enter')
+  await id('email-text-body').getByText('See you on Thursday.').waitFor()
+  assert.equal(await id('email-row-project').getAttribute('aria-current'), 'true')
+  await main.keyboard.press(modifier + '+r')
+  assert.equal(await id('email-compose-to').inputValue(), 'team@example.org')
+  await close()
+  await id('email-thread-project').press('Enter')
+  await id('email-text-body').getByText(/attached the agenda/).waitFor()
+  await screenshot('22-thread')
   const saved = join(picks, 'agenda.txt')
   await answer('__save', saved)
   await id('email-save-attachment').click()
@@ -238,14 +257,19 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-attachments').getByRole('button', {name:/Design proofs/}).click()
   await id('link-host').getByText('files.example.org').waitFor()
   await close()
-  const star = id('email-detail-pane').getByRole('button', {name:'Toggle star'})
+  const unread = id('email-message-actions').getByRole('button', {name:'Unread', exact:true})
+  await unread.click()
+  await waitFor(async () => await unread.getAttribute('aria-pressed') === 'true')
+  await unread.click()
+  await waitFor(async () => await unread.getAttribute('aria-pressed') === 'false')
+  const star = id('email-message-actions').getByRole('button', {name:'Toggle star'})
   await star.click()
   await waitFor(async () => await star.getAttribute('aria-pressed') === 'true')
-  await id('email-detail-pane').getByRole('button', {name:'Archive', exact:true}).click()
+  await id('email-message-actions').getByRole('button', {name:'Archive', exact:true}).click()
   await id('email-row-project').waitFor({state:'detached'})
   await id('email-folder-archive').click()
   await id('email-row-project').click()
-  await id('email-detail-pane').getByRole('button', {name:'Move to Inbox'}).click()
+  await id('email-message-actions').getByRole('button', {name:'Move to Inbox'}).click()
   await id('email-row-project').waitFor({state:'detached'})
   await id('email-folder-inbox').click()
   await id('email-row-project').focus()
@@ -253,6 +277,7 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   assert.equal(await id('email-row-notes').evaluate(el => el === document.activeElement), true)
   await main.keyboard.press('Enter')
   await id('email-reader-heading').getByText('Notes from the field').waitFor()
+  await id('email-recipients').getByRole('button', {name:/Cc.*editorial@example.org/i}).waitFor()
   const search = id('email-search-input')
   const release = hold('email/search', p => p.query === 'Design')
   await search.fill('Design')
@@ -371,6 +396,41 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('contacts-filter-empty').waitFor()
   assert.equal(await id('contacts-empty').count(), 0)
   await id('contacts-filter-empty').getByText('Clear search').click()
+  await id('contact-row-mira').click()
+  const handle = id('contact-copy-handle')
+  assert.equal(await handle.innerText(), '@mira')
+  // Visible identifiers use the renderer clipboard. Keep the user's pasteboard intact.
+  await main.evaluate(() => {
+    navigator.clipboard.writeText = async value => { window.__copiedHandle = value }
+  })
+  try {
+    await handle.press('Enter')
+    await waitFor(async () => await handle.getAttribute('data-copied') === 'true')
+    assert.equal(await main.evaluate(() => window.__copiedHandle), '@mira')
+  } finally {
+    await main.evaluate(() => { delete navigator.clipboard.writeText; delete window.__copiedHandle })
+  }
+  await id('contact-detail').getByRole('button', {name:'Settings', exact:true}).press('Enter')
+  assert.equal(await id('contact-detail').getByRole('switch').count(), 2)
+  const editContact = id('contact-detail').getByRole('button', {name:'Edit', exact:true})
+  await editContact.press('Enter')
+  assert.equal(await id('contact-nickname-input').inputValue(), 'Mira Chen')
+  await matrix('existing-contact-editor', '[data-testid="contact-editor-dialog"]')
+  await close()
+  assert.ok(await editContact.evaluate(el => el === document.activeElement))
+  await id('contact-row-robin').click()
+  await size(1024,600)
+  await main.waitForFunction(() => innerWidth === 1024)
+  const address = id('contact-detail').getByText(longContactAddress, {exact:true})
+  await address.waitFor()
+  assert.ok(await address.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  assert.ok(await id('contact-detail').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  await id('contact-detail').getByRole('button', {name:'Compose', exact:true}).press('Enter')
+  await main.getByRole('menuitem', {name:longContactAddress, exact:true}).press('Enter')
+  assert.equal(await id('email-compose-to').inputValue(), longContactAddress)
+  await close()
+  await size(1180,760)
+  await go('/contacts')
   await id('contact-row-mira').click()
   const safety = methods['contacts/check_safety']
   methods['contacts/check_safety'] = () => ({warnings:[{kind:'content_root_reset', known_reset_generation:1, observed_reset_generation:2}]})

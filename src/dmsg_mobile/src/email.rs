@@ -52,6 +52,14 @@ impl MobileEngine {
         .await
     }
 
+    /// Resolve cached headers for the selected conversation without fetching remote bodies.
+    pub async fn email_thread(&self, email_id: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move { h.with(|c| c.email_thread(&email_id)).await })
+        })
+        .await
+    }
+
     /// Return folder and unread counts across Inbox, Screener, Sent, Archive, and Trash.
     pub async fn email_counts(&self) -> Result<ObjectSnapshot> {
         self.held_object(move |h| Box::pin(async move { h.with(|c| c.email_counts()).await }))

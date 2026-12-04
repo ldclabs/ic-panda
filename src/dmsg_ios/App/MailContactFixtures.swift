@@ -60,7 +60,7 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
 
     private func summaries() async -> [[String: Any]] {
         let (inbox, screened, read) = await (mailbox.inbox, mailbox.screened, mailbox.read)
-        return [("mail-in", inbox, "Friday design review"), ("mail-screen", screened, "First introduction"),
+        var rows: [[String: Any]] = [("mail-in", inbox, "Friday design review"), ("mail-screen", screened, "First introduction"),
                 ("mail-out", "sent", "Latest notes"), ("legacy-out:1", "sent", "")]
             .map { id, folder, subject in
                 ["email_id": id, "folder": folder, "source": id == "mail-out" ? "external_outbound" : "smtp_inbound",
@@ -72,11 +72,33 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
                  "security_tier": id.hasPrefix("legacy") ? "legacy_letter" : "external_tls",
                  "legacy_body_unrecoverable": id.hasPrefix("legacy")]
             }
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-thread"), let sent = rows.first(where: { $0["email_id"] as? String == "mail-out" }) {
+            for (index, text) in ["Can we review on Friday?", "Friday works for me.", "I attached the first draft.",
+                                  "Thanks, I have the notes.", "The agenda is ready.", "See you at the review."].enumerated() {
+                var history = sent
+                history["email_id"] = "mail-history-" + String(index)
+                history["date_ms"] = 1_796_000_000_000 + index * 60_000
+                history["subject"] = "Friday design review"
+                history["snippet"] = text
+                rows.append(history)
+            }
+        }
+        return rows
     }
 
     override func emailEditorCheckpoint() async throws -> EmailEditorCheckpoint? { await mailbox.checkpoint }
 
     override func saveEmailEditorCheckpoint(checkpoint: EmailEditorCheckpoint) async throws { await mailbox.save(checkpoint) }
+
+    override func emailThread(emailId: String) async throws -> ObjectSnapshot {
+        let rows = await summaries()
+        if ProcessInfo.processInfo.arguments.contains("--ui-mail-thread"),
+           emailId == "mail-in" || emailId == "mail-out" || emailId.hasPrefix("mail-history-") {
+            let history = rows.filter { ($0["email_id"] as? String)?.hasPrefix("mail-history-") == true }
+            return try snapshot(history + ["mail-out", "mail-in"].compactMap { id in rows.first { $0["email_id"] as? String == id } })
+        }
+        return try snapshot(rows.filter { $0["email_id"] as? String == emailId })
+    }
 
     override func emailsList(folder: String?) async throws -> ObjectSnapshot {
         try snapshot(await summaries().filter { $0["folder"] as? String == folder })

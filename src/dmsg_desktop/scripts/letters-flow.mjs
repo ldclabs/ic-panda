@@ -31,7 +31,7 @@ export async function lettersFlow({main, methods, calls, peer, shots, hold}) {
     await go(received.email_id)
     await id('email-text-body').getByText(received.snippet).waitFor()
     assert.equal(await id('email-folder-archive').getAttribute('aria-current'), 'page')
-    assert.equal(await id('email-detail-pane').getByRole('button', {name:'Toggle star'}).count(), 0)
+    assert.equal(await id('email-message-actions').getByRole('button', {name:'Toggle star'}).count(), 0)
     await main.screenshot({path: join(directory, '18-historical-letter.png'), animations:'disabled'})
     await release()
 

@@ -28,6 +28,7 @@
     mod,
     legacyNotice,
     reminderAccounts,
+    mailboxNavigation,
     onDismissLegacy,
     onNearbyReceive,
     go,
@@ -39,6 +40,7 @@
     collapsed: boolean
     inset: boolean
     mod: string
+    mailboxNavigation?: Snippet
     reminderAccounts: NoticeStatus['accounts']
     legacyNotice: boolean
     onDismissLegacy: () => void
@@ -53,6 +55,7 @@
 
 {#snippet item(view: View)}
   {@const active = entry === view}
+  {@const current = active && !(view === views.inbox && mailboxNavigation && !collapsed)}
   <Tooltip content={view.key ? `${t(view.label)} · ${mod}${view.key}` : t(view.label)} side="right">
     {#snippet children(props)}
       <button
@@ -60,9 +63,9 @@
         class={cn(
           'flex items-center gap-2.5 rounded-lg text-start text-body leading-snug text-ink-2 outline-none transition-colors duration-150 hover:bg-wash focus-visible:ring-3 focus-visible:ring-focus/35',
           collapsed ? 'relative size-9 justify-center' : 'min-h-8 px-2.5 py-1.5',
-          active && 'bg-pale font-semibold text-ink hover:bg-pale'
+          current && 'bg-pale font-semibold text-ink hover:bg-pale'
         )}
-        aria-current={active ? 'page' : undefined}
+        aria-current={current ? 'page' : undefined}
         aria-label={collapsed ? t(view.label) : undefined}
         onclick={() => enter(view.path)}
       >
@@ -150,7 +153,10 @@
       {:else}
         <div class="px-2.5 pt-3.5 pb-1 text-caption font-medium text-faint" in:follow>{t(group.label)}</div>
       {/if}
-      {#each group.views as view (view.path)}{@render item(view)}{/each}
+      {#each group.views as view (view.path)}
+        {@render item(view)}
+        {#if view === views.inbox && !collapsed}{@render mailboxNavigation?.()}{/if}
+      {/each}
     {/each}
     {/if}
     <div class="h-3"></div>

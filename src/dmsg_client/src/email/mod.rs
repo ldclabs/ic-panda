@@ -11,6 +11,7 @@
 pub mod maintenance;
 pub mod mime;
 pub mod operations;
+mod thread;
 
 pub use mime::{
     EmailSpoofWarning, ParsedMimeAttachment, ParsedMimeEmail, SanitizedHtml, detect_spoof_warnings,
@@ -527,6 +528,8 @@ pub(crate) struct CachedEmailItem {
     pub(crate) bcc: Vec<String>,
     pub(crate) in_reply_to: Option<String>,
     pub(crate) message_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) references: Vec<String>,
     pub(crate) body_cached: bool,
 }
 
@@ -1767,6 +1770,7 @@ mod tests {
             bcc: Vec::new(),
             in_reply_to: None,
             message_id: None,
+            references: Vec::new(),
             body_cached: true,
         })
         .unwrap();

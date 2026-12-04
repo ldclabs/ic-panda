@@ -11,6 +11,7 @@
     hint,
     error,
     mono = false,
+    inline = false,
     hideLabel = false,
     type = 'text',
     id = uid,
@@ -23,6 +24,7 @@
     label: string
     hint?: string
     error?: string
+    inline?: boolean
     mono?: boolean
     hideLabel?: boolean
     type?: TextInputType
@@ -42,7 +44,7 @@
   for={id}
   hintId={`${id}-hint`}
   errorId={`${id}-error`}
-  class={className}
+  class={cn(className, inline && 'editor-row')}
 >
   <input
     {...rest}

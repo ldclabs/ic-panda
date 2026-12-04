@@ -43,8 +43,9 @@
         className
       )}
       onclick={copy}
-      aria-label={copyLabel}
+      aria-label={copyLabel ? `${copyLabel} · ${id}` : undefined}
       {disabled}
+      data-copied={copied || undefined}
       data-testid={testid}
     >
       <bdi dir="ltr" class={cn('min-w-0 text-start', wrap ? 'break-all' : 'truncate')}>{#if full}{#each idChunks(id) as part, i}<span class={i ? 'ms-[0.4ch]' : undefined}>{part}</span>{/each}{:else}{shortId(id)}{/if}</bdi>

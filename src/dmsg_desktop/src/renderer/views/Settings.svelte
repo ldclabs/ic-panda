@@ -251,7 +251,7 @@
 </script>
 
 <div class="@container flex h-full min-h-0">
-  <nav data-list class="hidden w-[228px] shrink-0 flex-col gap-px overflow-y-auto border-e border-line p-2.5 @min-[720px]:flex" aria-label={t('settings')}>
+  <nav data-list class="hidden w-[228px] shrink-0 flex-col gap-px overflow-y-auto border-e border-line bg-paper-dim p-2.5 @min-[720px]:flex" aria-label={t('settings')}>
     {#each settingsGroups as group (group.label)}
       <div role="group" aria-label={t(group.label)} class="mb-2 grid gap-px">
         <p class="px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted" aria-hidden="true">{t(group.label)}</p>

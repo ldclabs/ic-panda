@@ -298,11 +298,25 @@ struct ContactsView: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            } else {
-                ForEach(hits) { hit in
-                    contactRow(hit.entry)
+            } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && scope != .blocked {
+                let collation = UILocalizedIndexedCollation.current()
+                let sections = Dictionary(grouping: hits) {
+                    collation.section(for: $0.entry.record.effectiveName as NSString, collationStringSelector: #selector(NSObject.description))
                 }
-                .plainListRows(selectable: false)
+                ForEach(sections.keys.sorted(), id: \.self) { index in
+                    let title = collation.sectionTitles[index]
+                    let section = Section {
+                        ForEach((sections[index] ?? []).sorted {
+                            $0.entry.record.effectiveName.localizedStandardCompare($1.entry.record.effectiveName) == .orderedAscending
+                        }) { contactRow($0.entry) }
+                        .plainListRows()
+                    } header: { Text(verbatim: title) }
+                    if #available(iOS 26, *) {
+                        section.sectionIndexLabel(sections.count > 1 ? title : nil)
+                    } else { section }
+                }
+            } else {
+                ForEach(hits) { contactRow($0.entry) }.plainListRows()
             }
         }
         .listStyle(.plain)
@@ -526,6 +540,7 @@ struct ContactDetailView: View {
     let contactId: String
     let projection: ContactProjectionData?
     @Environment(SessionModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var entry: ContactEntryData?
     @State private var loading = true
     @State private var failed = false
@@ -536,6 +551,10 @@ struct ContactDetailView: View {
     @State private var confirmingDelete = false
     @State private var safetyReport: ContactSafetyReportData?
     @State private var showingSafety = false
+
+    private func compose(to address: String) {
+        model.mailEditor.open(EmailComposition(initialTo: address), model: model)
+    }
 
     private var isBlocked: Bool {
         guard let record = entry?.record else { return false }
@@ -551,43 +570,81 @@ struct ContactDetailView: View {
             } else if let entry {
                 let rec = entry.record
                 Section {
-                    HStack(spacing: 14) {
-                        Avatar(rec.effectiveName, seed: rec.dmsg?.accountId ?? entry.id, size: 52)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: rec.effectiveName).font(.title3.weight(.semibold))
-                            if let dn = rec.displayName, !dn.isEmpty, dn != rec.effectiveName {
-                                Text(verbatim: dn).rowSubtitle()
-                            }
-                            HStack(spacing: 8) {
-                                if isBlocked {
-                                    Text("Blocked")
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(.white)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(Theme.badgeRed, in: Capsule())
-                                } else if rec.dmsg?.verifiedAt != nil && safetyReport?.warnings.isEmpty != false {
-                                    Label("Verified", systemImage: "checkmark.seal.fill")
-                                        .font(.footnote)
-                                        .foregroundStyle(Theme.forest)
-                                } else if rec.dmsg != nil {
-                                    Text("Unverified")
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                    VStack(spacing: 8) {
+                        Avatar(rec.effectiveName, seed: rec.dmsg?.accountId ?? entry.id, size: 80)
+                        Text(verbatim: rec.effectiveName).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                        if let name = rec.displayName, !name.isEmpty, name != rec.effectiveName {
+                            Text(verbatim: name).rowSubtitle()
                         }
+                        if isBlocked { Label("Blocked", systemImage: "hand.raised").foregroundStyle(.red) }
+                        else if rec.dmsg?.verifiedAt != nil && safetyReport?.warnings.isEmpty != false {
+                            Label("Verified", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.forest)
+                        } else if rec.dmsg != nil { Text("Unverified").foregroundStyle(.secondary) }
                     }
-                    .padding(.vertical, 4)
-                    if let dmsg = rec.dmsg {
-                        Button("Compose", systemImage: "square.and.pencil") { model.mailEditor.open(EmailComposition(initialTo: dmsg.accountId), model: model) }
-                            .disabled(working || isBlocked || safetyReport?.warnings.isEmpty == false)
-                        Button("Verify identity", systemImage: "checkmark.shield") {
-                            Task { await review(entry, present: true) }
-                        }.disabled(working || isBlocked)
-                        if reviewFailed {
-                            Text("Identity could not be checked. Try again when connected.").rowSubtitle()
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    if rec.dmsg != nil || !rec.externalEmails.isEmpty {
+                        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                        layout {
+                            if let account = rec.dmsg?.accountId {
+                                Button("Compose", systemImage: "envelope") { compose(to: account) }
+                                    .accessibilityIdentifier("contacts.quick.compose")
+                                    .disabled(isBlocked || working || safetyReport?.warnings.isEmpty == false)
+                                Button("Verify identity", systemImage: "checkmark.shield") { Task { await review(entry, present: true) } }
+                                    .disabled(isBlocked || working)
+                            } else if rec.externalEmails.count == 1, let email = rec.externalEmails.first {
+                                Button("Compose", systemImage: "envelope") { compose(to: email.address) }
+                                    .accessibilityIdentifier("contacts.quick.compose")
+                                    .disabled(isBlocked || working || projection?.blocks(email.address) == true)
+                            } else if !rec.externalEmails.isEmpty {
+                                Menu("Compose", systemImage: "envelope") {
+                                    ForEach(rec.externalEmails) { email in
+                                        Button(email.address) { compose(to: email.address) }.disabled(projection?.blocks(email.address) == true)
+                                    }
+                                }.disabled(isBlocked || working).accessibilityIdentifier("contacts.quick.compose")
+                            }
                         }
+                        .buttonStyle(.bordered)
+                        .frame(maxWidth: .infinity)
+                    }
+                    if reviewFailed { Text("Identity could not be checked. Try again when connected.").rowSubtitle() }
+                }
+
+                if !rec.externalEmails.isEmpty {
+                    Section {
+                        ForEach(Array(rec.externalEmails.enumerated()), id: \.element.address) { index, item in
+                            let layout = typeSize.isAccessibilitySize
+                                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                                : AnyLayout(HStackLayout(spacing: 8))
+                            layout {
+                                Button { compose(to: item.address) } label: {
+                                    Text(verbatim: item.address)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                        .environment(\.layoutDirection, .leftToRight)
+                                }
+                                .buttonStyle(.borderless)
+                                .disabled(isBlocked || working || projection?.blocks(item.address) == true)
+                                .accessibilityHint("Compose")
+                                .accessibilityIdentifier("contacts.address." + item.address)
+                                IDCopyButton(value: item.address, label: "Copy")
+                            }.accessibilityElement(children: .contain)
+                            DisclosureGroup("Inbox settings") {
+                                Toggle("Bypass Screener", isOn: Binding(
+                                    get: { item.trustScreener },
+                                    set: { val in Task { await updateEmailRule(entry, index: index, trustScreener: val, autoLoadImages: item.autoLoadImages) } }
+                                )).disabled(working)
+                                Toggle("Auto-load remote images", isOn: Binding(
+                                    get: { item.autoLoadImages },
+                                    set: { val in Task { await updateEmailRule(entry, index: index, trustScreener: item.trustScreener, autoLoadImages: val) } }
+                                )).disabled(working)
+                            }
+                        }
+                    } header: {
+                        Text("External email")
+                    } footer: {
+                        Text("External senders only bypass the Screener when DMARC passes.")
                     }
                 }
 
@@ -621,36 +678,6 @@ struct ContactDetailView: View {
                                     .foregroundStyle(.red)
                             }
                         }
-                    }
-                }
-
-                if !rec.externalEmails.isEmpty {
-                    Section {
-                        ForEach(Array(rec.externalEmails.enumerated()), id: \.element.address) { index, item in
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Button { model.mailEditor.open(EmailComposition(initialTo: item.address), model: model) } label: {
-                                        Label { Text(verbatim: item.address) } icon: { Image(systemName: "envelope") }
-                                    }.buttonStyle(.borderless).disabled(isBlocked || working || projection?.blocks(item.address) == true)
-                                    .accessibilityHint("Compose")
-                                    Spacer()
-                                    IDCopyButton(value: item.address, label: "Copy")
-                                }
-                                Toggle("Bypass Screener", isOn: Binding(
-                                    get: { item.trustScreener },
-                                    set: { val in Task { await updateEmailRule(entry, index: index, trustScreener: val, autoLoadImages: item.autoLoadImages) } }
-                                )).disabled(working)
-                                Toggle("Auto-load remote images", isOn: Binding(
-                                    get: { item.autoLoadImages },
-                                    set: { val in Task { await updateEmailRule(entry, index: index, trustScreener: item.trustScreener, autoLoadImages: val) } }
-                                )).disabled(working)
-                            }
-                            .padding(.vertical, 2)
-                        }
-                    } header: {
-                        Text("External email")
-                    } footer: {
-                        Text("External senders only bypass the Screener when DMARC passes.")
                     }
                 }
 
@@ -862,6 +889,7 @@ struct ContactDetailView: View {
 private struct ContactEditorView: View {
     let entry: ContactEntryData?
     let onSaved: (ContactEntryData) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var nickname: String
@@ -907,36 +935,48 @@ private struct ContactEditorView: View {
     }
 
     var body: some View {
-        Form {
-            if let failure {
-                NoticeBar(text: failure)
+        List { editorRows.plainListRows() }
+        .listStyle(.plain)
+        .disabled(saving)
+        .privateScreen(.plain)
+        .navigationTitle(entry == nil ? "New contact" : "Edit contact")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", systemImage: "xmark") { if dirty { discarding = true } else { dismiss() } }
+                    .labelStyle(.iconOnly).disabled(saving)
             }
-            Section("Identity") {
-                SettingsField("Private nickname") {
-                    TextField("Private nickname", text: $nickname, prompt: Text(verbatim: "")).accessibilityIdentifier("contacts.editor.nickname")
+            ToolbarItem(placement: .confirmationAction) {
+                Button { Task { await save() } } label: {
+                    if saving { ProgressView("Saving…") }
+                    else { Label("Save", systemImage: "checkmark").labelStyle(.iconOnly) }
                 }
-                SettingsField("Display name") {
-                    TextField("Display name", text: $displayName, prompt: Text(verbatim: ""))
-                }
-                SettingsField("Groups") {
-                    TextField("Team, Family", text: $groupsText)
-                }
+                .accessibilityLabel("Save").disabled(!canSave)
+                .accessibilityIdentifier("contacts.editor.save")
             }
-            Section("dMsg") {
-                MessageAccountInput(title: "Account ID", account: $accountId, identifier: "contact.account", required: !pinnedHandle.isEmpty)
-                SettingsField("Handle") {
-                    TextField("alice", text: $pinnedHandle)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .environment(\.layoutDirection, .leftToRight)
-                }
-                if !accountId.isEmpty {
-                    Toggle("Allow direct inbox contact", isOn: $inboxAllow)
-                }
+        }
+        .background(DraftDismissGuard(blocked: dirty || saving) { if !saving { discarding = true } })
+        .confirmationDialog("Discard unsaved changes?", isPresented: $discarding, titleVisibility: .visible) {
+            Button("Discard", role: .destructive) { dismiss() }
+        }
+    }
+
+    @ViewBuilder private var editorRows: some View {
+        if let failure {
+            NoticeBar(text: failure)
+        }
+        Section {
+            editorLine("Private nickname") {
+                TextField("Private nickname", text: $nickname, prompt: Text(verbatim: "")).accessibilityIdentifier("contacts.editor.nickname")
             }
-            Section("External email") {
+            editorLine("Display name") {
+                TextField("Display name", text: $displayName, prompt: Text(verbatim: ""))
+            }
+        }
+        Section {
+            editorLine("External email") {
                 HStack(spacing: 8) {
-                    TextField("alice@example.com", text: $newEmail)
+                    TextField("External email", text: $newEmail, prompt: Text(verbatim: ""))
                         .accessibilityIdentifier("contacts.editor.pendingEmail")
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
@@ -946,41 +986,51 @@ private struct ContactEditorView: View {
                         .buttonStyle(.borderless)
                         .disabled(!validContactEmail(pendingEmail))
                 }
-                if !pendingEmail.isEmpty && !validContactEmail(pendingEmail) { Text("Enter a valid email address.").rowSubtitle() }
-                ForEach(externalEmails) { item in
-                    HStack {
-                        Text(verbatim: item.address)
-                            .font(.footnote.monospaced())
-                            .environment(\.layoutDirection, .leftToRight)
-                        Spacer()
-                        Button("Delete", role: .destructive) {
-                            externalEmails.removeAll { $0.address == item.address }
-                        }
-                        .buttonStyle(.borderless)
+            }
+            if !pendingEmail.isEmpty && !validContactEmail(pendingEmail) { Text("Enter a valid email address.").rowSubtitle() }
+            ForEach(externalEmails) { item in
+                HStack {
+                    Text(verbatim: item.address)
+                        .font(.footnote.monospaced())
+                        .environment(\.layoutDirection, .leftToRight)
+                    Spacer()
+                    Button("Delete", role: .destructive) {
+                        externalEmails.removeAll { $0.address == item.address }
                     }
+                    .buttonStyle(.borderless)
                 }
             }
-            Section("Notes") {
-                TextField("Notes", text: $notes, axis: .vertical)
-                    .lineLimit(3...8)
+        }
+        Section("dMsg") {
+            MessageAccountInput(title: "Account ID", account: $accountId, identifier: "contact.account", required: !pinnedHandle.isEmpty)
+            editorLine("Handle") {
+                TextField("alice", text: $pinnedHandle)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            if !accountId.isEmpty {
+                Toggle("Allow direct inbox contact", isOn: $inboxAllow)
             }
         }
-        .disabled(saving)
-        .privateScreen()
-        .navigationTitle(entry == nil ? "New contact" : "Edit contact")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { if dirty { discarding = true } else { dismiss() } }.disabled(saving)
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await save() } } label: { if saving { ProgressView("Saving…") } else { Text("Save") } }
-                    .disabled(!canSave)
+        Section {
+            editorLine("Groups") {
+                TextField("Groups", text: $groupsText, prompt: Text("Team, Family"))
             }
         }
-        .background(DraftDismissGuard(blocked: dirty || saving) { if !saving { discarding = true } })
-        .confirmationDialog("Discard unsaved changes?", isPresented: $discarding, titleVisibility: .visible) {
-            Button("Discard", role: .destructive) { dismiss() }
+        Section("Notes") {
+            TextField("Notes", text: $notes, axis: .vertical)
+                .lineLimit(3...8)
+        }
+    }
+
+    private func editorLine<Control: View>(_ label: LocalizedStringKey, @ViewBuilder control: () -> Control) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+        return layout {
+            Text(label).foregroundStyle(.secondary)
+            control()
         }
     }
 

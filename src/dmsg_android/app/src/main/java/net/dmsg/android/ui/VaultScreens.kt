@@ -51,7 +51,7 @@ import net.dmsg.core.*
     var generator by remember { mutableStateOf<String?>(null) }
     val current = draft ?: return
     LaunchedEffect(current.key) { if (current.files.isNotEmpty()) client.vault.loadAttachmentFiles() }
-    var customizing by remember(current.key, current.kind) { mutableStateOf(current.kind != "login") }
+    var customizing by remember(current.key, current.kind) { mutableStateOf(false) }
     val titleFocus = remember { FocusRequester() }
     val tagFocus = remember { FocusRequester() }
     LaunchedEffect(pendingFocus, customizing) {
@@ -92,35 +92,34 @@ import net.dmsg.core.*
             }
         }
     }
-    Column(Modifier.testTag("vault-editor").fillMaxSize()) {
-        TopAppBar(
-            title = { Text(if (current.id == null) str(R.string.text_new_item_9916f9f) else str(R.string.text_edit_item_3638f4f), maxLines = 1) },
-            navigationIcon = { IconButton(onClick = close, enabled = !working) { Icon(Icons.Outlined.Close, str(R.string.text_cancel_998b9c4)) } },
-            actions = {
-                TextButton(onClick = ::save, enabled = !working && (current.id == null || client.vaultDrafts.dirty), modifier = Modifier.testTag("vault-editor-save")) {
-                    if (working) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(str(R.string.text_save_ec8e6d5))
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.page),
-        )
-        failure?.takeUnless { it in setOf("INVALID_TITLE", "INVALID_TAGS", "INVALID_FIELDS") }?.let { reason ->
-            Box(Modifier.padding(horizontal = pageMargin(), vertical = 4.dp)) { Notice(errorText(reason), true) }
-        }
-        if (!ready) TextButton(onClick = { client.vaultDrafts.load() }, modifier = Modifier.padding(horizontal = pageMargin())) {
-            Text(str(R.string.text_retry_563171c))
-        }
-        Column(Modifier.weight(1f).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = pageMargin()).navigationBarsPadding().padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(current.title, { value -> update { it.copy(title = value) } }, Modifier.testTag("vault-editor-title").focusRequester(titleFocus).revealFocusedInput().fillMaxWidth(), label = { Text(str(R.string.text_title_4c18fa6)) }, singleLine = true, enabled = !working,
+    EditorForm(
+        title = str(if (current.id == null) R.string.text_new_item_9916f9f else R.string.text_edit_item_3638f4f),
+        action = str(R.string.text_save_ec8e6d5), enabled = !working && (current.id == null || client.vaultDrafts.dirty),
+        busy = working && ready, close = close, save = ::save, closeLabel = str(R.string.text_cancel_998b9c4),
+        modifier = Modifier.testTag("vault-editor"), actionModifier = Modifier.testTag("vault-editor-save"),
+        tools = {
+            IconButton(enabled = !working && current.files.size < 20, onClick = { client.vault.loadAttachmentFiles(); attachment = true }) {
+                Icon(Icons.Outlined.AttachFile, str(R.string.text_choose_from_files_c1e8160))
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            failure?.takeUnless { it in setOf("INVALID_TITLE", "INVALID_TAGS", "INVALID_FIELDS") }?.let { reason ->
+                Notice(errorText(reason), true)
+            }
+            if (!ready) TextButton(onClick = { client.vaultDrafts.load() }) { Text(str(R.string.text_retry_563171c)) }
+            EditorField(current.title, { value -> update { it.copy(title = value) } }, Modifier.testTag("vault-editor-title").focusRequester(titleFocus).revealFocusedInput().fillMaxWidth(), label = { Text(str(R.string.text_title_4c18fa6)) }, singleLine = true, enabled = !working,
                 isError = validation && (current.title.isBlank() || current.title.codePointCount(0, current.title.length) > 200),
                 supportingText = if (failure == "INVALID_TITLE") { { Text(errorText("INVALID_TITLE")) } } else null)
-            if (current.id == null) Box {
-                OutlinedButton(onClick = { choosingType = true }, enabled = !working) {
-                    Icon(painterResource(vaultGlyph(current.kind)), null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(vaultKindName(current.kind))
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Outlined.ArrowDropDown, null)
+            Box {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(enabled = current.id == null && !working) { choosingType = true },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(painterResource(vaultGlyph(current.kind)), null, Modifier.size(20.dp))
+                    Text(str(R.string.text_type_6172196), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(vaultKindName(current.kind), modifier = Modifier.weight(1f))
+                    if (current.id == null) Icon(Icons.Outlined.ArrowDropDown, null)
                 }
                 DropdownMenu(choosingType, { choosingType = false }) { vaultKinds().forEach { kind ->
                     DropdownMenuItem(
@@ -131,7 +130,11 @@ import net.dmsg.core.*
                     )
                 } }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             current.fields.forEachIndexed { index, field -> key(field.id) {
+                if (!customizing && field.section.isNotBlank() && current.fields.getOrNull(index - 1)?.section != field.section) {
+                    SectionTitle(field.section)
+                }
                 var reveal by remember { mutableStateOf(false) }
                 var visited by remember { mutableStateOf(false) }
                 var focused by remember { mutableStateOf(false) }
@@ -151,81 +154,77 @@ import net.dmsg.core.*
                         pendingFocus = null
                     }
                 }
-                val fieldContent: @Composable () -> Unit = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (customizing) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Box {
-                                TextButton(onClick = { types = true }, enabled = !working && (current.id == null || !field.concealed || field.changed)) {
-                                    Icon(fieldKindIcon(field.kind), null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(fieldKindName(field.kind))
-                                    Icon(Icons.Outlined.ArrowDropDown, null)
-                                }
-                                DropdownMenu(types, { types = false }) { fieldKinds.forEach { kind ->
-                                    DropdownMenuItem(
-                                        text = { Text(fieldKindName(kind)) },
-                                        leadingIcon = { Icon(fieldKindIcon(kind), null) },
-                                        trailingIcon = if (field.kind == kind) ({ Icon(Icons.Outlined.Check, null) }) else null,
-                                        onClick = { update { it.field(field.id) { f -> f.copy(kind = kind, concealed = kind in listOf("concealed", "otp"), changed = true) } }; types = false },
-                                    )
-                                } }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (customizing) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Box {
+                            TextButton(onClick = { types = true }, enabled = !working && (current.id == null || !field.concealed || field.changed)) {
+                                Icon(fieldKindIcon(field.kind), null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(fieldKindName(field.kind))
+                                Icon(Icons.Outlined.ArrowDropDown, null)
                             }
-                            Row {
-                                IconButton(onClick = { update { it.move(field.id, -1) } }, enabled = !working && index > 0) { Icon(Icons.Outlined.ArrowUpward, str(R.string.text_move_field_up_65720e4)) }
-                                IconButton(onClick = { update { it.move(field.id, 1) } }, enabled = !working && index < current.fields.lastIndex) { Icon(Icons.Outlined.ArrowDownward, str(R.string.text_move_field_down_cc8899b)) }
-                                IconButton(onClick = { update { it.copy(fields = it.fields.filterNot { f -> f.id == field.id }) } }, enabled = !working) { Icon(Icons.Outlined.DeleteOutline, str(R.string.text_remove_field_373cf91)) }
-                            }
+                            DropdownMenu(types, { types = false }) { fieldKinds.forEach { kind ->
+                                DropdownMenuItem(
+                                    text = { Text(fieldKindName(kind)) },
+                                    leadingIcon = { Icon(fieldKindIcon(kind), null) },
+                                    trailingIcon = if (field.kind == kind) ({ Icon(Icons.Outlined.Check, null) }) else null,
+                                    onClick = { update { it.field(field.id) { f -> f.copy(kind = kind, concealed = kind in listOf("concealed", "otp"), changed = true) } }; types = false },
+                                )
+                            } }
                         }
-                        if (customizing) OutlinedTextField(field.label, { value -> update { it.field(field.id) { f -> f.copy(label = value) } } }, Modifier.fillMaxWidth().focusRequester(labelFocus).revealFocusedInput(),
-                            label = { Text(str(R.string.text_field_name_fb3c7fc)) }, placeholder = { Text(vaultFieldTitle(field.id, field.kind, "")) }, enabled = !working, singleLine = true,
-                            isError = part == "label", supportingText = if (part == "label" && error != null) { { Text(errorText(error)) } } else null)
-                        OutlinedTextField(field.value, { value -> update { it.field(field.id) { f -> f.copy(value = value, changed = true) } } },
-                            Modifier.fillMaxWidth().focusRequester(valueFocus).revealFocusedInput().onFocusChanged { focus -> if (focused && !focus.isFocused) visited = true; focused = focus.isFocused },
-                            label = { Text(if (customizing) str(R.string.text_value_293fc8c) else vaultFieldTitle(field.id, field.kind, field.label)) }, placeholder = { Text(if (current.id != null && field.concealed && !field.changed) str(R.string.text_leave_empty_to_keep_existing_value_d1cba32) else "") },
-                            visualTransformation = if (field.concealed && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
-                            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = when {
-                                field.concealed -> KeyboardType.Password
-                                field.kind == "email" -> KeyboardType.Email
-                                field.kind == "url" -> KeyboardType.Uri
-                                field.kind == "phone" -> KeyboardType.Phone
-                                else -> KeyboardType.Text
-                            }), minLines = if (field.id in listOf("private_key", "public_key", "phrase")) 3 else 1, enabled = !working, isError = error != null && part == "value",
-                            supportingText = if (error != null && part == "value") { { Text(errorText(error)) } } else null,
-                            trailingIcon = if (!field.concealed) null else { {
-                                Row {
-                                    if (field.kind != "otp" && field.id !in listOf("number", "cvv", "pin", "private_key", "public_key", "phrase"))
-                                        IconButton(onClick = { generator = field.id }, enabled = !working) { Icon(Icons.Outlined.Password, str(R.string.text_generate_password_4fe4cd0)) }
-                                    IconButton(onClick = { reveal = !reveal }) {
-                                        Icon(if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, str(if (reveal) R.string.text_hide_draft_a649c8a else R.string.text_show_draft_5987b01))
-                                    }
-                                }
-                            } })
-                        if (field.concealed) {
-                            if (current.id != null) {
-                                Text(if (field.changed) str(R.string.text_an_empty_replacement_clears_the_saved_value_b460222) else str(R.string.text_the_saved_value_will_be_kept_11b9a97), style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { update { it.field(field.id) { f -> f.copy(value = "", changed = !field.changed) } } }, enabled = !working) { Text(if (field.changed) str(R.string.text_keep_existing_value_3bf91d5) else str(R.string.text_clear_saved_value_1df3dd1)) }
-                            }
+                        Row {
+                            IconButton(onClick = { update { it.move(field.id, -1) } }, enabled = !working && index > 0) { Icon(Icons.Outlined.ArrowUpward, str(R.string.text_move_field_up_65720e4)) }
+                            IconButton(onClick = { update { it.move(field.id, 1) } }, enabled = !working && index < current.fields.lastIndex) { Icon(Icons.Outlined.ArrowDownward, str(R.string.text_move_field_down_cc8899b)) }
+                            IconButton(onClick = { update { it.copy(fields = it.fields.filterNot { f -> f.id == field.id }) } }, enabled = !working) { Icon(Icons.Outlined.DeleteOutline, str(R.string.text_remove_field_373cf91)) }
                         }
-                        if (field.kind in listOf("date", "month")) Text(if (field.kind == "date") "YYYY-MM-DD" else "YYYY-MM", style = MaterialTheme.typography.labelSmall)
-                        if (field.kind == "otp") {
-                            Text(str(R.string.text_enter_a_setup_key_or_otpauth_url_b3809f4), style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { client.qr.open("otp:" + current.key + ":" + field.id) }, enabled = !working) { Text(str(R.string.text_scan_setup_code_8388c0c)) }
-                            Text(str(R.string.text_scanned_input_stays_in_this_draft_until_you_review_and_save_it_821789c), style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (customizing) OutlinedTextField(field.section, { value -> update { it.field(field.id) { f -> f.copy(section = value) } } }, Modifier.fillMaxWidth().focusRequester(sectionFocus).revealFocusedInput(), label = { Text(str(R.string.text_section_optional_9eb10c6)) }, enabled = !working, singleLine = true,
-                            isError = part == "section", supportingText = if (part == "section" && error != null) { { Text(errorText(error)) } } else null)
                     }
+                    if (customizing) EditorField(field.label, { value -> update { it.field(field.id) { f -> f.copy(label = value) } } }, Modifier.fillMaxWidth().focusRequester(labelFocus).revealFocusedInput(),
+                        label = { Text(str(R.string.text_field_name_fb3c7fc)) }, placeholder = { Text(vaultFieldTitle(field.id, field.kind, "")) }, enabled = !working, singleLine = true,
+                        isError = part == "label", supportingText = if (part == "label" && error != null) { { Text(errorText(error)) } } else null)
+                    EditorField(field.value, { value -> update { it.field(field.id) { f -> f.copy(value = value, changed = true) } } },
+                        Modifier.fillMaxWidth().focusRequester(valueFocus).revealFocusedInput().onFocusChanged { focus -> if (focused && !focus.isFocused) visited = true; focused = focus.isFocused },
+                        label = { Text(if (customizing) str(R.string.text_value_293fc8c) else vaultFieldTitle(field.id, field.kind, field.label)) }, placeholder = { Text(if (current.id != null && field.concealed && !field.changed) str(R.string.text_leave_empty_to_keep_existing_value_d1cba32) else "") },
+                        visualTransformation = if (field.concealed && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = when {
+                            field.concealed -> KeyboardType.Password
+                            field.kind == "email" -> KeyboardType.Email
+                            field.kind == "url" -> KeyboardType.Uri
+                            field.kind == "phone" -> KeyboardType.Phone
+                            else -> KeyboardType.Text
+                        }), minLines = if (field.id in listOf("private_key", "public_key", "phrase")) 3 else 1, enabled = !working, isError = error != null && part == "value",
+                        supportingText = if (error != null && part == "value") { { Text(errorText(error)) } } else null,
+                        trailingIcon = if (!field.concealed) null else { {
+                            Row {
+                                if (field.kind != "otp" && field.id !in listOf("number", "cvv", "pin", "private_key", "public_key", "phrase"))
+                                    IconButton(onClick = { generator = field.id }, enabled = !working) { Icon(Icons.Outlined.Password, str(R.string.text_generate_password_4fe4cd0)) }
+                                IconButton(onClick = { reveal = !reveal }) {
+                                    Icon(if (reveal) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, str(if (reveal) R.string.text_hide_draft_a649c8a else R.string.text_show_draft_5987b01))
+                                }
+                            }
+                        } })
+                    if (field.concealed) {
+                        if (current.id != null) {
+                            Text(if (field.changed) str(R.string.text_an_empty_replacement_clears_the_saved_value_b460222) else str(R.string.text_the_saved_value_will_be_kept_11b9a97), style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { update { it.field(field.id) { f -> f.copy(value = "", changed = !field.changed) } } }, enabled = !working) { Text(if (field.changed) str(R.string.text_keep_existing_value_3bf91d5) else str(R.string.text_clear_saved_value_1df3dd1)) }
+                        }
+                    }
+                    if (field.kind in listOf("date", "month")) Text(if (field.kind == "date") "YYYY-MM-DD" else "YYYY-MM", style = MaterialTheme.typography.labelSmall)
+                    if (field.kind == "otp") {
+                        Text(str(R.string.text_enter_a_setup_key_or_otpauth_url_b3809f4), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { client.qr.open("otp:" + current.key + ":" + field.id) }, enabled = !working) { Text(str(R.string.text_scan_setup_code_8388c0c)) }
+                        Text(str(R.string.text_scanned_input_stays_in_this_draft_until_you_review_and_save_it_821789c), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (customizing) EditorField(field.section, { value -> update { it.field(field.id) { f -> f.copy(section = value) } } }, Modifier.fillMaxWidth().focusRequester(sectionFocus).revealFocusedInput(), label = { Text(str(R.string.text_section_optional_9eb10c6)) }, enabled = !working, singleLine = true,
+                        isError = part == "section", supportingText = if (part == "section" && error != null) { { Text(errorText(error)) } } else null)
                 }
-                if (customizing) DetailCard { fieldContent() } else fieldContent()
             } }
-            if (current.kind == "login" || customizing) {
-                Section {
-                    if (current.kind == "login") SettingToggle(str(R.string.customize_fields), customizing, { customizing = it }, enabled = !working, icon = Icons.Outlined.Tune)
-                    if (customizing) SettingToggle(str(R.string.text_favorite_898f4c6), current.favorite, { value -> update { it.copy(favorite = value) } }, enabled = !working, icon = Icons.Outlined.StarBorder)
-                }
-            }
+            EditorField(current.notes, { value -> update { it.copy(notes = value) } }, Modifier.fillMaxWidth(),
+                label = { Text(str(R.string.text_notes_f7df47b)) }, minLines = if (current.kind == "note") 3 else 1,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), enabled = !working)
+            SettingToggle(str(R.string.customize_fields), customizing, { customizing = it }, enabled = !working, icon = Icons.Outlined.Tune)
             if (customizing) {
-                OutlinedTextField(current.tags, { value -> update { it.copy(tags = value) } }, Modifier.fillMaxWidth().focusRequester(tagFocus).revealFocusedInput(), label = { Text(str(R.string.text_tags_33e9c4d)) }, isError = failure == "INVALID_TAGS",
+                SettingToggle(str(R.string.text_favorite_898f4c6), current.favorite, { value -> update { it.copy(favorite = value) } }, enabled = !working, icon = Icons.Outlined.StarBorder)
+                EditorField(current.tags, { value -> update { it.copy(tags = value) } }, Modifier.fillMaxWidth().focusRequester(tagFocus).revealFocusedInput(), label = { Text(str(R.string.text_tags_33e9c4d)) }, isError = failure == "INVALID_TAGS",
                     supportingText = { Text(if (failure == "INVALID_TAGS") errorText("INVALID_TAGS") else str(R.string.text_separate_with_commas_up_to_20_tags_11cf2a5)) }, enabled = !working)
                 Box {
                     OutlinedButton(onClick = { adding = true }, enabled = !working && current.fields.size < 64) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_add_field_a6fc993)) }
@@ -237,7 +236,8 @@ import net.dmsg.core.*
                         )
                     } }
                 }
-                OutlinedTextField(current.notes, { value -> update { it.copy(notes = value) } }, Modifier.fillMaxWidth(), label = { Text(str(R.string.text_notes_f7df47b)) }, minLines = 4, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), enabled = !working)
+            }
+            if (current.files.isNotEmpty()) {
                 SectionTitle(str(R.string.text_attachments_be5733e))
                 current.files.forEach { id ->
                     val name = fileNames[id] ?: if (library is ReadState.Loading || library is ReadState.Idle) str(R.string.vault_loading) else str(R.string.text_unavailable_4ae32d2) + " · " + id.take(8)
@@ -246,7 +246,6 @@ import net.dmsg.core.*
                         IconButton(onClick = { update { it.copy(files = it.files - id) } }, enabled = !working) { Icon(Icons.Outlined.Close, str(R.string.text_remove_attachment_1096343) + " · " + name) }
                     }
                 }
-                TextButton(onClick = { client.vault.loadAttachmentFiles(); attachment = true }, enabled = !working && current.files.size < 20) { Text(str(R.string.text_choose_from_files_c1e8160)) }
             }
             if (failure == null && state.session?.accountKind != "local") Text(str(R.string.text_saved_on_this_device_first_then_synchronized_unsynced_changes_can_0921bb4),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

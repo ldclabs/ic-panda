@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick, untrack } from 'svelte'
+  import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte'
   import Avatar from '../components/Avatar.svelte'
   import Collapsible from '../components/Collapsible.svelte'
   import Confirm from '../components/Confirm.svelte'
-  import TabBar from '../components/page/TabBar.svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import { focusListRow } from '../components/list-keys'
   import { noticeVisibility } from '../notification-visibility'
@@ -21,7 +20,7 @@
   import Select from '../components/Select.svelte'
   import TextField from '../components/TextField.svelte'
   import { toast } from '../components/toast.svelte'
-  import { buttonClass, cn, iconButtonClass } from '../components/ui'
+  import { buttonClass, cn, iconButtonClass, modalOpen } from '../components/ui'
   import { locale, t, type Label } from '../i18n/index.svelte'
   import { ago, bridge, call, CallError, errorText, onChange, single, when } from '../rpc'
   import { remember, remembered } from '../view-memory'
@@ -34,12 +33,16 @@
     status,
     mod,
     route = '/email',
-    go
+    go,
+    sidebarCollapsed = true,
+    onMailboxNavigation
   }: {
     status: any
     mod: string
     route?: string
     go?: (path: string) => void
+    sidebarCollapsed?: boolean
+    onMailboxNavigation?: (navigation?: Snippet) => void
   } = $props()
 
   let folder = $state<Folder>((remembered('email.folder') as Folder) ?? 'inbox')
@@ -49,6 +52,23 @@
   let settings = $state<any>(null)
   let selectedId = $state<string | null>(remembered('email.selected') ?? null)
   let detail = $state<any>(null)
+  interface ThreadRow {
+    email_id: string
+    from: string
+    subject: string
+    snippet: string
+    date_ms: number
+    folder: Folder
+    source: string
+    sender_account?: string
+    to?: string[]
+  }
+  let thread = $state.raw<{ anchor: string; rows: ThreadRow[] } | null>(null)
+  let threadError = $state.raw<{ anchor: string; cause: unknown } | null>(null)
+  let member = $state<string | null>(null)
+  const threadRows = $derived(thread && thread.anchor === selectedId ? thread.rows : [])
+  const readingId = $derived(member && threadRows.some(row => row.email_id === member) ? member : selectedId)
+  let threadSeq = 0
   let detailLoading = $state(false)
   let allowRemoteImages = $state(false)
   let query = $state('')
@@ -170,6 +190,7 @@
       const currentRow = rows.find(row => row.email_id === detail?.summary.email_id)
       if (currentRow && detail) detail = { ...detail, summary: currentRow }
       if (!openingLink && !rows.some(row => row.email_id === selectedId)) {
+        resetThread()
         selectedId = rows[0]?.email_id ?? null
         reading = false
         explicitRead = null
@@ -211,21 +232,57 @@
     }
   }
 
+  async function loadThread(anchor: string) {
+    const seq = ++threadSeq
+    const current = () => alive && unlocked && seq === threadSeq && selectedId === anchor
+    try {
+      const rows = await call<ThreadRow[]>('email/thread', { email_id: anchor })
+      if (!current()) return
+      threadError = null
+      thread = { anchor, rows }
+      if (member && !rows.some(row => row.email_id === member)) {
+        member = null
+        allowRemoteImages = false
+      }
+    } catch (cause) {
+      if (current()) threadError = { anchor, cause }
+    }
+  }
+
+  function resetThread() {
+    threadSeq++
+    member = null
+    thread = null
+    threadError = null
+  }
+
+  function openMember(id: string) {
+    explicitRead = id
+    allowRemoteImages = false
+    member = id
+  }
+
   async function loadDetail(id: string | null, remoteImgs = false) {
     const seq = ++detailSeq
     detailError = null
-    if (detail?.summary.email_id !== id) detail = null
+    if (detail?.summary.email_id !== id) {
+      detail = null
+      readingPane?.scrollTo({ top: 0 })
+    }
     detailLoading = !!id
     if (!id) return
     try {
       const res = await call<any>('email/get', { email_id: id, allow_remote_images: remoteImgs, use_contact_image_rule: true })
-      if (!alive || seq !== detailSeq || selectedId !== id || !unlocked) return
+      if (!alive || seq !== detailSeq || readingId !== id || !unlocked) return
       if (!res?.summary) throw new CallError('NOT_FOUND')
       detail = res
       if (openingLink === id) {
         openingLink = ''
         folder = res.summary.folder
         remember('email.folder', folder)
+      }
+      if (id === selectedId && !id.startsWith('legacy') && ['inbox', 'sent', 'archive'].includes(res.summary.folder)) {
+        void loadThread(id)
       }
       if (explicitRead === id && document.hasFocus() && !document.querySelector('[aria-modal="true"]') && !res.summary.read && !id.startsWith('legacy') && res.summary.folder === 'inbox') {
         explicitRead = null
@@ -234,7 +291,7 @@
           .catch(e => { if (alive) toast(() => errorText(e)) })
       }
     } catch (e) {
-      if (alive && seq === detailSeq && selectedId === id) {
+      if (alive && seq === detailSeq && readingId === id) {
         detail = null
         detailError = e
       }
@@ -257,15 +314,17 @@
     } finally { busy = false }
   }
 
-  async function markCurrent(patch: { folder?: string; starred?: boolean }) {
+  async function markCurrent(patch: { folder?: string; starred?: boolean; read?: boolean }) {
     const id = detail?.summary.email_id
     if (!id || busy) return
+    if (patch.read !== undefined) explicitRead = null
     busy = true
     try {
       await call('email/mark', { email_id: id, ...patch })
       if (!alive) return
       await Promise.all([reloadLocal(), refreshCounts()])
-      if (selectedId === id) await loadDetail(id, allowRemoteImages)
+      if (selectedId && member === id && selectedId !== id) await loadThread(selectedId)
+      if (readingId === id) await loadDetail(id, allowRemoteImages)
     } catch (e) {
       if (alive) toast(() => errorText(e))
     } finally { busy = false }
@@ -313,8 +372,21 @@
     })
   }
 
+  function mailShortcut(event: KeyboardEvent) {
+    if (!unlocked || event.defaultPrevented || event.isComposing || event.repeat || modalOpen()) return
+    if (!(mod === '⌘' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) || event.shiftKey || event.altKey) return
+    if (event.key.toLowerCase() === 'n') {
+      event.preventDefault()
+      startCompose()
+    } else if (event.key.toLowerCase() === 'r' && detail && (!compact || reading)) {
+      event.preventDefault()
+      replyCurrent()
+    }
+  }
+
   function selectFolder(next: Folder) {
-    if (folder === next && !query && !openingLink) return
+    if (folder === next && !query && !openingLink && !reading) return
+    resetThread()
     const sameFolder = folder === next
     openingLink = ''
     reading = false
@@ -332,7 +404,9 @@
     openingLink = ''
     explicitRead = id
     reading = true
-    if (id === selectedId && !allowRemoteImages) void loadDetail(id)
+    if (id === readingId && !allowRemoteImages) void loadDetail(id)
+    if (selectedId !== id) resetThread()
+    else member = null
     selectedId = id
     remember('email.selected', id)
     allowRemoteImages = false
@@ -367,6 +441,7 @@
       items = []
       if (query !== previousSearch) {
         previousSearch = query
+        resetThread()
         openingLink = ''
         detail = null
         selectedId = null
@@ -379,7 +454,7 @@
   })
 
   $effect(() => {
-    const id = selectedId, remote = allowRemoteImages
+    const id = readingId, remote = allowRemoteImages
     if (unlocked && (!compact || reading)) untrack(() => void loadDetail(id, remote))
     else { detailSeq++; detail = null; detailLoading = false }
   })
@@ -409,10 +484,12 @@
     const offList = onChange(['email/changed', 'inbox/changed'], () => {
       void reloadLocal()
       void refreshCounts()
+      if (selectedId && thread?.anchor === selectedId) void loadThread(selectedId)
       if (folder === 'screener') void pool()
     })
     const offSettings = onChange(['email/settings_changed'], refreshSettings)
-    return () => { offList(); offSettings() }
+    onMailboxNavigation?.(mailboxNavigation)
+    return () => { offList(); offSettings(); onMailboxNavigation?.() }
   })
 
   onDestroy(() => {
@@ -420,23 +497,78 @@
   })
 </script>
 
+<svelte:window onkeydown={mailShortcut} />
+
+{#snippet mailboxNavigation()}
+  <nav aria-label={t('emailFolders')} class="ms-5 grid gap-0.5 border-s border-line ps-2">
+    {#each folders as f (f.value)}
+      {@const active = folder === f.value}
+      {@const count = f.value === 'inbox' ? counts.inbox_unread : f.value === 'screener' ? counts.screener : 0}
+      <button type="button" data-testid={`email-folder-${f.value}`} aria-current={active ? 'page' : undefined}
+        class={buttonClass(active ? 'subtle' : 'ghost', 'sm', 'h-auto min-h-8 w-full justify-start gap-2 whitespace-normal py-1 text-start')}
+        onclick={() => selectFolder(f.value)}>
+        <Icon name={f.icon} /><span class="min-w-0 flex-1">{t(f.label)}</span>
+        {#if count}<span class="text-caption tabular-nums">{count}</span>{/if}
+      </button>
+    {/each}
+  </nav>
+{/snippet}
+
 {#if !unlocked}
   <Locked {status} />
 {:else}
   <div class="flex h-full min-h-0 flex-col bg-paper" bind:clientWidth={width} data-testid="email-view">
-    <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-1.5">
+    <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-paper px-3 py-1.5">
       {#if compact && reading}
         <button class={buttonClass('subtle', 'sm')} onclick={backToList} data-testid="email-back"><Icon name="back" class="rtl:rotate-180" />{t(folders.find(f => f.value === folder)!.label)}</button>
-      {:else if compact}
+      {:else if sidebarCollapsed}
         <div class="min-w-0 max-w-52">
           <Select value={folder} options={folders.map(f => ({ value: f.value, label: t(f.label) + (f.value === 'screener' && counts.screener ? ` (${counts.screener})` : f.value === 'inbox' && counts.inbox_unread ? ` (${counts.inbox_unread})` : '') }))}
             label={t('emailFolders')} onChange={v => selectFolder(v as Folder)} testid="email-folder-select" />
         </div>
       {:else}
-        <TabBar value={folder} items={folders.map(f => ({value: f.value, label: t(f.label), count: f.value === 'inbox' ? counts.inbox_unread : f.value === 'screener' ? counts.screener : undefined}))}
-          label={t('emailFolders')} onPick={v => selectFolder(v as Folder)} testid="email-folder" />
+        <h2 class="flex min-w-0 items-baseline gap-2 px-1 text-title-3 font-semibold">
+          {t(folders.find(f => f.value === folder)!.label)}
+          {#if counts[folder]}<span class="text-caption font-normal text-muted tabular-nums">{counts[folder]}</span>{/if}
+        </h2>
       {/if}
-      <div class="ms-auto flex items-center gap-2">
+      <div class="ms-auto flex flex-wrap items-center gap-1.5">
+        {#if detail && (!compact || reading)}
+          {@const s = detail.summary}
+          <div class="flex items-center gap-0.5 border-e border-line pe-2" role="group" aria-label={t('moreActions')} data-testid="email-message-actions">
+            <button type="button" class={iconButtonClass()} aria-label={t('reply')} title={`${t('reply')} · ${mod}R`} onclick={replyCurrent} data-testid="email-reply-btn">
+              <Icon name="reply" />
+            </button>
+            {#if !s.email_id.startsWith('legacy')}
+              <button
+                type="button"
+                class={iconButtonClass()}
+                disabled={busy}
+                aria-label={t('emailStar')} title={t('emailStar')} aria-pressed={s.starred}
+                onclick={() => markCurrent({ starred: !s.starred })}
+              >
+                <Icon name={s.starred ? 'starred' : 'star'} class={s.starred ? 'text-gem' : ''} />
+              </button>
+              {#if s.folder !== 'screener'}
+                {@const restore = s.folder === 'archive' || s.folder === 'trash'}
+                {@const moveLabel = restore ? t(s.source === 'sent' ? 'restore' : 'emailMoveToInbox') : t('archive')}
+                <button type="button" class={iconButtonClass(s.read ? 'ghost' : 'subtle')} disabled={busy}
+                  aria-pressed={!s.read} aria-label={t('unread')} title={s.read ? t('unread') : t('markRead')}
+                  onclick={() => markCurrent({ read: !s.read })}><Icon name="mail" /></button>
+                <button type="button" class={iconButtonClass()} disabled={busy} title={moveLabel} aria-label={moveLabel}
+                  onclick={() => markCurrent({ folder: restore ? 'inbox' : 'archive' })}>
+                  <Icon name={restore ? 'unarchive' : 'archive'} />
+                </button>
+                {#if s.folder !== 'trash'}
+                  <button type="button" class={iconButtonClass()} disabled={busy}
+                    title={t('emailFolderTrash')} aria-label={t('emailFolderTrash')} onclick={() => markCurrent({ folder: 'trash' })}>
+                    <Icon name="trash" />
+                  </button>
+                {/if}
+              {/if}
+            {/if}
+          </div>
+        {/if}
         <button
           type="button"
           class={iconButtonClass()}
@@ -464,6 +596,7 @@
           type="button"
           class={buttonClass('primary', 'sm')}
           onclick={() => startCompose()}
+          title={`${t('emailWrite')} · ${mod}N`}
           data-testid="email-compose-btn"
         >
           <Icon name="edit" />
@@ -492,7 +625,7 @@
 
     <div class="flex min-h-0 flex-1">
       <!-- Message List Pane -->
-      <aside class={cn('min-w-0 flex-col bg-surface', compact ? (reading ? 'hidden' : 'flex flex-1') : 'flex w-[min(var(--pane,300px),42%)] shrink-0 border-e border-line')} data-testid="email-list-pane">
+      <aside class={cn('min-w-0 flex-col bg-paper-dim', compact ? (reading ? 'hidden' : 'flex flex-1') : 'flex w-[min(var(--pane,300px),42%)] shrink-0 border-e border-line')} data-testid="email-list-pane">
         <div class="flex items-center gap-1.5 border-b border-line px-3 py-2">
           <TextField id="email-search" type="search" class="min-w-0 flex-1" bind:value={query} placeholder={t('emailSearchPlaceholder')} label={t('emailSearchPlaceholder')} hideLabel data-testid="email-search-input" />
         </div>
@@ -539,7 +672,7 @@
           </div>
         {/if}
 
-        <div data-list class="min-h-0 flex-1 overflow-y-auto divide-y divide-line">
+        <div data-list class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-1">
           {#if loading && items.length === 0}
             <p class="p-4 text-callout text-muted">{t('loading')}</p>
           {:else if !error && query.trim() && !items.length}
@@ -555,8 +688,8 @@
               <button
                 type="button"
                 class={cn(
-                  'grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5 px-3.5 py-2.5 text-start transition-colors',
-                  isSelected ? 'bg-pale' : 'hover:bg-wash'
+                  'relative grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5 rounded-lg py-2.5 ps-5 pe-2.5 text-start transition-colors',
+                  isSelected ? 'bg-select' : 'hover:bg-wash'
                 )}
                 data-row onkeydown={focusListRow} tabindex={focusRow === item.email_id ? 0 : -1}
                 id={`mail-row-${item.email_id}`} aria-current={isSelected ? 'true' : undefined}
@@ -564,17 +697,16 @@
                 data-testid={`email-row-${item.email_id}`}
               >
                 <div class="flex items-center gap-2">
-                  <Avatar id={item.sender_account ?? item.from ?? item.email_id} name={displaySender(item)} size="sm" person />
-                  <span class={cn('min-w-0 flex-1 truncate text-body', !item.read ? 'font-semibold text-ink' : 'text-ink-2')}>
+                  <span class={cn('min-w-0 flex-1 truncate text-body', !item.read ? 'font-bold text-ink' : 'font-semibold text-ink')}>
                     {displaySender(item)}
                   </span>
                   {#if !item.read}
-                    <span class="size-1.5 shrink-0 rounded-full bg-forest" aria-label={t('unread')}></span>
+                    <span class="absolute start-2 size-1.5 rounded-full bg-forest" aria-label={t('unread')}></span>
                   {/if}
                   <span class="shrink-0 text-caption tabular-nums text-faint">{ago(item.date_ms)}</span>
                 </div>
 
-                <div class="flex items-center gap-1.5 ps-8">
+                <div class="flex items-center gap-1.5">
                   <span class={cn('min-w-0 flex-1 truncate text-callout', !item.read ? 'font-medium text-ink' : 'text-ink-2')}>
                     {#if spans.length > 0}
                       <HighlightText text={item.subject || t('emailNoSubject')} {spans} />
@@ -587,9 +719,9 @@
                   {/if}
                 </div>
 
-                <div class="flex items-center gap-1.5 ps-8">
-                  <span class="min-w-0 flex-1 truncate text-caption text-muted">
-                    {item.legacy_body_unrecoverable ? t('emailLegacyUnrecoverableShort') : item.snippet || '—'}
+                <div class="flex items-center gap-1.5">
+                  <span class="min-w-0 flex-1 line-clamp-2 text-callout leading-snug text-muted [line-clamp:2]">
+                    {item.legacy_body_unrecoverable ? t('emailLegacyUnrecoverableShort') : item.snippet}
                   </span>
                   {#if item.has_attachments}
                     <Icon name="attach" class="size-3 shrink-0 text-faint" />
@@ -618,10 +750,33 @@
       <!-- Detail Reading Pane -->
       <section bind:this={readingPane} tabindex="-1" aria-label={t('emailTitle')} class={cn('min-w-0 flex-1 flex-col overflow-y-auto bg-paper px-5 py-4 outline-none', compact && !reading ? 'hidden' : 'flex')} data-testid="email-detail-pane">
 
+        {#key selectedId}
+          {#if threadRows.length > 1}
+            <Collapsible class="mx-auto mb-3 w-full max-w-3xl border-b border-line pb-2" testid="email-thread">
+              {#snippet title()}<span class="text-callout font-medium">{t('history')} · {threadRows.length}</span>{/snippet}
+              <div class="grid max-h-48 gap-0.5 overflow-y-auto overscroll-contain py-1">
+                {#each threadRows as row (row.email_id)}
+                  <button type="button" aria-current={row.email_id === readingId ? 'true' : undefined}
+                    class={cn('grid min-w-0 gap-0.5 rounded-md px-2 py-1.5 text-start hover:bg-wash', row.email_id === readingId && 'bg-select')}
+                    onclick={() => openMember(row.email_id)} data-testid={`email-thread-${row.email_id}`}>
+                    <span class="flex min-w-0 items-baseline gap-2"><bdi class="min-w-0 flex-1 truncate text-callout font-medium">{displaySender(row)}</bdi>
+                      <time class="shrink-0 text-caption text-muted">{ago(row.date_ms)}</time></span>
+                    <bdi class="truncate text-callout text-muted">{row.snippet || row.subject}</bdi>
+                  </button>
+                {/each}
+              </div>
+            </Collapsible>
+          {/if}
+          {#if threadError && threadError.anchor === selectedId}
+            <Notice tone="warn">{t('history')} · {errorText(threadError.cause)}
+              {#snippet action()}<button class={buttonClass('subtle', 'sm')} onclick={() => selectedId && loadThread(selectedId)}>{t('retry')}</button>{/snippet}
+            </Notice>
+          {/if}
+        {/key}
         {#if detailLoading && !detail}
           <p class="text-callout text-muted">{t('loading')}</p>
         {:else if detailError}
-          <Notice tone="danger">{errorText(detailError)}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={() => loadDetail(selectedId, allowRemoteImages)}>{t('retry')}</button>{/snippet}</Notice>
+          <Notice tone="danger">{errorText(detailError)}{#snippet action()}<button class={buttonClass('subtle','sm')} onclick={() => loadDetail(readingId, allowRemoteImages)}>{t('retry')}</button>{/snippet}</Notice>
         {:else if !detail}
           <div class="m-auto max-w-sm">
             <Empty icon="mail" title={t('emailSelectPrompt')} description={t('emailSelectPromptBody')} />
@@ -629,76 +784,47 @@
         {:else}
           {@const s = detail.summary}
           {@const sec = securityMeta(s.security_tier)}
+          {@const author = s.source === 'sent' || s.folder === 'sent' ? s.from || t('emailFromPrimary') : displaySender(s)}
+          {@const recipients = [
+            { label: t('emailToLabel'), values: s.to?.length ? s.to : s.rcpt_to ? [s.rcpt_to] : [] },
+            { label: t('emailCcLabel'), values: detail.cc },
+            { label: t('emailBccLabel'), values: detail.bcc }
+          ].filter(row => row.values?.length)}
+          {#key s.email_id}
           <article class="mx-auto grid w-full max-w-3xl min-w-0 grid-cols-[minmax(0,1fr)] gap-4 [overflow-wrap:anywhere]">
-            <!-- Header & Actions -->
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0 basis-full">
-                <h2 data-testid="email-reader-heading" class="select-text text-title-2 font-semibold text-ink" dir="auto">
-                  {s.subject || (s.security_tier === 'legacy_letter' ? t('emailSecurityLegacy') : t('emailNoSubject'))}
-                </h2>
-                <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-callout text-muted">
-                  <span class="select-text font-medium text-ink">{displaySender(s)}</span>
-                  {#if s.mail_from && s.mail_from !== displaySender(s)}<bdi dir="ltr" class="select-text">{s.mail_from}</bdi>{/if}
-                  {#if s.rcpt_to}
-                    <span>→ <bdi dir="ltr" class="font-mono text-code">{s.rcpt_to}</bdi></span>
-                  {/if}
-                  <span class="tabular-nums text-faint">· {when(s.date_ms)}</span>
+            <header class="flex min-w-0 items-start gap-3 border-b border-line pb-3">
+              <Avatar id={s.sender_account ?? s.from ?? s.email_id} name={author} size="lg" person />
+              <div class="grid min-w-0 flex-1 gap-1">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span class="select-text text-title-3 font-semibold text-ink" dir="auto">{author}</span>
+                  <time class="text-caption tabular-nums text-muted">{when(s.date_ms)}</time>
                 </div>
-              </div>
-
-              {#if s.to?.length || detail.cc?.length || detail.bcc?.length}
-                <Collapsible class="basis-full text-callout text-muted" testid="email-recipients">{#snippet title()}{t('emailToLabel')} · {s.to?.length ?? 0}{/snippet}
-                  <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
-                    {#each [[t('emailToLabel'), s.to], [t('emailCcLabel'), detail.cc], [t('emailBccLabel'), detail.bcc]] as [label, values]}
-                      {#if values?.length}<dt>{label}</dt><dd class="select-text">{#each values as value, i}{i ? ', ' : ''}<bdi>{value}</bdi>{/each}</dd>{/if}
-                    {/each}
-                  </dl>
-                </Collapsible>
-              {/if}
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" class={buttonClass('secondary', 'sm')} onclick={replyCurrent} data-testid="email-reply-btn">
-                  <Icon name="reply" />
-                  {t('reply')}
-                </button>
-                {#if !s.email_id.startsWith('legacy')}
-                  <button
-                    type="button"
-                    class={iconButtonClass()}
-                    disabled={busy}
-                    aria-label={t('emailStar')} title={t('emailStar')} aria-pressed={s.starred}
-                    onclick={() => markCurrent({ starred: !s.starred })}
-                  >
-                    <Icon name={s.starred ? 'starred' : 'star'} class={s.starred ? 'text-gem' : ''} />
-                  </button>
-                  {#if s.folder !== 'screener'}
-                  <button
-                    type="button"
-                    class={iconButtonClass()}
-                    disabled={busy}
-                    title={s.folder === 'archive' || s.folder === 'trash' ? t('emailMoveToInbox') : t('archive')}
-                    aria-label={s.folder === 'archive' || s.folder === 'trash' ? t('emailMoveToInbox') : t('archive')}
-                    onclick={() => markCurrent({ folder: s.folder === 'archive' || s.folder === 'trash' ? 'inbox' : 'archive' })}
-                  >
-                    <Icon name={s.folder === 'archive' || s.folder === 'trash' ? 'unarchive' : 'archive'} />
-                  </button>
-                  {#if s.folder !== 'trash'}
-                  <button
-                    type="button"
-                    class={iconButtonClass()}
-                    disabled={busy}
-                    title={t('emailFolderTrash')} aria-label={t('emailFolderTrash')}
-                    onclick={() => markCurrent({ folder: 'trash' })}
-                  >
-                    <Icon name="trash" />
-                  </button>
-                  {/if}
-                  {/if}
+                <h2 data-testid="email-reader-heading" class="select-text text-body font-medium text-ink">
+                  <bdi>{s.subject || (s.security_tier === 'legacy_letter' ? t('emailSecurityLegacy') : t('emailNoSubject'))}</bdi>
+                </h2>
+                {#if s.mail_from && s.mail_from !== author}<bdi dir="ltr" class="select-text text-callout text-muted">{s.mail_from}</bdi>{/if}
+                {#if recipients.length}
+                  {@const first = recipients[0]}
+                  <Collapsible class="text-callout text-muted" testid="email-recipients">
+                    {#snippet title()}
+                      <span class="flex min-w-0 items-center gap-2">
+                        <span>{first.label}</span><bdi class="truncate">{s.rcpt_to || first.values[0]}</bdi>
+                        {#if first.values.length > 1}<span>+{first.values.length - 1}</span>{/if}
+                      </span>
+                    {/snippet}
+                    <dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+                      {#each recipients as row}
+                        <dt>{row.label}</dt>
+                        <dd class="select-text">{#each row.values as value, i}{i ? ', ' : ''}<bdi>{value}</bdi>{/each}</dd>
+                      {/each}
+                    </dl>
+                  </Collapsible>
                 {/if}
               </div>
-            </div>
+            </header>
 
             <!-- Single-line Security Status Bar + Collapsible Technical Details (EMAIL-D02) -->
-            <div class="rounded-xl border border-line bg-surface px-3.5 py-2.5" data-testid="email-security-bar">
+            <div class="min-w-0" data-testid="email-security-bar">
               <Collapsible>
                 {#snippet title()}
                   <span class="inline-flex items-center gap-2 text-callout">
@@ -800,7 +926,7 @@
             {/if}
 
             <!-- Body Content -->
-            <div class="min-w-0 border-t border-line py-4">
+            <div class="min-w-0 pb-4">
               {#if s.legacy_body_unrecoverable}
                 <Empty
                   icon="inbox"
@@ -857,6 +983,7 @@
               </div>
             {/if}
           </article>
+          {/key}
         {/if}
       </section>
     </div>

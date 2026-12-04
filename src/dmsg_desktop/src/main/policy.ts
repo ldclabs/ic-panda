@@ -326,6 +326,7 @@ export const WINDOW_METHODS = new Set([
   'email/list',
   'email/counts',
   'email/get',
+  'email/thread',
   'email/search',
   'email/sync',
   'email/send',

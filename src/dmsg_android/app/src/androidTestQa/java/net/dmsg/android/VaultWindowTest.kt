@@ -12,6 +12,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import net.dmsg.android.core.ReadState
 import net.dmsg.android.core.VaultQuery
+import net.dmsg.android.platform.AppLanguage
+import net.dmsg.android.platform.str
 import net.dmsg.android.platform.RecentsPrivacy
 import net.dmsg.android.ui.DarkColors
 import net.dmsg.android.ui.LightColors
@@ -47,6 +49,51 @@ class VaultWindowTest {
             val type = if (dark) "Month" else "Phone"
             compose.onNode(hasText(type) and hasAnyAncestor(isPopup())).performClick()
             compose.onNodeWithText(type).assertIsDisplayed()
+        }
+    }
+
+    @Test fun editExistingItemWithPasswordTools() {
+        val args = InstrumentationRegistry.getArguments()
+        val language = args.getString("language", "en")
+        val dark = args.getString("dark") == "true"
+        val client = compose.activity.qaClient
+        val previous = AppLanguage.selected()
+        val oldDark = client.state.value.dark
+        try {
+            compose.activityRule.scenario.onActivity { AppLanguage.choose(it, language) }
+            compose.waitUntil(20_000) {
+                client.vault.listing.value()?.items?.any { it.title == "Studio account" } == true &&
+                    compose.activity.resources.configuration.locales[0].language == language.substringBefore('-')
+            }
+            compose.runOnIdle {
+                client.dark(dark)
+                val id = client.vault.listing.value()!!.items.first { it.title == "Studio account" }.id
+                client.perform({ it.vaultItem(id, null).item }) { client.vaultDrafts.open(it) }
+            }
+            compose.waitUntil(10_000) { client.vaultDrafts.presented.value }
+            compose.onNodeWithTag("vault-editor-title").assertTextContains("Studio account")
+            compose.onNodeWithTag("vault-editor-save").assertIsNotEnabled()
+            capture("vault-form-" + language, dark)
+            val show = compose.onNodeWithContentDescription(str(R.string.text_show_draft_5987b01))
+            show.performScrollTo().performClick()
+            compose.onNodeWithContentDescription(str(R.string.text_hide_draft_a649c8a)).performClick()
+            compose.onNodeWithContentDescription(str(R.string.text_generate_password_4fe4cd0)).performClick()
+            compose.onNodeWithText(str(R.string.text_use_password_b417e48)).performClick()
+            compose.runOnIdle {
+                val replacement = client.vaultDrafts.current.value!!.fields.first { it.id == "password" }
+                assertTrue(replacement.changed && replacement.value.isNotEmpty())
+            }
+            compose.onNodeWithTag("vault-editor-save").assertIsEnabled()
+            compose.onNodeWithContentDescription(str(R.string.text_cancel_998b9c4)).performClick()
+            compose.onNodeWithText(str(R.string.text_keep_draft_89639c8)).assertIsDisplayed()
+            compose.onNodeWithText(str(R.string.text_discard_changes_9c7370b)).performClick()
+            compose.waitUntil(10_000) { !client.vaultDrafts.presented.value }
+            compose.onNodeWithTag("vault-editor").assertDoesNotExist()
+        } finally {
+            compose.activityRule.scenario.onActivity {
+                if (oldDark == null) it.qaClient.systemAppearance() else it.qaClient.dark(oldDark)
+                AppLanguage.choose(it, previous)
+            }
         }
     }
 
