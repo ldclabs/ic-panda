@@ -17,7 +17,7 @@ dMsg 是 ICPanda DAO 的产品之一，为人与智能体提供私密协作。�
 | 移动端 | [iOS](../src/dmsg_ios/README.md) · [Android](../src/dmsg_android/README.md) · [移动合同](protocol/mobile_zh.md) · [Android 服务](protocol/android_zh.md) |
 | 可复用 Rust 核心 | [dmsg_client](../src/dmsg_client/README.md) · [dmsg_mobile](../src/dmsg_mobile/README.md) |
 | 网页与应用接入 | [SDK](../packages/dmsg-sdk/README.md) · [账户适配示例](../examples/dmsg-account-product/README.md) · [桥接页](../src/dmsg_connect/README.md) |
-| 本地验证 | [集成测试](../tests/dmsg_integration/README.md) · [客户端向量](../tests/vectors/client/README.md) · [Agent 向量](../tests/vectors/agent-protocols/README.md) |
+| 本地验证 | [集成测试](../tests/dmsg_integration/README.md) · [客户端向量](../tests/vectors/client/README.md) · [Agent 向量](../tests/vectors/agent-protocols/README.md) · [PQMail/1 向量](../tests/vectors/pqmail-v1/) |
 
 ## 架构与合同
 
@@ -27,7 +27,7 @@ dMsg 是 ICPanda DAO 的产品之一，为人与智能体提供私密协作。�
 | Canister 职责、升级与验证 | [English](dmsg_canisters.md) · [简体中文](dmsg_canisters_zh.md) |
 | 协议索引、签名与回执 | [English](protocol/README.md) · [简体中文](protocol/README_zh.md) |
 | 加密与恢复边界 | [加密实现](dmsg_encryption_zh.md) · [账户与根](protocol/account_root_zh.md) |
-| 后量子端到端加密邮件 | [English](dmsg_email.md) · [简体中文](dmsg_email_zh.md) |
+| 后量子端到端加密邮件 | [English](dmsg_email.md) · [简体中文](dmsg_email_zh.md) · [PQMail/1 开放标准](protocol/pqmail-v1_zh.md) |
 | 凭据受控使用与秘密分享 | [Secrets 合同与验证入口](protocol/secrets_zh.md) |
 | 多签钱包 | [产品范围](dMsg_wallet_zh.md) · [公开合同](protocol/wallet_zh.md) · [桌面实现](../src/dmsg_desktop/README.md) |
 | 保险库离线备份 | [`.dmsgvault` 格式与导入边界](protocol/vault_backup.md) |

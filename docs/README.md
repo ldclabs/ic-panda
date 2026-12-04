@@ -17,7 +17,7 @@ Reviewed on 2026-11-26 against public source `2899c99e`. These documents describ
 | Mobile apps | [iOS](../src/dmsg_ios/README.md) · [Android](../src/dmsg_android/README.md) · [Mobile contract (中文)](protocol/mobile_zh.md) · [Android services (中文)](protocol/android_zh.md) |
 | Reusable Rust core | [dmsg_client](../src/dmsg_client/README.md) · [dmsg_mobile](../src/dmsg_mobile/README.md) |
 | Web and application integration | [SDK](../packages/dmsg-sdk/README.md) · [Account adapter example](../examples/dmsg-account-product/README.md) · [Bridge page](../src/dmsg_connect/README.md) |
-| Local verification | [Integration tests](../tests/dmsg_integration/README.md) · [Client vectors](../tests/vectors/client/README.md) · [Agent vectors](../tests/vectors/agent-protocols/README.md) |
+| Local verification | [Integration tests](../tests/dmsg_integration/README.md) · [Client vectors](../tests/vectors/client/README.md) · [Agent vectors](../tests/vectors/agent-protocols/README.md) · [PQMail/1 vectors](../tests/vectors/pqmail-v1/) |
 
 ## Architecture and contracts
 
@@ -27,7 +27,7 @@ Reviewed on 2026-11-26 against public source `2899c99e`. These documents describ
 | Canister roles, upgrades and validation | [English](dmsg_canisters.md) · [简体中文](dmsg_canisters_zh.md) |
 | Protocol index, signatures and receipts | [English](protocol/README.md) · [简体中文](protocol/README_zh.md) |
 | Encryption and recovery boundaries | [Encryption](dmsg_encryption.md) · [Accounts and roots](protocol/account_root.md) |
-| Post-quantum encrypted email | [English](dmsg_email.md) · [简体中文](dmsg_email_zh.md) |
+| Post-quantum encrypted email | [English](dmsg_email.md) · [简体中文](dmsg_email_zh.md) · [PQMail/1 open standard](protocol/pqmail-v1.md) |
 | Approved credential use and secret sharing | [Secrets contract and verification](protocol/secrets.md) |
 | Multisig wallets | [Product scope](dMsg_wallet.md) · [Public contract](protocol/wallet.md) · [Desktop implementation](../src/dmsg_desktop/README.md) |
 | Offline vault backup | [`.dmsgvault` format and import boundaries](protocol/vault_backup.md) |

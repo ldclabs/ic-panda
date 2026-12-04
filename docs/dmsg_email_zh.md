@@ -2,7 +2,7 @@
 
 [English](dmsg_email.md) | 简体中文
 
-本文面向技术爱好者、协议开发者与安全审查人员，基于公开仓库 `main` 基线（`bd4e4a5a`）介绍 dMsg 后量子端到端加密邮件（`dmsg-email/1`）与加密联系人（`dmsg-contact/1`）的整体架构、密码学协议、存储分块、防劫持机制与安全边界。底层账户根密钥、设备硬件绑定与恢复机制请配合阅读[加密设计与实现边界](dmsg_encryption_zh.md)及[技术架构](dmsg_architecture_zh.md)；跨实现字节校验基准见 [`pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json)。
+本文面向技术爱好者、协议开发者与安全审查人员，基于公开仓库 `main` 基线（`f01d10ec`）介绍 dMsg 后量子端到端加密邮件（`dmsg-email/1` 与 100% 厂商中立开放标准 [`PQMail/1`](protocol/pqmail-v1_zh.md) 草案 v0.5）及加密联系人（`dmsg-contact/1`）的整体架构、密码学协议、存储分块、防劫持机制与安全边界。底层账户根密钥、设备硬件绑定与恢复机制请配合阅读[加密设计与实现边界](dmsg_encryption_zh.md)及[技术架构](dmsg_architecture_zh.md)；跨实现字节校验基准见 [`pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json)（`dmsg-email/1`）与 [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/)（`PQMail/1`）。
 
 ## 1. 设计定位与通信边界
 
@@ -15,7 +15,7 @@
 | 通信形态 | 典型场景 | 协议与标识边界 | 加密与准入机制 |
 | --- | --- | --- | --- |
 | 频道（Channels） | 1v1 实时对话、多人协作群组、信息频道 | 频道协议与独立归档空间 | 签名控制日志 + 纪元密钥换代（X-Wing 混合后量子）；须受邀加入 |
-| **个人加密邮件（本文主题）** | 异步长文沟通、附件交付、陌生人低摩擦筛查联系、自定义域名（BYOD）与互联网 SMTP 互通 | 统一 `email` 命名空间：`dmsg-email/1`、`EmailKey`、`EmailKeyDescriptor`、`dmsg-contact/1` | 站内原生 X-Wing 混合加密 + Ed25519/ML-DSA-65 双签；站外 SMTP 入站实时流式 X-Wing 静态加密；联系人白名单 + 筛查箱 + 统一黑名单 |
+| **个人加密邮件（本文主题）** | 异步长文沟通、附件交付、陌生人低摩擦筛查联系、自定义域名（BYOD）与互联网 SMTP / `PQMail/1` 互通 | 统一 `email` 命名空间：`dmsg-email/1`、`PQMail/1`（`src/pqmail_core`）、`EmailKey`、`EmailKeyDescriptor`、`dmsg-contact/1` | 站内原生 X-Wing 混合加密 + Ed25519/ML-DSA-65 双签；开放标准 `PQMail/1`（RFC 1847/2387 MIME、`PQMailKeyBundle`、`pqmail-icp-state/1`）；站外普通明文 SMTP 入站实时流式 X-Wing 静态加密；联系人白名单 + 筛查箱 + 统一黑名单 |
 | 智能体信箱（Agent Mail） | AI 智能体间的异步密文消息中继 | `agent-mail/1.0`、`did:agent:...`（与人类账户及 SMTP 完全隔离） | 面向托管/自主 Agent ID 的独立信箱协议，不与人类邮箱混用 |
 
 dMsg 邮件架构遵循五项核心工程原则：
@@ -39,7 +39,7 @@ dMsg 邮件架构遵循五项核心工程原则：
 | **后量子保护透明度** | 容易将局部算法升级笼统标榜为“全量后量子”，较少区分旧经典根历史或混合群发中的降级路径 | 严格按**单封邮件最弱一环**计算 `pq_effective`（核验密钥创建于严格 PQ 根之后、ML-DSA-65 防剥离及全员 PQ 通道），混入经典副本或外部 SMTP 收件人即诚实降级展示 |
 | **地址防劫持与大文件闭环** | 用户名回收易引发外部重置密码劫持；超过邮件体积上限的大附件往往需要切换至外部明文网盘 | 通过链上 `HandleRecord.version == 1` 无状态规则隔离可转移 Handle 与外部 SMTP；25–100 MiB 附件自动重加密为独立密钥云附件并纳入邮件后量子签名，并与加密通讯录、统一黑名单全端联动 |
 
-上述取舍使 dMsg 优先确立了去中心化抗 MITM 与原生硬件安全边界；在外部 OpenPGP/WKD 生态互通等方面，当前实现与后续演进边界详见第 8 节。
+上述取舍使 dMsg 优先确立了去中心化抗 MITM 与原生硬件安全边界；第 3.4 节介绍与 `dmsg-email/1` 并行落地的跨厂商开放标准 `PQMail/1`，第 8 节列出当前实现范围与按需保留的 OpenPGP/WKD 兼容层边界。
 
 ## 2. 总体架构、信任边界与安全分级
 
@@ -104,15 +104,17 @@ flowchart TB
 
 | 线缆标识（`security_tier`） | 含义 | 后量子判定规则（`pq_effective`） |
 | --- | --- | --- |
+| `pqmail_e2ee_verified` | 开放标准 `PQMail/1` 后量子端到端加密（已认证目录 / 共识证明） | 所涉全部 `PQMailKeyBundle` 均通过本地信任根锚定的密码学目录证明（如 `pqmail-icp-state/1`、Profile B `pqmail-kt/1` 或 Profile C `pqmail-state/1`），且入站验签、收件人绑定与防隐蔽转发全部通过（`pq_effective = true`） |
+| `pqmail_e2ee_tofu` | 开放标准 `PQMail/1` 后量子端到端加密（TOFU） | 至少一方的 `PQMailKeyBundle` 经由 Profile 0（`PQMail-Key` 头配合 DMARC 与对齐 DKIM）或无目录证明的 Profile A HTTPS 目录首次获取；各端界面均与 `pqmail_e2ee_verified` 明确区分（`pq_effective = true`） |
 | `dmsg_e2ee_pq` | dMsg 原生后量子端到端加密 | **按封最弱一环判定**：须同时满足 ① 全部收件人均为站内 `dmsg-email/1` 且其认证 `EmailKeyDescriptor` 经 ML-DSA-65 双签并满足 `created_root_generation >= pq_since_generation`；② 发件端 `dmsg/email-sig/1` 经认证 ML-DSA-65 双签；③ 本端内容根处于严格 PQ 历史（`pq_root_strict && pq_since_generation <= generation`） |
 | `dmsg_e2ee_classic` | dMsg 原生端到端加密（非严格 PQ） | 任一收件人密钥历史早于 `pq_since_generation`、任一端仅持经典签名、或收件侧未通过严格 PQ 核验时自动降级展示 |
 | `external_tls_pq` | 外部 SMTP 入站（混合后量子 TLS 传输 + X-Wing 静态加密） | 明确标记为非端到端加密，并如实展示入站 TLS 与 DMARC 状态 |
-| `external_tls` | 外部 SMTP 收发（标准 TLS 传输 + 入站 X-Wing 静态加密） | 若群发同时包含站内和外部 SMTP 收件人，发件副本按最弱一环整体降级为 `external_tls` 且 `pq_effective = false` |
+| `external_tls` | 外部 SMTP 收发（标准 TLS 传输 + 入站 X-Wing 静态加密） | 若群发同时包含端到端加密与普通明文 SMTP 收件人，客户端自动分组并要求发件人显式确认明文组（`pq_effective = false`） |
 | `external_plain` | 外部 SMTP 明文入站（未启用 TLS + 入站 X-Wing 静态加密） | 明确提示明文传输风险 |
 | `legacy_letter` | 历史私信只读投影 | 兼容旧版私信迁移展示，不冒充新版后量子邮件 |
-| `pgp_e2ee` | 外部 OpenPGP 端到端加密（路线图预留） | 为后续 OpenPGP RFC 9580/9980/9788 互通预留枚举 |
+| `pgp_e2ee` | 外部 OpenPGP 端到端加密（按需保留的 M2 兼容层） | 与 `PQMail/1` 并存，为后续按需启用 OpenPGP RFC 9580/9980/9788 互通保留安全等级枚举 |
 
-## 3. 后量子密码学协议（`dmsg-email/1`）
+## 3. 后量子密码学协议（`dmsg-email/1` 与 `PQMail/1`）
 
 ### 3.1 独立收信密钥环（`EmailKeyRecord`）与同步换钥管线
 
@@ -204,6 +206,16 @@ flowchart TD
    - 邮箱中继受理站内投递时，保存发件端当时的 ICP 认证证据包 `evidence` 与受理时间 `stored_at`。
    - 收件端日后（即使发件设备已撤销）解密阅读时，先用发件账户的中继背书身份展示真实发件人（不盲信载荷内自报 `from`），再调用 `evidence::Trust::account` 对照 IC 根公钥验证该 `evidence` 在受理时刻有效、设备当时具备 `ContentSign` 且未撤销，并执行 `verify_email_sig`（含 ML-DSA-65 防剥离与 `payload_canonical_sha256` / `attachments_merkle_root` 一致性核对）。
    - **诚实边界**：该复验证明“发件设备在中继受理时刻有效”，受理时钟本身信任中继；需要链上共识时间戳的正式文书可另附 `dmsg-attestation/2`。
+
+### 3.4 跨厂商后量子开放标准（`PQMail/1` 草案 v0.5）与 ICP 适配器（`pqmail-icp-state/1`）
+
+为实现跨不同邮局的后量子端到端加密通信（包括面向普通公网邮局与企业 SMTP 域名的零基础设施冷启动），dMsg 在保留存量/站内 `dmsg-email/1` 的同时，完整落地了 100% 厂商中立的开放标准 [`PQMail/1` 草案 v0.5](protocol/pqmail-v1_zh.md)（含可选扩展 [`PQMail-AI/1`](protocol/pqmail-ai-v1_zh.md)、[Profile B](protocol/pqmail-profile-b-v1_zh.md) 与 [Profile C](protocol/pqmail-profile-c-v1_zh.md)）：
+
+- **厂商中立核心库（`src/pqmail_core`）**：实现严格 RFC 8949 核心确定性 CBOR、严格 RFC 3986 `mailto:` 归一化（`+` → `%2B`）、封闭 `AKP` 公钥（`{1: 7, 3: alg, -1: pub}`，`kid = SHA-256(CanonicalCBOR(key))`）、Tag 18 `COSE_Sign1` 复合签名 `MLDSA65-Ed25519-SHA512`（`-65550`）与纯 `ML-DSA-65`/`ML-DSA-87`（`-49`/`-50`）、X-Wing（`-65551`）与 `ML-KEM-1024`（`-65552`）HPKE 直封 32 B `MEK` + `MEK` 承诺、ISO 7816-4 桶填充、单模式隔离 Bcc（独立 `msg_id`、独立 `MEK`、签名绑定 `Manifest.bcc`）、`> 64 KiB` 分块 AEAD 附件与 RFC 9162 二叉树密文 Merkle 根、RFC 1847/2387 MIME 封包、DNS `_pqmail.<domain>` 策略判定、`rollover_chain`（`unprotected[-65541]`）多跳无死锁轮换、RFC 9921 LTV 历史归档复验（`300s` 时钟偏差容忍）以及 Profile B/C 验证器，并 100% 通过 [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/) 全部 52 组可复算向量。
+- **零 Canister 改动的 ICP 认证状态证明（`src/dmsg_protocol/src/pqmail_icp.rs`）**：在 `PQMailKeyBundle.unprotected[-65540]` 中封装可插拔的 `pqmail-icp-state/1` 证明，绑定验证 `dmsg_handle` 认证 `HandleRecord`（`version == 1`）与 `dmsg_user` 认证 `SecuritySnapshot` / `PqSnapshot`。由于 `1,984 B` 复合签名公钥恰好可切分为 `ML-DSA-65[..1952] || Ed25519[1952..]`，验证方可在 **Canister 零改动** 的前提下直接对照 ICP 根公钥核验双链上承诺并直达 `pqmail_e2ee_verified`。
+- **Profile 0 `PQMail-Key` 外发默认策略与渐进式发现**：普通地址（`@dmsg.net` 句柄与已验证 BYOD 域名）外发默认附带折叠 Base64 的 `PQMail-Key` 头并纳入域名 DKIM `h=`（与 `From` 一同签名覆盖），让支持 `PQMail/1` 的外部收件端在首封往来后即可自动升至 `pqmail_e2ee_tofu`；隐私别名默认关闭 `PQMail-Key` 头，仅在显式开启时附带。发布 `_pqmail.<domain>`（`v=pqmail1; policy=directory`）的目录域托管 `GET /.well-known/pqmail/keys/<local_hash>`，严禁回退降级至 Profile 0。
+- **双格式客户端与混合收件人保护（`src/dmsg_client/src/email/pqmail.rs`）**：客户端本地以 LDK 密封存储 `PQMail/1` 公钥 Pin，入站同时支持无损打开 `PQMail/1` MIME 与历史 `dmsg-email/1`；发件前通过 `plan_recipient_groups` 自动分组，若混有未启用加密的外部明文收件人须经发件人显式确认；对收到的隔离 Bcc 副本点击“全部回复”时触发二次确认防泄露密送身份。
+- **AI 结构化载荷与最小权限隔离（`src/dmsg_agent/src/pqmail_ai.rs`）**：支持 `PQMail-AI/1`（`urn:pqmail:ext:ai-v1`）将机器可读的 `structured_parts` 与人类正文严格分离，并校验非本人签发标识（`crit: [-65538]`）；Agent 仅可在获得 `email.structured.read`（`dmsg_pqmail_structured_parts`）或非通配单附件权限 `email.attachment.read:<sha256>`（`dmsg_pqmail_attachment_read`）后读取对应项，绝不接触邮箱私钥或整封邮件 `MEK`。
 
 ## 4. 存储架构、统一 1 MiB 分块与加密云附件
 
@@ -329,28 +341,32 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
   - 仅保留安全结构与排版标签及极少结构属性（`colspan`、`rowspan`、`title`），剥离所有 `on*` 事件属性、`style` 及 `javascript:`/`vbscript:`/`data:` URI；
   - 所有超链接强制附加 `rel="noopener noreferrer" target="_blank"`；所有允许渲染的图片强制附加 `loading="lazy" referrerpolicy="no-referrer"`；
   - 默认拦截一切远程 `http://`/`https://` 图片并统计 `blocked_remote_images`，由界面提示用户按需单次加载，防止外部追踪像素泄露阅读时间与真实 IP。
-- **头部伪造预警（`detect_spoof_warnings`）**：自动检测国际化域名 Punycode 仿冒（`PunycodeDomain`，`xn--`）、显示名内嵌与真实地址不一致的邮箱（`DisplayNameMismatch`）以及 `DMARC` 校验失败（`DmarcFailed`）。
+- **头部伪造与 PQMail 完整性预警（`detect_spoof_warnings` 与 `open_pqmail_mime_message`）**：自动检测国际化域名 Punycode 仿冒（`PunycodeDomain`，`xn--`）、显示名内嵌与真实地址不一致的邮箱（`DisplayNameMismatch`）、`DMARC` 校验失败（`DmarcFailed`）、外层 SMTP `From` 与已签名 `PQMailManifest.from` 不一致（`OuterFromMismatch`），以及被中间收件人重加密转发的隐蔽转发迹象（`ResealedForwardDetected`）。
+- **隔离的 `PQMail-AI/1` 渲染**：客户端以独立徽标标示 `delegated_agent` / `automated` 发件归属，将机器可读 `structured_parts` 放入明确标注为不可信的独立卡片，绝不将正文自然语言或 `intent_hint` 视作可执行权限。
 
 ### 7.4 跨平台单一 Rust 核心复用
 
-桌面端、CLI 与 MCP 共用本地 Rust daemon，所有邮件与联系人网络操作严格遵循 `Hold` 无锁模型（绝不在持有客户端状态锁期间跨越 `.await` 等待网络）；iOS 与 Android 通过 `dmsg_mobile`（UniFFI）直接调用同一份 `dmsg_client` 核心，保证四端的密码学验证、附件分流、HTML 净化与安全降级行为完全一致。
+桌面端、CLI 与 MCP 共用本地 Rust daemon（由 `pqmail_core` + `dmsg_client` 驱动），所有邮件与联系人网络操作严格遵循 `Hold` 无锁模型（绝不在持有客户端状态锁期间跨越 `.await` 等待网络）；iOS 与 Android 通过 `dmsg_mobile`（UniFFI）直接调用同一份 `dmsg_client` 核心，保证四端的密码学验证、附件分流、`PQMail/1` Pin 与分组校验、HTML 净化及安全降级行为完全一致。
 
 ## 8. 当前实现范围与后续外部互通演进
 
-下表明确区分当前公开源码基线（`main` `bd4e4a5a`）已经落地的能力与协议中预留的后续外部加密演进项：
+下表明确区分当前公开源码基线（`main` `f01d10ec`）已经落地的能力、按需保留的兼容层与外部标准化里程碑：
 
-| 能力模块 | 当前状态（`main` `bd4e4a5a`） | 说明与边界 |
+| 能力模块 | 当前状态（`main` `f01d10ec`） | 说明与边界 |
 | --- | --- | --- |
+| 开放标准 `PQMail/1`（草案 v0.5）、`PQMail-AI/1`、Profile B/C 与独立参考 CLI | **已实现（`src/pqmail_core`）** | 100% 厂商中立且 `wasm32` 洁净的核心库与可选独立 `pqmail` CLI；100% 通过 52 组可复算向量（`TV-01`–`TV-13`、Profile B 20 例、Profile C 19 例）及双向洁净室互通测试（`pqmail_cleanroom_interop`）；中英文草案见 [`docs/protocol/`](protocol/) |
+| `pqmail-icp-state/1` 认证证明与四端 `PQMail/1` 客户端 / UI / MCP 接入 | **已实现** | 零 Canister 改动；含公钥束导出与 `rollover_chain`、Profile 0 `PQMail-Key` 策略、隔离 Bcc、RFC 2387 分块附件、Desktop/iOS/Android 23 语种界面适配，以及 `dmsg_agent` MCP 最小权限隔离工具 |
 | 站内 `dmsg-email/1` 后量子端到端加密与混合双签 | **已实现** | 含 `EmailKeyRecord`、Tag 98 `EmailKeyDescriptor`、`dmsg/email-sig/1`、受理证据历史复验与 `pqc-email-v1.json` 跨实现向量 |
 | 统一 1 MiB 分块（≤ 25 MiB）与 25–100 MiB 自动加密云附件 | **已实现** | 覆盖 Rust 核心、Desktop、CLI、iOS 与 Android 全端 |
 | 外部 SMTP 入站静态流式加密（`xwing-hkdfsha256-aes256gcm/1`）与外发管理 | **已实现** | 含 `HandleRecord.version == 1` 防劫持、隐私别名、BYOD 自定义域名、收信/TLS 策略与 HTML 净化 |
 | 端到端加密联系人（`dmsg-contact/1`）、vCard 3.0/4.0 与统一黑名单 | **已实现** | 含双层最小投影、来源标记黑名单、链上防冒充强阻断与全应用选人器 |
 | 筛查箱（Screener）、DMARC 硬约束与多设备加密同步/搜索 | **已实现** | 含 14 天隔离池、`EmailHeaderIndex`、`SentMeta`、内存 `SearchCache` 与旧私信投影 |
-| 外部 OpenPGP PQC 互通（RFC 9580 v6 + RFC 9980 + RFC 9788）与 WKD | **路线图（已预留协议槽位）** | 已在 `EmailKeyDescriptorPayload.pgp_cert_digest`、联系人 `ExternalPgpPin` 与 `EmailSecurityTier::PgpE2ee` 预留字段；客户端 OpenPGP 密钥生成、PGP/MIME 收发与第三方客户端（Proton / Thunderbird / Sequoia）互通测试待后续里程碑落地 |
-| 面向无 OpenPGP 外部收件人的带外口令保密网页外链 | **路线图** | 规划仅采用带外口令派生（依赖网页门户脚本完整性，且不提供无增益的同邮箱验证码模式） |
+| 外部 OpenPGP PQC 互通（RFC 9580 v6 + RFC 9980 + RFC 9788）与 WKD | **路线图（按需保留兼容层）** | 与 `PQMail/1` 并存保留 `EmailKeyDescriptorPayload.pgp_cert_digest`、`ExternalPgpPin` 与 `EmailSecurityTier::PgpE2ee` 槽位；客户端 OpenPGP 密钥生成、PGP/MIME 收发与第三方客户端互通测试按需推进 |
+| 面向无加密外部收件人的带外口令保密网页外链 | **路线图** | 规划仅采用带外口令派生（依赖网页门户脚本完整性，且不提供无增益的同邮箱验证码模式） |
 | 正式邮件附带链上共识时间戳（`dmsg-attestation/2`）与离线正文索引 | **路线图** | 日常邮件签名已与 `dmsg-attestation/2` 域隔离，后续可按需组合 |
+| `PQMail/1` 正式 IANA 注册与独立第三方密码学审计 | **外部里程碑** | 媒体类型、COSE 参数/算法编号、`PQMail-Key`、`_pqmail` 与 `/.well-known/pqmail` 在 IANA 正式分配及第三方密码学审计完成前维持暂定草案编号 |
 
-**验证边界说明**：本公开仓库的单元测试与确定性向量覆盖了协议编码、混合双签与防剥离、密钥换代、入站分块加解密、附件自动转云、联系人投影/vCard、HTML 净化及四端客户端逻辑；生产环境的外部 SMTP 投递可达性、多租户发信信誉熔断以及与第三方邮局的线上互操作性属于部署与集成验证范畴，不以本仓库本地单元测试代替。
+**验证边界说明**：本公开仓库的单元测试、确定性向量与洁净室 CLI 互通测试覆盖了 `dmsg-email/1` 与 `PQMail/1` 协议编码、混合/复合双签与防剥离、`pqmail-icp-state/1`、密钥换代、入站分块加解密、隔离 Bcc 与分块附件、附件自动转云、联系人投影/vCard、HTML 净化、Agent MCP 权限隔离及客户端静态/单元测试；三端实机/模拟器图形界面视觉截图、iOS Xcode 模拟器测试运行、生产环境外部 SMTP 投递可达性与信誉风控、公网第三方 MX 实网互通以及第三方密码学审计均属于独立部署或外部验收范畴，不以本仓库本地单元测试代替。
 
 ## 9. 源码与验证入口
 
@@ -358,24 +374,35 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 | 层次 | 关键文件 |
 | --- | --- |
-| 协议与密码学原语 | [`src/dmsg_protocol/src/email.rs`](../src/dmsg_protocol/src/email.rs) · [`src/dmsg_protocol/src/email/inbound.rs`](../src/dmsg_protocol/src/email/inbound.rs) · [`src/dmsg_protocol/src/handle.rs`](../src/dmsg_protocol/src/handle.rs) · [`src/dmsg_protocol/src/pqc.rs`](../src/dmsg_protocol/src/pqc.rs) |
-| 确定性跨语言向量 | [`tests/vectors/client/pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json) · [`tests/vectors/client/README.md`](../tests/vectors/client/README.md) |
-| 客户端邮件核心 | [`src/dmsg_client/src/email/mod.rs`](../src/dmsg_client/src/email/mod.rs) · [`src/dmsg_client/src/email/operations.rs`](../src/dmsg_client/src/email/operations.rs) · [`src/dmsg_client/src/email/maintenance.rs`](../src/dmsg_client/src/email/maintenance.rs) · [`src/dmsg_client/src/email/mime.rs`](../src/dmsg_client/src/email/mime.rs) |
+| 厂商中立 `PQMail/1` 核心库与 CLI | [`src/pqmail_core/src/lib.rs`](../src/pqmail_core/src/lib.rs) · [`src/pqmail_core/src/bin/pqmail.rs`](../src/pqmail_core/src/bin/pqmail.rs) · [`src/pqmail_core/tests/conformance_vectors.rs`](../src/pqmail_core/tests/conformance_vectors.rs) |
+| `PQMail/1` 开放标准与 52 组向量 | [`docs/protocol/pqmail-v1_zh.md`](protocol/pqmail-v1_zh.md) · [`docs/protocol/pqmail-ai-v1_zh.md`](protocol/pqmail-ai-v1_zh.md) · [`docs/protocol/pqmail-profile-b-v1_zh.md`](protocol/pqmail-profile-b-v1_zh.md) · [`docs/protocol/pqmail-profile-c-v1_zh.md`](protocol/pqmail-profile-c-v1_zh.md) · [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/) · [`scripts/verify-pqmail-vectors.mjs`](../scripts/verify-pqmail-vectors.mjs) |
+| dMsg 协议与 ICP 证明适配器 | [`src/dmsg_protocol/src/email.rs`](../src/dmsg_protocol/src/email.rs) · [`src/dmsg_protocol/src/email/inbound.rs`](../src/dmsg_protocol/src/email/inbound.rs) · [`src/dmsg_protocol/src/pqmail_icp.rs`](../src/dmsg_protocol/src/pqmail_icp.rs) · [`src/dmsg_protocol/src/handle.rs`](../src/dmsg_protocol/src/handle.rs) · [`src/dmsg_protocol/src/pqc.rs`](../src/dmsg_protocol/src/pqc.rs) |
+| 确定性 `dmsg-email/1` 跨语言向量 | [`tests/vectors/client/pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json) · [`tests/vectors/client/README.md`](../tests/vectors/client/README.md) |
+| 客户端邮件核心与洁净室互通测试 | [`src/dmsg_client/src/email/mod.rs`](../src/dmsg_client/src/email/mod.rs) · [`src/dmsg_client/src/email/pqmail.rs`](../src/dmsg_client/src/email/pqmail.rs) · [`src/dmsg_client/src/email/operations.rs`](../src/dmsg_client/src/email/operations.rs) · [`src/dmsg_client/src/email/maintenance.rs`](../src/dmsg_client/src/email/maintenance.rs) · [`src/dmsg_client/src/email/mime.rs`](../src/dmsg_client/src/email/mime.rs) · [`src/dmsg_client/tests/pqmail_cleanroom_interop.rs`](../src/dmsg_client/tests/pqmail_cleanroom_interop.rs) |
 | 联系人、云附件、证据与搜索 | [`src/dmsg_client/src/contacts.rs`](../src/dmsg_client/src/contacts.rs) · [`src/dmsg_client/src/library/link.rs`](../src/dmsg_client/src/library/link.rs) · [`src/dmsg_client/src/evidence.rs`](../src/dmsg_client/src/evidence.rs) · [`src/dmsg_client/src/search/cache.rs`](../src/dmsg_client/src/search/cache.rs) |
-| CLI 与移动端绑定 | [`src/dmsg_cli/src/email_methods.rs`](../src/dmsg_cli/src/email_methods.rs) · [`src/dmsg_cli/src/contacts_methods.rs`](../src/dmsg_cli/src/contacts_methods.rs) · [`src/dmsg_mobile/src/email.rs`](../src/dmsg_mobile/src/email.rs) · [`src/dmsg_mobile/src/contacts.rs`](../src/dmsg_mobile/src/contacts.rs) |
+| Agent MCP、CLI 与移动端绑定 | [`src/dmsg_agent/src/pqmail_ai.rs`](../src/dmsg_agent/src/pqmail_ai.rs) · [`src/dmsg_cli/src/email_methods.rs`](../src/dmsg_cli/src/email_methods.rs) · [`src/dmsg_cli/src/contacts_methods.rs`](../src/dmsg_cli/src/contacts_methods.rs) · [`src/dmsg_mobile/src/email.rs`](../src/dmsg_mobile/src/email.rs) · [`src/dmsg_mobile/src/contacts.rs`](../src/dmsg_mobile/src/contacts.rs) |
 | 桌面、iOS 与 Android 界面 | [`src/dmsg_desktop/src/renderer/views/Email.svelte`](../src/dmsg_desktop/src/renderer/views/Email.svelte) · [`src/dmsg_desktop/src/renderer/views/email/ComposeEmail.svelte`](../src/dmsg_desktop/src/renderer/views/email/ComposeEmail.svelte) · [`src/dmsg_desktop/src/renderer/views/Contacts.svelte`](../src/dmsg_desktop/src/renderer/views/Contacts.svelte) · [`src/dmsg_ios/Features/EmailView.swift`](../src/dmsg_ios/Features/EmailView.swift) · [`src/dmsg_ios/Features/ContactsView.swift`](../src/dmsg_ios/Features/ContactsView.swift) · [`src/dmsg_android/app/src/main/java/net/dmsg/android/ui/EmailScreen.kt`](../src/dmsg_android/app/src/main/java/net/dmsg/android/ui/EmailScreen.kt) · [`src/dmsg_android/app/src/main/java/net/dmsg/android/ui/ContactsScreen.kt`](../src/dmsg_android/app/src/main/java/net/dmsg/android/ui/ContactsScreen.kt) |
 
 ### 9.2 本地可复现验证命令
 
-具备 Rust 工具链的开发者可在仓库根目录直接复验协议向量、密码学不变式与客户端行为：
+具备 Rust 与 Node.js 工具链的开发者可在仓库根目录直接复验协议向量、密码学不变式与客户端互通行为（本地运行优化态 Rust 测试请使用 `--profile mobile` 而非 `--release`，避免工作区全量 LTO 导致内存与交换空间暴涨）：
 
 ```bash
-# 验证 EmailKeyDescriptor、dmsg/email-sig/1、防剥离、epoch 不变性与 pqc-email-v1.json 确定性向量
-cargo test -p dmsg_protocol email
+# 验证 PQMail/1 v0.5 全量 52 组可复算向量（核心 13 组 + Profile B 20 例 + Profile C 19 例）
+node scripts/verify-pqmail-vectors.mjs && \
+  node scripts/verify-pqmail-vectors.mjs --profile-b && \
+  node scripts/verify-pqmail-vectors.mjs --profile-c
 
-# 验证客户端邮件密钥环、1 MiB 分块、25-100 MiB 云附件分流、入站分块解密与 HTML 净化
-cargo test -p dmsg_client email
+# 验证厂商中立核心库 pqmail_core 与可选独立 CLI 全量向量测试
+cargo test --profile mobile -p pqmail_core --all-features
 
-# 验证加密联系人、vCard 3.0/4.0 导入导出、来源标记黑名单与防冒充告警
-cargo test -p dmsg_client contacts
+# 验证 EmailKeyDescriptor、dmsg/email-sig/1、pqmail-icp-state/1 与 pqc-email-v1.json
+cargo test --profile mobile -p dmsg_protocol email
+cargo test --profile mobile -p dmsg_protocol pqmail_icp
+
+# 验证客户端邮件核心、PQMail/1 往返、洁净室 CLI 双向互通、加密联系人与 Agent MCP 隔离
+cargo test --profile mobile -p dmsg_client email
+cargo test --profile mobile -p dmsg_client --features testing --test pqmail_cleanroom_interop
+cargo test --profile mobile -p dmsg_client contacts
+cargo test --profile mobile -p dmsg_agent
 ```

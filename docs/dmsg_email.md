@@ -2,7 +2,7 @@
 
 English | [简体中文](dmsg_email_zh.md)
 
-This document is written for technical enthusiasts, protocol engineers, and security auditors. Based on the public `main` source baseline (`bd4e4a5a`), it explains the architecture, cryptographic protocol, storage chunking, anti-hijacking design, and security boundaries of dMsg post-quantum end-to-end encrypted email (`dmsg-email/1`) and encrypted contacts (`dmsg-contact/1`). For account root keys, device hardware binding, and recovery boundaries, read this alongside [Encryption design and implementation boundaries](dmsg_encryption.md) and [Architecture](dmsg_architecture.md). Cross-implementation byte-level test vectors live in [`pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json).
+This document is written for technical enthusiasts, protocol engineers, and security auditors. Based on the public `main` source baseline (`f01d10ec`), it explains the architecture, cryptographic protocols (`dmsg-email/1` and the vendor-neutral open standard [`PQMail/1`](protocol/pqmail-v1.md) Draft v0.5), storage chunking, anti-hijacking design, and security boundaries of dMsg post-quantum end-to-end encrypted email and encrypted contacts (`dmsg-contact/1`). For account root keys, device hardware binding, and recovery boundaries, read this alongside [Encryption design and implementation boundaries](dmsg_encryption.md) and [Architecture](dmsg_architecture.md). Cross-implementation byte-level test vectors live in [`pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json) (`dmsg-email/1`) and [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/) (`PQMail/1`).
 
 ## 1. Overview and communication boundaries
 
@@ -15,7 +15,7 @@ Within dMsg, **personal encrypted email** evolved from the earlier private-lette
 | Communication mode | Typical use cases | Protocol and naming boundary | Encryption and access control |
 | --- | --- | --- | --- |
 | Channels | 1v1 live chat, group collaboration, broadcast channels | Channel protocol and dedicated archive storage | Signed control log + epoch key rotation (X-Wing hybrid PQ); invitation-only membership |
-| **Personal encrypted email (this document)** | Asynchronous long-form messages, file delivery, low-friction stranger screening, custom domains (BYOD), and global SMTP interoperability | Unified `email` namespace: `dmsg-email/1`, `EmailKey`, `EmailKeyDescriptor`, `dmsg-contact/1` | Native X-Wing hybrid encryption + Ed25519/ML-DSA-65 hybrid signing; streaming X-Wing at-rest encryption for inbound SMTP; contact allowlist + Screener + unified blocklist |
+| **Personal encrypted email (this document)** | Asynchronous long-form messages, file delivery, low-friction stranger screening, custom domains (BYOD), and global SMTP / `PQMail/1` interoperability | Unified `email` namespace: `dmsg-email/1`, `PQMail/1` (`src/pqmail_core`), `EmailKey`, `EmailKeyDescriptor`, `dmsg-contact/1` | Native X-Wing hybrid encryption + Ed25519/ML-DSA-65 hybrid signing; open `PQMail/1` (RFC 1847/2387 MIME, `PQMailKeyBundle`, `pqmail-icp-state/1`); streaming X-Wing at-rest encryption for plaintext inbound SMTP; contact allowlist + Screener + unified blocklist |
 | Agent Mail | Asynchronous encrypted message relay between AI agents | `agent-mail/1.0`, `did:agent:...` (fully isolated from human accounts and SMTP) | Dedicated mailbox protocol for managed/autonomous Agent IDs; never mixed with human email |
 
 Five core engineering principles shape the architecture:
@@ -39,7 +39,7 @@ Compared with encrypted email services built around centralized key directories 
 | **Honest post-quantum reporting** | Partial PQ upgrades are frequently presented as blanket post-quantum protection without surfacing legacy classical root history or mixed-recipient downgrades | Evaluates `pq_effective` strictly by the **weakest link per message** (key created on a strict PQ root, verified ML-DSA-65 anti-stripping, and PQ delivery for every recipient), automatically downgrading whenever any classical or external SMTP recipient is present |
 | **Anti-hijacking and large-attachment closure** | Recycled or transferred usernames risk third-party password-reset hijacking; attachments above email limits typically push users onto external unencrypted file hosts | Stateless on-chain `HandleRecord.version == 1` rules isolate transferable handles from external SMTP; 25–100 MiB files automatically re-encrypt into fresh-key cloud attachments bound into the email's PQ signature, unified with encrypted contacts and cross-app blocklists |
 
-These architectural choices prioritize decentralized MITM resistance and native hardware security boundaries; Section 8 outlines current scope alongside planned external interoperability such as OpenPGP and WKD.
+These architectural choices prioritize decentralized MITM resistance and native hardware security boundaries; Section 3.4 covers the open cross-provider `PQMail/1` standard implemented alongside `dmsg-email/1`, and Section 8 outlines current scope alongside planned OpenPGP/WKD compatibility.
 
 ## 2. System architecture, trust boundaries, and security tiers
 
@@ -104,15 +104,17 @@ Every email summary and detail view carries an explicit `EmailSecurityTier` (`sr
 
 | Wire value (`security_tier`) | Meaning | Post-quantum rule (`pq_effective`) |
 | --- | --- | --- |
+| `pqmail_e2ee_verified` | Open-standard `PQMail/1` post-quantum E2EE (verified directory / consensus proof) | Every involved `PQMailKeyBundle` passed a locally anchored cryptographic directory proof (e.g., `pqmail-icp-state/1`, Profile B `pqmail-kt/1`, or Profile C `pqmail-state/1`); inbound signatures, recipient binding, and anti-forwarding checks all passed (`pq_effective = true`) |
+| `pqmail_e2ee_tofu` | Open-standard `PQMail/1` post-quantum E2EE (TOFU) | At least one involved `PQMailKeyBundle` was bootstrapped via Profile 0 (`PQMail-Key` header with DMARC + aligned DKIM) or Profile A HTTPS directory without a verified consensus/KT proof; explicitly distinguished from `pqmail_e2ee_verified` in all clients (`pq_effective = true`) |
 | `dmsg_e2ee_pq` | Native dMsg post-quantum E2EE | **Per-message weakest-link evaluation**: requires (1) every recipient is native `dmsg-email/1` with an ML-DSA-65 hybrid-signed `EmailKeyDescriptor` whose `created_root_generation >= pq_since_generation`; (2) sender's `dmsg/email-sig/1` passes certified ML-DSA-65 verification; (3) local content root is strictly PQ (`pq_root_strict && pq_since_generation <= generation`) |
 | `dmsg_e2ee_classic` | Native dMsg E2EE (non-strict PQ) | Automatic downgrade whenever any recipient key predates `pq_since_generation`, either party lacks certified PQ signing, or strict PQ root checks do not hold |
 | `external_tls_pq` | External SMTP inbound (hybrid PQ TLS transport + X-Wing at-rest encryption) | Explicitly labeled non-E2EE while surfacing inbound TLS and DMARC status |
-| `external_tls` | External SMTP send/receive (standard TLS transport + X-Wing at-rest encryption) | If a single message mixes internal dMsg and external SMTP recipients, the sender copy downgrades as a whole to `external_tls` with `pq_effective = false` |
+| `external_tls` | External SMTP send/receive (standard TLS transport + X-Wing at-rest encryption) | If a single message mixes E2EE and external plaintext SMTP recipients, clients split delivery and require explicit confirmation for the plaintext group (`pq_effective = false`) |
 | `external_plain` | External SMTP cleartext inbound (no TLS + X-Wing at-rest encryption) | Explicitly flags unencrypted SMTP transport |
 | `legacy_letter` | Read-only historical private letter projection | Preserves migrated pre-email private letters without claiming modern PQ email guarantees |
-| `pgp_e2ee` | External OpenPGP E2EE (roadmap placeholder) | Reserved for upcoming OpenPGP RFC 9580/9980/9788 interoperability |
+| `pgp_e2ee` | External OpenPGP E2EE (preserved M2 compatibility tier) | Reserved for on-demand OpenPGP RFC 9580/9980/9788 interoperability alongside `PQMail/1` |
 
-## 3. Post-quantum cryptographic protocol (`dmsg-email/1`)
+## 3. Post-quantum cryptographic protocols (`dmsg-email/1` and `PQMail/1`)
 
 ### 3.1 Dedicated email key ring (`EmailKeyRecord`) and rotation pipeline
 
@@ -204,6 +206,16 @@ Sending a native `dmsg-email/1` message executes four end-to-end cryptographic s
    - When the mailbox relay accepts an internal delivery, it records the sender's ICP-certified `evidence` snapshot and acceptance time `stored_at`.
    - When the recipient later opens the email (even after the sending device has been revoked), the client displays the sender identity attested by the relay rather than trusting the payload's claimed `from`, validates the recorded `evidence` against the IC root key at `stored_at` via `evidence::Trust::account` (confirming the device was active with `ContentSign`), and runs `verify_email_sig` (enforcing ML-DSA-65 anti-stripping and `payload_canonical_sha256` / `attachments_merkle_root` equality).
    - **Honest boundary**: this proves the sending device was authorized at relay acceptance time (trusting the relay's acceptance clock); formal documents needing on-chain consensus timestamps can additionally attach `dmsg-attestation/2`.
+
+### 3.4 Open post-quantum email standard (`PQMail/1` Draft v0.5) and ICP adapter (`pqmail-icp-state/1`)
+
+To enable end-to-end post-quantum email across independent mail providers—including zero-infrastructure bootstrapping with standard webmail and enterprise SMTP domains—dMsg implements the 100% vendor-neutral [`PQMail/1` Draft v0.5](protocol/pqmail-v1.md) open specification (plus optional [`PQMail-AI/1`](protocol/pqmail-ai-v1.md), [Profile B](protocol/pqmail-profile-b-v1.md), and [Profile C](protocol/pqmail-profile-c-v1.md)) alongside read-only/native `dmsg-email/1`:
+
+- **Vendor-neutral core crate (`src/pqmail_core`)**: Implements strict RFC 8949 core deterministic CBOR, strict RFC 3986 `mailto:` normalization (`+` → `%2B`), closed `AKP` public keys (`{1: 7, 3: alg, -1: pub}` with `kid = SHA-256(CanonicalCBOR(key))`), composite `MLDSA65-Ed25519-SHA512` (`-65550`) and pure `ML-DSA-65`/`ML-DSA-87` (`-49`/`-50`) Tag 18 `COSE_Sign1`, X-Wing (`-65551`) and `ML-KEM-1024` (`-65552`) HPKE direct 32-byte `MEK` wrapping with `MEK` commitment, ISO 7816-4 bucket padding, single-mode isolated `Bcc` envelopes (fresh `msg_id`, fresh `MEK`, signed `Manifest.bcc`), chunked AEAD blobs (`> 64 KiB`) with RFC 9162 binary ciphertext Merkle roots, RFC 1847/2387 MIME framing, DNS `_pqmail.<domain>` policy evaluation, `rollover_chain` (`unprotected[-65541]`) multi-hop rotation, RFC 9921 LTV archival verification (`300s` clock skew), and Profile B/C verifiers. Verified against all 52 reproducible test vectors in [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/).
+- **Zero-canister-change ICP trust proof (`src/dmsg_protocol/src/pqmail_icp.rs`)**: Encodes a pluggable `pqmail-icp-state/1` entry inside `PQMailKeyBundle.unprotected[-65540]` carrying the ICP-certified `dmsg_handle` `HandleRecord` (`version == 1`) and `dmsg_user` `SecuritySnapshot` + `PqSnapshot`. Because a `1,984 B` composite `MLDSA65-Ed25519-SHA512` public key splits cleanly into `ML-DSA-65[..1952] || Ed25519[1952..]`, verifiers check both on-chain commitments directly against the ICP root key with zero canister schema changes to reach `pqmail_e2ee_verified`.
+- **Profile 0 `PQMail-Key` outbound policy & progressive discovery**: Regular addresses (`@dmsg.net` handles and verified BYOD domains) attach a folded Base64 `PQMail-Key` header by default (covered together with `From` in the outbound DKIM `h=` list) so compatible external clients can bootstrap TOFU encryption (`pqmail_e2ee_tofu`) on first contact; privacy aliases default to omitting `PQMail-Key` unless explicitly enabled. Domains publishing `_pqmail.<domain>` (`v=pqmail1; policy=directory`) host `GET /.well-known/pqmail/keys/<local_hash>` and strictly reject Profile 0 downgrade fallbacks.
+- **Dual-format client integration & mixed-recipient safeguards (`src/dmsg_client/src/email/pqmail.rs`)**: Clients keep local LDK-sealed `PQMail/1` pin records, seamlessly open both `PQMail/1` MIME envelopes and legacy `dmsg-email/1` messages, partition mixed compose recipients via `plan_recipient_groups` (requiring explicit confirmation before sending an unencrypted copy to plaintext-only recipients), and confirm before `Reply all` on an isolated `Bcc` copy.
+- **AI payload isolation (`src/dmsg_agent/src/pqmail_ai.rs`)**: Supports `PQMail-AI/1` (`urn:pqmail:ext:ai-v1`) structured machine payloads (`structured_parts`) kept strictly separate from human body text and non-human sender attribution (`crit: [-65538]`). Agents access structured parts only under `email.structured.read` (`dmsg_pqmail_structured_parts`) and individual attachments only under non-wildcard `email.attachment.read:<sha256>` (`dmsg_pqmail_attachment_read`) without ever receiving mailbox private keys or message `MEK`s.
 
 ## 4. Storage architecture, unified 1 MiB chunking, and encrypted cloud attachments
 
@@ -329,28 +341,32 @@ All cached email summaries (`email-item:<id>`), bodies (`email-body:<id>`), and 
   - Permits only a strict formatting tag allowlist and minimal structural attributes (`colspan`, `rowspan`, `title`), stripping all `on*` event handlers, `style`, and `javascript:`/`vbscript:`/`data:` URIs;
   - Forces `rel="noopener noreferrer" target="_blank"` on links and `loading="lazy" referrerpolicy="no-referrer"` on allowed images;
   - Blocks all remote `http://`/`https://` images by default and reports `blocked_remote_images` so clients can offer per-message loading without leaking read receipts or IP addresses to tracking pixels.
-- **Header spoof detection (`detect_spoof_warnings`)**: Flags internationalized Punycode domains (`PunycodeDomain`, `xn--`), display names embedding a different email address (`DisplayNameMismatch`), and failed DMARC alignment (`DmarcFailed`).
+- **Header spoof and PQMail integrity detection (`detect_spoof_warnings` & `open_pqmail_mime_message`)**: Flags internationalized Punycode domains (`PunycodeDomain`, `xn--`), display names embedding a different email address (`DisplayNameMismatch`), failed DMARC alignment (`DmarcFailed`), outer SMTP `From` mismatch against a signed `PQMailManifest.from` (`OuterFromMismatch`), and surreptitious re-encrypted forwarding (`ResealedForwardDetected`).
+- **Isolated `PQMail-AI/1` rendering**: Clients display `delegated_agent` / `automated` attribution pills and render machine-readable `structured_parts` in a clearly labeled untrusted card separate from the human body, never treating body prose or `intent_hint` as executable authority.
 
 ### 7.4 Single pure-Rust core across platforms
 
-Desktop, CLI, and MCP share the local Rust daemon, where all email and contact network operations execute via `Hold` without ever holding a client state lock across `.await`. iOS and Android call the exact same `dmsg_client` core directly through `dmsg_mobile` (UniFFI), keeping cryptographic verification, attachment partitioning, HTML sanitization, and downgrade indicators identical across all four platforms.
+Desktop, CLI, and MCP share the local Rust daemon (backed by `pqmail_core` + `dmsg_client`), where all email and contact network operations execute via `Hold` without ever holding a client state lock across `.await`. iOS and Android call the exact same `dmsg_client` core directly through `dmsg_mobile` (UniFFI), keeping cryptographic verification, attachment partitioning, `PQMail/1` pin/plan checks, HTML sanitization, and downgrade indicators identical across all four platforms.
 
 ## 8. Current implementation scope and future interoperability roadmap
 
-The table below distinguishes capabilities implemented in the current public `main` baseline (`bd4e4a5a`) from planned external-encryption extensions whose wire hooks are already reserved:
+The table below distinguishes capabilities implemented in the current public `main` baseline (`f01d10ec`) from external milestones and reserved compatibility layers:
 
-| Area | Current status (`main` `bd4e4a5a`) | Notes and boundaries |
+| Area | Current status (`main` `f01d10ec`) | Notes and boundaries |
 | --- | --- | --- |
+| Open standard `PQMail/1` (Draft v0.5), `PQMail-AI/1`, Profile B/C & reference CLI | **Implemented (`src/pqmail_core`)** | 100% vendor-neutral `wasm32`-clean core crate + optional standalone `pqmail` CLI; verified against all 52 vectors (`TV-01`–`TV-13`, Profile B 20 cases, Profile C 19 cases) and bidirectional clean-room interop (`pqmail_cleanroom_interop`); English & Chinese specs in [`docs/protocol/`](protocol/) |
+| `pqmail-icp-state/1` certified proof & four-platform `PQMail/1` client / UI / MCP integration | **Implemented** | Zero canister changes; bundle export with `rollover_chain`, Profile 0 `PQMail-Key` policy, isolated Bcc, chunked RFC 2387 attachments, Desktop/iOS/Android UI badges/warnings/confirmations in 23 languages, and `dmsg_agent` MCP isolation tools |
 | Native `dmsg-email/1` PQ E2EE and hybrid daily signing | **Implemented** | Includes `EmailKeyRecord`, Tag 98 `EmailKeyDescriptor`, `dmsg/email-sig/1`, historical evidence verification, and `pqc-email-v1.json` deterministic vectors |
 | Unified 1 MiB chunking (≤ 25 MiB) and 25–100 MiB auto cloud attachments | **Implemented** | Shipped across Rust core, Desktop, CLI, iOS, and Android |
 | Inbound SMTP streaming encryption (`xwing-hkdfsha256-aes256gcm/1`) and outbound management | **Implemented** | Includes `HandleRecord.version == 1` anti-hijacking, privacy aliases, BYOD custom domains, receive/TLS policies, and HTML sanitization |
 | Encrypted contacts (`dmsg-contact/1`), vCard 3.0/4.0, and unified blocklist | **Implemented** | Includes minimal projection, source-tagged blocklist, on-chain anti-impersonation hard blocks, and app-wide pickers |
 | Screener, DMARC hard enforcement, multi-device sync, and search | **Implemented** | Includes 14-day isolation pool, `EmailHeaderIndex`, `SentMeta`, in-memory `SearchCache`, and legacy letter projection |
-| External OpenPGP PQC interop (RFC 9580 v6 + RFC 9980 + RFC 9788) and WKD | **Roadmap (wire hooks reserved)** | Protocol hooks exist in `EmailKeyDescriptorPayload.pgp_cert_digest`, `ExternalPgpPin`, and `EmailSecurityTier::PgpE2ee`; client-side OpenPGP keygen, PGP/MIME authoring, and live interop testing (Proton / Thunderbird / Sequoia) are planned for a follow-up milestone |
+| External OpenPGP PQC interop (RFC 9580 v6 + RFC 9980 + RFC 9788) and WKD | **Roadmap (preserved on-demand compatibility layer)** | Wire hooks preserved alongside `PQMail/1` (`EmailKeyDescriptorPayload.pgp_cert_digest`, `ExternalPgpPin`, `EmailSecurityTier::PgpE2ee`); client-side OpenPGP keygen, PGP/MIME authoring, and live interop testing remain planned on demand |
 | Out-of-band password-protected confidential web portal links | **Roadmap** | Planned exclusively with out-of-band passwords (explicitly scoped to portal script integrity, with no same-inbox verification-code mode) |
 | Optional on-chain consensus timestamps (`dmsg-attestation/2`) and on-disk full-body search index | **Roadmap** | Daily email signatures are already domain-separated from `dmsg-attestation/2` for clean composition |
+| `PQMail/1` formal IANA registration & third-party cryptographic audit | **External milestone** | Media types, COSE parameters/algorithms, `PQMail-Key`, `_pqmail`, and `/.well-known/pqmail` remain provisional until IANA assignment and external audit completion |
 
-**Verification boundary**: Unit tests and deterministic vectors in this public repository verify wire encodings, hybrid signing and anti-stripping, key rotation pipelines, streaming inbound chunk crypto, automatic cloud-attachment partitioning, contact projections/vCard, HTML sanitization, and cross-platform client behavior. Production SMTP deliverability, multi-tenant sender reputation controls, and live third-party mail-server interoperability belong to deployment-level integration testing rather than local repository unit tests.
+**Verification boundary**: Unit tests, deterministic vectors, and clean-room CLI interop tests in this public repository verify `dmsg-email/1` and `PQMail/1` wire encodings, hybrid/composite signing and anti-stripping, `pqmail-icp-state/1`, key rotation pipelines, streaming inbound chunk crypto, isolated Bcc and chunked attachments, automatic cloud-attachment partitioning, contact projections/vCard, HTML sanitization, MCP agent permission isolation, and client unit/static checks. Live Electron/Android/iOS emulator visual screenshots, iOS Xcode UI test runs, production SMTP deliverability, multi-tenant sender reputation controls, live third-party MX interoperability, and formal third-party cryptographic audits are outside local repository unit tests and must be verified separately.
 
 ## 9. Source code and verification entry points
 
@@ -358,24 +374,35 @@ The table below distinguishes capabilities implemented in the current public `ma
 
 | Layer | Key files |
 | --- | --- |
-| Wire protocol and crypto primitives | [`src/dmsg_protocol/src/email.rs`](../src/dmsg_protocol/src/email.rs) · [`src/dmsg_protocol/src/email/inbound.rs`](../src/dmsg_protocol/src/email/inbound.rs) · [`src/dmsg_protocol/src/handle.rs`](../src/dmsg_protocol/src/handle.rs) · [`src/dmsg_protocol/src/pqc.rs`](../src/dmsg_protocol/src/pqc.rs) |
-| Deterministic cross-language vectors | [`tests/vectors/client/pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json) · [`tests/vectors/client/README.md`](../tests/vectors/client/README.md) |
-| Client email core | [`src/dmsg_client/src/email/mod.rs`](../src/dmsg_client/src/email/mod.rs) · [`src/dmsg_client/src/email/operations.rs`](../src/dmsg_client/src/email/operations.rs) · [`src/dmsg_client/src/email/maintenance.rs`](../src/dmsg_client/src/email/maintenance.rs) · [`src/dmsg_client/src/email/mime.rs`](../src/dmsg_client/src/email/mime.rs) |
+| Vendor-neutral `PQMail/1` core & CLI | [`src/pqmail_core/src/lib.rs`](../src/pqmail_core/src/lib.rs) · [`src/pqmail_core/src/bin/pqmail.rs`](../src/pqmail_core/src/bin/pqmail.rs) · [`src/pqmail_core/tests/conformance_vectors.rs`](../src/pqmail_core/tests/conformance_vectors.rs) |
+| `PQMail/1` open specs & 52 vectors | [`docs/protocol/pqmail-v1.md`](protocol/pqmail-v1.md) · [`docs/protocol/pqmail-ai-v1.md`](protocol/pqmail-ai-v1.md) · [`docs/protocol/pqmail-profile-b-v1.md`](protocol/pqmail-profile-b-v1.md) · [`docs/protocol/pqmail-profile-c-v1.md`](protocol/pqmail-profile-c-v1.md) · [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/) · [`scripts/verify-pqmail-vectors.mjs`](../scripts/verify-pqmail-vectors.mjs) |
+| dMsg protocol & ICP proof adapter | [`src/dmsg_protocol/src/email.rs`](../src/dmsg_protocol/src/email.rs) · [`src/dmsg_protocol/src/email/inbound.rs`](../src/dmsg_protocol/src/email/inbound.rs) · [`src/dmsg_protocol/src/pqmail_icp.rs`](../src/dmsg_protocol/src/pqmail_icp.rs) · [`src/dmsg_protocol/src/handle.rs`](../src/dmsg_protocol/src/handle.rs) · [`src/dmsg_protocol/src/pqc.rs`](../src/dmsg_protocol/src/pqc.rs) |
+| Deterministic `dmsg-email/1` vectors | [`tests/vectors/client/pqc-email-v1.json`](../tests/vectors/client/pqc-email-v1.json) · [`tests/vectors/client/README.md`](../tests/vectors/client/README.md) |
+| Client email core & interop test | [`src/dmsg_client/src/email/mod.rs`](../src/dmsg_client/src/email/mod.rs) · [`src/dmsg_client/src/email/pqmail.rs`](../src/dmsg_client/src/email/pqmail.rs) · [`src/dmsg_client/src/email/operations.rs`](../src/dmsg_client/src/email/operations.rs) · [`src/dmsg_client/src/email/maintenance.rs`](../src/dmsg_client/src/email/maintenance.rs) · [`src/dmsg_client/src/email/mime.rs`](../src/dmsg_client/src/email/mime.rs) · [`src/dmsg_client/tests/pqmail_cleanroom_interop.rs`](../src/dmsg_client/tests/pqmail_cleanroom_interop.rs) |
 | Contacts, cloud attachments, evidence, and search | [`src/dmsg_client/src/contacts.rs`](../src/dmsg_client/src/contacts.rs) · [`src/dmsg_client/src/library/link.rs`](../src/dmsg_client/src/library/link.rs) · [`src/dmsg_client/src/evidence.rs`](../src/dmsg_client/src/evidence.rs) · [`src/dmsg_client/src/search/cache.rs`](../src/dmsg_client/src/search/cache.rs) |
-| CLI and mobile bindings | [`src/dmsg_cli/src/email_methods.rs`](../src/dmsg_cli/src/email_methods.rs) · [`src/dmsg_cli/src/contacts_methods.rs`](../src/dmsg_cli/src/contacts_methods.rs) · [`src/dmsg_mobile/src/email.rs`](../src/dmsg_mobile/src/email.rs) · [`src/dmsg_mobile/src/contacts.rs`](../src/dmsg_mobile/src/contacts.rs) |
+| Agent MCP, CLI, and mobile bindings | [`src/dmsg_agent/src/pqmail_ai.rs`](../src/dmsg_agent/src/pqmail_ai.rs) · [`src/dmsg_cli/src/email_methods.rs`](../src/dmsg_cli/src/email_methods.rs) · [`src/dmsg_cli/src/contacts_methods.rs`](../src/dmsg_cli/src/contacts_methods.rs) · [`src/dmsg_mobile/src/email.rs`](../src/dmsg_mobile/src/email.rs) · [`src/dmsg_mobile/src/contacts.rs`](../src/dmsg_mobile/src/contacts.rs) |
 | Desktop, iOS, and Android UIs | [`src/dmsg_desktop/src/renderer/views/Email.svelte`](../src/dmsg_desktop/src/renderer/views/Email.svelte) · [`src/dmsg_desktop/src/renderer/views/email/ComposeEmail.svelte`](../src/dmsg_desktop/src/renderer/views/email/ComposeEmail.svelte) · [`src/dmsg_desktop/src/renderer/views/Contacts.svelte`](../src/dmsg_desktop/src/renderer/views/Contacts.svelte) · [`src/dmsg_ios/Features/EmailView.swift`](../src/dmsg_ios/Features/EmailView.swift) · [`src/dmsg_ios/Features/ContactsView.swift`](../src/dmsg_ios/Features/ContactsView.swift) · [`src/dmsg_android/app/src/main/java/net/dmsg/android/ui/EmailScreen.kt`](../src/dmsg_android/app/src/main/java/net/dmsg/android/ui/EmailScreen.kt) · [`src/dmsg_android/app/src/main/java/net/dmsg/android/ui/ContactsScreen.kt`](../src/dmsg_android/app/src/main/java/net/dmsg/android/ui/ContactsScreen.kt) |
 
 ### 9.2 Local verification commands
 
-With a Rust toolchain installed, run the following commands from the repository root to reproduce the protocol vector, cryptographic invariant, and client tests:
+With Rust and Node.js toolchains installed, run the following commands from the repository root (use `--profile mobile` instead of `--release` for optimized Rust tests to avoid workspace full-LTO memory spikes):
 
 ```bash
-# Verify EmailKeyDescriptor, dmsg/email-sig/1, anti-stripping, epoch invariance, and pqc-email-v1.json
-cargo test -p dmsg_protocol email
+# Verify all 52 PQMail/1 v0.5 vectors (core 13 groups + Profile B 20 cases + Profile C 19 cases)
+node scripts/verify-pqmail-vectors.mjs && \
+  node scripts/verify-pqmail-vectors.mjs --profile-b && \
+  node scripts/verify-pqmail-vectors.mjs --profile-c
 
-# Verify email key ring, 1 MiB chunking, 25-100 MiB cloud-attachment routing, inbound chunk crypto, and HTML sanitization
-cargo test -p dmsg_client email
+# Verify vendor-neutral pqmail_core library + optional standalone CLI against all vectors
+cargo test --profile mobile -p pqmail_core --all-features
 
-# Verify encrypted contacts, vCard 3.0/4.0 import/export, source-tagged blocklist, and anti-impersonation warnings
-cargo test -p dmsg_client contacts
+# Verify EmailKeyDescriptor, dmsg/email-sig/1, pqmail-icp-state/1, and pqc-email-v1.json
+cargo test --profile mobile -p dmsg_protocol email
+cargo test --profile mobile -p dmsg_protocol pqmail_icp
+
+# Verify client email core, PQMail/1 round-trips, clean-room CLI interop, contacts, and Agent MCP isolation
+cargo test --profile mobile -p dmsg_client email
+cargo test --profile mobile -p dmsg_client --features testing --test pqmail_cleanroom_interop
+cargo test --profile mobile -p dmsg_client contacts
+cargo test --profile mobile -p dmsg_agent
 ```
