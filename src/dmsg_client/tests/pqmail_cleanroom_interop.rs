@@ -155,13 +155,7 @@ fn cleanroom_external_cli_and_dmsg_client_bidirectional_interop() {
 
     // 4. Bob exports his @dmsg.net directory key bundle and the clean-room CLI verifies it.
     let bob_bundle = bob
-        .export_pqmail_key_bundle(
-            "bob@dmsg.net",
-            PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
-            None,
-            None,
-            &[],
-        )
+        .export_pqmail_key_bundle("bob@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
         .expect("bob export bundle");
     let bob_bundle_bytes = BASE64
         .decode(&bob_bundle.bundle_cose_b64)
@@ -267,7 +261,7 @@ fn cleanroom_external_cli_and_dmsg_client_bidirectional_interop() {
     );
     let ext_eml = std::fs::read_to_string(&ext_eml_path).expect("read ext eml");
     let opened_by_dmsg = bob
-        .open_pqmail_mime_message(&ext_eml, "bob@dmsg.net", &alice_verified, None, now, None)
+        .open_pqmail_mime_message(&ext_eml, "bob@dmsg.net", &alice_verified, false, now, None)
         .expect("bob opens clean-room CLI message");
     assert_eq!(
         opened_by_dmsg.security_tier,

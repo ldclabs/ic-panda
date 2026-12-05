@@ -60,9 +60,6 @@ pub mod wallet;
 /// `dmsg-email/1` post-quantum email descriptors, daily sender signatures, and commitments.
 pub mod email;
 
-/// ICP certified-state `trust-proof` adapter (`pqmail-icp-state/1`) for `PQMail/1`.
-pub mod pqmail_icp;
-
 /// Offline COSE master-key pins for deployment tooling.
 #[cfg(feature = "cose-pins")]
 pub mod cose_pins;

@@ -2811,7 +2811,6 @@ dependencies = [
  "num-bigint 0.5.1",
  "num-traits",
  "p256 0.14.0",
- "pqmail_core",
  "ripemd",
  "serde",
  "serde_bytes",

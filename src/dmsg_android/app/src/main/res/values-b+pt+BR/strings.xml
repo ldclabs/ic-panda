@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Enviar cópia sem criptografia para alguns destinatários?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_expired_action" formatted="false">"Esquecer chave e enviar e-mail padrão"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"A chave de criptografia de %1$s expirou e não pôde ser atualizada automaticamente. Cancele para aguardar uma nova mensagem ou esqueça a chave expirada e envie como e-mail padrão."</string>
+    <string name="email_pqmail_expired_title" formatted="false">"Chave de criptografia expirada"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"Esquecer chave de criptografia"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Remove a chave de criptografia PQMail salva para %1$s. Mensagens futuras serão enviadas como e-mail padrão até você receber uma nova chave assinada."</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Esquecer chave de criptografia?"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"Chave de criptografia removida"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"A chave de criptografia de %1$s mudou inesperadamente. O envio foi bloqueado contra adulteração. Se você verificou a alteração, esqueça primeiro a chave salva em uma mensagem deste remetente."</string>
     <string name="email_previous" formatted="false">"E-mail anterior"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

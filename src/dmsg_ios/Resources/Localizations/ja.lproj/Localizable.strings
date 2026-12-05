@@ -1212,6 +1212,8 @@
 	<string>このデバイスで暗号化中…</string>
 	<key>Encryption identity changed</key>
 	<string>暗号化 ID が変更されました</string>
+	<key>Encryption key removed</key>
+	<string>暗号化キーを削除しました</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>発行済みのログイン権限は最大 12 時間有効です。コンテンツへのデバイス権限は維持されます。</string>
 	<key>Expired</key>
 	<string>期限切れ</string>
+	<key>Expired encryption key</key>
+	<string>暗号化キーの有効期限切れ</string>
 	<key>Expires</key>
 	<string>有効期限が切れます</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>このサイト用</string>
 	<key>For your everyday essentials.</key>
 	<string>毎日の大切なものに。</string>
+	<key>Forget encryption key</key>
+	<string>暗号化キーを削除</string>
+	<key>Forget encryption key?</key>
+	<string>暗号化キーを削除しますか？</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>キーを削除して通常メールで送信</string>
 	<key>Freeze this wallet?</key>
 	<string>このウォレットを凍結しますか?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>このローカル エージェントを削除します</string>
 	<key>Remove this local agent?</key>
 	<string>このローカル エージェントを削除しますか?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>%@ の保存済み PQMail 暗号化キーを削除します。新しく署名されたキーを受信するまで、以降のメールは通常メールとして送信されます。</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>参照を削除してもファイルは削除されません。既存の参照は、そのファイルがこのデバイス上に存在しない場合でも保持されます。</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>コピーは読み取り専用のままこの iPhone に残り、読み込みに使えます。その後、この iPhone は新しいデバイスとしてアカウントに参加します。サインインしてから、別のデバイスで承認するか、アカウントを復旧してください。古い iPhone はそのまま使えます。</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>暗号化されたバージョンではクラウド ストレージが使用されます。ローカル コピーはこのデバイス上に残ります。</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>%@ の暗号化キーが予期せず変更されました。改ざん防止のため送信をブロックしました。変更を確認済みの場合は、まずこの送信者からのメールで保存済みキーを削除してください。</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>%@ の暗号化キーは有効期限切れで自動更新できませんでした。相手からの新しいメールを待つにはキャンセル、期限切れキーを削除して通常メールで送るには続行してください。</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>エクスポートされた認証情報は利用できないか、期限切れです。 dMsg を開いて新しいスナップショットを作成します。</string>
 	<key>The file changed or cannot be read</key>

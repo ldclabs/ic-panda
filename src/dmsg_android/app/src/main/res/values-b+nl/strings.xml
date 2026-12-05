@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Onversleutelde kopie naar sommige ontvangers sturen?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_expired_action" formatted="false">"Sleutel vergeten &amp; gewoon verzenden"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"De versleutelingssleutel voor %1$s is verlopen en kon niet automatisch worden bijgewerkt. Annuleer om op een nieuw bericht te wachten, of vergeet de verlopen sleutel en verzend als gewone e-mail."</string>
+    <string name="email_pqmail_expired_title" formatted="false">"Versleutelingssleutel verlopen"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"Versleutelingssleutel vergeten"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Verwijdert de opgeslagen PQMail-sleutel voor %1$s. Toekomstige berichten worden als gewone e-mail verzonden totdat u een nieuw ondertekende sleutel ontvangt."</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Versleutelingssleutel vergeten?"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"Versleutelingssleutel verwijderd"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"De versleutelingssleutel voor %1$s is onverwacht gewijzigd. Verzenden is geblokkeerd ter bescherming tegen manipulatie. Als u de wijziging hebt geverifieerd, vergeet dan eerst de opgeslagen sleutel via een bericht van deze afzender."</string>
     <string name="email_previous" formatted="false">"Vorige e-mail"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

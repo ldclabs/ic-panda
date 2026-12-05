@@ -1212,6 +1212,8 @@
 	<string>Шифрование на этом устройстве…</string>
 	<key>Encryption identity changed</key>
 	<string>Ключи шифрования изменены</string>
+	<key>Encryption key removed</key>
+	<string>Ключ шифрования удалён</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>Выданные разрешения на вход могут действовать ещё до 12 часов. Доступ устройств к содержимому сохраняется.</string>
 	<key>Expired</key>
 	<string>Срок истёк</string>
+	<key>Expired encryption key</key>
+	<string>Ключ шифрования истёк</string>
 	<key>Expires</key>
 	<string>Истекает</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>Для этого сайта</string>
 	<key>For your everyday essentials.</key>
 	<string>Для самого необходимого каждый день.</string>
+	<key>Forget encryption key</key>
+	<string>Забыть ключ шифрования</string>
+	<key>Forget encryption key?</key>
+	<string>Забыть ключ шифрования?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>Забыть ключ и отправить обычно</string>
 	<key>Freeze this wallet?</key>
 	<string>Заморозить этот кошелёк?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>Удалить локального агента</string>
 	<key>Remove this local agent?</key>
 	<string>Удалить этого локального агента?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>Удаляет сохранённый ключ шифрования PQMail для %@. Дальнейшие письма будут отправляться как обычные, пока вы не получите новый подписанный ключ.</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>Удаление ссылки не удаляет файл. Существующие ссылки сохраняются, даже если файлов нет на этом устройстве.</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>Копия остаётся на этом iPhone только для чтения, чтобы её можно было импортировать. Затем этот iPhone присоединяется к аккаунту как новое устройство: войдите, затем одобрите его с другого устройства или восстановите аккаунт. Старый iPhone продолжает работать.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>Зашифрованная версия займёт место в облаке. Локальная копия останется на этом устройстве.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>Ключ шифрования для %@ неожиданно изменился. Отправка заблокирована для защиты от подмены. Если вы подтвердили смену ключа, сначала забудьте сохранённый ключ в письме этого отправителя.</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>Срок действия ключа шифрования для %@ истёк, и его не удалось обновить автоматически. Отмените, чтобы дождаться нового письма, или забудьте устаревший ключ и отправьте обычное письмо.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>Экспортированные данные недоступны или истекли. Откройте dMsg и создайте новый снимок.</string>
 	<key>The file changed or cannot be read</key>

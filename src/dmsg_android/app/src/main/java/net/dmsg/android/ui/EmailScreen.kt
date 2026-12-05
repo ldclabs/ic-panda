@@ -347,6 +347,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
     var showHtml by remember(emailId) { mutableStateOf(false) }
     var confirmDecision by remember(emailId) { mutableStateOf<String?>(null) }
     var confirmBccReplyAll by remember(emailId) { mutableStateOf(false) }
+    var confirmForgetPqmailKey by remember(emailId) { mutableStateOf<String?>(null) }
     val mailbox by client.email.emails.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.epoch, emailId) {
@@ -498,6 +499,18 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                     } else {
                         detail.authentication.forEach { (name, result) -> LabelValue(name, result) }
                     }
+                    if (detail.pqmailSenderPinned) {
+                        val pinnedAddr = summary.authorMailbox ?: summary.mailFrom
+                        if (!pinnedAddr.isNullOrBlank()) {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = { confirmForgetPqmailKey = pinnedAddr },
+                                modifier = Modifier.testTag("email-pqmail-forget-key"),
+                            ) {
+                                Text(str(R.string.email_pqmail_forget_key), color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -635,6 +648,29 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
             },
             dismissButton = {
                 TextButton(onClick = { confirmBccReplyAll = false }) {
+                    Text(str(R.string.text_cancel_998b9c4))
+                }
+            },
+        )
+    }
+
+    confirmForgetPqmailKey?.let { addr ->
+        AlertDialog(
+            onDismissRequest = { confirmForgetPqmailKey = null },
+            title = { Text(str(R.string.email_pqmail_forget_key_confirm_title)) },
+            text = { Text(str(R.string.email_pqmail_forget_key_confirm_body, addr)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmForgetPqmailKey = null
+                    client.email.forgetPqmailPin(addr) {
+                        client.noticeText(str(R.string.email_pqmail_forget_key_done))
+                    }
+                }) {
+                    Text(str(R.string.email_pqmail_forget_key), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmForgetPqmailKey = null }) {
                     Text(str(R.string.text_cancel_998b9c4))
                 }
             },

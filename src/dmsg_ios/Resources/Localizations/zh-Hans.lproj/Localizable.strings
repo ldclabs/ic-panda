@@ -1212,6 +1212,8 @@
 	<string>正在本机加密…</string>
 	<key>Encryption identity changed</key>
 	<string>加密身份已变更</string>
+	<key>Encryption key removed</key>
+	<string>已忘记加密公钥</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>端到端加密 · 经典降级</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>已签发的登录授权最多还能使用 12 小时。内容设备的授权保持不变。</string>
 	<key>Expired</key>
 	<string>已过期</string>
+	<key>Expired encryption key</key>
+	<string>加密公钥已过期</string>
 	<key>Expires</key>
 	<string>到期日</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>此网站</string>
 	<key>For your everyday essentials.</key>
 	<string>保存日常重要资料。</string>
+	<key>Forget encryption key</key>
+	<string>忘记加密公钥</string>
+	<key>Forget encryption key?</key>
+	<string>忘记此联系人的加密公钥？</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>忘记公钥并按普通邮件发送</string>
 	<key>Freeze this wallet?</key>
 	<string>冻结此钱包？</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>移除此本机 Agent</string>
 	<key>Remove this local agent?</key>
 	<string>移除此本机 Agent？</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>将清除本地保存的 %@ 的 PQMail 加密公钥。在重新收到对方签名的新公钥前，后续邮件将按普通邮件发送。</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>移除引用不会删除文件。即使此设备上没有对应文件，现有引用也会保留。</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>副本以只读方式保留在本机，供导入使用。随后本机作为新设备加入账号：登录后，由另一台设备批准，或恢复账号。旧 iPhone 照常使用。</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>加密版本将占用云端空间，本机副本会继续保留。</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>%@ 的加密公钥发生异常变更。为防范篡改已阻止发送；若您已核实变更，请先从对方邮件的安全详情中忘记已保存公钥。</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>%@ 的端到端加密公钥已过期，且无法自动更新。您可以取消并等待对方发送新邮件以自动续期，或忘记过期公钥并按普通邮件发送。</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>导出的凭据不可用或已到期，请打开 dMsg 创建新快照。</string>
 	<key>The file changed or cannot be read</key>

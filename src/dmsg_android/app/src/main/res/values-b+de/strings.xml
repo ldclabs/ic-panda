@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Unverschlüsselte Kopie an einige Empfänger senden?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_expired_action" formatted="false">"Schlüssel vergessen &amp; normal senden"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"Der Verschlüsselungsschlüssel für %1$s ist abgelaufen und konnte nicht automatisch aktualisiert werden. Brechen Sie ab, um auf eine neue Nachricht zu warten, oder vergessen Sie den abgelaufenen Schlüssel und senden Sie als normale E-Mail."</string>
+    <string name="email_pqmail_expired_title" formatted="false">"Verschlüsselungsschlüssel abgelaufen"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"Verschlüsselungsschlüssel vergessen"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Entfernt den gespeicherten PQMail-Schlüssel für %1$s. Künftige Nachrichten werden als normale E-Mail gesendet, bis Sie einen neu signierten Schlüssel erhalten."</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Verschlüsselungsschlüssel vergessen?"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"Verschlüsselungsschlüssel entfernt"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"Der Verschlüsselungsschlüssel für %1$s hat sich unerwartet geändert. Der Versand wurde zum Schutz vor Manipulation blockiert. Falls Sie die Änderung geprüft haben, vergessen Sie zuerst den gespeicherten Schlüssel in einer Nachricht dieses Absenders."</string>
     <string name="email_previous" formatted="false">"Vorherige E-Mail"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

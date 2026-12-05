@@ -1212,6 +1212,8 @@
 	<string>Bu cihazda şifreleniyor…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
+	<key>Encryption key removed</key>
+	<string>Şifreleme anahtarı kaldırıldı</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>Mevcut giriş yetkileri 12 saate kadar geçerli kalabilir. Cihazların içerik yetkileri korunur.</string>
 	<key>Expired</key>
 	<string>Süresi dolmuş</string>
+	<key>Expired encryption key</key>
+	<string>Şifreleme anahtarının süresi doldu</string>
 	<key>Expires</key>
 	<string>Süresi doluyor</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>Bu site için</string>
 	<key>For your everyday essentials.</key>
 	<string>Günlük temel ihtiyaçlarınız için.</string>
+	<key>Forget encryption key</key>
+	<string>Şifreleme anahtarını unut</string>
+	<key>Forget encryption key?</key>
+	<string>Şifreleme anahtarı unutulsun mu?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>Anahtarı unut ve standart e-posta gönder</string>
 	<key>Freeze this wallet?</key>
 	<string>Bu cüzdan dondurulsun mu?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>Bu yerel temsilciyi kaldır</string>
 	<key>Remove this local agent?</key>
 	<string>Bu yerel temsilci kaldırılsın mı?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>%@ için kayıtlı PQMail şifreleme anahtarını kaldırır. Yeni imzalı bir anahtar alana kadar sonraki iletiler standart e-posta olarak gönderilir.</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>Bir referansın kaldırılması dosyayı silmez. Mevcut referanslar, dosyaları bu cihazda eksik olsa bile tutulur.</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>Kopya, içe aktarmak için bu iPhone’da salt okunur olarak kalır. Ardından bu iPhone hesabınıza yeni cihaz olarak katılır: giriş yapın, sonra başka bir cihazdan onaylayın ya da hesabı kurtarın. Eski iPhone çalışmaya devam eder.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>Şifrelenmiş sürüm bulut depolamayı kullanacak. Yerel kopyanız bu cihazda kalır.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>%@ için şifreleme anahtarı beklenmedik biçimde değişti. Müdahaleye karşı gönderim engellendi. Değişikliği doğruladıysanız önce bu gönderenin bir iletisinden kayıtlı anahtarı unutun.</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>%@ için şifreleme anahtarının süresi doldu ve otomatik güncellenemedi. Yeni bir ileti beklemek için iptal edin veya süresi dolan anahtarı unutup standart e-posta olarak gönderin.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>Dışa aktarılan kimlik bilgileri kullanılamıyor veya süresi dolmuş. Yeni bir anlık görüntü oluşturmak için dMsg'yu açın.</string>
 	<key>The file changed or cannot be read</key>

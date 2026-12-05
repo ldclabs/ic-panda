@@ -1212,6 +1212,8 @@
 	<string>اس آلے پر خفیہ کاری ہو رہی ہے…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
+	<key>Encryption key removed</key>
+	<string>انکرپشن کلید حذف کر دی گئی</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>موجودہ لاگ اِن اجازتیں مزید 12 گھنٹے تک مؤثر رہ سکتی ہیں۔ آلات کی مواد تک رسائی برقرار رہتی ہے۔</string>
 	<key>Expired</key>
 	<string>میعاد ختم</string>
+	<key>Expired encryption key</key>
+	<string>انکرپشن کلید کی مدت ختم ہو گئی</string>
 	<key>Expires</key>
 	<string>میعاد ختم</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>اس سائٹ کے لیے</string>
 	<key>For your everyday essentials.</key>
 	<string>آپ کی روزمرہ ضروریات کے لیے۔</string>
+	<key>Forget encryption key</key>
+	<string>انکرپشن کلید بھلائیں</string>
+	<key>Forget encryption key?</key>
+	<string>انکرپشن کلید بھلائیں؟</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>کلید بھلائیں اور عام ای میل بھیجیں</string>
 	<key>Freeze this wallet?</key>
 	<string>اس پرس کو منجمد کریں؟</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>اس مقامی ایجنٹ کو ہٹا دیں</string>
 	<key>Remove this local agent?</key>
 	<string>اس مقامی ایجنٹ کو ہٹائیں؟</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>%@ کے لیے محفوظ شدہ PQMail انکرپشن کلید حذف کر دی جائے گی۔ نئی دستخط شدہ کلید ملنے تک آئندہ پیغامات عام ای میل کے طور پر بھیجے جائیں گے۔</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>کسی حوالہ کو ہٹانے سے فائل حذف نہیں ہوتی ہے۔ موجودہ حوالہ جات اس وقت بھی رکھے جاتے ہیں جب ان کی فائلیں اس ڈیوائس پر غائب ہوں۔</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>کاپی درآمد کے لیے اس iPhone پر صرف پڑھنے کے لیے رہتی ہے۔ پھر یہ iPhone نئے آلے کے طور پر آپ کے اکاؤنٹ میں شامل ہوتا ہے: سائن ان کریں، پھر کسی دوسرے آلے سے اسے منظور کریں یا اکاؤنٹ بحال کریں۔ پرانا iPhone کام کرتا رہتا ہے۔</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>انکرپٹڈ ورژن کلاؤڈ اسٹوریج کا استعمال کرے گا۔ آپ کی مقامی کاپی اس ڈیوائس پر رہتی ہے۔</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>%@ کی انکرپشن کلید غیر متوقع طور پر تبدیل ہو گئی ہے۔ چھیڑ چھاڑ سے بچاؤ کے لیے بھیجنا روک دیا گیا ہے۔ اگر آپ نے تبدیلی کی تصدیق کر لی ہے تو پہلے اس بھیجنے والے کے پیغام سے محفوظ شدہ کلید بھلائیں۔</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>%@ کی انکرپشن کلید کی مدت ختم ہو گئی ہے اور خودکار طور پر اپ ڈیٹ نہیں ہو سکی۔ ان کے نئے پیغام کا انتظار کرنے کے لیے منسوخ کریں، یا ختم شدہ کلید بھلا کر عام ای میل کے طور پر بھیجیں۔</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>برآمد شدہ اسناد دستیاب نہیں ہیں یا ختم ہو چکی ہیں۔ نیا سنیپ شاٹ بنانے کے لیے dMsg کھولیں۔</string>
 	<key>The file changed or cannot be read</key>

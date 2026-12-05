@@ -92,6 +92,8 @@
   let pickerTarget = $state<'to' | 'cc' | 'bcc'>('to')
   let plaintextConfirmOpen = $state(false)
   let pendingPlaintextRecipients = $state<string[]>([])
+  let expiredConfirmOpen = $state(false)
+  let pendingExpiredRecipients = $state<string[]>([])
   let busy = $state(false)
   let error = $state('')
   let generation = 0
@@ -257,7 +259,7 @@
     error = ''
   }
 
-  async function send(confirmPlaintext = false) {
+  async function send(confirmPlaintext = false, resetExpiredPqmail = false) {
     if (!canSend) return
     const at = generation
     busy = true
@@ -275,16 +277,28 @@
       in_reply_to: inReplyTo || undefined,
       thread_id: threadId || undefined,
       confirm_safety_warnings: false,
-      confirm_plaintext_recipients: confirmPlaintext
+      confirm_plaintext_recipients: confirmPlaintext,
+      reset_expired_pqmail_pins: resetExpiredPqmail
     }
     try {
-      if (!confirmPlaintext) {
+      if (!confirmPlaintext && !resetExpiredPqmail) {
         try {
           const plan = await call<{
             plaintext_smtp?: string[]
+            expired_pqmail?: string[]
+            conflicted_pqmail?: string[]
             requires_plaintext_confirmation?: boolean
           }>('email/plan_send', { input: payload })
           if (at !== generation) return
+          if ((plan?.conflicted_pqmail?.length ?? 0) > 0) {
+            error = t('emailPqmailKeyConflict', { recipients: (plan.conflicted_pqmail ?? []).join(', ') })
+            return
+          }
+          if ((plan?.expired_pqmail?.length ?? 0) > 0) {
+            pendingExpiredRecipients = plan.expired_pqmail ?? []
+            expiredConfirmOpen = true
+            return
+          }
           if (plan?.requires_plaintext_confirmation && (plan.plaintext_smtp?.length ?? 0) > 0) {
             pendingPlaintextRecipients = plan.plaintext_smtp ?? []
             plaintextConfirmOpen = true
@@ -535,6 +549,21 @@
   onConfirm={async () => {
     plaintextConfirmOpen = false
     await send(true)
+  }}
+  {onReview}
+/>
+
+<Confirm
+  focusCancel
+  testid="email-expired-pqmail-confirm"
+  bind:open={expiredConfirmOpen}
+  title={t('emailPqmailExpiredTitle')}
+  description={t('emailPqmailExpiredBody', { recipients: pendingExpiredRecipients.join(', ') })}
+  confirm={t('emailPqmailExpiredAction')}
+  tone="danger"
+  onConfirm={async () => {
+    expiredConfirmOpen = false
+    await send(true, true)
   }}
   {onReview}
 />

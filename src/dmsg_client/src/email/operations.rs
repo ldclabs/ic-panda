@@ -14,7 +14,7 @@ use dmsg_protocol::email::{
     MAX_EMAIL_INLINE_BYTES, MAX_EMAIL_RECIPIENTS, email_dedup_key, verify_email_key_descriptor,
     verify_email_sig,
 };
-use pqmail_core::discovery::{DnsPqmailPolicy, parse_dns_pqmail_txt};
+use pqmail_core::discovery::DnsPqmailPolicy;
 use serde_json::{Value as Json, json};
 
 const CMD_EMAIL_KEY: &str = "dmsg/email/key/v1";
@@ -112,15 +112,17 @@ pub async fn publish_email_key<H: Hold>(
     grace_until_ms: Option<u64>,
 ) -> Result<Json> {
     let h = Unlocked::new(h).await?;
-    let (_, (cose_sign, pq_sig_pub)) = h
+    let (_, (cose_sign, pq_sig_pub, publish_pqmail)) = h
         .signed(|c| {
             let (row, _) = c.current(&email_key_object(&h.account.to_string()))?;
             ensure(row.state == crate::store::SYNCED, Error::RekeyRequired)?;
-            c.sign_current_email_key_descriptor(grace_prev_gen, grace_until_ms)
+            let (cose_sign, pq_sig_pub) =
+                c.sign_current_email_key_descriptor(grace_prev_gen, grace_until_ms)?;
+            let publish_pqmail = c.pqmail_signing_private_key().is_ok();
+            Ok((cose_sign, pq_sig_pub, publish_pqmail))
         })
         .await?;
     let mut payload = json!({ "cose_sign": cose_sign });
-    let publish_pqmail = pq_sig_pub.is_some();
     if let Some(pub_b64) = pq_sig_pub {
         payload["pq_sig_pub"] = Json::String(pub_b64);
     }
@@ -153,13 +155,7 @@ pub(super) async fn publish_pqmail_bundles<H: Hold>(h: &Unlocked<'_, H>) -> Resu
             .with(|c| {
                 let (row, _) = c.current(&email_key_object(&h.account.to_string()))?;
                 ensure(row.state == crate::store::SYNCED, Error::RekeyRequired)?;
-                c.export_pqmail_key_bundle(
-                    &address,
-                    PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
-                    None,
-                    None,
-                    &[],
-                )
+                c.export_pqmail_key_bundle(&address, PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
             })
             .await?;
         let wire = base64::Engine::decode(
@@ -261,9 +257,13 @@ fn flag_resealed_forward(summary: &mut EmailMessageSummary) {
     }
 }
 
-/// Discover first-contact SMTP keys before predicting delivery or sending. A pinned recipient
-/// fails closed; for any other recipient a failed or broken discovery only means no key, and
-/// only an authenticated absence admits a waiting `PQMail-Key` header.
+/// Discover first-contact SMTP keys (and refresh expired pins) through the authenticated
+/// `dmsg-core` relay proxy (`GET /v1/emails/pqmail-discover`), never contacting external
+/// domains directly from the client.
+///
+/// Pinned recipients whose bundle expired and cannot be refreshed are surfaced in
+/// `plan.expired_pqmail` (never silently downgraded); directory rollback/tampering conflicts
+/// are surfaced in `plan.conflicted_pqmail` (blocked from one-click send downgrade).
 pub async fn plan_email_send<H: Hold>(
     raw_h: &H,
     input: &ComposeEmailInput,
@@ -272,10 +272,11 @@ pub async fn plan_email_send<H: Hold>(
     if !pqmail::pqmail_allowed(input) {
         return h.with(|c| c.plan_recipient_groups(input)).await;
     }
-    let relay = h.with(|c| Ok(c.relay())).await?;
-    let mut policies = BTreeMap::new();
+    let mut absent_or_err_domains: BTreeMap<String, DnsPqmailPolicy> = BTreeMap::new();
+    let mut conflicted_addrs: BTreeSet<String> = BTreeSet::new();
     for raw in input.to.iter().chain(&input.cc).chain(&input.bcc) {
-        let Some(addr) = pqmail::recipient_smtp(raw.trim()) else {
+        let trimmed = raw.trim();
+        let Some(addr) = pqmail::recipient_smtp(trimmed) else {
             continue;
         };
         let pinned = h.with(|c| Ok(c.pqmail_get_pin(&addr)?.is_some())).await?;
@@ -287,149 +288,94 @@ pub async fn plan_email_send<H: Hold>(
             _ => continue,
         };
         if pinned {
-            let wire = lookup_directory(&relay, &id)
-                .await?
-                .ok_or(Error::RekeyRequired)?;
-            h.with(|c| c.accept_directory_bundle(&addr, &wire)).await?;
+            if let Ok(disc) = discover_pqmail_via_relay(&h, &id, true).await
+                && let Some(wire) = disc.bundle_bytes
+                && h.with(|c| c.accept_directory_bundle(&addr, &wire))
+                    .await
+                    .is_err()
+            {
+                conflicted_addrs.insert(trimmed.to_owned());
+            }
             continue;
         }
-        let policy = match policies.get(&id.domain) {
-            Some(policy) => *policy,
-            None => {
-                let policy = lookup_pqmail_policy(&relay, &id.domain)
-                    .await
-                    .unwrap_or(DnsPqmailPolicy::Error);
-                policies.insert(id.domain.clone(), policy);
-                policy
+        if let Some(&cached_policy) = absent_or_err_domains.get(&id.domain) {
+            if cached_policy == DnsPqmailPolicy::Absent {
+                h.with(|c| c.accept_pending_header(&addr, cached_policy, None))
+                    .await?;
             }
+            continue;
+        }
+        let Ok(disc) = discover_pqmail_via_relay(&h, &id, false).await else {
+            absent_or_err_domains.insert(id.domain.clone(), DnsPqmailPolicy::Error);
+            continue;
         };
-        match policy {
+        match disc.policy {
             DnsPqmailPolicy::Absent => {
-                h.with(|c| c.accept_pending_header(&addr, policy, None))
-                    .await?
+                absent_or_err_domains.insert(id.domain.clone(), DnsPqmailPolicy::Absent);
+                h.with(|c| c.accept_pending_header(&addr, disc.policy, None))
+                    .await?;
             }
-            DnsPqmailPolicy::Error => {}
+            DnsPqmailPolicy::Error => {
+                absent_or_err_domains.insert(id.domain.clone(), DnsPqmailPolicy::Error);
+            }
             DnsPqmailPolicy::Optional | DnsPqmailPolicy::Directory => {
-                match lookup_directory(&relay, &id).await {
-                    Ok(Some(wire)) => {
-                        let _ = h.with(|c| c.accept_directory_bundle(&addr, &wire)).await;
-                    }
-                    Ok(None) => {
-                        h.with(|c| c.accept_pending_header(&addr, policy, Some(404)))
-                            .await?
-                    }
-                    Err(_) => {}
+                if let Some(wire) = disc.bundle_bytes {
+                    let _ = h.with(|c| c.accept_directory_bundle(&addr, &wire)).await;
+                } else if disc.bundle_status == Some(404) {
+                    h.with(|c| c.accept_pending_header(&addr, disc.policy, Some(404)))
+                        .await?;
                 }
             }
         }
     }
-    h.with(|c| c.plan_recipient_groups(input)).await
+    let mut plan = h.with(|c| c.plan_recipient_groups(input)).await?;
+    if !conflicted_addrs.is_empty() {
+        plan.expired_pqmail
+            .retain(|addr| !conflicted_addrs.contains(addr));
+        plan.conflicted_pqmail = conflicted_addrs.into_iter().collect();
+    }
+    Ok(plan)
 }
 
-async fn lookup_pqmail_policy(relay: &Cloud, domain: &str) -> Result<DnsPqmailPolicy> {
-    let q = format!(
-        "https://cloudflare-dns.com/dns-query?name=_pqmail.{}&type=TXT",
-        domain
+struct RelayPqmailDiscovery {
+    policy: DnsPqmailPolicy,
+    bundle_status: Option<u16>,
+    bundle_bytes: Option<Vec<u8>>,
+}
+
+async fn discover_pqmail_via_relay<H: Hold>(
+    h: &Unlocked<'_, H>,
+    id: &pqmail_core::identity::MailboxIdentity,
+    always_fetch_bundle: bool,
+) -> Result<RelayPqmailDiscovery> {
+    let mode = if always_fetch_bundle {
+        "always"
+    } else {
+        "policy_gated"
+    };
+    let path = format!(
+        "/v1/emails/pqmail-discover?domain={}&local_hash={}&mode={mode}",
+        id.domain, id.local_hash_hex
     );
-    let response = discovery_get(relay, &q, "application/dns-json", 65536).await?;
-    ensure(response.status().is_success(), Error::PolicyStale)?;
-    let dns: Json = serde_json::from_slice(response.body()).map_err(|_| Error::PolicyStale)?;
-    let policy = match dns["Status"].as_u64() {
-        Some(3) => DnsPqmailPolicy::Absent,
-        Some(0) if dns["TC"] != true => {
-            let records: Vec<_> = dns["Answer"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|r| r["type"] == 16)
-                .map(|r| {
-                    r["data"]
-                        .as_str()
-                        .unwrap_or("")
-                        .trim_matches('"')
-                        .replace("\" \"", "")
-                })
-                .collect();
-            parse_dns_pqmail_txt(Some(
-                &records.iter().map(String::as_str).collect::<Vec<_>>(),
-            ))
-        }
+    let data = h.get(&path).await?;
+    let policy = match data["policy"].as_str() {
+        Some("absent") => DnsPqmailPolicy::Absent,
+        Some("optional") => DnsPqmailPolicy::Optional,
+        Some("directory") => DnsPqmailPolicy::Directory,
         _ => DnsPqmailPolicy::Error,
     };
-    Ok(policy)
-}
-
-async fn lookup_directory(
-    relay: &Cloud,
-    id: &pqmail_core::identity::MailboxIdentity,
-) -> Result<Option<bytes::Bytes>> {
-    let mut url = url::Url::parse(&format!("https://{}{}", id.domain, id.well_known_path()))
-        .map_err(|_| Error::IntegrityFailed)?;
-    let origin = url.origin();
-    for redirects in 0..=3 {
-        let response = discovery_get(
-            relay,
-            url.as_str(),
-            "application/pqmail-key-bundle+cose",
-            256 * 1024,
-        )
-        .await?;
-        if response.status().is_redirection() {
-            let location = response
-                .headers()
-                .get("location")
-                .and_then(|v| v.to_str().ok())
-                .ok_or(Error::IntegrityFailed)?;
-            url = url.join(location).map_err(|_| Error::IntegrityFailed)?;
-            ensure(
-                redirects < 3
-                    && url.origin() == origin
-                    && url.username().is_empty()
-                    && url.password().is_none(),
-                Error::PolicyStale,
-            )?;
-            continue;
-        }
-        if response.status().as_u16() == 404 {
-            return Ok(None);
-        }
-        ensure(response.status().as_u16() == 200, Error::PolicyStale)?;
-        ensure(
-            response
-                .headers()
-                .get("content-type")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|s| s.split(';').next())
-                .is_some_and(|v| {
-                    v.trim()
-                        .eq_ignore_ascii_case("application/pqmail-key-bundle+cose")
-                }),
-            Error::IntegrityFailed,
-        )?;
-        return Ok(Some(response.into_body()));
-    }
-    Err(Error::PolicyStale)
-}
-
-async fn discovery_get(
-    relay: &Cloud,
-    url: &str,
-    accept: &str,
-    limit: usize,
-) -> Result<http::Response<bytes::Bytes>> {
-    let http = relay.http()?;
-    let request = http
-        .get(url)
-        .header("Accept", accept)
-        .build()
-        .map_err(|_| Error::IntegrityFailed)?;
-    relay
-        .while_online(async {
-            crate::transport::send(&http, request, "pqmail", crate::transport::READ, limit)
-                .await
-                .map_err(|_| Error::Unavailable("PQMail discovery unavailable".into()))
-        })
-        .await
+    let bundle_status = data["bundle_status"]
+        .as_u64()
+        .and_then(|s| u16::try_from(s).ok());
+    let bundle_bytes = match (bundle_status, data["bundle_b64"].as_str()) {
+        (Some(200), Some(encoded)) => Some(unb64(encoded)?),
+        _ => None,
+    };
+    Ok(RelayPqmailDiscovery {
+        policy,
+        bundle_status,
+        bundle_bytes,
+    })
 }
 
 /// Compose, verify recipients, encrypt, upload (inline or `InboxDO` `ContentDO` R2 chunks),
@@ -449,7 +395,25 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "recipients",
     )?;
 
-    let plan = plan_email_send(&h, &input).await?;
+    let mut plan = plan_email_send(&h, &input).await?;
+    ensure_valid(plan.conflicted_pqmail.is_empty(), "pqmail_key_conflict")?;
+    if !plan.expired_pqmail.is_empty() {
+        ensure_valid(
+            input.reset_expired_pqmail_pins,
+            "confirm_reset_expired_pqmail",
+        )?;
+        let expired = plan.expired_pqmail.clone();
+        h.with(|c| {
+            for raw in &expired {
+                if let Some(smtp) = pqmail::recipient_smtp(raw) {
+                    c.pqmail_clear_pin(&smtp)?;
+                }
+            }
+            Ok(())
+        })
+        .await?;
+        plan = h.with(|c| c.plan_recipient_groups(&input)).await?;
+    }
     ensure_valid(
         !plan.requires_plaintext_confirmation || input.confirm_plaintext_recipients,
         "confirm_plaintext_recipients",
@@ -677,7 +641,6 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                     Ok(c.export_pqmail_key_bundle(
                         from_addr,
                         PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
-                        None,
                         None,
                         &[],
                     )
@@ -2424,23 +2387,29 @@ pub async fn get_email<H: Hold>(
             (None, None) => return Err(Error::IntegrityFailed),
             (Some(_), _) => Vec::new(),
         };
-        // A user opening an encrypted SMTP message may need its sender's directory key.
-        // Do not contact a sender's server while merely synchronizing the inbox.
+        // Proxy sender directory lookup through `dmsg-core` only for approved messages
+        // (never in Screener/Trash, and never when MX already confirmed `_pqmail` DNS absence
+        // for a DKIM-covered `PQMail-Key` header), avoiding client IP and read-receipt leaks.
         let mut optional_404 = false;
         if smtp
+            && cached.summary.folder != "screener"
+            && cached.summary.folder != "trash"
             && let Some(meta) = &cached.auth_results
             && meta["pqmail_passthrough"] == true
             && meta["dmarc_pass"] == true
+            && !(meta["pqmail_dns_absent"] == true && meta["pqmail_dkim_domain"].is_string())
             && let Some(sender) = meta["header_from"].as_str()
             && let Ok(id) = pqmail_core::identity::normalize_smtp(sender)
             && !h.with(|c| Ok(c.pqmail_get_pin(sender)?.is_some())).await?
+            && let Ok(disc) = discover_pqmail_via_relay(&h, &id, true).await
         {
-            let relay = h.with(|c| Ok(c.relay())).await?;
-            if let Some(wire) = lookup_directory(&relay, &id).await? {
+            if let Some(wire) = disc.bundle_bytes {
                 h.with(|c| c.accept_directory_bundle(sender, &wire)).await?;
-            } else if meta["pqmail_dkim_domain"].is_string() {
-                optional_404 =
-                    lookup_pqmail_policy(&relay, &id.domain).await? == DnsPqmailPolicy::Optional;
+            } else if disc.bundle_status == Some(404)
+                && disc.policy == DnsPqmailPolicy::Optional
+                && meta["pqmail_dkim_domain"].is_string()
+            {
+                optional_404 = true;
             }
         }
         let trust = if cached.summary.source == "dmsg_internal" {

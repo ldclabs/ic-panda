@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Kirim salinan tanpa enkripsi ke sebagian penerima?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_expired_action" formatted="false">"Lupakan kunci &amp; kirim email standar"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"Kunci enkripsi untuk %1$s telah kedaluwarsa dan tidak dapat diperbarui otomatis. Batalkan untuk menunggu pesan baru dari mereka, atau lupakan kunci yang kedaluwarsa dan kirim sebagai email standar."</string>
+    <string name="email_pqmail_expired_title" formatted="false">"Kunci enkripsi kedaluwarsa"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"Lupakan kunci enkripsi"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Menghapus kunci enkripsi PQMail tersimpan untuk %1$s. Pesan berikutnya akan dikirim sebagai email standar hingga Anda menerima kunci bertanda tangan baru."</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Lupakan kunci enkripsi?"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"Kunci enkripsi dihapus"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"Kunci enkripsi untuk %1$s berubah secara tak terduga. Pengiriman diblokir untuk mencegah pemalsuan. Jika Anda telah memverifikasi perubahan tersebut, lupakan kunci tersimpan dari pesan pengirim ini terlebih dahulu."</string>
     <string name="email_previous" formatted="false">"Email sebelumnya"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

@@ -227,7 +227,8 @@ class EmailModelsTest {
                       "data_b64": "eyJ0b3RhbCI6NDJ9",
                       "size": 12
                     }
-                  ]
+                  ],
+                  "pqmail_sender_pinned": true
                 }
                 """.trimIndent(),
             ),
@@ -235,6 +236,7 @@ class EmailModelsTest {
         assertEquals("pqmail_e2ee_verified", detail.summary.securityTier)
         assertEquals("pqmail/1", detail.summary.wireFormat)
         assertTrue(detail.summary.isBccCopy)
+        assertTrue(detail.pqmailSenderPinned)
         assertEquals(2, detail.summary.spoofWarningDetails.size)
         assertEquals("outer_from_mismatch", detail.summary.spoofWarningDetails[0].kind)
         assertEquals("spoof@evil.example", detail.summary.spoofWarningDetails[0].outerFrom)
@@ -250,8 +252,10 @@ class EmailModelsTest {
                 subject = "Mixed",
                 text = "Hello",
                 confirmPlaintextRecipients = true,
+                resetExpiredPqmailPins = true,
             ),
         )
         assertTrue(encoded.contains("\"confirm_plaintext_recipients\":true"))
+        assertTrue(encoded.contains("\"reset_expired_pqmail_pins\":true"))
     }
 }

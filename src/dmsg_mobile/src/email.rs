@@ -158,9 +158,22 @@ impl MobileEngine {
                         &address,
                         dmsg_client::email::PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
                         None,
-                        None,
                         &[],
                     )
+                })
+                .await
+            })
+        })
+        .await
+    }
+
+    /// Explicitly forget the locally pinned `PQMail/1` key bundle for `address`.
+    pub async fn email_pqmail_forget_pin(&self, address: String) -> Result<ObjectSnapshot> {
+        self.held_object(move |h| {
+            Box::pin(async move {
+                h.with(|c| {
+                    let cleared = c.pqmail_clear_pin(&address)?;
+                    Ok(json!({ "cleared": cleared }))
                 })
                 .await
             })

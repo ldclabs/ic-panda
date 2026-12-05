@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"要向部分收件人傳送非端對端加密副本嗎？"</string>
     <string name="email_policy_and_keys" formatted="false">"接收原則與金鑰"</string>
     <string name="email_pq_preview" formatted="false">"后量子端到端加密（X-Wing + ML-DSA-65）。"</string>
+    <string name="email_pqmail_expired_action" formatted="false">"忘記公鑰並以一般郵件傳送"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"%1$s 的端對端加密公鑰已過期，且無法自動更新。您可以取消並等待對方寄出新郵件以自動續期，或忘記過期公鑰並以一般郵件傳送。"</string>
+    <string name="email_pqmail_expired_title" formatted="false">"加密公鑰已過期"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"忘記加密公鑰"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"將移除本機儲存的 %1$s 的 PQMail 加密公鑰。在重新收到對方簽章的新公鑰前，後續郵件將以一般郵件傳送。"</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"忘記此聯絡人的加密公鑰？"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"已移除加密公鑰"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"%1$s 的加密公鑰發生異常變更。為防範竄改已封鎖傳送；若您已核實變更，請先在對方郵件的安全詳情中忘記已儲存公鑰。"</string>
     <string name="email_previous" formatted="false">"上一封郵件"</string>
     <string name="email_privacy_aliases" formatted="false">"隱私別名"</string>
     <string name="email_publish_key" formatted="false">"发布邮箱密钥"</string>

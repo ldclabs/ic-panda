@@ -1212,6 +1212,8 @@
 	<string>Ini-encrypt sa device na ito…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
+	<key>Encryption key removed</key>
+	<string>Tinanggal ang encryption key</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>Maaaring manatiling bisa ang mga kasalukuyang pahintulot sa login nang hanggang 12 oras. Mananatili ang pahintulot ng mga device sa nilalaman.</string>
 	<key>Expired</key>
 	<string>Nag-expire na</string>
+	<key>Expired encryption key</key>
+	<string>Nag-expire na ang encryption key</string>
 	<key>Expires</key>
 	<string>Mag-e-expire</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>Para sa site na ito</string>
 	<key>For your everyday essentials.</key>
 	<string>Para sa iyong mga pang-araw-araw na mahalaga.</string>
+	<key>Forget encryption key</key>
+	<string>Kalimutan ang encryption key</string>
+	<key>Forget encryption key?</key>
+	<string>Kalimutan ang encryption key?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>Kalimutan ang key at magpadala ng karaniwang email</string>
 	<key>Freeze this wallet?</key>
 	<string>I-freeze ang wallet na ito?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>Alisin ang lokal na agent na ito</string>
 	<key>Remove this local agent?</key>
 	<string>Alisin ang lokal na agent na ito?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>Tinatanggal ang naka-save na PQMail encryption key para sa %@. Ipapadala ang mga susunod na mensahe bilang karaniwang email hanggang makatanggap ka ng bagong nilagdaang key.</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>Ang pag-alis ng reference ay hindi nagtatanggal ng file. Ang mga kasalukuyang sanggunian ay pinapanatili kahit na nawawala ang kanilang mga file sa device na ito.</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>Mananatili ang kopya sa iPhone na ito bilang read-only para ma-import. Pagkatapos, sasali ang iPhone na ito sa iyong account bilang bagong device: mag-sign in, saka aprubahan ito mula sa ibang device o i-recover ang account. Gagana pa rin ang lumang iPhone.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>Ang naka-encrypt na bersyon ay gagamit ng cloud storage. Ang iyong lokal na kopya ay mananatili sa device na ito.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>Hindi inaasahang nagbago ang encryption key para sa %@. Hinarang ang pagpapadala bilang proteksyon laban sa pakikialam. Kung naberipika mo ang pagbabago, kalimutan muna ang naka-save na key mula sa mensahe ng nagpadalang ito.</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>Nag-expire na ang encryption key para sa %@ at hindi awtomatikong ma-update. Kanselahin upang maghintay ng bagong mensahe mula sa kanila, o kalimutan ang nag-expire na key at ipadala bilang karaniwang email.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>Ang mga na-export na kredensyal ay hindi magagamit o nag-expire. Buksan ang dMsg para gumawa ng bagong snapshot.</string>
 	<key>The file changed or cannot be read</key>

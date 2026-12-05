@@ -107,6 +107,7 @@
   let composeThreadId = $state('')
   let confirmEmptyTrash = $state(false)
   let confirmBccReplyAll = $state(false)
+  let forgetPinAddress = $state<string | null>(null)
   let handledQueryTo = ''
   let handledQueryOpen = ''
 
@@ -143,6 +144,31 @@
       : bytes >= 1024
         ? `${Math.max(1, Math.round(bytes / 1024))} KiB`
         : `${bytes} B`
+
+  function extractEmailAddress(raw: string | null | undefined): string {
+    const trimmed = (raw ?? '').trim()
+    if (!trimmed) return ''
+    const match = trimmed.match(/<([^<>\s]+@[^<>\s]+)>/)
+    if (match) return match[1].trim()
+    return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(trimmed) ? trimmed : ''
+  }
+
+  async function doForgetPqmailPin() {
+    const addr = forgetPinAddress
+    if (!addr || busy) return
+    busy = true
+    try {
+      await call('email/pqmail_forget_pin', { address: addr })
+      if (!alive) return
+      forgetPinAddress = null
+      toast(() => t('emailPqmailForgetKeyDone'))
+      if (readingId) await loadDetail(readingId, allowRemoteImages)
+    } catch (e) {
+      if (alive) toast(() => errorText(e))
+    } finally {
+      if (alive) busy = false
+    }
+  }
 
   function displaySender(item: any): string {
     if (item.folder === 'sent' || item.source === 'sent') {
@@ -925,6 +951,22 @@
                   {#if detail.auth_results}
                     <div class="font-mono text-code break-all">{JSON.stringify(detail.auth_results)}</div>
                   {/if}
+                  {#if detail.pqmail_sender_pinned}
+                    {@const pinnedAddr = extractEmailAddress(s.from) || extractEmailAddress(s.mail_from)}
+                    {#if pinnedAddr}
+                      <div class="pt-1">
+                        <button
+                          type="button"
+                          class={buttonClass('subtle', 'xs')}
+                          disabled={busy}
+                          onclick={() => (forgetPinAddress = pinnedAddr)}
+                          data-testid="email-pqmail-forget-key"
+                        >
+                          {t('emailPqmailForgetKey')}
+                        </button>
+                      </div>
+                    {/if}
+                  {/if}
                 </div>
               </Collapsible>
             </div>
@@ -1149,6 +1191,17 @@
     confirm={t('emailEmptyTrash')}
     tone="danger"
     onConfirm={doEmptyTrash}
+    onReview={reloadLocal}
+  />
+  <Confirm
+    focusCancel
+    testid="email-pqmail-forget-key-confirm"
+    bind:open={() => forgetPinAddress !== null, (open) => { if (!open) forgetPinAddress = null }}
+    title={t('emailPqmailForgetKeyConfirmTitle')}
+    description={t('emailPqmailForgetKeyConfirmBody', { address: forgetPinAddress ?? '' })}
+    confirm={t('emailPqmailForgetKey')}
+    tone="danger"
+    onConfirm={doForgetPqmailPin}
     onReview={reloadLocal}
   />
 {/if}

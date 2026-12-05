@@ -126,6 +126,13 @@ data class EmailDetail(
     val authentication: Map<String, String> = emptyMap(),
     val aiAttribution: EmailAiAttribution? = null,
     val structuredParts: List<EmailStructuredPart> = emptyList(),
+    val pqmailSenderPinned: Boolean = false,
+)
+
+data class EmailSendPlan(
+    val plaintextRecipients: List<String> = emptyList(),
+    val expiredPqmailRecipients: List<String> = emptyList(),
+    val conflictedPqmailRecipients: List<String> = emptyList(),
 )
 
 data class ScreenerStatus(
@@ -255,6 +262,7 @@ data class EmailComposeInput(
     val threadId: String? = null,
     val confirmSafetyWarnings: Boolean = false,
     val confirmPlaintextRecipients: Boolean = false,
+    val resetExpiredPqmailPins: Boolean = false,
 )
 
 fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject {
@@ -279,6 +287,7 @@ fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject 
     input.threadId?.let { put("thread_id", it) }
     put("confirm_safety_warnings", input.confirmSafetyWarnings)
     if (input.confirmPlaintextRecipients) put("confirm_plaintext_recipients", true)
+    if (input.resetExpiredPqmailPins) put("reset_expired_pqmail_pins", true)
 }.toString()
 
 fun formatEmailSizeBytes(bytes: ULong): String {
@@ -429,6 +438,7 @@ fun parseEmailDetail(value: JsonElement): EmailDetail {
         emailKeyGen = row.unsigned("email_key_gen")?.toUInt(),
         aiAttribution = aiAttribution,
         structuredParts = structuredParts,
+        pqmailSenderPinned = row.flag("pqmail_sender_pinned", false),
     )
 }
 
@@ -565,12 +575,33 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
-    /** Sends the email; [onDone] receives the recipients who refused it, empty when all accepted. */
-    fun planSend(input: EmailComposeInput, onError: (String) -> Unit, onDone: (List<String>) -> Unit) {
+    /** Plans delivery security groups, surfacing expired or conflicted PQMail pins before send. */
+    fun planSend(input: EmailComposeInput, onError: (String) -> Unit, onDone: (EmailSendPlan) -> Unit) {
         client.perform({ core ->
             val plan = core.emailPlanSendJson(encodeEmailComposeInput(input)).decode().objectValue()
-            if (plan.requiredFlag("requires_plaintext_confirmation")) plan.strings("plaintext_smtp") else emptyList()
+            EmailSendPlan(
+                plaintextRecipients = if (plan.requiredFlag("requires_plaintext_confirmation")) {
+                    plan.strings("plaintext_smtp")
+                } else {
+                    emptyList()
+                },
+                expiredPqmailRecipients = (plan["expired_pqmail"] as? JsonArray)
+                    ?.mapNotNull { (it as? JsonPrimitive)?.content }
+                    .orEmpty(),
+                conflictedPqmailRecipients = (plan["conflicted_pqmail"] as? JsonArray)
+                    ?.mapNotNull { (it as? JsonPrimitive)?.content }
+                    .orEmpty(),
+            )
         }, key = "email:plan-send", quiet = true, onError = onError) { onDone(it) }
+    }
+
+    fun forgetPqmailPin(address: String, onDone: () -> Unit = {}) {
+        client.perform({ core ->
+            core.emailPqmailForgetPin(address)
+        }, key = "email:pqmail-forget-pin") {
+            detail.value()?.summary?.emailId?.let { id -> loadDetail(id) }
+            onDone()
+        }
     }
 
     fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (undelivered: List<String>) -> Unit) {

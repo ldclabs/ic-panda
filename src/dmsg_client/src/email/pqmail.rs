@@ -1,35 +1,34 @@
 //! `PQMail/1` (Draft v0.5) client integration for `dmsg_client`:
-//! - Exporting signed `PQMailKeyBundle` with composite `MLDSA65-Ed25519-SHA512`
-//!   (`-65550`), `rollover_chain` (`-65541`), and optional `pqmail-icp-state/1`
-//!   proof.
+//! - Synced account-level composite `MLDSA65-Ed25519-SHA512` (`-65550`) signing
+//!   keys and `SelfBundleRecord` rollover state across `VaultUnlock` devices.
+//! - Exporting signed `PQMailKeyBundle` with automatic `rollover_chain` (`-65541`)
+//!   and retired-key retention for RFC 9921 LTV verification.
 //! - Per-address Profile 0 `PQMail-Key` header policy (normal addresses enabled
 //!   by default; privacy aliases opt-in).
 //! - Local LDK-sealed TOFU/verified `PQMailKeyBundle` pin store with rollback,
-//!   rollover, and anti-downgrade enforcement.
-//! - Mixed-recipient delivery grouping with plaintext confirmation detection.
+//!   rollover, anti-downgrade enforcement, and explicit user pin reset.
+//! - Mixed-recipient delivery grouping with plaintext and expired-key confirmation.
 //! - Dual-format (`PQMail/1` + legacy `dmsg-email/1`) opening, isolated single-
 //!   recipient Bcc sealing, chunked AEAD attachments, and `PQMail-AI/1`
 //!   structured-part separation.
 
 use super::{
-    ComposeEmailInput, EmailAiAttribution, EmailAttachment, EmailSecurityTier, EmailStructuredPart,
+    ComposeEmailInput, EMAIL_KEY_KIND, EmailAiAttribution, EmailAttachment, EmailKeyRecord,
+    EmailSecurityTier, EmailStructuredPart,
     operations::{extract_dmsg_handle_candidate, is_external_email_address},
 };
 use crate::client::Client;
-use crate::codec::{b64, sha256, unb64};
+use crate::codec::{MAX_RECORD, b64, canonical, decode, sha256, unb64};
 use crate::now_ms;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STD;
-use dmsg_protocol::pqmail_icp::{
-    IcpTrustRoot, VerifiedIcpBundle, verify_icp_key_bundle, verify_icp_manifest_signer,
-};
 use dmsg_types::{Error, Result, ensure};
 use pqmail_core::{
     ai::SubjectKind,
     akp::{AeadAlg, AkpPublicKey},
     bundle::{
         BundlePin, BundleVerifyOptions, DirectoryProofStatus, KeyBundlePayload, RolloverLink,
-        SigningKeyEntry, TrustProof, VerifiedKeyBundle, check_bundle_update, sign_key_bundle,
+        SigningKeyEntry, VerifiedKeyBundle, check_bundle_update, sign_key_bundle,
         verify_key_bundle,
     },
     crypto::EncryptionPrivateKey,
@@ -49,13 +48,18 @@ use pqmail_core::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use zeroize::Zeroizing;
 
 /// Inline attachment ceiling before using chunked AEAD encrypted blobs (`64 KiB`).
 pub const PQMAIL_INLINE_PART_LIMIT: usize = 64 * 1024;
 
-/// Default `PQMailKeyBundle` validity period (`30 days` in seconds).
-pub const PQMAIL_DEFAULT_BUNDLE_TTL_SECS: i64 = 30 * 86_400;
+/// Default `PQMailKeyBundle` validity period (`90 days` in seconds).
+pub const PQMAIL_DEFAULT_BUNDLE_TTL_SECS: i64 = 90 * 86_400;
 
+/// Synced vault content kind for per-address `PQMail/1` self-bundle state.
+pub const PQMAIL_SELF_BUNDLE_KIND: &str = "pqmail_bundle";
+
+const MAX_RETIRED_SIGNING_KEYS: usize = 4;
 const PQMAIL_PENDING_HEADER_PREFIX: &str = "pqmail-pending-header:";
 const PQMAIL_PIN_PREFIX: &str = "pqmail-pin:";
 const PQMAIL_SELF_BUNDLE_PREFIX: &str = "pqmail-self-bundle:";
@@ -121,14 +125,12 @@ pub struct PqmailPinRecord {
     /// True if authenticated by a configured trust proof (`pqmail_e2ee_verified`);
     /// false if Profile 0/A TOFU (`pqmail_e2ee_tofu`).
     pub verified: bool,
-    /// Locally configured root used to authenticate this ICP pin.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icp_root: Option<IcpTrustRoot>,
     /// Unix timestamp in seconds when this pin was last updated.
     pub updated_at_secs: i64,
 }
 
-/// Persisted self-bundle metadata used to generate `rollover_chain` links on rotation.
+/// Synced self-bundle metadata used across devices to avoid version collisions
+/// and generate `rollover_chain` links on rotation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct SelfBundleRecord {
     address: String,
@@ -138,12 +140,16 @@ struct SelfBundleRecord {
     rollover_history: Vec<RolloverLink>,
     #[serde(default)]
     wire_b64: Option<String>,
+    #[serde(default)]
+    issued_at: i64,
+    #[serde(default)]
+    expires_at: i64,
 }
 
 /// Recipient security-delivery grouping produced before sending a mixed email.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecipientDeliveryPlan {
-    /// Recipients reachable via `PQMail/1` with verified directory/ICP proof (`pqmail_e2ee_verified`).
+    /// Recipients reachable via `PQMail/1` with verified directory proof (`pqmail_e2ee_verified`).
     pub pqmail_verified: Vec<String>,
     /// Recipients reachable via `PQMail/1` TOFU (`pqmail_e2ee_tofu`).
     pub pqmail_tofu: Vec<String>,
@@ -151,6 +157,14 @@ pub struct RecipientDeliveryPlan {
     pub dmsg_legacy: Vec<String>,
     /// External SMTP recipients with no known E2EE key (transport TLS/plaintext only).
     pub plaintext_smtp: Vec<String>,
+    /// Pinned `PQMail/1` recipients whose cached bundle expired and could not be refreshed
+    /// from a directory (e.g. Profile 0 contacts). Never silently downgraded.
+    #[serde(default)]
+    pub expired_pqmail: Vec<String>,
+    /// Pinned `PQMail/1` recipients whose directory returned a conflicting or rolled-back
+    /// key bundle (suspected tampering). Blocked from one-click send downgrade.
+    #[serde(default)]
+    pub conflicted_pqmail: Vec<String>,
     /// True when E2EE recipients and plaintext SMTP recipients are mixed in the same draft
     /// and explicit sender confirmation is required before downgrading the plaintext group.
     pub requires_plaintext_confirmation: bool,
@@ -261,6 +275,28 @@ fn self_bundle_storage_key(id: &MailboxIdentity) -> String {
     )
 }
 
+fn self_bundle_object_id(account: &str, id: &MailboxIdentity) -> String {
+    hex::encode(*sha256(&canonical(&(
+        "dmsg/pqmail-self-bundle/1",
+        account,
+        &id.domain,
+        &id.local_hash_hex,
+    ))))
+}
+
+fn decode_pqmail_signing_seed(b64_seed: &str) -> Result<SigningPrivateKey> {
+    let raw = Zeroizing::new(unb64(b64_seed)?);
+    ensure(raw.len() == 64, Error::IntegrityFailed)?;
+    let mut mldsa65_seed = [0u8; 32];
+    let mut ed25519_seed = [0u8; 32];
+    mldsa65_seed.copy_from_slice(&raw[..32]);
+    ed25519_seed.copy_from_slice(&raw[32..64]);
+    Ok(SigningPrivateKey::Composite {
+        mldsa65_seed,
+        ed25519_seed,
+    })
+}
+
 fn format_mailbox_display(addr: &MailboxAddr) -> String {
     let raw = parse_wire_mailto(&addr.uri)
         .map(|id| format!("{}@{}", id.local, id.domain))
@@ -288,15 +324,144 @@ fn origin_class_label(origin: pqmail_core::ai::OriginClass) -> &'static str {
 }
 
 impl Client {
-    /// Derive this device's `PQMail/1` signing private key (`MLDSA65-Ed25519-SHA512`
-    /// composite when ML-DSA-65 is enrolled on the device).
+    /// Derive the account's active synced `PQMail/1` composite signing private key
+    /// (`MLDSA65-Ed25519-SHA512`) from [`EmailKeyRecord`].
     pub fn pqmail_signing_private_key(&self) -> Result<SigningPrivateKey> {
-        let keys = self.keys()?;
-        let pq_seed = keys.pq_signing.as_deref().ok_or(Error::RekeyRequired)?;
-        Ok(SigningPrivateKey::Composite {
-            mldsa65_seed: *pq_seed,
-            ed25519_seed: *keys.signing,
-        })
+        let ring = self.email_key_record()?.ok_or(Error::NotFound)?;
+        let active = ring
+            .keys
+            .iter()
+            .find(|k| k.r#gen == ring.current_gen)
+            .ok_or(Error::IntegrityFailed)?;
+        let seed_b64 = active
+            .pqmail_signing_seed
+            .as_deref()
+            .ok_or(Error::RekeyRequired)?;
+        decode_pqmail_signing_seed(seed_b64)
+    }
+
+    /// Collect all synced `PQMail/1` signing private keys (current, retired, and any
+    /// conflict copies of `EMAIL_KEY_KIND`) indexed by 32-byte `kid`.
+    fn pqmail_signing_keys_by_kid(&self) -> Result<BTreeMap<[u8; 32], SigningPrivateKey>> {
+        let account = self.account()?.id.to_string();
+        let id = super::email_key_object(&account);
+        let mut records = Vec::new();
+        if let Ok((_, rec)) = self.current(&id) {
+            records.push(rec);
+        }
+        for copy in self.workspace.store.conflicts(EMAIL_KEY_KIND)? {
+            if copy.item == id {
+                records.push(crate::content::record(&copy)?);
+            }
+        }
+        let mut by_kid = BTreeMap::new();
+        for record in records {
+            if let Ok(plain) = record.open(self.environment(), self.roots()?)
+                && let Ok(ring) = decode::<EmailKeyRecord>(&plain, MAX_RECORD)
+            {
+                for entry in ring.keys {
+                    if let Some(seed_b64) = entry.pqmail_signing_seed.as_deref()
+                        && let Ok(sk) = decode_pqmail_signing_seed(seed_b64)
+                    {
+                        by_kid.entry(sk.public_key().kid()).or_insert(sk);
+                    }
+                }
+            }
+        }
+        Ok(by_kid)
+    }
+
+    fn load_self_bundle_record(&self, id: &MailboxIdentity) -> Result<Option<SelfBundleRecord>> {
+        let account = self.account()?.id.to_string();
+        let obj_id = self_bundle_object_id(&account, id);
+        let mut best: Option<SelfBundleRecord> = None;
+        let mut consider = |candidate: SelfBundleRecord| {
+            let replace = best
+                .as_ref()
+                .is_none_or(|cur| candidate.bundle_version > cur.bundle_version);
+            if replace {
+                best = Some(candidate);
+            }
+        };
+
+        if let Ok((_, rec)) = self.current(&obj_id)
+            && !rec.tombstone
+            && let Ok(plain) = rec.open(self.environment(), self.roots()?)
+            && let Ok(decoded) = decode::<SelfBundleRecord>(&plain, MAX_RECORD)
+        {
+            consider(decoded);
+        }
+        for copy in self.workspace.store.conflicts(PQMAIL_SELF_BUNDLE_KIND)? {
+            if copy.item == obj_id
+                && let Ok(rec) = crate::content::record(&copy)
+                && !rec.tombstone
+                && let Ok(plain) = rec.open(self.environment(), self.roots()?)
+                && let Ok(decoded) = decode::<SelfBundleRecord>(&plain, MAX_RECORD)
+            {
+                consider(decoded);
+            }
+        }
+        if let Some(local) = self
+            .workspace
+            .private::<SelfBundleRecord>(self.keys()?, &self_bundle_storage_key(id))?
+        {
+            consider(local);
+        }
+        Ok(best)
+    }
+
+    fn save_self_bundle_record(
+        &mut self,
+        id: &MailboxIdentity,
+        record: &SelfBundleRecord,
+    ) -> Result<()> {
+        let account = self.account()?.id.to_string();
+        let obj_id = self_bundle_object_id(&account, id);
+        let parent_rev = self.current(&obj_id).ok().map(|(row, _)| row.revision);
+        let payload = Zeroizing::new(canonical(record));
+        self.write(
+            PQMAIL_SELF_BUNDLE_KIND,
+            obj_id,
+            parent_rev,
+            false,
+            &payload,
+            None,
+        )?;
+        self.workspace
+            .put_private(self.keys()?, &self_bundle_storage_key(id), record)
+    }
+
+    /// Return true when any synced self-published `PQMail/1` bundle for `@dmsg.net` is within
+    /// the final quarter of its validity window and ready for renewal by any administrator device.
+    pub(super) fn has_due_synced_pqmail_bundle(&self, now_secs: i64) -> Result<bool> {
+        for row in self
+            .workspace
+            .store
+            .objects_of_kind(PQMAIL_SELF_BUNDLE_KIND)?
+        {
+            let Ok(rec) = crate::content::record(&row) else {
+                continue;
+            };
+            if rec.tombstone {
+                continue;
+            }
+            let Ok(plain) = rec.open(self.environment(), self.roots()?) else {
+                continue;
+            };
+            let Ok(bundle) = decode::<SelfBundleRecord>(&plain, MAX_RECORD) else {
+                continue;
+            };
+            if bundle.expires_at > bundle.issued_at
+                && let Ok(id) = parse_wire_mailto(&bundle.address)
+                && id.domain == "dmsg.net"
+            {
+                let ttl = bundle.expires_at.saturating_sub(bundle.issued_at);
+                if bundle.expires_at.saturating_sub(now_secs) <= ttl / 4 {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 
     /// Derive all synced X-Wing `EncryptionPrivateKey`s (current + retired) for
@@ -325,28 +490,32 @@ impl Client {
         Ok(out)
     }
 
-    /// Export a signed Tag 18 `PQMailKeyBundle` for `smtp_address` (e.g. `alice@dmsg.net`),
-    /// automatically appending a `rollover_chain` link when rotating from a previously
-    /// exported bundle on this device, and attaching an optional `pqmail-icp-state/1` proof.
+    /// Export a signed Tag 18 `PQMailKeyBundle` for `smtp_address` (e.g. `alice@dmsg.net`)
+    /// using the account's synced `PQMail/1` signing key, automatically appending a
+    /// `rollover_chain` link across renewals or key-ring rotations and syncing bundle state
+    /// across devices.
     pub fn export_pqmail_key_bundle(
-        &self,
+        &mut self,
         smtp_address: &str,
         ttl_secs: i64,
         prior_signer: Option<&SigningPrivateKey>,
-        icp_proof: Option<TrustProof>,
         extra_signing_keys: &[SigningKeyEntry],
     ) -> Result<ExportedPqmailKeyBundle> {
-        let account = self.account()?;
+        let account = self.account()?.clone();
         let id = normalize_smtp(smtp_address).map_err(|_| dmsg_types::invalid("email address"))?;
+        let ring = self.email_key_record()?.ok_or(Error::NotFound)?;
+        let active_entry = ring
+            .keys
+            .iter()
+            .find(|k| k.r#gen == ring.current_gen)
+            .ok_or(Error::IntegrityFailed)?;
         let signer = self.pqmail_signing_private_key()?;
         let enc_keys = self.pqmail_encryption_private_keys()?;
         let active_enc_pub = enc_keys[0].public_key();
         let now_secs = i64::try_from(now_ms() / 1000).map_err(|_| Error::IntegrityFailed)?;
         let ttl = ttl_secs.max(3600);
 
-        let storage_key = self_bundle_storage_key(&id);
-        let prev_record: Option<SelfBundleRecord> =
-            self.workspace.private(self.keys()?, &storage_key)?;
+        let prev_record = self.load_self_bundle_record(&id)?;
         let id = match &prev_record {
             Some(prev) => parse_wire_mailto(&prev.address).map_err(|_| Error::IntegrityFailed)?,
             None => id,
@@ -372,21 +541,57 @@ impl Client {
                     })
             })
             .transpose()?;
+        let default_valid_from =
+            ((active_entry.created_at / 1000) as i64).min(now_secs.saturating_sub(60));
         let valid_from = prior_bundle
             .as_ref()
             .and_then(|b| b.find_signing_key(&signer_kid))
-            .map_or(now_secs - 60, |key| key.valid_from);
+            .map_or(default_valid_from, |key| key.valid_from);
         let mut signing_keys = vec![
             SigningKeyEntry::unrestricted(signer_pub, valid_from, None)
                 .map_err(|_| Error::IntegrityFailed)?,
         ];
+        // Retain recently retired account signing keys (with `revoked_at`) for RFC 9921 LTV
+        // verification of historical emails sent before a key-ring rotation.
+        let mut retired_added = 0usize;
+        for entry in ring.keys.iter().rev() {
+            if entry.r#gen == ring.current_gen || retired_added >= MAX_RETIRED_SIGNING_KEYS {
+                continue;
+            }
+            let Some(seed_b64) = entry.pqmail_signing_seed.as_deref() else {
+                continue;
+            };
+            let Ok(retired_sk) = decode_pqmail_signing_seed(seed_b64) else {
+                continue;
+            };
+            let retired_pub = retired_sk.public_key();
+            let retired_kid = retired_pub.kid();
+            if signing_keys.iter().any(|k| k.kid == retired_kid) {
+                continue;
+            }
+            let retired_valid_from = prior_bundle
+                .as_ref()
+                .and_then(|b| b.find_signing_key(&retired_kid))
+                .map_or(((entry.created_at / 1000) as i64).min(now_secs), |k| {
+                    k.valid_from
+                });
+            let revoked_at = entry
+                .retired_at
+                .map(|t| ((t / 1000) as i64).max(retired_valid_from.saturating_add(1)))
+                .unwrap_or_else(|| now_secs.max(retired_valid_from.saturating_add(1)));
+            if let Ok(item) =
+                SigningKeyEntry::unrestricted(retired_pub, retired_valid_from, Some(revoked_at))
+            {
+                signing_keys.push(item);
+                retired_added += 1;
+            }
+        }
         for extra in extra_signing_keys {
-            if extra.kid != signer_kid {
+            if signing_keys.iter().all(|k| k.kid != extra.kid) {
                 signing_keys.push(extra.clone());
             }
         }
 
-        let proofs: Vec<TrustProof> = icp_proof.into_iter().collect();
         if let Some(bundle) = &prior_bundle
             && bundle
                 .payload
@@ -397,7 +602,7 @@ impl Client {
             && bundle.payload.address == id.address
             && bundle.payload.encryption_keys == [active_enc_pub.clone()]
             && bundle.payload.signing_keys == signing_keys
-            && bundle.trust_proofs == proofs
+            && bundle.trust_proofs.is_empty()
             && let Some(wire) = prev_record.as_ref().and_then(|r| r.wire_b64.as_ref())
         {
             return Ok(ExportedPqmailKeyBundle {
@@ -428,8 +633,12 @@ impl Client {
 
         let mut rollover_chain = Vec::new();
         if let Some(prev) = &prev_record {
-            let endorsing_signer = prior_signer.unwrap_or(&signer);
-            if endorsing_signer.public_key().kid() == prev.signer_kid {
+            let synced_keys = self.pqmail_signing_keys_by_kid()?;
+            let endorsing_signer = prior_signer
+                .filter(|s| s.public_key().kid() == prev.signer_kid)
+                .or_else(|| (signer_kid == prev.signer_kid).then_some(&signer))
+                .or_else(|| synced_keys.get(&prev.signer_kid));
+            if let Some(endorsing) = endorsing_signer {
                 let link = RolloverLink::sign(
                     &id.address,
                     prev.bundle_version,
@@ -438,7 +647,7 @@ impl Client {
                     next_payload_sha256,
                     signer_kid,
                     now_secs,
-                    endorsing_signer,
+                    endorsing,
                     false,
                 )
                 .map_err(|_| Error::IntegrityFailed)?;
@@ -452,7 +661,7 @@ impl Client {
             }
         }
 
-        let wire = sign_key_bundle(&payload, &signer, &proofs, &rollover_chain, None, false)
+        let wire = sign_key_bundle(&payload, &signer, &[], &rollover_chain, None, false)
             .map_err(|_| Error::IntegrityFailed)?;
 
         let new_record = SelfBundleRecord {
@@ -462,9 +671,10 @@ impl Client {
             signer_kid,
             rollover_history: rollover_chain,
             wire_b64: Some(BASE64_STD.encode(&wire)),
+            issued_at: payload.issued_at,
+            expires_at: payload.expires_at,
         };
-        self.workspace
-            .put_private(self.keys()?, &storage_key, &new_record)?;
+        self.save_self_bundle_record(&id, &new_record)?;
 
         let well_known_path = id.well_known_path();
         Ok(ExportedPqmailKeyBundle {
@@ -489,30 +699,23 @@ impl Client {
         self.workspace.private(self.keys()?, &pin_storage_key(&id))
     }
 
-    /// Verify and pin a `PQMailKeyBundle` authenticated via `pqmail-icp-state/1`
-    /// (`pqmail_e2ee_verified`), enforcing rollback protection against any prior pin.
-    pub fn pqmail_accept_icp_bundle(
-        &self,
-        smtp_address: &str,
-        bundle_cose: &[u8],
-        trust: &IcpTrustRoot,
-        now_ms_val: u64,
-    ) -> Result<PqmailPinRecord> {
-        let id = normalize_smtp(smtp_address).map_err(|_| dmsg_types::invalid("email address"))?;
-        let existing = self.pqmail_get_pin(smtp_address)?;
-        let prior_pin = existing.as_ref().map(|r| &r.pin);
-        let verified =
-            verify_icp_key_bundle(bundle_cose, smtp_address, trust, now_ms_val, prior_pin)?;
-        let rec = PqmailPinRecord {
-            pin: verified.bundle_pin,
-            bundle_cose_b64: BASE64_STD.encode(bundle_cose),
-            verified: true,
-            icp_root: Some(trust.clone()),
-            updated_at_secs: (now_ms_val / 1000) as i64,
+    /// Explicitly forget the locally pinned `PQMail/1` key bundle (and any deferred header)
+    /// for `smtp_address`. Must only be invoked on explicit user confirmation, never silently.
+    pub fn pqmail_clear_pin(&self, smtp_address: &str) -> Result<bool> {
+        let Ok(id) = normalize_smtp(smtp_address) else {
+            return Ok(false);
         };
-        self.workspace
-            .put_private(self.keys()?, &pin_storage_key(&id), &rec)?;
-        Ok(rec)
+        let existed = self
+            .workspace
+            .private::<PqmailPinRecord>(self.keys()?, &pin_storage_key(&id))?
+            .is_some();
+        self.workspace.delete_private(&pin_storage_key(&id))?;
+        let pending_key = format!(
+            "{PQMAIL_PENDING_HEADER_PREFIX}{}:{}",
+            id.domain, id.local_hash_hex
+        );
+        self.workspace.delete_private(&pending_key)?;
+        Ok(existed)
     }
 
     /// A strongly authenticated SMTP header can wait locally for a user-initiated directory check.
@@ -553,23 +756,13 @@ impl Client {
     pub(super) fn accept_directory_bundle(&self, smtp: &str, wire: &[u8]) -> Result<()> {
         let now = now_ms();
         let existing = self.pqmail_get_pin(smtp)?;
-        if let Some(record) = &existing
-            && record.verified
-        {
-            self.pqmail_accept_icp_bundle(
-                smtp,
-                wire,
-                record.icp_root.as_ref().ok_or(Error::AuthRequired)?,
-                now,
-            )?;
-            return Ok(());
-        }
         let secs = (now / 1000) as i64;
         let bundle = verify_key_bundle(wire, BundleVerifyOptions::live(secs))
             .map_err(|_| Error::IntegrityFailed)?;
         let addr = normalize_smtp(smtp).map_err(|_| dmsg_types::invalid("recipient"))?;
         ensure(addr.same_mailbox(&bundle.identity), Error::IntegrityFailed)?;
         if let Some(record) = existing {
+            // Enforces rollback protection, rollover chains, and verified -> TOFU anti-downgrade.
             check_bundle_update(&record.pin, &bundle, secs, DirectoryProofStatus::None)
                 .map_err(|_| Error::IntegrityFailed)?;
         }
@@ -579,7 +772,6 @@ impl Client {
             &PqmailPinRecord {
                 pin: bundle.to_pin(false),
                 verified: false,
-                icp_root: None,
                 bundle_cose_b64: BASE64_STD.encode(wire),
                 updated_at_secs: secs,
             },
@@ -634,7 +826,6 @@ impl Client {
             pin: verified.to_pin(false),
             bundle_cose_b64: BASE64_STD.encode(&raw_bundle),
             verified: false,
-            icp_root: None,
             updated_at_secs: now_secs,
         };
         self.workspace
@@ -642,9 +833,9 @@ impl Client {
         Ok(rec)
     }
 
-    /// Partition compose recipients into `PQMail/1` verified, `PQMail/1` TOFU,
-    /// legacy `dmsg-email/1`, and plaintext SMTP groups, indicating whether
-    /// mixed-recipient plaintext confirmation is required.
+    /// Partition compose recipients into `PQMail/1` verified, `PQMail/1` TOFU, expired
+    /// `PQMail/1` pins, legacy `dmsg-email/1`, and plaintext SMTP groups, indicating
+    /// whether mixed-recipient plaintext confirmation is required.
     pub fn plan_recipient_groups(
         &self,
         input: &ComposeEmailInput,
@@ -670,10 +861,14 @@ impl Client {
                 && let Some(smtp) = &smtp
                 && let Some(pin) = self.pqmail_get_pin(smtp)?
             {
-                if pin.verified {
-                    plan.pqmail_verified.push(addr.to_owned());
+                if self.pqmail_delivery_key(smtp).is_ok() {
+                    if pin.verified {
+                        plan.pqmail_verified.push(addr.to_owned());
+                    } else {
+                        plan.pqmail_tofu.push(addr.to_owned());
+                    }
                 } else {
-                    plan.pqmail_tofu.push(addr.to_owned());
+                    plan.expired_pqmail.push(addr.to_owned());
                 }
             } else if is_external_email_address(addr)
                 || (is_privacy_alias && addr.contains('@') && !addr.starts_with('@'))
@@ -698,15 +893,6 @@ impl Client {
             .map_err(|_| Error::IntegrityFailed)?;
         let bundle = verify_key_bundle(&raw, BundleVerifyOptions::live((now_ms() / 1000) as i64))
             .map_err(|_| Error::RekeyRequired)?;
-        if pin.verified {
-            verify_icp_key_bundle(
-                &raw,
-                smtp,
-                pin.icp_root.as_ref().ok_or(Error::RekeyRequired)?,
-                now_ms(),
-                Some(&pin.pin),
-            )?;
-        }
         let id = normalize_smtp(smtp).map_err(|_| Error::IntegrityFailed)?;
         ensure(
             bundle.identity.same_mailbox(&id) && bundle.payload_sha256 == pin.pin.payload_sha256,
@@ -1058,7 +1244,7 @@ impl Client {
         raw_eml: &str,
         recipient_smtp: &str,
         sender_bundle: &VerifiedKeyBundle,
-        certified: Option<&VerifiedIcpBundle>,
+        verified_bundle: bool,
         now_secs: i64,
         evidence_time: Option<i64>,
     ) -> Result<OpenedPqmailMessage> {
@@ -1102,14 +1288,6 @@ impl Client {
             }
         })?;
 
-        if let Some(icp) = certified {
-            ensure(
-                icp.bundle.payload_sha256 == sender_bundle.payload_sha256,
-                Error::AuthRequired,
-            )?;
-            verify_icp_manifest_signer(&opened.verified, icp, evidence_time)
-                .map_err(|_| Error::AuthRequired)?;
-        }
         let mut spoof_warnings = Vec::new();
         let inner_from_id = parse_wire_mailto(&opened.verified.manifest.from.uri)
             .map_err(|_| Error::IntegrityFailed)?;
@@ -1195,7 +1373,7 @@ impl Client {
         };
 
         Ok(OpenedPqmailMessage {
-            security_tier: if certified.is_some() {
+            security_tier: if verified_bundle {
                 EmailSecurityTier::PqmailE2eeVerified
             } else {
                 EmailSecurityTier::PqmailE2eeTofu
@@ -1311,18 +1489,6 @@ impl Client {
             .as_u64()
             .filter(|t| *t > 0 && *t <= now_ms().saturating_add(300_000));
         let evidence = received.map(|ms| (ms / 1000) as i64);
-        let certified = if pin.verified {
-            let root = pin.icp_root.as_ref().ok_or(Error::RekeyRequired)?;
-            Some(verify_icp_key_bundle(
-                &wire,
-                sender,
-                root,
-                received.unwrap_or_else(now_ms),
-                Some(&pin.pin),
-            )?)
-        } else {
-            None
-        };
         let opts = if evidence.is_some() {
             BundleVerifyOptions::historical(now)
         } else {
@@ -1339,9 +1505,7 @@ impl Client {
             let Ok(id) = normalize_smtp(rcpt) else {
                 continue;
             };
-            let record: Option<SelfBundleRecord> = self
-                .workspace
-                .private(self.keys()?, &self_bundle_storage_key(&id))?;
+            let record = self.load_self_bundle_record(&id)?;
             let published = record
                 .and_then(|r| parse_wire_mailto(&r.address).ok())
                 .map(|addr| format!("{}@{}", addr.local, addr.domain));
@@ -1349,7 +1513,7 @@ impl Client {
                 raw_text,
                 published.as_deref().unwrap_or(rcpt),
                 &bundle,
-                certified.as_ref(),
+                pin.verified,
                 now,
                 evidence,
             ) {
@@ -1383,10 +1547,10 @@ mod tests {
         alice.ensure_email_key_ring(false).unwrap();
         bob.ensure_email_key_ring(false).unwrap();
         let alice_key = alice
-            .export_pqmail_key_bundle("Alice@example.org", 3600, None, None, &[])
+            .export_pqmail_key_bundle("Alice@example.org", 3600, None, &[])
             .unwrap();
         let bob_key = bob
-            .export_pqmail_key_bundle("Bob@example.net", 3600, None, None, &[])
+            .export_pqmail_key_bundle("Bob@example.net", 3600, None, &[])
             .unwrap();
         let plain = format!(
             "From: Bob@example.net\r\nPQMail-Key: {}\r\nContent-Type: text/plain\r\n\r\nHello",
@@ -1560,38 +1724,23 @@ mod tests {
         assert!(should_attach_pqmail_key_header(true, Some(true)));
         assert!(!should_attach_pqmail_key_header(false, Some(false)));
 
-        // Export v1 and v2 bundles with rollover_chain (-65541).
+        // Export v1 and v2 bundles with automatic rollover_chain (-65541) across key-ring rotation.
         let alice_b1 = alice
-            .export_pqmail_key_bundle(
-                "alice@dmsg.net",
-                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
-                None,
-                None,
-                &[],
-            )
+            .export_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
             .unwrap();
         assert_eq!(alice_b1.bundle_version, 1);
         let repeat = alice
-            .export_pqmail_key_bundle(
-                "alice@dmsg.net",
-                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
-                None,
-                None,
-                &[],
-            )
+            .export_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
             .unwrap();
         assert_eq!(alice_b1, repeat);
         alice.ensure_email_key_ring(true).unwrap();
         let alice_b2 = alice
-            .export_pqmail_key_bundle(
-                "alice@dmsg.net",
-                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
-                None,
-                None,
-                &[],
-            )
+            .export_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
             .unwrap();
         assert_eq!(alice_b2.bundle_version, 2);
+        // Rotating the account key ring rotates BOTH X-Wing and PQMail signing keys.
+        assert_ne!(alice_b1.signer_kid_hex, alice_b2.signer_kid_hex);
+        assert_ne!(alice_b1.encryption_kid_hex, alice_b2.encryption_kid_hex);
 
         let now_secs = (now_ms() / 1000) as i64;
         let dkim = DkimSummary {
@@ -1670,6 +1819,9 @@ mod tests {
             BundleVerifyOptions::live(now_secs),
         )
         .unwrap();
+        assert_eq!(alice_bundle.payload.signing_keys.len(), 2);
+        assert!(alice_bundle.payload.signing_keys[0].revoked_at.is_none());
+        assert!(alice_bundle.payload.signing_keys[1].revoked_at.is_some());
 
         // Bob opens To copy cleanly -> is_bcc_copy = false, large chunk decrypted, structured part isolated.
         let bob_opened = bob
@@ -1677,7 +1829,7 @@ mod tests {
                 &copies[0].raw_eml,
                 "bob@provider-b.example",
                 &alice_bundle,
-                None,
+                false,
                 now_secs,
                 None,
             )
@@ -1698,7 +1850,7 @@ mod tests {
                 &copies[1].raw_eml,
                 "charlie@audit.example",
                 &alice_bundle,
-                None,
+                false,
                 now_secs,
                 None,
             )
@@ -1719,7 +1871,7 @@ mod tests {
                 &spoofed_eml,
                 "bob@provider-b.example",
                 &alice_bundle,
-                None,
+                false,
                 now_secs,
                 None,
             )
@@ -1744,5 +1896,77 @@ mod tests {
         assert!(plan.attaches_pqmail_key_header);
         assert_eq!(plan.dmsg_legacy, vec!["bob@dmsg.net"]);
         assert_eq!(plan.plaintext_smtp, vec!["plain@external.example"]);
+    }
+
+    #[tokio::test]
+    async fn expired_tofu_pin_surfaces_in_plan_and_clears_only_on_explicit_reset() {
+        let a = TempDir::new();
+        let b = TempDir::new();
+        let mut alice = unlocked(&a.0, false, None);
+        let mut bob = unlocked(&b.0, false, None);
+        alice.ensure_email_key_ring(false).unwrap();
+        bob.ensure_email_key_ring(false).unwrap();
+
+        // Mint an already-expired bundle for bob@gmail.com and pin it locally in alice's store.
+        let past_issued = (now_ms() / 1000) as i64 - 7200;
+        let past_expires = past_issued + 3600;
+        let bob_sk = bob.pqmail_signing_private_key().unwrap();
+        let bob_enc = bob.pqmail_encryption_private_keys().unwrap()[0].public_key();
+        let payload = KeyBundlePayload {
+            address: "mailto:bob@gmail.com".into(),
+            bundle_version: 1,
+            issued_at: past_issued,
+            expires_at: past_expires,
+            encryption_keys: vec![bob_enc],
+            signing_keys: vec![
+                SigningKeyEntry::unrestricted(bob_sk.public_key(), past_issued - 60, None).unwrap(),
+            ],
+            prev_bundle_hash: None,
+            stable_subject_uri: None,
+        };
+        let wire = sign_key_bundle(&payload, &bob_sk, &[], &[], None, false).unwrap();
+        let verified =
+            verify_key_bundle(&wire, BundleVerifyOptions::historical(past_issued + 10)).unwrap();
+        let id = normalize_smtp("bob@gmail.com").unwrap();
+        alice
+            .workspace
+            .put_private(
+                alice.keys().unwrap(),
+                &pin_storage_key(&id),
+                &PqmailPinRecord {
+                    pin: verified.to_pin(false),
+                    bundle_cose_b64: BASE64_STD.encode(&wire),
+                    verified: false,
+                    updated_at_secs: past_issued,
+                },
+            )
+            .unwrap();
+
+        // Local plan classifies the expired pin into `expired_pqmail`, never silently plaintext.
+        let draft: ComposeEmailInput = serde_json::from_value(serde_json::json!({
+            "from_address": "alice@dmsg.net",
+            "to": ["bob@gmail.com"],
+            "subject": "Follow-up",
+            "text": "Are you still on PQMail?"
+        }))
+        .unwrap();
+        let plan = alice.plan_recipient_groups(&draft).unwrap();
+        assert_eq!(plan.expired_pqmail, vec!["bob@gmail.com"]);
+        assert!(plan.pqmail_tofu.is_empty());
+        assert!(plan.plaintext_smtp.is_empty());
+
+        // Sending without explicit confirmation fails closed with confirm_reset_expired_pqmail.
+        let err = super::super::send_email(&alice.hold(), draft.clone())
+            .await
+            .unwrap_err();
+        assert_eq!(err, dmsg_types::invalid("confirm_reset_expired_pqmail"));
+        assert!(alice.pqmail_get_pin("bob@gmail.com").unwrap().is_some());
+
+        // Explicit clear removes the expired pin and lets the recipient plan as ordinary SMTP.
+        assert!(alice.pqmail_clear_pin("bob@gmail.com").unwrap());
+        assert!(!alice.pqmail_clear_pin("bob@gmail.com").unwrap());
+        let after = alice.plan_recipient_groups(&draft).unwrap();
+        assert!(after.expired_pqmail.is_empty());
+        assert_eq!(after.plaintext_smtp, vec!["bob@gmail.com"]);
     }
 }

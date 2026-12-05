@@ -1212,6 +1212,8 @@
 	<string>Đang mã hóa trên thiết bị này…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
+	<key>Encryption key removed</key>
+	<string>Đã xóa khóa mã hóa</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>Quyền đăng nhập đã cấp có thể còn hiệu lực tối đa 12 giờ. Quyền truy cập nội dung của thiết bị được giữ nguyên.</string>
 	<key>Expired</key>
 	<string>Đã hết hạn</string>
+	<key>Expired encryption key</key>
+	<string>Khóa mã hóa đã hết hạn</string>
 	<key>Expires</key>
 	<string>Hết hạn</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>Cho trang này</string>
 	<key>For your everyday essentials.</key>
 	<string>Cho những thứ thiết yếu hằng ngày.</string>
+	<key>Forget encryption key</key>
+	<string>Quên khóa mã hóa</string>
+	<key>Forget encryption key?</key>
+	<string>Quên khóa mã hóa?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>Quên khóa và gửi email thông thường</string>
 	<key>Freeze this wallet?</key>
 	<string>Đóng băng ví này?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>Xóa tác tử địa phương này</string>
 	<key>Remove this local agent?</key>
 	<string>Xóa tác tử địa phương này?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>Xóa khóa mã hóa PQMail đã lưu cho %@. Các thư tiếp theo sẽ được gửi như email thông thường cho đến khi bạn nhận được khóa mới có chữ ký.</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>Việc xóa tham chiếu sẽ không xóa tệp. Các tài liệu tham khảo hiện có được lưu giữ ngay cả khi tệp của chúng bị thiếu trên thiết bị này.</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>Bản sao được giữ trên iPhone này ở chế độ chỉ đọc để nhập. Sau đó iPhone này tham gia tài khoản như thiết bị mới: đăng nhập, rồi phê duyệt từ thiết bị khác hoặc khôi phục tài khoản. iPhone cũ vẫn hoạt động.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>Phiên bản được mã hóa sẽ sử dụng bộ nhớ đám mây. Bản sao cục bộ của bạn vẫn còn trên thiết bị này.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>Khóa mã hóa của %@ đã thay đổi bất thường. Đã chặn gửi để chống giả mạo. Nếu bạn đã xác minh thay đổi, hãy quên khóa đã lưu từ một thư của người gửi này trước.</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>Khóa mã hóa của %@ đã hết hạn và không thể tự động cập nhật. Hủy để chờ thư mới từ họ, hoặc quên khóa đã hết hạn và gửi dưới dạng email thông thường.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>Thông tin đăng nhập đã xuất không có sẵn hoặc đã hết hạn. Mở dMsg để tạo ảnh chụp nhanh mới.</string>
 	<key>The file changed or cannot be read</key>

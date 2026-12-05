@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Hantar salinan tidak disulitkan kepada sebahagian penerima?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_expired_action" formatted="false">"Lupakan kunci &amp; hantar e-mel biasa"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"Kunci penyulitan untuk %1$s telah tamat tempoh dan tidak dapat dikemas kini secara automatik. Batal untuk menunggu mesej baharu daripada mereka, atau lupakan kunci tamat tempoh dan hantar sebagai e-mel biasa."</string>
+    <string name="email_pqmail_expired_title" formatted="false">"Kunci penyulitan tamat tempoh"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"Lupakan kunci penyulitan"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Memadam kunci penyulitan PQMail tersimpan untuk %1$s. Mesej akan datang akan dihantar sebagai e-mel biasa sehingga anda menerima kunci bertandatangan baharu."</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Lupakan kunci penyulitan?"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"Kunci penyulitan dipadam"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"Kunci penyulitan untuk %1$s berubah secara tidak dijangka. Penghantaran disekat bagi melindungi daripada pemalsuan. Jika anda telah mengesahkan perubahan ini, lupakan kunci tersimpan daripada mesej penghantar ini terlebih dahulu."</string>
     <string name="email_previous" formatted="false">"E-mel sebelumnya"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

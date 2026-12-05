@@ -1212,6 +1212,8 @@
 	<string>Cifrando en este dispositivo…</string>
 	<key>Encryption identity changed</key>
 	<string>Cambió la identidad de cifrado</string>
+	<key>Encryption key removed</key>
+	<string>Clave de cifrado eliminada</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>Las autorizaciones de acceso existentes pueden seguir siendo válidas hasta 12 horas. Los dispositivos conservan su acceso al contenido.</string>
 	<key>Expired</key>
 	<string>Caducado</string>
+	<key>Expired encryption key</key>
+	<string>Clave de cifrado caducada</string>
 	<key>Expires</key>
 	<string>Caduca</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>Para este sitio</string>
 	<key>For your everyday essentials.</key>
 	<string>Para lo esencial de cada día.</string>
+	<key>Forget encryption key</key>
+	<string>Olvidar clave de cifrado</string>
+	<key>Forget encryption key?</key>
+	<string>¿Olvidar clave de cifrado?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>Olvidar clave y enviar correo estándar</string>
 	<key>Freeze this wallet?</key>
 	<string>¿Congelar esta cartera?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>Eliminar este agente local</string>
 	<key>Remove this local agent?</key>
 	<string>¿Eliminar este agente local?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>Elimina la clave de cifrado PQMail guardada para %@. Los futuros mensajes se enviarán como correo estándar hasta que recibas una clave nueva firmada.</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>Quitar una referencia no elimina el archivo. Las referencias existentes se conservan aunque sus archivos no estén en este dispositivo.</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>La copia se conserva en este iPhone, de solo lectura, para importarla. Después este iPhone se une a tu cuenta como dispositivo nuevo: inicia sesión y apruébalo desde otro dispositivo o recupera la cuenta. El iPhone anterior sigue funcionando.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>La versión cifrada ocupará espacio en la nube. Tu copia local permanece en este dispositivo.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>La clave de cifrado de %@ cambió inesperadamente. El envío está bloqueado para proteger contra manipulación. Si verificaste el cambio, olvida primero la clave guardada desde un mensaje de este remitente.</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>La clave de cifrado de %@ ha caducado y no se pudo actualizar automáticamente. Cancela para esperar un nuevo mensaje suyo u olvida la clave caducada y envía como correo estándar.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>Las credenciales exportadas no están disponibles o caducaron. Abre dMsg para crear otra instantánea.</string>
 	<key>The file changed or cannot be read</key>

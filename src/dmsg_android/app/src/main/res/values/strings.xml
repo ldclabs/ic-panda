@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Send unencrypted copy to some recipients?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_expired_action" formatted="false">"Forget key &amp; send standard email"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"The encryption key for %1$s has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email."</string>
+    <string name="email_pqmail_expired_title" formatted="false">"Expired encryption key"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"Forget encryption key"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Removes the saved PQMail encryption key for %1$s. Future messages will be sent as standard email until you receive a newly signed key."</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Forget encryption key?"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"Encryption key removed"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"The encryption key for %1$s changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first."</string>
     <string name="email_previous" formatted="false">"Previous email"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

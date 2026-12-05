@@ -16,7 +16,7 @@ use dmsg_types::{Error, Result};
 use serde_json::Value;
 
 /// The RPC methods this module serves.
-pub(crate) const METHODS: [&str; 20] = [
+pub(crate) const METHODS: [&str; 21] = [
     "email/list",
     "email/counts",
     "email/get",
@@ -32,6 +32,7 @@ pub(crate) const METHODS: [&str; 20] = [
     "email/empty_sent",
     "email/publish_key",
     "email/pqmail_bundle_export",
+    "email/pqmail_forget_pin",
     "email/settings_get",
     "email/settings_update",
     "email/alias",
@@ -47,7 +48,8 @@ pub(crate) fn events_of(method: &str) -> &'static [&'static str] {
         | "email/mark"
         | "email/screener_decide"
         | "email/empty_trash"
-        | "email/empty_sent" => &["email/changed"],
+        | "email/empty_sent"
+        | "email/pqmail_forget_pin" => &["email/changed"],
         "email/settings_update" | "email/alias" | "email/domain" | "email/publish_key" => {
             &["email/settings_changed"]
         }
@@ -168,9 +170,16 @@ impl Daemon {
                         &address,
                         ttl_secs,
                         None,
-                        None,
                         &[],
                     )?))
+                })
+                .await
+            }
+            "email/pqmail_forget_pin" => {
+                let address = text(params, "address")?;
+                hold.with(|c| {
+                    let cleared = c.pqmail_clear_pin(&address)?;
+                    Ok(serde_json::json!({ "cleared": cleared }))
                 })
                 .await
             }

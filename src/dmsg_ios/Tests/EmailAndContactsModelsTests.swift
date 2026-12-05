@@ -282,13 +282,15 @@ final class EmailAndContactsModelsTests: XCTestCase {
               "data_b64": "eyJ0b3RhbCI6NDJ9",
               "size": 12
             }
-          ]
+          ],
+          "pqmail_sender_pinned": true
         }
         """
         let detail = try decoder.decode(EmailDetailData.self, from: Data(json.utf8))
         XCTAssertEqual(detail.summary.securityTier, "pqmail_e2ee_verified")
         XCTAssertEqual(detail.summary.wireFormat, "pqmail/1")
         XCTAssertTrue(detail.summary.isBccCopy)
+        XCTAssertTrue(detail.pqmailSenderPinned)
         XCTAssertEqual(detail.summary.spoofWarnings.count, 2)
         XCTAssertEqual(detail.summary.spoofWarnings[0].outerFrom, "spoof@evil.example")
         XCTAssertEqual(detail.summary.spoofWarnings[0].signedFrom, "alice@example.org")

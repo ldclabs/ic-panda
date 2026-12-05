@@ -76,6 +76,13 @@ pub fn email_key_object(account: &str) -> String {
     hex::encode(*sha256(&canonical(&("dmsg/email-key-ring/1", account))))
 }
 
+fn random_pqmail_signing_seed() -> String {
+    let mut seed = Zeroizing::new([0u8; 64]);
+    seed[..32].copy_from_slice(&random_key());
+    seed[32..].copy_from_slice(&random_key());
+    b64(&seed[..])
+}
+
 /// One X-Wing key generation inside an account's synced `EmailKeyRecord`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -95,6 +102,11 @@ pub struct EmailKeyEntry {
     /// (used to trigger rotation if any device is revoked or loses `VaultUnlock`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vault_unlock_devices: Vec<String>,
+    /// Optional base64url-encoded 64-byte composite `PQMail/1` signing seed
+    /// (`ML-DSA-65 seed [..32] || Ed25519 seed [32..64]`), synced across all
+    /// `VaultUnlock` devices and rotated alongside `xwing_seed` on EMAIL-D04 triggers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pqmail_signing_seed: Option<String>,
 }
 
 /// Read-only legacy inbox key archived during migration from private letters (`INBOX_KEY`/`INBOX_PQ_KEY`).
@@ -388,6 +400,10 @@ pub struct EmailMessageDetail {
     /// Isolated `PQMail-AI/1` machine-readable structured parts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub structured_parts: Vec<EmailStructuredPart>,
+    /// True when the sender address currently has a locally pinned `PQMail/1` key bundle
+    /// (exposes a manual "Forget encryption key" reset action in security details).
+    #[serde(default)]
+    pub pqmail_sender_pinned: bool,
 }
 
 /// Unread & folder counts for the email sidebar / tab badges.
@@ -566,6 +582,10 @@ pub struct ComposeEmailInput {
     /// Explicitly confirm sending to mixed E2EE + plaintext SMTP recipient groups.
     #[serde(default)]
     pub confirm_plaintext_recipients: bool,
+    /// Explicitly confirm forgetting expired unrefreshable `PQMail/1` pins and
+    /// sending to those recipients as ordinary SMTP. Never clears conflicted pins.
+    #[serde(default)]
+    pub reset_expired_pqmail_pins: bool,
     /// Override Profile 0 `PQMail-Key` outbound header inclusion (defaults to `true` for
     /// regular addresses and `false` for privacy aliases).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -738,14 +758,19 @@ impl Client {
                     .iter_mut()
                     .find(|k| k.r#gen == existing.current_gen)
                     .ok_or(Error::IntegrityFailed)?;
-                if vault_unlock_devices
-                    .iter()
-                    .all(|id| active.vault_unlock_devices.contains(id))
+                let missing_pqmail_sig = active.pqmail_signing_seed.is_none();
+                if !missing_pqmail_sig
+                    && vault_unlock_devices
+                        .iter()
+                        .all(|id| active.vault_unlock_devices.contains(id))
                 {
                     let seed: [u8; 32] = unb64(&active.xwing_seed)?
                         .try_into()
                         .map_err(|_| Error::IntegrityFailed)?;
                     return Ok((existing, xwing_public(&Zeroizing::new(seed))));
+                }
+                if missing_pqmail_sig {
+                    active.pqmail_signing_seed = Some(random_pqmail_signing_seed());
                 }
                 // A newly admitted device also gets this generation. Remember it so its
                 // later removal rotates the key even when the key predates the device.
@@ -773,6 +798,7 @@ impl Client {
                     created_at: now,
                     retired_at: None,
                     vault_unlock_devices,
+                    pqmail_signing_seed: Some(random_pqmail_signing_seed()),
                 });
                 existing
             }
@@ -789,6 +815,7 @@ impl Client {
                         created_at: now,
                         retired_at: None,
                         vault_unlock_devices,
+                        pqmail_signing_seed: Some(random_pqmail_signing_seed()),
                     }],
                     legacy_inbox_keys: legacy,
                     pgp_cert_digest: None,
@@ -1394,6 +1421,7 @@ impl Client {
                 email_key_gen: None,
                 ai_attribution: None,
                 structured_parts: Vec::new(),
+                pqmail_sender_pinned: false,
             });
         }
         if let Some(order_id) = email_id.strip_prefix("legacy-sent:") {
@@ -1423,6 +1451,7 @@ impl Client {
                 email_key_gen: None,
                 ai_attribution: None,
                 structured_parts: Vec::new(),
+                pqmail_sender_pinned: false,
             });
         }
 
@@ -1444,6 +1473,11 @@ impl Client {
             }
             None => (None, 0),
         };
+        let pqmail_sender_pinned = pqmail_core::smtp::extract_addr_spec(&cached.summary.from)
+            .ok()
+            .or(cached.summary.mail_from.as_deref())
+            .and_then(|addr| self.pqmail_get_pin(addr).ok().flatten())
+            .is_some();
         Ok(EmailMessageDetail {
             summary: cached.summary,
             cc: cached.cc,
@@ -1459,6 +1493,7 @@ impl Client {
             email_key_gen: cached.email_key_gen,
             ai_attribution: body.ai_attribution,
             structured_parts: body.structured_parts,
+            pqmail_sender_pinned,
         })
     }
 

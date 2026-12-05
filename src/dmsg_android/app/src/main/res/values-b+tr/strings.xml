@@ -179,6 +179,14 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Bazı alıcılara şifresiz kopya gönderilsin mi?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_expired_action" formatted="false">"Anahtarı unut ve standart e-posta gönder"</string>
+    <string name="email_pqmail_expired_body" formatted="true">"%1$s için şifreleme anahtarının süresi doldu ve otomatik güncellenemedi. Yeni bir ileti beklemek için iptal edin veya süresi dolan anahtarı unutup standart e-posta olarak gönderin."</string>
+    <string name="email_pqmail_expired_title" formatted="false">"Şifreleme anahtarının süresi doldu"</string>
+    <string name="email_pqmail_forget_key" formatted="false">"Şifreleme anahtarını unut"</string>
+    <string name="email_pqmail_forget_key_confirm_body" formatted="true">"%1$s için kayıtlı PQMail şifreleme anahtarını kaldırır. Yeni imzalı bir anahtar alana kadar sonraki iletiler standart e-posta olarak gönderilir."</string>
+    <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Şifreleme anahtarı unutulsun mu?"</string>
+    <string name="email_pqmail_forget_key_done" formatted="false">"Şifreleme anahtarı kaldırıldı"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"%1$s için şifreleme anahtarı beklenmedik biçimde değişti. Müdahaleye karşı gönderim engellendi. Değişikliği doğruladıysanız önce bu gönderenin bir iletisinden kayıtlı anahtarı unutun."</string>
     <string name="email_previous" formatted="false">"Önceki e-posta"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

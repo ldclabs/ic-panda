@@ -1212,6 +1212,8 @@
 	<string>এই ডিভাইসে এনক্রিপ্ট করা হচ্ছে…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
+	<key>Encryption key removed</key>
+	<string>এনক্রিপশন কী মুছে ফেলা হয়েছে</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>বর্তমান লগইন অনুমতি আরও ১২ ঘণ্টা পর্যন্ত বৈধ থাকতে পারে। ডিভাইসের বিষয়বস্তুর অনুমতি অপরিবর্তিত থাকে।</string>
 	<key>Expired</key>
 	<string>মেয়াদ শেষ</string>
+	<key>Expired encryption key</key>
+	<string>এনক্রিপশন কী-এর মেয়াদ শেষ</string>
 	<key>Expires</key>
 	<string>মেয়াদ শেষ</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>এই সাইটের জন্য</string>
 	<key>For your everyday essentials.</key>
 	<string>আপনার দৈনন্দিন জরুরি জিনিসের জন্য।</string>
+	<key>Forget encryption key</key>
+	<string>এনক্রিপশন কী ভুলে যান</string>
+	<key>Forget encryption key?</key>
+	<string>এনক্রিপশন কী ভুলে যাবেন?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>কী ভুলে যান ও সাধারণ ইমেইল পাঠান</string>
 	<key>Freeze this wallet?</key>
 	<string>এই মানিব্যাগ ফ্রিজ?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>এই স্থানীয় এজেন্ট সরান</string>
 	<key>Remove this local agent?</key>
 	<string>এই স্থানীয় এজেন্টকে সরাবেন?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>%@-এর সংরক্ষিত PQMail এনক্রিপশন কী মুছে ফেলা হবে। নতুন স্বাক্ষরিত কী না পাওয়া পর্যন্ত পরবর্তী বার্তাগুলো সাধারণ ইমেইল হিসেবে পাঠানো হবে।</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>একটি রেফারেন্স মুছে ফেলা ফাইল মুছে ফেলা হয় না. এই ডিভাইসে তাদের ফাইলগুলি অনুপস্থিত থাকা সত্ত্বেও বিদ্যমান রেফারেন্সগুলি রাখা হয়৷</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>কপিটি ইমপোর্টের জন্য এই iPhone-এ শুধু পড়ার অবস্থায় থাকে। তারপর এই iPhone নতুন ডিভাইস হিসেবে আপনার অ্যাকাউন্টে যুক্ত হয়: সাইন ইন করুন, তারপর অন্য ডিভাইস থেকে অনুমোদন দিন বা অ্যাকাউন্ট পুনরুদ্ধার করুন। পুরোনো iPhone কাজ করতে থাকে।</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>এনক্রিপ্ট করা সংস্করণ ক্লাউড স্টোরেজ ব্যবহার করবে। আপনার স্থানীয় অনুলিপি এই ডিভাইসে থেকে যায়.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>%@-এর এনক্রিপশন কী অপ্রত্যাশিতভাবে পরিবর্তিত হয়েছে। জালিয়াতি থেকে সুরক্ষার জন্য পাঠানো বন্ধ করা হয়েছে। পরিবর্তনটি যাচাই করে থাকলে, আগে এই প্রেরকের কোনো বার্তা থেকে সংরক্ষিত কী ভুলে যান।</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>%@-এর এনক্রিপশন কী-এর মেয়াদ শেষ হয়েছে এবং স্বয়ংক্রিয়ভাবে আপডেট করা যায়নি। তাদের নতুন বার্তার জন্য অপেক্ষা করতে বাতিল করুন, অথবা মেয়াদোত্তীর্ণ কী ভুলে গিয়ে সাধারণ ইমেইল হিসেবে পাঠান।</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>রপ্তানিকৃত শংসাপত্রগুলি অনুপলব্ধ বা মেয়াদোত্তীর্ণ৷ একটি নতুন স্ন্যাপশট তৈরি করতে dMsg খুলুন৷</string>
 	<key>The file changed or cannot be read</key>

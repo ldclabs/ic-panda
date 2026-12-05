@@ -215,11 +215,12 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
     let emailKeyGen: UInt64?
     let aiAttribution: EmailAiAttributionData?
     let structuredParts: [EmailStructuredPartData]
+    let pqmailSenderPinned: Bool
 
     private enum CodingKeys: String, CodingKey {
         case summary, cc, bcc, messageId, inReplyTo, text, sanitizedHtml
         case blockedRemoteImages, attachments, cloudAttachments, emailKeyGen, authResults
-        case aiAttribution, structuredParts
+        case aiAttribution, structuredParts, pqmailSenderPinned
     }
 
     init(from decoder: Decoder) throws {
@@ -238,6 +239,7 @@ struct EmailDetailData: Decodable, Equatable, Sendable {
         emailKeyGen = try c.decodeIfPresent(UInt64.self, forKey: .emailKeyGen)
         aiAttribution = try c.decodeIfPresent(EmailAiAttributionData.self, forKey: .aiAttribution)
         structuredParts = try c.decodeIfPresent([EmailStructuredPartData].self, forKey: .structuredParts) ?? []
+        pqmailSenderPinned = try c.decodeIfPresent(Bool.self, forKey: .pqmailSenderPinned) ?? false
     }
 }
 
@@ -346,7 +348,21 @@ struct EmailComposeLibraryAttachmentPayload: Encodable, Equatable, Sendable {
 
 private struct EmailDeliveryPlan: Decodable {
     let plaintextSmtp: [String]
+    let expiredPqmail: [String]
+    let conflictedPqmail: [String]
     let requiresPlaintextConfirmation: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case plaintextSmtp, expiredPqmail, conflictedPqmail, requiresPlaintextConfirmation
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        plaintextSmtp = try c.decodeIfPresent([String].self, forKey: .plaintextSmtp) ?? []
+        expiredPqmail = try c.decodeIfPresent([String].self, forKey: .expiredPqmail) ?? []
+        conflictedPqmail = try c.decodeIfPresent([String].self, forKey: .conflictedPqmail) ?? []
+        requiresPlaintextConfirmation = try c.decodeIfPresent(Bool.self, forKey: .requiresPlaintextConfirmation) ?? false
+    }
 }
 
 struct EmailComposePayload: Encodable, Sendable {
@@ -362,6 +378,7 @@ struct EmailComposePayload: Encodable, Sendable {
     let threadId: String?
     let confirmSafetyWarnings: Bool
     var confirmPlaintextRecipients: Bool = false
+    var resetExpiredPqmailPins: Bool = false
 }
 
 func encodeEmailCompose(_ payload: EmailComposePayload) throws -> String {
@@ -579,6 +596,7 @@ private struct EmailDetailView: View {
     @State private var confirmingBlock = false
     @State private var confirmingDelete = false
     @State private var confirmingBccReplyAll = false
+    @State private var forgetPinAddress: String?
     @State private var showingHTML = false
     @State private var document: MailDocument?
     @State private var exportName = ""
@@ -683,6 +701,15 @@ private struct EmailDetailView: View {
                         } else if let dmarc = summary.dmarcPass {
                             LabeledContent("DMARC", value: dmarc ? "pass" : "fail")
                                 .font(.footnote)
+                        }
+                        if detail.pqmailSenderPinned,
+                           let pinnedAddr = summary.authorMailbox ?? summary.mailFrom,
+                           !pinnedAddr.isEmpty {
+                            Button("Forget encryption key", role: .destructive) {
+                                forgetPinAddress = pinnedAddr
+                            }
+                            .disabled(busy)
+                            .accessibilityIdentifier("email.pqmail.forgetKey")
                         }
                     } label: {
                         Label(sec.label, systemImage: sec.systemImage)
@@ -891,6 +918,37 @@ private struct EmailDetailView: View {
         .confirmationDialog("Reply all to a Bcc message?", isPresented: $confirmingBccReplyAll, titleVisibility: .visible) {
             Button("Reply all", role: .destructive) { openReplyAll(detail) }
         } message: { Text("You received this message as a hidden Bcc copy. Replying to all recipients will reveal your address to everyone on the thread.") }
+        .confirmationDialog(
+            "Forget encryption key?",
+            isPresented: Binding(get: { forgetPinAddress != nil }, set: { if !$0 { forgetPinAddress = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Forget encryption key", role: .destructive) {
+                if let addr = forgetPinAddress {
+                    forgetPinAddress = nil
+                    Task { await forgetPqmailPin(addr) }
+                }
+            }
+            Button("Cancel", role: .cancel) { forgetPinAddress = nil }
+        } message: {
+            Text(verbatim: String(
+                format: NSLocalizedString("Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.", comment: ""),
+                forgetPinAddress ?? ""
+            ))
+        }
+    }
+
+    private func forgetPqmailPin(_ address: String) async {
+        guard let engine = model.mailContactsEngine, !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await engine.emailPqmailForgetPin(address: address)
+            model.notice = String(localized: "Encryption key removed")
+            await load()
+        } catch {
+            model.notice = InboxLoading.message(error)
+        }
     }
 
     private func spoofWarningMessage(_ warning: EmailSpoofWarningData) -> String {
@@ -1128,6 +1186,8 @@ struct EmailComposeSheet: View {
     @State private var pickingTarget: RecipientField?
     @State private var confirmingPlaintext = false
     @State private var pendingPlaintextRecipients: [String] = []
+    @State private var confirmingExpiredPqmail = false
+    @State private var pendingExpiredPqmailRecipients: [String] = []
     @State private var sending = false
     @State private var failure: String?
 
@@ -1201,7 +1261,7 @@ struct EmailComposeSheet: View {
                     .labelStyle(.iconOnly).disabled(sending).accessibilityIdentifier("email.compose.attach")
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await send(confirmPlaintext: false) } } label: {
+                Button { Task { await send(confirmPlaintext: false, resetExpired: false) } } label: {
                     if sending { ProgressView().accessibilityLabel("Sending") }
                     else { Label("Send", systemImage: "arrow.up").labelStyle(.iconOnly) }
                 }
@@ -1217,12 +1277,23 @@ struct EmailComposeSheet: View {
             Button("Cancel", role: .cancel) {}
         }
         .confirmationDialog("Send unencrypted copy to some recipients?", isPresented: $confirmingPlaintext, titleVisibility: .visible) {
-            Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true) } }
+            Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true, resetExpired: false) } }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(verbatim: String(
                 format: NSLocalizedString("These external recipients do not have a PQMail key and will receive this message over standard SMTP without end-to-end encryption: %@", comment: ""),
                 pendingPlaintextRecipients.joined(separator: ", ")
+            ))
+        }
+        .confirmationDialog("Expired encryption key", isPresented: $confirmingExpiredPqmail, titleVisibility: .visible) {
+            Button("Forget key & send standard email", role: .destructive) {
+                Task { await send(confirmPlaintext: true, resetExpired: true) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: String(
+                format: NSLocalizedString("The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.", comment: ""),
+                pendingExpiredPqmailRecipients.joined(separator: ", ")
             ))
         }
         .onAppear {
@@ -1447,7 +1518,7 @@ struct EmailComposeSheet: View {
         fromChoices = list
     }
 
-    private func send(confirmPlaintext: Bool) async {
+    private func send(confirmPlaintext: Bool, resetExpired: Bool) async {
         guard let engine = model.mailContactsEngine, canSend else { return }
         let epoch = model.epoch
         var submitted = false
@@ -1470,14 +1541,27 @@ struct EmailComposeSheet: View {
             inReplyTo: composition.inReplyTo,
             threadId: composition.threadId,
             confirmSafetyWarnings: false,
-            confirmPlaintextRecipients: confirmPlaintext
+            confirmPlaintextRecipients: confirmPlaintext,
+            resetExpiredPqmailPins: resetExpired
         )
         do {
             let json = try encodeEmailCompose(payload)
-            if !confirmPlaintext {
+            if !confirmPlaintext && !resetExpired {
                 let snapshot = try await engine.emailPlanSendJson(inputJson: json)
                 guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
                 let plan: EmailDeliveryPlan = try model.decode(snapshot)
+                if !plan.conflictedPqmail.isEmpty {
+                    failure = String(
+                        format: NSLocalizedString("The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.", comment: ""),
+                        plan.conflictedPqmail.joined(separator: ", ")
+                    )
+                    return
+                }
+                if !plan.expiredPqmail.isEmpty {
+                    pendingExpiredPqmailRecipients = plan.expiredPqmail
+                    confirmingExpiredPqmail = true
+                    return
+                }
                 if plan.requiresPlaintextConfirmation {
                     pendingPlaintextRecipients = plan.plaintextSmtp
                     confirmingPlaintext = true

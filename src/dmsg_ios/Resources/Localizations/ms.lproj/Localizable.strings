@@ -1212,6 +1212,8 @@
 	<string>Menyulitkan pada peranti ini…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
+	<key>Encryption key removed</key>
+	<string>Kunci penyulitan dipadam</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>Kebenaran log masuk sedia ada boleh kekal sah sehingga 12 jam. Kebenaran kandungan peranti dikekalkan.</string>
 	<key>Expired</key>
 	<string>Tamat tempoh</string>
+	<key>Expired encryption key</key>
+	<string>Kunci penyulitan tamat tempoh</string>
 	<key>Expires</key>
 	<string>Tamat tempoh</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>Untuk tapak ini</string>
 	<key>For your everyday essentials.</key>
 	<string>Untuk keperluan harian anda.</string>
+	<key>Forget encryption key</key>
+	<string>Lupakan kunci penyulitan</string>
+	<key>Forget encryption key?</key>
+	<string>Lupakan kunci penyulitan?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>Lupakan kunci &amp; hantar e-mel biasa</string>
 	<key>Freeze this wallet?</key>
 	<string>Bekukan dompet ini?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>Alih keluar ejen tempatan ini</string>
 	<key>Remove this local agent?</key>
 	<string>Alih keluar ejen tempatan ini?</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>Memadam kunci penyulitan PQMail tersimpan untuk %@. Mesej akan datang akan dihantar sebagai e-mel biasa sehingga anda menerima kunci bertandatangan baharu.</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>Mengalih keluar rujukan tidak memadamkan fail. Rujukan sedia ada disimpan walaupun failnya tiada pada peranti ini.</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>Salinan kekal pada iPhone ini, baca sahaja, untuk diimport. Kemudian iPhone ini menyertai akaun anda sebagai peranti baharu: log masuk, kemudian luluskannya dari peranti lain atau pulihkan akaun. iPhone lama terus berfungsi.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>Versi yang disulitkan akan menggunakan storan awan. Salinan tempatan anda kekal pada peranti ini.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>Kunci penyulitan untuk %@ berubah secara tidak dijangka. Penghantaran disekat bagi melindungi daripada pemalsuan. Jika anda telah mengesahkan perubahan ini, lupakan kunci tersimpan daripada mesej penghantar ini terlebih dahulu.</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>Kunci penyulitan untuk %@ telah tamat tempoh dan tidak dapat dikemas kini secara automatik. Batal untuk menunggu mesej baharu daripada mereka, atau lupakan kunci tamat tempoh dan hantar sebagai e-mel biasa.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>Bukti kelayakan yang dieksport tidak tersedia atau tamat tempoh. Buka dMsg untuk membuat syot kilat baharu.</string>
 	<key>The file changed or cannot be read</key>

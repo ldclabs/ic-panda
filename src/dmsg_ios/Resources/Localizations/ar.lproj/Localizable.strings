@@ -1212,6 +1212,8 @@
 	<string>جارٍ التشفير على هذا الجهاز…</string>
 	<key>Encryption identity changed</key>
 	<string>تغيّرت هوية التشفير</string>
+	<key>Encryption key removed</key>
+	<string>تمت إزالة مفتاح التشفير</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>تشفير تقليدي من طرف إلى طرف</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>قد تبقى أذونات تسجيل الدخول الحالية صالحة لمدة تصل إلى 12 ساعة. تحتفظ أجهزة المحتوى بأذوناتها.</string>
 	<key>Expired</key>
 	<string>منتهي الصلاحية</string>
+	<key>Expired encryption key</key>
+	<string>انتهت صلاحية مفتاح التشفير</string>
 	<key>Expires</key>
 	<string>ينتهي في</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>لهذا الموقع</string>
 	<key>For your everyday essentials.</key>
 	<string>لأساسياتك اليومية.</string>
+	<key>Forget encryption key</key>
+	<string>نسيان مفتاح التشفير</string>
+	<key>Forget encryption key?</key>
+	<string>نسيان مفتاح التشفير؟</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>نسيان المفتاح والإرسال كبريد عادي</string>
 	<key>Freeze this wallet?</key>
 	<string>هل تريد تجميد هذه المحفظة؟</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>إزالة هذا الوكيل المحلي</string>
 	<key>Remove this local agent?</key>
 	<string>هل تريد إزالة هذا الوكيل المحلي؟</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>يزيل مفتاح تشفير PQMail المحفوظ لـ %@. ستُرسل الرسائل القادمة كبريد عادي حتى تتلقى مفتاحًا موقّعًا جديدًا.</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>إزالة المرجع لا تحذف الملف. تُحفظ المراجع الموجودة حتى عندما تكون ملفاتها غير موجودة على هذا الجهاز.</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>تبقى النسخة على جهاز iPhone هذا للقراءة فقط لاستيرادها. ثم ينضم جهاز iPhone هذا إلى حسابك كجهاز جديد: سجّل الدخول، ثم وافق عليه من جهاز آخر أو استعد الحساب. يستمر جهاز iPhone القديم في العمل.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>ستستخدم النسخة المشفّرة مساحة تخزين سحابية. تبقى نسختك المحلية على هذا الجهاز.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>تغيّر مفتاح التشفير لـ %@ بشكل غير متوقع. تم حظر الإرسال للحماية من التلاعب. إذا تحققت من التغيير، احذف المفتاح المحفوظ أولًا من رسالة هذا المرسل.</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>انتهت صلاحية مفتاح التشفير لـ %@ وتعذّر تحديثه تلقائيًا. ألغِ لانتظار رسالة جديدة منهم، أو احذف المفتاح المنتهي وأرسل كبريد عادي.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>بيانات الدخول المصدّرة غير متاحة أو منتهية. افتح dMsg لإنشاء لقطة جديدة.</string>
 	<key>The file changed or cannot be read</key>

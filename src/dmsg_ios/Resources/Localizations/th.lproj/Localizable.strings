@@ -1212,6 +1212,8 @@
 	<string>กำลังเข้ารหัสบนอุปกรณ์นี้…</string>
 	<key>Encryption identity changed</key>
 	<string>Encryption identity changed</string>
+	<key>Encryption key removed</key>
+	<string>ลบคีย์การเข้ารหัสแล้ว</string>
 	<key>End-to-end encrypted · Classic fallback</key>
 	<string>End-to-end encrypted · Classic fallback</string>
 	<key>End-to-end encrypted · OpenPGP</key>
@@ -1258,6 +1260,8 @@
 	<string>สิทธิ์เข้าสู่ระบบที่ออกแล้วอาจยังใช้ได้อีกสูงสุด 12 ชั่วโมง สิทธิ์เข้าถึงเนื้อหาของอุปกรณ์ยังคงอยู่</string>
 	<key>Expired</key>
 	<string>หมดอายุ</string>
+	<key>Expired encryption key</key>
+	<string>คีย์การเข้ารหัสหมดอายุแล้ว</string>
 	<key>Expires</key>
 	<string>หมดอายุ</string>
 	<key>Expires after</key>
@@ -1382,6 +1386,12 @@
 	<string>สำหรับไซต์นี้</string>
 	<key>For your everyday essentials.</key>
 	<string>สำหรับสิ่งจำเป็นในชีวิตประจำวันของคุณ</string>
+	<key>Forget encryption key</key>
+	<string>ลืมคีย์การเข้ารหัส</string>
+	<key>Forget encryption key?</key>
+	<string>ลืมคีย์การเข้ารหัสหรือไม่?</string>
+	<key>Forget key &amp; send standard email</key>
+	<string>ลืมคีย์และส่งเป็นอีเมลปกติ</string>
 	<key>Freeze this wallet?</key>
 	<string>แช่แข็งกระเป๋าเงินนี้เหรอ?</string>
 	<key>Freeze wallet</key>
@@ -2654,6 +2664,8 @@
 	<string>ลบเอเจนต์ท้องถิ่นนี้</string>
 	<key>Remove this local agent?</key>
 	<string>ลบเอเจนต์ท้องถิ่นนี้หรือไม่</string>
+	<key>Removes the saved PQMail encryption key for %@. Future messages will be sent as standard email until you receive a newly signed key.</key>
+	<string>ลบคีย์การเข้ารหัส PQMail ที่บันทึกไว้สำหรับ %@ ข้อความถัดไปจะถูกส่งเป็นอีเมลปกติจนกว่าจะได้รับคีย์ใหม่ที่ลงลายมือชื่อ</string>
 	<key>Removing a reference does not delete the file. Existing references are kept even when their files are missing on this device.</key>
 	<string>การลบข้อมูลอ้างอิงจะไม่ลบไฟล์ ข้อมูลอ้างอิงที่มีอยู่จะถูกเก็บไว้แม้ว่าไฟล์จะหายไปในอุปกรณ์นี้ก็ตาม</string>
 	<key>Rename</key>
@@ -3450,6 +3462,10 @@
 	<string>สำเนาจะเก็บไว้บน iPhone เครื่องนี้แบบอ่านอย่างเดียวเพื่อนำเข้า จากนั้น iPhone เครื่องนี้จะเข้าร่วมบัญชีของคุณเป็นอุปกรณ์ใหม่: ลงชื่อเข้าใช้ แล้วอนุมัติจากอุปกรณ์อื่นหรือกู้คืนบัญชี iPhone เครื่องเดิมยังใช้งานได้ตามปกติ</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>เวอร์ชันที่เข้ารหัสจะใช้ที่เก็บข้อมูลบนคลาวด์ สำเนาในเครื่องของคุณยังคงอยู่ในอุปกรณ์นี้</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
+	<string>คีย์การเข้ารหัสสำหรับ %@ เปลี่ยนแปลงอย่างไม่คาดคิด ระบบบล็อกการส่งเพื่อป้องกันการปลอมแปลง หากตรวจสอบการเปลี่ยนแปลงแล้ว ให้ลืมคีย์ที่บันทึกไว้จากข้อความของผู้ส่งนี้ก่อน</string>
+	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
+	<string>คีย์การเข้ารหัสสำหรับ %@ หมดอายุและไม่สามารถอัปเดตอัตโนมัติได้ ยกเลิกเพื่อรอข้อความใหม่จากอีกฝ่าย หรือลืมคีย์ที่หมดอายุแล้วส่งเป็นอีเมลปกติ</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>
 	<string>ข้อมูลรับรองที่ส่งออกไม่พร้อมใช้งานหรือหมดอายุ เปิด dMsg เพื่อสร้างสแน็ปช็อตใหม่</string>
 	<key>The file changed or cannot be read</key>
