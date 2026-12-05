@@ -219,6 +219,7 @@ async function once(
 
     let directEnabled = true
     let cachedGrant: UploadGrant | null = null
+    let grantProactive = true
     let refreshing: Promise<UploadGrant | null> | null = null
     const isFallbackError = (error: unknown) =>
       error instanceof RequestApiError &&
@@ -234,7 +235,7 @@ async function once(
       if (
         cachedGrant &&
         cachedGrant !== rejected &&
-        cachedGrant.expires_at > now() + 1_000
+        (!grantProactive || cachedGrant.expires_at > now() + 1_000)
       )
         return cachedGrant
       if (!refreshing) {
@@ -255,6 +256,9 @@ async function once(
                 false
               )
             cachedGrant = grant
+            // If the local clock is ahead of the server's clock, rely on 403 renewal
+            // instead of refetching upload-urls before every chunk.
+            grantProactive = grant.expires_at > now() + 1_000
             return grant
           })
           .catch((error) => {

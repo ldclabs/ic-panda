@@ -576,6 +576,16 @@ describe('what this browser sent', () => {
     expect(stored.has('1')).toBe(true)
     expect(stored.has('manifest')).toBe(true)
 
+    // A fast local clock (grant expires_at <= now) does not refetch upload-urls per chunk.
+    const beforeSkew = grantCount
+    await uploadFile(
+      api,
+      link,
+      { file: named(body, 'skew.bin'), sender: null, replaces: null },
+      { ...hooks(), now: () => Date.now() + 180_000 }
+    )
+    expect(grantCount - beforeSkew).toBe(1)
+
     // A second refusal after renewal is terminal, even with retry time remaining.
     let refused = 0
     const denied = new RequestApi(

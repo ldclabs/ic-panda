@@ -774,6 +774,11 @@ impl Cloud {
             crate::transport::BULK
         } else if inventory {
             crate::transport::SNAPSHOT_READ
+        } else if upload_urls {
+            crate::transport::Policy {
+                attempts: 1,
+                ..crate::transport::READ
+            }
         } else {
             crate::transport::READ
         };
@@ -1699,6 +1704,7 @@ impl Cloud {
                 )
                 .await
                 .map_err(|error| match error {
+                    crate::transport::Failure::TooLarge => Error::IntegrityFailed,
                     crate::transport::Failure::Request(error)
                         if crate::transport::transient(&error) =>
                     {
@@ -1707,7 +1713,7 @@ impl Cloud {
                             crate::diagnostic::Diagnostic::request("upload", &error).reason,
                         )
                     }
-                    _ => Error::IntegrityFailed,
+                    _ => Error::Unavailable("file upload".into()),
                 })
             })
             .await?;

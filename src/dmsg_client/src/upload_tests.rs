@@ -571,6 +571,8 @@ async fn a_slow_failed_block_does_not_stall_or_reupload_acknowledged_neighbors()
     .await
     .unwrap();
     let requests = requests.lock().unwrap();
+    // Single-attempt upload-urls probe avoids 3x READ retries on unconfigured 503.
+    assert_eq!(requests["upload-urls"], 2);
     assert_eq!(requests["0"], 4);
     for n in 1..6 {
         assert_eq!(requests[&n.to_string()], 1);
@@ -1095,8 +1097,135 @@ async fn presigned_upload_urls_sends_direct_puts_handles_412_and_renews_on_403()
     let queued = client.relay();
     client.cloud.network(false);
     assert_eq!(
+        crate::diagnostic::Diagnostic::new("upload", "http").source,
+        "upload"
+    );
+    assert_eq!(
         queued.upload_slot(&slot, chunk1).await,
         Err(crate::local::only())
     );
+    // An already-past server expires_at (fast local clock) must not refetch upload-urls per chunk.
+    client.cloud.network(true);
+    let skew_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let skew_origin = format!("http://{}", skew_listener.local_addr().unwrap());
+    relay_to(&mut client, &skew_origin);
+    warm(&mut client);
+    let skew_grants = Arc::new(AtomicUsize::new(0));
+    let skew_grants_s = skew_grants.clone();
+    let (skew_plan, skew_c0, skew_c1, skew_mf, skew_origin_s) = (
+        plan.clone(),
+        chunk0.clone(),
+        vec![9u8],
+        manifest.clone(),
+        skew_origin.clone(),
+    );
+    let skew_server = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = skew_listener.accept().await else {
+                break;
+            };
+            let (skew_grants_s, skew_plan, skew_c0, skew_c1, skew_mf, skew_origin_s) = (
+                skew_grants_s.clone(),
+                skew_plan.clone(),
+                skew_c0.clone(),
+                skew_c1.clone(),
+                skew_mf.clone(),
+                skew_origin_s.clone(),
+            );
+            tokio::spawn(async move {
+                let mut raw = Vec::new();
+                let (method, path) = loop {
+                    let mut buf = [0u8; 8192];
+                    let n = socket.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        return;
+                    }
+                    raw.extend_from_slice(&buf[..n]);
+                    let Some(end) = raw.windows(4).position(|b| b == b"\r\n\r\n") else {
+                        continue;
+                    };
+                    let head = String::from_utf8_lossy(&raw[..end]).into_owned();
+                    let len: usize = head
+                        .to_lowercase()
+                        .lines()
+                        .find_map(|l| l.strip_prefix("content-length:"))
+                        .unwrap_or("0")
+                        .trim()
+                        .parse()
+                        .unwrap();
+                    if raw.len() < end + 4 + len {
+                        continue;
+                    }
+                    let mut parts = head.lines().next().unwrap().split_whitespace();
+                    break (
+                        parts.next().unwrap().to_owned(),
+                        parts.next().unwrap().to_owned(),
+                    );
+                };
+                let (status, reply_body) = if method == "PUT" && path.starts_with("/__r2/") {
+                    (200, String::new())
+                } else if method == "POST" && path.ends_with("/uploads") {
+                    (200, r#"{"ok":true,"data":{}}"#.to_owned())
+                } else if method == "GET" && path.ends_with("/upload-urls") {
+                    let g = skew_grants_s.fetch_add(1, Ordering::SeqCst) + 1;
+                    (
+                        200,
+                        json!({
+                            "ok": true,
+                            "data": {
+                                "upload_id": skew_plan.upload_id,
+                                "expires_at": crate::now_ms().saturating_sub(60_000),
+                                "manifest": slot_json(&skew_origin_s, "manifest", &skew_mf, &skew_plan.manifest_digest, g),
+                                "chunks": [
+                                    slot_json(&skew_origin_s, "0", &skew_c0, &skew_plan.chunks[0].digest, g),
+                                    slot_json(&skew_origin_s, "1", &skew_c1, &skew_plan.chunks[1].digest, g)
+                                ]
+                            }
+                        })
+                        .to_string(),
+                    )
+                } else if method == "POST" && path.ends_with("/uploads/finalize") {
+                    (
+                        200,
+                        json!({
+                            "ok": true,
+                            "data": {
+                                "upload_id": skew_plan.upload_id,
+                                "object_id": skew_plan.object_id,
+                                "version_id": skew_plan.version_id,
+                                "digest": skew_plan.manifest_digest,
+                                "total_bytes": skew_c0.len() + skew_c1.len() + skew_mf.len(),
+                                "root_generation": 1,
+                                "epoch": 0,
+                                "kind": "backup"
+                            }
+                        })
+                        .to_string(),
+                    )
+                } else {
+                    (
+                        404,
+                        r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND"}}"#
+                            .to_owned(),
+                    )
+                };
+                let _ = socket
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {status} Test\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply_body}",
+                            reply_body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .await;
+            });
+        }
+    });
+    client
+        .upload("/v1/accounts/test", &plan, &manifest, Source::Store, false)
+        .await
+        .unwrap();
+    assert_eq!(skew_grants.load(Ordering::SeqCst), 1);
+    skew_server.abort();
     server.abort();
 }

@@ -126,6 +126,9 @@ async fn upload_via_presigned<H: Hold>(
         Err(Error::NotFound | Error::UnsupportedProtocol) => return Ok(false),
         Err(error) => return Err(error),
     };
+    // If the local clock is ahead of the server's clock, rely on 403 renewal
+    // instead of refetching upload-urls before every chunk.
+    let mut grant_proactive = grant.expires_at > crate::now_ms() + 1_000;
     let count = plan.chunks.len();
     let mut pending = FuturesUnordered::new();
     let mut next = 0;
@@ -136,8 +139,9 @@ async fn upload_via_presigned<H: Hold>(
     let mut first_error: Option<Error> = None;
     while (first_error.is_none() && next < parts.len()) || !pending.is_empty() {
         while first_error.is_none() && next < parts.len() && pending.len() < width {
-            if grant.expires_at <= crate::now_ms() + 1_000 {
+            if grant_proactive && grant.expires_at <= crate::now_ms() + 1_000 {
                 grant = fetch_upload_grant(h, path).await?;
+                grant_proactive = grant.expires_at > crate::now_ms() + 1_000;
                 grant_version += 1;
             }
             let pos = next;
@@ -170,6 +174,7 @@ async fn upload_via_presigned<H: Hold>(
                 renewed[pos] = true;
                 if grant_version == sent_version {
                     grant = fetch_upload_grant(h, path).await?;
+                    grant_proactive = grant.expires_at > crate::now_ms() + 1_000;
                     grant_version += 1;
                 }
                 let slot = grant.slot(plan, index)?;
@@ -193,8 +198,9 @@ async fn upload_via_presigned<H: Hold>(
             {
                 let delay = 500u64 << attempts[pos];
                 attempts[pos] += 1;
-                if grant.expires_at <= crate::now_ms() + delay + 1_000 {
+                if grant_proactive && grant.expires_at <= crate::now_ms() + delay + 1_000 {
                     grant = fetch_upload_grant(h, path).await?;
+                    grant_proactive = grant.expires_at > crate::now_ms() + 1_000;
                     grant_version += 1;
                 }
                 let slot = grant.slot(plan, index)?;

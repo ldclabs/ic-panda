@@ -86,7 +86,7 @@ impl Drop for MessageTiming {
 }
 
 const SOURCES: &[&str] = &[
-    "relay", "ic", "download", "storage", "hints", "mount", "client", "unknown",
+    "relay", "ic", "download", "upload", "storage", "hints", "mount", "client", "unknown",
 ];
 const REASONS: &[&str] = &[
     "timeout",
