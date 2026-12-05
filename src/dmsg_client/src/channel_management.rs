@@ -158,7 +158,6 @@ pub async fn create<H: Hold>(h: &H, request: &str) -> Result<String> {
     })
     .await?;
     post(h, channel, "genesis", GENESIS, payload, "").await?;
-    pull(h, channel, None, None).await?;
     rotate(h, channel).await?;
     h.with(|c| {
         let mut current = c.channel_creation(request)?;

@@ -90,7 +90,7 @@ const REPLICA_CONVERGENCE: [Duration; 3] = [
     Duration::from_secs(1),
 ];
 
-async fn until_converged<T, F: Future<Output = Result<T>>>(
+pub(crate) async fn until_converged<T, F: Future<Output = Result<T>>>(
     mut retry: impl FnMut(&Error) -> bool,
     mut work: impl FnMut() -> F,
 ) -> Result<T> {

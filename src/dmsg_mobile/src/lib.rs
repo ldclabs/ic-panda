@@ -1412,13 +1412,16 @@ impl MobileEngine {
             "distribution" => dmsg_client::channel_log::ChannelType::Distribution,
             _ => return Err(dmsg_types::invalid("channel type").into()),
         };
-        let turn = self.read_turns.lane(&format!("channel-create:{request}"));
+        let turns = self.read_turns.clone();
         operation
             .run(self.held(move |h| {
                 Box::pin(async move {
-                    let _turn = turn.lock().await;
-                    h.with(|c| c.channel_prepare_creation(&name, kind, &request))
+                    let intent = h
+                        .with(|c| c.channel_prepare_creation(&name, kind, &request))
                         .await?;
+                    // A channel hint can trigger rotation as soon as genesis is visible.
+                    let turn = turns.lane(&format!("channel-control:{}", intent.channel));
+                    let _turn = turn.lock().await;
                     dmsg_client::channel::management::create(h, &request).await
                 })
             }))

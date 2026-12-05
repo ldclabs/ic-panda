@@ -1656,6 +1656,16 @@ async fn member_security<'a, H: Hold>(
 }
 
 async fn recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current> {
+    // The relay or the PQ key query can already be ahead of the certified
+    // member snapshot. Read the evidence and its keys together again.
+    crate::account::until_converged(
+        |error| matches!(error, Error::PolicyStale),
+        || read_recipients(h, accounts),
+    )
+    .await
+}
+
+async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current> {
     let mut current = Current {
         recipients: vec![],
         pq_keys: BTreeMap::new(),
@@ -1847,12 +1857,12 @@ pub async fn rotate<H: Hold>(h: &H, channel: &str) -> Result<ChannelView> {
         open_epoch(h, channel, ledger.epoch).await?;
         return h.with(|c| c.channel_view(channel)).await;
     }
-    let members: Vec<String> = ledger.members.keys().cloned().collect();
+    let mut members: Vec<String> = ledger.members.keys().cloned().collect();
     let mut current = recipients(h, &members).await?;
     let observed = ledger.head.clone();
     ledger = pull(h, channel, None, None).await?;
     if ledger.head != observed {
-        let members: Vec<String> = ledger.members.keys().cloned().collect();
+        members = ledger.members.keys().cloned().collect();
         current = recipients(h, &members).await?;
     }
     if ledger.status == Status::Active {
@@ -1861,52 +1871,20 @@ pub async fn rotate<H: Hold>(h: &H, channel: &str) -> Result<ChannelView> {
         return h.with(|c| c.channel_view(channel)).await;
     }
     ensure(ledger.status == Status::RotationRequired, Error::Forbidden)?;
-    let mut pending = h
-        .with(|c| {
-            c.check_channel_head(channel, &ledger)?;
-            let now = now_ms();
-            let pending = match c.job::<Rotation>(channel, "rotation")? {
-                Some(p)
-                    if p.head == ledger.head
-                        && p.lease.as_ref().is_none_or(|l| l.expires_at > now) =>
-                {
-                    p
-                }
-                _ => Rotation {
-                    head: ledger.head.clone(),
-                    lease_id: random_hex(),
-                    lease: None,
-                },
-            };
-            c.save_job(channel, "rotation", &pending)?;
-            Ok(pending)
-        })
+    let (lease, offered) = rotation_lease(h, &ledger).await?;
+    let current = current
+        .for_lease(&lease, &offered, recipients(h, &members))
         .await?;
-    let result = post(
-        h,
-        channel,
-        &format!("lease:{}", pending.lease_id),
-        "dmsg/channel/lease/v1",
-        json!({"expected_head": ledger.head, "lease_id": pending.lease_id}),
-        "/rotation/lease",
-    )
-    .await?;
-    let lease: Lease = from(&result["lease"])?;
-    let recipients: Vec<Recipient> = from(&result["recipients"])?;
-    ensure(
-        recipients == current.recipients
-            && recipients_digest(&current.recipients) == lease.recipients_digest
-            && current.versions == lease.security_versions
-            && lease.expires_at <= current.expires_at
-            && lease.expires_at > now_ms(),
-        Error::PolicyStale,
-    )?;
-    pending.lease = Some(lease.clone());
     let (activation, uploads) = h
         .with(|c| {
             c.check_channel_head(channel, &ledger)?;
-            c.save_job(channel, "rotation", &pending)?;
-            c.rotation_prepare(channel, &ledger, &lease, &recipients, &current.pq_keys)
+            c.rotation_prepare(
+                channel,
+                &ledger,
+                &lease,
+                &current.recipients,
+                &current.pq_keys,
+            )
         })
         .await?;
     for upload in &uploads {
@@ -1925,6 +1903,91 @@ pub async fn rotate<H: Hold>(h: &H, channel: &str) -> Result<ChannelView> {
     h.with(|c| c.forget_rotation(channel)).await?;
     open_epoch(h, channel, activation.epoch).await?;
     h.with(|c| c.channel_view(channel)).await
+}
+
+impl Current {
+    async fn for_lease(
+        self,
+        lease: &Lease,
+        offered: &[Recipient],
+        refresh: impl Future<Output = Result<Self>>,
+    ) -> Result<Self> {
+        // The relay can issue the lease from a newer certificate for the same
+        // devices. Our own certified view must cover the lease before sealing.
+        let current = if lease.expires_at > self.expires_at {
+            refresh.await?
+        } else {
+            self
+        };
+        ensure(
+            offered == current.recipients
+                && recipients_digest(&current.recipients) == lease.recipients_digest
+                && current.versions == lease.security_versions
+                && lease.expires_at <= current.expires_at
+                && lease.expires_at > now_ms(),
+            Error::PolicyStale,
+        )?;
+        Ok(current)
+    }
+}
+
+async fn rotation_lease<H: Hold>(h: &H, ledger: &Ledger) -> Result<(Lease, Vec<Recipient>)> {
+    let channel = &ledger.channel_id;
+    // An interrupted or older client may have a journaled lease reply but
+    // no deadline in its rotation record. Reconcile it before asking again.
+    for _ in 0..2 {
+        let mut pending = h
+            .with(|c| {
+                c.check_channel_head(channel, ledger)?;
+                let now = now_ms();
+                if let Some(p) = c.job::<Rotation>(channel, "rotation")? {
+                    if p.head == ledger.head && p.lease.as_ref().is_none_or(|l| l.expires_at > now)
+                    {
+                        return Ok(p);
+                    }
+                    c.forget_rotation(channel)?;
+                }
+                let pending = Rotation {
+                    head: ledger.head.clone(),
+                    lease_id: random_hex(),
+                    lease: None,
+                };
+                c.save_job(channel, "rotation", &pending)?;
+                Ok(pending)
+            })
+            .await?;
+        let result = post(
+            h,
+            channel,
+            &format!("lease:{}", pending.lease_id),
+            "dmsg/channel/lease/v1",
+            json!({"expected_head": ledger.head, "lease_id": pending.lease_id}),
+            "/rotation/lease",
+        )
+        .await?;
+        let lease: Lease = from(&result["lease"])?;
+        ensure(
+            lease.id == pending.lease_id && lease.head == ledger.head,
+            Error::IntegrityFailed,
+        )?;
+        let live = h
+            .with(|c| {
+                c.check_channel_head(channel, ledger)?;
+                ensure(
+                    c.job::<Rotation>(channel, "rotation")?
+                        .is_some_and(|p| p.lease_id == pending.lease_id),
+                    Error::VersionConflict,
+                )?;
+                pending.lease = Some(lease.clone());
+                c.save_job(channel, "rotation", &pending)?;
+                Ok(lease.expires_at > now_ms())
+            })
+            .await?;
+        if live {
+            return Ok((lease, from(&result["recipients"])?));
+        }
+    }
+    Err(Error::PolicyStale)
 }
 
 /// Request a fresh epoch, then rotate without holding the client.

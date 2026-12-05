@@ -7,6 +7,135 @@ use crate::codec::decode_value;
 use crate::crypto::hpke_open;
 use crate::vectors::{bytes, field, key, load, text, value};
 
+#[tokio::test]
+async fn rotation_lease_with_newer_certificate_checks_refreshed_member_evidence() {
+    let vector = load("channel-v1.json");
+    let listed: Vec<Recipient> = from(&vector["recipients"]).unwrap();
+    let mut lease: Lease = from(&vector["lease"]).unwrap();
+    lease.expires_at = now_ms() + 45_000;
+    let snapshot = |expires_at| Current {
+        recipients: listed.clone(),
+        pq_keys: BTreeMap::new(),
+        versions: lease.security_versions.clone(),
+        expires_at,
+    };
+    let older = || snapshot(lease.expires_at - 1_000);
+    let newer = || snapshot(lease.expires_at + 1_000);
+    let verified = older()
+        .for_lease(&lease, &listed, async { Ok(newer()) })
+        .await
+        .unwrap();
+    assert_eq!(verified.expires_at, newer().expires_at);
+    verified
+        .for_lease(&lease, &listed, async { panic!("unnecessary refresh") })
+        .await
+        .unwrap();
+
+    let mut revoked = newer();
+    revoked.recipients.pop();
+    let mut changed = newer();
+    *changed.versions.get_mut(&lease.account).unwrap() += 1;
+    for inconsistent in [revoked, changed, older()] {
+        assert!(matches!(
+            older()
+                .for_lease(&lease, &listed, async { Ok(inconsistent) })
+                .await,
+            Err(Error::PolicyStale)
+        ));
+    }
+}
+
+#[tokio::test]
+async fn rotation_lease_renews_an_expired_journal_reply_and_prepares_the_first_epoch() {
+    let dir = crate::testing::TempDir::new();
+    let mut client = crate::testing::unlocked(&dir.0, false, None);
+    let (channel, mut ledger) = active_channel(&mut client);
+    ledger.epoch = 0;
+    ledger.status = Status::RotationRequired;
+    let mut local = client.local(&channel).unwrap();
+    local.ledger = Some(ledger.clone());
+    client.save_local(&channel, &local).unwrap();
+    let path = format!("{}/rotation/lease", base(&channel).unwrap());
+    let action = "dmsg/channel/lease/v1";
+    let listed = vec![Recipient {
+        recipient: recipient(&ledger.owner, &client.workspace.meta.device_id),
+        hpke_pub: hex::encode(*client.workspace.meta.hpke_pub),
+    }];
+    let expired = Lease {
+        id: "04".repeat(32),
+        account: ledger.owner.clone(),
+        device: client.device_hex(),
+        epoch: 1,
+        head: ledger.head.clone(),
+        recipients_digest: recipients_digest(&listed),
+        security_versions: BTreeMap::from([(ledger.owner.clone(), 1)]),
+        fencing: 1,
+        expires_at: now_ms() - 1,
+    };
+    // 2.0.0 kept the successful operation reply, but left rotation.lease empty
+    // when its subsequent evidence check failed.
+    let pending = Rotation {
+        head: ledger.head.clone(),
+        lease_id: expired.id.clone(),
+        lease: None,
+    };
+    client.save_job(&channel, "rotation", &pending).unwrap();
+    let payload = json!({"expected_head": ledger.head, "lease_id": expired.id});
+    let mut job = client
+        .sign_now(action, path.clone(), payload, random_hex())
+        .unwrap();
+    job.result = Some(json!({"lease": expired, "recipients": listed}));
+    let old_key = format!("lease:{}", expired.id);
+    client.save_job(&channel, &old_key, &job).unwrap();
+
+    let pubkey = client.workspace.meta.signing_pub;
+    let route = axum::routing::post(move |bytes: axum::body::Bytes| async move {
+        let body: BTreeMap<String, String> = decode(&bytes, MAX_RECORD).unwrap();
+        let signed = crate::cloud::SignedCommand::parse(&body["cose_sign1"]).unwrap();
+        let payload = signed
+            .verify::<Json>(&pubkey, Some(action))
+            .unwrap()
+            .payload;
+        assert_eq!(payload["expected_head"], expired.head);
+        let id = payload["lease_id"].as_str().unwrap().to_string();
+        assert_ne!(id, expired.id);
+        let lease = Lease {
+            id,
+            fencing: 2,
+            expires_at: now_ms() + 45_000,
+            ..expired
+        };
+        axum::Json(json!({"ok": true, "data": {"lease": lease, "recipients": listed}}))
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    crate::testing::relay_to(
+        &mut client,
+        &format!("http://{}", listener.local_addr().unwrap()),
+    );
+    let server = tokio::spawn(async move {
+        axum::serve(listener, axum::Router::new().route(&path, route))
+            .await
+            .unwrap();
+    });
+    let (lease, recipients) = rotation_lease(&client.hold(), &ledger).await.unwrap();
+    assert!(
+        client
+            .job::<Operation>(&channel, &old_key)
+            .unwrap()
+            .is_none()
+    );
+    server.abort();
+    assert_eq!(
+        rotation_lease(&client.hold(), &ledger).await.unwrap().0,
+        lease
+    );
+    let (activation, _) = client
+        .rotation_prepare(&channel, &ledger, &lease, &recipients, &BTreeMap::new())
+        .unwrap();
+    assert_eq!(activation.epoch, 1);
+    assert_eq!(activation.lease_id, lease.id);
+}
+
 #[test]
 fn notifications_silence_machine_wallet_hints_but_preserve_human_handovers() {
     let wallet = json!({"format":"dmsg-wallet-event/1"});
