@@ -177,7 +177,7 @@
             // Toasts render as text now, not HTML, so the line break is the
             // newline alone — the host preserves it with `whitespace-pre-line`.
             message: $t(
-              'Failed to receive the key. A new key has been requested. Error: {error}',
+              'chatFailedReceive',
               { error: errMessage(err) }
             )
           })
@@ -341,7 +341,7 @@
         onclick={onClickMyECDH}
         disabled={myECDHSubmitting}
       >
-        <span>{$t('Activate key to start chatting')}</span>
+        <span>{$t('chatActivateKey')}</span>
         {#if myECDHSubmitting}
           <span class=" text-panda *:size-4">
             <IconCircleSpin />
@@ -353,7 +353,7 @@
   <section class="mt-4 flex w-full flex-row items-center gap-4 self-start px-4">
     {#if isManager}
       <button
-        aria-label={$t('Update image')}
+        aria-label={$t('chatUpdateImage')}
         class="group btn hover:bg-surface-500/50 relative p-0"
         onclick={onUploadChannelImage}
       >
@@ -385,7 +385,7 @@
         <span>{channelInfo.name}</span>
         {#if isManager}
           <button
-            aria-label={$t('Edit channel')}
+            aria-label={$t('chatEditChannel')}
             type="button"
             class="btn ml-2 p-0 text-neutral-500"
             onclick={onClickEditChannel}
@@ -403,7 +403,7 @@
   </section>
   <section class="mt-2 flex flex-row gap-2 px-4 max-sm:flex-col">
     <div class="flex flex-row items-center gap-1">
-      <span class="text-sm font-normal text-neutral-500">{$t('Messages:')}</span
+      <span class="text-sm font-normal text-neutral-500">{$t('chatMessages')}</span
       >
       <span class="text-panda font-bold"
         >{channelInfo.latest_message_id - channelInfo.message_start + 1}</span
@@ -411,7 +411,7 @@
     </div>
     <div class="flex flex-row items-center gap-2">
       <span class="text-sm font-normal text-neutral-500"
-        >{$t('Gas balance:')}</span
+        >{$t('chatGasBalance')}</span
       >
       <span class="text-panda font-bold"
         >{$locale && getShortNumber(channelInfo.gas)}</span
@@ -423,17 +423,17 @@
       onclick={onClickTopupChannel}
     >
       <span class="*:size-4"><IconAdd /></span>
-      <span>{$t('Topup')}</span>
+      <span>{$t('commonTopup')}</span>
     </button>
   </section>
   <section class="mt-0 flex flex-row gap-2 px-4 max-sm:flex-col">
     <div class="flex flex-row items-center gap-1">
-      <span class="text-sm font-normal text-neutral-500">{$t('Files:')}</span>
+      <span class="text-sm font-normal text-neutral-500">{$t('chatFiles')}</span>
       <span class="text-panda font-bold">{files_state.files_total}</span>
     </div>
     <div class="flex flex-row items-center gap-2">
       <span class="text-sm font-normal text-neutral-500"
-        >{$t('Total size:')}</span
+        >{$t('chatTotalSize')}</span
       >
       <span class="text-panda font-bold"
         >{getBytesString(files_state.files_size_total, $locale)}</span
@@ -441,7 +441,7 @@
     </div>
     <div class="flex flex-row items-center gap-2">
       <span class="text-sm font-normal text-neutral-500"
-        >{$t('Max file size:')}</span
+        >{$t('chatMaxFile')}</span
       >
       <span class="text-panda font-bold"
         >{getBytesString(files_state.file_max_size, $locale)}</span
@@ -454,31 +454,31 @@
       onclick={onClickUpdateChannelStorage}
     >
       <span class="*:size-4"><IconEditLine /></span>
-      <span>{$t('Update')}</span>
+      <span>{$t('commonUpdate')}</span>
     </button>
   </section>
   <section class="mt-4 space-y-2 px-4">
-    <div class="mb-2 text-sm opacity-50"><span>{$t('My settings')}</span></div>
+    <div class="mb-2 text-sm opacity-50"><span>{$t('chatMySettings')}</span></div>
     <div class="flex flex-row items-center gap-4">
-      <p>{$t('Access key:')}</p>
+      <p>{$t('chatAccessKey2')}</p>
       {#if channelInfo.my_setting.ecdh_remote.length > 0}
         <button
           type="button"
           class="variant-filled-success btn btn-sm"
           onclick={onClickMyECDH}
-          disabled={myECDHSubmitting}><span>{$t('Activate Key')}</span></button
+          disabled={myECDHSubmitting}><span>{$t('chatActivateKey2')}</span></button
         >
       {:else if channelInfo.my_setting.ecdh_pub.length > 0}
-        <span class="text-sm opacity-50">{$t('Pending Approval')}</span>
+        <span class="text-sm opacity-50">{$t('chatPendingApproval')}</span>
       {:else if validKEK}
-        <span class="text-sm opacity-50">{$t('Ready to Use')}</span>
+        <span class="text-sm opacity-50">{$t('chatReadyUse')}</span>
       {:else}
         <button
           type="button"
           class="variant-filled-error btn btn-sm"
           onclick={onClickMyECDH}
           disabled={myECDHSubmitting}
-          ><span>{$t('Request Access')}</span></button
+          ><span>{$t('chatRequestAccess')}</span></button
         >
       {/if}
       <span class="text-panda *:size-4 {myECDHSubmitting ? '' : 'invisible'}">
@@ -486,9 +486,9 @@
       </span>
     </div>
     <div class="flex flex-row items-center gap-4">
-      <p>{$t('Mute notifications:')}</p>
+      <p>{$t('chatMuteNotifications')}</p>
       <SlideToggle
-        label={$t('Mute notifications:')}
+        label={$t('chatMuteNotifications')}
         name="setting-mute"
         active="bg-panda"
         size="sm"
@@ -501,7 +501,7 @@
       </span>
     </div>
     <div class="flex flex-row items-center gap-4">
-      <p>{$t('Leave channel:')}</p>
+      <p>{$t('chatLeaveChannel')}</p>
       <div
         class="input-group bg-surface-500/5 w-full max-w-60 grid-cols-[1fr_auto]"
       >
@@ -510,10 +510,10 @@
           class="border-gray/10 invalid:input-warning h-8 truncate py-1 leading-8"
           bind:value={leavingWord}
           onfocus={() => (leavingWord = channelInfo.name)}
-          placeholder={$t('channel name')}
+          placeholder={$t('chatChannelName2')}
         />
         <button
-          aria-label={$t('Leave channel:')}
+          aria-label={$t('chatLeaveChannel')}
           type="button"
           class="variant-filled-error disabled:variant-filled-surface !px-2"
           onclick={onClickMyLeaving}
@@ -535,14 +535,14 @@
           ? 'visible'
           : 'invisible'}"
         >{$t(
-          "You're the only manager of this channel. If you leave, all channel data will be permanently deleted."
+          "chatReManager"
         )}</p
       >
     {/if}
   </section>
   <section class="mt-4 px-4">
     <div class="mb-2 items-center sm:grid sm:grid-cols-[1fr_auto]">
-      <span class="text-sm opacity-50">{$t('Members')}</span>
+      <span class="text-sm opacity-50">{$t('chatMembers')}</span>
       <div class="flex flex-col space-x-1 sm:flex-row">
         <button
           type="button"
@@ -553,7 +553,7 @@
             channelInfo.managers.length >= 5}
         >
           <span class="*:size-4"><IconAdd /></span>
-          <span>{$t('Managers')}</span>
+          <span>{$t('chatManagers')}</span>
         </button>
         <button
           type="button"
@@ -564,7 +564,7 @@
             channelInfo.members.length >= 995}
         >
           <span class="*:size-4"><IconAdd /></span>
-          <span>{$t('Members')}</span>
+          <span>{$t('chatMembers')}</span>
         </button>
         <button
           type="button"
@@ -578,7 +578,7 @@
             !hasExchangeKeys}
         >
           <span class="*:size-4"><IconExchange2Line /></span>
-          <span>{$t('Approve Requests')}</span>
+          <span>{$t('chatApproveRequests')}</span>
           <span
             class="text-panda *:size-4 {adminExchangeKeysSubmitting
               ? ''
@@ -609,11 +609,11 @@
             {/if}
             {#if member.ecdh_request === 1}
               <span class="variant-ringed-primary badge text-neutral-500"
-                >{$t('Request key')}</span
+                >{$t('chatRequestKey')}</span
               >
             {:else if member.ecdh_request === 2}
               <span class="variant-ringed-surface badge text-neutral-500"
-                >{$t('Key filled')}</span
+                >{$t('chatKeyFilled')}</span
               >
             {/if}
           </div>
@@ -625,7 +625,7 @@
                 disabled={adminRemoveMembersSubmitting !== ''}
                 onclick={() => onClickAdminRemoveMember(member._id)}
               >
-                <span>{$t('Remove')}</span>
+                <span>{$t('commonRemove')}</span>
               </button>
               <span
                 class="text-panda *:size-4 {adminRemoveMembersSubmitting ===

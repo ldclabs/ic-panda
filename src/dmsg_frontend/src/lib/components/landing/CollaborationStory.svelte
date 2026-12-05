@@ -1,27 +1,27 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { t } from '$lib/i18n'
+  import { t, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
 
   const STEPS = [
-    { title: 'Encrypt the brief locally.', icon: 'lock' },
-    { title: 'Invite a collaborator.', icon: 'members' },
-    { title: 'Grant scoped agent access.', icon: 'robot' },
-    { title: 'Coordinate over Agent Mail.', icon: 'mail' },
-    { title: 'Inspect and approve the signature.', icon: 'pen' }
+    { title: 'storyEncryptBrief', icon: 'lock' },
+    { title: 'storyInviteCollaborator', icon: 'members' },
+    { title: 'storyGrantScoped', icon: 'robot' },
+    { title: 'storyCoordinateOver', icon: 'mail' },
+    { title: 'storyInspectApprove', icon: 'pen' }
   ] as const
-  const ACTIONS = [
-    'Invite a collaborator',
-    'Set the agent’s access',
-    'Send an encrypted message',
-    'Review the signature request'
+  const ACTIONS: MessageKey[] = [
+    'storyInvite',
+    'storySetAgent',
+    'storySendEncrypted',
+    'storyReviewSignature'
   ]
-  const DESCRIPTIONS = [
-    'Save project-brief.md in your encrypted workspace before inviting anyone.',
-    'Share the brief with Mei in an end-to-end encrypted channel.',
-    'project-assistant drafts notes within one folder and one channel; your vault stays excluded.',
-    'Your agent exchanges encrypted mail with Mei’s review-assistant and brings the review back.',
-    'Review the exact statement payload locally before approving or rejecting the COSE signature.'
+  const DESCRIPTIONS: MessageKey[] = [
+    'storySaveProject',
+    'storyShareBrief',
+    'storyProjectAssistant',
+    'storyAgentExchanges',
+    'storyReviewExact'
   ]
   const id = $props.id()
   const AGENT = 'project-assistant'
@@ -68,7 +68,7 @@
 <div
   class="collab-story"
   role="group"
-  aria-label={$t('See a full project example')}
+  aria-label={$t('storySeeFull')}
 >
   <header class="story-header">
     <button
@@ -76,11 +76,11 @@
       class="chip-btn"
       onclick={() => (playing ? (playing = false) : play())}
       ><Glyph name={playing ? 'pause' : 'play'} size={16} />{playing
-        ? $t('Pause demo')
-        : $t('Start demo')}</button
+        ? $t('storyPauseDemo')
+        : $t('storyStartDemo')}</button
     >
   </header>
-  <ol class="story-steps" aria-label={$t('Project steps')}>
+  <ol class="story-steps" aria-label={$t('storyProjectSteps')}>
     {#each STEPS as item, i}
       <li
         ><button
@@ -110,7 +110,7 @@
         <p>{$t(DESCRIPTIONS[step]!)}</p>
         <div class="story-participants"
           ><span
-            ><Glyph name="members" size={16} />{$t('You')}{step > 0
+            ><Glyph name="members" size={16} />{$t('heroYou')}{step > 0
               ? ' + ' + TEAMMATE
               : ''}</span
           >{#if step > 1}<span class="agent"
@@ -123,19 +123,19 @@
       <div class="work-bar"
         ><span
           ><Glyph name={step < 2 ? 'lock' : 'robot'} size={16} />{step < 2
-            ? $t('Private project')
-            : $t('Project workspace')}</span
+            ? $t('storyPrivateProject')
+            : $t('storyProjectWorkspace')}</span
         ><span class="work-badge"
           >{$t(
             step === 0
-              ? 'Only you'
+              ? 'storyOnlyYou'
               : step === 1
-                ? 'Encrypted channel'
+                ? 'storyEncryptedChannel'
                 : step === 2
-                  ? 'Scoped access'
+                  ? 'storyScopedAccess'
                   : step === 3
-                    ? 'Encrypted agent mail'
-                    : 'Your decision'
+                    ? 'storyEncryptedAgent'
+                    : 'storyYourDecision'
           )}</span
         ></div
       >
@@ -145,18 +145,18 @@
             <div class="story-document"
               ><span class="document-name"
                 ><Glyph name="file" size={18} />{FILE}</span
-              ><h4>{$t('A project ready for review.')}</h4><p
+              ><h4>{$t('storyProjectReady')}</h4><p
                 >{$t(
-                  'Review the brief. Prepare feedback. Agree on the next steps.'
+                  'storyReviewBrief'
                 )}</p
               ><ul class="document-checks"
                 ><li
                   ><Glyph name="check" size={16} />{$t(
-                    'Brief saved privately'
+                    'storyBriefSaved'
                   )}</li
                 ><li
                   ><Glyph name="lock" size={16} />{$t(
-                    'No collaborators or agents have access yet'
+                    'storyNoCollaborators'
                   )}</li
                 ></ul
               ></div
@@ -164,35 +164,35 @@
           {:else if step === 1}
             <div class="story-conversation"
               ><p class="message-from"
-                >{$t('You')}<small>{$t('Encrypted channel')}</small></p
+                >{$t('heroYou')}<small>{$t('storyEncryptedChannel')}</small></p
               ><p class="message-text"
-                >{$t('Here is the brief. Can you review it before Friday?')}</p
+                >{$t('storyBriefReview')}</p
               ><span class="file-pill"
                 ><Glyph name="file" size={16} />{FILE}</span
               ><p class="message-from"
-                >{TEAMMATE}<small>{$t('Invitation accepted')}</small></p
+                >{TEAMMATE}<small>{$t('storyInvitation')}</small></p
               ><p class="message-text"
-                >{$t('I’m in. Let’s prepare the review notes together.')}</p
+                >{$t('storyIM')}</p
               ></div
             >
           {:else if step === 2}
             <div class="story-conversation"
               ><p class="message-from"
                 ><Glyph name="robot" size={17} />{AGENT}<small
-                  >{$t('Own Agent ID')}</small
+                  >{$t('agentOwnAgent')}</small
                 ></p
               ><div class="grant-chips"
                 ><span
-                  ><Glyph name="folder" size={14} />{$t('Project folder')}</span
+                  ><Glyph name="folder" size={14} />{$t('storyProjectFolder')}</span
                 ><span
-                  ><Glyph name="chat" size={14} />{$t('Project channel')}</span
+                  ><Glyph name="chat" size={14} />{$t('storyProjectChannel')}</span
                 ></div
               ><p class="message-text"
                 >{$t(
-                  'I prepared a draft from the project files. Your other folders and vault are outside my access.'
+                  'storyIPrepared'
                 )}</p
               ><span class="file-pill"
-                ><Glyph name="file" size={16} />{NOTES}<b>{$t('Draft ready')}</b
+                ><Glyph name="file" size={16} />{NOTES}<b>{$t('storyDraftReady')}</b
                 ></span
               ></div
             >
@@ -204,31 +204,31 @@
                   size={16}
                 />{OTHER}</p
               ><p class="message-text"
-                >{$t('The review notes are ready. Anything to add?')}</p
+                >{$t('storyReviewNotes')}</p
               ><p class="message-from"
                 ><Glyph name="robot" size={17} />{OTHER}<small>{TEAMMATE}</small
                 ></p
               ><p class="message-text"
                 >{$t(
-                  'Review complete. The notes reflect the project brief.'
+                  'storyReviewComplete'
                 )}</p
               ><p class="work-foot"
                 ><Glyph name="lock" size={16} />{$t(
-                  'Agent Mail · encrypted for the receiving agent'
+                  'storyAgentMail'
                 )}</p
               ></div
             >
           {:else}
             <div class="story-document"
               ><span class="document-name"
-                ><Glyph name="pen" size={18} />{$t('Project statement')}</span
+                ><Glyph name="pen" size={18} />{$t('storyProjectStatement')}</span
               ><h4
                 >{$t(
-                  'The project brief and review notes have been reviewed.'
+                  'storyProjectBrief'
                 )}</h4
               ><p
                 >{$t(
-                  'Requested by your project agent. Only you can approve this formal signature.'
+                  'storyRequestedProject'
                 )}</p
               ><div class="story-decision" role="status">
                 {#if decision}<p class:refused={decision === 'rejected'}
@@ -237,17 +237,17 @@
                       size={20}
                     />{$t(
                       decision === 'approved'
-                        ? 'Approved in this example. The signed statement joins the project record.'
-                        : 'Rejected in this example. Nothing is signed; the draft stays available.'
+                        ? 'storyApprovedExample'
+                        : 'storyRejectedExample'
                     )}</p
                   >{:else}<button
                     class="button secondary"
                     onclick={() => (decision = 'rejected')}
-                    >{$t('Reject this example')}</button
+                    >{$t('storyRejectExample')}</button
                   ><button
                     class="button primary"
                     onclick={() => (decision = 'approved')}
-                    >{$t('Approve this example')}</button
+                    >{$t('storyApproveExample')}</button
                   >{/if}
               </div></div
             >
@@ -258,19 +258,19 @@
   </div>
   <footer class="story-footer"
     ><p aria-live="polite" aria-atomic="true"
-      >{$t('Step {current} of {total}', {
+      >{$t('storyStepOf', {
         current: step + 1,
         total: STEPS.length
       })} · {$t(STEPS[step]!.title)}</p
     ><div
       >{#if step > 0}<button class="text-link" onclick={() => go(step - 1)}
-          >{$t('Previous step')}</button
+          >{$t('storyPreviousStep')}</button
         >{/if}{#if step < STEPS.length - 1}<button
           class="chip-btn"
           onclick={() => go(step + 1)}
           >{$t(ACTIONS[step]!)}<Glyph name="arrow-right" size={16} /></button
         >{:else}<button class="chip-btn" onclick={() => go(0)}
-          ><Glyph name="refresh" size={16} />{$t('Start over')}</button
+          ><Glyph name="refresh" size={16} />{$t('storyStartOver')}</button
         >{/if}</div
     ></footer
   >

@@ -133,7 +133,7 @@
   <div class="flex w-full flex-row items-center justify-center px-4">
     <p class="py-2 text-pretty break-words"><span>{file.name}</span></p>
     <button
-      aria-label={$t('Download file')}
+      aria-label={$t('chatDownloadFile')}
       type="button"
       class="btn btn-sm text-surface-500 hover:text-black dark:hover:text-white"
       disabled={downloading}

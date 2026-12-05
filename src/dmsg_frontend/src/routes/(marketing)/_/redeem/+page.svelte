@@ -59,7 +59,7 @@
     if (req !== copyRequest || value !== normalized) return
     copied = ok
     failed = !ok
-    let message = $t(ok ? 'Copied' : 'Could not copy')
+    let message = $t(ok ? 'commonCopied' : 'commonCouldNotCopy')
     if (message === lastAnnouncement) message += '\u00A0'
     lastAnnouncement = message
     copyStatus = ''
@@ -76,18 +76,18 @@
 </script>
 
 <svelte:head
-  ><title>{$t('Redeem code')}</title><meta
+  ><title>{$t('commonRedeemCode')}</title><meta
     name="referrer"
     content="no-referrer"
   /></svelte:head
 >
 <UtilityPage>
-  <h1>{$t('Redeem code')}</h1>
+  <h1>{$t('commonRedeemCode')}</h1>
   <p class="utility-lead"
-    >{$t('Review and confirm in dMsg Desktop or the dmsg CLI.')}</p
+    >{$t('redeemReviewConfirm')}</p
   >
   <div class="code-field">
-    <label for={`${uid}-code`}>{$t('Membership code')}</label>
+    <label for={`${uid}-code`}>{$t('redeemMembershipCode')}</label>
     <input
       id={`${uid}-code`}
       bind:value={draft}
@@ -105,7 +105,7 @@
         unit: 'day',
         unitDisplay: 'long'
       }).format(info.duration_days)}{#if info.ends_at_ms}
-        · {$t('Expires')}
+        · {$t('commonExpires')}
         <time datetime={new Date(info.ends_at_ms).toISOString()}
           >{new Intl.DateTimeFormat($locale, {
             dateStyle: 'medium',
@@ -115,27 +115,27 @@
     >{/if}
   {#if info.minimum_versions}<p>{info.minimum_versions}</p>{/if}
   {#if info.valid === false && normalized}<p role="status"
-      >{$t('Membership code')} · {$t('Not available')}</p
+      >{$t('redeemMembershipCode')} · {$t('redeemNotAvailable')}</p
     >{/if}
-  <p class="utility-note">{$t('No automatic charge at expiry.')}</p>
+  <p class="utility-note">{$t('redeemNoAutomatic')}</p>
   <div class="actions">
     {#if normalized}<a
         class="button primary"
         rel="noreferrer"
-        href={'dmsg://redeem#' + normalized}>{$t('Open dMsg Desktop')}</a
+        href={'dmsg://redeem#' + normalized}>{$t('commonOpenDesktop')}</a
       >{/if}
     <button
       type="button"
       class="button secondary"
       disabled={!normalized}
-      onclick={copy}>{$t(copied ? 'Copied' : 'Copy')}</button
+      onclick={copy}>{$t(copied ? 'commonCopied' : 'commonCopy')}</button
     >
     <a class="text-link" rel="noreferrer" href="/#release" data-sveltekit-reload
-      >{$t('Download dMsg')}</a
+      >{$t('downloadDmsg')}</a
     >
   </div>
   <span class="sr-only" role="status">{copyStatus}</span>
-  {#if failed}<p>{$t('Membership code')} · <code>{normalized}</code></p>{/if}
+  {#if failed}<p>{$t('redeemMembershipCode')} · <code>{normalized}</code></p>{/if}
 </UtilityPage>
 
 <style>

@@ -45,9 +45,9 @@
       toastStore.trigger({
         autohide: false,
         classes: 'bg-black',
-        message: $t('New version available, click on "Reload" to update.'),
+        message: $t('uiNewVersionAvailable'),
         action: {
-          label: $t('Reload'),
+          label: $t('commonReload'),
           response: () => updateServiceWorker(true)
         },
         callback: close

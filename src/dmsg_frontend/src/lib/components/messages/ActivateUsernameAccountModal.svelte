@@ -46,13 +46,13 @@
 
 <ModalCard {parent}>
   <div class="text-surface-900-50-token !mt-0 text-center text-xl font-bold"
-    >{$t('Activate username account')}</div
+    >{$t('chatActivateUsername')}</div
   >
   {#if activated}
     <div class="!mt-4 space-y-2 rounded-xl">
       <p>
         <b>1.</b>
-        {$t('Your permanent account for {username} is {account}.', {
+        {$t('chatPermanentAccount', {
           username,
           account: usernameAccount
         })}
@@ -60,7 +60,7 @@
       <p>
         <b>2.</b>
         {$t(
-          'You should transfer the username to this account and switch to it for management.'
+          'chatShouldTransfer'
         )}
       </p>
     </div>
@@ -68,7 +68,7 @@
     <div class="!mt-4 space-y-2 rounded-xl">
       <p>
         <b>1.</b>
-        {$t('Your permanent account for {username} is {account}.', {
+        {$t('chatPermanentAccount', {
           username,
           account: usernameAccount
         })}
@@ -76,19 +76,19 @@
       <p>
         <b>2.</b>
         {$t(
-          'This account allows you to add multiple delegate accounts, enabling team members to use it at the same time—ideal for collaboration.'
+          'chatAccountAllows'
         )}
       </p>
       <p>
         <b>3.</b>
         {$t(
-          'Once activated, transfer your username to this account and switch to it for management.'
+          'chatOnceActivated'
         )}
       </p>
       <p>
         <b>4.</b>
         {$t(
-          'After transferring your username to this account, it will be permanently bound and cannot be transferred again.'
+          'chatAfterTransferring'
         )}
       </p>
     </div>
@@ -101,12 +101,12 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
         <span
           >{activated
-            ? $t('Switch to {account}', { account: shortId(usernameAccount) })
-            : $t('Activate Now')}</span
+            ? $t('chatSwitchTo', { account: shortId(usernameAccount) })
+            : $t('chatActivateNow')}</span
         >
       {/if}
     </button>

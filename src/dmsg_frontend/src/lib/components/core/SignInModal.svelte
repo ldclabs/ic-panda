@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { errorText, t } from '$lib/i18n'
   import ModalCard from '$lib/components/ui/ModalCard.svelte'
   import { authStore } from '$lib/stores/auth'
   import type { SvelteComponent } from 'svelte'
@@ -26,7 +26,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Sign-in was not completed. You can try again.'
+          : 'tokenSignNot'
     } finally {
       submitting = false
     }
@@ -39,34 +39,34 @@
   cardClass="!rounded-2xl !bg-white !text-[#10251f]"
 >
   <h2 class="!mt-0 pr-8 text-xl font-semibold"
-    >{$t('Sign in to your archive')}</h2
+    >{$t('legacySignInArchive')}</h2
   >
   <p class="text-sm text-[#4e6257]"
     >{$t(
-      'Choose the provider you used before. Your existing account and login origin determine which history you can read.'
+      'tokenChooseProvider'
     )}</p
   >
   <div class="sign-in-options">
     <button disabled={submitting} onclick={() => signIn('current')}
       ><strong>Internet Identity</strong><span
-        >{$t('id.ai · Current site identity')}</span
+        >{$t('tokenIdAi')}</span
       ></button
     >
     <button disabled={submitting} onclick={() => signIn('internetcomputer')}
       ><strong>Internet Identity</strong><span
-        >{$t('identity.internetcomputer.org · Current site identity')}</span
+        >{$t('tokenIdentity')}</span
       ></button
     >
     <button disabled={submitting} onclick={() => signIn('legacy')}
-      ><strong>{$t('Original legacy sign-in')}</strong><span
-        >{$t('identity.ic0.app · panda.fans identity')}</span
+      ><strong>{$t('tokenOriginalLegacy')}</strong><span
+        >{$t('tokenIdentityIc0')}</span
       ></button
     >
   </div>
   {#if submitting}<p class="text-sm" role="status"
-      >{$t('Waiting for sign-in…')}</p
+      >{$t('tokenWaitingSign')}</p
     >{/if}
-  {#if error}<p class="text-sm text-red-800" role="alert">{$t(error)}</p>{/if}
+  {#if error}<p class="text-sm text-red-800" role="alert">{$errorText(error)}</p>{/if}
 </ModalCard>
 
 <style>

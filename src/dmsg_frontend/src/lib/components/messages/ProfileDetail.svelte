@@ -268,12 +268,12 @@
       </div>
     {/if}
     <p class="mt-2 flex flex-row items-center gap-1 text-sm text-neutral-500">
-      <span>{$t('Principal:')} {shortId(display._id)}</span>
+      <span>{$t('chatPrincipal')} {shortId(display._id)}</span>
       <TextClipboardButton textValue={display._id} />
       <button
-        aria-label={$t('Show QR code')}
+        aria-label={$t('commonShowQr')}
         class="flex flex-row items-center gap-2"
-        onclick={() => onQrHandler($t('Principal ID'), display._id)}
+        onclick={() => onQrHandler($t('commonPrincipalId'), display._id)}
       >
         <span class="*:size-5"><IconQrCode /></span>
       </button>
@@ -289,12 +289,12 @@
           onclick={() => onFollowHandler($userInfo.id, !isFowllowing)}
         >
           {#if isFowllowing}
-            <span class="group-hover:hidden">{$t('Following')}</span>
+            <span class="group-hover:hidden">{$t('chatFollowing')}</span>
             <span class="text-error-500 hidden group-hover:inline"
-              >{$t('Unfollow')}</span
+              >{$t('chatUnfollow')}</span
             >
           {:else}
-            <span class="">{$t('Follow')}</span>
+            <span class="">{$t('chatFollow')}</span>
           {/if}
           <span
             class="text-panda *:size-4 {followingSubmitting ? '' : 'hidden'}"
@@ -304,16 +304,16 @@
         </button>
         <button
           type="button"
-          title={$t('End-to-end encrypted message')}
+          title={$t('chatEndEnd')}
           class="variant-filled-primary btn btn-sm w-32"
           onclick={() => onCreateChannelHandler($userInfo.id)}
         >
-          <span>{$t('Message')}</span>
+          <span>{$t('chatMessage')}</span>
         </button>
         <a
           class="text-surface-500 text-sm underline"
           href="https://github.com/ldclabs/ic-panda/tree/v2.15.1/src/ic_dmsg_minter"
-          target="_blank">{$t('Mint $DMSG')}</a
+          target="_blank">{$t('chatMintDmsg')}</a
         >
       </div>
     {/if}

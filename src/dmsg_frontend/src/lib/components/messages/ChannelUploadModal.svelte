@@ -35,11 +35,11 @@
   let uploadError = $state<'' | 'size' | 'balance'>('')
   const uploadErr = $derived(
     uploadError === 'size'
-      ? $t('File size exceeds {size}', {
+      ? $t('chatFileSize', {
           size: getBytesString(filesState.file_max_size)
         })
       : uploadError === 'balance'
-        ? $t('Insufficient gas balance {balance}, requires {required} gas', {
+        ? $t('chatInsufficientGas', {
             balance: getShortNumber(channel.gas),
             required: getShortNumber(gas + UPLOAD_FILE_GAS_THRESHOLD)
           })
@@ -80,15 +80,15 @@
 </script>
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('Upload file')}</div>
-  <p class="">{$t('File name:') + ' ' + file.name}</p>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('chatUploadFile')}</div>
+  <p class="">{$t('chatFileName') + ' ' + file.name}</p>
   <p class="!mt-0"
-    >{$t('File size: {size} bytes', {
+    >{$t('chatFileSizeBytes', {
       size: file.size.toLocaleString($locale)
     })}</p
   >
   <p class="!mt-0"
-    >{$t('Encrypted size: {size} bytes', {
+    >{$t('chatEncryptedSize', {
       size: data.byteLength.toLocaleString($locale)
     })}</p
   >
@@ -96,7 +96,7 @@
     >{$locale &&
       (uploadErr
         ? uploadErr
-        : $t('Consume {amount} gas; balance: {balance}.', {
+        : $t('chatConsumeGas', {
             amount: getShortNumber(gas),
             balance: getShortNumber(channel.gas)
           }))}</p
@@ -108,9 +108,9 @@
   >
     {#if submitting}
       <span class=""><IconCircleSpin /></span>
-      <span>{$t('Processing...')}</span>
+      <span>{$t('commonProcessing')}</span>
     {:else}
-      <span>{$t('Upload')}</span>
+      <span>{$t('chatUpload')}</span>
     {/if}
   </button>
 </ModalCard>

@@ -18,12 +18,12 @@ export function installFor(userAgent: string, touchPoints: number): Install {
   const ios =
     /iPhone|iPad|iPod/.test(userAgent) ||
     (/Macintosh/.test(userAgent) && touchPoints > 1)
-  if (ios) return { href: APP_STORE, label: 'Download on the App Store' }
+  if (ios) return { href: APP_STORE, label: 'downloadAppStore' }
   if (/Android/.test(userAgent))
-    return { href: ALL_DOWNLOADS, label: 'Download dMsg' }
+    return { href: ALL_DOWNLOADS, label: 'downloadDmsg' }
   if (/Macintosh/.test(userAgent))
-    return { href: MAC_APP, label: 'Download for Mac' }
+    return { href: MAC_APP, label: 'downloadMac' }
   if (/Windows/.test(userAgent))
-    return { href: WINDOWS_APP, label: 'Windows installer' }
-  return { href: ALL_DOWNLOADS, label: 'Download dMsg' }
+    return { href: WINDOWS_APP, label: 'downloadWindows' }
+  return { href: ALL_DOWNLOADS, label: 'downloadDmsg' }
 }

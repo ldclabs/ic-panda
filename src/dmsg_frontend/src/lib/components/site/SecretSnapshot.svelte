@@ -30,7 +30,7 @@
       ok = false
     }
     if (id !== copyRequest) return
-    let message = $t(ok ? 'Copied' : 'Could not copy')
+    let message = $t(ok ? 'commonCopied' : 'commonCouldNotCopy')
     if (message === lastAnnouncement) message += '\u00A0'
     lastAnnouncement = message
     copied = { index, status: '' }
@@ -54,9 +54,9 @@
       <strong id={`${uid}-name-${index}`} dir="auto">{#if section.trim()}<small>{section}</small>{/if}{label}</strong>
       <div class="field-actions">
         <button type="button" class="button secondary" aria-expanded={visible.has(index)}
-          aria-describedby={`${uid}-name-${index}`} onclick={() => toggle(index)}>{$t(visible.has(index) ? 'Hide' : 'Reveal')}</button>
+          aria-describedby={`${uid}-name-${index}`} onclick={() => toggle(index)}>{$t(visible.has(index) ? 'commonHide' : 'commonReveal')}</button>
         <button type="button" class="button secondary" aria-describedby={`${uid}-name-${index}`}
-          onclick={() => copy(index, value)}>{$t('Copy')}</button>
+          onclick={() => copy(index, value)}>{$t('commonCopy')}</button>
       </div>
     </div>
     {#if visible.has(index)}<pre dir="auto">{value}</pre>{/if}
@@ -67,7 +67,7 @@
 {#each fields as field, index (field.id)}
   {@render row(index, packageFieldName(item.type, field, $t), field.section, field.value)}
 {/each}
-{#if item.notes}{@render row(-1, $t('Notes'), '', item.notes)}{/if}
+{#if item.notes}{@render row(-1, $t('commonNotes'), '', item.notes)}{/if}
 
 <style>
   .snapshot-field { padding-block: 14px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

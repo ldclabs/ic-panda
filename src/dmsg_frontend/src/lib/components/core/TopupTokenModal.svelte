@@ -36,7 +36,7 @@
     validating = false
     if (topupAmount < 1) {
       input.setCustomValidity(
-        $t('Amount must be greater than 1 {symbol}', { symbol: token.symbol })
+        $t('tokenAmountGtOne', { symbol: token.symbol })
       )
       return
     }
@@ -71,7 +71,7 @@
 
 <ModalCard {parent}>
   <div class="!mt-0 text-center text-xl font-bold"
-    >{$t('Topup {symbol} from OISY', { symbol: token.symbol })}</div
+    >{$t('tokenTopupOisy', { symbol: token.symbol })}</div
   >
 
   <form class="m-auto !mt-4 flex flex-col content-center">
@@ -81,8 +81,8 @@
       </div>
     {:else if account}
       <div class="space-y-2">
-        <p>{$t('From:')} {account.owner}</p>
-        <p>{$t('To:')} {to.toText()}</p>
+        <p>{$t('tokenFrom')} {account.owner}</p>
+        <p>{$t('tokenTo')} {to.toText()}</p>
       </div>
     {/if}
     <div class="relative mt-4">
@@ -94,7 +94,7 @@
         step="any"
         bind:value={topupAmount}
         oninput={validateAmount}
-        placeholder={$t('Enter amount')}
+        placeholder={$t('tokenEnterAmount')}
         disabled={loading || submitting}
         required
       />
@@ -108,9 +108,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Topup')}</span>
+        <span>{$t('commonTopup')}</span>
       {/if}
     </button>
   </footer>

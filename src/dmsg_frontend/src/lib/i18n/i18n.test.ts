@@ -10,7 +10,9 @@ import {
   locale,
   setLocale,
   t,
-  translate
+  translate,
+  translateError,
+  type MessageKey
 } from './index'
 import {
   isLocale,
@@ -94,13 +96,21 @@ describe('catalogs and switching', () => {
     for (const language of locales) {
       const catalog = await loadCatalog(language)
       expect(Object.keys(catalog).sort()).toEqual(Object.keys(en).sort())
+      if (language === 'en') {
+        for (const key of Object.keys(catalog)) {
+          expect(key, `non-semantic key: ${key}`).toMatch(/^[a-z][a-zA-Z0-9]*$/)
+        }
+      }
       for (const [key, value] of Object.entries(catalog)) {
+        const source = en[key as MessageKey]
         expect(value.trim(), `${language}: ${key}`).not.toBe('')
-        expect(params(value), `${language}: ${key}`).toEqual(params(key))
+        expect(params(value), `${language}: ${key}`).toEqual(params(source))
       }
       if (language !== 'en') {
         expect(
-          Object.entries(catalog).filter(([key, value]) => key !== value).length
+          Object.entries(catalog).filter(
+            ([key, value]) => en[key as MessageKey] !== value
+          ).length
         ).toBeGreaterThan(Object.keys(en).length * 0.8)
       }
     }
@@ -108,7 +118,7 @@ describe('catalogs and switching', () => {
 
   it('updates subscribers, document direction, and the saved preference', async () => {
     const updates: string[] = []
-    const unsubscribe = t.subscribe((fn) => updates.push(fn('Language')))
+    const unsubscribe = t.subscribe((fn) => updates.push(fn('commonLanguage')))
     for (const language of locales) {
       await setLocale(language)
       expect(get(locale)).toBe(language)
@@ -118,7 +128,11 @@ describe('catalogs and switching', () => {
     }
     unsubscribe()
     // Spanish and Portuguese both say "Idioma"; verify each notification in order.
-    expect(updates).toEqual(await Promise.all(locales.map(async (language) => (await loadCatalog(language)).Language)))
+    expect(updates).toEqual(
+      await Promise.all(
+        locales.map(async (language) => (await loadCatalog(language)).commonLanguage)
+      )
+    )
   })
 
   it('honors a saved choice and survives blocked storage', async () => {
@@ -188,14 +202,17 @@ describe('catalogs and switching', () => {
   it('interpolates values once and preserves unknown errors and identifiers', async () => {
     await loadCatalog('zh')
     expect(
-      translate('zh', 'Amount must be greater than 1 {symbol}', {
+      translate('zh', 'tokenAmountGtOne', {
         symbol: '<b>{other}</b>'
       })
     ).toContain('<b>{other}</b>')
-    expect(translate('zh', 'Unknown remote error: 503')).toBe(
+    expect(translateError('zh', 'Permissions not granted')).toBe(
+      (await loadCatalog('zh')).errPermissionsNotGranted
+    )
+    expect(translateError('zh', 'Unknown remote error: 503')).toBe(
       'Unknown remote error: 503'
     )
-    expect(translate('zh', '__proto__')).toBe('__proto__')
-    expect(translate('zh', 'Language')).toBe('语言')
+    expect(translate('zh', '__proto__' as MessageKey)).toBe('__proto__')
+    expect(translate('zh', 'commonLanguage')).toBe('语言')
   })
 })

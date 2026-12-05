@@ -20,11 +20,11 @@ describe('catalog download failures', () => {
     await setLocale('en')
     await expect(setLocale('fr')).rejects.toThrow()
     expect(get(locale)).toBe('en')
-    expect(get(t)('Language')).toBe('Language')
+    expect(get(t)('commonLanguage')).toBe('Language')
     vi.doUnmock('./messages/fr')
     await setLocale('fr')
     expect(get(locale)).toBe('fr')
-    expect(get(t)('Language')).toBe('Langue')
+    expect(get(t)('commonLanguage')).toBe('Langue')
   })
 
   it('renders English when the preferred catalog cannot load without erasing the preference', async () => {

@@ -53,7 +53,7 @@
         <button
           type="button"
           class="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center text-lg leading-none opacity-60 hover:opacity-100"
-          aria-label={$t('Dismiss notification')}
+          aria-label={$t('uiDismissNotification')}
           onclick={() => toastStore.close(toast.id!)}>&times;</button
         >
       {/if}

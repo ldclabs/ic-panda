@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, locale } from '$lib/i18n'
+  import { t, locale, type MessageKey } from '$lib/i18n'
   import { autoFocus } from '$lib/actions/focus'
   import { type ChannelInfo } from '$lib/canisters/messagechannel'
   import IconCircleSpin from '$lib/components/icons/IconCircleSpin.svelte'
@@ -31,7 +31,7 @@
   )
 
   let maxSizeInput = $state(fileMaxSize || 1024 * 1024 * 10)
-  let maxSizeErr = $state('')
+  let maxSizeErr = $state<MessageKey | ''>('')
   let validating = $state(fileMaxSize != 1024 * 1024 * 10)
   let submitting = $state(false)
 
@@ -56,13 +56,13 @@
   function validateFileSize(e: Event) {
     const input = e.target as HTMLInputElement
     if (!Number.isSafeInteger(maxSizeInput) || maxSizeInput < 0) {
-      maxSizeErr = 'Invalid max file size, should be a positive integer'
+      maxSizeErr = 'chatInvalidMax'
       input.setCustomValidity($t(maxSizeErr))
       return
     }
 
     if (maxSizeInput > 1024 * 1024 * 100) {
-      maxSizeErr = 'Max file size should be less than 100MB'
+      maxSizeErr = 'chatMaxFileSize'
       input.setCustomValidity($t(maxSizeErr))
       return
     }
@@ -85,7 +85,7 @@
 </script>
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('Update storage')}</div>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('chatUpdateStorage')}</div>
 
   <form
     class="m-auto !mt-4 flex flex-col content-center"
@@ -102,7 +102,7 @@
         bind:value={maxSizeInput}
         oninput={validateFileSize}
         disabled={submitting}
-        placeholder={$t('Enter max file size')}
+        placeholder={$t('chatEnterMax')}
         data-focusindex="1"
         required
       />
@@ -113,7 +113,7 @@
         >{$locale &&
           (maxSizeErr
             ? $t(maxSizeErr)
-            : $t('Estimated gas: {amount}', {
+            : $t('chatEstimatedGas', {
                 amount: getShortNumber2((maxSizeInput || 0) * 1000)
               }))}</p
       >
@@ -123,13 +123,13 @@
       <p class="">
         <b>1.</b>
         {$t(
-          'Uploading files uses channel resources, costing 1000 gas per byte.'
+          'chatUploadingFiles'
         )}
       </p>
       <p class="">
         <b>2.</b>
         {$t(
-          "If the channel's resource balance falls below 10M, file uploads will be temporarily disabled."
+          "chatChannelResource"
         )}
       </p>
     </div>
@@ -142,9 +142,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Save')}</span>
+        <span>{$t('commonSave')}</span>
       {/if}
     </button>
   </footer>

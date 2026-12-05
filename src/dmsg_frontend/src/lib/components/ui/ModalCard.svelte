@@ -36,7 +36,7 @@
 >
   <button
     class="btn btn-icon absolute top-2 right-2 z-1 text-neutral-500 *:scale-125 hover:scale-110 max-md:top-2 max-md:right-2"
-    aria-label={$t('Close dialog')}
+    aria-label={$t('commonCloseDialog')}
     onclick={parent['onClose']}
   >
     <IconClose />

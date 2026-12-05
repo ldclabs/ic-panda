@@ -644,11 +644,11 @@
   {#if !hasKEK}
     <div class="flex flex-col">
       <p class="text-error-500 p-2 text-center"
-        >{$t('Access key not available.')}</p
+        >{$t('chatAccessKey')}</p
       >
       <p class="text-error-500 flex flex-row justify-center p-2">
         <span class="inline"
-          >{$t('Go to channel settings to request access.')}</span
+          >{$t('chatGoChannel')}</span
         >
         <span><IconArrowRightUp /></span>
       </p>
@@ -669,7 +669,7 @@
         {#if msg.isDeleted}
           <div class="grid justify-center">
             <p class="bg-transparent p-2 text-xs text-pretty"
-              >{$t('Message is deleted by {name}', {
+              >{$t('chatMessageDeleted', {
                 name: msg.created_user.name
               })}</p
             >
@@ -680,7 +680,7 @@
             id={`${msg.canister.toText()}:${msg.channel}:${msg.id}`}
           >
             <button
-              aria-label={$t('Profile')}
+              aria-label={$t('commonProfile')}
               class="btn h-fit p-0"
               disabled={msg.created_user.username === '_'}
               onclick={() => {
@@ -759,7 +759,7 @@
                                 onclick={() => onPopupDeleteMessage(msg)}
                               >
                                 <span class="*:size-5"><IconDeleteBin /></span
-                                ><span>{$t('Delete')}</span>
+                                ><span>{$t('commonDelete')}</span>
                               </Popover.Close>
                             </div>
                           </Popover.Content>
@@ -795,7 +795,7 @@
   {#if LEGACY_READ_ONLY}
     <div class="archive-notice"
       >{$t(
-        'Read-only archive · Sending, uploads, and changes are disabled.'
+        'chatReadArchive'
       )}</div
     >
   {:else}
@@ -832,7 +832,7 @@
             />
           </div>
           <button
-            aria-label={$t('Upload file')}
+            aria-label={$t('chatUploadFile')}
             class="btn btn-sm px-2 hover:text-black dark:hover:text-white"
             disabled={submitting > 0 ||
               uploading != null ||
@@ -877,10 +877,10 @@
         name="prompt"
         id="prompt"
         disabled={submitting > 0}
-        placeholder={$t('Write a message...')}
+        placeholder={$t('chatWriteMessage')}
       />
       <button
-        aria-label={$t('Send message')}
+        aria-label={$t('chatSendMessage')}
         class="btn btn-sm bg-surface-500/60 before:bg-primary-500 group-hover:bg-surface-300/60 absolute right-4 bottom-3 overflow-hidden rounded-full border-2 border-white py-1 text-white shadow backdrop-blur-md *:transition-all *:duration-500 before:absolute before:-z-10 before:aspect-square before:w-full before:rounded-full before:transition-all before:duration-500 {messageReady
           ? 'before:translate-y-0 before:scale-150'
           : 'before:translate-y-full'}"

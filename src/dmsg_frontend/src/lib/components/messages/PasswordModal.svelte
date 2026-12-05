@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { errorText, t } from '$lib/i18n'
   import ModalCard from '$lib/components/ui/ModalCard.svelte'
   import { type MasterKey, type MyMessageState } from '$lib/stores/message'
   import { onMount, type SvelteComponent } from 'svelte'
@@ -34,7 +34,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Could not read recovery information.'
+          : 'chatCouldNot'
     } finally {
       checking = false
     }
@@ -67,7 +67,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Could not unlock your existing key.'
+          : 'chatCouldNotUnlock'
     } finally {
       busy = false
     }
@@ -75,18 +75,18 @@
 </script>
 
 <ModalCard {parent} cardClass="!bg-white !text-[#10251f]">
-  <h2 class="text-xl font-semibold">{$t('Unlock legacy history')}</h2>
+  <h2 class="text-xl font-semibold">{$t('chatUnlockLegacy')}</h2>
   <p class="mt-3 text-sm text-[#4e6257]"
     >{$t(
-      'Use your existing password. This only unlocks historical content; it does not upgrade, reset, or replace your keys.'
+      'chatUseExisting'
     )}</p
   >
   {#if checking}<p class="mt-4" role="status"
-      >{$t('Checking existing recovery materials…')}</p
+      >{$t('chatCheckingExisting')}</p
     >
   {:else if recoverable}
     <form class="mt-5 flex flex-col gap-4" onsubmit={unlock}>
-      <label for="legacy-password">{$t('Existing password')}</label>
+      <label for="legacy-password">{$t('chatExistingPassword')}</label>
       <input
         id="legacy-password"
         class="input rounded-lg border border-[#607566] bg-white"
@@ -100,14 +100,14 @@
         class="btn rounded-lg bg-[#145c45] px-5 py-3 text-white"
         type="submit"
         disabled={busy || !password}
-        >{busy ? $t('Unlocking…') : $t('Unlock history')}</button
+        >{busy ? $t('chatUnlocking') : $t('chatUnlockHistory')}</button
       >
     </form>
   {:else}<p class="mt-4 rounded-lg bg-[#edf1ea] p-4 text-sm"
       >{$t(
-        'Existing key material was not found. Return to the original browser and account, or use your existing recovery materials. Local keys cannot be recreated by resetting a password.'
+        'chatExistingKey'
       )}</p
     >{/if}
-  {#if error}<p class="mt-4 text-sm text-red-800" role="alert">{$t(error)}</p
+  {#if error}<p class="mt-4 text-sm text-red-800" role="alert">{$errorText(error)}</p
     >{/if}
 </ModalCard>

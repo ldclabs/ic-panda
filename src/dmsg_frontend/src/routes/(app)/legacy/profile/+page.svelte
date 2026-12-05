@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { errorText, t } from '$lib/i18n'
   import { goto } from '$app/navigation'
   import { MyMessageState } from '$lib/stores/message'
   import ProfileDetail from '$lib/components/messages/ProfileDetail.svelte'
@@ -18,7 +18,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Could not load legacy profile.'
+          : 'legacyCouldNot'
     }
   }
   onMount(() => {
@@ -27,20 +27,20 @@
 </script>
 
 <svelte:head
-  ><title>{$t('dMsg — Legacy profile')}</title><meta
+  ><title>{$t('legacyDmsgLegacy')}</title><meta
     name="robots"
     content="noindex"
   /></svelte:head
 >
 {#if myState}<div class="mx-auto max-w-3xl p-6"
-    ><p class="archive-notice">{$t('Legacy profile · Read-only')}</p
+    ><p class="archive-notice">{$t('commonLegacyProfile')}</p
     ><ProfileDetail {myState} userId={myState.principal} /></div
   >
 {:else if error}<div class="archive-empty"
-    ><p role="alert">{$t(error)}</p><button
+    ><p role="alert">{$errorText(error)}</p><button
       class="button secondary"
-      onclick={load}>{$t('Try again')}</button
+      onclick={load}>{$t('commonTryAgain')}</button
     ></div
   >
-{:else}<p class="archive-empty" role="status">{$t('Loading legacy profile…')}</p
+{:else}<p class="archive-empty" role="status">{$t('legacyLoadingLegacy')}</p
   >{/if}

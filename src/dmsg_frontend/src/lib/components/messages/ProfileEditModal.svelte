@@ -80,7 +80,7 @@
 </script>
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('Edit profile')}</div>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('chatEditProfile')}</div>
 
   <form
     class="m-auto !mt-4 flex flex-col content-center"
@@ -101,7 +101,7 @@
         {:else}
           <button
             class="btn btn-sm hover:text-panda p-0 text-neutral-500"
-            onclick={onTransferUsernameHandler}>{$t('Transfer')}</button
+            onclick={onTransferUsernameHandler}>{$t('commonTransfer')}</button
           >
         {/if}
       </div>
@@ -116,7 +116,7 @@
         data-1p-ignore
         bind:value={nameInput}
         disabled={submitting}
-        placeholder={$t('Display name')}
+        placeholder={$t('chatDisplayName')}
         required
       />
     </div>
@@ -128,7 +128,7 @@
         class="border-gray/10 textarea rounded-xl bg-white/20"
         name="descriptionInput"
         disabled={submitting}
-        placeholder={$t('User bio...')}
+        placeholder={$t('chatUserBio')}
       />
     </div>
   </form>
@@ -140,9 +140,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Save')}</span>
+        <span>{$t('commonSave')}</span>
       {/if}
     </button>
   </footer>

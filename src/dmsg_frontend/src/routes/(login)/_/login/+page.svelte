@@ -105,29 +105,29 @@
 <svelte:window onpagehide={leavePage} />
 
 <svelte:head>
-  <title>{$t('Sign in to dMsg')}</title>
+  <title>{$t('loginSignDmsg')}</title>
 </svelte:head>
 
 <UtilityPage>
   <div class="utility-icon" aria-hidden="true"><IconUser /></div>
-  <h1>{$t('Sign in to dMsg')}</h1>
+  <h1>{$t('loginSignDmsg')}</h1>
   {#if invalid}
     <p class="utility-status error" role="alert">
       {$t(
-        'This login link is invalid or incomplete. Start the login again from the dMsg app.'
+        'loginLinkInvalid'
       )}
     </p>
   {:else if passkey}
     {#if passkeyAvailable}
       <p class="utility-lead"
         >{passkey.challenge.action === 'logout_all'
-          ? $t('Confirm with your passkey to sign out all devices.')
-          : $t('Use your passkey to continue to the dMsg app.')}</p
+          ? $t('loginConfirmPasskey')
+          : $t('loginUsePasskey')}</p
       >
     {:else}
       <p class="utility-status error" role="alert">
         {$t(
-          'Passkeys are unavailable in this browser. Use an up-to-date browser or choose Internet Identity in dMsg.'
+          'loginPasskeys'
         )}
       </p>
     {/if}
@@ -139,40 +139,40 @@
       aria-busy={busy}
     >
       {!passkeyAvailable
-        ? $t('Return to the dMsg app')
+        ? $t('loginReturnDmsg')
         : busy
-          ? $t('Waiting for your passkey…')
+          ? $t('loginWaitingPasskey')
           : passkey.challenge.action === 'register'
-            ? $t('Create a passkey')
+            ? $t('loginCreatePasskey')
             : passkey.challenge.action === 'logout_all'
-              ? $t('Sign out all devices')
-              : $t('Continue with a passkey')}
+              ? $t('loginSignOut')
+              : $t('loginContinuePasskey')}
     </button>
     {#if passkeyAvailable}
       <p class="utility-note"
         >{passkey.challenge.action === 'logout_all'
           ? $t(
-              'Existing login authorizations may remain valid for up to 12 hours. Your content devices stay authorized.'
+              'loginExistingLogin'
             )
           : $t(
-              'Your device keeps you signed in. Unlocking your local content still requires your confirmation.'
+              'loginDeviceKeeps'
             )}</p
       >
     {/if}
   {:else if request}
     <p class="utility-lead"
       >{#if callbackTarget(request.next_url) === 'ios'}
-        {$t('Return to the dMsg iOS app after signing in.')}
+        {$t('loginReturnDmsgIos')}
       {:else if callbackTarget(request.next_url) === 'android'}
-        {$t('Return to the dMsg Android app after signing in.')}
+        {$t('loginReturnDmsgAndroid')}
       {:else}
-        {$t('Connecting to dMsg on this computer (port {port}).', {
+        {$t('loginConnectingDmsg', {
           port: callbackTarget(request.next_url)
         })}
       {/if}</p
     >
     <p class="utility-domain"
-      >{$t('Identity domain: {origin}', {
+      >{$t('loginIdentityDomain', {
         origin: request.derivation_origin
       })}</p
     >
@@ -184,17 +184,17 @@
       aria-busy={busy && !androidReturnUrl}
     >
       {androidReturnUrl
-        ? $t('Return to the dMsg app')
+        ? $t('loginReturnDmsg')
         : busy
-          ? $t('Waiting for Internet Identity…')
-          : $t('Continue with Internet Identity')}
+          ? $t('loginWaitingInternet')
+          : $t('loginContinueInternet')}
     </button>
     <p class="utility-note"
       >{$t(
-        'Internet Identity lets the dMsg app act for you. This page keeps no session.'
+        'loginInternetIdentity'
       )}</p
     >
   {:else}
-    <p class="utility-status" role="status">{$t('Loading…')}</p>
+    <p class="utility-status" role="status">{$t('commonLoading')}</p>
   {/if}
 </UtilityPage>

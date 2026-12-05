@@ -19,7 +19,7 @@
       // Share and request links keep their decryption key in the fragment.
       event.preventDefault()
       document.getElementById('main')?.focus()
-    }}>{$t('Skip to content')}</a
+    }}>{$t('commonSkipContent')}</a
   >
   <header class="site-header">
     <div class="wrap nav-wrap"><Brand /><LocaleSwitcher /></div>
@@ -29,7 +29,7 @@
     {#if aside}{@render aside()}{:else}<a
         class="text-link utility-back"
         href="/"
-        data-sveltekit-reload>{$t('Back to dMsg')}</a
+        data-sveltekit-reload>{$t('commonBackToDmsg')}</a
       >{/if}
   </main>
 </div>

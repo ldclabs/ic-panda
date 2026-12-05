@@ -55,7 +55,7 @@
 
 <ModalCard {parent}>
   <div class="!mt-0 text-center text-xl font-bold"
-    >{link ? $t('Update link') : $t('Add link')}</div
+    >{link ? $t('chatUpdateLink') : $t('chatAddLink')}</div
   >
   <form class="m-auto !mt-4 flex flex-col content-center">
     <div class="relative mt-4">
@@ -68,7 +68,7 @@
         data-1p-ignore
         bind:value={titleInput}
         disabled={submitting}
-        placeholder={$t('Enter title')}
+        placeholder={$t('chatEnterTitle')}
         required
       />
     </div>
@@ -82,7 +82,7 @@
         data-1p-ignore
         bind:value={uriInput}
         disabled={submitting}
-        placeholder={$t('Enter uri')}
+        placeholder={$t('chatEnterUri')}
         required
       />
     </div>
@@ -95,9 +95,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Save')}</span>
+        <span>{$t('commonSave')}</span>
       {/if}
     </button>
   </footer>

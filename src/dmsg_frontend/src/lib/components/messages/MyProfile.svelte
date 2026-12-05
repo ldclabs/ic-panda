@@ -120,7 +120,7 @@
         res.push({
           _id,
           username: '',
-          name: $t('Unknown'),
+          name: $t('chatUnknown'),
           image: '',
           role: user.role,
           sign_in_at: user.sign_in_at
@@ -484,7 +484,7 @@
       class="mx-auto flex min-h-full w-full max-w-3xl flex-col items-center gap-1 p-8 pb-12"
     >
       <button
-        aria-label={$t('Update avatar')}
+        aria-label={$t('commonUpdateAvatar')}
         class="group btn hover:bg-surface-500/50 relative p-0"
         onclick={onUploadAvatarHandler}
       >
@@ -511,7 +511,7 @@
           >
           <TextClipboardButton textValue={link} />
           <button
-            aria-label={$t('Edit profile')}
+            aria-label={$t('chatEditProfile')}
             type="button"
             class="btn hover:text-surface-900-50-token absolute top-1 right-[-32px] p-0 text-neutral-500"
             onclick={onMeHandler}
@@ -525,7 +525,7 @@
             onclick={onMeHandler}
           >
             <span class="animate-bounce *:size-5"><IconEditLine /></span><span
-              >{$t('Upgrade')}</span
+              >{$t('chatUpgrade')}</span
             >
           </button>
         {/if}
@@ -536,7 +536,7 @@
         </div>
       {/if}
       <p class="mt-2 flex flex-row items-center gap-1 text-sm text-neutral-500">
-        <span>{$t('Principal:')} {shortId(display._id)}</span>
+        <span>{$t('chatPrincipal')} {shortId(display._id)}</span>
         <TextClipboardButton textValue={display._id} />
       </p>
       <div
@@ -549,7 +549,7 @@
               class="absolute top-1/2 right-0 flex -translate-y-1/2 flex-row gap-1 text-neutral-500/50"
             >
               <button
-                aria-label={$t('Edit')}
+                aria-label={$t('commonEdit')}
                 type="button"
                 class="hover:text-surface-900-50-token p-1"
                 disabled={editLinkSubmitting !== -1}
@@ -564,7 +564,7 @@
                 </span>
               </button>
               <button
-                aria-label={$t('Delete')}
+                aria-label={$t('commonDelete')}
                 type="button"
                 class="hover:text-surface-900-50-token p-1"
                 disabled={deleteLinkSubmitting !== -1}
@@ -587,13 +587,13 @@
           onclick={() => onEditLink()}
         >
           <span class="*:size-5"><IconAdd /></span>
-          <span>{$t('Add link')}</span>
+          <span>{$t('chatAddLink')}</span>
         </button>
       </div>
       {#if isUsernameAccount}
         <div class="mt-6 flex w-full flex-col gap-2">
           <div class="mb-2 items-center sm:grid sm:grid-cols-[1fr_auto]">
-            <span class="text-sm opacity-50">{$t('Delegate accounts')}</span>
+            <span class="text-sm opacity-50">{$t('chatDelegateAccounts')}</span>
             <div class="flex flex-col space-x-1 sm:flex-row">
               <button
                 type="button"
@@ -602,7 +602,7 @@
                 disabled={!isManager}
               >
                 <span class="*:size-4"><IconAdd /></span>
-                <span>{$t('Managers')}</span>
+                <span>{$t('chatManagers')}</span>
               </button>
               <button
                 type="button"
@@ -611,7 +611,7 @@
                 disabled={!isManager || adminAddMembersSubmitting}
               >
                 <span class="*:size-4"><IconAdd /></span>
-                <span>{$t('Members')}</span>
+                <span>{$t('chatMembers')}</span>
               </button>
             </div>
           </div>
@@ -620,7 +620,7 @@
             {#if !myUsername}
               <p class="mb-2">
                 {$t(
-                  'This is a Username Permanent Account. Transfer {username} to this account.',
+                  'chatUsernamePermanentAccount',
                   { username: authStore.identity!.username }
                 )}
               </p>
@@ -652,7 +652,7 @@
                   {/if}
                   {#if member.sign_in_at > 0}
                     <span class="text-neutral-500"
-                      >{$t('(Signed in at {time})', {
+                      >{$t('chatSignedIn', {
                         time: getCurrentTimeString(member.sign_in_at, $locale)
                       })}</span
                     >
@@ -666,7 +666,7 @@
                       disabled={adminRemoveDelegatorsSubmitting !== ''}
                       onclick={() => onClickAdminRemoveMember(member._id)}
                     >
-                      <span>{$t('Remove')}</span>
+                      <span>{$t('commonRemove')}</span>
                     </button>
                     <span
                       class="text-panda *:size-4 {adminRemoveDelegatorsSubmitting ===
@@ -686,7 +686,7 @@
         <div class="mt-6 flex w-full flex-col gap-2">
           <div class="mb-2">
             <span class="text-sm opacity-50"
-              >{$t('Username Permanent Account')}</span
+              >{$t('chatUsernamePermanent')}</span
             >
             <button
               type="button"
@@ -694,26 +694,26 @@
               onclick={onActivateUsernameAccountHandler}
               disabled={delegators.length > 0}
             >
-              <span>{$t('Activate')}</span>
+              <span>{$t('chatActivate')}</span>
             </button>
           </div>
 
           <div class="flex flex-col gap-4">
             <p>
               {$t(
-                'A Username Permanent Account is a fixed account tied to your username. It supports multiple delegate accounts so team members can use it together.'
+                'chatUsernamePermanentAccountFixed'
               )}
             </p>
             {#if delegators.length > 0}
               <p>
-                {$t('Your permanent account for {username} is now active!', {
+                {$t('chatPermanentAccountNow', {
                   username: myUsername
-                })}<br />{$t('Principal ID:')}
+                })}<br />{$t('chatPrincipalId')}
                 {#await authStore.nameIdentityAPI.get_principal(myUsername) then usernameAccount}
                   <span class="font-semibold">{usernameAccount.toText()}</span>
                 {/await}.<br />
                 {$t(
-                  "To manage it, transfer your username to this account and switch to it in the 'More' menu."
+                  "chatManageTransfer"
                 )}
               </p>
             {/if}
@@ -723,26 +723,26 @@
       <div class="mt-6 flex w-full flex-col gap-2">
         <div class="mb-2 text-sm opacity-50"
           ><button onclick={() => (displayDebug = !displayDebug)}>
-            <span>{$t('My settings')}</span>
+            <span>{$t('chatMySettings')}</span>
           </button></div
         >
         <div class="flex flex-row items-center gap-4">
-          <p>{$t('Dark mode:')}</p>
+          <p>{$t('chatDarkMode')}</p>
           <LightSwitch />
         </div>
       </div>
       {#if displayDebug}
         <div class="mt-4 flex w-full flex-col">
-          <div class="mb-2 text-sm opacity-50"><span>{$t('Debug')}</span></div>
+          <div class="mb-2 text-sm opacity-50"><span>{$t('chatDebug')}</span></div>
           <div class="flex flex-row items-center gap-4">
-            <p>{$t('Clear cached messages:')}</p>
+            <p>{$t('chatClearCached')}</p>
             <button
               type="button"
               class="variant-ringed btn btn-sm hover:variant-ghost-warning"
               disabled={clearCachedMessagesSubmitting}
               onclick={onClearCachedMessages}
             >
-              <span>{$t('Clear (safe)')}</span>
+              <span>{$t('chatClearSafe')}</span>
               <span
                 class="text-panda *:size-4 {clearCachedMessagesSubmitting
                   ? ''
@@ -755,7 +755,7 @@
           {#if ErrorLogs.length > 0}
             {@const value = errorLogsText(ErrorLogs)}
             <div class="flex flex-row items-center gap-4">
-              <p>{$t('Error logs:')}</p>
+              <p>{$t('chatErrorLogs')}</p>
               <p class="text-warning-500">{ErrorLogs.length}</p>
               <TextClipboardButton textValue={value} />
             </div>
@@ -766,7 +766,7 @@
       {#if $myFollowing.length > 0}
         <div class="mt-4 flex w-full flex-col gap-4">
           <div class="">
-            <span class="text-sm opacity-50">{$t('Following')}</span>
+            <span class="text-sm opacity-50">{$t('chatFollowing')}</span>
           </div>
           <div class="!mt-0 space-y-2">
             {#each $myFollowing as member (member._id)}
@@ -795,7 +795,7 @@
                     onclick={() =>
                       member.src && onFollowHandler(member.src.id, false)}
                   >
-                    <span>{$t('Unfollow')}</span>
+                    <span>{$t('chatUnfollow')}</span>
                     <span
                       class="text-panda *:size-4 {followingSubmitting ===
                       member._id
@@ -811,7 +811,7 @@
                     onclick={() =>
                       member.src && onCreateChannelHandler(member.src.id)}
                   >
-                    <span>{$t('Message')}</span>
+                    <span>{$t('chatMessage')}</span>
                   </button>
                 </div>
               </div>
@@ -838,15 +838,15 @@
             </a>
             <button
               type="button"
-              title={$t('End-to-end encrypted message')}
+              title={$t('chatEndEnd')}
               class="variant-filled-primary btn btn-sm ml-2 w-32"
               onclick={() => onCreateChannelHandler(PandaID)}
             >
-              <span>{$t('Message')}</span>
+              <span>{$t('chatMessage')}</span>
             </button>
           </div>
           <p class="text-neutral-500"
-            >{$t('If you encounter any issues, please message us.')}</p
+            >{$t('chatEncounterIssues')}</p
           >
         </div>
       {/if}

@@ -20,7 +20,7 @@ describe('installFor', () => {
     for (const agent of [ANDROID, LINUX])
       expect(installFor(agent, 5)).toEqual({
         href: '/#release',
-        label: 'Download dMsg'
+        label: 'downloadDmsg'
       })
   })
 
@@ -32,7 +32,7 @@ describe('installFor', () => {
     ] as const) {
       expect(installFor(agent, touch)).toEqual({
         href: APP_STORE,
-        label: 'Download on the App Store'
+        label: 'downloadAppStore'
       })
     }
   })

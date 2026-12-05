@@ -64,48 +64,48 @@
     Number(mine === 'approved') + Number(mei === 'approved')
   )
   const roles = $derived([
-    { name: $t('You'), role: $t('Admin'), mark: $t('You').at(0) },
-    { name: MEI, role: $t('Approver'), mark: MEI.at(0) },
-    { name: OMAR, role: $t('Proposer'), mark: OMAR.at(0) },
+    { name: $t('heroYou'), role: $t('walletAdmin'), mark: $t('heroYou').at(0) },
+    { name: MEI, role: $t('walletApprover'), mark: MEI.at(0) },
+    { name: OMAR, role: $t('walletProposer'), mark: OMAR.at(0) },
     {
       name: 'bookkeeper',
-      role: $t('Agent listed by {member}', { member: OMAR }),
+      role: $t('walletAgentListed', { member: OMAR }),
       mark: ''
     }
   ])
   const stageLabel = $derived<Record<Stage, string>>({
-    open: $t('Proposed'),
-    delayed: $t('Delayed'),
-    ready: $t('Ready'),
-    signing: $t('Signing…'),
-    signed: $t('Signed'),
-    broadcast: $t('Broadcast · simulated'),
-    settled: $t('Complete · simulated'),
-    rejected: $t('Turned down'),
-    vetoed: $t('Vetoed')
+    open: $t('tourProposed'),
+    delayed: $t('walletDelayed'),
+    ready: $t('walletReady'),
+    signing: $t('walletSigning'),
+    signed: $t('walletSigned'),
+    broadcast: $t('walletBroadcast'),
+    settled: $t('walletComplete'),
+    rejected: $t('walletTurnedDown'),
+    vetoed: $t('walletVetoed')
   })
   const story = $derived(
     {
       open:
         mine === 'rejected' && need.approvals === 1
-          ? $t('Your no is recorded. Mei can still approve it.')
-          : $t('Waiting for member approvals. The agent cannot approve.'),
+          ? $t('walletNoRecorded')
+          : $t('walletWaitingMember'),
       delayed: $t(
-        'The required approvals are recorded. Either approver can still veto during the waiting period.'
+        'walletRequired'
       ),
-      ready: $t('Ready. A member can execute it now.'),
+      ready: $t('walletReadyMember'),
       signing: $t(
-        'The wallet builds the transaction from the proposal and signs it with its threshold key.'
+        'walletBuilds'
       ),
       signed: $t(
-        'Your device decodes the transaction, checks it against the proposal and broadcasts it.'
+        'walletDeviceDecodes'
       ),
-      broadcast: $t('Broadcast. Waiting for the network.'),
+      broadcast: $t('walletBroadcastWaiting'),
       settled: $t(
-        'The simulated flow is complete. No transaction was sent to a blockchain.'
+        'walletSimulatedFlow'
       ),
-      rejected: $t('Rejected. Nothing was signed.'),
-      vetoed: $t('Vetoed. Nothing was signed.')
+      rejected: $t('commonRejectedNothing'),
+      vetoed: $t('walletVetoedNothing')
     }[stage]
   )
   const reached = (step: Stage) => {
@@ -222,11 +222,11 @@
     <header class="lab-agent">
       <span class="agent-orb"><Glyph name="coins" size={20} /></span>
       <span
-        ><strong>{$t('Shared wallet · example')}</strong><code>{WALLET}</code
+        ><strong>{$t('walletSharedWallet')}</strong><code>{WALLET}</code
         ></span
       >
     </header>
-    <p class="lab-label">{$t('Addresses')}</p>
+    <p class="lab-label">{$t('walletAddresses')}</p>
     <ul class="wl-addresses">
       {#each ADDRESSES as entry}
         <li>
@@ -237,24 +237,24 @@
         </li>
       {/each}
     </ul>
-    <p class="wl-small">{$t('Each checked against the wallet’s keys')}</p>
-    <p class="lab-label">{$t('Example BTC approval policy')}</p>
+    <p class="wl-small">{$t('walletCheckedAgainst')}</p>
+    <p class="lab-label">{$t('walletExampleBtc')}</p>
     <ul class="wl-policy">
       <li class:hit={tier === 0}>
         <span
-          >{$t('Up to {amount} in 24 hours', { amount: ltr('0.05 BTC') })}</span
-        ><b>{$t('1 of 2 approvals')}</b>
+          >{$t('walletUp24', { amount: ltr('0.05 BTC') })}</span
+        ><b>{$t('tour12')}</b>
       </li>
       <li class:hit={tier === 1}>
-        <span>{$t('Up to {amount} in 24 hours', { amount: ltr('1 BTC') })}</span
-        ><b>{$t('2 of 2, then 24 hours')}</b>
+        <span>{$t('walletUp24', { amount: ltr('1 BTC') })}</span
+        ><b>{$t('wallet22')}</b>
       </li>
       <li>
-        <span>{$t('New address-book entries')}</span><b>{$t('Wait 24 hours')}</b
+        <span>{$t('walletNewAddress')}</span><b>{$t('walletWait24')}</b
         >
       </li>
     </ul>
-    <p class="lab-label">{$t('Wallet members')}</p>
+    <p class="lab-label">{$t('walletMembers')}</p>
     <ul class="wl-members">
       {#each roles as member}
         <li>
@@ -272,8 +272,8 @@
   </aside>
 
   <div class="lab-run wl-run">
-    <div class="wl-amount" role="radiogroup" aria-label={$t('Example amount')}>
-      <span>{$t('Example amount')}</span>
+    <div class="wl-amount" role="radiogroup" aria-label={$t('walletExampleAmount')}>
+      <span>{$t('walletExampleAmount')}</span>
       {#each TIERS as option, i}
         <button
           dir="ltr"
@@ -285,34 +285,34 @@
     </div>
     <article class="wl-ticket">
       <header>
-        <strong>{$t('Proposal #{n}', { n: PROPOSAL })}</strong>
+        <strong>{$t('tourProposal', { n: PROPOSAL })}</strong>
         <span class="wl-stage {stage}">{stageLabel[stage]}</span>
       </header>
       <dl class="aw-rows">
         <div>
-          <dt>{$t('Send')}</dt>
+          <dt>{$t('walletSend')}</dt>
           <dd><strong dir="ltr">{need.amount}</strong> · {CHAIN}</dd>
         </div>
         <div>
-          <dt>{$t('To')}</dt>
+          <dt>{$t('commonTo')}</dt>
           <dd>
             <code>{TO}</code><small class="wl-book"
-              >{$t('Address book: {label} · past its 24-hour wait', {
-                label: tr('Auditor')
+              >{$t('walletAddressBook', {
+                label: tr('walletAuditor')
               })}</small
             >
           </dd>
         </div>
         <div>
-          <dt>{$t('Highest network fee')}</dt>
+          <dt>{$t('walletHighestNetwork')}</dt>
           <dd><code>{FEE}</code></dd>
         </div>
         <div>
-          <dt>{$t('Proposed by')}</dt>
+          <dt>{$t('tourProposedBy')}</dt>
           <dd>
             <code>{AGENT}</code>
             <small class="wl-by"
-              >{$t('An agent acting for {member}', { member: OMAR })}</small
+              >{$t('walletAgentActing', { member: OMAR })}</small
             >
           </dd>
         </div>
@@ -320,31 +320,31 @@
       <p class="wl-need">
         {need.delay
           ? $t(
-              'Needs 2 of 2 approvals, then 24 hours in which either approver can veto.'
+              'walletNeeds2'
             )
-          : $t('Needs 1 of 2 approvals.')}
+          : $t('walletNeeds1')}
       </p>
       <ul class="wl-votes">
         <li>
-          <span class="wl-orb">{$t('You').at(0)}</span>
+          <span class="wl-orb">{$t('heroYou').at(0)}</span>
           <span class="wl-voter"
-            ><strong>{$t('You')}</strong><small
-              >{$t('Your device signs your decision.')}</small
+            ><strong>{$t('heroYou')}</strong><small
+              >{$t('walletDeviceSigns')}</small
             ></span
           >
           {#if mine}
             <span class="wl-vote {mine}"
-              >{mine === 'approved' ? $t('Approved') : $t('Declined')}</span
+              >{mine === 'approved' ? $t('commonApproved') : $t('walletDeclined')}</span
             >
           {:else if stage === 'open'}
             <span class="wl-buttons">
               <button
                 class="button secondary"
                 onclick={() => decide('you', false)}
-                >{$t('Reject in this example')}</button
+                >{$t('walletRejectExample')}</button
               >
               <button class="button primary" onclick={() => decide('you', true)}
-                >{$t('Approve in this example')}</button
+                >{$t('walletApproveExample')}</button
               >
             </span>
           {/if}
@@ -352,21 +352,21 @@
         <li>
           <span class="wl-orb">{MEI.at(0)}</span>
           <span class="wl-voter"
-            ><strong>{MEI}</strong><small>{$t('On another device')}</small
+            ><strong>{MEI}</strong><small>{$t('walletAnotherDevice')}</small
             ></span
           >
           {#if mei}
             <span class="wl-vote {mei}"
-              >{mei === 'approved' ? $t('Approved') : $t('Declined')}</span
+              >{mei === 'approved' ? $t('commonApproved') : $t('walletDeclined')}</span
             >
           {:else if stage === 'open'}
             <button class="chip-btn" onclick={() => decide('mei', true)}
-              >{$t('Simulate Mei’s approval')}</button
+              >{$t('walletSimulateMei')}</button
             >
           {/if}
         </li>
       </ul>
-      <ol class="wl-track" aria-label={$t('Progress')}>
+      <ol class="wl-track" aria-label={$t('walletProgress')}>
         {#each TRACK as step}
           <li
             class:on={reached(step)}
@@ -386,20 +386,20 @@
       <div class="wl-actions">
         {#if stage === 'delayed'}
           <button class="button secondary" onclick={veto}
-            >{$t('Veto in this example')}</button
+            >{$t('walletVetoExample')}</button
           >
           <button class="button primary" onclick={skip}
             ><Glyph name="skip" size={16} />{$t(
-              'Simulate the end of the waiting period'
+              'walletSimulateEnd'
             )}</button
           >
         {:else if stage === 'ready'}
           <button class="button primary" onclick={execute}
-            >{$t('Simulate execution')}</button
+            >{$t('walletSimulate')}</button
           >
         {:else if ['settled', 'rejected', 'vetoed'].includes(stage)}
           <button class="button secondary" onclick={() => reset()}
-            ><Glyph name="refresh" size={16} />{$t('Restart demo')}</button
+            ><Glyph name="refresh" size={16} />{$t('walletRestartDemo')}</button
           >
         {/if}
       </div>
@@ -408,7 +408,7 @@
 
   <aside class="lab-audit">
     <p class="lab-label"
-      ><Glyph name="history" size={14} />{$t('Example audit trail')}</p
+      ><Glyph name="history" size={14} />{$t('walletExampleAudit')}</p
     >
     <ol>
       {#each audit as entry (entry.seq)}
@@ -422,7 +422,7 @@
     </ol>
     <p class="lab-foot">
       {$t(
-        'Linked records show this example’s sequence of decisions and actions.'
+        'walletLinkedRecords'
       )}
     </p>
   </aside>

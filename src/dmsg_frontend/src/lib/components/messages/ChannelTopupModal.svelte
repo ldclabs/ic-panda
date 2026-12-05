@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, locale } from '$lib/i18n'
+  import { t, locale, type MessageKey } from '$lib/i18n'
   import { autoFocus } from '$lib/actions/focus'
   import { type ChannelInfo } from '$lib/canisters/messagechannel'
   import { pandaLedgerAPI } from '$lib/canisters/tokenledger'
@@ -34,13 +34,13 @@
   let availablePandaBalance = $state(0n)
 
   let amountInput = $state(0)
-  let topupErr = $state('')
+  let topupErr = $state<MessageKey | ''>('')
 
   async function onTopup() {
     submitting = true
     toastRun(async (signal: AbortSignal) => {
       if (tokenDisplay.total > availablePandaBalance) {
-        topupErr = 'Insufficient balance'
+        topupErr = 'tokenInsufficientBalance'
         submitting = false
         validating = true
         return
@@ -68,13 +68,13 @@
   function validateAmount(e: Event) {
     const input = e.target as HTMLInputElement
     if (tokenDisplay.total > availablePandaBalance) {
-      topupErr = 'Insufficient balance'
+      topupErr = 'tokenInsufficientBalance'
       input.setCustomValidity($t(topupErr))
       return
     }
 
     if (amountInput < 1) {
-      topupErr = 'Amount must be greater than 1'
+      topupErr = 'chatAmountMust'
       input.setCustomValidity($t(topupErr))
       return
     }
@@ -110,7 +110,7 @@
 </script>
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('Topup gas')}</div>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('chatTopupGas')}</div>
 
   <form
     class="m-auto !mt-4 flex flex-col content-center"
@@ -127,7 +127,7 @@
         bind:value={amountInput}
         oninput={validateAmount}
         disabled={submitting}
-        placeholder={$t('Enter an amount >=1')}
+        placeholder={$t('chatEnterAmount')}
         data-focusindex="1"
         required
       />
@@ -138,7 +138,7 @@
         >{$locale &&
           (topupErr
             ? $t(topupErr)
-            : $t('Estimated gas: {amount}', {
+            : $t('chatEstimatedGas', {
                 amount: getShortNumber2(tokenDisplay.total)
               }))}</p
       >
@@ -147,7 +147,7 @@
       <div class="flex flex-row items-center justify-between">
         <div class="flex flex-row items-center gap-2">
           <span class="*:size-6"><IconPanda /></span>
-          <b>{$t('Your wallet balance:')}</b>
+          <b>{$t('chatWalletBalance')}</b>
         </div>
         <div class="flex flex-row gap-1 text-neutral-500">
           <span
@@ -171,9 +171,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Topup')}</span>
+        <span>{$t('commonTopup')}</span>
       {/if}
     </button>
   </footer>

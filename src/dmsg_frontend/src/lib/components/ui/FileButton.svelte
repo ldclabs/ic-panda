@@ -53,6 +53,6 @@
     {disabled}
     onclick={() => fileInput?.click()}
   >
-    {#if children}{@render children()}{:else}{$t('Select a File')}{/if}
+    {#if children}{@render children()}{:else}{$t('uiSelectFile')}{/if}
   </button>
 </div>

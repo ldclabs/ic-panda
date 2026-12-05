@@ -21,7 +21,7 @@
     }
     if (id !== request) return
     copied = ok
-    let message = $t(ok ? 'Copied' : 'Could not copy')
+    let message = $t(ok ? 'commonCopied' : 'commonCouldNotCopy')
     if (message === lastAnnouncement) message += '\u00A0'
     lastAnnouncement = message
     status = ''
@@ -48,7 +48,7 @@
   aria-describedby={describedBy}
   onclick={copy}
 >
-  {$t('Copy receipt')}
+  {$t('shareCopyReceipt')}
 </button>
 <span role="status">{status}</span>
 {#if copied === false}
@@ -57,7 +57,7 @@
     rows="5"
     dir="auto"
     spellcheck="false"
-    aria-label={$t('Copy receipt')}
+    aria-label={$t('shareCopyReceipt')}
     aria-describedby={describedBy}
     onfocus={(event) => event.currentTarget.select()}
     value={text}></textarea>

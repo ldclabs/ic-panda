@@ -24,13 +24,13 @@
 
 <aside
   class="share-author"
-  aria-label={$t('Shared by')}
+  aria-label={$t('shareSharedBy')}
   data-testid="share-author"
 >
   {#if profile?.document?.avatar_url && !avatarFailed}
     <img
       src={profile.document.avatar_url}
-      alt={$t('Public profile avatar')}
+      alt={$t('commonPublicProfile')}
       width="40"
       height="40"
       decoding="async"
@@ -39,7 +39,7 @@
     />
   {/if}
   <div>
-    <span class="label">{$t('Shared by')}</span>
+    <span class="label">{$t('shareSharedBy')}</span>
     <a
       class="text-link"
       href={`/${account}`}
@@ -52,7 +52,7 @@
         >{profile?.document?.name ||
           (profile?.handle
             ? `@${profile.handle}`
-            : $t('Check their public profile'))}</bdi
+            : $t('shareCheckPublic'))}</bdi
       >
       {#if profile?.handle && profile.document?.name}<span
           class="handle"

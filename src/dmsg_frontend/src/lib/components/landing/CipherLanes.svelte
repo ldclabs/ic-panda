@@ -12,7 +12,7 @@
   const id = $props.id()
   let edited = $state<string | null>(null)
   const text = $derived(
-    edited ?? $t('The signed agreement is ready for review.')
+    edited ?? $t('cipherSignedAgreement')
   )
   let shown = $state('')
   let bytes = $state(0)
@@ -91,10 +91,10 @@
   <div class="lane lane-device">
     <label class="lane-head" for={id}
       ><Glyph name="laptop" size={18} /><strong
-        >{$t('On your authorized device')}</strong
+        >{$t('cipherAuthorizedDevice')}</strong
       ></label
     >
-    <small>{$t('Plaintext unlocked locally in memory')}</small>
+    <small>{$t('cipherPlaintext')}</small>
     <textarea
       {id}
       value={text}
@@ -104,7 +104,7 @@
       spellcheck="false"></textarea>
     <span class="lane-hint"
       >{$t(
-        'Try a sample sentence. This illustration stays in your browser.'
+        'cipherTrySample'
       )}</span
     >
   </div>
@@ -112,45 +112,45 @@
   <div class="lane lane-cloud">
     <span class="lane-head"
       ><Glyph name="cloud" size={18} /><strong
-        >{$t('In the dMsg cloud relay')}</strong
+        >{$t('cipherDmsgCloud')}</strong
       ></span
     >
-    <small>{$t('Ciphertext blobs and delivery metadata')}</small>
-    <code class="cipher" aria-label={$t('Ciphertext')}>{shown}</code>
+    <small>{$t('cipherCiphertextBlobs')}</small>
+    <code class="cipher" aria-label={$t('cipherCiphertext')}>{shown}</code>
     <ul class="meta">
-      <li><span>{$t('account')}</span><code>{ACCOUNT}</code></li>
-      <li><span>{$t('device')}</span><code>{DEVICE}</code></li>
+      <li><span>{$t('cipherAccount')}</span><code>{ACCOUNT}</code></li>
+      <li><span>{$t('cipherDevice')}</span><code>{DEVICE}</code></li>
       <li class="size">
-        <span>{$t('size')}</span><code>{$t('{bytes} bytes', { bytes })}</code>
+        <span>{$t('cipherSize')}</span><code>{$t('cipherBytes', { bytes })}</code>
       </li>
-      <li><span>{$t('time')}</span><code>{stamp}</code></li>
+      <li><span>{$t('commonTime')}</span><code>{stamp}</code></li>
     </ul>
   </div>
 
   <div class="lane lane-icp">
     <span class="lane-head"
       ><Glyph name="badge" size={18} /><strong
-        >{$t('On the Internet Computer (ICP)')}</strong
+        >{$t('cipherInternetComputer')}</strong
       ></span
     >
-    <small>{$t('Certified account, device & governance records')}</small>
+    <small>{$t('cipherCertifiedAccount')}</small>
     <ul class="ledger">
-      <li><Glyph name="key" size={14} />{$t('Account, devices and logins')}</li>
+      <li><Glyph name="key" size={14} />{$t('cipherAccountDevices')}</li>
       <li
         ><Glyph name="lock" size={14} />{$t(
-          'A commitment to your content root'
+          'cipherCommitment'
         )}</li
       >
       <li
         ><Glyph name="pen" size={14} />{$t(
-          'Signature receipts, after you approve'
+          'cipherSignature'
         )}</li
       >
-      <li><Glyph name="vault" size={14} />{$t('Settled payments and names')}</li
+      <li><Glyph name="vault" size={14} />{$t('cipherSettledPayments')}</li
       >
       <li
         ><Glyph name="coins" size={14} />{$t(
-          'Multisig wallets, their proposals and approvals'
+          'cipherMultisigWallets'
         )}</li
       >
     </ul>
@@ -158,6 +158,6 @@
 </div>
 <p class="lanes-note">
   {$t(
-    'This illustrates the privacy boundary. Product formats differ, and encryption does not hide size or timing.'
+    'cipherIllustrates'
   )}
 </p>

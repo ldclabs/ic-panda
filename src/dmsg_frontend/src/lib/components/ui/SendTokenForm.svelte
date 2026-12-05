@@ -42,8 +42,8 @@
   const addressTip = $derived(
     $t(
       token.symbol == 'ICP'
-        ? 'Enter a valid Principal ID or ICP address.'
-        : 'Enter a valid Principal ID.'
+        ? 'tokenEnterValidPrincipalId'
+        : 'tokenEnterValidPrincipal'
     )
   )
 
@@ -70,14 +70,14 @@
       try {
         AccountIdentifier.fromHex(address)
       } catch (error) {
-        input.setCustomValidity($t('Invalid ICP address'))
+        input.setCustomValidity($t('tokenInvalidIcp'))
         return
       }
     } else {
       try {
         Principal.fromText(address)
       } catch (error) {
-        input.setCustomValidity($t('Invalid principal'))
+        input.setCustomValidity($t('commonInvalidPrincipal'))
         return
       }
     }
@@ -88,12 +88,12 @@
   function validateAmount(e: Event) {
     const input = e.target as HTMLInputElement
     if (tokenDisplay.total > availableBalance) {
-      input.setCustomValidity($t('Amount exceeds available balance'))
+      input.setCustomValidity($t('tokenAmountExceeds'))
       return
     }
 
     if (sendAmount <= 0.001) {
-      input.setCustomValidity($t('Amount must be greater than 0.001'))
+      input.setCustomValidity($t('tokenAmountMust'))
       return
     }
 
@@ -108,7 +108,7 @@
     const form = e.currentTarget as HTMLFormElement
     if (sendAmount <= 0.001) {
       const input = form['amount'] as HTMLInputElement
-      input?.setCustomValidity($t('Amount must be greater than 0.001'))
+      input?.setCustomValidity($t('tokenAmountMust'))
     }
     tokenDisplay.num = sendAmount || 0
     validating = form.checkValidity()
@@ -168,7 +168,7 @@
     <!-- Enable for debugging: -->
     <form class="flex flex-col" bind:this={formRef} oninput={onFormChange}>
       <label class="label">
-        <span>{$t('Send to destination')}</span>
+        <span>{$t('tokenSendDestination')}</span>
         <input
           class="border-gray/10 peer input valid:input-success truncate rounded-xl bg-white/20"
           type="text"
@@ -187,14 +187,14 @@
         </span>
       </label>
       <label class="label">
-        <span>{$t('Amount')}</span>
+        <span>{$t('tokenAmount')}</span>
         <a
           class="btn hover:text-secondary-500/100 float-right !mt-0 p-0"
           href="/"
           onclick={setMaxAmount}
         >
           <span class="*:w-5"><IconCornerDownLeft /></span>
-          <span class="!ml-1">{$t('Max')}</span>
+          <span class="!ml-1">{$t('tokenMax')}</span>
         </a>
         <input
           class="border-gray/10 peer input valid:input-success truncate rounded-xl bg-white/20"
@@ -204,57 +204,57 @@
           step="any"
           bind:value={sendAmount}
           oninput={validateAmount}
-          placeholder={$t('Amount')}
+          placeholder={$t('tokenAmount')}
           disabled={submitting}
           required
         />
         <span class="text-error-500 invisible text-xs peer-invalid:visible">
-          {$t('Enter a valid amount.')}
+          {$t('tokenEnterValid')}
         </span>
       </label>
       <div>
-        <p>{$t('Transaction Fee (billed to source)')}</p>
+        <p>{$t('tokenTransactionFee')}</p>
         <p>{$locale && tokenDisplay.displayFee()} {token.symbol}</p>
       </div>
     </form>
     <!-- prettier-ignore -->
     <footer class="flex flex-row justify-end gap-4">
-			<button class="btn btn-md variant-ghost-surface" disabled={submitting} onclick={onClear}>{$t("Clear")}</button>
-			<button class="btn btn-md variant-ghost-primary" disabled={submitting || !validating} onclick={onContinue}>{$t("Continue")}</button>
+			<button class="btn btn-md variant-ghost-surface" disabled={submitting} onclick={onClear}>{$t("tokenClear")}</button>
+			<button class="btn btn-md variant-ghost-primary" disabled={submitting || !validating} onclick={onContinue}>{$t("commonContinue")}</button>
 		</footer>
   </div>
 {:else if txInfo != null}
   <div class="flex w-full flex-col gap-4">
     <div class="flex flex-col gap-2 text-sm *:gap-2">
-      <h4 class="h4 text-center">{$t('Review Transaction')}</h4>
+      <h4 class="h4 text-center">{$t('tokenReviewTransaction')}</h4>
       <div class="flex flex-row justify-between">
-        <span>{$t('From')}</span>
+        <span>{$t('tokenFrom2')}</span>
         <span class="min-w-0 text-right text-pretty break-all">
           {txInfo.from}
         </span>
       </div>
       <div class="flex flex-row justify-between">
-        <span>{$t('Available Balance')}</span>
+        <span>{$t('tokenAvailableBalance')}</span>
         <span class="text-right text-pretty break-words">
           {$locale && tokenDisplay.displayValue(txInfo.balance)}
           {token.symbol}
         </span>
       </div>
       <div class="flex flex-row justify-between">
-        <span>{$t('Sending Amount')}</span>
+        <span>{$t('tokenSendingAmount')}</span>
         <span class="text-right">
           {$locale && tokenDisplay.displayValue(txInfo.amount)}
           {token.symbol}
         </span>
       </div>
       <div class="flex flex-row justify-between">
-        <span>{$t('Transaction Fee')}</span>
+        <span>{$t('tokenTransactionFee2')}</span>
         <span class="text-right"
           >{$locale && tokenDisplay.displayFee()} {token.symbol}</span
         >
       </div>
       <div class="flex flex-row justify-between">
-        <span>{$t('Total Deducted')}</span>
+        <span>{$t('tokenTotalDeducted')}</span>
         <span class="text-right">
           {$locale && tokenDisplay.displayValue(txInfo.total)}
           {token.symbol}
@@ -264,14 +264,14 @@
         <IconArrowDown />
       </div>
       <div class="flex flex-row justify-between">
-        <span>{$t('Received Amount')}</span>
+        <span>{$t('tokenReceivedAmount')}</span>
         <span class="text-right">
           {$locale && tokenDisplay.displayValue(txInfo.amount)}
           {token.symbol}
         </span>
       </div>
       <div class="flex flex-row justify-between">
-        <span>{$t('To')}</span>
+        <span>{$t('commonTo')}</span>
         <p class="min-w-0 text-right text-pretty break-all">
           {txInfo.to}
         </p>
@@ -284,12 +284,12 @@
         <span class="text-panda *:h-8 *:w-8"><Loading /></span>
       {:else if transferSuccess != null}
         <p class="text-success-500 text-lg">
-          {$t('Transfer succeeded at block {block}.', {
+          {$t('tokenTransferSucceeded', {
             block: transferSuccess
           })}
         </p>
       {:else if transferError != null}
-        <p class="text-error-500 text-lg">{$t('Transfer failed')}</p>
+        <p class="text-error-500 text-lg">{$t('tokenTransferFailed')}</p>
         <p>
           {JSON.stringify(transferError.data, (key, value) =>
             typeof value === 'bigint' ? value.toString() : value
@@ -303,14 +303,14 @@
         disabled={submitting}
         onclick={onPrevStep}
       >
-        {$t('Edit Transaction')}
+        {$t('tokenEditTransaction')}
       </button>
       <button
         class="variant-ghost-primary btn max-md:btn-sm"
         disabled={submitting || !validating}
         onclick={onFormSubmit}
       >
-        {$t('Send Now')}
+        {$t('tokenSendNow')}
       </button>
     </footer>
   </div>

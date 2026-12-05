@@ -13,7 +13,7 @@
   import { createLegacyReader } from './reader'
   import IconCircleSpin from '$lib/components/icons/IconCircleSpin.svelte'
   import { authStore } from '$lib/stores/auth'
-  import { t } from '$lib/i18n'
+  import { errorText, t, type MessageKey } from '$lib/i18n'
   import Check from './ui/Check.svelte'
   import Choice from './ui/Choice.svelte'
   import Step from './ui/Step.svelte'
@@ -22,7 +22,7 @@
   let mode = $state<(typeof modes)[number]>('Local')
   let password = $state(''),
     offer = $state<PairingOffer | null>(null),
-    linkError = $state(''),
+    linkError = $state<MessageKey | ''>(''),
     confirmed = $state(false)
   let report = $state<Inventory | null>(null),
     error = $state('')
@@ -39,7 +39,7 @@
       offer = readOfferLink(location.hash, location.origin)
     } catch {
       linkError =
-        'This pairing link is invalid, expired or meant for another site. Create a new one in the dMsg desktop app.'
+        'legacyPairingLink'
     }
     history.replaceState(null, '', location.pathname + location.search)
   })
@@ -72,11 +72,11 @@
         if (exporting) {
           if (!offer || !confirmed)
             throw new Error(
-              'First compare the pairing fingerprint and the target device ID on both sides.'
+              'legacyFirstCompare'
             )
           if (offer.expiresAt <= Date.now())
             throw new Error(
-              'The pairing has expired. Create a new one in the desktop app.'
+              'legacyPairingExpired'
             )
           const archive = await collectArchive(
             reader,
@@ -125,7 +125,7 @@
       }
     } catch (cause) {
       error =
-        cause instanceof Error ? cause.message : 'The inventory did not finish.'
+        cause instanceof Error ? cause.message : 'legacyInventoryDid'
     } finally {
       password = ''
       operation = null
@@ -138,30 +138,30 @@
   class="migration grid max-w-[860px] gap-6 border-t border-[var(--line)] py-12"
 >
   <div class="grid gap-3">
-    <h2>{$t('Read-only inventory and encrypted migration')}</h2>
+    <h2>{$t('legacyReadInventory')}</h2>
     <p class="mb-0!">
       {$t(
-        'Use your legacy identity and choose the key mode you used before. Reading never initializes or rotates keys, confirms exchanges, or marks anything read. The result is a pre-migration snapshot and cannot confirm the final cutover.'
+        'legacyUseLegacy'
       )}
     </p>
   </div>
   <ol class={panel}>
-    <Step n={1} title={$t('Your legacy identity')} done={!anonymous}>
+    <Step n={1} title={$t('legacyIdentity')} done={!anonymous}>
       <div class="flex flex-wrap items-center gap-2 text-[15px]">
-        <span class="text-[var(--muted)]">{$t('Current identity:')}</span>
+        <span class="text-[var(--muted)]">{$t('legacyCurrentIdentity')}</span>
         <code class={chip}>{$authStore.identity.getPrincipal().toText()}</code>
       </div>
       <div class="grid gap-2">
-        <span class="text-[14px] font-medium">{$t('Legacy key mode')}</span>
+        <span class="text-[14px] font-medium">{$t('legacyKeyMode')}</span>
         <Choice
           bind:value={() => mode, (next) => (mode = next as typeof mode)}
           options={[...modes]}
-          label={$t('Legacy key mode')}
+          label={$t('legacyKeyMode')}
           disabled={busy}
         />
       </div>
     </Step>
-    <Step n={2} title={$t('Take an inventory')} done={!!report}>
+    <Step n={2} title={$t('legacyTakeInventory2')} done={!!report}>
       <div class="flex flex-wrap items-center gap-3">
         <button
           class="button secondary disabled:cursor-not-allowed disabled:opacity-60"
@@ -171,13 +171,13 @@
           >{#if operation === 'inventory'}<span
               class="inline-flex shrink-0 *:size-4"
               aria-hidden="true"><IconCircleSpin /></span
-            >{/if}{$t('Take inventory of readable history')}</button
+            >{/if}{$t('legacyTakeInventory')}</button
         >
         <button
           class="text-link disabled:cursor-not-allowed disabled:opacity-60"
           disabled={busy}
           onclick={clearCache}
-          >{$t('Clear the migration cache and start over')}</button
+          >{$t('legacyClearMigration')}</button
         >
       </div>
       {#if report}<div
@@ -186,7 +186,7 @@
         >
           <span class="text-[15px] font-medium"
             >{$t(
-              'Read {count} records with {gaps} gaps. Query results are not a certified frozen snapshot.',
+              'legacyReadRecords',
               { count: objectCount, gaps: report.gaps.length }
             )}</span
           >
@@ -201,20 +201,20 @@
         </div>{/if}
       <p class="mb-0! text-[14px]">
         {$t(
-          'Pages already read are kept encrypted in a separate migration cache in this browser, so you can continue after reopening. The original database stays read-only, and changes in the old service are reported as differences.'
+          'legacyPagesAlready'
         )}
       </p>
     </Step>
-    <Step n={3} title={$t('Compare with the desktop app')} done={confirmed}>
+    <Step n={3} title={$t('legacyCompareDesktop')} done={confirmed}>
       {#if offer}<dl
           class="grid gap-x-6 gap-y-2 rounded-xl border border-[var(--accent)] bg-[var(--pale)] p-4 sm:grid-cols-[max-content_minmax(0,1fr)]"
         >
-          <dt class="text-[14px] text-[var(--muted)]">{$t('Target device:')}</dt
+          <dt class="text-[14px] text-[var(--muted)]">{$t('legacyTargetDevice')}</dt
           >
           <dd class="m-0 font-mono text-[14px] [overflow-wrap:anywhere]">
             {offer.target}
           </dd>
-          <dt class="text-[14px] text-[var(--muted)]">{$t('Fingerprint:')}</dt>
+          <dt class="text-[14px] text-[var(--muted)]">{$t('legacyFingerprint')}</dt>
           <dd
             class="m-0 font-mono text-[15px] font-semibold [overflow-wrap:anywhere] text-[var(--action)]"
           >
@@ -223,7 +223,7 @@
         </dl>
         <Check bind:checked={confirmed}
           >{$t(
-            'The fingerprint, legacy identity and target device match what the desktop app shows'
+            'legacyFingerprintLegacy'
           )}</Check
         >{:else}<p
           class={[
@@ -234,14 +234,14 @@
         >
           {$t(
             linkError ||
-              'Create a pairing in the Legacy section of the dMsg desktop app; it opens a link with the pairing in this browser.'
+              'legacyCreatePairing'
           )}
         </p>{/if}
     </Step>
-    <Step n={4} title={$t('Create the migration file')}>
+    <Step n={4} title={$t('legacyCreateMigration')}>
       {#if mode !== 'VetKey'}<label class="grid max-w-md gap-2">
           <span class="text-[14px] font-medium"
-            >{$t('Your original unlock password')}</span
+            >{$t('legacyOriginalUnlock')}</span
           >
           <input
             type="password"
@@ -260,22 +260,22 @@
           >{#if operation === 'export'}<span
               class="inline-flex shrink-0 *:size-4"
               aria-hidden="true"><IconCircleSpin /></span
-            >{/if}{$t('Unlock and create the encrypted migration file')}</button
+            >{/if}{$t('legacyUnlockCreate')}</button
         >
         {#if busy}<button
             class="button secondary disabled:cursor-not-allowed disabled:opacity-60"
-            onclick={() => abort?.abort()}>{$t('Stop reading')}</button
+            onclick={() => abort?.abort()}>{$t('legacyStopReading')}</button
           >{/if}
       </div>
       {#if error}<p
           class="mb-0! rounded-xl bg-[#fef2f2] p-4 text-[15px] text-[#991b1b]!"
           role="alert"
         >
-          {$t(error)}
+          {$errorText(error)}
         </p>{/if}
       <p class="mb-0! text-[14px]">
         {$t(
-          'Only the desktop device of this pairing can decrypt the file, and the pairing is valid for one hour. Keep the original browser data and the old service until independent recovery has been verified. Missing keys, permissions and unfinished uploads are listed separately.'
+          'legacyDesktopDevice'
         )}
       </p>
     </Step>

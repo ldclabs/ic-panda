@@ -1,6 +1,6 @@
 <script lang="ts">
   import LocaleSwitcher from '$lib/i18n/LocaleSwitcher.svelte'
-  import { t } from '$lib/i18n'
+  import { errorText, t } from '$lib/i18n'
   import { goto } from '$app/navigation'
   import SignInModal from '$lib/components/core/SignInModal.svelte'
   import MoreMenuPopup from '$lib/components/core/MoreMenuPopup.svelte'
@@ -21,7 +21,7 @@
     if ($authStore.identity.getPrincipal().isAnonymous()) {
       modalStore.trigger({
         type: 'component',
-        title: $t('Sign in to your archive'),
+        title: 'legacySignInArchive',
         component: { ref: SignInModal, props: { onCompleted: openArchive } }
       })
       return
@@ -40,7 +40,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Could not load your account. Please try again.'
+          : 'legacyCouldNotLoad'
     } finally {
       loading = false
     }
@@ -48,7 +48,7 @@
 </script>
 
 <svelte:head
-  ><title>{$t('dMsg — Legacy archive')}</title><meta
+  ><title>{$t('legacyDmsgLegacyArchive')}</title><meta
     name="robots"
     content="noindex"
   /></svelte:head
@@ -58,75 +58,75 @@
     ><div class="wrap nav-wrap"
       ><Brand />
       <LocaleSwitcher /><a class="text-link" href="/" data-sveltekit-reload
-        >{$t('Back to dMsg')}<Icon name="arrow-right" /></a
+        >{$t('commonBackToDmsg')}<Icon name="arrow-right" /></a
       ></div
     ></header
   >
   <main class="wrap legacy-main">
     <section class="section legacy-intro">
-      <div class="eyebrow section-label">{$t('Legacy app / Read-only')}</div>
-      <h1>{$t('Your history.')}<br />{$t('Still in your hands.')}</h1>
+      <div class="eyebrow section-label">{$t('legacyAppRead')}</div>
+      <h1>{$t('legacyYourHistory')}<br />{$t('legacyStillIn')}</h1>
       <p class="lead"
         >{$t(
-          'Read your existing conversations and download the attachments you can already access.'
+          'legacyReadExisting'
         )}</p
       >
       <p
         >{$t(
-          'New messages, uploads, profile edits, username changes, and payments are disabled in this app. To move your history to the dMsg desktop app, start a migration in its Legacy section.'
+          'legacyNewMessages'
         )}</p
       >
       <div class="hero-actions"
         ><button class="button primary" onclick={openArchive} disabled={loading}
           >{loading
-            ? $t('Opening archive…')
+            ? $t('legacyOpeningArchive')
             : $authStore.identity.getPrincipal().isAnonymous()
-              ? $t('Sign in to read your history')
-              : $t('Open message archive')}<Icon name="arrow-right" /></button
+              ? $t('commonSignRead')
+              : $t('legacyOpenMessage')}<Icon name="arrow-right" /></button
         >{#if !$authStore.identity.getPrincipal().isAnonymous()}<MoreMenuPopup
             triggerClass="text-link"
             >{#snippet trigger()}{$t(
-                'Account options'
+                'legacyAccountOptions'
               )}{/snippet}</MoreMenuPopup
           >{/if}</div
       >
-      {#if error}<p class="entry-error" role="alert">{$t(error)}</p><button
+      {#if error}<p class="entry-error" role="alert">{$errorText(error)}</p><button
           class="text-link"
-          onclick={openArchive}>{$t('Try again')}</button
+          onclick={openArchive}>{$t('commonTryAgain')}</button
         >{/if}
       {#if noAccount}<div class="entry-error" role="status"
-          ><strong>{$t('No legacy account found for this identity.')}</strong><p
+          ><strong>{$t('legacyNoLegacy')}</strong><p
             >{$t(
-              'Use the original sign-in provider or switch to your existing username account in Account options. New account registration is closed.'
+              'legacyUseOriginal'
             )}</p
           ><button class="text-link" onclick={() => authStore.logout('/legacy')}
-            >{$t('Sign out and use another identity')}</button
+            >{$t('legacySignOut')}</button
           ></div
         >{/if}
     </section>
     <Migration />
     <section class="legacy-guidance rule"
       ><div
-        ><span class="step-number">{$t('01 / KEEP YOUR BROWSER DATA')}</span><h2
-          >{$t('Start where your keys live.')}</h2
+        ><span class="step-number">{$t('legacy01Keep')}</span><h2
+          >{$t('legacyStartKeys')}</h2
         ><p
           >{$t(
-            'If you used Local key mode, use the original browser and this original website address. Do not clear site data before preserving your recovery materials.'
+            'legacyUsedLocal'
           )}</p
         ></div
       ><div
-        ><span class="step-number">{$t('02 / USE YOUR EXISTING IDENTITY')}</span
-        ><h2>{$t('Sign in as before.')}</h2><p
+        ><span class="step-number">{$t('legacy02Use')}</span
+        ><h2>{$t('legacySignBefore')}</h2><p
           >{$t(
-            'The original Internet Identity and username account options are retained. A different login origin can lead to a different account.'
+            'legacyOriginalInternet'
           )}</p
         ></div
       ><div
-        ><span class="step-number">{$t('03 / READ AND DOWNLOAD')}</span><h2
-          >{$t('Keep accessible files.')}</h2
+        ><span class="step-number">{$t('legacy03Read')}</span><h2
+          >{$t('legacyKeepAccessible')}</h2
         ><p
           >{$t(
-            'Open old channels and download their attachments. Missing keys or inaccessible history are reported; no keys are reset or replaced to make an archive appear complete.'
+            'legacyOpenOld'
           )}</p
         ></div
       ></section

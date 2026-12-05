@@ -24,17 +24,17 @@
   const DECISION = 3
 
   const lanes = $derived<{ glyph: GlyphName; name: string; host: string }[]>([
-    { glyph: 'globe', name: $t('Connected website'), host: 'tokenlist.ing' },
+    { glyph: 'globe', name: $t('connectConnected'), host: 'tokenlist.ing' },
     {
       glyph: 'link',
-      name: $t('dMsg connection page'),
+      name: $t('connectDmsgConnection'),
       host: 'connect.dmsg.net'
     },
-    { glyph: 'cloud', name: $t('dMsg relay'), host: $t('encrypted delivery') },
+    { glyph: 'cloud', name: $t('connectDmsgRelay'), host: $t('connectEncrypted') },
     {
       glyph: 'laptop',
-      name: $t('Your desktop'),
-      host: $t('review and approval')
+      name: $t('connectYourDesktop'),
+      host: $t('connectReviewApproval')
     }
   ])
 
@@ -45,17 +45,17 @@
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const labels = $derived([
-    $t('The website requests a signature.'),
-    $t('The request is encrypted for your device.'),
-    $t('Your device receives a request notification.'),
-    $t('You review the request and decide.'),
+    $t('connectWebsiteRequests'),
+    $t('connectRequest'),
+    $t('connectDeviceReceives'),
+    $t('connectReviewRequest'),
     decision === 'rejected'
-      ? $t('The rejection is encrypted for return.')
-      : $t('The signed result is encrypted for return.'),
-    $t('The requesting page receives the result.'),
+      ? $t('connectRejection')
+      : $t('connectSignedResult'),
+    $t('connectRequestingPage'),
     decision === 'rejected'
-      ? $t('The website is notified. Nothing is signed.')
-      : $t('The website checks the signature.')
+      ? $t('connectWebsiteNotified')
+      : $t('connectWebsiteChecks')
   ])
   const waiting = $derived(shown === DECISION + 1 && !decision)
   const done = $derived(shown === MOVES.length)
@@ -172,7 +172,7 @@
   <div class="approval-window" class:awaiting={waiting}>
     <div class="win-bar">
       <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="win-title">{$t('dMsg · Approval')}</span>
+      <span class="win-title">{$t('heroApprovalHeader')}</span>
     </div>
     <div class="aw-body">
       {#if shown <= DECISION}
@@ -180,32 +180,32 @@
           <Glyph name="time" size={22} />
           <p>
             {$t(
-              'Nothing to review yet. The request appears here when it reaches this device.'
+              'connectNothingReview'
             )}
           </p>
         </div>
       {:else}
         <code class="aw-source">{SOURCE}</code>
-        <h4>{$t('Sign a file')}</h4>
+        <h4>{$t('connectSignFile')}</h4>
         <dl class="aw-rows">
-          <div><dt>{$t('App')}</dt><dd>{APP}</dd></div>
+          <div><dt>{$t('connectApp')}</dt><dd>{APP}</dd></div>
           <div>
-            <dt>{$t('Origin')}</dt>
+            <dt>{$t('connectOrigin')}</dt>
             <dd>
               <code>{ORIGIN}</code><small
                 >{$t(
-                  'Reported by your browser through connect.dmsg.net'
+                  'connectReportedBrowser'
                 )}</small
               >
             </dd>
           </div>
-          <div><dt>{$t('Browser')}</dt><dd>{$t('Chrome on this Mac')}</dd></div>
-          <div><dt>{$t('Account')}</dt><dd>{ACCOUNT}</dd></div>
-          <div><dt>{$t('File')}</dt><dd><code>{FILE}</code></dd></div>
+          <div><dt>{$t('connectBrowser')}</dt><dd>{$t('connectChromeMac')}</dd></div>
+          <div><dt>{$t('commonAccount')}</dt><dd>{ACCOUNT}</dd></div>
+          <div><dt>{$t('commonFile')}</dt><dd><code>{FILE}</code></dd></div>
           <div><dt>SHA-256</dt><dd><code>{DIGEST}</code></dd></div>
           {#if !decision}
             <div>
-              <dt>{$t('Expires in')}</dt>
+              <dt>{$t('connectExpiresIn')}</dt>
               <dd>
                 <code
                   >{Math.floor(left / 60)}:{String(left % 60).padStart(
@@ -220,30 +220,30 @@
         {#if !decision}
           <div class="aw-actions">
             <button class="button secondary" onclick={() => decide(false)}
-              >{$t('Reject')}</button
+              >{$t('commonReject')}</button
             >
             <button class="button primary" onclick={() => decide(true)}
-              >{$t('Approve signature')}</button
+              >{$t('connectApprove')}</button
             >
           </div>
         {:else if decision === 'approved'}
           <ol class="aw-progress" role="status">
-            <li class="on"><Glyph name="check" size={14} />{$t('Approved')}</li>
+            <li class="on"><Glyph name="check" size={14} />{$t('commonApproved')}</li>
             <li class:on={shown > DECISION + 1}>
               <Glyph name="check" size={14} />{$t(
-                'Signature generated in this example'
+                'connectSignature'
               )}
             </li>
             <li class:on={done}>
               <Glyph name="check" size={14} />{$t(
-                'The website received the example result'
+                'connectWebsiteReceived'
               )}
             </li>
           </ol>
         {:else}
           <p class="aw-refused" role="status">
             <Glyph name="close" size={14} />{$t(
-              'Rejected. The website is notified, and nothing is signed.'
+              'connectRejectedWebsite'
             )}
           </p>
         {/if}
@@ -255,24 +255,24 @@
 <div class="connect-controls">
   {#if playing}
     <button class="chip-btn" onclick={pause}
-      ><Glyph name="pause" size={14} />{$t('Pause demo')}</button
+      ><Glyph name="pause" size={14} />{$t('storyPauseDemo')}</button
     >
   {:else}
     <button class="chip-btn" onclick={play} disabled={waiting}
       ><Glyph name="play" size={14} />{done
-        ? $t('Replay demo')
-        : $t('Start demo')}</button
+        ? $t('connectReplayDemo')
+        : $t('storyStartDemo')}</button
     >
   {/if}
   <button class="chip-btn" onclick={next} disabled={waiting || done}
-    ><Glyph name="skip" size={14} />{$t('Next step')}</button
+    ><Glyph name="skip" size={14} />{$t('connectNextStep')}</button
   >
   <button class="chip-btn" onclick={restart} disabled={!shown}
-    ><Glyph name="refresh" size={14} />{$t('Start over')}</button
+    ><Glyph name="refresh" size={14} />{$t('storyStartOver')}</button
   >
   <span class="cc-status" aria-live="polite">
     {waiting
-      ? $t('Your turn: review the request, then approve or reject.')
+      ? $t('connectTurnReview')
       : ''}
   </span>
 </div>

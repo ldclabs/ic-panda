@@ -84,7 +84,7 @@
 </script>
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('Edit channel')}</div>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('chatEditChannel')}</div>
 
   <form
     class="m-auto !mt-4 flex flex-col content-center"
@@ -100,7 +100,7 @@
         data-1p-ignore
         bind:value={nameInput}
         disabled={submitting}
-        placeholder={$t('Channel name')}
+        placeholder={$t('chatChannelName')}
         required
       />
     </div>
@@ -111,7 +111,7 @@
         maxHeight="120"
         class="border-gray/10 textarea rounded-xl bg-white/20"
         name="descriptionInput"
-        placeholder={$t('Channel description...')}
+        placeholder={$t('chatChannelDescription2')}
       />
     </div>
   </form>
@@ -123,9 +123,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Save')}</span>
+        <span>{$t('commonSave')}</span>
       {/if}
     </button>
   </footer>

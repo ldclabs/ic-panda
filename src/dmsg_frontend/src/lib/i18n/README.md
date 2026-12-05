@@ -21,24 +21,29 @@ Unsupported preferences are skipped, with English as the final fallback.
   import { t, locale } from '$lib/i18n'
 </script>
 
-<button>{$t('Confirm')}</button>
+<button>{$t('commonConfirm')}</button>
 ```
 
-English source messages are keys. Add new messages to `messages/en.ts` and all
-translated catalogs. Each catalog satisfies the same `Messages` type. Use
+Catalogs use short camelCase semantic keys (matching `dmsg_desktop`), defined in
+`messages/en.ts` and mirrored by every translated catalog via `satisfies Messages`.
+`$t`, `tr`, and `translate` accept strictly typed `MessageKey` values. Use
 whole sentences and named `{parameters}` for values that translators may need to
 reorder. Svelte escapes the returned string; do not render translations with
 `{@html}`. Translate UI copy, not user content, protocol identifiers, permission
 values, URLs, secrets, or token symbols.
 
 Use the reactive `$t` store in components. Keep presentation arrays reactive
-(`$derived` in runes components, `$:` in legacy components). For event-time errors
-outside components use `tr`. Unknown remote error text remains unchanged.
+(`$derived` in runes components, `$:` in legacy components). For event-time
+messages outside components use `tr`. For runtime or remote error strings use
+`$errorText` / `trError`, which localize known local errors and decoder prefixes
+while leaving unknown remote error text unchanged.
 
 The root layout's load function waits for the initial catalog, so the page and
-its fragment targets exist when SvelteKit restores scroll. Other languages load on demand;
-a failed switch leaves the previous language usable and can be retried. A failed
-startup catalog falls back to English without deleting the stored preference.
+its fragment targets exist when SvelteKit restores scroll. Other languages load on demand
+and are excluded from the Service Worker precache manifest (cached on first use via
+runtime `CacheFirst` routing); a failed switch leaves the previous language usable
+and can be retried. A failed startup catalog falls back to English without deleting
+the stored preference.
 `setLocale` applies document `lang` and `dir`, persists the choice when storage is
 available, and protects against out-of-order downloads. `app.html` also sets
 `lang` and `dir` before paint; its detection logic is checked against the registry.

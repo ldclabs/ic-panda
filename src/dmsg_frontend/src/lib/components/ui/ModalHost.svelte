@@ -31,7 +31,7 @@
         <!-- The modal bodies draw their own heading; this keeps the dialog
              labelled for assistive technology without showing twice. -->
         <Dialog.Title class="sr-only"
-          >{$t(current.title ?? 'Dialog')}</Dialog.Title
+          >{$t(current.title ?? 'commonDialog')}</Dialog.Title
         >
         {#key current}
           <Component {...current.component.props ?? {}} {parent} />

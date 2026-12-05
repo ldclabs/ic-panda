@@ -32,7 +32,7 @@
       {label}
     </span>
     <span class="file-name" dir="auto">{file?.name ?? hint}</span>
-    <span class="choose">{file ? $t('Change file') : $t('Choose file')}</span>
+    <span class="choose">{file ? $t('verifyChangeFile') : $t('verifyChooseFile')}</span>
     <input
       bind:this={input}
       {id}
@@ -56,7 +56,7 @@
         input.value = ''
         file = null
         onchange()
-      }}>{$t('Remove file')}</button
+      }}>{$t('verifyRemoveFile')}</button
     >
   {/if}
 </div>

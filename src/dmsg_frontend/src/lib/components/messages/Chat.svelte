@@ -101,21 +101,21 @@
           />
           {#if !isReady}
             <p class="mt-4 px-6 text-center text-sm"
-              >{$t('Unlock your existing keys to read this archive.')}</p
+              >{$t('chatUnlockExisting')}</p
             >
             <button
               type="button"
               class="button primary mt-4"
               onclick={() => {
                 unlockHistory()
-              }}>{$t('Unlock legacy history')}</button
+              }}>{$t('chatUnlockLegacy')}</button
             >
             {#if channelId.canister}<a class="text-link mt-4" href="/_/messages"
-                >{$t('Back to channels')}</a
+                >{$t('chatBackChannels')}</a
               >{/if}
           {:else}
             <p class="mt-4 px-6 text-center text-sm"
-              >{$t('Choose a channel to read your history.')}</p
+              >{$t('chatChooseChannel')}</p
             >
           {/if}
         </div>

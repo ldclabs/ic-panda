@@ -67,16 +67,16 @@ for (const locale of requested.length ? requested : locales) {
   const direction = rtl ? 'rtl' : 'ltr'
   const x = rtl ? 1136 : 64
   let titleSize = locale.startsWith('zh') ? 82 : locale === 'ru' ? 54 : locale === 'ar' ? 72 : 78
-  let first = await wrap(copy['Keep what matters private.'], titleSize, 510, locale)
+  let first = await wrap(copy.heroKeepPrivate, titleSize, 510, locale)
   while (titleSize > 32 && !(await fits(first, titleSize, 510))) {
     titleSize -= 2
-    first = await wrap(copy['Keep what matters private.'], titleSize, 510, locale)
+    first = await wrap(copy.heroKeepPrivate, titleSize, 510, locale)
   }
   let secondSize = locale.startsWith('zh') ? 54 : locale === 'ar' ? 49 : 42
-  let second = await wrap(copy['Choose who gets access.'], secondSize, 540, locale)
+  let second = await wrap(copy.heroChooseAccess, secondSize, 540, locale)
   while (secondSize > 24 && !(await fits(second, secondSize, 540))) {
     secondSize -= 2
-    second = await wrap(copy['Choose who gets access.'], secondSize, 540, locale)
+    second = await wrap(copy.heroChooseAccess, secondSize, 540, locale)
   }
   const firstY = first.length === 1 ? 238 : 206
   const secondY = firstY + (first.length - 1) * (titleSize + 7) + 77
@@ -85,14 +85,14 @@ for (const locale of requested.length ? requested : locales) {
   const art = renderHeroArt({
     prefix: `social-${locale}`,
     labels: {
-      people: copy['People and agents'],
-      space: copy['Private space'],
-      network: copy['Agent network'],
-      you: copy.You,
-      desktop: copy['Your device'],
-      teammate: copy.Teammate,
-      agent: copy['Your agent'],
-      website: copy.Website
+      people: copy.heroPeopleAgents,
+      space: copy.heroPrivateSpace,
+      network: copy.heroAgentNetwork,
+      you: copy.heroYou,
+      desktop: copy.heroYourDevice,
+      teammate: copy.heroTeammate,
+      agent: copy.heroYourAgent,
+      website: copy.commonWebsite
     },
     icons: glyphs,
     rtl,
@@ -107,14 +107,14 @@ for (const locale of requested.length ? requested : locales) {
   <path d="M${ticketX} 450a12 12 0 0 1 12-12h356a12 12 0 0 1 12 12v18H${ticketX}Z" fill="#f0f4ee"/>
   <path d="M${ticketX} 468h380" stroke="#dae3d9"/>
   <g fill="#cfd9cf"><circle cx="${ticketX + 16}" cy="453" r="4"/><circle cx="${ticketX + 29}" cy="453" r="4"/><circle cx="${ticketX + 42}" cy="453" r="4"/></g>
-  <text x="${ticketX + 190}" y="457" text-anchor="middle" font-size="12" font-weight="600" fill="#4e6257">${escape(copy['dMsg · Approval'])}</text>
+  <text x="${ticketX + 190}" y="457" text-anchor="middle" font-size="12" font-weight="600" fill="#4e6257">${escape(copy.heroApprovalHeader)}</text>
   <path d="M${ticketX + (rtl ? 362 : 18)} 485l4.5 4.5-4.5 4.5-4.5-4.5Z" fill="#b45309"/>
-  ${ticketText(copy.Signature, 30, 494, 13, '#92400e', 600)}
-  ${ticketText(copy['Sign the project statement'], 16, 519, 17, '#10251f', 650)}
+  ${ticketText(copy.commonSignature, 30, 494, 13, '#92400e', 600)}
+  ${ticketText(copy.heroSignStatement, 16, 519, 17, '#10251f', 650)}
   <rect x="${rtl ? ticketX + 16 : ticketX + 176}" y="530" width="88" height="26" rx="7" fill="#fff" stroke="#c8d5ca"/>
   <rect x="${rtl ? ticketX + 112 : ticketX + 272}" y="530" width="92" height="26" rx="7" fill="#145c45"/>
-  <text x="${rtl ? ticketX + 60 : ticketX + 220}" y="547" text-anchor="middle" font-size="12" font-weight="550" fill="#10251f">${escape(copy.Reject)}</text>
-  <text x="${rtl ? ticketX + 158 : ticketX + 318}" y="547" text-anchor="middle" font-size="12" font-weight="550" fill="#fff">${escape(copy.Approve)}</text>
+  <text x="${rtl ? ticketX + 60 : ticketX + 220}" y="547" text-anchor="middle" font-size="12" font-weight="550" fill="#10251f">${escape(copy.commonReject)}</text>
+  <text x="${rtl ? ticketX + 158 : ticketX + 318}" y="547" text-anchor="middle" font-size="12" font-weight="550" fill="#fff">${escape(copy.commonApprove)}</text>
   </g>`
   const title = [
     ...first.map((line, i) =>
@@ -125,9 +125,9 @@ for (const locale of requested.length ? requested : locales) {
     )
   ].join('')
   const labels = [
-    'Post-quantum encrypted vault & files',
-    'Encrypted email with ICP-certified keys',
-    'Scoped AI access & local approval'
+    'pillarVaultFiles',
+    'pillarEncryptedEmail',
+    'pillarScopedAi'
   ].map(
     (k) => copy[k]
   )
@@ -144,11 +144,11 @@ for (const locale of requested.length ? requested : locales) {
   ${ticket}
   <image href="data:image/svg+xml;base64,${mark}" x="${rtl ? 1102 : 64}" y="48" width="31" height="36"/>
   <g font-family="Helvetica Neue, Arial, PingFang SC, sans-serif">
-  <text x="${rtl ? 1086 : 110}" y="78" text-anchor="${rtl ? 'end' : 'start'}" font-size="31" font-weight="700" fill="#123a2b">${escape(copy.dMsg)}</text>
+  <text x="${rtl ? 1086 : 110}" y="78" text-anchor="${rtl ? 'end' : 'start'}" font-size="31" font-weight="700" fill="#123a2b">${escape(copy.brandName)}</text>
   ${title}
   <g fill="#55715a">${labels.map((label, i) => text(label, bottomY + i * 28, 18, '#55715a', 450)).join('')}</g>
   <text x="${x}" y="581" text-anchor="${rtl ? 'end' : 'start'}" font-size="19" fill="#345940">dmsg.net</text>
-  <text x="${rtl ? 64 : 1136}" y="584" text-anchor="end" direction="${direction}" font-size="13" fill="#62816b">${escape(copy['Post-Quantum E2EE · Public On-Chain Rules'])}</text>
+  <text x="${rtl ? 64 : 1136}" y="584" text-anchor="end" direction="${direction}" font-size="13" fill="#62816b">${escape(copy.landingPostQuantum)}</text>
   </g></svg>`
   const stem = locale === 'en' ? 'og-image' : `og-image-${locale}`
   await writeFile(new URL(`${stem}.svg`, directory), svg)

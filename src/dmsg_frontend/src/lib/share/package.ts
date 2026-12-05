@@ -89,46 +89,46 @@ export function isSecretPackage(bytes:Uint8Array):boolean {
 }
 
 const templateRoles: Record<string, { type: string; items: string[]; label: MessageKey }> = {
-  username: { type: 'text', items: ['login', 'api', 'server', 'database'], label: 'User name' },
-  password: { type: 'concealed', items: ['login', 'wallet', 'server', 'database'], label: 'Password' },
-  url: { type: 'url', items: ['login', 'api', 'server'], label: 'Website' },
-  credential: { type: 'concealed', items: ['api'], label: 'Credential' },
-  expires: { type: 'date', items: ['api', 'license'], label: 'Expires' },
-  key: { type: 'concealed', items: ['key'], label: 'Key' },
-  private_key: { type: 'concealed', items: ['ssh', 'wallet'], label: 'Private key' },
-  public_key: { type: 'text', items: ['ssh'], label: 'Public key' },
-  fingerprint: { type: 'text', items: ['ssh'], label: 'Fingerprint' },
-  phrase: { type: 'concealed', items: ['wallet'], label: 'Recovery phrase' },
-  address: { type: 'text', items: ['wallet', 'identity'], label: 'Address' },
-  network: { type: 'text', items: ['wallet'], label: 'Network' },
-  cardholder: { type: 'text', items: ['card'], label: 'Cardholder' },
-  number: { type: 'concealed', items: ['card'], label: 'Card number' },
-  expiry: { type: 'month', items: ['card'], label: 'Expiry' },
-  cvv: { type: 'concealed', items: ['card'], label: 'Security code' },
-  pin: { type: 'concealed', items: ['card'], label: 'PIN' },
-  name: { type: 'text', items: ['identity'], label: 'Full name' },
-  email: { type: 'email', items: ['identity', 'license'], label: 'Email' },
-  phone: { type: 'phone', items: ['identity'], label: 'Phone' },
-  birthday: { type: 'date', items: ['identity'], label: 'Date of birth' },
-  id_number: { type: 'concealed', items: ['identity'], label: 'ID number' },
-  engine: { type: 'text', items: ['database'], label: 'Type' },
-  host: { type: 'text', items: ['database'], label: 'Host' },
-  port: { type: 'text', items: ['database'], label: 'Port' },
-  database: { type: 'text', items: ['database'], label: 'Database' },
-  license_key: { type: 'concealed', items: ['license'], label: 'License key' },
-  licensed_to: { type: 'text', items: ['license'], label: 'Licensed to' },
-  purchased: { type: 'date', items: ['license'], label: 'Purchased' },
+  username: { type: 'text', items: ['login', 'api', 'server', 'database'], label: 'vaultFieldUsername' },
+  password: { type: 'concealed', items: ['login', 'wallet', 'server', 'database'], label: 'commonPassword' },
+  url: { type: 'url', items: ['login', 'api', 'server'], label: 'commonWebsite' },
+  credential: { type: 'concealed', items: ['api'], label: 'vaultFieldCredential' },
+  expires: { type: 'date', items: ['api', 'license'], label: 'commonExpires' },
+  key: { type: 'concealed', items: ['key'], label: 'commonKey' },
+  private_key: { type: 'concealed', items: ['ssh', 'wallet'], label: 'vaultFieldPrivateKey' },
+  public_key: { type: 'text', items: ['ssh'], label: 'vaultFieldPublicKey' },
+  fingerprint: { type: 'text', items: ['ssh'], label: 'vaultFieldFingerprint' },
+  phrase: { type: 'concealed', items: ['wallet'], label: 'vaultFieldRecoveryPhrase' },
+  address: { type: 'text', items: ['wallet', 'identity'], label: 'vaultFieldAddress' },
+  network: { type: 'text', items: ['wallet'], label: 'vaultFieldNetwork' },
+  cardholder: { type: 'text', items: ['card'], label: 'vaultFieldCardholder' },
+  number: { type: 'concealed', items: ['card'], label: 'vaultFieldCardNumber' },
+  expiry: { type: 'month', items: ['card'], label: 'vaultFieldExpiry' },
+  cvv: { type: 'concealed', items: ['card'], label: 'vaultFieldSecurityCode' },
+  pin: { type: 'concealed', items: ['card'], label: 'vaultFieldPin' },
+  name: { type: 'text', items: ['identity'], label: 'vaultFieldFullName' },
+  email: { type: 'email', items: ['identity', 'license'], label: 'commonEmail' },
+  phone: { type: 'phone', items: ['identity'], label: 'vaultFieldPhone' },
+  birthday: { type: 'date', items: ['identity'], label: 'vaultFieldDateOfBirth' },
+  id_number: { type: 'concealed', items: ['identity'], label: 'vaultFieldIdNumber' },
+  engine: { type: 'text', items: ['database'], label: 'vaultFieldType' },
+  host: { type: 'text', items: ['database'], label: 'vaultFieldHost' },
+  port: { type: 'text', items: ['database'], label: 'vaultFieldPort' },
+  database: { type: 'text', items: ['database'], label: 'vaultFieldDatabase' },
+  license_key: { type: 'concealed', items: ['license'], label: 'vaultFieldLicenseKey' },
+  licensed_to: { type: 'text', items: ['license'], label: 'vaultFieldLicensedTo' },
+  purchased: { type: 'date', items: ['license'], label: 'vaultFieldPurchased' },
 }
 
 const typeNames: Record<string, MessageKey> = {
-  text: 'Text',
-  concealed: 'Hidden',
-  url: 'Web address',
-  email: 'Email',
-  phone: 'Phone',
-  date: 'Date',
-  month: 'Month',
-  otp: 'One-time password',
+  text: 'vaultTypeText',
+  concealed: 'vaultTypeHidden',
+  url: 'vaultTypeUrl',
+  email: 'commonEmail',
+  phone: 'vaultFieldPhone',
+  date: 'vaultTypeDate',
+  month: 'vaultTypeMonth',
+  otp: 'vaultTypeOtp',
 }
 
 /** Look up only the same template roles that a vault import accepts. */
@@ -136,6 +136,6 @@ export function packageFieldName(itemType: string, field: PackageField, translat
   if (field.label.trim()) return field.label
   const suffix = /^f[0-9]+_([a-z_]+)$/.exec(field.id)?.[1]
   const role = suffix && Object.hasOwn(templateRoles, suffix) ? templateRoles[suffix] : undefined
-  const name = role?.type === field.type && role.items.includes(itemType) ? role.label : typeNames[field.type] ?? 'Secret'
+  const name = role?.type === field.type && role.items.includes(itemType) ? role.label : typeNames[field.type] ?? 'commonSecret'
   return translate(name)
 }

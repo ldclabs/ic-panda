@@ -30,7 +30,7 @@
 
   function checkUsername() {
     if (usernameInput.trim() !== $myInfo.username[0]) {
-      return $t('Username does not match')
+      return $t('chatUsernameDoes')
     }
     return ''
   }
@@ -39,7 +39,7 @@
     try {
       Principal.fromText(toInput)
     } catch (_err) {
-      return $t('Invalid principal')
+      return $t('commonInvalidPrincipal')
     }
     return ''
   }
@@ -74,7 +74,7 @@
 
 <ModalCard {parent}>
   <div class="!mt-0 text-center text-xl font-bold"
-    >{$t('Transfer username')}</div
+    >{$t('chatTransferUsername')}</div
   >
 
   <form
@@ -91,7 +91,7 @@
         data-1p-ignore
         bind:value={usernameInput}
         disabled={submitting}
-        placeholder={$t('Enter username')}
+        placeholder={$t('chatEnterUsername')}
         required
       />
     </div>
@@ -105,7 +105,7 @@
         data-1p-ignore
         bind:value={toInput}
         disabled={submitting}
-        placeholder={$t('Enter principal to receive username')}
+        placeholder={$t('chatEnterPrincipal')}
         required
       />
     </div>
@@ -118,9 +118,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Transfer')}</span>
+        <span>{$t('commonTransfer')}</span>
       {/if}
     </button>
   </footer>

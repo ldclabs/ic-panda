@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { locale, t } from '$lib/i18n'
+  import { locale, t, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import { reveal } from './motion'
   import membership from './membership.json'
@@ -24,46 +24,52 @@
     })
   )
   type Plan = (typeof plans)[number]
-  const rows = $derived<{ label: string; value: (plan: Plan) => string }[]>([
+  const planAudience: Record<string, MessageKey> = {
+    Free: 'planAudienceFree',
+    Plus: 'planAudiencePlus',
+    Pro: 'planAudiencePro',
+    Max: 'planAudienceMax'
+  }
+  const rows = $derived<{ label: MessageKey; value: (plan: Plan) => string }[]>([
     {
-      label: 'Encrypted cloud storage',
+      label: 'planEncryptedCloud',
       value: (plan) => `${number.format(plan.storage)} ${plan.unit}`
     },
     {
-      label: 'Cloud backup file limit',
+      label: 'planCloudBackup',
       value: (plan) => `${number.format(plan.backupFileMiB)} MiB`
     },
-    { label: 'Active devices', value: (plan) => number.format(plan.devices) },
-    { label: 'Hosted Agent IDs', value: (plan) => number.format(plan.agentIds) },
+    { label: 'planActiveDevices', value: (plan) => number.format(plan.devices) },
+    { label: 'planHostedAgent', value: (plan) => number.format(plan.agentIds) },
     {
-      label: 'Native post-quantum email',
-      value: () => $t('Included')
+      label: 'planNativePost',
+      value: () => $t('commonIncluded')
     },
     {
-      label: 'Privacy email aliases',
+      label: 'planPrivacyEmail',
       value: (plan) =>
         plan.emailInboundOnly
-          ? $t('{count} (inbound only)', { count: number.format(plan.emailAliases) })
+          ? $t('planInboundOnly', { count: number.format(plan.emailAliases) })
           : number.format(plan.emailAliases)
     },
     {
-      label: 'Custom email domains (BYOD)',
+      label: 'planCustomEmail',
       value: (plan) =>
         plan.emailInboundOnly
-          ? $t('{count} (inbound only)', { count: number.format(plan.customDomains) })
+          ? $t('planInboundOnly', { count: number.format(plan.customDomains) })
           : number.format(plan.customDomains)
     },
     {
-      label: 'Screener isolation pool',
+      label: 'planScreenerIsolation',
       value: (plan) => `${number.format(plan.screenerPoolMiB)} MiB`
     },
-    { label: 'Active channels', value: (plan) => number.format(plan.channels) },
+    { label: 'planActiveChannels', value: (plan) => number.format(plan.channels) },
     {
-      label: 'Formal signatures / month',
+      label: 'planFormalSignatures',
       value: (plan) => number.format(plan.signatures)
     },
     {
-      label: 'Multisig wallet slots',
+      label: 'planMultisigWallet',
       value: (plan) => number.format(plan.wallets)
     }
   ])
@@ -85,15 +91,15 @@
 >
   <div class="wrap">
     <header class="sec-head" use:reveal>
-      <p class="kicker"><b>05</b>{$t('Plans & quotas')}</p>
+      <p class="kicker"><b>05</b>{$t('planPlansQuotas')}</p>
       <h2 id="membership-title"
-        >{$t('Start free.')}<br /><span class="soft"
-          >{$t('Scale storage, email and requests when needed.')}</span
+        >{$t('planStartFree')}<br /><span class="soft"
+          >{$t('planScaleStorage')}</span
         ></h2
       >
       <p class="sec-lead"
         >{$t(
-          'Every plan uses the same post-quantum end-to-end encryption and local approval architecture. Upgrade to unlock client file-request links, expanded email aliases and custom domains, more devices and Agent IDs, and larger encrypted cloud capacity.'
+          'planUsesSame'
         )}</p
       >
     </header>
@@ -103,35 +109,35 @@
         <article class="plan" aria-labelledby={`membership-${plan.name}`}>
           <header class="plan-heading">
             <h3 id={`membership-${plan.name}`}><bdi>{plan.name}</bdi></h3>
-            <p class="audience">{$t(plan.audience)}</p>
+            <p class="audience">{$t(planAudience[plan.name] ?? 'planAudienceFree')}</p>
             <p class="price"
-              ><bdi>{price.format(plan.usd)}</bdi><span>{$t('USD / year')}</span
+              ><bdi>{price.format(plan.usd)}</bdi><span>{$t('planUsdYear')}</span
               ></p
             >
           </header>
           <dl>
             <div class="storage"
-              ><dt>{$t('Encrypted cloud storage')}</dt><dd
+              ><dt>{$t('planEncryptedCloud')}</dt><dd
                 ><bdi>{number.format(plan.storage)} {plan.unit}</bdi></dd
               ></div
             >
             <div
-              ><dt>{$t('Active devices')}</dt><dd
+              ><dt>{$t('planActiveDevices')}</dt><dd
                 >{number.format(plan.devices)}</dd
               ></div
             >
             <div class="backup-limit"
-              ><dt>{$t('Cloud backup file limit')}</dt><dd
+              ><dt>{$t('planCloudBackup')}</dt><dd
                 ><bdi>{number.format(plan.backupFileMiB)} MiB</bdi></dd
               ></div
             >
           </dl>
           <p class="plan-feature"
             >{#if plan.fileRequests}<Glyph name="check" size={16} />{$t(
-                'File requests · {count} aliases & domains',
+                'planFileRequests',
                 { count: number.format(plan.emailAliases) }
               )}{:else}<Glyph name="check" size={16} />{$t(
-                'Native PQ email included'
+                'planNativePq'
               )}{/if}</p
           >
         </article>
@@ -140,7 +146,7 @@
 
     <details class="compare">
       <summary
-        >{$t('Compare plan limits')}<Glyph
+        >{$t('planComparePlan')}<Glyph
           name="arrow-right"
           size={18}
         /></summary
@@ -151,7 +157,7 @@
         class="compare-table"
         tabindex="0"
         role="region"
-        aria-label={$t('Compare plan limits')}
+        aria-label={$t('planComparePlan')}
       >
         <table>
           <thead>
@@ -175,32 +181,32 @@
       <div class="plan-notes">
         <p
           >{$t(
-            'Native dMsg email supports up to 25 MiB per message across all plans, and attachments from 25 to 100 MiB automatically convert into expiring encrypted cloud links. Screener isolation pools do not count toward your main cloud storage.'
+            'planNativeDmsg'
           )}</p
         >
         <p
           >{$t(
-            'On Free, 1 privacy alias and 1 custom domain support external inbound email only. Paid plans add external outbound sending; confirm current outbound limits and live terms in the app.'
+            'planFree1'
           )}</p
         >
         <p
           >{$t(
-            'Channel limits apply to channels you create or sponsor. Ordinary device signatures do not consume the monthly formal-signature allowance.'
+            'planChannelLimits'
           )}</p
         >
         <p
           >{$t(
-            'Hosted Agent ID seats are shared across authorized devices on the same account.'
+            'planHostedAgentId'
           )}</p
         >
         <p
           >{$t(
-            'Multisig wallet activation is billed separately; check current availability in the app.'
+            'planMultisigWalletActivation'
           )}</p
         >
         <p
           >{$t(
-            'The cloud backup file limit applies to explicit cloud backups and incoming file requests (based on the requester’s active plan). File-share links and channel attachments have their own 100 MiB per-file limit.'
+            'planCloudBackupFile'
           )}</p
         >
       </div>
@@ -210,26 +216,26 @@
       <div class="included">
         <Glyph name="lock" size={22} />
         <div
-          ><h3>{$t('Security included on every tier.')}</h3><p
+          ><h3>{$t('planSecurityIncluded')}</h3><p
             >{$t(
-              'Every plan includes post-quantum end-to-end encryption, hardware-backed local lock, automatic key rotation on device revocation, and optional recovery configuration.'
+              'planIncludesPost'
             )}</p
           ></div
         >
       </div>
       <div class="subscribe">
-        <h3>{$t('Manage plans or redeem a code in dMsg.')}</h3>
+        <h3>{$t('planManagePlans')}</h3>
         <p
           >{$t(
-            'Confirm live pricing, supported payment methods and renewal terms inside the app before checkout, or redeem a fixed-term membership code with no automatic charge at expiry.'
+            'planConfirmLive'
           )}</p
         >
         <div class="subscribe-actions">
           <a class="button primary" href="#release"
-            >{$t('Download dMsg')}<Glyph name="arrow-right" /></a
+            >{$t('downloadDmsg')}<Glyph name="arrow-right" /></a
           >
           <a class="text-link" href="/_/redeem"
-            >{$t('Redeem a membership code')}<Glyph name="arrow-right" /></a
+            >{$t('planRedeemMembership')}<Glyph name="arrow-right" /></a
           >
         </div>
       </div>
@@ -237,7 +243,7 @@
     <div class="plan-notes">
       <p
         >{$t(
-          'Prices checked on {date}. Confirm current terms in the app.',
+          'planPricesChecked',
           {
             date: checkedAt
           }

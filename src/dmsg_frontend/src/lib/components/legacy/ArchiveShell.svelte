@@ -17,23 +17,23 @@
     <Brand />
     <LocaleSwitcher />
     <a href="/legacy" class="archive-label"
-      >{$t('Legacy archive')} <span>{$t('Read-only')}</span></a
+      >{$t('legacyArchive')} <span>{$t('legacyReadOnly')}</span></a
     >
-    <nav aria-label={$t('Archive navigation')}>
+    <nav aria-label={$t('legacyArchiveNavigation')}>
       <a
         href="/_/messages"
         aria-current={!page.url.pathname.startsWith('/legacy/profile')
           ? 'page'
-          : undefined}>{$t('Messages')}</a
+          : undefined}>{$t('commonMessages')}</a
       >
       <a
         href="/legacy/profile"
         aria-current={page.url.pathname.startsWith('/legacy/profile')
           ? 'page'
-          : undefined}>{$t('Profile')}</a
+          : undefined}>{$t('commonProfile')}</a
       >
       <MoreMenuPopup triggerClass="text-link"
-        >{#snippet trigger()}{$t('Account')}{/snippet}</MoreMenuPopup
+        >{#snippet trigger()}{$t('commonAccount')}{/snippet}</MoreMenuPopup
       >
     </nav>
   </header>

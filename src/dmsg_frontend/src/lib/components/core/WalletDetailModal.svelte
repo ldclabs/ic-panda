@@ -238,7 +238,7 @@
     </div>
     {#if canDelete}
       <button
-        aria-label={$t('Remove')}
+        aria-label={$t('commonRemove')}
         type="button"
         class="hover:text-surface-900-50-token absolute top-4 right-[-28px] p-1 text-neutral-500/50"
         disabled={deleteTokenSubmitting == token.token.canisterId}
@@ -261,10 +261,10 @@
 {/snippet}
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('dMsg Wallet')}</div>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('tokenDmsgWallet')}</div>
   <div class="bg-surface-500/20 !mt-6 flex flex-col gap-3 rounded-xl px-4 py-3">
     <TextClipboardPopup
-      textLable={$t('Address:')}
+      textLable={$t('tokenAddress')}
       textName={shortId(principal.toString())}
       textValue={principal.toString()}
     />
@@ -274,7 +274,7 @@
     class="variant-filled-primary btn flex w-full flex-row items-center justify-center rounded-xl px-4 py-3"
     onclick={onClickTopupPANDA}
   >
-    <span>{$t('Topup PANDA via OISY Wallet')}</span>
+    <span>{$t('tokenTopupPanda')}</span>
   </button>
   <hr class="!border-gray/20 mx-[-24px] !mt-6 !border-t-1 !border-dashed" />
   <div class="!mt-2 flex flex-col gap-0">
@@ -290,7 +290,7 @@
       onclick={onClickImportToken}
     >
       <span class="*:size-5"><IconAdd /></span>
-      <span>{$t('Import token')}</span>
+      <span>{$t('tokenImportToken')}</span>
     </button>
   </div>
   <div class="mt-4 flex flex-col gap-3 px-4 py-3 text-sm">
@@ -302,7 +302,7 @@
     >
       <span class="*:size-5"><IconExternalLinkLine /></span>
       <span class="hover:underline"
-        >{$t('Get PANDA from OISY (Fiat Money)')}</span
+        >{$t('tokenGetPanda')}</span
       >
     </a>
     <a
@@ -312,7 +312,7 @@
       href="https://app.icpswap.com/swap?input=ryjl3-tyaaa-aaaaa-aaaba-cai&output=druyg-tyaaa-aaaaq-aactq-cai"
     >
       <span class="*:size-5"><IconExternalLinkLine /></span>
-      <span class="hover:underline">{$t('Get PANDA from ICPswap')}</span>
+      <span class="hover:underline">{$t('tokenGetPandaIcpswap')}</span>
     </a>
   </div>
 </ModalCard>

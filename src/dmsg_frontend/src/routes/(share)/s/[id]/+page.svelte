@@ -111,13 +111,13 @@
     phase = 'gone'
     reason =
       status === 'expired'
-        ? $t('This link has expired.')
+        ? $t('shareLinkExpired')
         : status === 'revoked'
-          ? $t('This link was revoked by the person who shared it.')
+          ? $t('shareLinkRevoked')
           : status === 'exhausted'
-            ? $t('This link has reached its download limit.')
+            ? $t('shareLinkReached')
             : $t(
-                'This link names nothing. Check that you copied the whole of it.'
+                'shareLinkNames'
               )
   }
 
@@ -126,17 +126,17 @@
     if (e && typeof e === 'object' && 'gone' in e) return gone(String(e.gone))
     if (e instanceof ShareError && e.code === 'WRONG_PASSWORD') {
       phase = 'password'
-      error = $t('Wrong password')
+      error = $t('shareWrongPassword')
       return
     }
     error =
       e instanceof ShareError
-        ? $t('The file did not check out; the download was discarded.')
+        ? $t('shareFileDid')
         : e instanceof TypeError
           ? $t(
-              'The relay could not be reached. Check your connection and try again.'
+              'shareRelayCould'
             )
-          : $t('Something went wrong: {error}', { error: String(e) })
+          : $t('shareSomethingWent', { error: String(e) })
     // A download that broke off may start again; a file that did not check
     // out may not.
     canRetryMetadata = !(e instanceof ShareError)
@@ -188,7 +188,7 @@
       } catch {
         phase = 'error'
         error = $t(
-          'The link is missing its key after #. Ask for the whole link.'
+          'shareLinkMissing'
         )
         return
       }
@@ -324,7 +324,7 @@
             previewText = text
           } catch {
             previewError = $t(
-              'This file cannot be previewed here. You can still download it.'
+              'shareFileCannot'
             )
           }
         }
@@ -361,7 +361,7 @@
 </script>
 
 <svelte:head>
-  <title>{$t(isSnapshot ? 'Shared vault item' : 'A file shared with you')}</title>
+  <title>{$t(isSnapshot ? 'shareSharedVault' : 'shareFileShared')}</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -373,7 +373,7 @@
         class="button secondary"
         aria-pressed={source}
         onclick={() => (source = !source)}
-        >{$t(source ? 'Show formatted text' : 'Show source')}</button
+        >{$t(source ? 'shareShowFormatted' : 'shareShowSource')}</button
       >
     {/if}
     <button
@@ -381,14 +381,14 @@
       class="button secondary"
       onclick={save}
       data-testid="share-save"
-      ><Glyph name="download" size={18} />{$t('Download')}</button
+      ><Glyph name="download" size={18} />{$t('commonDownload')}</button
     >
     {#if expanded}
       <button
         type="button"
         class="button secondary"
         onclick={() => previewDialog?.close()}
-        data-testid="share-exit-fullscreen">{$t('Exit full screen')}</button
+        data-testid="share-exit-fullscreen">{$t('shareExitFull')}</button
       >
     {:else if previewText !== null || previewUrl}
       <button
@@ -396,7 +396,7 @@
         class="button secondary"
         bind:this={fullscreenButton}
         onclick={expandPreview}
-        data-testid="share-fullscreen">{$t('Full screen')}</button
+        data-testid="share-fullscreen">{$t('shareFullScreen')}</button
       >
     {/if}
   </div>
@@ -405,7 +405,7 @@
   {#if previewText !== null}
     <section
       class="reader"
-      aria-label={$t('Read online')}
+      aria-label={$t('shareReadOnline')}
       tabindex="-1"
       bind:this={reader}
       data-testid="share-reader"
@@ -428,14 +428,14 @@
           URL.revokeObjectURL(previewUrl)
           previewUrl = ''
           previewError = $t(
-            'This file cannot be previewed here. You can still download it.'
+            'shareFileCannot'
           )
         }}
       /></div
     >
   {:else if !previewError}
     <p class="utility-status"
-      >{$t('The file checked out and was handed to your browser.')}</p
+      >{$t('shareFileChecked')}</p
     >
   {/if}
 {/snippet}
@@ -447,17 +447,17 @@
 
   <div>
     <div class="utility-icon" aria-hidden="true">{#if isSnapshot}<Glyph name="lock" size={22} />{:else}<IconFile />{/if}</div>
-    <h1 bind:this={headline} tabindex="-1" dir="auto">{secretPackage?.item.title ?? $t(isSnapshot ? 'Shared vault item' : 'A file shared with you')}</h1>
-    {#if secretPackage}<p class="utility-lead">{$t('Secret snapshot fully verified.')}</p>
+    <h1 bind:this={headline} tabindex="-1" dir="auto">{secretPackage?.item.title ?? $t(isSnapshot ? 'shareSharedVault' : 'shareFileShared')}</h1>
+    {#if secretPackage}<p class="utility-lead">{$t('shareSecretSnapshot')}</p>
     {:else if !isSnapshot}<p class="utility-lead">
-      {$t('Someone shared a file with you through dMsg. It is encrypted; your browser decrypts it here with the key from the link, and nothing of it reaches a server in the clear.')}
+      {$t('shareSomeoneShared')}
     </p>{/if}
     <ul class="assurances">
-      <li><Glyph name="check" size={14} />{$t('No account needed')}</li>
-      <li><Glyph name="check" size={14} />{$t('Nothing to install')}</li>
+      <li><Glyph name="check" size={14} />{$t('shareNoAccount')}</li>
+      <li><Glyph name="check" size={14} />{$t('shareNothingInstall')}</li>
       <li
         ><Glyph name="lock" size={14} />{$t(
-          'Decrypted only in your browser'
+          'shareDecryptedBrowser'
         )}</li
       >
     </ul>
@@ -469,31 +469,31 @@
     {#if descriptor && phase !== 'gone'}
       <dl class="facts">
         {#if file && !isSnapshot}
-          <div><dt>{$t('File')}</dt><dd><bdi>{file.name}</bdi></dd></div>
+          <div><dt>{$t('commonFile')}</dt><dd><bdi>{file.name}</bdi></dd></div>
           <div
-            ><dt>{$t('File type')}</dt><dd
+            ><dt>{$t('shareFileType')}</dt><dd
               >{type?.kind === 'markdown'
-                ? $t('Markdown document')
+                ? $t('shareMarkdownDocument')
                 : type?.kind === 'text'
-                  ? $t('Text document')
+                  ? $t('shareTextDocument')
                   : type?.kind === 'image'
-                    ? $t('Image')
+                    ? $t('commonImage')
                     : type?.mime}<span class="mime" dir="ltr"
                 >{type?.kind ? type.mime : ''}</span
               ></dd
             ></div
           >
-          <div><dt>{$t('Size')}</dt><dd>{size(file.size)}</dd></div>
+          <div><dt>{$t('shareSize')}</dt><dd>{size(file.size)}</dd></div>
         {:else if !file}
-          <div><dt>{$t('Size')}</dt><dd>{size(ciphertextSize)}</dd></div>
+          <div><dt>{$t('shareSize')}</dt><dd>{size(ciphertextSize)}</dd></div>
         {/if}
         <div>
-          <dt>{$t('Expires')}</dt>
+          <dt>{$t('commonExpires')}</dt>
           <dd>{new Date(descriptor.expires_at).toLocaleString($locale)}</dd>
         </div>
         {#if descriptor.max_downloads}
           <div>
-            <dt>{$t(isSnapshot ? 'Download sessions' : 'Downloads')}</dt>
+            <dt>{$t(isSnapshot ? 'shareDownloadSessions' : 'shareDownloads')}</dt>
             <dd>{descriptor.downloads} / {descriptor.max_downloads}</dd>
           </div>
         {/if}
@@ -501,7 +501,7 @@
     {/if}
 
     {#if phase === 'loading'}
-      <p class="utility-status" role="status">{$t('Loading…')}</p>
+      <p class="utility-status" role="status">{$t('commonLoading')}</p>
     {:else if phase === 'gone'}
       <p class="utility-status error" role="alert">{reason}</p>
     {:else if phase === 'error'}
@@ -509,7 +509,7 @@
       {#if canRetryMetadata}<button
           type="button"
           class="button secondary utility-action"
-          onclick={load}>{$t('Try again')}</button
+          onclick={load}>{$t('commonTryAgain')}</button
         >{/if}
     {:else}
       {#if phase === 'password'}
@@ -522,7 +522,7 @@
         >
           <div class="password-field">
             <label for={`${uid}-password`}
-              >{$t('This link needs a password.')}</label
+              >{$t('shareLinkNeeds')}</label
             >
             <input
               id={`${uid}-password`}
@@ -541,32 +541,32 @@
           <button
             class="button primary utility-action"
             type="submit"
-            disabled={!password}>{$t('Open')}</button
+            disabled={!password}>{$t('shareOpen')}</button
           >
         </form>
       {:else if phase === 'ready'}
         {#if isSnapshot}<p class="utility-status" data-testid="snapshot-receive-choice">
-            {$t('View the item here or paste this link into dMsg to import it. Each uses one download session.')}
+            {$t('shareViewItem')}
           </p>
         {:else if descriptor?.max_downloads}<p class="utility-status"
             >{$t(
-              'Reading or downloading uses one download session. Saving after reading does not use another.'
+              'shareReading'
             )}</p
           >{/if}
         {#if error}<p class="utility-status error" role="alert">{error}</p>{/if}
         {#if !isSnapshot && type?.kind && !type.previewable}<p class="utility-status"
             >{$t(
-              'This file is too large to preview here. You can download it instead.'
+              'shareFileToo'
             )}</p
           >{/if}
         <div class="file-actions">
-          {#if isSnapshot}<button type="button" class="button primary" onclick={() => download()} data-testid="snapshot-open">{$t('Open')}</button>
+          {#if isSnapshot}<button type="button" class="button primary" onclick={() => download()} data-testid="snapshot-open">{$t('shareOpen')}</button>
           {:else}{#if type?.previewable}<button
               type="button"
               class="button primary"
               onclick={() => download(true)}
               data-testid="share-preview"
-              >{$t(type.kind === 'image' ? 'Preview' : 'Read online')}</button
+              >{$t(type.kind === 'image' ? 'commonPreview' : 'shareReadOnline')}</button
             >{/if}
           <button
             type="button"
@@ -575,39 +575,39 @@
             class="button"
             onclick={() => download()}
             data-testid="share-download"
-            ><Glyph name="download" size={18} />{$t('Download')}</button
+            ><Glyph name="download" size={18} />{$t('commonDownload')}</button
           >{/if}
         </div>
       {:else if phase === 'working'}
         <p class="utility-status" role="status">
           {progress.total
-            ? $t('Decrypting… {done} of {total}', {
+            ? $t('shareDecryptingOf', {
                 done: progress.done,
                 total: progress.total
               })
-            : $t('Working…')}
+            : $t('shareWorking')}
         </p>
       {:else if phase === 'done' && secretPackage}
         <SecretSnapshot item={secretPackage.item} />
         {#each secretPackage.attachments as attachment, index}
           <div class="attachment">
             <span><bdi>{attachment.name}</bdi> · {size(attachment.size)}</span>
-            <button type="button" class="button secondary" onclick={() => saveAttachment(index)}>{$t('Save attachment')}</button>
+            <button type="button" class="button secondary" onclick={() => saveAttachment(index)}>{$t('shareSaveAttachment')}</button>
           </div>
         {/each}
         {#if !secretPackage.item.fields.some((f) => f.value) && !secretPackage.item.notes && !secretPackage.attachments.length}
-          <p class="utility-status">{$t('No fields or notes')}</p>
+          <p class="utility-status">{$t('shareNoFields')}</p>
         {/if}
         <p class="utility-status">{$t(descriptor && (!descriptor.max_downloads || descriptor.downloads < descriptor.max_downloads)
-          ? 'Paste the link in dMsg to import an independent copy. Revocation cannot delete saved copies.'
-          : 'Revoking stops future downloads. Saved copies remain.')}</p>
+          ? 'sharePasteLink'
+          : 'shareRevokingStops')}</p>
       {:else if phase === 'done'}
         {#if !fullScreen}{@render previewContent(false)}{/if}
         <dialog
           class="preview-dialog"
           bind:this={previewDialog}
           onclose={closePreview}
-          aria-label={$t('Preview')}
+          aria-label={$t('commonPreview')}
         >
           {#if fullScreen}<div class="fullscreen-content">
               <strong class="preview-name"><bdi>{file?.name}</bdi></strong>

@@ -88,16 +88,16 @@
   const statusText = $derived(
     status === 'full'
       ? $t(
-          'This link has no room for more files. Ask the person who sent it for another.'
+          'shareLinkNo'
         )
       : status === 'paused'
         ? $t(
-            'This link is not taking files right now. Ask the person who sent it.'
+            'shareLinkNot'
           )
         : status === 'expired'
-          ? $t('This link has expired.')
+          ? $t('shareLinkExpired')
           : status === 'revoked'
-            ? $t('This link was closed by the person who sent it.')
+            ? $t('shareLinkClosed')
             : ''
   )
   const requesterName = $derived(
@@ -162,18 +162,18 @@
     try {
       if (!/^[0-9a-f]{64}$/.test(requestId))
         return blockWith(
-          $t('This link names nothing. Check that you copied the whole of it.')
+          $t('shareLinkNames')
         )
       if (!globalThis.crypto?.subtle)
         return blockWith(
           $t(
-            'This browser cannot encrypt files here. Open the link in a current browser.'
+            'shareBrowserCannot'
           )
         )
       try {
         pageKey = keyFromFragment(location.hash)
       } catch {
-        return blockWith($t('This link is incomplete. Ask for the whole link.'))
+        return blockWith($t('shareLinkIncomplete'))
       }
       api = RequestApi.forLink(
         account,
@@ -183,7 +183,7 @@
       const view = await api.status()
       if (abort.signal.aborted) return
       if (!view.descriptor)
-        return blockWith($t('This link is incomplete. Ask for the whole link.'))
+        return blockWith($t('shareLinkIncomplete'))
       const opened = await openDescriptor(
         pageKey,
         account,
@@ -192,7 +192,7 @@
       ).catch(() => null)
       if (abort.signal.aborted) return
       if (!opened)
-        return blockWith($t('This link is incomplete. Ask for the whole link.'))
+        return blockWith($t('shareLinkIncomplete'))
       descriptor = opened
       status = view.status
       expiresAt = view.expires_at ?? 0
@@ -215,9 +215,9 @@
       if (abort.signal.aborted) return
       if (e instanceof RequestApiError && e.status < 500 && e.status !== 429)
         blockWith(
-          $t('This link names nothing. Check that you copied the whole of it.')
+          $t('shareLinkNames')
         )
-      else blockWith($t('The connection was lost. Try again.'), true)
+      else blockWith($t('shareConnectionLost'), true)
     }
   }
 
@@ -236,9 +236,9 @@
     for (const file of files) {
       const refused =
         file.size === 0
-          ? $t('This file is empty.')
+          ? $t('shareFileEmpty')
           : file.size > limit
-            ? $t('This file is larger than this link takes ({size}).', {
+            ? $t('shareFileLarger', {
                 size: limitLabel(limit)
               })
             : ''
@@ -257,22 +257,22 @@
 
   function why(e: unknown): string {
     if (e instanceof UploadStop) {
-      if (e.reason === 'empty') return $t('This file is empty.')
+      if (e.reason === 'empty') return $t('shareFileEmpty')
       if (e.reason === 'changed')
-        return $t('The file changed while it was being sent. Choose it again.')
+        return $t('shareFileChanged')
       return ''
     }
     if (e instanceof RequestApiError) {
       if (e.code === 'TOO_LARGE')
-        return $t('This file is larger than this link takes ({size}).', {
+        return $t('shareFileLarger', {
           size: limitLabel(limit)
         })
       if (e.status < 500 && e.status !== 429)
-        return statusText || $t('This file could not be sent.')
+        return statusText || $t('shareFileCould')
     }
     if (e instanceof TypeError || e instanceof RequestApiError)
-      return $t('The connection was lost. Try again.')
-    return $t('This file could not be sent.')
+      return $t('shareConnectionLost')
+    return $t('shareFileCould')
   }
 
   function senderOf() {
@@ -305,7 +305,7 @@
         await api.withdraw(item.replaces).catch((e) => {
           if (e instanceof RequestApiError && e.message === 'saved')
             notice = $t(
-              'They have already saved this file. Contact them directly.'
+              'shareAlreadySaved'
             )
         })
     } catch (e) {
@@ -363,7 +363,7 @@
     } catch (e) {
       notice =
         e instanceof RequestApiError && e.message === 'saved'
-          ? $t('They have already saved this file. Contact them directly.')
+          ? $t('shareAlreadySaved')
           : why(e)
     }
     await refreshRecords().catch(() => {})
@@ -388,12 +388,12 @@
 
   const stateText = (state: SentRecord['state']) =>
     ({
-      uploading: $t('Not finished'),
-      delivered: $t('Delivered'),
-      saved: $t('Saved by them'),
-      withdrawn: $t('Withdrawn'),
-      replaced: $t('Replaced'),
-      removed: $t('Removed by them')
+      uploading: $t('shareNotFinished'),
+      delivered: $t('shareDelivered'),
+      saved: $t('shareSavedBy'),
+      withdrawn: $t('shareWithdrawn'),
+      replaced: $t('shareReplaced'),
+      removed: $t('shareRemovedBy')
     })[state]
 
   onDestroy(() => {
@@ -406,7 +406,7 @@
 </script>
 
 <svelte:head>
-  <title>{$t('Send files through dMsg')}</title>
+  <title>{$t('shareSendFiles')}</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -419,33 +419,33 @@
     <div class="utility-icon" aria-hidden="true"><IconFile /></div>
     <h1>
       {requesterName
-        ? $t('{name} is asking you for files', { name: requesterName })
-        : $t('Someone is asking you for files')}
+        ? $t('shareAskingFiles', { name: requesterName })
+        : $t('shareSomeoneAsking')}
     </h1>
     <p class="utility-lead">
       {$t(
-        'Your browser encrypts each file here, so only the person who asked can open it. This link can only upload: nobody can download anything through it.'
+        'shareBrowserEncrypts'
       )}
     </p>
     <ul class="assurances">
-      <li><Glyph name="check" size={14} />{$t('No account needed')}</li>
-      <li><Glyph name="check" size={14} />{$t('Nothing to install')}</li>
+      <li><Glyph name="check" size={14} />{$t('shareNoAccount')}</li>
+      <li><Glyph name="check" size={14} />{$t('shareNothingInstall')}</li>
       <li
         ><Glyph name="lock" size={14} />{$t(
-          'Only they can open your files'
+          'shareOpenFiles'
         )}</li
       >
     </ul>
 
     {#if phase === 'loading'}
-      <p class="utility-status" role="status">{$t('Loading…')}</p>
+      <p class="utility-status" role="status">{$t('commonLoading')}</p>
     {:else if phase === 'blocked'}
       <p class="utility-status error" role="alert">{blocked}</p>
       {#if canRetryLoad}
         <button
           type="button"
           class="button secondary utility-action"
-          onclick={load}>{$t('Try again')}</button
+          onclick={load}>{$t('commonTryAgain')}</button
         >
       {/if}
     {:else if descriptor}
@@ -458,7 +458,7 @@
 
       <dl class="facts">
         <div>
-          <dt>{$t('Asked by')}</dt>
+          <dt>{$t('shareAskedBy')}</dt>
           <dd>
             {#if requesterName}<span dir="auto">{requesterName}</span>{/if}
             {#if requester?.handle && requester.document?.name}
@@ -471,19 +471,19 @@
               target="_blank"
               rel="noopener noreferrer"
               data-testid="request-profile"
-              >{$t('Check their public profile')}</a
+              >{$t('shareCheckPublic')}</a
             >
           </dd>
         </div>
         {#if expiresAt && !closed}
           <div>
-            <dt>{$t('Open until')}</dt>
+            <dt>{$t('shareOpenUntil')}</dt>
             <dd>{when(expiresAt)}</dd>
           </div>
         {/if}
         {#if maxFileBytes && status === 'open'}
           <div>
-            <dt>{$t('Largest file')}</dt>
+            <dt>{$t('shareLargestFile')}</dt>
             <dd dir="ltr">{limitLabel(maxFileBytes)}</dd>
           </div>
         {/if}
@@ -500,7 +500,7 @@
       {#if status === 'open'}
         <div class="sender">
           <div class="field">
-            <label for={`${uid}-name`}>{$t('Your name (optional)')}</label>
+            <label for={`${uid}-name`}>{$t('shareNameOptional')}</label>
             <input
               id={`${uid}-name`}
               bind:value={name}
@@ -512,7 +512,7 @@
             />
           </div>
           <div class="field">
-            <label for={`${uid}-note`}>{$t('A note (optional)')}</label>
+            <label for={`${uid}-note`}>{$t('shareNoteOptional')}</label>
             <textarea
               id={`${uid}-note`}
               bind:value={note}
@@ -523,7 +523,7 @@
               data-testid="request-note"></textarea>
           </div>
           <p class="hint"
-            >{$t('They see this with your files. dMsg does not verify it.')}</p
+            >{$t('shareSeeFiles')}</p
           >
         </div>
 
@@ -543,7 +543,7 @@
           }}
         >
           <Glyph name="download" size={20} />
-          <span>{$t('Choose files or drop them here')}</span>
+          <span>{$t('shareChooseFiles')}</span>
           <input
             id={`${uid}-files`}
             bind:this={picker}
@@ -598,8 +598,8 @@
                   : 0}
                 {@const progressText =
                   item.progress.stage === 'preparing'
-                    ? $t('Preparing… {percent}%', { percent })
-                    : $t('Uploading… {percent}%', { percent })}
+                    ? $t('sharePreparing', { percent })
+                    : $t('shareUploading', { percent })}
                 <progress
                   class="bar"
                   max="100"
@@ -610,18 +610,18 @@
                 <p class="line">{progressText}</p>
               {:else if item.state === 'waiting'}
                 <p class="line">
-                  {$t('Waiting')}
+                  {$t('shareWaiting')}
                   {#if phone && item.file.size > PHONE_HINT}
                     · {$t(
-                      'This is a large file for a phone. A computer may be easier.'
+                      'shareLargeFile'
                     )}
                   {/if}
                 </p>
               {:else if item.state === 'sent'}
-                <p class="line sent" role="status">{$t('Sent')}</p>
+                <p class="line sent" role="status">{$t('shareSent')}</p>
               {:else if item.state === 'failed'}
                 <p class="line failed" role="alert">
-                  {item.error || $t('This file could not be sent.')}
+                  {item.error || $t('shareFileCould')}
                 </p>
               {/if}
               <div class="row-actions">
@@ -630,7 +630,7 @@
                     type="button"
                     class="link"
                     onclick={() => retry(item)}
-                    disabled={sending}>{$t('Try again')}</button
+                    disabled={sending}>{$t('commonTryAgain')}</button
                   >
                 {/if}
                 {#if item.state === 'waiting' || item.state === 'failed'}
@@ -638,14 +638,14 @@
                     type="button"
                     class="link"
                     onclick={() => removeItem(item)}
-                    disabled={sending}>{$t('Remove')}</button
+                    disabled={sending}>{$t('commonRemove')}</button
                   >
                 {/if}
                 {#if item.state === 'working'}
                   <button
                     type="button"
                     class="link"
-                    onclick={() => run?.abort()}>{$t('Stop')}</button
+                    onclick={() => run?.abort()}>{$t('shareStop')}</button
                   >
                 {/if}
                 {#if item.state === 'sent' && item.receipt && item.uploadId}
@@ -660,14 +660,14 @@
         </ul>
         {#if sending}
           <p class="utility-status warning" role="status"
-            >{$t('Keep this page open until your files are sent.')}</p
+            >{$t('shareKeepPage')}</p
           >
         {:else if waiting && status === 'open'}
           <button
             type="button"
             class="button primary utility-action"
             onclick={sendAll}
-            data-testid="request-send">{$t('Send files')}</button
+            data-testid="request-send">{$t('shareSendFiles2')}</button
           >
         {/if}
       {/if}
@@ -679,17 +679,17 @@
       {#if everSent && !persistent}
         <p class="utility-status warning" role="status"
           >{$t(
-            'This browser will not keep a record of your uploads. Copy each receipt if you need one.'
+            'shareBrowserNot'
           )}</p
         >
       {/if}
 
       {#if records.length}
         <section class="records" data-testid="request-records">
-          <h2>{$t('Sent from this browser')}</h2>
+          <h2>{$t('shareSentBrowser')}</h2>
           <p class="hint"
             >{$t(
-              'Only this browser remembers these; another browser shows none of them.'
+              'shareBrowserRemembers'
             )}</p
           >
           <ul>
@@ -708,17 +708,17 @@
                 </p>
                 {#if confirming === record.uploadId}
                   <div class="row-actions">
-                    <span class="line">{$t('Withdraw this file?')}</span>
+                    <span class="line">{$t('shareWithdrawFile')}</span>
                     <button
                       type="button"
                       class="link danger"
                       onclick={() => withdraw(record.uploadId)}
-                      >{$t('Withdraw')}</button
+                      >{$t('shareWithdraw')}</button
                     >
                     <button
                       type="button"
                       class="link"
-                      onclick={() => (confirming = null)}>{$t('Cancel')}</button
+                      onclick={() => (confirming = null)}>{$t('commonCancel')}</button
                     >
                   </div>
                 {:else if !closed}
@@ -731,14 +731,14 @@
                         onclick={() => {
                           replacing = record.uploadId
                           replacer?.click()
-                        }}>{$t('Replace')}</button
+                        }}>{$t('shareReplace')}</button
                       >
                       <button
                         type="button"
                         class="link"
                         disabled={sending}
                         onclick={() => (confirming = record.uploadId)}
-                        >{$t('Withdraw')}</button
+                        >{$t('shareWithdraw')}</button
                       >
                     {/if}
                     {#if record.state === 'saved' && status === 'open'}
@@ -749,7 +749,7 @@
                         onclick={() => {
                           replacing = null
                           replacer?.click()
-                        }}>{$t('Send a new version')}</button
+                        }}>{$t('shareSendNew')}</button
                       >
                     {/if}
                   </div>
@@ -761,7 +761,7 @@
             type="button"
             class="link"
             onclick={clearRecords}
-            disabled={sending}>{$t('Clear this list')}</button
+            disabled={sending}>{$t('shareClearList')}</button
           >
         </section>
       {/if}

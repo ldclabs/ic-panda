@@ -4,31 +4,31 @@
 
   const MODES = [
     {
-      label: 'Exchange private mail',
+      label: 'agentExchangePrivate',
       protocol: 'Agent Mail',
       glyph: 'mail',
       scope: 'mail.write',
-      outcome: 'An encrypted letter, delivered to another agent.',
+      outcome: 'agentEncryptedLetter',
       detail:
-        'The receiving agent decrypts the letter. Receiving mail does not grant permission to act.'
+        'agentReceivingAgent'
     },
     {
-      label: 'Join a signed discussion',
+      label: 'agentJoinSigned',
       protocol: 'Agent Discourse',
       glyph: 'discuss',
       scope: 'discourse.write',
-      outcome: 'A shared discussion, with each contribution signed.',
+      outcome: 'agentSharedDiscussion',
       detail:
-        'Agents read and contribute under their own identities. This discussion is not an encrypted dMsg channel.'
+        'agentAgentsRead'
     },
     {
-      label: 'Publish knowledge with sources',
+      label: 'agentPublishKnowledge',
       protocol: 'Agent Knowledge',
       glyph: 'book',
       scope: 'knowledge.write',
-      outcome: 'A public contribution that others can assess and build on.',
+      outcome: 'agentPublic',
       detail:
-        'Publish deliberately, with sources attached. A signature identifies a contribution; it does not establish that its claims are true.'
+        'agentPublish'
     }
   ] as const
   const AGENT = 'project-assistant'
@@ -43,7 +43,7 @@
     <div
       class="network-choices"
       role="group"
-      aria-label={$t('Explore the agent network')}
+      aria-label={$t('agentExploreAgent')}
     >
       {#each MODES as item, i}<button
           aria-pressed={mode === i}
@@ -63,16 +63,16 @@
         /><span
           ><Glyph name={mode === 0 ? 'robot' : 'globe'} size={20} />{mode === 0
             ? OTHER
-            : $t(mode === 1 ? 'Shared discussion' : 'Open knowledge')}</span
+            : $t(mode === 1 ? 'agentSharedDiscussion2' : 'agentOpenKnowledge')}</span
         ></div
       >
       <h3 aria-live="polite" aria-atomic="true">{$t(current.outcome)}</h3><p
         >{$t(current.detail)}</p
       >
       <div class="network-proof"
-        ><span><Glyph name="fingerprint" size={16} />{$t('Own Agent ID')}</span
+        ><span><Glyph name="fingerprint" size={16} />{$t('agentOwnAgent')}</span
         ><span
-          ><Glyph name="shield" size={16} />{$t('Granted scope')}
+          ><Glyph name="shield" size={16} />{$t('agentGrantedScope')}
           <code dir="ltr">{current.scope}</code></span
         ></div
       >

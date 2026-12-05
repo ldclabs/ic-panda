@@ -61,27 +61,83 @@ export const locale = { subscribe: selected.subscribe }
 export type Params = Record<string, string | number | bigint>
 export function translate(
   locale: Locale,
-  key: string,
+  key: MessageKey,
   params: Params = {}
 ): string {
   const catalog = catalogs.get(locale) ?? en
   const template = Object.hasOwn(catalog, key)
-    ? catalog[key as MessageKey]
-    : key
+    ? catalog[key]
+    : Object.hasOwn(en, key)
+      ? en[key]
+      : key
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     Object.hasOwn(params, name) ? String(params[name]) : match
   )
 }
 export const t = derived(
   locale,
-  ($locale) => (key: string, params?: Params) => translate($locale, key, params)
+  ($locale) => (key: MessageKey, params?: Params) =>
+    translate($locale, key, params)
 )
 /** For event-time messages outside components; UI uses the reactive $t store. */
-export function tr(key: string, params?: Params): string {
+export function tr(key: MessageKey, params?: Params): string {
   return get(t)(key, params)
 }
 export function currentLocale(): Locale {
   return get(locale)
+}
+
+// Known English error messages thrown by local stores and helpers.
+// Unknown remote/canister error strings stay verbatim.
+const knownErrors: Record<string, MessageKey> = {
+  'Permissions not granted': 'errPermissionsNotGranted',
+  'No account found': 'errNoAccountFound',
+  'Wallet not connected': 'errWalletNotConnected',
+  'Master key not ready': 'errMasterKeyNotReady',
+  'Master key not opened': 'errMasterKeyNotOpened',
+  'Master key not found': 'errMasterKeyNotFound',
+  'Channel encryption key not ready': 'errChannelKeyNotReady',
+  'Channel encryption key not found': 'errChannelKeyNotFound',
+  'Channel not found': 'errChannelNotFound',
+  'Invalid username': 'errInvalidUsername',
+  'Invalid password': 'errInvalidPassword',
+  'username is required to continue': 'errUsernameRequired',
+  'User not exists': 'errUserNotExists',
+  'Profile not exists': 'errProfileNotExists',
+  'No signed identity found': 'errNoSignedIdentity',
+  'Identity expired, please sign in again': 'errIdentityExpired',
+  'Invalid message format': 'errInvalidMessageFormat',
+  'The legacy app is read-only. New messages, uploads, account changes, and payments are disabled.':
+    'errLegacyReadOnly',
+  'Token not found': 'errTokenNotFound'
+}
+
+// These prefixes are produced by the legacy decoder, not by user messages.
+// Keep the diagnostic detail verbatim while localizing its explanatory label.
+const errorPrefixes: readonly [string, MessageKey][] = [
+  ['Failed to decrypt message: ', 'errDecryptMessage'],
+  ['Failed to decode message: ', 'errDecodeMessage'],
+  ['Failed to decode payload: ', 'errDecodePayload']
+]
+
+/** Translate a known local error or message key; preserve unknown remote errors verbatim. */
+export function translateError(locale: Locale, message: string): string {
+  for (const [prefix, key] of errorPrefixes) {
+    if (message.startsWith(prefix)) {
+      return translate(locale, key, { error: message.slice(prefix.length) })
+    }
+  }
+  if (Object.hasOwn(knownErrors, message)) {
+    return translate(locale, knownErrors[message]!)
+  }
+  if (Object.hasOwn(en, message)) {
+    return translate(locale, message as MessageKey)
+  }
+  return message
+}
+
+export function trError(message: string): string {
+  return translateError(currentLocale(), message)
 }
 
 let revision = 0
@@ -136,16 +192,9 @@ export async function initLocale(): Promise<void> {
   }
 }
 
-// These prefixes are produced by the legacy decoder, not by user messages.
-// Keep the diagnostic detail verbatim while localizing its explanatory label.
-export const errorText = derived(t, ($t) => (error: string): string => {
-  const prefixes = [
-    'Failed to decrypt message: ',
-    'Failed to decode message: ',
-    'Failed to decode payload: '
-  ]
-  const prefix = prefixes.find((value) => error.startsWith(value))
-  return prefix
-    ? $t(prefix + '{error}', { error: error.slice(prefix.length) })
-    : $t(error)
-})
+export const errorText = derived(
+  locale,
+  ($locale) =>
+    (error: string): string =>
+      translateError($locale, error)
+)

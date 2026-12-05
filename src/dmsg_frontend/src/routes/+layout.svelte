@@ -19,14 +19,14 @@
   // Localize the SPA fallback metadata in place, without duplicate tags.
   $: if (browser) {
     // Shared links show the brand and promise; the tab title names the product.
-    const title = `${$t('dMsg')} — ${$t('Keep what matters private.')} ${$t('Choose who gets access.')}`
+    const title = `${$t('brandName')} — ${$t('heroKeepPrivate')} ${$t('heroChooseAccess')}`
     const description = $t(
-      'Post-quantum end-to-end encrypted workspace for passwords, keys, files, and email. Verify recipient keys on ICP, share or collect files without sign-up, and approve AI agent actions locally.'
+      'metaDescription'
     )
     const image = `https://dmsg.net/_assets/dmsg/og-image${$locale === 'en' ? '' : `-${$locale}`}.png`
     const metadata = {
       'meta[name="description"]': description,
-      'meta[property="og:site_name"]': $t('dMsg'),
+      'meta[property="og:site_name"]': $t('brandName'),
       'meta[property="og:title"]': title,
       'meta[property="og:description"]': description,
       'meta[property="og:image:alt"]': title,
@@ -45,7 +45,7 @@
 <svelte:head>
   <title
     >{$t(
-      'dMsg — Post-Quantum Encrypted Vault, Email, File Sharing & AI Permissions'
+      'metaTitle'
     )}</title
   >
 </svelte:head>

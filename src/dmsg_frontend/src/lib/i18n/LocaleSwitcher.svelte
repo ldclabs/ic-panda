@@ -7,7 +7,8 @@
     localeNames,
     setLocale,
     t,
-    type Locale
+    type Locale,
+    type MessageKey
   } from './index'
 
   // Same bare trigger, icons and menu surface as TokenList's LocaleSwitcher;
@@ -20,7 +21,7 @@
   let open = $state(false)
   let content = $state<HTMLElement | null>(null)
   let busy = $state(false)
-  let error = $state('')
+  let error = $state<MessageKey | ''>('')
   const errorId = $props.id()
 
   // Arrow-key navigation belongs to the menu content in bits-ui.
@@ -35,7 +36,7 @@
     try {
       await setLocale(code as Locale)
     } catch {
-      error = 'Could not load this language. Please try again.'
+      error = 'uiLocaleLoadFailed'
     } finally {
       busy = false
     }
@@ -46,11 +47,11 @@
   <DropdownMenu.Root dir={localeDir($locale)} bind:open>
     <DropdownMenu.Trigger
       class={['locale-picker-trigger', className]}
-      title={$t('Language')}
+      title={$t('commonLanguage')}
       aria-busy={busy}
       aria-describedby={error ? errorId : undefined}
     >
-      <span class="sr-only">{$t('Language')}</span>
+      <span class="sr-only">{$t('commonLanguage')}</span>
       <svg
         class="locale-picker-icon"
         viewBox="0 0 24 24"
@@ -90,7 +91,7 @@
         align="end"
         sideOffset={8}
         collisionPadding={8}
-        aria-label={$t('Language')}
+        aria-label={$t('commonLanguage')}
       >
         <DropdownMenu.RadioGroup value={$locale} onValueChange={pick}>
           {#each locales as code (code)}

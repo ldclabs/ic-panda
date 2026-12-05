@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { errorText, t } from '$lib/i18n'
   import { page } from '$app/state'
   import UtilityPage from '$lib/components/site/UtilityPage.svelte'
   import { authStore } from '$lib/stores/auth'
@@ -20,7 +20,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Could not load legacy profile.'
+          : 'legacyCouldNot'
     }
   }
   onMount(() => {
@@ -29,30 +29,30 @@
 </script>
 
 <svelte:head>
-  <title>{$t('dMsg — Legacy profile')}</title>
+  <title>{$t('legacyDmsgLegacy')}</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
 <UtilityPage>
-  <h1>{$t('Legacy profile · Read-only')}</h1>
+  <h1>{$t('commonLegacyProfile')}</h1>
   <div class="legacy-profile-content">
     {#key pageKey}
       {#if myState}
         <ProfileDetail userId={username} {myState} />
       {:else if error}
-        <p class="utility-status error" role="alert">{$t(error)}</p>
+        <p class="utility-status error" role="alert">{$errorText(error)}</p>
         <button class="button secondary utility-action" onclick={load}
-          >{$t('Try again')}</button
+          >{$t('commonTryAgain')}</button
         >
       {:else}
         <p class="utility-status" role="status"
-          >{$t('Loading legacy profile…')}</p
+          >{$t('legacyLoadingLegacy')}</p
         >
       {/if}
     {/key}
   </div>
   <a class="text-link archive-back" href="/legacy"
-    >{$t('Back to archive information')}</a
+    >{$t('commonBackArchive')}</a
   >
 </UtilityPage>
 

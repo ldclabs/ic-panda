@@ -42,7 +42,7 @@
     {/snippet}
   </HoverPopup>
   <button
-    aria-label={$t('Copy to clipboard')}
+    aria-label={$t('uiCopyClipboard')}
     class="{copiedClass} float-right mt-[3px] *:size-5"
     use:clipboard={textValue}
     onclick={onCopyHandler}

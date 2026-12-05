@@ -62,7 +62,7 @@
   })
   const title = $derived(
     profile?.name ||
-      (result?.handle ? `@${result.handle}` : $t('Public profile'))
+      (result?.handle ? `@${result.handle}` : $t('profilePublicProfile'))
   )
   const linkImages = $derived(
     (profile?.extra?.['dmsg.link_images'] ?? {}) as Record<string, string>
@@ -71,14 +71,14 @@
   const message = $derived(
     error
       ? {
-          invalid_target: $t('This is not a valid account ID or handle.'),
-          not_found: $t('This account or handle was not found.'),
+          invalid_target: $t('profileNotValid'),
+          not_found: $t('profileAccountHandle'),
           legacy_reserved: $t(
-            'This legacy handle is reserved and has not been linked to a new account.'
+            'profileLegacyHandle'
           ),
-          unavailable: $t('Could not load this profile. Try again.'),
+          unavailable: $t('profileCouldNot'),
           verification_failed: $t(
-            'This profile could not be verified. Its content is not displayed.'
+            'profileCouldNotVerified'
           )
         }[error]
       : ''
@@ -101,32 +101,32 @@
 </svelte:head>
 
 <div class="dmsg-site profile-site">
-  <a class="skip" href="#profile-main">{$t('Skip to content')}</a>
+  <a class="skip" href="#profile-main">{$t('commonSkipContent')}</a>
   <header class="site-header"
     ><div class="wrap nav-wrap"><Brand /><LocaleSwitcher /></div></header
   >
   <main id="profile-main" tabindex="-1" aria-busy={busy}>
     <div class="profile-wrap">
-      <p class="eyebrow">{$t('Public profile')}</p>
+      <p class="eyebrow">{$t('profilePublicProfile')}</p>
       {#if busy}
         <section class="status" role="status"
           ><div class="placeholder" aria-hidden="true"></div><h1
-            >{$t('Loading and verifying profile…')}</h1
+            >{$t('profileLoading')}</h1
           ></section
         >
       {:else if error}
         <section class="status" role="alert"
           ><h1
             >{error === 'legacy_reserved'
-              ? $t('Legacy profile · Read-only')
-              : $t('Profile unavailable')}</h1
+              ? $t('commonLegacyProfile')
+              : $t('profileUnavailable')}</h1
           ><p>{message}</p>
           {#if error === 'legacy_reserved'}
             <a
               class="button primary"
               href="/legacy/users/{encodeURIComponent(
                 identifier.toLowerCase()
-              )}">{$t('View legacy profile')}</a
+              )}">{$t('profileViewLegacy')}</a
             >
           {:else}<button
               type="button"
@@ -134,7 +134,7 @@
               onclick={() => {
                 refreshFor = identifier
                 retry++
-              }}>{$t('Try again')}</button
+              }}>{$t('commonTryAgain')}</button
             >{/if}</section
         >
       {:else if result}
@@ -147,7 +147,7 @@
               fetchpriority="high"
               decoding="async"
               src={profile?.avatar_url}
-              alt={$t('Public profile avatar')}
+              alt={$t('commonPublicProfile')}
               referrerpolicy="no-referrer"
               onerror={() => (avatarFailed = true)}
             />
@@ -159,7 +159,7 @@
           <div class="identity-text"
             ><h1 id="profile-name">{title}</h1>
             {#if result.handle}<p class="handle">@{result.handle}</p>{/if}
-            <p class="account-label">{$t('Account ID')}</p><a
+            <p class="account-label">{$t('profileAccountId')}</p><a
               class="account"
               href="/{result.account}"
               dir="ltr">{result.account}</a
@@ -177,7 +177,7 @@
             >{/if}
           {#if profile.links?.length}<ul
               class="profile-links"
-              aria-label={$t('Links')}
+              aria-label={$t('commonLinks')}
             >
               {#each profile.links ?? [] as link}<li
                   ><a
@@ -201,16 +201,16 @@
           <section class="verification" aria-labelledby="verification-title">
             <h2 id="verification-title"
               ><span aria-hidden="true">✓</span>
-              {$t('Certified principal document')}</h2
+              {$t('profileCertified')}</h2
             >
             <p
               >{$t(
-                'These details come from the same certified identity document read by agents. The account publishes its own claims.'
+                'profileTheseDetails'
               )}</p
             >
             <dl>
               <div
-                ><dt>{$t('Principal ID')}</dt><dd
+                ><dt>{$t('commonPrincipalId')}</dt><dd
                   ><a
                     href={profile.id}
                     target="_blank"
@@ -219,27 +219,27 @@
                 ></div
               >
               <div
-                ><dt>{$t('Updated')}</dt><dd
+                ><dt>{$t('commonUpdated')}</dt><dd
                   >{new Date(profile.updated_at).toLocaleString($locale)}</dd
                 ></div
               >
             </dl>
           </section>
         {:else}<p class="empty" role="status"
-            >{$t('This account has not published a public profile.')}</p
+            >{$t('profileAccountNot')}</p
           >{/if}
         <div class="profile-actions"
           ><button class="button secondary" onclick={copyLink}
-            >{copied ? $t('Link copied') : $t('Copy permanent link')}</button
-          ><a class="button primary" href="/">{$t('Get dMsg')}</a></div
+            >{copied ? $t('profileLinkCopied') : $t('profileCopyPermanent')}</button
+          ><a class="button primary" href="/">{$t('commonGetDmsg')}</a></div
         >
         <p class="permalink"><a href={permalink} dir="ltr">{permalink}</a></p>
       {/if}
     </div>
   </main>
   <footer class="profile-footer"
-    ><a href="/">{$t('Back to dMsg')}</a><a href="/_/verify"
-      >{$t('Verify a dMsg signature')}</a
+    ><a href="/">{$t('commonBackToDmsg')}</a><a href="/_/verify"
+      >{$t('commonVerifyDmsg')}</a
     ></footer
   >
 </div>

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import en from '../i18n/messages/en'
 import { attachmentName, parseSecretPackage, packageFieldName } from './package'
 import { unbase64url } from './decrypt'
 const vector = JSON.parse(readFileSync(resolve('../../tests/vectors/client/secret-package-v1.json'), 'utf8'))
@@ -31,7 +32,7 @@ describe('secret package', () => {
 
 it('preserves authored field names and only infers roles for matching vault templates and types', () => {
   const field = { id: 'f4_private_key', label: '', type: 'concealed', section: '', value: 'x' }
-  const name = (f: typeof field, item = 'ssh') => packageFieldName(item, f, key => key)
+  const name = (f: typeof field, item = 'ssh') => packageFieldName(item, f, key => en[key])
   expect(name(field)).toBe('Private key')
   expect(name({ ...field, label: 'Deploy key' })).toBe('Deploy key')
   expect(name(field, 'login')).toBe('Hidden')

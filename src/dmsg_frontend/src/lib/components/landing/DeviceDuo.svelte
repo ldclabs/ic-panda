@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
-  import { t, tr } from '$lib/i18n'
+  import { t, tr, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import type { GlyphName } from './glyphs'
   import { prefersReducedMotion } from './motion'
@@ -9,7 +9,7 @@
   type Kind = 'api' | 'login' | 'note' | 'key'
   type Item = {
     id: string
-    key?: string
+    key?: MessageKey
     title?: string
     kind: Kind
     tag: string
@@ -51,38 +51,38 @@
     note: 'file',
     key: 'key'
   }
-  const NAV: { glyph: GlyphName; key: string }[] = [
-    { glyph: 'vault', key: 'Vault' },
-    { glyph: 'folder', key: 'Files' },
-    { glyph: 'chat', key: 'Channels' },
-    { glyph: 'inbox', key: 'Inbox' },
-    { glyph: 'pen', key: 'Signatures' },
-    { glyph: 'robot', key: 'Agents' },
-    { glyph: 'coins', key: 'Multisig wallets' },
-    { glyph: 'settings', key: 'Settings' }
+  const NAV: { glyph: GlyphName; key: MessageKey }[] = [
+    { glyph: 'vault', key: 'commonVault' },
+    { glyph: 'folder', key: 'commonFiles' },
+    { glyph: 'chat', key: 'commonChannels' },
+    { glyph: 'inbox', key: 'commonInbox' },
+    { glyph: 'pen', key: 'commonSignatures' },
+    { glyph: 'robot', key: 'commonAgents' },
+    { glyph: 'coins', key: 'tourMultisigWallets' },
+    { glyph: 'settings', key: 'commonSettings' }
   ]
 
   let locked = $state(false)
   let items = $state<Item[]>([
     {
       id: 'itm_7c1',
-      key: 'Deploy key',
+      key: 'tourDeployKey',
       kind: 'api',
       tag: 'deploy',
       secret: SECRET
     },
     {
       id: 'itm_3a9',
-      key: 'Server login',
+      key: 'duoServerLogin',
       kind: 'login',
       tag: 'ops',
       user: 'alex',
       secret: 'correct-horse-demo'
     },
-    { id: 'itm_b02', key: 'Release plan', kind: 'note', tag: 'release' },
+    { id: 'itm_b02', key: 'duoReleasePlan', kind: 'note', tag: 'release' },
     {
       id: 'itm_e44',
-      key: 'Signing key',
+      key: 'tourSigningKey',
       kind: 'key',
       tag: 'release',
       secret: 'dmsg_demo_signing_key'
@@ -113,10 +113,10 @@
   const current = $derived(items.find((item) => item.id === selected))
   const pending = $derived(items.some((item) => item.fresh))
   const kindLabel = $derived<Record<Kind, string>>({
-    api: $t('API key'),
-    login: $t('Login'),
-    note: $t('Note'),
-    key: $t('Key')
+    api: $t('tourApiKey'),
+    login: $t('tourLogin'),
+    note: $t('tourNote'),
+    key: $t('commonKey')
   })
   const titleOf = (item: Item) => (item.key ? tr(item.key) : item.title!)
   const clock = (seconds: number) =>
@@ -488,14 +488,14 @@
       <span class="win-title">{NAME}</span>
       <span class="lock-state" class:locked
         ><Glyph name={locked ? 'lock' : 'unlock'} size={14} />{locked
-          ? $t('Locked')
-          : $t('Unlocked')}</span
+          ? $t('commonLocked')
+          : $t('tourUnlocked')}</span
       >
       <button
         type="button"
         class="win-lock"
         onclick={() => setLocked(!locked, 'window')}
-        aria-label={locked ? $t('Unlock the example') : $t('Lock the example')}
+        aria-label={locked ? $t('duoUnlockExample') : $t('duoLockExample')}
         ><Glyph name={locked ? 'unlock' : 'lock'} size={16} /></button
       >
     </div>
@@ -513,21 +513,21 @@
         {#if locked}
           <div class="win-locked">
             <span class="lock-orb"><Glyph name="lock" size={22} /></span>
-            <h4>{$t('Vault locked')}</h4>
+            <h4>{$t('duoVaultLocked')}</h4>
             <p>
               {$t(
-                'Titles, notes and secrets stay encrypted until you unlock this device.'
+                'duoTitlesNotes'
               )}
             </p>
             <button
               class="button primary"
-              onclick={() => setLocked(false, 'window')}>{$t('Unlock')}</button
+              onclick={() => setLocked(false, 'window')}>{$t('duoUnlock')}</button
             >
           </div>
         {:else}
           <div class="vault-head">
-            <h4>{$t('Vault')}</h4>
-            <span>{$t('{count} items', { count: items.length })}</span>
+            <h4>{$t('commonVault')}</h4>
+            <span>{$t('duoItems', { count: items.length })}</span>
           </div>
           <div class="vault-grid">
             <ul class="vault-list">
@@ -560,12 +560,12 @@
                 </p>
                 {#if current.user}
                   <div class="vd-row">
-                    <span>{$t('Username')}</span><code>{current.user}</code>
+                    <span>{$t('commonUsername')}</span><code>{current.user}</code>
                   </div>
                 {/if}
                 {#if current.secret}
                   <div class="vd-row">
-                    <span>{$t('Secret')}</span>
+                    <span>{$t('commonSecret')}</span>
                     <code class="secret-value"
                       >{shownFor ? current.secret : '••••••••••••'}</code
                     >
@@ -576,32 +576,32 @@
                       class:armed={armed === 'show'}
                       onclick={() => (shownFor ? (shownFor = 0) : arm('show'))}
                       ><Glyph name="eye" size={14} />{shownFor
-                        ? $t('Hide')
+                        ? $t('commonHide')
                         : armed === 'show'
-                          ? $t('Click again to show')
-                          : $t('Show')}</button
+                          ? $t('duoClickAgainShow')
+                          : $t('duoShow')}</button
                     >
                     <button
                       class="chip-btn"
                       class:armed={armed === 'copy'}
                       onclick={() => arm('copy')}
                       ><Glyph name="copy" size={14} />{armed === 'copy'
-                        ? $t('Click again to copy')
-                        : $t('Copy')}</button
+                        ? $t('duoClickAgain')
+                        : $t('commonCopy')}</button
                     >
                   </div>
                   <p class="vd-note" aria-live="polite">
                     {#if copiedFor}{$t(
-                        'Sample copied. The app clears the clipboard after {seconds} s.',
+                        'duoSampleCopied',
                         { seconds: copiedFor }
-                      )}{:else if shownFor}{$t('Hides again in {seconds} s.', {
+                      )}{:else if shownFor}{$t('duoHidesAgain', {
                         seconds: shownFor
                       })}{/if}
                   </p>
                 {:else if current.kind === 'note'}
                   <p class="vd-body">
                     {$t(
-                      'Ship v1.4 on Friday. The brief is in the release channel.'
+                      'duoShipV1'
                     )}
                   </p>
                 {/if}
@@ -610,8 +610,8 @@
                     name={current.fresh ? 'time' : 'check'}
                     size={14}
                   />{current.fresh
-                    ? $t('Saved on this device · waits for sync')
-                    : $t('Synced')}
+                    ? $t('duoSavedDevice')
+                    : $t('duoSynced')}
                 </p>
               </div>
             {/if}
@@ -619,19 +619,19 @@
         {/if}
 
         {#if approval}
-          <div class="approval-sheet" role="dialog" aria-label={$t('Approval')}>
+          <div class="approval-sheet" role="dialog" aria-label={$t('duoApproval')}>
             <div class="as-card">
               <div class="as-head">
-                <strong>{$t('Approval')}</strong>
+                <strong>{$t('duoApproval')}</strong>
                 <code>{CLI}</code>
               </div>
-              <p class="as-source">{$t('From an interactive terminal')}</p>
-              <h5>{$t('Sign a file')}</h5>
+              <p class="as-source">{$t('duoInteractiveTerminal')}</p>
+              <h5>{$t('connectSignFile')}</h5>
               <div class="vd-row">
-                <span>{$t('File')}</span><code>{approval.file}</code>
+                <span>{$t('commonFile')}</span><code>{approval.file}</code>
               </div>
               <div class="vd-row">
-                <span>{$t('Statement')}</span><code>{approval.text}</code>
+                <span>{$t('commonStatement')}</span><code>{approval.text}</code>
               </div>
               <div class="vd-row">
                 <span>SHA-256</span><code
@@ -640,18 +640,18 @@
               </div>
               {#if approval.state === 'waiting'}
                 <div class="vd-row">
-                  <span>{$t('Expires in')}</span><code
+                  <span>{$t('connectExpiresIn')}</span><code
                     >{clock(approval.left)}</code
                   >
                 </div>
                 {#if locked}
-                  <p class="as-note">{$t('Unlock to review this request.')}</p>
+                  <p class="as-note">{$t('duoUnlockReview')}</p>
                   <div class="as-actions">
                     <button
                       type="button"
                       class="button primary"
                       onclick={() => setLocked(false, 'window')}
-                      >{$t('Unlock')}</button
+                      >{$t('duoUnlock')}</button
                     >
                   </div>
                 {:else}
@@ -660,13 +660,13 @@
                       type="button"
                       class="button secondary"
                       onclick={() => settle(false, 'window')}
-                      >{$t('Reject')}</button
+                      >{$t('commonReject')}</button
                     >
                     <button
                       type="button"
                       class="button primary"
                       onclick={() => settle(true, 'window')}
-                      >{$t('Approve')}</button
+                      >{$t('commonApprove')}</button
                     >
                   </div>
                 {/if}
@@ -680,8 +680,8 @@
                     name={approval.state === 'approved' ? 'check' : 'close'}
                     size={16}
                   />{approval.state === 'approved'
-                    ? $t('Approved. Signature generated.')
-                    : $t('Rejected. Nothing was signed.')}
+                    ? $t('duoApprovedSignature')
+                    : $t('commonRejectedNothing')}
                 </p>
               {/if}
             </div>
@@ -695,10 +695,10 @@
           name={locked ? 'lock' : pending ? 'time' : 'check'}
           size={13}
         />{locked
-          ? $t('Locked')
+          ? $t('commonLocked')
           : pending
-            ? $t('Saved on this device · waits for sync')
-            : $t('Synced')}</span
+            ? $t('duoSavedDevice')
+            : $t('duoSynced')}</span
       >
       <code>{ACCOUNT}</code>
     </div>
@@ -723,7 +723,7 @@
           onkeydown={onKey}
           readonly={typing}
           placeholder={typing || asking ? '' : HELP}
-          aria-label={$t('Type a dmsg command')}
+          aria-label={$t('duoTypeDmsg')}
           autocomplete="off"
           autocapitalize="off"
           enterkeyhint="send"

@@ -28,7 +28,7 @@
 
 {#snippet qrButton(link: Link, onQrHandler: OnQrHandler)}
   <button
-    aria-label={$t('Show QR code')}
+    aria-label={$t('commonShowQr')}
     class="flex flex-row items-center gap-2"
     type="button"
     onclick={(ev) => {

@@ -1,3 +1,4 @@
+import type { MessageKey } from '$lib/i18n'
 import { writable, type Readable } from 'svelte/store'
 
 /**
@@ -18,7 +19,7 @@ export interface ModalComponent {
 
 export interface ModalSettings {
   type?: 'component'
-  title?: string
+  title?: MessageKey
   component: ModalComponent
   /** Settled once, with whatever `close` was given. */
   response?: (value: unknown) => void

@@ -29,7 +29,7 @@
 
 <ModalCard {parent}>
   <div class="!mt-0 text-center text-xl font-bold"
-    >{$t('Transfer')} {token.token.symbol}</div
+    >{$t('commonTransfer')} {token.token.symbol}</div
   >
   <div class="mx-auto !mt-6 space-y-4">
     <SendTokenForm

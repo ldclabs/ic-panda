@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { t, type MessageKey } from '$lib/i18n'
   import {
     getModeOsPrefers,
     modeCurrent,
@@ -11,10 +11,10 @@
 
   interface Props {
     class?: string
-    title?: string
+    title?: MessageKey
   }
 
-  let { class: selfClass = '', title = 'Toggle light or dark mode.' }: Props =
+  let { class: selfClass = '', title = 'uiToggleTheme' }: Props =
     $props()
 
   // Same two glyphs Skeleton drew, so the control reads identically.
@@ -41,7 +41,7 @@
   checked={isLight}
   {onCheckedChange}
   title={$t(title)}
-  aria-label={$t('Light Switch')}
+  aria-label={$t('uiLightSwitch')}
   class="ring-surface-500/30 flex h-6 w-12 cursor-pointer items-center rounded-full ring-[1px] transition-all duration-200 {isLight
     ? 'bg-surface-50'
     : 'bg-surface-900'} {selfClass}"

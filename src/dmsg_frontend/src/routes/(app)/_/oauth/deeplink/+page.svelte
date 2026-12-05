@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { t, type MessageKey, type Params } from '$lib/i18n'
   import IconUser from '$lib/components/icons/IconUser1.svelte'
   import { page } from '$app/state'
   import { authStore } from '$lib/stores/auth'
@@ -12,14 +12,14 @@
   const payload = page.url.hash.substring(1)
 
   let origin = $state('unknown')
-  let error = $state('')
+  let error = $state<{ key: MessageKey; params?: Params } | null>(null)
   let submitting = $state(false)
 
   let identity = $derived($authStore.identity)
 
   onMount(async () => {
     if (action != 'SignIn' || payload == '' || nextUrl == '' || os == '') {
-      error = 'Necessary parameters are missing. Please check the deep link'
+      error = { key: 'oauthNecessary' }
       return
     }
 
@@ -32,13 +32,13 @@
       ) {
         origin = url.origin
       } else {
-        error = $t(
-          'Invalid next URL: {url}. Only HTTPS or http://localhost is allowed.',
-          { url: String(nextUrl) }
-        )
+        error = {
+          key: 'oauthInvalidNextUrl',
+          params: { url: String(nextUrl) }
+        }
       }
     } catch (_) {
-      error = $t('Invalid next URL: {url}', { url: String(nextUrl) })
+      error = { key: 'oauthInvalidNext', params: { url: String(nextUrl) } }
     }
   })
 
@@ -56,14 +56,14 @@
   }
 </script>
 
-<svelte:head><title>{`${$t('Choose identity')} | dMsg`}</title></svelte:head>
+<svelte:head><title>{`${$t('oauthChooseIdentity')} | dMsg`}</title></svelte:head>
 
 <div class="utility-icon" aria-hidden="true"><IconUser /></div>
-<h1>{$t('Choose identity')}</h1>
+<h1>{$t('oauthChooseIdentity')}</h1>
 {#if error}
-  <p class="utility-status error" role="alert">{$t(error)}</p>
+  <p class="utility-status error" role="alert">{$t(error.key, error.params)}</p>
 {:else}
-  <p class="utility-lead">{$t('to connect to')}</p>
+  <p class="utility-lead">{$t('oauthToConnect')}</p>
   <p class="utility-domain"><bdi>{origin}</bdi></p>
   {#if identity.isAuthenticated}
     <button
@@ -78,7 +78,7 @@
     {#if Date.now() >= identity.expiration - 1000 * 3600 * 48}
       <p class="utility-status warning"
         >{$t(
-          'Your identity will expire in less than 48 hours. Please sign in again.'
+          'oauthIdentityExpire'
         )}</p
       >
     {/if}

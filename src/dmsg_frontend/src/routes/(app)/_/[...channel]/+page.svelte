@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n'
+  import { errorText, t } from '$lib/i18n'
   import { goto } from '$app/navigation'
   import Chat from '$lib/components/messages/Chat.svelte'
   import { MyMessageState } from '$lib/stores/message'
@@ -18,7 +18,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Could not load legacy messages.'
+          : 'chatCouldNotLoadLegacy'
     }
   }
   onMount(() => {
@@ -27,18 +27,18 @@
 </script>
 
 <svelte:head
-  ><title>{$t('dMsg — Legacy messages')}</title><meta
+  ><title>{$t('chatDmsgLegacy')}</title><meta
     name="robots"
     content="noindex"
   /></svelte:head
 >
 {#if myState}<Chat {myState} />
 {:else if error}<div class="archive-empty"
-    ><h1>{$t('Could not load your archive')}</h1><p role="alert">{$t(error)}</p
-    ><button class="button secondary" onclick={load}>{$t('Try again')}</button
-    ><a class="text-link" href="/legacy">{$t('Back to archive information')}</a
+    ><h1>{$t('chatCouldNotLoad')}</h1><p role="alert">{$errorText(error)}</p
+    ><button class="button secondary" onclick={load}>{$t('commonTryAgain')}</button
+    ><a class="text-link" href="/legacy">{$t('commonBackArchive')}</a
     ></div
   >
 {:else}<p class="archive-empty" role="status"
-    >{$t('Loading legacy messages…')}</p
+    >{$t('chatLoadingLegacy')}</p
   >{/if}

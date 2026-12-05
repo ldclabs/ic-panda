@@ -24,7 +24,7 @@
     () =>
       toastStore.trigger({
         hideDismiss: false,
-        message: $t('Device is offline'),
+        message: $t('commonDeviceOffline'),
         background: 'variant-filled-error',
         timeout: 5000,
         hoverable: true

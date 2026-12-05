@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, locale, localeDir } from '$lib/i18n'
+  import { errorText, t, locale, localeDir } from '$lib/i18n'
   import { authStore } from '$lib/stores/auth'
   import { shortId } from '$lib/utils/auth'
   import { Popover } from 'bits-ui'
@@ -32,7 +32,7 @@
       error =
         cause instanceof Error
           ? cause.message
-          : 'Could not load your username accounts.'
+          : 'tokenCouldNot'
     } finally {
       loading = false
     }
@@ -45,7 +45,7 @@
       await authStore.switch(name)
     } catch (cause) {
       error =
-        cause instanceof Error ? cause.message : 'Could not switch account.'
+        cause instanceof Error ? cause.message : 'tokenCouldNotSwitch'
       switching = false
     }
   }
@@ -66,18 +66,18 @@
       sideOffset={8}
       class="archive-account-menu z-[10001] w-72 max-w-[calc(100vw-32px)] rounded-xl border border-[#DAE3D9] bg-white p-3 text-sm text-[#10251F] shadow-lg"
     >
-      <p class="px-3 py-2 font-semibold">{$t('Legacy account · Read-only')}</p>
-      <a href="/" data-sveltekit-reload>{$t('Back to dMsg')}</a>
-      <a href="/legacy">{$t('Archive information')}</a>
+      <p class="px-3 py-2 font-semibold">{$t('tokenLegacyAccount')}</p>
+      <a href="/" data-sveltekit-reload>{$t('commonBackToDmsg')}</a>
+      <a href="/legacy">{$t('tokenArchive')}</a>
       {#if $authStore.identity.getPrincipal().isAnonymous()}
-        <a href="/legacy">{$t('Sign in to read your history')}</a>
+        <a href="/legacy">{$t('commonSignRead')}</a>
       {:else}
         {#if authStore.srcIdentity}
           <button
             disabled={switching ||
               currentId === authStore.srcIdentity.getPrincipal().toText()}
             onclick={() => switchAccount('')}
-            >{$t('Original identity ·')}
+            >{$t('tokenOriginalIdentity')}
             {shortId(authStore.srcIdentity.getPrincipal().toText())}</button
           >
         {/if}
@@ -85,20 +85,20 @@
             disabled={switching || currentId === account.id}
             onclick={() => switchAccount(account.name)}
             >@{account.name}{currentId === account.id
-              ? $t('· Current')
+              ? $t('tokenCurrent')
               : ''}</button
           >{/each}
         {#if loading}<p class="px-3 py-2" role="status"
-            >{$t('Loading username accounts…')}</p
+            >{$t('tokenLoadingUsername')}</p
           >{/if}
         {#if switching}<p class="px-3 py-2" role="status"
-            >{$t('Switching identity…')}</p
+            >{$t('tokenSwitchingIdentity')}</p
           >{/if}
-        {#if error}<p class="px-3 py-2 text-red-800" role="alert">{$t(error)}</p
-          ><button onclick={loadAccounts}>{$t('Retry account list')}</button
+        {#if error}<p class="px-3 py-2 text-red-800" role="alert">{$errorText(error)}</p
+          ><button onclick={loadAccounts}>{$t('tokenRetryAccount')}</button
           >{/if}
         <button onclick={() => authStore.logout('/legacy')}
-          >{$t('Sign out')}</button
+          >{$t('tokenSignOut')}</button
         >
       {/if}
     </Popover.Content>

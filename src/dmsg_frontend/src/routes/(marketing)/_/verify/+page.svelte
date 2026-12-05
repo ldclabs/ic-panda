@@ -8,13 +8,13 @@
   import FilePicker from '$lib/components/verify/FilePicker.svelte'
   import '$lib/components/landing/site.css'
   import LocaleSwitcher from '$lib/i18n/LocaleSwitcher.svelte'
-  import { locale, t } from '$lib/i18n'
+  import { locale, t, type MessageKey } from '$lib/i18n'
   import type { BundleReport } from '$lib/verify'
 
   let bundleFile = $state<File | null>(null)
   let originalFile = $state<File | null>(null)
   let report = $state<BundleReport | null>(null)
-  let error = $state('')
+  let error = $state<MessageKey | ''>('')
   let busy = $state(false)
 
   function resetResult() {
@@ -41,8 +41,8 @@
         verifier &&
         e instanceof verifier.VerifyError &&
         e.reason === 'not_bundle'
-          ? 'This is not a dMsg attestation bundle.'
-          : 'Could not reach the Internet Computer. Try again.'
+          ? 'verifyNotDmsg'
+          : 'verifyCouldNotReach'
     } finally {
       busy = false
     }
@@ -59,14 +59,14 @@
     !report
       ? ''
       : {
-          matches_file: $t('The file matches the signed digest'),
-          mismatch: $t('The file does not match the signed digest'),
-          text: $t('A text statement'),
+          matches_file: $t('verifyFileMatches'),
+          mismatch: $t('verifyFileDoes'),
+          text: $t('verifyTextStatement'),
           digest_only: $t(
-            'Only the digest was signed; add the original file to compare it'
+            'verifyDigestSigned'
           ),
-          action: $t('An application action'),
-          unknown: $t('Unknown: the signature does not verify')
+          action: $t('verifyApplication'),
+          unknown: $t('verifyUnknownSignature')
         }[report.content]
   )
 
@@ -78,8 +78,8 @@
     !report || !report.signature
       ? ''
       : hybrid
-        ? $t('Hybrid post-quantum signature (Ed25519 + ML-DSA-65)')
-        : $t('Classical Ed25519 signature')
+        ? $t('verifyHybridPostQuantum')
+        : $t('verifyClassicalEd25519Signature')
   )
 
   const checks = $derived(
@@ -87,7 +87,7 @@
       ? []
       : [
           {
-            label: $t('Content'),
+            label: $t('verifyContent'),
             ok:
               report.content === 'mismatch'
                 ? false
@@ -97,12 +97,12 @@
             detail: contentText
           },
           {
-            label: $t('Signature'),
+            label: $t('commonSignature'),
             ok: report.signature,
             detail: signatureText
           },
-          { label: $t('Key and account'), ok: report.binding },
-          { label: $t('Authorization evidence'), ok: report.evidence }
+          { label: $t('verifyKeyAccount'), ok: report.binding },
+          { label: $t('verifyAuthorization'), ok: report.evidence }
         ]
   )
 
@@ -120,22 +120,22 @@
 </script>
 
 <svelte:head>
-  <title>{`${$t('Verify a dMsg signature')} | dMsg`}</title>
+  <title>{`${$t('commonVerifyDmsg')} | dMsg`}</title>
   <meta name="color-scheme" content="light" />
 </svelte:head>
 
 <div class="dmsg-site verify-site">
-  <a class="skip" href="#main">{$t('Skip to content')}</a>
+  <a class="skip" href="#main">{$t('commonSkipContent')}</a>
   <header class="site-header">
     <div class="wrap nav-wrap"><Brand /><LocaleSwitcher /></div>
   </header>
 
   <main id="main" class="verify-wrap" tabindex="-1">
     <div class="verify-intro">
-      <h1>{$t('Verify a dMsg signature')}</h1>
+      <h1>{$t('commonVerifyDmsg')}</h1>
       <p
         >{$t(
-          'Check who signed, what was signed, and whether the evidence verifies.'
+          'verifyCheckSigned'
         )}</p
       >
     </div>
@@ -150,8 +150,8 @@
         }}
       >
         <FilePicker
-          label={$t('Attestation bundle')}
-          hint={$t('Choose the JSON bundle exported from dMsg.')}
+          label={$t('verifyAttestation')}
+          hint={$t('verifyChooseJson')}
           accept=".json,application/json"
           bind:file={bundleFile}
           disabled={busy}
@@ -159,8 +159,8 @@
           onchange={resetResult}
         />
         <FilePicker
-          label={$t('Original file (optional)')}
-          hint={$t('Add the original file to compare its signed digest.')}
+          label={$t('verifyOriginalFile')}
+          hint={$t('verifyAddOriginal')}
           bind:file={originalFile}
           disabled={busy}
           optional
@@ -172,12 +172,12 @@
           type="submit"
           disabled={busy || !bundleFile}
         >
-          {busy ? $t('Verifying…') : $t('Verify')}
+          {busy ? $t('verifyVerifying') : $t('verifyVerify')}
           {#if !busy}<Icon name="arrow-right" />{/if}
         </button>
         <p class="privacy-note"
           >{$t(
-            'Verification runs in your browser. Your files are never uploaded.'
+            'verifyVerificationRuns'
           )}</p
         >
       </form>
@@ -186,7 +186,7 @@
         {#if error}
           <section class="result-placeholder error" role="alert">
             <span class="large-icon" aria-hidden="true"><IconClose /></span>
-            <h2>{$t('Could not verify')}</h2>
+            <h2>{$t('verifyCouldNot')}</h2>
             <p>{$t(error)}</p>
           </section>
         {:else if report}
@@ -197,15 +197,15 @@
               </span>
               <h2
                 >{report.valid
-                  ? $t('The bundle verifies')
-                  : $t('The bundle does not verify')}</h2
+                  ? $t('verifyBundleVerifies')
+                  : $t('verifyBundleDoes')}</h2
               >
             </div>
 
             <div class="report-body">
               {#if signerVerified}
                 <div class="signer">
-                  <span class="field-label">{$t('Signer')}</span>
+                  <span class="field-label">{$t('verifySigner')}</span>
                   <a
                     class="signer-link"
                     href={`/${encodeURIComponent(report.account)}`}
@@ -214,7 +214,7 @@
                   >
                     <code dir="ltr">{report.account}</code>
                     <span class="profile-link"
-                      >{$t('View profile')}<Icon name="arrow-up-right" /></span
+                      >{$t('verifyViewProfile')}<Icon name="arrow-up-right" /></span
                     >
                   </a>
                 </div>
@@ -234,10 +234,10 @@
                     <span class="check-label">{check.label}</span>
                     <span class="check-status"
                       >{check.ok === null
-                        ? $t('Not checked')
+                        ? $t('verifyNotChecked')
                         : check.ok
-                          ? $t('Passed')
-                          : $t('Failed')}</span
+                          ? $t('verifyPassed')
+                          : $t('verifyFailed')}</span
                     >
                     {#if check.detail}<p class="check-detail">{check.detail}</p
                       >{/if}
@@ -248,66 +248,66 @@
               <dl class="statement-details">
                 {#if statement}
                   <div class="statement"
-                    ><dt>{$t('Statement')}</dt><dd dir="auto">{statement}</dd
+                    ><dt>{$t('commonStatement')}</dt><dd dir="auto">{statement}</dd
                     ></div
                   >
                 {/if}
                 {#if report.approvedAt !== undefined}
                   <div
-                    ><dt>{$t('Approved')}</dt><dd
+                    ><dt>{$t('commonApproved')}</dt><dd
                       >{time(report.approvedAt, $locale)}</dd
                     ></div
                   >
                 {/if}
                 {#if report.origin}
                   <div
-                    ><dt>{$t('Website')}</dt><dd><bdi>{report.origin}</bdi></dd
+                    ><dt>{$t('commonWebsite')}</dt><dd><bdi>{report.origin}</bdi></dd
                     ></div
                   >
                 {/if}
               </dl>
 
               <details class="technical-details">
-                <summary>{$t('Verification details')}</summary>
+                <summary>{$t('commonVerification')}</summary>
                 <dl>
                   {#if !signerVerified}
                     <div
-                      ><dt>{$t('Account in bundle')}</dt><dd
+                      ><dt>{$t('verifyAccountBundle')}</dt><dd
                         ><code dir="ltr">{report.account}</code></dd
                       ></div
                     >
                   {/if}
                   {#if report.keyFingerprint}
                     <div
-                      ><dt>{$t('Signing key fingerprint')}</dt><dd
+                      ><dt>{$t('verifySigningKey')}</dt><dd
                         ><code dir="ltr">{hex(report.keyFingerprint)}</code></dd
                       ></div
                     >
                   {/if}
                   {#if report.signature}
                     <div
-                      ><dt>{$t('Signature scheme')}</dt><dd
+                      ><dt>{$t('verifySignatureScheme')}</dt><dd
                         >{hybrid
-                          ? $t('Hybrid post-quantum (Ed25519 + ML-DSA-65)')
-                          : $t('Classical (Ed25519)')}</dd
+                          ? $t('verifyHybridPost')
+                          : $t('verifyClassicalEd25519')}</dd
                       ></div
                     >
                   {/if}
                   {#if report.deviceId}
                     <div
-                      ><dt>{$t('Device')}</dt><dd
+                      ><dt>{$t('verifyDevice')}</dt><dd
                         ><code dir="ltr">{hex(report.deviceId)}</code></dd
                       ></div
                     >
                   {/if}
                   <div
-                    ><dt>{$t('User home')}</dt><dd
+                    ><dt>{$t('verifyUserHome')}</dt><dd
                       ><code dir="ltr">{report.home}</code></dd
                     ></div
                   >
                   {#if report.certifiedAt !== undefined}
                     <div
-                      ><dt>{$t('Certified at')}</dt><dd
+                      ><dt>{$t('verifyCertifiedAt')}</dt><dd
                         >{time(report.certifiedAt, $locale)}</dd
                       ></div
                     >
@@ -316,7 +316,7 @@
               </details>
               <p class="verification-note"
                 >{$t(
-                  'Whether the signing device is still active is not checked here. A device revoked later does not undo a signature that verifies.'
+                  'verifyWhetherSigning'
                 )}</p
               >
             </div>
@@ -326,12 +326,12 @@
             <span class="large-icon" aria-hidden="true"
               ><IconArticleLine /></span
             >
-            <h2>{busy ? $t('Verifying…') : $t('Ready to verify')}</h2>
+            <h2>{busy ? $t('verifyVerifying') : $t('verifyReadyVerify')}</h2>
             <p
               >{busy
-                ? $t('Checking the signature and authorization evidence…')
+                ? $t('verifyChecking')
                 : $t(
-                    'Select an attestation bundle to see the signer and verification results here.'
+                    'verifySelect'
                   )}</p
             >
           </section>

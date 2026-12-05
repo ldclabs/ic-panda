@@ -22,11 +22,11 @@
 
 <ModalCard {parent}>
   <div class="text-surface-900-50-token !mt-0 text-center text-xl font-bold"
-    >{$t('Leave username account')}</div
+    >{$t('tokenLeaveUsername')}</div
   >
   <div class="!mt-4 space-y-2 rounded-xl">
     <p>
-      {$t('Are you sure you wish to leave account {name}?', { name: username })}
+      {$t('tokenSureWish', { name: username })}
     </p>
   </div>
 
@@ -38,9 +38,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Confirm')}</span>
+        <span>{$t('commonConfirm')}</span>
       {/if}
     </button>
   </footer>

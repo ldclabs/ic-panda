@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte'
-  import { t } from '$lib/i18n'
+  import { t, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import { prefersReducedMotion } from './motion'
 
@@ -8,7 +8,7 @@
   type Call = { tool: string; input: string; cap: string; result: string }
   type Step =
     | { kind: 'call'; call: Call; state: 'running' | 'ok' | 'denied' }
-    | { kind: 'say'; key: string; params?: { capability: string } }
+    | { kind: 'say'; key: MessageKey; params?: { capability: string } }
   type Entry = {
     time: string
     who: string
@@ -18,29 +18,29 @@
     result: string
   }
 
-  const OUTCOMES: Record<string, string> = {
-    dmsg_account_status: 'Account status checked',
-    dmsg_vault_read: 'Deployment record found',
-    dmsg_files_write: 'Release notes saved',
-    dmsg_channel_publish: 'Update posted to the channel',
-    dmsg_attest_request: 'Waiting for your approval'
+  const OUTCOMES: Record<string, MessageKey> = {
+    dmsg_account_status: 'agentAccountStatus',
+    dmsg_vault_read: 'agentDeploymentRecord',
+    dmsg_files_write: 'agentReleaseNotes',
+    dmsg_channel_publish: 'agentUpdatePosted',
+    dmsg_attest_request: 'agentWaitingApproval'
   }
   const AGENT = 'claude'
   const DID = 'did:agent:z6Mk…q3Lw'
-  const GRANTS = [
-    { cap: 'account.read', key: 'Account and sync status' },
-    { cap: 'vault.read:deploy', key: 'Read items tagged “deploy”' },
-    { cap: 'files.write:fld_r3l', key: 'Write into the “release” folder' },
-    { cap: 'channel.publish:release', key: 'Post in the release channel' },
-    { cap: 'attest.request', key: 'Ask you to sign a statement' }
+  const GRANTS: { cap: string; key: MessageKey }[] = [
+    { cap: 'account.read', key: 'agentAccountSync' },
+    { cap: 'vault.read:deploy', key: 'agentReadItems' },
+    { cap: 'files.write:fld_r3l', key: 'agentWriteRelease' },
+    { cap: 'channel.publish:release', key: 'agentPostRelease' },
+    { cap: 'attest.request', key: 'agentAskSign' }
   ]
-  const NEVER = [
-    'Approving requests',
-    'Approving payments and checkout',
-    'Backing up, sharing or deleting files',
-    'Account and device changes',
-    'Pairing browsers',
-    'Agent and controller key management'
+  const NEVER: MessageKey[] = [
+    'agentApprovingRequests',
+    'agentApprovingPayments',
+    'agentBackingUp',
+    'agentAccountDevice',
+    'agentPairingBrowsers',
+    'agentControllerKey'
   ]
   const CALLS: Call[] = [
     {
@@ -150,25 +150,25 @@
       if (!allowed)
         steps.push({
           kind: 'say',
-          key: 'I don’t have {capability}, so I’ll skip that.',
+          key: 'agentIDon',
           params: { capability: call.cap }
         })
       else if (call.tool === 'dmsg_files_write')
         steps.push({
           kind: 'say',
-          key: 'Saved a new version in your file library. You choose whether to back it up or share it.'
+          key: 'agentSavedNew'
         })
       else if (call.tool === 'dmsg_vault_read')
         steps.push({
           kind: 'say',
-          key: 'Found the record. Concealed fields and OTP stay masked. Supported local credential-use policies (such as GitHub issue.create) require per-request approval.'
+          key: 'agentFoundRecord'
         })
       if (call.tool === 'dmsg_attest_request')
         steps.push({
           kind: 'say',
           key: allowed
-            ? 'Prepared the release statement and submitted an approval request. Only you can approve the signature.'
-            : 'The permitted steps are complete. Signature requests are not enabled for this agent.'
+            ? 'agentPreparedRelease'
+            : 'agentPermittedSteps'
         })
       await follow()
     }
@@ -193,7 +193,7 @@
     }
     if (id !== copyRequest) return
     copyState = ok ? 'copied' : 'failed'
-    let message = $t(ok ? 'Copied' : 'Copy failed')
+    let message = $t(ok ? 'commonCopied' : 'commonCopyFailed')
     if (message === lastCopyAnnouncement) message += '\u00A0'
     lastCopyAnnouncement = message
     copyStatus = ''
@@ -214,7 +214,7 @@
 </script>
 
 <div class="connect-cmd">
-  <span class="cc-label">{$t('Claude Code MCP setup example')}</span>
+  <span class="cc-label">{$t('agentClaudeCode')}</span>
   <!-- Scrollable code block needs keyboard focus access (WCAG 2.1.1). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <code tabindex="0">{COMMAND}</code>
@@ -222,17 +222,17 @@
     <Glyph name={copyState === 'copied' ? 'check' : 'copy'} size={16} />
     <span
       >{copyState === 'copied'
-        ? $t('Copied')
+        ? $t('commonCopied')
         : copyState === 'failed'
-          ? $t('Copy failed')
-          : $t('Copy')}</span
+          ? $t('commonCopyFailed')
+          : $t('commonCopy')}</span
     >
   </button>
   <span class="sr-only" role="status">{copyStatus}</span>
 </div>
 <p class="connect-note">
   {$t(
-    'Create an Agent ID and grant capabilities in dMsg first. The token shown is a placeholder.'
+    'agentCreateAgent'
   )}
 </p>
 
@@ -242,7 +242,7 @@
       <span class="agent-orb"><Glyph name="robot" size={20} /></span>
       <span><strong>{AGENT}</strong><code>{DID}</code></span>
     </header>
-    <p class="lab-label">{$t('Capabilities you grant')}</p>
+    <p class="lab-label">{$t('agentCapabilitiesGrant')}</p>
     {#each GRANTS as grant}
       <label class="switch-row">
         <input
@@ -257,7 +257,7 @@
         >
       </label>
     {/each}
-    <p class="lab-label">{$t('Always reserved for you')}</p>
+    <p class="lab-label">{$t('agentAlwaysReserved')}</p>
     <ul class="never">
       {#each NEVER as key}
         <li><Glyph name="forbid" size={14} />{$t(key)}</li>
@@ -267,10 +267,10 @@
 
   <div class="lab-run">
     <div class="lab-task">
-      <span class="who">{$t('You')}</span>
+      <span class="who">{$t('heroYou')}</span>
       <p>
         {$t(
-          'Prepare v1.4: find the deployment record, save the release notes, post an update and request my signature.'
+          'agentPrepareV1'
         )}
       </p>
     </div>
@@ -282,9 +282,9 @@
               <strong class="call-outcome"
                 >{$t(
                   step.state === 'running'
-                    ? 'Running demo…'
+                    ? 'agentRunningDemo'
                     : step.state === 'denied'
-                      ? 'Permission not granted'
+                      ? 'agentPermissionNot'
                       : OUTCOMES[step.call.tool]!
                 )}</strong
               >
@@ -297,7 +297,7 @@
               </span>
             </div>
             <details class="call-details"
-              ><summary>{$t('View tool details')}</summary>
+              ><summary>{$t('agentViewTool')}</summary>
               <code class="tool">{step.call.tool}</code>
               <code class="call-in">{step.call.input}</code>
               {#if step.state !== 'running'}
@@ -317,11 +317,11 @@
       {/each}
     </ol>
     {#if !steps.length}
-      <p class="lab-hint">{$t('Choose permissions, then run the demo.')}</p>
+      <p class="lab-hint">{$t('agentChoosePermissions')}</p>
     {/if}
     <p class="sr-only" role="status"
       >{running
-        ? $t('Running demo…')
+        ? $t('agentRunningDemo')
         : completion?.kind === 'say'
           ? $t(completion.key, completion.params)
           : ''}</p
@@ -329,16 +329,16 @@
     <button class="button primary lab-go" onclick={run} disabled={running}>
       <Glyph name={ran ? 'refresh' : 'play'} size={16} />
       {running
-        ? $t('Running demo…')
+        ? $t('agentRunningDemo')
         : ran
-          ? $t('Run again')
-          : $t('Run the demo')}
+          ? $t('agentRunAgain')
+          : $t('agentRunDemo')}
     </button>
   </div>
 
   <aside class="lab-audit">
     <p class="lab-label"
-      ><Glyph name="history" size={14} />{$t('Example activity log')}</p
+      ><Glyph name="history" size={14} />{$t('agentExampleActivity')}</p
     >
     <ol>
       {#each audit as entry (entry)}
@@ -349,11 +349,11 @@
           <b class:ok={entry.ok}>{entry.result}</b>
         </li>
       {:else}
-        <li class="a-empty">{$t('No activity in this example yet.')}</li>
+        <li class="a-empty">{$t('agentNoActivity')}</li>
       {/each}
     </ol>
     <p class="lab-foot">
-      {$t('This example log shows actions and results.')}
+      {$t('agentExampleLog')}
     </p>
   </aside>
 </div>

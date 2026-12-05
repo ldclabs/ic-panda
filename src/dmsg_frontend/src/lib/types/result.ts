@@ -1,4 +1,4 @@
-import { tr } from '$lib/i18n'
+import { trError } from '$lib/i18n'
 
 export interface Ok<T> {
   Ok: T
@@ -74,7 +74,7 @@ export function errMessage(err: any): string {
     )
   }
   if (err?.message) {
-    return tr(err.message)
+    return trError(err.message)
   }
-  return tr(String(err))
+  return trError(String(err))
 }

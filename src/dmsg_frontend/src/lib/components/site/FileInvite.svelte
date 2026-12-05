@@ -34,27 +34,27 @@
   data-testid={`${kind}-invite`}
 >
   <h2 id="invite-title"
-    >{$t('End-to-end encrypted sharing & file collection—with dMsg.')}</h2
+    >{$t('shareEndEnd')}</h2
   >
   <ul>
     <li
       ><Glyph name="check" size={16} /><span
         >{$t(
-          'Share files or vault snapshots by link with expiration, session limits, optional password and revocation.'
+          'shareFilesVault'
         )}</span
       ></li
     >
     <li
       ><Glyph name="check" size={16} /><span
         >{$t(
-          'Collect client files via write-only encrypted upload links (included on Plus and above).'
+          'shareCollectClient'
         )}</span
       ></li
     >
     <li
       ><Glyph name="check" size={16} /><span
         >{$t(
-          'Recipients and senders use their browser directly—no account or app required.'
+          'shareRecipientsSenders'
         )}</span
       ></li
     >
@@ -65,7 +65,7 @@
         rel="noreferrer"
         href={'/_/redeem#' + channel}
         data-sveltekit-reload
-        >{$t(plusTrial ? 'Try Plus for 30 days' : 'Redeem code')}</a
+        >{$t(plusTrial ? 'shareTryPlus' : 'commonRedeemCode')}</a
       >{/if}
     <a
       class="button primary"
@@ -75,7 +75,7 @@
       ><Glyph name="download" size={18} />{$t(install.label)}</a
     >
     <a class="button secondary" href="/#collaboration" data-sveltekit-reload
-      >{$t('See how dMsg works')}</a
+      >{$t('shareSeeDmsg')}</a
     >
   </div>
 </aside>

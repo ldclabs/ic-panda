@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, locale } from '$lib/i18n'
+  import { t, locale, type MessageKey } from '$lib/i18n'
   import { TokenLedgerAPI } from '$lib/canisters/tokenledger'
   import IconCircleSpin from '$lib/components/icons/IconCircleSpin.svelte'
   import IconExternalLinkLine from '$lib/components/icons/IconExternalLinkLine.svelte'
@@ -22,7 +22,7 @@
   let { parent, onsave }: Props = $props()
 
   let ledgerId = $state('')
-  let ledgerErr = $state('')
+  let ledgerErr = $state<MessageKey | ''>('')
   let token: TokenInfoEx | null = $state(null)
   let submitting = $state(false)
 
@@ -49,7 +49,7 @@
       token = { ...api.token, api, balance }
     } catch (e) {
       token = null
-      ledgerErr = 'Token not found'
+      ledgerErr = 'errTokenNotFound'
     }
 
     submitting = false
@@ -65,7 +65,7 @@
 </script>
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('Import token')}</div>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('tokenImportToken')}</div>
 
   <form
     class="m-auto !mt-4 flex flex-col content-center"
@@ -74,7 +74,7 @@
     <div class="">
       <p class="">
         {$t(
-          'You can import a new token to wallet by providing its ledger canister ID.'
+          'tokenImportNew'
         )}
       </p>
       <a
@@ -85,7 +85,7 @@
       >
         <span class="*:size-5"><IconExternalLinkLine /></span>
         <span class="hover:underline"
-          >{$t('How to find ICRC token ledger')}</span
+          >{$t('tokenFindIcrc')}</span
         >
       </a>
     </div>
@@ -132,9 +132,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Import')}</span>
+        <span>{$t('tokenImport')}</span>
       {/if}
     </button>
   </footer>

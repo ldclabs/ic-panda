@@ -14,10 +14,10 @@
 </svelte:head>
 
 <UtilityPage>
-  <h1>{$t('Return to the dMsg iOS app')}</h1>
+  <h1>{$t('loginReturnDmsgIosApp')}</h1>
   <p class="utility-lead"
     >{$t(
-      'This sign-in must finish in the app that started it. Return to dMsg and start again.'
+      'loginSignMust'
     )}</p
   >
 </UtilityPage>

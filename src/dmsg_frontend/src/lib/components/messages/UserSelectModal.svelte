@@ -44,7 +44,7 @@
     onSave
   }: Props = $props()
 
-  const title = $derived(isAddManager ? $t('Add Managers') : $t('Add members'))
+  const title = $derived(isAddManager ? $t('chatAddManagers') : $t('chatAddMembers'))
   const toastStore = getToastStore()
   const modalStore = getModalStore()
   const selectedUsers: Writable<MemberInfoEx[]> = writable([])
@@ -194,7 +194,7 @@
       data-1p-ignore
       bind:value={userInput}
       oninput={onSearchUsername}
-      placeholder={$t('username or principal')}
+      placeholder={$t('chatUsernamePrincipal')}
     />
     <div
       class="card bg-surface-500/5 mt-4 max-h-96 min-h-48 w-full space-y-1 overflow-y-auto py-2"
@@ -215,7 +215,7 @@
             </p>
           </div>
           <button
-            aria-label={$t('Remove')}
+            aria-label={$t('commonRemove')}
             class="pointer btn btn-sm hover:bg-panda/10"
             onclick={() => onUnSelectUser(user)}
           >
@@ -264,9 +264,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Confirm')}</span>
+        <span>{$t('commonConfirm')}</span>
       {/if}
     </button>
   </footer>

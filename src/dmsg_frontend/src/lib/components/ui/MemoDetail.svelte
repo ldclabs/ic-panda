@@ -19,12 +19,12 @@
 
 {#if detail}
   <div class="mt-2 pl-8 text-sm">
-    <p><b>{$t('Message:')}</b></p>
+    <p><b>{$t('uiMessage')}</b></p>
     <p class="text-neutral-500">
       {detail.message || '-'}
     </p>
     {#if detail.link}
-      <p><b>{$t('Link:')}</b></p>
+      <p><b>{$t('uiLink')}</b></p>
       <a
         class="block w-full truncate text-neutral-500 underline"
         href={detail.link}

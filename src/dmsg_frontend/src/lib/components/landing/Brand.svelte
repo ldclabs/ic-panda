@@ -12,7 +12,7 @@
   const cut = `${uid}-cut`
 </script>
 
-<a class="brand" href="/" aria-label={$t('dMsg home')} data-sveltekit-reload>
+<a class="brand" href="/" aria-label={$t('landingDmsgHome')} data-sveltekit-reload>
   <svg
     class="brand-mark"
     viewBox="0 0 42 48"
@@ -33,5 +33,5 @@
     <g mask="url(#{cut})"><path d={POST} /><path d={DOME} /></g>
     <path class="brand-gem" d={GEM} />
   </svg>
-  <span>{$t('dMsg')}</span>
+  <span>{$t('brandName')}</span>
 </a>

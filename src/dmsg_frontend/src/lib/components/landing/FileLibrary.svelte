@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { t, tr } from '$lib/i18n'
+  import { t, tr, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import type { GlyphName } from './glyphs'
   import membership from './membership.json'
@@ -12,7 +12,7 @@
   type File = {
     id: string
     name: string
-    folder: string
+    folder: MessageKey
     bytes: number
     versions: number
     glyph: GlyphName
@@ -69,7 +69,7 @@
   const photo: File = {
     id: 'fil_3',
     name: 'team-photo.jpg',
-    folder: 'Photos',
+    folder: 'filesPhotos',
     bytes: 6.4 * MiB,
     versions: 1,
     glyph: 'image'
@@ -78,7 +78,7 @@
   const tax: File = {
     id: 'fil_5',
     name: 'tax-2025.pdf',
-    folder: 'Documents',
+    folder: 'filesDocuments',
     bytes: 1.2 * MiB,
     versions: 1,
     glyph: 'file'
@@ -88,7 +88,7 @@
     {
       id: 'fil_1',
       name: 'passport-scan.pdf',
-      folder: 'Documents',
+      folder: 'filesDocuments',
       bytes: 2.3 * MiB,
       versions: 1,
       glyph: 'file'
@@ -96,7 +96,7 @@
     {
       id: 'fil_2',
       name: 'lease-2026.pdf',
-      folder: 'Contracts',
+      folder: 'filesContracts',
       bytes: 860 * KiB,
       versions: 3,
       glyph: 'file'
@@ -105,7 +105,7 @@
     {
       id: 'fil_4',
       name: 'launch-film.mov',
-      folder: 'Videos',
+      folder: 'filesVideos',
       bytes: 1.9 * GiB,
       versions: 1,
       glyph: 'file'
@@ -141,10 +141,10 @@
   const local = $derived(shelf.reduce((sum, file) => sum + file.bytes, 0))
   const used = $derived(copies.reduce((sum, copy) => sum + copy.bytes, 0))
   const statusLabel = $derived<Record<ReturnType<typeof status>, string>>({
-    local: $t('Only on this device'),
-    up: $t('Backing up…'),
-    backed: $t('Backed up'),
-    large: $t('Exceeds plan per-file backup limit')
+    local: $t('tourOnlyOn'),
+    up: $t('tourBackingUp'),
+    backed: $t('tourBackedUp'),
+    large: $t('filesExceedsPlan')
   })
 
   const status = (file: File) =>
@@ -159,7 +159,7 @@
     [
       $t(file.folder),
       size(file.bytes),
-      file.versions > 1 ? $t('{count} versions', { count: file.versions }) : ''
+      file.versions > 1 ? $t('filesVersions', { count: file.versions }) : ''
     ]
       .filter(Boolean)
       .join(' · ')
@@ -191,7 +191,7 @@
       file.backup = id
       file.progress = undefined
       started++
-      say(tr('Backup created. The service received an encrypted copy.'), id)
+      say(tr('filesBackupCreated'), id)
     }, 220)
     timers.push(timer)
   }
@@ -201,8 +201,8 @@
     asking = ''
     say(
       file.backup
-        ? tr('Moved to trash on this device. The cloud backup is unchanged.')
-        : tr('Moved to trash on this device. Kept for {days} days.', {
+        ? tr('filesMovedTrashDevice')
+        : tr('filesMovedTrash', {
             days: DAYS
           }),
       file.backup
@@ -211,7 +211,7 @@
 
   function restore(file: File) {
     file.trashed = false
-    say(tr('Restored on this device.'))
+    say(tr('filesRestoredDevice'))
   }
 
   // Deleting a cloud copy is final, so it takes a second click.
@@ -228,14 +228,14 @@
     if (file) file.backup = undefined
     say(
       file
-        ? tr('Cloud backup deleted. The local file is unchanged.')
-        : tr('Cloud backup deleted in this example.')
+        ? tr('filesCloudBackupDeleted')
+        : tr('filesCloudBackup')
     )
   }
 
   function fetchCopy(copy: Copy) {
     files.push({ ...copy.file, backup: copy.id })
-    say(tr('Downloaded and checked: {name}.', { name: copy.file.name }))
+    say(tr('filesDownloadedChecked', { name: copy.file.name }))
   }
 
   onMount(() => () => {
@@ -251,11 +251,11 @@
       <header class="fl-head">
         <span class="fl-title"
           ><Glyph name="laptop" size={16} /><strong id="fl-device"
-            >{$t('On this device')}</strong
+            >{$t('filesOnThis')}</strong
           ><code>{HERE}</code></span
         >
         <small
-          >{$t('{count} files · {size}', {
+          >{$t('filesFiles', {
             count: shelf.length,
             size: size(local)
           })}</small
@@ -281,14 +281,14 @@
                   class="chip-btn"
                   aria-expanded={asking === file.id}
                   onclick={() => (asking = asking === file.id ? '' : file.id)}
-                  ><Glyph name="cloud-up" size={14} />{$t('Back up')}</button
+                  ><Glyph name="cloud-up" size={14} />{$t('filesBackUp')}</button
                 >
               {/if}
               <button
                 class="chip-btn icon"
                 disabled={mark === 'up'}
                 onclick={() => toTrash(file)}
-                aria-label={$t('Move {name} to the trash', { name: file.name })}
+                aria-label={$t('filesMoveTrash', { name: file.name })}
                 ><Glyph name="trash" size={14} /></button
               >
             </span>
@@ -300,25 +300,25 @@
               ></span>
             {/if}
             {#if asking === file.id}
-              <div class="fl-ask" role="group" aria-label={$t('Back up')}>
+              <div class="fl-ask" role="group" aria-label={$t('filesBackUp')}>
                 <p>
-                  <strong>{$t('Create an encrypted backup?')}</strong>
+                  <strong>{$t('filesCreateEncrypted')}</strong>
                   {$t(
-                    'Upload an encrypted copy of this file. Your local file stays on this device.'
+                    'filesUploadEncrypted'
                   )}
                 </p>
                 <p class="fl-room">
-                  {$t('Cloud storage: {used} used of {limit}', {
+                  {$t('filesCloudStorage', {
                     used: size(used),
                     limit: size(ROOM)
                   })}
                 </p>
                 <div class="fl-ask-actions">
                   <button class="button secondary" onclick={() => (asking = '')}
-                    >{$t('Cancel')}</button
+                    >{$t('commonCancel')}</button
                   >
                   <button class="button primary" onclick={() => backUp(file)}
-                    >{$t('Create backup')}</button
+                    >{$t('filesCreateBackup')}</button
                   >
                 </div>
               </div>
@@ -329,7 +329,7 @@
       {#if trash.length}
         <p class="fl-sub">
           <Glyph name="trash" size={14} />{$t(
-            'Trash · kept {days} days. Cloud backups are not affected.',
+            'filesTrashKept',
             { days: DAYS }
           )}
         </p>
@@ -343,7 +343,7 @@
               </span>
               <span class="fl-actions">
                 <button class="chip-btn" onclick={() => restore(file)}
-                  ><Glyph name="restore" size={14} />{$t('Restore')}</button
+                  ><Glyph name="restore" size={14} />{$t('filesRestore')}</button
                 >
               </span>
             </li>
@@ -352,7 +352,7 @@
       {/if}
       <p class="fl-foot">
         {$t(
-          'Local files and cloud backups are independent—deleting one never deletes the other.'
+          'filesLocalFiles'
         )}
       </p>
     </section>
@@ -361,11 +361,11 @@
       <header class="fl-head">
         <span class="fl-title"
           ><Glyph name="cloud" size={16} /><strong id="fl-cloud"
-            >{$t('Encrypted cloud backups')}</strong
-          ><span class="fl-tag">{$t('Free plan example')}</span></span
+            >{$t('filesEncryptedCloud')}</strong
+          ><span class="fl-tag">{$t('filesFreePlan')}</span></span
         >
         <small
-          >{$t('{used} of {limit}', {
+          >{$t('tourOf', {
             used: size(used),
             limit: size(ROOM)
           })}</small
@@ -389,7 +389,7 @@
               {#if !file}
                 <button class="chip-btn" onclick={() => fetchCopy(copy)}
                   ><Glyph name="cloud-down" size={14} />{$t(
-                    'Download to this device'
+                    'filesDownloadDevice'
                   )}</button
                 >
               {/if}
@@ -398,20 +398,20 @@
                 class:armed={armed === copy.id}
                 onclick={() => remove(copy)}
                 ><Glyph name="trash" size={14} />{armed === copy.id
-                  ? $t('Permanently delete backup')
-                  : $t('Delete cloud backup')}</button
+                  ? $t('filesPermanentlyDelete')
+                  : $t('filesDeleteCloud')}</button
               >
             </span>
           </li>
         {:else}
           <li class="fl-empty">
-            {$t('Empty. Nothing arrives here until you back it up.')}
+            {$t('filesEmptyNothing')}
           </li>
         {/each}
       </ul>
       <p class="fl-foot">
         {$t(
-          'Contents and filenames are encrypted before upload; object size, timestamp and device ID remain visible to the service.'
+          'filesContentsFilenames'
         )}
       </p>
     </section>
@@ -421,20 +421,20 @@
     <p class="fl-notice" aria-live="polite">
       {notice ||
         $t(
-          'Try backing up a file, then downloading a cloud copy created on your other device.'
+          'filesTryBacking'
         )}
     </p>
     <dl class="gate-stats">
       <div>
-        <dt>{$t('Backups created')}</dt>
+        <dt>{$t('filesBackupsCreated')}</dt>
         <dd>{started}</dd>
       </div>
       <div class="zero">
-        <dt>{$t('Automatic uploads in this example')}</dt>
+        <dt>{$t('filesAutomaticUploads')}</dt>
         <dd>0</dd>
       </div>
       <div class="zero">
-        <dt>{$t('Deletions propagated between copies')}</dt>
+        <dt>{$t('filesDeletions')}</dt>
         <dd>0</dd>
       </div>
     </dl>

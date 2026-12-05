@@ -60,12 +60,12 @@
     submitting = true
     toastRun(async () => {
       if (channelPrice > availablePandaBalance) {
-        throw new Error($t('Insufficient balance'))
+        throw new Error($t('tokenInsufficientBalance'))
       }
 
       const name = nameInput.trim()
       if (!name) {
-        throw new Error($t('Invalid channel name'))
+        throw new Error($t('chatInvalidChannel'))
       }
 
       const mk = await myState.mustMasterKey()
@@ -137,7 +137,7 @@
 
 <ModalCard {parent}>
   <div class="text-surface-900-50-token !mt-0 text-center text-xl font-bold"
-    >{$t('Create a channel')}</div
+    >{$t('chatCreateChannel')}</div
   >
 
   <form
@@ -155,7 +155,7 @@
         data-1p-ignore
         bind:value={nameInput}
         disabled={submitting}
-        placeholder={$t('Channel name')}
+        placeholder={$t('chatChannelName')}
         data-focusindex="0"
         required
       />
@@ -167,7 +167,7 @@
         maxHeight="120"
         class="border-gray/10 textarea rounded-xl bg-white/20"
         name="descriptionInput"
-        placeholder={$t('Channel description (not encrypted)...')}
+        placeholder={$t('chatChannelDescription')}
         data-focusindex="1"
       />
     </div>
@@ -176,7 +176,7 @@
       <p>
         <b>1.</b>
         {$t(
-          'Creating a message channel costs {amount} PANDA. Sending messages also incurs small costs.',
+          'chatCreatingMessage',
           {
             amount: formatNumber(Number(channelPrice) / Number(PANDAToken.one))
           }
@@ -194,12 +194,12 @@
       </p>
       <p>
         <b>2.</b>
-        {$t('Each channel can include up to 5 managers and 995 members.')}
+        {$t('chatChannelInclude')}
       </p>
       <p>
         <b>3.</b>
         {$t(
-          'Managers can remove regular members but not other managers. If the last manager leaves, the channel and all its messages will be permanently deleted.'
+          'chatManagersRemove'
         )}
       </p>
     </div>
@@ -207,7 +207,7 @@
       <div class="flex flex-row items-center justify-between">
         <div class="flex flex-row items-center gap-2 py-1">
           <span class="*:size-6"><IconPanda /></span>
-          <b>{$t('Your wallet balance:')}</b>
+          <b>{$t('chatWalletBalance')}</b>
         </div>
         <div class="flex flex-row gap-1">
           <span
@@ -225,7 +225,7 @@
             onclick={onOpenWallet}
           >
             <span class="*:size-4"><IconAdd /></span>
-            <span>{$t('Topup')}</span>
+            <span>{$t('commonTopup')}</span>
           </button>
         {/if}
       </div>
@@ -241,9 +241,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{$t('Create Now')}</span>
+        <span>{$t('chatCreateNow')}</span>
       {/if}
     </button>
   </footer>

@@ -84,7 +84,7 @@
     {#if label !== ''}
       <p class="demo-label"
         ><Glyph name="eye" size={16} />{label ??
-          $t('Interactive example · sample data · nothing is sent')}</p
+          $t('commonInteractive')}</p
       >
     {/if}
     {@render children?.()}
@@ -92,12 +92,12 @@
       {#if Figure}
         <Figure />
       {:else if loadFailed}
-        <p role="alert">{$t('Could not load this page.')}</p>
+        <p role="alert">{$t('commonCouldNot')}</p>
         <button type="button" class="button secondary" onclick={reloadFigure}
-          >{$t('Try again')}</button
+          >{$t('commonTryAgain')}</button
         >
       {:else if loading}
-        <p>{$t('Loading…')}</p>
+        <p>{$t('commonLoading')}</p>
       {/if}
     {/if}
     {@render afterFigure?.()}

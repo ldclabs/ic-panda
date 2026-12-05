@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, locale } from '$lib/i18n'
+  import { t, locale, type MessageKey } from '$lib/i18n'
   import { autoFocus } from '$lib/actions/focus'
   import { type StateInfo, type UserInfo } from '$lib/canisters/message'
   import { pandaLedgerAPI } from '$lib/canisters/tokenledger'
@@ -53,7 +53,7 @@
   let username = $state('')
   let nameInput = $state('')
   let usernameInput = $state('')
-  let usernameErr = $state('')
+  let usernameErr = $state<MessageKey | ''>('')
   let amount = $state(0n)
   let existUsernames: string[] = $state([])
 
@@ -68,7 +68,7 @@
     usernameInput = usernameInput.trim()
     if (usernameInput && !usernameReg.test(usernameInput)) {
       usernameErr =
-        'username must be 1-20 characters long and contain only letters, numbers, and underscores'
+        'chatUsernameMust'
       return $t(usernameErr)
     }
 
@@ -91,7 +91,7 @@
     submitting = true
     toastRun(async (signal: AbortSignal) => {
       if (amount > availablePandaBalance) {
-        usernameErr = 'Insufficient balance'
+        usernameErr = 'tokenInsufficientBalance'
         submitting = false
         validating = true
         return
@@ -189,7 +189,7 @@
 
 <ModalCard {parent}>
   <div class="!mt-0 text-center text-xl font-bold"
-    >{$t(editMode ? 'Edit name' : 'Account name')}</div
+    >{$t(editMode ? 'chatEditName' : 'chatAccountName')}</div
   >
 
   <form
@@ -198,7 +198,7 @@
     use:autoFocus
   >
     <label class="label relative">
-      <span>{$t('Name (required)')}</span>
+      <span>{$t('chatNameRequired')}</span>
       <input
         class="border-gray/10 input invalid:input-warning truncate rounded-xl bg-white/20"
         type="text"
@@ -208,7 +208,7 @@
         data-1p-ignore
         bind:value={nameInput}
         disabled={submitting}
-        placeholder={$t('Display name')}
+        placeholder={$t('chatDisplayName')}
         data-focusindex="1"
         required
       />
@@ -217,10 +217,10 @@
       <hr class="!border-gray/20 mx-[-24px] !mt-6 !border-t-1 !border-dashed" />
       <label class="label relative mt-4">
         <div class="flex flex-row items-center justify-between">
-          <span>{$t('Username')}</span>
+          <span>{$t('commonUsername')}</span>
           <div class="text-sm">
             {#if existUsernames.includes(usernameInput.trim())}
-              <span class="text-error-500">{$t('occupied!')}</span>
+              <span class="text-error-500">{$t('chatOccupied')}</span>
             {:else}
               <span
                 class={amount > availablePandaBalance
@@ -258,7 +258,7 @@
         />
       </label>
       <div class="text-success-600 h-10 text-sm"
-        >{$t('Profile URL:')}<span class="ml-2"
+        >{$t('chatProfileUrl')}<span class="ml-2"
           >{`${APP_ORIGIN}/legacy/users/${usernameInput || '[username]'}`}</span
         ></div
       >
@@ -268,7 +268,7 @@
         <div class="flex h-10 flex-row items-center justify-between text-sm">
           <div class="flex flex-row items-center gap-2 py-1">
             <span class="*:size-6"><IconPanda /></span>
-            <span>{$t('Your wallet balance:')}</span>
+            <span>{$t('chatWalletBalance')}</span>
           </div>
           <div class="flex flex-row gap-1 text-neutral-500">
             <span
@@ -286,7 +286,7 @@
               onclick={onOpenWallet}
             >
               <span class="*:size-4"><IconAdd /></span>
-              <span>{$t('Topup')}</span>
+              <span>{$t('commonTopup')}</span>
             </button>
           {/if}
         </div>
@@ -296,7 +296,7 @@
         <div class="mt-2 space-y-1">
           <p class="">
             {$t(
-              'This is a Username Permanent Account. Transfer {username} to this account.',
+              'chatUsernamePermanentAccount',
               { username: usernameAccount }
             )}
           </p>
@@ -306,14 +306,14 @@
           <p class="">
             <b
               >{$t(
-                'Set a username to upgrade your account and unlock these benefits:'
+                'chatSetUsername'
               )}</b
             >
           </p>
           <p class="indent-4">
-            <b>{$t('1. Secure, cross-device key backup')}</b>
+            <b>{$t('chat1Secure')}</b>
             {$t(
-              'Your keys are synced on-chain with vetKeys encryption instead of being browser-only, preventing permanent loss when clearing data or switching devices.'
+              'chatKeysSynced'
             )}
             <a
               class="text-primary-500 underline underline-offset-4"
@@ -322,18 +322,18 @@
             >
             <span class="text-error-500"
               >{$t(
-                '(Otherwise, keys stay locally and may become irretrievable, locking your messages forever.)'
+                'chatOtherwiseKeys'
               )}</span
             >
           </p>
           <p class="indent-4">
-            <b>{$t('2. A public profile page')}</b>
-            {$t('– Establish and showcase your identity.')}
+            <b>{$t('chat2Public')}</b>
+            {$t('chatEstablishShowcase')}
           </p>
           <p class="indent-4">
-            <b>{$t('3. Permanent yet transferable username')}</b>
+            <b>{$t('chat3Permanent')}</b>
             {$t(
-              '– You can transfer it to another user and claim a new one later.'
+              'chatTransferAnother'
             )}
           </p>
         </div>
@@ -348,9 +348,9 @@
     >
       {#if submitting}
         <span class=""><IconCircleSpin /></span>
-        <span>{$t('Processing...')}</span>
+        <span>{$t('commonProcessing')}</span>
       {:else}
-        <span>{editMode ? $t('Save') : $t('Confirm')}</span>
+        <span>{editMode ? $t('commonSave') : $t('commonConfirm')}</span>
       {/if}
     </button>
   </footer>

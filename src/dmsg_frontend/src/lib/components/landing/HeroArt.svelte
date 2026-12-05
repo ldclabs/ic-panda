@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { flip } from 'svelte/animate'
   import { fly } from 'svelte/transition'
-  import { locale, localeDir, t } from '$lib/i18n'
+  import { locale, localeDir, t, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import { glyphs, type GlyphName } from './glyphs'
   import { ASKERS, HOSTS, ROOMS, renderHeroArt } from './hero-art.js'
@@ -18,57 +18,58 @@
     kind: Kind
     from: Asker
     via: string
-    title: string
+    title: MessageKey
     params?: Record<string, string>
-    effect: string
-    approved: string
-    rejected: string
+    effect: MessageKey
+    approved: MessageKey
+    rejected: MessageKey
   }
   type Entry = {
     id: number
     time: string
     glyph: GlyphName
     from?: Asker
-    to?: string
-    note: string
+    to?: MessageKey | undefined
+    note: MessageKey
     tone?: 'ok' | 'no'
   }
 
   const AGENT = 'project-assistant'
   // A sample origin; example.com is reserved for examples.
   const SITE = 'example.com'
-  const NAMES: Record<Asker, string> = {
-    you: 'You',
-    teammate: 'Mei',
-    agent: AGENT,
-    website: 'Website'
+  const NAMES_KEY: Partial<Record<Asker, MessageKey>> = {
+    you: 'heroYou',
+    website: 'commonWebsite'
   }
-  const TRANSLATED = new Set<Asker>(['you', 'website'])
-  const HOST_NAMES = ['Agent Mail', 'Agent Discourse', 'Agent Knowledge']
+  const NAMES_RAW: Partial<Record<Asker, string>> = {
+    teammate: 'Mei',
+    agent: AGENT
+  }
+  const HOST_NAMES: MessageKey[] = ['heroAgentMail', 'heroAgentDiscourse', 'heroAgentKnowledge']
   const HOST_GLYPHS: GlyphName[] = ['mail', 'discuss', 'book']
-  const KIND_LABEL: Record<Kind, string> = {
-    signature: 'Signature',
-    signin: 'Sign-in'
+  const KIND_LABEL: Record<Kind, MessageKey> = {
+    signature: 'commonSignature',
+    signin: 'heroSignIn'
   }
   const REQUESTS: Request[] = [
     {
       kind: 'signature',
       from: 'agent',
       via: `agent:${AGENT}`,
-      title: 'Sign the project statement',
-      effect: 'Approving generates a hybrid post-quantum COSE signature.',
-      approved: 'Approved in this example.',
-      rejected: 'Rejected. Nothing was signed.'
+      title: 'heroSignStatement',
+      effect: 'heroApprovingGenerates',
+      approved: 'heroApprovedExample',
+      rejected: 'commonRejectedNothing'
     },
     {
       kind: 'signin',
       from: 'website',
       via: `connect:${SITE}`,
-      title: 'Sign in to {site}',
+      title: 'tourSignIn',
       params: { site: SITE },
-      effect: 'Approving proves control of your dMsg account to this origin.',
-      approved: 'The website received the example result',
-      rejected: 'The site is told no; nothing is signed'
+      effect: 'heroApprovingProves',
+      approved: 'connectWebsiteReceived',
+      rejected: 'heroSiteTold'
     }
   ]
   const EXPIRY = 15000
@@ -87,7 +88,7 @@
 
   let entries = $state<Entry[]>([])
   let request = $state.raw<Request | null>(null)
-  let outcome = $state<{ text: string; tone: 'ok' | 'no' } | null>(null)
+  let outcome = $state<{ text: MessageKey; tone: 'ok' | 'no' } | null>(null)
   let left = $state(1)
   let ready = $state(false)
   let waiting = $state(false)
@@ -96,14 +97,14 @@
     renderHeroArt({
       prefix,
       labels: {
-        people: $t('People and agents'),
-        space: $t('Private space'),
-        network: $t('Agent network'),
-        you: $t('You'),
-        desktop: $t('Your device'),
-        teammate: $t('Teammate'),
-        agent: $t('Your agent'),
-        website: $t('Website')
+        people: $t('heroPeopleAgents'),
+        space: $t('heroPrivateSpace'),
+        network: $t('heroAgentNetwork'),
+        you: $t('heroYou'),
+        desktop: $t('heroYourDevice'),
+        teammate: $t('heroTeammate'),
+        agent: $t('heroYourAgent'),
+        website: $t('commonWebsite')
       },
       icons: glyphs,
       rtl: localeDir($locale) === 'rtl',
@@ -229,7 +230,7 @@
   async function enter(
     from: Asker,
     room: Room,
-    note: string,
+    note: MessageKey,
     glyph: GlyphName
   ) {
     mark('asker', from)
@@ -238,13 +239,14 @@
     await travel(`room-${ROOMS.indexOf(room)}`, 'over', 600)
     mark('room', room)
     mark('asker', '')
-    const to = {
-      vault: 'Vault',
-      files: 'Files',
-      mail: 'Email',
-      channels: 'Channels',
-      agent: ''
-    }[room]
+    const roomTo: Record<Room, MessageKey | undefined> = {
+      vault: 'commonVault',
+      files: 'commonFiles',
+      mail: 'commonEmail',
+      channels: 'commonChannels',
+      agent: undefined
+    }
+    const to = roomTo[room]
     record({ glyph, from, to, note })
     await wait(1500)
     mark('room', '')
@@ -267,7 +269,7 @@
       glyph: HOST_GLYPHS[host]!,
       from: 'agent',
       to: HOST_NAMES[host]!,
-      note: 'Signed with its own Agent ID'
+      note: 'heroSignedOwn'
     })
     await wait(1600)
     mark('host', '')
@@ -298,7 +300,7 @@
       glyph: 'time',
       from: next.from,
       to: KIND_LABEL[next.kind],
-      note: 'Waiting for your decision'
+      note: 'heroWaitingDecision'
     })
     open(next)
     let decided: Decision | null = null
@@ -331,7 +333,7 @@
         ? next.approved
         : decision === 'reject'
           ? next.rejected
-          : 'Request expired. Nothing was approved.'
+          : 'heroRequestExpired'
     const tone = decision === 'approve' ? 'ok' : 'no'
     outcome = { text, tone }
     record({ glyph: tone === 'ok' ? 'check' : 'close', note: text, tone })
@@ -352,25 +354,25 @@
     // Private keeping first, then chosen access, then a decision; the
     // agent network follows as the wider picture.
     for (let round = 0; ; round++) {
-      await enter('you', 'vault', 'Encrypted before sync', 'vault')
+      await enter('you', 'vault', 'heroEncryptedBefore', 'vault')
       await wait(500)
       if (round % 2 === 0) {
         await enter(
           'teammate',
           'mail',
-          'Post-quantum encrypted email',
+          'heroPostQuantum',
           'mail'
         )
       } else {
         await enter(
           'teammate',
           'channels',
-          'End-to-end encrypted channel',
+          'heroEndEnd',
           'chat'
         )
       }
       await wait(500)
-      await enter('agent', 'files', 'Access to the selected folder', 'folder')
+      await enter('agent', 'files', 'heroAccessSelected', 'folder')
       await wait(700)
       await ask(REQUESTS[round % REQUESTS.length]!)
       await wait(900)
@@ -413,14 +415,14 @@
     record({
       glyph: 'vault',
       from: 'you',
-      to: 'Vault',
-      note: 'Encrypted before sync'
+      to: 'commonVault',
+      note: 'heroEncryptedBefore'
     })
     record({
       glyph: 'folder',
       from: 'agent',
-      to: 'Files',
-      note: 'Access to the selected folder'
+      to: 'commonFiles',
+      note: 'heroAccessSelected'
     })
     if (reduced) stillRequest()
     else void story()
@@ -441,7 +443,7 @@
   class:waiting
   bind:this={root}
   aria-label={$t(
-    'You, a teammate, your agent and a website reach your private space through the dMsg gate. Your agent also posts to the agent network. Requests that need a decision wait for you in the approval window.'
+    'heroTeammateAgent'
   )}
 >
   <div class="hero-stage" bind:this={stage}>{@html artwork}</div>
@@ -455,9 +457,9 @@
           ><time>{entry.time}</time><Glyph name={entry.glyph} size={15} /><span
             >{#if entry.from}<b
                 ><bdi
-                  >{TRANSLATED.has(entry.from)
-                    ? $t(NAMES[entry.from])
-                    : NAMES[entry.from]}</bdi
+                  >{NAMES_KEY[entry.from]
+                    ? $t(NAMES_KEY[entry.from]!)
+                    : NAMES_RAW[entry.from]}</bdi
                 ></b
               >{/if}{#if entry.to}<Glyph name="arrow-right" size={12} /><b
                 >{$t(entry.to)}</b
@@ -469,7 +471,7 @@
     <section class="hero-window" aria-labelledby="{prefix}-window">
       <header
         ><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><p
-          id="{prefix}-window">{$t('dMsg · Approval')}</p
+          id="{prefix}-window">{$t('heroApprovalHeader')}</p
         ></header
       >
       <!-- Every state shares one cell, so the window keeps its height. -->
@@ -479,9 +481,9 @@
             ><path d="M10 3 17 10 10 17 3 10Z" /></svg
           >
           <p
-            ><strong>{$t('No pending approval requests')}</strong><small
+            ><strong>{$t('heroNoPending')}</strong><small
               >{$t(
-                'Requests from agents, websites and the terminal open here.'
+                'heroRequestsAgents'
               )}</small
             ></p
           >
@@ -506,7 +508,7 @@
                 type="button"
                 class="ticket-reject"
                 onclick={() => decide('reject')}
-                >{$t('Reject this example')}</button
+                >{$t('storyRejectExample')}</button
               >
               <button
                 type="button"
@@ -515,7 +517,7 @@
                 aria-disabled={!ready}
                 onclick={() => ready && decide('approve')}
                 ><i aria-hidden="true"></i><span
-                  >{$t('Approve this example')}</span
+                  >{$t('storyApproveExample')}</span
                 ></button
               >
             </div>
@@ -537,14 +539,14 @@
   <figcaption>
     <span class="art-caption"
       ><i aria-hidden="true"></i>{$t(
-        'Interactive example · sample data · nothing is sent'
+        'commonInteractive'
       )}</span
     >
     {#if !reduced}
       <button
         type="button"
         class="art-motion"
-        aria-label={enabled ? $t('Pause animation') : $t('Play animation')}
+        aria-label={enabled ? $t('heroPauseAnimation') : $t('heroPlayAnimation')}
         onclick={() => (enabled = !enabled)}
         ><Glyph name={enabled ? 'pause' : 'play'} size={16} /></button
       >

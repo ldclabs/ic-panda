@@ -94,13 +94,13 @@
       class="input bg-surface-900/5 truncate rounded-lg border-0"
       type="search"
       bind:value={filterValue}
-      aria-label={$t('Filter legacy channels')}
-      placeholder={$t('Filter channels...')}
+      aria-label={$t('chatFilterLegacy')}
+      placeholder={$t('chatFilterChannels')}
     />
     {#if !LEGACY_READ_ONLY}<button
         type="button"
         class="btn btn-icon bg-surface-900/5 text-surface-500 hover:text-surface-900 dark:bg-surface-700 dark:hover:text-surface-100 h-10 rounded-lg"
-        title={$t('Create a channel')}
+        title={$t('chatCreateChannel')}
         onclick={onCreateChannelHandler}
         ><span class="hover:scale-110"><IconAdd /></span></button
       >
@@ -158,7 +158,7 @@
       <div class="px-4 py-2 text-sm">
         <span
           >{$t(
-            'No matching legacy channels. Try a different filter or check that you signed in with your original identity.'
+            'chatNoMatching'
           )}</span
         >
       </div>

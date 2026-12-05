@@ -31,7 +31,7 @@
   <HoverPopup>
     {#snippet trigger(props)}
       <button
-        aria-label={$t('Copy to clipboard')}
+        aria-label={$t('uiCopyClipboard')}
         {...props}
         class="{copiedClass} float-right mt-[3px] *:size-5"
         use:clipboard={textValue}

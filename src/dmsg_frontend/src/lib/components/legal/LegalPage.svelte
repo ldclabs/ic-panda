@@ -23,33 +23,33 @@
     {
       kind: 'privacy',
       href: '/_/privacy',
-      label: $t('Privacy Policy'),
+      label: $t('commonPrivacyPolicy'),
       description: $t(
-        'How dMsg handles your content, metadata, payments and device data, and the choices you have.'
+        'legalDmsgHandles'
       )
     },
     {
       kind: 'terms',
       href: '/_/terms',
-      label: $t('Terms of Service'),
+      label: $t('commonTermsService'),
       description: $t(
-        'The terms for using dMsg, including plans, payments and refunds, with the published digest of each version.'
+        'legalTermsUsing'
       )
     },
     {
       kind: 'support',
       href: '/_/support',
-      label: $t('Support'),
+      label: $t('commonSupport'),
       description: $t(
-        'Where to get help with dMsg, what to include in a report and how to report a security issue.'
+        'legalGetHelp'
       )
     },
     {
       kind: 'delete-account',
       href: '/_/delete-account',
-      label: $t('Delete account'),
+      label: $t('commonDeleteAccount'),
       description: $t(
-        'How to permanently delete your dMsg cloud service account and data, including after uninstalling the app.'
+        'legalPermanentlyDelete'
       )
     }
   ])
@@ -117,7 +117,7 @@
     }
     if (id !== digestCopyRequest) return
     digestCopyState = ok ? 'copied' : 'failed'
-    let message = ok ? $t('Copied') : $t('Copy failed')
+    let message = ok ? $t('commonCopied') : $t('commonCopyFailed')
     if (message === lastDigestAnnouncement) message += '\u00A0'
     lastDigestAnnouncement = message
     digestCopyStatus = ''
@@ -142,7 +142,7 @@
     }
     if (id !== emailCopyRequest) return
     emailCopyState = ok ? 'copied' : 'failed'
-    let message = ok ? $t('Copied') : $t('Copy failed')
+    let message = ok ? $t('commonCopied') : $t('commonCopyFailed')
     if (message === lastAnnouncement) message += '\u00A0'
     lastAnnouncement = message
     emailCopyStatus = ''
@@ -185,11 +185,11 @@
 </svelte:head>
 
 <div class="dmsg-site legal-site">
-  <a class="skip" href="#main">{$t('Skip to content')}</a>
+  <a class="skip" href="#main">{$t('commonSkipContent')}</a>
   <header class="site-header">
     <div class="wrap nav-wrap">
       <Brand />
-      <nav class="legal-nav" aria-label={$t('Policies and help')}>
+      <nav class="legal-nav" aria-label={$t('legalPoliciesHelp')}>
         {#each pages as item (item.kind)}
           <a
             href={item.href}
@@ -205,7 +205,7 @@
   <main id="main" tabindex="-1">
     <div class="wrap">
       <section class="legal-hero" aria-labelledby="legal-title">
-        <div class="eyebrow">{$t('Policies and help')}</div>
+        <div class="eyebrow">{$t('legalPoliciesHelp')}</div>
         <h1
           id="legal-title"
           lang={doc?.locale}
@@ -216,14 +216,14 @@
         {#if kind === 'terms'}
           <details class="terms-digest">
             <summary
-              ><span>{$t('Version')} {currentTerms.version}</span>{$t(
-                'Verification details'
+              ><span>{$t('legalVersion')} {currentTerms.version}</span>{$t(
+                'commonVerification'
               )}</summary
             >
             <div class="digest-body">
               <dl>
                 <div>
-                  <dt>{$t('Version')}</dt>
+                  <dt>{$t('legalVersion')}</dt>
                   <dd>{currentTerms.version}</dd>
                 </div>
                 <div>
@@ -235,7 +235,7 @@
                         type="button"
                         class="icon-button"
                         onclick={copyDigest}
-                        aria-label={$t('Copy SHA-256')}
+                        aria-label={$t('legalCopySha')}
                         data-copied={digestCopyState === 'copied'
                           ? ''
                           : undefined}
@@ -258,7 +258,7 @@
               </dl>
               <p class="small"
                 >{$t(
-                  'To verify this version, download the English text and compute its SHA-256:'
+                  'legalVerifyVersion'
                 )}</p
               >
               <!-- Scrollable code block needs keyboard focus access (WCAG 2.1.1). -->
@@ -270,12 +270,12 @@
                   href={currentTerms.path}
                   target="_blank"
                   rel="noopener"
-                  >{$t('Open the English text')}<Icon
+                  >{$t('legalOpenEnglish')}<Icon
                     name="arrow-up-right"
                   /></a
                 >
                 {#if earlierTerms.length > 0}
-                  <span class="small">{$t('Earlier versions')}</span>
+                  <span class="small">{$t('legalEarlierVersions')}</span>
                   {#each earlierTerms as version (version.version)}
                     <a class="text-link" href={version.path} target="_blank"
                       >{`v${version.version}`}</a
@@ -289,7 +289,7 @@
           <div class="deletion-card">
             <dl>
               <div>
-                <dt>{$t('Support email')}</dt>
+                <dt>{$t('legalSupportEmail')}</dt>
                 <dd class="digest-value">
                   <code id="delete-support-email" dir="ltr">{supportEmail}</code>
                   <span class="copy-control">
@@ -297,7 +297,7 @@
                       type="button"
                       class="icon-button"
                       onclick={copySupportEmail}
-                      aria-label={$t('Copy support email')}
+                      aria-label={$t('legalCopySupport')}
                       data-copied={emailCopyState === 'copied' ? '' : undefined}
                       data-failed={emailCopyState === 'failed' ? '' : undefined}
                       ><Icon
@@ -314,13 +314,13 @@
                 </dd>
               </div>
               <div>
-                <dt>{$t('Email subject')}</dt>
+                <dt>{$t('legalEmailSubject')}</dt>
                 <dd><code dir="ltr">{deleteSubject}</code></dd>
               </div>
             </dl>
             <div class="deletion-actions">
               <a class="button primary" href={deleteMailto}
-                >{$t('Email deletion request')}</a
+                >{$t('legalEmailDeletion')}</a
               >
             </div>
           </div>
@@ -330,8 +330,8 @@
       <div class="legal-layout">
         {#if doc && doc.sections.length > 0}
           <details class="legal-mobile-toc">
-            <summary>{$t('On this page')}</summary>
-            <nav aria-label={$t('On this page')}>
+            <summary>{$t('legalOnThis')}</summary>
+            <nav aria-label={$t('legalOnThis')}>
               {#each doc.sections as section (section.id)}
                 <a href={`#${section.id}`}>{section.title}</a>
               {/each}
@@ -347,7 +347,7 @@
           {#if kind === 'terms' && doc && doc.locale !== 'en'}
             <p class="legal-note"
               >{$t(
-                'This translation is provided for convenience. The English text of version {version} is binding.',
+                'legalTranslation',
                 { version: currentTerms.version }
               )}</p
             >
@@ -355,19 +355,19 @@
           {#if doc}
             {@html doc.html}
           {:else if failed}
-            <p role="alert">{$t('Could not load this page.')}</p>
+            <p role="alert">{$t('commonCouldNot')}</p>
             <button
               type="button"
               class="button secondary"
-              onclick={() => void load(kind, $locale)}>{$t('Try again')}</button
+              onclick={() => void load(kind, $locale)}>{$t('commonTryAgain')}</button
             >
           {:else}
-            <p>{$t('Loading…')}</p>
+            <p>{$t('commonLoading')}</p>
           {/if}
         </article>
         {#if doc && doc.sections.length > 0}
           <nav class="legal-toc" aria-labelledby="legal-toc-title">
-            <p id="legal-toc-title" class="eyebrow">{$t('On this page')}</p>
+            <p id="legal-toc-title" class="eyebrow">{$t('legalOnThis')}</p>
             <ol>
               {#each doc.sections as section (section.id)}
                 <li><a href={`#${section.id}`}>{section.title}</a></li>
@@ -382,7 +382,7 @@
   <footer class="site-footer"
     ><div class="wrap footer-row"
       ><span
-        >{$t('Built by')}
+        >{$t('legalBuiltBy')}
         <a href="https://panda.fans" target="_blank" rel="noopener noreferrer"
           >ICPanda DAO</a
         ></span
@@ -393,7 +393,7 @@
           target="_blank"
           rel="noopener noreferrer">GitHub</a
         ><a href="/legacy" data-sveltekit-reload
-          >{$t('Legacy app · Read-only')}</a
+          >{$t('legalLegacyApp')}</a
         ></div
       ></div
     ></footer

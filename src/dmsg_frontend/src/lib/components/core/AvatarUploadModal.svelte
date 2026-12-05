@@ -80,7 +80,7 @@
 </script>
 
 <ModalCard {parent}>
-  <div class="!mt-0 text-center text-xl font-bold">{$t('Update avatar')}</div>
+  <div class="!mt-0 text-center text-xl font-bold">{$t('commonUpdateAvatar')}</div>
   <div class="mx-auto !mt-6 space-y-4">
     <ImageCrop oncropcomplete={handleAvatarUpload} />
 
@@ -102,9 +102,9 @@
     onclick={uploadImage}
     >{#if submitting}
       <span class=""><IconCircleSpin /></span>
-      <span>{$t('Processing...')}</span>
+      <span>{$t('commonProcessing')}</span>
     {:else}
-      <span>{$t('Update')}</span>
+      <span>{$t('commonUpdate')}</span>
     {/if}</button
   >
 </ModalCard>

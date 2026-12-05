@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { fly } from 'svelte/transition'
-  import { t } from '$lib/i18n'
+  import { t, type MessageKey } from '$lib/i18n'
   import Glyph from './Glyph.svelte'
   import type { GlyphName } from './glyphs'
 
@@ -16,72 +16,72 @@
     | 'approvals'
     | 'agents'
     | 'wallets'
-  const GROUPS: { label: string; views: View[] }[] = [
+  const GROUPS: { label: MessageKey; views: View[] }[] = [
     {
-      label: 'Work',
+      label: 'tourWork',
       views: ['channels', 'files', 'vault', 'email', 'contacts']
     },
-    { label: 'Authorization', views: ['approvals', 'agents'] },
-    { label: 'Account', views: ['wallets'] }
+    { label: 'tourAuthorization', views: ['approvals', 'agents'] },
+    { label: 'commonAccount', views: ['wallets'] }
   ]
   const VIEWS: Record<
     View,
-    { glyph: GlyphName; label: string; detail: string; key: string }
+    { glyph: GlyphName; label: MessageKey; detail: MessageKey; key: string }
   > = {
     channels: {
       glyph: 'chat',
-      label: 'Channels',
+      label: 'commonChannels',
       detail:
-        'Exchange post-quantum encrypted messages and attachments with invited members.',
+        'tourExchangePost',
       key: '1'
     },
     files: {
       glyph: 'folder',
-      label: 'Files',
+      label: 'commonFiles',
       detail:
-        'Keep files encrypted on this device; explicitly back up, share by link, or send via Nearby Share.',
+        'tourKeepFiles',
       key: '2'
     },
     vault: {
       glyph: 'vault',
-      label: 'Vault',
+      label: 'commonVault',
       detail:
-        'Store logins, TOTP codes, API keys, SSH keys and notes in your post-quantum encrypted vault.',
+        'tourStoreLogins',
       key: '3'
     },
     email: {
       glyph: 'mail',
-      label: 'Email',
+      label: 'commonEmail',
       detail:
-        'Send post-quantum encrypted mail verified against ICP-certified keys, plus @dmsg.net and custom domains.',
+        'tourSendPost',
       key: '4'
     },
     contacts: {
       glyph: 'members',
-      label: 'Contacts',
+      label: 'commonContacts',
       detail:
-        'Sync encrypted contacts with vCard 4.0 support, verified handles, and unified Screener rules.',
+        'tourSyncEncrypted',
       key: '5'
     },
     approvals: {
       glyph: 'pen',
-      label: 'Signatures & approvals',
+      label: 'tourSignatures',
       detail:
-        'Inspect exact payloads, approve hybrid signatures or token use, and audit past decisions.',
+        'tourInspectExact',
       key: '6'
     },
     agents: {
       glyph: 'robot',
-      label: 'Agents',
+      label: 'commonAgents',
       detail:
-        'Manage hosted Agent IDs, scoped capability grants and MCP activity.',
+        'tourManageHosted',
       key: '7'
     },
     wallets: {
       glyph: 'coins',
-      label: 'Multisig wallets',
+      label: 'tourMultisigWallets',
       detail:
-        'Propose and approve shared-asset transactions under M-of-N rules.',
+        'tourProposeApprove',
       key: '9'
     }
   }
@@ -108,11 +108,11 @@
     { name: 'site-photos.zip', size: '48 MB', state: 'local' },
     { name: 'review-notes.md', size: '6 KB', state: 'up' }
   ]
-  const ITEMS: { key: string; kind: string; glyph: GlyphName }[] = [
-    { key: 'Deploy key', kind: 'API key', glyph: 'key' },
-    { key: 'GitHub', kind: 'Login', glyph: 'shield' },
-    { key: 'Project brief', kind: 'Note', glyph: 'file' },
-    { key: 'Signing key', kind: 'Key', glyph: 'key' }
+  const ITEMS: { key?: MessageKey; title?: string; kind: MessageKey; glyph: GlyphName }[] = [
+    { key: 'tourDeployKey', kind: 'tourApiKey', glyph: 'key' },
+    { title: 'GitHub', kind: 'tourLogin', glyph: 'shield' },
+    { key: 'tourProjectBrief', kind: 'tourNote', glyph: 'file' },
+    { key: 'tourSigningKey', kind: 'commonKey', glyph: 'key' }
   ]
   const TEAMMATE = 'Mei'
   const NOTES = 'review-notes.md'
@@ -122,8 +122,8 @@
   const EMAILS: {
     from: string
     address: string
-    subject: string
-    badge: string
+    subject: MessageKey
+    badge: MessageKey
     external?: boolean
     attachment?: string
     time: string
@@ -132,8 +132,8 @@
     {
       from: 'Ada',
       address: 'ada@dmsg.net',
-      subject: 'Audit notes & release package',
-      badge: 'Post-quantum E2EE',
+      subject: 'tourAuditNotes',
+      badge: 'tourPostQuantum',
       attachment: 'release-assets.zip · 42 MB',
       time: '09:12',
       unread: true
@@ -141,67 +141,68 @@
     {
       from: TEAMMATE,
       address: 'mei@dmsg.net',
-      subject: 'Draft for the community post',
-      badge: 'Post-quantum E2EE',
+      subject: 'tourDraftCommunity',
+      badge: 'tourPostQuantum',
       time: '08:30',
       unread: false
     },
     {
       from: 'Billing',
       address: 'billing@example.com',
-      subject: 'Monthly infrastructure invoice',
-      badge: 'External TLS · Sealed on arrival',
+      subject: 'tourMonthly',
+      badge: 'tourExternalTls',
       external: true,
       time: '07:45',
       unread: false
     }
   ]
   const CONTACTS: {
-    name: string
+    name?: string
+    nameKey?: MessageKey
     address: string
-    badge: string
+    badge: MessageKey
     external?: boolean
-    rule: string
+    rule: MessageKey
   }[] = [
     {
       name: TEAMMATE,
       address: 'mei@dmsg.net',
-      badge: 'Verified on ICP',
-      rule: 'Allowed'
+      badge: 'tourVerifiedIcp',
+      rule: 'tourAllowed'
     },
     {
       name: 'Ada',
       address: 'ada@dmsg.net',
-      badge: 'Verified on ICP',
-      rule: 'Allowed'
+      badge: 'tourVerifiedIcp',
+      rule: 'tourAllowed'
     },
     {
-      name: 'External client',
+      nameKey: 'tourExternalClient',
       address: 'client@example.com',
-      badge: 'External email',
+      badge: 'tourExternalEmail',
       external: true,
-      rule: 'Screener bypass (DMARC)'
+      rule: 'tourScreenerBypass'
     }
   ]
   const SCREENER_COUNT = '2'
   const VCARD_VERSION = 'vCard 4.0'
   const SIGNED: {
-    title: string
+    title: MessageKey
     params: Record<string, string>
     via: string
-    state: string
+    state: MessageKey
   }[] = [
     {
-      title: 'Sign in to {site}',
+      title: 'tourSignIn',
       params: { site: 'example.com' },
       via: 'connect:example.com',
-      state: 'Approved'
+      state: 'commonApproved'
     },
     {
-      title: 'Statement for {file}',
+      title: 'tourStatementFor',
       params: { file: 'project-brief.md' },
       via: 'cli',
-      state: 'Signature generated'
+      state: 'tourSignatureGenerated'
     }
   ]
   const AGENTS = [
@@ -284,7 +285,7 @@
   <div
     class="tour-window"
     role="group"
-    aria-label={$t('The dMsg desktop app')}
+    aria-label={$t('tourDmsgDesktop')}
     onpointerenter={() => (paused = true)}
     onpointerleave={() => (paused = false)}
     onfocusin={() => (paused = true)}
@@ -294,7 +295,7 @@
       <span class="lights tour-lights" aria-hidden="true"
         ><i></i><i></i><i></i></span
       >
-      <div class="tour-nav" role="group" aria-label={$t('Views')}>
+      <div class="tour-nav" role="group" aria-label={$t('tourViews')}>
         {#each GROUPS as group}
           <p class="tour-group">{$t(group.label)}</p>
           {#each group.views as item}
@@ -317,11 +318,11 @@
       <div class="tour-rail" class:locked>
         <span
           ><Glyph name={locked ? 'lock' : 'unlock'} size={15} /><b
-            >{locked ? $t('Locked') : $t('Unlocked')}</b
-          ><small>{$t('Account synced')}</small></span
+            >{locked ? $t('commonLocked') : $t('tourUnlocked')}</b
+          ><small>{$t('tourAccountSynced')}</small></span
         >
         <button
-          aria-label={locked ? $t('Unlock with Touch ID') : $t('Lock')}
+          aria-label={locked ? $t('tourUnlockTouch') : $t('tourLock')}
           onclick={() => (locked = !locked)}
           ><Glyph name={locked ? 'fingerprint' : 'lock'} size={16} /></button
         >
@@ -329,10 +330,10 @@
     </aside>
     <div class="tour-main">
       <header class="tour-bar">
-        <b>{locked ? $t('Locked') : $t(current.label)}</b>
+        <b>{locked ? $t('commonLocked') : $t(current.label)}</b>
         <span class="tour-search" aria-hidden="true"
           ><Glyph name="search" size={14} /><span
-            >{$t('Search or run a command')}</span
+            >{$t('tourSearchRun')}</span
           ><kbd dir="ltr">{PALETTE}</kbd></span
         >
       </header>
@@ -345,15 +346,15 @@
             {#if locked}
               <div class="tp-locked">
                 <span class="tp-tile"><Glyph name="lock" size={24} /></span>
-                <b>{$t('Locked')}</b>
+                <b>{$t('commonLocked')}</b>
                 <p
                   >{$t(
-                    'Nothing in your workspace shows until you unlock this device.'
+                    'tourNothingWorkspace'
                   )}</p
                 >
                 <button class="button primary" onclick={() => (locked = false)}
                   ><Glyph name="fingerprint" />{$t(
-                    'Unlock with Touch ID'
+                    'tourUnlockTouch'
                   )}</button
                 >
               </div>
@@ -374,7 +375,7 @@
                   <p class="tp-head"
                     ><b dir="ltr">{CHANNELS[0]}</b><span class="tp-chip"
                       ><Glyph name="lock" size={13} />{$t(
-                        'Encrypted end to end'
+                        'tourEncryptedEnd'
                       )}</span
                     ></p
                   >
@@ -382,7 +383,7 @@
                     <span class="tp-av">{TEAMMATE[0]}</span>
                     <div
                       ><p class="tp-who"><b>{TEAMMATE}</b><time>09:40</time></p
-                      ><p>{$t('The notes read well. One fix in section 2.')}</p
+                      ><p>{$t('tourNotesRead')}</p
                       ></div
                     >
                   </div>
@@ -394,7 +395,7 @@
                       ><p class="tp-who"
                         ><b>{AGENT}</b><span class="tp-tag">{AGENT_ID}</span
                         ><time>09:43</time></p
-                      ><p>{$t('Fixed. The review notes are ready.')}</p><span
+                      ><p>{$t('tourFixedReview')}</p><span
                         class="tp-file"
                         ><Glyph name="file" size={14} /><bdi>{NOTES}</bdi></span
                       ></div
@@ -405,8 +406,8 @@
                       ><Glyph name="laptop" size={14} /></span
                     >
                     <div
-                      ><p class="tp-who"><b>{$t('You')}</b><time>09:46</time></p
-                      ><p>{$t('Thanks. Let’s go over it on Friday.')}</p></div
+                      ><p class="tp-who"><b>{$t('heroYou')}</b><time>09:46</time></p
+                      ><p>{$t('tourThanksLet')}</p></div
                     >
                   </div>
                 </div>
@@ -416,7 +417,7 @@
                 <p class="tp-head"
                   ><b><Glyph name="folder" size={15} /><bdi>{FOLDER}</bdi></b
                   ><span class="tp-chip"
-                    ><Glyph name="cloud" size={13} />{$t('{used} of {limit}', {
+                    ><Glyph name="cloud" size={13} />{$t('tourOf', {
                       used: '60 MB',
                       limit: '10 GB'
                     })}</span
@@ -432,10 +433,10 @@
                           name={file.state === 'local' ? 'laptop' : 'cloud-up'}
                           size={14}
                         />{file.state === 'cloud'
-                          ? $t('Backed up')
+                          ? $t('tourBackedUp')
                           : file.state === 'local'
-                            ? $t('Only on this device')
-                            : $t('Backing up…')}</span
+                            ? $t('tourOnlyOn')
+                            : $t('tourBackingUp')}</span
                       >{#if file.state === 'up'}<i
                           class="tp-upload"
                           aria-hidden="true"
@@ -450,7 +451,7 @@
                   {#each ITEMS as item, i}
                     <li class:on={i === 1}
                       ><Glyph name={item.glyph} size={15} /><span
-                        ><b>{$t(item.key)}</b><small>{$t(item.kind)}</small
+                        ><b>{item.key ? $t(item.key) : item.title}</b><small>{$t(item.kind)}</small
                         ></span
                       ></li
                     >
@@ -458,18 +459,18 @@
                 </ul>
                 <div class="tp-item">
                   <p class="tp-head"
-                    ><b>GitHub</b><span class="tp-chip">{$t('Login')}</span></p
+                    ><b>GitHub</b><span class="tp-chip">{$t('tourLogin')}</span></p
                   >
                   <dl>
-                    <div><dt>{$t('Username')}</dt><dd dir="ltr">{USER}</dd></div
+                    <div><dt>{$t('commonUsername')}</dt><dd dir="ltr">{USER}</dd></div
                     >
                     <div
-                      ><dt>{$t('Password')}</dt><dd dir="ltr"
+                      ><dt>{$t('commonPassword')}</dt><dd dir="ltr"
                         >••••••••••<Glyph name="eye" size={14} /></dd
                       ></div
                     >
                     <div
-                      ><dt>{$t('One-time password')}</dt><dd dir="ltr"
+                      ><dt>{$t('vaultTypeOtp')}</dt><dd dir="ltr"
                         >482 913<svg
                           class="tp-otp"
                           viewBox="0 0 16 16"
@@ -490,9 +491,9 @@
             {:else if view === 'email'}
               <div class="tp-inbox">
                 <div class="tp-rule">
-                  <span>{$t('Inbox')}</span>
+                  <span>{$t('commonInbox')}</span>
                   <span class="tp-chip"
-                    ><Glyph name="shield" size={13} />{$t('Screener: {count}', {
+                    ><Glyph name="shield" size={13} />{$t('tourScreener', {
                       count: SCREENER_COUNT
                     })}</span
                   >
@@ -526,24 +527,24 @@
             {:else if view === 'contacts'}
               <div class="tp-inbox">
                 <div class="tp-rule">
-                  <span>{$t('Contacts')}</span>
+                  <span>{$t('commonContacts')}</span>
                   <span class="tp-chip"
-                    ><Glyph name="lock" size={13} />{$t('Encrypted · {format}', {
+                    ><Glyph name="lock" size={13} />{$t('tourEncrypted', {
                       format: VCARD_VERSION
                     })}</span
                   >
                 </div>
                 <ul class="tp-letters tp-contacts">
                   {#each CONTACTS as contact}
+                    {@const displayName = contact.nameKey
+                      ? $t(contact.nameKey)
+                      : contact.name ?? ''}
                     <li
                       ><span class="tp-av"
-                        >{contact.name[0]?.toUpperCase()}</span
+                        >{displayName[0]?.toUpperCase()}</span
                       ><span class="tp-mail-body"
                         ><span class="tp-mail-row"
-                          ><b
-                            >{contact.external
-                              ? $t(contact.name)
-                              : contact.name}</b
+                          ><b>{displayName}</b
                           ><code dir="ltr">{contact.address}</code></span
                         ><span class="tp-mail-badges"
                           ><span class="tp-chip" class:ext={contact.external}
@@ -562,11 +563,11 @@
               <ul class="tp-requests">
                 <li class="waiting"
                   ><span class="tp-gem" aria-hidden="true"></span><span
-                    ><b>{$t('Sign the project statement')}</b><code dir="ltr"
+                    ><b>{$t('heroSignStatement')}</b><code dir="ltr"
                       >{`agent:${AGENT}`}</code
                     ></span
                   ><span class="tp-state wait"
-                    >{$t('Waiting for your approval')}</span
+                    >{$t('agentWaitingApproval')}</span
                   ></li
                 >
                 {#each SIGNED as item}
@@ -592,7 +593,7 @@
                             >{/each}</span
                         ></span
                       ><span class="tp-state" class:ok={agent.active}
-                        >{agent.active ? $t('Active') : $t('Paused')}</span
+                        >{agent.active ? $t('commonActive') : $t('tourPaused')}</span
                       ></li
                     >
                   {/each}
@@ -608,8 +609,8 @@
             {:else}
               <div class="tp-wallet">
                 <p class="tp-head"
-                  ><b>{$t('Team treasury')}</b><span class="tp-chip"
-                    >{$t('1 of 2 approvals')}</span
+                  ><b>{$t('tourTeamTreasury')}</b><span class="tp-chip"
+                    >{$t('tour12')}</span
                   ></p
                 >
                 <div class="tp-balances" dir="ltr">
@@ -623,15 +624,15 @@
                 <div class="tp-proposal">
                   <p class="tp-who"
                     ><span class="tp-chip"
-                      >{$t('Proposal #{n}', { n: 12 })}</span
-                    ><span class="tp-state wait">{$t('Proposed')}</span></p
+                      >{$t('tourProposal', { n: 12 })}</span
+                    ><span class="tp-state wait">{$t('tourProposed')}</span></p
                   >
                   <b
-                    >{$t('Pay {amount} from the multisig wallet', {
+                    >{$t('tourPayMultisig', {
                       amount: ltr('0.4 BTC')
                     })}</b
                   >
-                  <p>{$t('Proposed by')} <bdi>{AGENT}</bdi></p>
+                  <p>{$t('tourProposedBy')} <bdi>{AGENT}</bdi></p>
                   <span class="tp-votes" aria-hidden="true"><i></i><i></i></span
                   >
                 </div>
@@ -646,14 +647,14 @@
     {#key locked ? 'locked' : view}
       <span class="tour-caption" in:fly={{ y: 6, duration: reduced ? 0 : 280 }}
         ><Glyph name={locked ? 'lock' : current.glyph} size={18} /><b
-          >{locked ? $t('Locked') : $t(current.label)}</b
+          >{locked ? $t('commonLocked') : $t(current.label)}</b
         ><span
           >{locked
-            ? $t('Locks after 15 idle minutes, or whenever you choose.')
+            ? $t('tourLocksAfter')
             : $t(current.detail)}</span
         ></span
       >
     {/key}
-    <small>{$t('Interactive example · sample data · nothing is sent')}</small>
+    <small>{$t('commonInteractive')}</small>
   </figcaption>
 </figure>
