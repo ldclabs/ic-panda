@@ -329,7 +329,7 @@ for (const source of manifest.documents) {
   )
   assert.ok(content.startsWith('# '), `${source.url}: Markdown, not a SPA fallback`)
 }
-assert.equal(manifest.documents.length, 18)
+assert.equal(manifest.documents.length, 20)
 assert.match(manifest.sourceRevision, /^[a-f0-9]{40}$/)
 assert.match(read('robots.txt'), /Sitemap: https:\/\/dmsg.net\/sitemap.xml/)
 const sitemap = new JSDOM(read('sitemap.xml'), {
@@ -343,11 +343,13 @@ sitemap.window.close()
 assert.match(read('llms.txt'), /https:\/\/dmsg.net\/index.zh.md/)
 assert.match(read('llms.txt'), /https:\/\/dmsg.net\/_\/docs\/encryption\.md/)
 assert.match(read('llms.txt'), /https:\/\/dmsg.net\/_\/docs\/email\.md/)
+assert.match(read('llms.txt'), /https:\/\/dmsg.net\/_\/docs\/pqmail\.md/)
 assert.match(read('llms.txt'), /## Key facts/)
 assert.match(read('sitemap.xml'), /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
 assert.ok(read('llms-full.txt').includes(read('_/docs/agents.md')))
 assert.ok(read('llms-full.txt').includes(read('_/docs/encryption.md')))
 assert.ok(read('llms-full.txt').includes(read('_/docs/email.md')))
+assert.ok(read('llms-full.txt').includes(read('_/docs/pqmail.md')))
 
 assert.equal(
   read('6eb632e3a1a444e9a68ec57d3d650e21.txt').trim(),

@@ -36,6 +36,16 @@ export const sources = [
     'docs/dmsg_email.md'
   ],
   [
+    'pqmail',
+    'PQMail/1 open post-quantum encrypted email standard',
+    'docs/protocol/pqmail-v1.md'
+  ],
+  [
+    'pqmail-ai',
+    'PQMail-AI/1 structured payloads and delegated agent identity extension',
+    'docs/protocol/pqmail-ai-v1.md'
+  ],
+  [
     'protocols',
     'Public protocols and signature formats',
     'docs/protocol/README.md'

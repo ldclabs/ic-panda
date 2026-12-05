@@ -227,6 +227,7 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
             "{}",
             serde_json::json!({
                 "address": keyfile.address, "well_known_path": keyfile.well_known_path,
+                "directory_urls": id.directory_urls(),
                 "bundle_cose_b64": keyfile.bundle_cose_b64, "pqmail_key_header": keyfile.pqmail_key_header,
             })
         );
@@ -257,6 +258,7 @@ fn cmd_bundle_verify(args: &[String]) -> Result<(), String> {
         "address": verified.payload.address,
         "local_hash": verified.identity.local_hash_hex,
         "well_known_path": verified.identity.well_known_path(),
+        "directory_urls": verified.identity.directory_urls(),
         "bundle_version": verified.payload.bundle_version,
         "issued_at": verified.payload.issued_at,
         "expires_at": verified.payload.expires_at,

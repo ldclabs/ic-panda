@@ -161,7 +161,7 @@ PQMail 有意将同域本地部分仅 ASCII 大小写不同的拼写视为同一
 | Profile | 获取与证明条件 | 安全等级 |
 | --- | --- | --- |
 | **0：带内头** | 尚无已固定束，且 DNS `_pqmail.<domain>` 查询确认**不存在该记录**（`NXDOMAIN`/`NODATA`，允许 Gmail 及无 `:443` Web 服务的纯 MX 企业域直接冷启动；DNS `SERVFAIL`/超时 **MUST NOT** 放行）或明确声明 `policy=optional` 且 Profile A 同源返回 `404`。若域名声明 `policy=directory`（或配置了必选证明），**MUST NOT** 采信带内头。邮件外层须有唯一单邮箱 `From` 和唯一 `PQMail-Key`（折叠 Base64），束地址匹配 `From`，且确认 DMARC 通过、同一有效 DKIM 签名的 `d=` 等于 `From` 域且 `h=` 同时覆盖 `From` 与 `PQMail-Key`。[RFC 6376 §3.5](https://www.rfc-editor.org/rfc/rfc6376#section-3.5) | `pqmail_e2ee_tofu` |
-| **A：HTTPS 目录** | `GET https://<domain>/.well-known/pqmail/keys/<local_hash>` 返回公钥束（`application/pqmail-key-bundle+cose`），只允许同源重定向；`404` 表示该目录无此地址 | `pqmail_e2ee_tofu` |
+| **A：HTTPS 目录** | 优先请求固定子域 `GET https://pqmail.<domain>/.well-known/pqmail/keys/<local_hash>`（兼容静态根域官网与自定义域 CNAME 托管）；**仅当 `pqmail.<domain>` 域名未解析或不可达时**，才回退至根域 `GET https://<domain>/.well-known/pqmail/keys/<local_hash>`（若 `pqmail.<domain>` 已返回 `404`、`5xx` 等权威 HTTP 响应则不得回退）。响应须为 `application/pqmail-key-bundle+cose`，仅允许当前查询主机内的同源重定向；`404` 表示该目录无此地址 | `pqmail_e2ee_tofu` |
 | **[B：密钥透明](pqmail-profile-b-v1_zh.md)** | `pqmail-kt/1`，全域稀疏状态树锚定在有独立见证人共签的追加纪元日志中 | `pqmail_e2ee_verified` |
 | **[C：认证状态](pqmail-profile-c-v1_zh.md) / 共识证明** | `pqmail-state/1`（可配置 `t-of-n` 验证者法定人数签署的全域稀疏状态树）或其他本地已配置信任根的阈值/共识状态证明 | `pqmail_e2ee_verified` |
 
@@ -265,7 +265,7 @@ Content-Transfer-Encoding: base64
 | Media Types | `application/pqmail-encrypted`、`application/pqmail+cbor`、`application/pqmail-manifest+cbor`、`application/pqmail-signed+cose`、`application/pqmail-key-bundle+cbor`、`application/pqmail-key-bundle+cose` | MIME 控制部件、信封、清单与公钥束 |
 | COSE Header Parameters | `-65540`（`trust_proofs`）、`-65541`（`rollover_chain`） | 公钥束 `unprotected` 中的证明与无死锁轮换链 |
 | COSE Algorithms | `-65550`；`-65551`、`-65552` | 复合签名；X-Wing 与 ML-KEM-1024 HPKE 公钥 |
-| Message Headers / DNS / Well-Known | `PQMail-Key`、`_pqmail`、`/.well-known/pqmail` | Profile 0 引导、域策略声明与 Profile A 目录 |
+| Message Headers / DNS / Well-Known | `PQMail-Key`、`_pqmail`、`pqmail.<domain>`、`/.well-known/pqmail` | Profile 0 引导、域策略声明与 Profile A 目录 |
 
 ### 6.3 可复算一致性测试向量
 

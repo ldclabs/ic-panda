@@ -186,23 +186,23 @@
       ]
     },
     external: {
-      label: 'External internet email (SMTP)',
-      badge: 'Honest weakest-link boundary · Sealed on arrival',
+      label: 'External email (PQMail/1 & SMTP)',
+      badge: 'Open PQMail/1 E2EE · Honest weakest-link labels',
       rows: [
+        {
+          term: 'Open PQMail/1 E2EE',
+          detail:
+            'Exchange cross-domain post-quantum E2EE mail with compatible external clients over standard RFC 1847/2387 MIME—with X-Wing + hybrid signatures, isolated Bcc copies, PQMail-Key cold-start headers, and pqmail.<domain> directory discovery.'
+        },
         {
           term: 'Addresses & domains',
           detail:
-            'Receive and send through @dmsg.net, permanent privacy aliases, or your own custom domains (BYOD). Handle transfers disable external SMTP automatically to prevent takeover.'
+            'Receive and send through @dmsg.net, permanent privacy aliases (which omit linkable PQMail-Key headers by default), or your own custom domains (BYOD). Handle transfers disable external SMTP and directory keys automatically to prevent takeover.'
         },
         {
-          term: 'Inbound protection',
+          term: 'Plain SMTP, Screener & honesty',
           detail:
-            'External mail arrives over standard internet mail infrastructure and is encrypted immediately in memory with your X-Wing public key before storage.'
-        },
-        {
-          term: 'Screener & metadata honesty',
-          detail:
-            'Unfamiliar senders land in a 14-day isolated Screener pool outside your main storage quota. External SMTP messages are never labeled as end-to-end encrypted.'
+            'Mail without a PQMail/1 key travels over standard SMTP and is sealed in memory with your X-Wing key before storage; strangers land in a 14-day isolated Screener pool. Every message labels verified, TOFU, or plain SMTP honestly—never silently downgrading expired or conflicted keys.'
         }
       ]
     }
@@ -263,7 +263,7 @@
       ),
       a: [
         $t(
-          'Conventional encrypted email services typically host recipient public keys in their own database, making seamless discovery hard without trusting the provider not to swap keys. dMsg verifies each recipient’s X-Wing encryption key against ICP-certified account state, rotates your EmailKey automatically when a lost device is revoked, signs every native message with per-device Ed25519 + ML-DSA-65 keys backed by ICP evidence, disables external SMTP permanently if a handle changes hands, and converts 25–100 MiB attachments into signed encrypted cloud links.'
+          'Conventional encrypted email services typically host recipient public keys in their own database, making seamless discovery hard without trusting the provider not to swap keys. dMsg verifies native dMsg recipients against ICP-certified account state, supports open cross-domain post-quantum E2EE via PQMail/1 (with pqmail.<domain> directory discovery, DKIM-covered cold-start headers, and fail-closed conflict protection), rotates your EmailKey automatically when a lost device is revoked, disables external SMTP and directory keys if a handle changes hands, and converts 25–100 MiB attachments into signed encrypted cloud links.'
         )
       ]
     },
@@ -271,7 +271,7 @@
       q: $t('Do recipients or clients need a dMsg account for files or email?'),
       a: [
         $t(
-          'No. Recipients can open shared files and vault snapshots—or upload through a private file-request link (Plus and above)—directly in their browser with no dMsg account. External email users can also exchange standard internet mail with your @dmsg.net address, privacy aliases or custom domains, while dMsg-to-dMsg mail uses native post-quantum E2EE automatically. Joining an encrypted channel requires a dMsg account.'
+          'No. Recipients can open shared files and vault snapshots—or upload through a private file-request link (Plus and above)—directly in their browser with no dMsg account. External email users can exchange standard internet mail with your @dmsg.net address, privacy aliases or custom domains—and get automatic cross-domain post-quantum E2EE when using a PQMail/1-compatible client—while dMsg-to-dMsg mail uses native post-quantum E2EE automatically. Joining an encrypted channel requires a dMsg account.'
         )
       ]
     },
@@ -281,7 +281,7 @@
       ),
       a: [
         $t(
-          'Hybrid X-Wing (ML-KEM-768 + X25519) with AES-256-GCM and hybrid Ed25519 + ML-DSA-65 signatures protect vault records, local and backed-up files, browser file requests, shared snapshots, private channels, encrypted contacts and native dMsg emails between authorized endpoints. Encryption does not hide operational metadata (sizes, timestamps, device/network context, required public records or external SMTP routing headers), and current protocols do not implement MLS or Double Ratchet.'
+          'Hybrid X-Wing (ML-KEM-768 + X25519) with AES-256-GCM and hybrid Ed25519 + ML-DSA-65 signatures protect vault records, local and backed-up files, browser file requests, shared snapshots, private channels, encrypted contacts, native dMsg emails, and PQMail/1-encrypted external emails between authorized endpoints. Encryption does not hide operational metadata (sizes, timestamps, device/network context, required public records or external SMTP routing headers), and current protocols do not implement MLS or Double Ratchet.'
         )
       ]
     },
@@ -694,7 +694,7 @@
           >
           <p class="sec-lead"
             >{$t(
-              'Send end-to-end encrypted, hybrid-signed mail between dMsg users with automatic public-key verification on ICP—so you never compare PGP fingerprints and no mail server can silently swap keys. Connect @dmsg.net, privacy aliases, or your own custom domain for standard internet email, with incoming mail sealed to your post-quantum key before storage.'
+              'Send end-to-end encrypted, hybrid-signed mail between dMsg users with ICP-certified keys, and exchange cross-domain post-quantum encrypted email with compatible external clients via the open PQMail/1 standard. Connect @dmsg.net, privacy aliases, or custom domains for standard internet email too, with incoming mail sealed to your post-quantum key before storage.'
             )}</p
           >
         </header>
@@ -792,6 +792,11 @@
         <div class="section-actions">
           <a class="text-link" href="{DOCS}/email.md" data-sveltekit-reload
             >{$t('Read the post-quantum email architecture')}<Glyph
+              name="arrow-up-right"
+            /></a
+          >
+          <a class="text-link" href="{DOCS}/pqmail.md" data-sveltekit-reload
+            >{$t('Read the PQMail/1 open specification')}<Glyph
               name="arrow-up-right"
             /></a
           >

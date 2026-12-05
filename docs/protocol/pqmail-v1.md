@@ -165,7 +165,7 @@ A domain **MAY** publish a DNS TXT record at `_pqmail.<domain>` (for example `v=
 | Profile | Acquisition and Proof Requirements | Security Tier |
 | --- | --- | --- |
 | **0: In-Band Header** | Allowed only when no bundle is pinned yet AND DNS `_pqmail.<domain>` confirms **no record exists** (`NXDOMAIN`/`NODATA` — enabling cold start on webmail domains with cross-origin web redirects and MX-only enterprise domains lacking `:443`; DNS `SERVFAIL`/timeout **MUST NOT** allow Profile 0) OR explicitly declares `policy=optional` and Profile A returns same-origin `404`. If `_pqmail.<domain>` declares `policy=directory` (or mandatory proof verification is configured), in-band headers **MUST NOT** be accepted. The outer message **MUST** have a single-mailbox `From` header and a single `PQMail-Key` header (folded Base64), whose bundle address matches `From`, with DMARC pass and a passing DKIM signature whose `d=` matches the `From` domain and whose `h=` covers both `From` and `PQMail-Key` ([RFC 6376 §3.5](https://www.rfc-editor.org/rfc/rfc6376#section-3.5)). | `pqmail_e2ee_tofu` |
-| **A: HTTPS Directory** | `GET https://<domain>/.well-known/pqmail/keys/<local_hash>` returning `application/pqmail-key-bundle+cose`; only same-origin redirects are permitted; `404` indicates no published bundle for that address. | `pqmail_e2ee_tofu` |
+| **A: HTTPS Directory** | Probe `GET https://pqmail.<domain>/.well-known/pqmail/keys/<local_hash>` first (dedicated directory subdomain, enabling static apex sites and CNAME-delegated custom domains); fall back to `GET https://<domain>/.well-known/pqmail/keys/<local_hash>` **ONLY** if `pqmail.<domain>` does not resolve or cannot be reached (never fall back after an authoritative HTTP response such as `404` or `5xx`). Must return `application/pqmail-key-bundle+cose`; only same-origin redirects (within the queried host) are permitted; `404` indicates no published bundle for that address. | `pqmail_e2ee_tofu` |
 | **[B: Key Transparency](pqmail-profile-b-v1.md)** | `pqmail-kt/1`: global 256-level bitmap-compressed sparse state tree anchored in a witness-cosigned RFC 9162 append-only epoch log. | `pqmail_e2ee_verified` |
 | **[C: Certified State](pqmail-profile-c-v1.md) / Consensus Proof** | `pqmail-state/1` (configurable `t-of-n` validator quorum over a global sparse state tree) or another threshold/consensus state proof verified against a locally configured trust root. | `pqmail_e2ee_verified` |
 
@@ -269,7 +269,7 @@ Inbound messages first complete decryption, sender signature verification, and r
 | Media Types | `application/pqmail-encrypted`, `application/pqmail+cbor`, `application/pqmail-manifest+cbor`, `application/pqmail-signed+cose`, `application/pqmail-key-bundle+cbor`, `application/pqmail-key-bundle+cose` | MIME control part, envelope, manifest, signed manifest, and key bundle |
 | COSE Header Parameters | `-65540` (`trust_proofs`), `-65541` (`rollover_chain`) | Pluggable trust proofs and rollover chains in key bundle `unprotected` headers |
 | COSE Algorithms | `-65550`; `-65551`, `-65552` | Composite signature (`MLDSA65-Ed25519-SHA512`); X-Wing and ML-KEM-1024 HPKE public keys |
-| Message Headers / DNS / Well-Known | `PQMail-Key`, `_pqmail`, `/.well-known/pqmail` | Profile 0 bootstrapping, domain policy declaration, and Profile A directory |
+| Message Headers / DNS / Well-Known | `PQMail-Key`, `_pqmail`, `pqmail.<domain>`, `/.well-known/pqmail` | Profile 0 bootstrapping, domain policy declaration, and Profile A directory |
 
 ### 6.3 Reproducible Conformance Test Vectors
 

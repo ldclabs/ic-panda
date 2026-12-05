@@ -26,6 +26,21 @@ impl MailboxIdentity {
         format!("/.well-known/pqmail/keys/{}", self.local_hash_hex)
     }
 
+    /// Ordered Profile A HTTPS directory URLs for this mailbox (PQMail/1 Section 4.2):
+    /// dedicated subdomain `https://pqmail.<domain>/.well-known/pqmail/keys/<local_hash>`
+    /// first, followed by apex fallback `https://<domain>/.well-known/pqmail/keys/<local_hash>`
+    /// (used only when `pqmail.<domain>` does not resolve or cannot be reached).
+    pub fn directory_urls(&self) -> Vec<String> {
+        let path = self.well_known_path();
+        let mut urls = Vec::with_capacity(2);
+        let sub = format!("pqmail.{}", self.domain);
+        if sub.len() <= 253 {
+            urls.push(format!("https://{sub}{path}"));
+        }
+        urls.push(format!("https://{}{path}", self.domain));
+        urls
+    }
+
     /// Return `true` if `other` refers to the same mailbox under PQMail/1 lookup
     /// rules (ASCII-case-insensitive local part and exact A-label domain).
     pub fn same_mailbox(&self, other: &Self) -> bool {
@@ -269,5 +284,23 @@ fn from_hex_digit(b: u8) -> Option<u8> {
         b'A'..=b'F' => Some(b - b'A' + 10),
         b'a'..=b'f' => Some(b - b'a' + 10),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn directory_urls_prioritize_pqmail_subdomain_before_apex_fallback() {
+        let id = normalize_smtp("Alice@Example.ORG").unwrap();
+        let path = id.well_known_path();
+        assert_eq!(
+            id.directory_urls(),
+            vec![
+                format!("https://pqmail.example.org{path}"),
+                format!("https://example.org{path}"),
+            ]
+        );
     }
 }

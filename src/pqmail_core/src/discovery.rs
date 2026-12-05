@@ -11,8 +11,9 @@ pub enum DnsPqmailPolicy {
     /// in `.well-known` directory publishing (e.g. consumer webmail or MX-only
     /// corporate domains without `:443`). Profile 0 bootstrap is allowed.
     Absent,
-    /// `_pqmail` declares `v=pqmail1; policy=optional`: fetch `.well-known`
-    /// first; Profile 0 is allowed ONLY on explicit HTTP `404`.
+    /// `_pqmail` declares `v=pqmail1; policy=optional`: probe Profile A
+    /// (`pqmail.<domain>` first, falling back to `<domain>` only if unreachable);
+    /// Profile 0 is allowed ONLY on explicit HTTP `404`.
     Optional,
     /// `_pqmail` declares `v=pqmail1; policy=directory`: directory-mandatory
     /// domain; Profile 0 header bootstrap is strictly forbidden.
@@ -93,7 +94,8 @@ pub struct DkimSummary {
 pub struct Profile0Context<'a> {
     /// Policy resolved from DNS TXT `_pqmail.<domain>`.
     pub dns_policy: DnsPqmailPolicy,
-    /// Optional HTTP status returned when probing `.well-known/pqmail/keys/<hash>`.
+    /// Optional HTTP status returned when probing Profile A (`pqmail.<domain>`
+    /// first, falling back to `<domain>` only if `pqmail.<domain>` is unreachable).
     pub http_status: Option<u16>,
     /// Whether this sender mailbox already has a locally pinned key bundle.
     pub already_pinned: bool,
