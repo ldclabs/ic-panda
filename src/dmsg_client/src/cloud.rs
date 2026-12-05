@@ -590,6 +590,7 @@ pub struct Cloud {
     origin: Url,
     local: bool,
     inline_upload_unsupported: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    upload_urls_unsupported: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Cloud {
@@ -615,6 +616,7 @@ impl Cloud {
             inline_upload_unsupported: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
                 false,
             )),
+            upload_urls_unsupported: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         })
     }
 
@@ -626,6 +628,17 @@ impl Cloud {
 
     pub(crate) fn disable_inline_upload(&self) {
         self.inline_upload_unsupported
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub(crate) fn supports_upload_urls(&self) -> bool {
+        !self
+            .upload_urls_unsupported
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub(crate) fn disable_upload_urls(&self) {
+        self.upload_urls_unsupported
             .store(true, std::sync::atomic::Ordering::Relaxed);
     }
 
@@ -1543,14 +1556,8 @@ impl Cloud {
             .await
     }
 
-    /// Fetch ciphertext from an authenticated control response. Never send the
-    /// device proof, cookies or URL-bearing network errors to callers/logs.
-    pub(crate) async fn download_slot(
-        &self,
-        slot: &crate::downloads::Slot,
-        digest: &str,
-    ) -> Result<Vec<u8>> {
-        let url = Url::parse(&slot.url).map_err(|_| Error::IntegrityFailed)?;
+    fn check_storage_url(&self, raw: &str) -> Result<Url> {
+        let url = Url::parse(raw).map_err(|_| Error::IntegrityFailed)?;
         let host = url.host_str().unwrap_or_default();
         let s3 = host
             .strip_suffix(".r2.cloudflarestorage.com")
@@ -1574,6 +1581,17 @@ impl Cloud {
                         && url.path().starts_with("/__r2/"))),
             Error::IntegrityFailed,
         )?;
+        Ok(url)
+    }
+
+    /// Fetch ciphertext from an authenticated control response. Never send the
+    /// device proof, cookies or URL-bearing network errors to callers/logs.
+    pub(crate) async fn download_slot(
+        &self,
+        slot: &crate::downloads::Slot,
+        digest: &str,
+    ) -> Result<Vec<u8>> {
+        let url = self.check_storage_url(&slot.url)?;
         ensure(
             slot.digest == digest && slot.size <= MAX_CHUNK as u64,
             Error::IntegrityFailed,
@@ -1616,6 +1634,76 @@ impl Cloud {
             Error::IntegrityFailed,
         )?;
         Ok(bytes)
+    }
+
+    /// Upload immutable ciphertext directly to a short-lived presigned storage URL.
+    /// Never sends device proofs, cookies, or URL-bearing errors to callers/logs.
+    pub(crate) async fn upload_slot(
+        &self,
+        slot: &crate::upload::UploadSlot,
+        bytes: Vec<u8>,
+    ) -> Result<()> {
+        use base64::Engine as _;
+
+        let url = self.check_storage_url(&slot.url)?;
+        ensure(
+            slot.size >= 1 && slot.size <= MAX_CHUNK as u64 && bytes.len() as u64 == slot.size,
+            Error::IntegrityFailed,
+        )?;
+        let actual = sha256(&bytes);
+        ensure(hex::encode(*actual) == slot.digest, Error::IntegrityFailed)?;
+        let checksum = base64::engine::general_purpose::STANDARD.encode(*actual);
+        let size_header = slot.size.to_string();
+        ensure(
+            slot.signed_headers.len() == 3
+                && slot
+                    .signed_headers
+                    .get("content-length")
+                    .map(String::as_str)
+                    == Some(size_header.as_str())
+                && slot.signed_headers.get("if-none-match").map(String::as_str) == Some("*")
+                && slot
+                    .signed_headers
+                    .get("x-amz-checksum-sha256")
+                    .map(String::as_str)
+                    == Some(checksum.as_str()),
+            Error::IntegrityFailed,
+        )?;
+        let mut builder = self.http.put(url);
+        for (key, value) in &slot.signed_headers {
+            builder = builder.header(key.as_str(), value.as_str());
+        }
+        let request = builder
+            .body(bytes)
+            .build()
+            .map_err(|_| Error::IntegrityFailed)?;
+        let response = crate::transport::send(
+            &self.http,
+            request,
+            "upload",
+            crate::transport::BULK,
+            16 * 1024,
+        )
+        .await
+        .map_err(|error| match error {
+            crate::transport::Failure::Request(error) if crate::transport::transient(&error) => {
+                crate::transport::unavailable(
+                    "upload",
+                    crate::diagnostic::Diagnostic::request("upload", &error).reason,
+                )
+            }
+            _ => Error::Unavailable("file upload".into()),
+        })?;
+        match response.status().as_u16() {
+            // 412 means the immutable content-addressed slot already exists; finalize checks metadata.
+            200 | 204 | 412 => Ok(()),
+            403 => Err(Error::Expired),
+            400 | 422 => Err(Error::IntegrityFailed),
+            n if crate::transport::transient_status(n) => {
+                Err(crate::transport::unavailable("upload", "http"))
+            }
+            _ => Err(Error::Unavailable("file upload".into())),
+        }
     }
 
     /// [`Self::get_chunk`] signed earlier with [`Self::prepare_get`], sent

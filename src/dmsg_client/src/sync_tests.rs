@@ -515,6 +515,7 @@ async fn upload_retry_reconciles_a_lost_finalize_and_stops_on_persistent_failure
             ]);
         }
         let server = scripted_relay(&mut client, replies).await;
+        client.cloud.disable_upload_urls();
         tokio::time::timeout(std::time::Duration::from_secs(5), async {
             let result = send_upload(&client.hold(), &row.key, &record, false).await;
             assert_eq!(

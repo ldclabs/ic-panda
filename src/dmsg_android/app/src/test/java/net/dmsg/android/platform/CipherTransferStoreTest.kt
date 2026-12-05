@@ -94,4 +94,25 @@ class CipherTransferStoreTest {
         assertEquals(CipherPhase.FAILED, store.snapshot()!!.phase)
         assertTrue(runCatching { store.retry(store.snapshot()!!, plan.expires) }.isFailure)
     }
+
+    @Test fun bearerTokenRoundTripsAndStripsQueryTokenFromWireUrl() {
+        val bearer = "12".repeat(32)
+        val legacy = plan()
+        val (legacyUrl, legacyToken) = legacy.requestTarget(legacy.parts.single())
+        assertEquals("https://relay.example.test/mobile-transfer/v1/$account/$id/0", legacyUrl)
+        assertEquals(bearer, legacyToken)
+
+        val barePart = legacy.parts.single().copy(url = legacyUrl)
+        val clean = legacy.copy(parts = listOf(barePart), token = bearer)
+        clean.valid(System.currentTimeMillis().toULong())
+        assertEquals(legacyUrl to bearer, clean.requestTarget(barePart))
+        // Persisted JSON retains top-level token across restarts.
+        val root = temporary.newFolder()
+        val store = CipherTransferStore(root, "installation")
+        store.start(clean, System.currentTimeMillis().toULong())
+        assertEquals(bearer, CipherTransferStore(root, "installation").snapshot()!!.plan.token)
+        // Bare URL without token or mismatched top-level token is rejected.
+        assertTrue(runCatching { clean.copy(token = null).valid() }.isFailure)
+        assertTrue(runCatching { legacy.copy(token = "34".repeat(32)).valid() }.isFailure)
+    }
 }

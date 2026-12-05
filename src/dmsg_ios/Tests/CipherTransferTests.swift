@@ -119,4 +119,26 @@ final class CipherTransferTests: XCTestCase {
         XCTAssertNil(value.failure)
         XCTAssertNotNil(try CipherTransferStore(root: store.root).snapshot(), "OS completion must not delete a transfer before foreground verification")
     }
+
+    func testBearerTokenStripsQueryFromRequestAndValidatesBothForms() throws {
+        let (store, legacy, _, _) = try fixture()
+        let legacyRequest = try CipherTransferStore.request(for: legacy, part: legacy.parts[0])
+        XCTAssertNil(legacyRequest.url?.query)
+        XCTAssertEqual(legacyRequest.value(forHTTPHeaderField: "Authorization"), "Bearer \(legacy.id)")
+
+        let bareUrl = URL(string: "https://core.example.test/mobile-transfer/v1/test/\(legacy.id)/0")!
+        let barePart = CipherTransfer.Part(slot: "0", size: legacy.parts[0].size, digest: legacy.parts[0].digest, url: bareUrl)
+        let clean = CipherTransfer(id: legacy.id, account: legacy.account, device: legacy.device, method: "GET", uploadId: legacy.uploadId, expiresAt: legacy.expiresAt, parts: [barePart], token: legacy.id)
+        try store.validate(clean)
+        let cleanRequest = try CipherTransferStore.request(for: clean, part: barePart)
+        XCTAssertEqual(cleanRequest.url, bareUrl)
+        XCTAssertEqual(cleanRequest.value(forHTTPHeaderField: "Authorization"), "Bearer \(legacy.id)")
+        try store.start(clean)
+        XCTAssertEqual(try CipherTransferStore(root: store.root).snapshot()?.transfer.token, legacy.id)
+
+        let missingToken = CipherTransfer(id: legacy.id, account: legacy.account, device: legacy.device, method: "GET", uploadId: legacy.uploadId, expiresAt: legacy.expiresAt, parts: [barePart])
+        XCTAssertThrowsError(try store.validate(missingToken))
+        let mismatched = CipherTransfer(id: legacy.id, account: legacy.account, device: legacy.device, method: "GET", uploadId: legacy.uploadId, expiresAt: legacy.expiresAt, parts: legacy.parts, token: String(repeating: "d", count: 64))
+        XCTAssertThrowsError(try store.validate(mismatched))
+    }
 }

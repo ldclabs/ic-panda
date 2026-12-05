@@ -47,7 +47,8 @@ class CipherTransferService : JobService() {
                             val current = store.snapshot()?.takeIf { it.accepts(id, attempt) } ?: return@withContext false
                             if (part.slot in current.completed) continue
                             if (current.plan.expires <= System.currentTimeMillis().coerceAtLeast(0).toULong()) throw CipherHttpFailure("TRANSFER_EXPIRED", false)
-                            val url = URL(part.url)
+                            val (targetUrl, bearerToken) = current.plan.requestTarget(part)
+                            val url = URL(targetUrl)
                             val network = params.network ?: throw CipherHttpFailure("TRANSFER_FAILED", true)
                             val socket = network.openConnection(url) as? HttpsURLConnection ?: throw CipherHttpFailure("INTEGRITY_FAILED", false)
                             run.connection.set(socket)
@@ -57,6 +58,7 @@ class CipherTransferService : JobService() {
                                 socket.connectTimeout = 15_000; socket.readTimeout = 20_000
                                 socket.useCaches = false; socket.requestMethod = current.plan.method
                                 socket.setRequestProperty("Accept-Encoding", "identity")
+                                socket.setRequestProperty("Authorization", "Bearer $bearerToken")
                                 socket.setRequestProperty("Content-Type", "application/octet-stream")
                                 if (current.plan.method == "PUT") {
                                     val bytes = store.verifiedPart(current.plan, part.slot)

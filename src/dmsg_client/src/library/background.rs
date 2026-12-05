@@ -43,6 +43,9 @@ pub struct CipherTransfer {
     pub upload_id: String,
     /// Exclusive authorization deadline, Unix milliseconds.
     pub expires_at: u64,
+    /// Optional scoped bearer token for `Authorization: Bearer <token>` requests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
     /// Previously verified immutable plan; contains no plaintext keys.
     pub plan: UploadPlan,
     /// At most one file’s bounded ciphertext blocks.
@@ -157,6 +160,9 @@ fn verify_grant(
         grant.parts.len() == plan.chunks.len() + usize::from(method == "PUT"),
         Error::IntegrityFailed,
     )?;
+    if let Some(ref bearer) = grant.token {
+        crate::upload::hex_id(bearer)?;
+    }
     for (index, part) in grant.parts.iter().enumerate() {
         let slot = if index == plan.chunks.len() {
             "manifest".into()
@@ -169,11 +175,6 @@ fn verify_grant(
             (plan.chunks[index].size, &plan.chunks[index].digest)
         };
         let url = url::Url::parse(&part.url).map_err(|_| Error::IntegrityFailed)?;
-        let token = url
-            .query_pairs()
-            .filter(|(key, _)| key == "token")
-            .map(|(_, v)| v.into_owned())
-            .collect::<Vec<_>>();
         ensure(
             part.slot == slot
                 && part.size == size
@@ -183,12 +184,26 @@ fn verify_grant(
                 && url.path() == format!("/mobile-transfer/v1/{account}/{id}/{slot}")
                 && url.username().is_empty()
                 && url.password().is_none()
-                && url.fragment().is_none()
-                && url.query_pairs().count() == 1
-                && token.len() == 1,
+                && url.fragment().is_none(),
             Error::IntegrityFailed,
         )?;
-        crate::upload::hex_id(&token[0])?;
+        if url.query().is_none() {
+            ensure(grant.token.is_some(), Error::IntegrityFailed)?;
+        } else {
+            let token = url
+                .query_pairs()
+                .filter(|(key, _)| key == "token")
+                .map(|(_, v)| v.into_owned())
+                .collect::<Vec<_>>();
+            ensure(
+                url.query_pairs().count() == 1 && token.len() == 1,
+                Error::IntegrityFailed,
+            )?;
+            crate::upload::hex_id(&token[0])?;
+            if let Some(ref bearer) = grant.token {
+                ensure(bearer == &token[0], Error::IntegrityFailed)?;
+            }
+        }
     }
     Ok(())
 }
@@ -411,6 +426,7 @@ mod tests {
             method: "GET".into(),
             upload_id: plan.upload_id.clone(),
             expires_at: now + DAY,
+            token: None,
             plan: plan.clone(),
             parts: vec![CipherPart {
                 slot: "0".into(),
@@ -434,6 +450,20 @@ mod tests {
             )
         };
         assert!(check(&transfer).is_ok());
+        // Dual-track (matching top-level bearer token + query token) and clean bare URL.
+        let mut with_token = transfer.clone();
+        with_token.token = Some("08".repeat(32));
+        assert!(check(&with_token).is_ok());
+        let mut bare = with_token.clone();
+        bare.parts[0].url =
+            format!("https://core.example.test/mobile-transfer/v1/{account}/{id}/0");
+        assert!(check(&bare).is_ok());
+        let mut bare_no_token = bare.clone();
+        bare_no_token.token = None;
+        assert!(check(&bare_no_token).is_err());
+        let mut mismatched = with_token.clone();
+        mismatched.token = Some("09".repeat(32));
+        assert!(check(&mismatched).is_err());
         let mut bad = transfer.clone();
         bad.parts[0].url = bad.parts[0]
             .url

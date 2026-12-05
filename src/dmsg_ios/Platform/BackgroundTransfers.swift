@@ -4,7 +4,11 @@ import Foundation
 struct CipherTransfer: Codable, Sendable, Identifiable {
     struct Part: Codable, Sendable { let slot: String; let size: UInt64; let digest: String; let url: URL }
     let id: String; let account: String; let device: String; let method: String
-    let uploadId: String; let expiresAt: UInt64; let parts: [Part]
+    let uploadId: String; let expiresAt: UInt64; let parts: [Part]; let token: String?
+    init(id: String, account: String, device: String, method: String, uploadId: String, expiresAt: UInt64, parts: [Part], token: String? = nil) {
+        self.id = id; self.account = account; self.device = device; self.method = method
+        self.uploadId = uploadId; self.expiresAt = expiresAt; self.parts = parts; self.token = token
+    }
 }
 struct CipherTransferState: Codable, Sendable {
     enum Phase: Equatable, Sendable {
@@ -106,12 +110,44 @@ final class CipherTransferStore: @unchecked Sendable {
     private func save(_ state: CipherTransferState) throws {
         try JSONEncoder().encode(state).write(to: index, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
+    static func queryToken(of url: URL) -> String? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let items = components.queryItems, items.count == 1, items[0].name == "token",
+              let value = items[0].value, validHexID(value) else { return nil }
+        return value
+    }
+    /// Build a wire request using `Authorization: Bearer <token>` with `?token=` stripped from the URL.
+    static func request(for transfer: CipherTransfer, part: CipherTransfer.Part) throws -> URLRequest {
+        let queryToken = Self.queryToken(of: part.url)
+        if part.url.query != nil && queryToken == nil { throw CocoaError(.fileReadCorruptFile) }
+        guard let bearer = transfer.token ?? queryToken, validHexID(bearer),
+              queryToken == nil || queryToken == bearer,
+              var components = URLComponents(url: part.url, resolvingAgainstBaseURL: false) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        components.query = nil
+        guard let bareUrl = components.url else { throw CocoaError(.fileReadCorruptFile) }
+        var request = URLRequest(url: bareUrl)
+        request.httpMethod = transfer.method
+        request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        return request
+    }
     func validate(_ transfer: CipherTransfer) throws {
+        if let token = transfer.token, !validHexID(token) { throw CocoaError(.fileReadCorruptFile) }
         guard validHexID(transfer.id), validHexID(transfer.uploadId), ["GET","PUT"].contains(transfer.method), !transfer.parts.isEmpty, transfer.parts.count <= 1001,
               Set(transfer.parts.map(\.slot)).count == transfer.parts.count,
               transfer.parts.allSatisfy({ part in
                   let validSlot = part.slot == "manifest" || (part.slot.utf8.count <= 3 && UInt(part.slot).map(String.init) == part.slot)
-                  return validSlot && part.size <= 1024 * 1024 + 64 && validHexID(part.digest) && part.url.scheme == "https" && part.url.user == nil && part.url.password == nil && part.url.fragment == nil
+                  let validAuth: Bool
+                  if part.url.query == nil {
+                      validAuth = transfer.token != nil
+                  } else if let queryToken = Self.queryToken(of: part.url) {
+                      validAuth = transfer.token == nil || transfer.token == queryToken
+                  } else {
+                      validAuth = false
+                  }
+                  return validSlot && validAuth && part.size <= 1024 * 1024 + 64 && validHexID(part.digest) && part.url.scheme == "https" && part.url.user == nil && part.url.password == nil && part.url.fragment == nil
               }) else { throw CocoaError(.fileReadCorruptFile) }
     }
     func path(_ transfer: CipherTransfer, _ slot: String) throws -> URL {
@@ -220,8 +256,9 @@ final class BackgroundTransfers: NSObject, URLSessionDownloadDelegate, URLSessio
             let scheduled = Set(active.compactMap { taskPart($0) }.filter { $0.0 == state.transfer.id && $0.1 == state.attempt }.map { $0.2 })
             let next = state.transfer.parts.filter { !state.completed.contains($0.slot) && !scheduled.contains($0.slot) }.prefix(max(0, 3-active.count))
             for part in next {
-                var request = URLRequest(url: part.url); request.httpMethod = state.transfer.method
-                request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+                guard let request = try? CipherTransferStore.request(for: state.transfer, part: part) else {
+                    try? store.update(state.transfer.id) { $0.fail("transfer_failed") }; changed(); return
+                }
                 let task: URLSessionTask
                 if state.transfer.method == "PUT" {
                     guard let path = try? store.path(state.transfer, part.slot), FileManager.default.fileExists(atPath: path.path) else { try? store.update(state.transfer.id) { $0.fail("missing_ciphertext") }; changed(); return }

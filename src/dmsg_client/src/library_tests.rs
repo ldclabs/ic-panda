@@ -1955,6 +1955,7 @@ async fn a_failed_backup_batch_keeps_its_checkpoint_and_retries_only_remaining_c
         &format!("http://{}", listener.local_addr().unwrap()),
     );
     crate::testing::warm(&mut c);
+    c.cloud.disable_upload_urls();
     let source = write(&dir, "retry.bin", &vec![9; 6 * CHUNK]);
     let imported = c
         .files_import(&source, ROOT, false, &mut no_progress)

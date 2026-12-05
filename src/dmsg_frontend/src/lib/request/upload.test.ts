@@ -477,4 +477,123 @@ describe('what this browser sent', () => {
       [old, 'replaced', 'a.pdf']
     ])
   })
+
+  it('uploads chunks directly via presigned R2 PUT, accepts 412 idempotent retries, and renews on 403', async () => {
+    const r2Origin = `https://${'1'.repeat(32)}.r2.cloudflarestorage.com`
+    const plans: UploadPlan[] = []
+    const stored = new Map<string, Uint8Array>()
+    let grantCount = 0
+    let chunk0Attempts = 0
+    let legacyPuts = 0
+    const b64 = (digest: string) =>
+      btoa(String.fromCharCode(...hexBytes(digest)))
+    const slotOf = (
+      uploadId: string,
+      part: string,
+      size: number,
+      digest: string,
+      gen: number
+    ) => ({
+      url: `${r2Origin}/bucket/v1/request/${account}/${uploadId}/${part}/${digest}?gen=${gen}`,
+      size,
+      digest,
+      signed_headers: {
+        'content-length': String(size),
+        'if-none-match': '*',
+        'x-amz-checksum-sha256': b64(digest)
+      }
+    })
+    const send: typeof fetch = async (input, init) => {
+      const target = String(input)
+      if (target.startsWith(r2Origin)) {
+        const u = new URL(target)
+        const parts = u.pathname.split('/')
+        const slot = parts[6]!
+        const digest = parts[7]!
+        const headers = new Headers(init?.headers)
+        expect(headers.get('if-none-match')).toBe('*')
+        expect(headers.get('x-amz-checksum-sha256')).toBe(b64(digest))
+        expect(headers.get('content-length')).toBeNull()
+        expect(init?.credentials).toBe('omit')
+        const bytes = new Uint8Array(init?.body as ArrayBuffer)
+        expect(await sha256Hex(bytes)).toBe(digest)
+        if (slot === '0') {
+          chunk0Attempts++
+          if (chunk0Attempts === 1) return new Response(null, { status: 403 })
+        }
+        const already = stored.has(slot)
+        stored.set(slot, bytes)
+        // Return 412 for slot 1 to verify idempotent immutable write handling.
+        return new Response(null, {
+          status: already || slot === '1' ? 412 : 200
+        })
+      }
+      const path = target.replace('https://relay.test', '')
+      if (path === '/uploads') {
+        const { plan } = JSON.parse(String(init?.body))
+        plans.push(plan)
+        return reply({ upload_id: plan.upload_id, status: 'staging' })
+      }
+      if (path.endsWith('/upload-urls')) {
+        const plan = plans[0]!
+        grantCount++
+        return reply({
+          upload_id: plan.upload_id,
+          expires_at: Date.now() + 60_000,
+          manifest: slotOf(
+            plan.upload_id,
+            'manifest',
+            plan.manifest_size,
+            plan.manifest_digest,
+            grantCount
+          ),
+          chunks: plan.chunks.map((c, i) =>
+            slotOf(plan.upload_id, String(i), c.size, c.digest, grantCount)
+          )
+        })
+      }
+      if (path.includes('/chunks/')) {
+        legacyPuts++
+        return reply({ stored: true })
+      }
+      if (path.endsWith('/finalize'))
+        return reply({ upload_id: plans[0]!.upload_id, status: 'committed' })
+      return failure(404, 'NOT_FOUND')
+    }
+    const api = new RequestApi('https://relay.test', 'token', send)
+    const body = new Uint8Array(1024 * 1024 + 32)
+    body.fill(5)
+    await uploadFile(
+      api,
+      link,
+      { file: named(body, 'direct.bin'), sender: null, replaces: null },
+      hooks()
+    )
+    expect(legacyPuts).toBe(0)
+    expect(grantCount).toBe(2)
+    expect(chunk0Attempts).toBe(2)
+    expect(stored.has('0')).toBe(true)
+    expect(stored.has('1')).toBe(true)
+    expect(stored.has('manifest')).toBe(true)
+
+    // Untrusted presigned storage host is rejected before network send.
+    const sample = new Uint8Array([1, 2, 3])
+    const digest = await sha256Hex(sample)
+    await expect(
+      api.putDirect(
+        {
+          url: 'https://evil.r2.cloudflarestorage.com/bucket/key',
+          size: 3,
+          digest,
+          signed_headers: {
+            'content-length': '3',
+            'if-none-match': '*',
+            'x-amz-checksum-sha256': b64(digest)
+          }
+        },
+        sample,
+        { size: 3, digest }
+      )
+    ).rejects.toMatchObject({ code: 'INTEGRITY_FAILED' })
+  })
 })

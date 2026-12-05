@@ -5,12 +5,228 @@
 //! without the client ([`Hold`]).
 
 use crate::client::Client;
+use crate::cloud::Cloud;
 use crate::files::{BlobStore, Source};
 use crate::hold::Hold;
 use dmsg_types::{Error, Hash, Result, ensure};
-use futures_util::{StreamExt, stream};
+use futures_util::{StreamExt, stream, stream::FuturesUnordered};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Deserialize, Clone)]
+pub(crate) struct UploadSlot {
+    pub url: String,
+    pub digest: String,
+    pub size: u64,
+    pub signed_headers: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+struct UploadGrant {
+    upload_id: String,
+    expires_at: u64,
+    manifest: UploadSlot,
+    chunks: Vec<UploadSlot>,
+}
+
+impl UploadGrant {
+    fn slot(&self, plan: &UploadPlan, index: usize) -> Result<UploadSlot> {
+        ensure(
+            self.upload_id == plan.upload_id && self.chunks.len() == plan.chunks.len(),
+            Error::IntegrityFailed,
+        )?;
+        let (slot, size, digest) = if index == plan.chunks.len() {
+            (&self.manifest, plan.manifest_size, &plan.manifest_digest)
+        } else {
+            let expected = plan.chunks.get(index).ok_or(Error::IntegrityFailed)?;
+            let slot = self.chunks.get(index).ok_or(Error::IntegrityFailed)?;
+            (slot, expected.size, &expected.digest)
+        };
+        ensure(
+            slot.size == size && slot.digest == *digest,
+            Error::IntegrityFailed,
+        )?;
+        Ok(slot.clone())
+    }
+}
+
+fn read_part(
+    client: &mut Client,
+    plan: &UploadPlan,
+    manifest: &[u8],
+    source: Source,
+    index: usize,
+) -> Result<Vec<u8>> {
+    if index == plan.chunks.len() {
+        ensure(
+            manifest.len() as u64 == plan.manifest_size,
+            Error::IntegrityFailed,
+        )?;
+        return Ok(manifest.to_vec());
+    }
+    let chunk = &plan.chunks[index];
+    let bytes = client
+        .source(source)?
+        .chunk(&chunk.digest)?
+        .ok_or(Error::RecoveryIncomplete)?;
+    ensure(bytes.len() as u64 == chunk.size, Error::IntegrityFailed)?;
+    Ok(bytes)
+}
+
+async fn fetch_upload_grant<H: Hold>(h: &H, path: &str) -> Result<UploadGrant> {
+    serde_json::from_value(h.get(&format!("{path}/upload-urls")).await?)
+        .map_err(|_| Error::IntegrityFailed)
+}
+
+fn should_fallback_upload_urls(error: &Error) -> bool {
+    match error {
+        Error::NotFound | Error::UnsupportedProtocol => true,
+        Error::Unavailable(message) => message.contains("R2 upload PUT configuration"),
+        _ => false,
+    }
+}
+
+async fn send_upload_slot(
+    client: Cloud,
+    pos: usize,
+    index: usize,
+    expiry: u64,
+    slot: UploadSlot,
+    bytes: Vec<u8>,
+    delay_ms: u64,
+) -> (usize, usize, u64, Result<()>) {
+    if delay_ms > 0 {
+        futures_timer::Delay::new(std::time::Duration::from_millis(delay_ms)).await;
+    }
+    (pos, index, expiry, client.upload_slot(&slot, bytes).await)
+}
+
+struct UploadBatch<'a> {
+    path: &'a str,
+    plan: &'a UploadPlan,
+    manifest: &'a [u8],
+    source: Source,
+    parts: &'a [usize],
+    width: usize,
+}
+
+async fn upload_via_presigned<H: Hold>(
+    h: &H,
+    relay: &Cloud,
+    batch: &UploadBatch<'_>,
+    progress: &mut (impl FnMut(&mut Client, PartProgress) -> Result<()> + Send),
+) -> Result<bool> {
+    let UploadBatch {
+        path,
+        plan,
+        manifest,
+        source,
+        parts,
+        width,
+    } = *batch;
+    let mut grant = match fetch_upload_grant(h, path).await {
+        Ok(grant) => grant,
+        Err(ref error) if should_fallback_upload_urls(error) => {
+            relay.disable_upload_urls();
+            return Ok(false);
+        }
+        Err(error) => return Err(error),
+    };
+    let count = plan.chunks.len();
+    let mut pending = FuturesUnordered::new();
+    let mut next = 0;
+    let mut attempts = vec![0u8; parts.len()];
+    let mut renewed = vec![false; parts.len()];
+    let mut first_error: Option<Error> = None;
+    while (first_error.is_none() && next < parts.len()) || !pending.is_empty() {
+        while first_error.is_none() && next < parts.len() && pending.len() < width {
+            if grant.expires_at <= crate::now_ms() + 1_000 {
+                grant = fetch_upload_grant(h, path).await?;
+            }
+            let pos = next;
+            let index = parts[pos];
+            let slot = grant.slot(plan, index)?;
+            let expiry = grant.expires_at;
+            let bytes = h
+                .with(|c| read_part(c, plan, manifest, source, index))
+                .await?;
+            pending.push(send_upload_slot(
+                relay.clone(),
+                pos,
+                index,
+                expiry,
+                slot,
+                bytes,
+                0,
+            ));
+            next += 1;
+        }
+        let Some((pos, index, expiry, result)) = pending.next().await else {
+            break;
+        };
+        match result {
+            Ok(()) => {
+                if index < count {
+                    h.with(|c| progress(c, PartProgress::Stored(index))).await?;
+                }
+            }
+            Err(Error::Expired) if !renewed[pos] && first_error.is_none() => {
+                renewed[pos] = true;
+                if grant.expires_at == expiry {
+                    grant = fetch_upload_grant(h, path).await?;
+                }
+                let slot = grant.slot(plan, index)?;
+                let new_expiry = grant.expires_at;
+                let bytes = h
+                    .with(|c| read_part(c, plan, manifest, source, index))
+                    .await?;
+                pending.push(send_upload_slot(
+                    relay.clone(),
+                    pos,
+                    index,
+                    new_expiry,
+                    slot,
+                    bytes,
+                    0,
+                ));
+            }
+            Err(ref error @ Error::Unavailable(_))
+                if attempts[pos] < 2
+                    && first_error.is_none()
+                    && crate::transport::retry_after(error).is_none() =>
+            {
+                let delay = 500u64 << attempts[pos];
+                attempts[pos] += 1;
+                if grant.expires_at <= crate::now_ms() + delay + 1_000 {
+                    grant = fetch_upload_grant(h, path).await?;
+                }
+                let slot = grant.slot(plan, index)?;
+                let new_expiry = grant.expires_at;
+                let bytes = h
+                    .with(|c| read_part(c, plan, manifest, source, index))
+                    .await?;
+                pending.push(send_upload_slot(
+                    relay.clone(),
+                    pos,
+                    index,
+                    new_expiry,
+                    slot,
+                    bytes,
+                    delay,
+                ));
+            }
+            Err(error) => {
+                if first_error.is_none() {
+                    first_error = Some(error);
+                }
+            }
+        }
+    }
+    if let Some(error) = first_error {
+        return Err(error);
+    }
+    Ok(true)
+}
 
 /// One ciphertext chunk of a plan.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -328,49 +544,71 @@ async fn upload_parts_with_start<H: Hold>(
             previous.is_none() || *i == count || acknowledged.is_none_or(|done| !done.contains(i))
         })
         .collect();
-    let mut pending = stream::iter(parts.into_iter().map(|index| {
-        let path = &path;
-        async move {
-            let part = if index == count {
-                "manifest".into()
-            } else {
-                index.to_string()
+    let direct_done = if !parts.is_empty() {
+        let relay = h.with(|c| Ok(c.relay())).await?;
+        if relay.supports_upload_urls() {
+            let batch = UploadBatch {
+                path: &path,
+                plan,
+                manifest,
+                source,
+                parts: &parts,
+                width,
             };
-            let path = format!("{path}/chunks/{part}");
-            let mut result = Ok(serde_json::Value::Null);
-            for attempt in 0..3 {
-                result = h
-                    .send(|c| {
-                        if index == count {
-                            return c.signed_put(&path, manifest);
-                        }
-                        let chunk = &plan.chunks[index];
-                        let bytes = c
-                            .source(source)?
-                            .chunk(&chunk.digest)?
-                            .ok_or(Error::RecoveryIncomplete)?;
-                        ensure(bytes.len() as u64 == chunk.size, Error::IntegrityFailed)?;
-                        c.signed_put(&path, &bytes)
-                    })
-                    .await;
-                match &result {
-                    Err(error @ (Error::Unavailable(_) | Error::ExecutionUnknown))
-                        if attempt < 2 && crate::transport::retry_after(error).is_none() =>
-                    {
-                        futures_timer::Delay::new(std::time::Duration::from_millis(500 << attempt))
-                            .await;
-                    }
-                    _ => break,
-                }
-            }
-            (index, result)
+            upload_via_presigned(h, &relay, &batch, &mut progress).await?
+        } else {
+            false
         }
-    }))
-    .buffer_unordered(width);
-    while let Some((index, result)) = pending.next().await {
-        result?;
-        if index < count {
-            h.with(|c| progress(c, PartProgress::Stored(index))).await?;
+    } else {
+        true
+    };
+    if !direct_done {
+        let mut pending = stream::iter(parts.into_iter().map(|index| {
+            let path = &path;
+            async move {
+                let part = if index == count {
+                    "manifest".into()
+                } else {
+                    index.to_string()
+                };
+                let path = format!("{path}/chunks/{part}");
+                let mut result = Ok(serde_json::Value::Null);
+                for attempt in 0..3 {
+                    result = h
+                        .send(|c| {
+                            if index == count {
+                                return c.signed_put(&path, manifest);
+                            }
+                            let chunk = &plan.chunks[index];
+                            let bytes = c
+                                .source(source)?
+                                .chunk(&chunk.digest)?
+                                .ok_or(Error::RecoveryIncomplete)?;
+                            ensure(bytes.len() as u64 == chunk.size, Error::IntegrityFailed)?;
+                            c.signed_put(&path, &bytes)
+                        })
+                        .await;
+                    match &result {
+                        Err(error @ (Error::Unavailable(_) | Error::ExecutionUnknown))
+                            if attempt < 2 && crate::transport::retry_after(error).is_none() =>
+                        {
+                            futures_timer::Delay::new(std::time::Duration::from_millis(
+                                500 << attempt,
+                            ))
+                            .await;
+                        }
+                        _ => break,
+                    }
+                }
+                (index, result)
+            }
+        }))
+        .buffer_unordered(width);
+        while let Some((index, result)) = pending.next().await {
+            result?;
+            if index < count {
+                h.with(|c| progress(c, PartProgress::Stored(index))).await?;
+            }
         }
     }
     h.with(|c| progress(c, PartProgress::Committing)).await?;

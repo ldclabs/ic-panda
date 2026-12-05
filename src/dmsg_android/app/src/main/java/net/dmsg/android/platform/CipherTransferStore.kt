@@ -10,20 +10,37 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 data class CipherPart(val slot: String, val size: Long, val digest: String, val url: String)
-data class CipherPlan(val id: String, val account: String, val device: String, val method: String, val upload: String, val expires: ULong, val parts: List<CipherPart>) {
+data class CipherPlan(val id: String, val account: String, val device: String, val method: String, val upload: String, val expires: ULong, val parts: List<CipherPart>, val token: String? = null) {
     val size get() = parts.sumOf { it.size }
     fun valid(now: ULong? = null) {
         check(transferHex(id) && transferHex(upload) && transferHex(device) && validAccount(account) && method in setOf("GET", "PUT") && parts.size in (if (method == "GET") 0 else 1)..1001 && parts.map { it.slot }.distinct().size == parts.size) { "INTEGRITY_FAILED" }
+        if (token != null) check(transferHex(token)) { "INTEGRITY_FAILED" }
         check(now == null || expires > now && expires - now <= 86_400_000uL) { "TRANSFER_EXPIRED" }
         var origin: String? = null
         for (part in parts) {
             check(part.slot == "manifest" && method == "PUT" || part.slot.matches(Regex("0|[1-9][0-9]{0,2}"))) { "INTEGRITY_FAILED" }
             check(part.size in 0..MAX_PART && transferHex(part.digest)) { "INTEGRITY_FAILED" }
             val uri = URI(part.url)
-            check(part.url.length <= 2048 && uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null && uri.rawFragment == null && uri.rawPath == "/mobile-transfer/v1/$account/$id/" + part.slot && uri.rawQuery?.matches(Regex("token=[0-9a-f]{64}")) == true) { "INTEGRITY_FAILED" }
+            check(part.url.length <= 2048 && uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null && uri.rawFragment == null && uri.rawPath == "/mobile-transfer/v1/$account/$id/" + part.slot) { "INTEGRITY_FAILED" }
+            val query = uri.rawQuery
+            if (query == null) check(token != null) { "INTEGRITY_FAILED" }
+            else {
+                check(query.matches(Regex("token=[0-9a-f]{64}"))) { "INTEGRITY_FAILED" }
+                val queryToken = query.removePrefix("token=")
+                check(transferHex(queryToken) && (token == null || token == queryToken)) { "INTEGRITY_FAILED" }
+            }
             val source = uri.scheme + "://" + uri.rawAuthority
             if (origin == null) origin = source else check(origin == source) { "INTEGRITY_FAILED" }
         }
+    }
+    /** Returns `(bareUrl, bearerToken)` so wire requests authenticate via `Authorization: Bearer` without `?token=`. */
+    fun requestTarget(part: CipherPart): Pair<String, String> {
+        val uri = URI(part.url)
+        val queryToken = uri.rawQuery?.takeIf { it.matches(Regex("token=[0-9a-f]{64}")) }?.removePrefix("token=")
+        val bearer = token ?: queryToken ?: error("INTEGRITY_FAILED")
+        check(transferHex(bearer) && (queryToken == null || queryToken == bearer)) { "INTEGRITY_FAILED" }
+        val bare = "${uri.scheme}://${uri.rawAuthority}${uri.rawPath}"
+        return bare to bearer
     }
     companion object { const val MAX_PART = 1024L * 1024L + 64L }
 }
@@ -44,7 +61,7 @@ fun parseCipherPlan(value: JsonElement): CipherPlan = value.objectValue().let { 
     CipherPlan(row.required("id"), row.required("account"), row.required("device"), row.required("method"), row.required("upload_id"), row.requiredUnsigned("expires_at"), row.rows("parts").map {
         val size = it.requiredUnsigned("size"); check(size <= CipherPlan.MAX_PART.toULong()) { "INTEGRITY_FAILED" }
         CipherPart(it.required("slot"), size.toLong(), it.required("digest"), it.required("url"))
-    }).also { it.valid() }
+    }, row.text("token")).also { it.valid() }
 }
 
 /** Separate ciphertext directory, one bounded plan, no core handle or root keys.
@@ -164,6 +181,7 @@ class CipherTransferStore(val root: File, private val installation: String) {
         private fun planJson(value: CipherPlan) = buildJsonObject {
             put("id", value.id); put("account", value.account); put("device", value.device); put("method", value.method); put("upload_id", value.upload)
             put("expires_at", JsonPrimitive(value.expires.toString().toBigInteger()))
+            value.token?.let { put("token", it) }
             putJsonArray("parts") { value.parts.forEach { part -> add(buildJsonObject { put("slot", part.slot); put("size", part.size); put("digest", part.digest); put("url", part.url) }) } }
         }
     }

@@ -6,7 +6,12 @@
 
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesHex, sha256Hex } from '$lib/share/decrypt'
-import { RequestApiError, type RequestApi, type UploadPlan } from './api'
+import {
+  RequestApiError,
+  type RequestApi,
+  type UploadGrant,
+  type UploadPlan
+} from './api'
 import {
   base64url,
   CHUNK,
@@ -212,6 +217,86 @@ async function once(
       now
     )
 
+    let directEnabled = true
+    let cachedGrant: UploadGrant | null = null
+    let refreshing: Promise<UploadGrant | null> | null = null
+    const isFallbackError = (error: unknown) =>
+      error instanceof RequestApiError &&
+      (error.status === 404 ||
+        error.code === 'NOT_FOUND' ||
+        error.code === 'UNSUPPORTED_PROTOCOL' ||
+        (error.code === 'UNAVAILABLE' &&
+          error.message.includes('R2 upload PUT configuration')))
+    const ensureGrant = async (
+      staleExpiry?: number
+    ): Promise<UploadGrant | null> => {
+      if (!directEnabled) return null
+      if (
+        cachedGrant &&
+        cachedGrant.expires_at !== staleExpiry &&
+        cachedGrant.expires_at > now() + 1_000
+      )
+        return cachedGrant
+      if (!refreshing) {
+        refreshing = api
+          .uploadUrls(uploadId, hooks.signal)
+          .then((grant) => {
+            if (
+              grant.upload_id !== uploadId ||
+              grant.chunks.length !== plan.chunks.length
+            )
+              throw new RequestApiError(
+                422,
+                'INTEGRITY_FAILED',
+                'upload grant',
+                false
+              )
+            cachedGrant = grant
+            return grant
+          })
+          .catch((error) => {
+            if (isFallbackError(error)) {
+              directEnabled = false
+              cachedGrant = null
+              return null
+            }
+            throw error
+          })
+          .finally(() => {
+            refreshing = null
+          })
+      }
+      return refreshing
+    }
+    const sendPart = async (
+      part: number | 'manifest',
+      bytes: Uint8Array,
+      expected: { size: number; digest: string }
+    ) => {
+      const grant = await ensureGrant()
+      if (!grant) {
+        await api.put(uploadId, part, bytes, hooks.signal)
+        return
+      }
+      const slot = part === 'manifest' ? grant.manifest : grant.chunks[part]!
+      try {
+        await api.putDirect(slot, bytes, expected, hooks.signal)
+      } catch (error) {
+        if (error instanceof RequestApiError && error.status === 403) {
+          const renewed = await ensureGrant(grant.expires_at)
+          if (!renewed) {
+            await api.put(uploadId, part, bytes, hooks.signal)
+            return
+          }
+          const nextSlot =
+            part === 'manifest' ? renewed.manifest : renewed.chunks[part]!
+          await api.putDirect(nextSlot, bytes, expected, hooks.signal)
+          return
+        }
+        throw error
+      }
+    }
+
     let next = 0
     let done = 0
     hooks.progress({ stage: 'uploading', done: 0, total: count })
@@ -223,11 +308,8 @@ async function once(
         // A file changed since the first pass seals to other bytes.
         if ((await sha256Hex(sealed)) !== chunks[index]!.digest)
           throw new UploadStop('changed')
-        await retrying(
-          () => api.put(uploadId, index, sealed, hooks.signal),
-          hooks,
-          now
-        )
+        const expected = plan.chunks[index]!
+        await retrying(() => sendPart(index, sealed, expected), hooks, now)
         done++
         hooks.progress({ stage: 'uploading', done, total: count })
       }
@@ -235,7 +317,11 @@ async function once(
     workers = Array.from({ length: PARALLEL }, worker)
     await Promise.all(workers)
     await retrying(
-      () => api.put(uploadId, 'manifest', manifest, hooks.signal),
+      () =>
+        sendPart('manifest', manifest, {
+          size: plan.manifest_size,
+          digest: plan.manifest_digest
+        }),
       hooks,
       now
     )

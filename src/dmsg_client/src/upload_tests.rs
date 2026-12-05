@@ -243,6 +243,7 @@ async fn concurrent_upload(kind: &str) {
         &format!("http://{}", listener.local_addr().unwrap()),
     );
     warm(&mut client);
+    client.cloud.disable_upload_urls();
     let (mut plan, _) = fixture(kind, false);
     plan.expires_at = crate::now_ms() + 600_000;
     for bytes in [b"one".as_slice(), b"two", b"three"] {
@@ -493,7 +494,7 @@ async fn a_slow_failed_block_does_not_stall_or_reupload_acknowledged_neighbors()
                     let length: usize = head
                         .lines()
                         .find_map(|l| l.strip_prefix("content-length:"))
-                        .unwrap()
+                        .unwrap_or("0")
                         .trim()
                         .parse()
                         .unwrap();
@@ -519,7 +520,12 @@ async fn a_slow_failed_block_does_not_stall_or_reupload_acknowledged_neighbors()
                 if part == "0" {
                     tokio::time::sleep(std::time::Duration::from_millis(80)).await;
                 }
-                let (status, body) = if failed {
+                let (status, body) = if part == "upload-urls" {
+                    (
+                        404,
+                        r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND"}}"#,
+                    )
+                } else if failed {
                     (
                         503,
                         r#"{"ok":false,"error":{"code":"UNAVAILABLE","message":"retry"}}"#,
@@ -773,33 +779,34 @@ async fn inline_upload_attaches_unpublished_evidence_and_falls_back_on_not_found
                     .unwrap_or("")
                     .to_owned();
                 seen_server.lock().unwrap().push(first_line.clone());
-                let (status, body) = if path.ends_with("/uploads/inline") {
-                    (
-                        404,
-                        r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND"}}"#
-                            .to_owned(),
-                    )
-                } else if path.ends_with("/uploads/finalize") {
-                    (
-                        200,
-                        serde_json::json!({
-                            "ok": true,
-                            "data": {
-                                "upload_id": expected_plan.upload_id,
-                                "object_id": expected_plan.object_id,
-                                "version_id": expected_plan.version_id,
-                                "digest": expected_plan.manifest_digest,
-                                "total_bytes": 13,
-                                "root_generation": expected_plan.root_generation,
-                                "epoch": 0,
-                                "kind": "root"
-                            }
-                        })
-                        .to_string(),
-                    )
-                } else {
-                    (200, r#"{"ok":true,"data":{}}"#.to_owned())
-                };
+                let (status, body) =
+                    if path.ends_with("/uploads/inline") || path.ends_with("/upload-urls") {
+                        (
+                            404,
+                            r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND"}}"#
+                                .to_owned(),
+                        )
+                    } else if path.ends_with("/uploads/finalize") {
+                        (
+                            200,
+                            serde_json::json!({
+                                "ok": true,
+                                "data": {
+                                    "upload_id": expected_plan.upload_id,
+                                    "object_id": expected_plan.object_id,
+                                    "version_id": expected_plan.version_id,
+                                    "digest": expected_plan.manifest_digest,
+                                    "total_bytes": 13,
+                                    "root_generation": expected_plan.root_generation,
+                                    "epoch": 0,
+                                    "kind": "root"
+                                }
+                            })
+                            .to_string(),
+                        )
+                    } else {
+                        (200, r#"{"ok":true,"data":{}}"#.to_owned())
+                    };
                 let _ = socket
                     .write_all(
                         format!(
@@ -842,4 +849,232 @@ async fn inline_upload_attaches_unpublished_evidence_and_falls_back_on_not_found
         );
         server.abort();
     }
+}
+
+#[tokio::test]
+async fn presigned_upload_urls_sends_direct_puts_handles_412_and_renews_on_403() {
+    use crate::testing::{TempDir, relay_to, unlocked, warm};
+    use base64::Engine as _;
+    use std::sync::{Arc, Mutex};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let dir = TempDir::new();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let mut client = unlocked(&dir.0, false, None);
+    relay_to(&mut client, &origin);
+    warm(&mut client);
+
+    let chunk0 = vec![1u8, 2, 3, 4];
+    let chunk1 = vec![9u8];
+    let manifest = b"manifest-bytes".to_vec();
+    let d0 = hex::encode(*crate::codec::sha256(&chunk0));
+    let d1 = hex::encode(*crate::codec::sha256(&chunk1));
+    let dm = hex::encode(*crate::codec::sha256(&manifest));
+    client.workspace.store.put_chunk(&d0, &chunk0).unwrap();
+    client.workspace.store.put_chunk(&d1, &chunk1).unwrap();
+    let plan = UploadPlan {
+        management: None,
+        upload_id: "aa".repeat(32),
+        object_id: "bb".repeat(32),
+        version_id: "cc".repeat(32),
+        root_generation: 1,
+        epoch: 0,
+        control_head: None,
+        kind: "backup".into(),
+        chunks: vec![
+            ChunkRef {
+                digest: d0.clone(),
+                size: chunk0.len() as u64,
+            },
+            ChunkRef {
+                digest: d1.clone(),
+                size: chunk1.len() as u64,
+            },
+        ],
+        manifest_digest: dm.clone(),
+        manifest_size: manifest.len() as u64,
+        expires_at: crate::now_ms() + 600_000,
+    };
+    let slot_json = |origin: &str, name: &str, bytes: &[u8], digest: &str, generation: usize| {
+        let checksum =
+            base64::engine::general_purpose::STANDARD.encode(*crate::codec::sha256(bytes));
+        json!({
+            "url": format!("{origin}/__r2/bucket/v1/account/test/{}/{name}/{digest}?gen={generation}", "aa".repeat(32)),
+            "size": bytes.len(),
+            "digest": digest,
+            "signed_headers": {
+                "content-length": bytes.len().to_string(),
+                "if-none-match": "*",
+                "x-amz-checksum-sha256": checksum
+            }
+        })
+    };
+    let grants = Arc::new(AtomicUsize::new(0));
+    let slot0_puts = Arc::new(AtomicUsize::new(0));
+    let legacy_puts = Arc::new(AtomicUsize::new(0));
+    let stored = Arc::new(Mutex::new(BTreeSet::<String>::new()));
+    let (grants_s, slot0_s, legacy_s, stored_s) = (
+        grants.clone(),
+        slot0_puts.clone(),
+        legacy_puts.clone(),
+        stored.clone(),
+    );
+    let (origin_s, plan_s, c0, c1, mf) = (
+        origin.clone(),
+        plan.clone(),
+        chunk0.clone(),
+        chunk1.clone(),
+        manifest.clone(),
+    );
+    let server = tokio::spawn(async move {
+        loop {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                break;
+            };
+            let (grants_s, slot0_s, legacy_s, stored_s) = (
+                grants_s.clone(),
+                slot0_s.clone(),
+                legacy_s.clone(),
+                stored_s.clone(),
+            );
+            let (origin_s, plan_s, c0, c1, mf) = (
+                origin_s.clone(),
+                plan_s.clone(),
+                c0.clone(),
+                c1.clone(),
+                mf.clone(),
+            );
+            tokio::spawn(async move {
+                let mut raw = Vec::new();
+                let (method, path, head, body) = loop {
+                    let mut buf = [0u8; 8192];
+                    let n = socket.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        return;
+                    }
+                    raw.extend_from_slice(&buf[..n]);
+                    let Some(end) = raw.windows(4).position(|b| b == b"\r\n\r\n") else {
+                        continue;
+                    };
+                    let head = String::from_utf8_lossy(&raw[..end]).into_owned();
+                    let lower = head.to_lowercase();
+                    let len: usize = lower
+                        .lines()
+                        .find_map(|l| l.strip_prefix("content-length:"))
+                        .unwrap_or("0")
+                        .trim()
+                        .parse()
+                        .unwrap();
+                    if raw.len() < end + 4 + len {
+                        continue;
+                    }
+                    let mut parts = head.lines().next().unwrap().split_whitespace();
+                    let method = parts.next().unwrap().to_owned();
+                    let path = parts.next().unwrap().to_owned();
+                    break (method, path, lower, raw[end + 4..end + 4 + len].to_vec());
+                };
+                let (status, reply_body) = if method == "PUT" && path.starts_with("/__r2/") {
+                    assert!(!head.contains("x-dmsg-pop:"));
+                    assert!(head.contains("if-none-match: *"));
+                    let clean = path.split('?').next().unwrap();
+                    let segs: Vec<&str> = clean.split('/').collect();
+                    let name = segs[segs.len() - 2];
+                    let digest = segs[segs.len() - 1];
+                    assert_eq!(hex::encode(*crate::codec::sha256(&body)), digest);
+                    if name == "0" && slot0_s.fetch_add(1, Ordering::SeqCst) == 0 {
+                        (403, String::new())
+                    } else {
+                        stored_s.lock().unwrap().insert(name.to_owned());
+                        (if name == "1" { 412 } else { 200 }, String::new())
+                    }
+                } else if method == "POST" && path.ends_with("/uploads") {
+                    (200, r#"{"ok":true,"data":{}}"#.to_owned())
+                } else if method == "GET" && path.ends_with("/upload-urls") {
+                    let generation = grants_s.fetch_add(1, Ordering::SeqCst) + 1;
+                    let data = json!({
+                        "ok": true,
+                        "data": {
+                            "upload_id": plan_s.upload_id,
+                            "expires_at": crate::now_ms() + 60_000 + (generation as u64) * 1_000,
+                            "manifest": slot_json(&origin_s, "manifest", &mf, &plan_s.manifest_digest, generation),
+                            "chunks": [
+                                slot_json(&origin_s, "0", &c0, &plan_s.chunks[0].digest, generation),
+                                slot_json(&origin_s, "1", &c1, &plan_s.chunks[1].digest, generation)
+                            ]
+                        }
+                    });
+                    (200, data.to_string())
+                } else if method == "POST" && path.ends_with("/uploads/finalize") {
+                    (
+                        200,
+                        json!({
+                            "ok": true,
+                            "data": {
+                                "upload_id": plan_s.upload_id,
+                                "object_id": plan_s.object_id,
+                                "version_id": plan_s.version_id,
+                                "digest": plan_s.manifest_digest,
+                                "total_bytes": c0.len() + c1.len() + mf.len(),
+                                "root_generation": 1,
+                                "epoch": 0,
+                                "kind": "backup"
+                            }
+                        })
+                        .to_string(),
+                    )
+                } else {
+                    if path.contains("/chunks/") {
+                        legacy_s.fetch_add(1, Ordering::SeqCst);
+                    }
+                    (
+                        404,
+                        r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND"}}"#
+                            .to_owned(),
+                    )
+                };
+                let _ = socket
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {status} Test\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply_body}",
+                            reply_body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .await;
+            });
+        }
+    });
+
+    client
+        .upload("/v1/accounts/test", &plan, &manifest, Source::Store, false)
+        .await
+        .unwrap();
+    assert_eq!(legacy_puts.load(Ordering::SeqCst), 0);
+    assert_eq!(grants.load(Ordering::SeqCst), 2);
+    assert_eq!(slot0_puts.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        *stored.lock().unwrap(),
+        BTreeSet::from(["0".to_owned(), "1".to_owned(), "manifest".to_owned()])
+    );
+
+    // Reject untrusted storage host before touching the network.
+    let bad = UploadSlot {
+        url: "https://evil.r2.cloudflarestorage.com/bucket/key".into(),
+        digest: d1.clone(),
+        size: 1,
+        signed_headers: BTreeMap::from([
+            ("content-length".into(), "1".into()),
+            ("if-none-match".into(), "*".into()),
+            (
+                "x-amz-checksum-sha256".into(),
+                base64::engine::general_purpose::STANDARD.encode(*crate::codec::sha256(&chunk1)),
+            ),
+        ]),
+    };
+    assert!(matches!(
+        client.cloud.upload_slot(&bad, chunk1).await,
+        Err(Error::IntegrityFailed)
+    ));
+    server.abort();
 }
