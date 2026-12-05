@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
-import { setLocale } from '$lib/i18n'
+import { loadCatalog, setLocale } from '$lib/i18n'
 import {
   assemble,
   openManifest,
@@ -56,6 +56,10 @@ let file: ShareFile
 let save: ReturnType<typeof vi.spyOn>
 const body =
   '# Project brief\n\nRead this **online**.\n\n![pixel](https://tracker.test/image)'
+
+beforeAll(async () => {
+  await loadCatalog('zh')
+})
 
 beforeEach(async () => {
   vi.clearAllMocks()

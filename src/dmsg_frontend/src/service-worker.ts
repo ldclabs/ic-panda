@@ -9,6 +9,7 @@ import {
 } from 'workbox-precaching'
 import { registerRoute } from 'workbox-routing'
 import { CacheFirst } from 'workbox-strategies'
+import { catalogCacheName, isCatalogResponse } from './lib/i18n/catalog-cache'
 
 declare let self: ServiceWorkerGlobalScope
 
@@ -24,16 +25,20 @@ if (indexHtml) {
   precaches.push(Object.assign({}, indexHtml, { url: 'index.html' }))
 }
 precacheAndRoute(precaches)
-// Cache non-precached immutable chunks (such as on-demand locale catalogs)
-// when first requested instead of precaching all 22 non-English bundles.
+// The asset canister can respond to a missing asset with the HTML shell.
 registerRoute(
-  ({ request, sameOrigin, url }) =>
+  ({ sameOrigin, url }) =>
     sameOrigin &&
-    request.destination === 'script' &&
-    url.pathname.startsWith('/_app/immutable/chunks/'),
+    /^\/_app\/immutable\/assets\/locale-[^/]+\.json$/.test(url.pathname),
   new CacheFirst({
-    cacheName: 'dmsg-lazy-chunks',
-    plugins: [new ExpirationPlugin({ maxEntries: 64 })]
+    cacheName: catalogCacheName,
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 64 }),
+      {
+        cacheWillUpdate: async ({ response }) =>
+          isCatalogResponse(response) ? response : null
+      }
+    ]
   })
 )
 cleanupOutdatedCaches()

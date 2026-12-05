@@ -129,7 +129,7 @@ describe('i18n source coverage', () => {
   })
 
   it('keeps Chinese copy in the catalogs', () => {
-    // CJK text, full-width punctuation included, belongs in messages/zh.ts;
+    // CJK text, full-width punctuation included, belongs in messages/locale-zh.json;
     // code comments may use it.
     const cjk = /[　-〿㐀-鿿＀-￯]/
     const problems: string[] = []

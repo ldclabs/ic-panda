@@ -1,4 +1,5 @@
 import { derived, get, writable } from 'svelte/store'
+import { catalogCacheName, isCatalogResponse } from './catalog-cache'
 import {
   defaultLocale,
   LOCALE_STORAGE_KEY,
@@ -12,39 +13,51 @@ import type { Messages, MessageKey } from './messages/en'
 export * from './locales'
 export type { Messages, MessageKey } from './messages/en'
 
-const loaders = {
-  zh: () => import('./messages/zh'),
-  ru: () => import('./messages/ru'),
-  ar: () => import('./messages/ar'),
-  fr: () => import('./messages/fr'),
-  es: () => import('./messages/es'),
-  'zh-Hant': () => import('./messages/zh-Hant'),
-  'hi': () => import('./messages/hi'),
-  'id': () => import('./messages/id'),
-  'pt-BR': () => import('./messages/pt-BR'),
-  'ja': () => import('./messages/ja'),
-  'de': () => import('./messages/de'),
-  'ko': () => import('./messages/ko'),
-  'it': () => import('./messages/it'),
-  'tr': () => import('./messages/tr'),
-  vi: () => import('./messages/vi'),
-  th: () => import('./messages/th'),
-  fil: () => import('./messages/fil'),
-  ms: () => import('./messages/ms'),
-  bn: () => import('./messages/bn'),
-  ur: () => import('./messages/ur'),
-  pl: () => import('./messages/pl'),
-  nl: () => import('./messages/nl')
-}
+const catalogUrls = import.meta.glob<string>('./messages/locale-*.json', {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline'
+})
 const catalogs = new Map<Locale, Messages>([['en', en]])
 const pending = new Map<Locale, Promise<Messages>>()
+
+async function fetchCatalog(locale: Locale): Promise<Messages> {
+  const url = catalogUrls[`./messages/locale-${locale}.json`]
+  if (!url) throw new Error(`No catalog for locale ${locale}`)
+
+  const response = await fetch(url)
+  if (!isCatalogResponse(response)) {
+    throw new Error(`Could not load the ${locale} catalog`)
+  }
+
+  // Keep catalogs fetched before the current worker takes control.
+  const cacheResponse =
+    import.meta.env.PROD &&
+    navigator.serviceWorker &&
+    typeof caches !== 'undefined'
+      ? response.clone()
+      : undefined
+  const messages: Messages = await response.json()
+  if (cacheResponse) {
+    await caches
+      .open(catalogCacheName)
+      .then(async (cache) => {
+        if (!(await cache.match(url))) await cache.put(url, cacheResponse)
+      })
+      .catch(() => {
+        // Online language switching still works when the cache is unavailable.
+      })
+  }
+  return messages
+}
+
 export async function loadCatalog(locale: Locale): Promise<Messages> {
   const cached = catalogs.get(locale)
   if (cached) return cached
   let request = pending.get(locale)
   if (!request) {
-    request = loaders[locale as keyof typeof loaders]()
-      .then(({ default: messages }) => {
+    request = fetchCatalog(locale)
+      .then((messages) => {
         catalogs.set(locale, messages)
         return messages
       })

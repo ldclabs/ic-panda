@@ -25,7 +25,8 @@ Unsupported preferences are skipped, with English as the final fallback.
 ```
 
 Catalogs use short camelCase semantic keys (matching `dmsg_desktop`), defined in
-`messages/en.ts` and mirrored by every translated catalog via `satisfies Messages`.
+`messages/en.ts` and mirrored by the JSON catalogs in `messages/locale-*.json`.
+Tests check that each catalog contains the same keys and interpolation parameters.
 `$t`, `tr`, and `translate` accept strictly typed `MessageKey` values. Use
 whole sentences and named `{parameters}` for values that translators may need to
 reorder. Svelte escapes the returned string; do not render translations with
@@ -39,11 +40,12 @@ messages outside components use `tr`. For runtime or remote error strings use
 while leaving unknown remote error text unchanged.
 
 The root layout's load function waits for the initial catalog, so the page and
-its fragment targets exist when SvelteKit restores scroll. Other languages load on demand
-and are excluded from the Service Worker precache manifest (cached on first use via
-runtime `CacheFirst` routing); a failed switch leaves the previous language usable
-and can be retried. A failed startup catalog falls back to English without deleting
-the stored preference.
+its fragment targets exist when SvelteKit restores scroll. The browser fetches
+versioned JSON catalogs on demand. The service worker caches successful catalog
+responses, and the page fills the same cache if it loads a catalog before the
+worker takes control. A failed switch leaves the previous language usable and can
+be retried. A failed startup catalog falls back to English without deleting the
+stored preference.
 `setLocale` applies document `lang` and `dir`, persists the choice when storage is
 available, and protects against out-of-order downloads. `app.html` also sets
 `lang` and `dir` before paint; its detection logic is checked against the registry.

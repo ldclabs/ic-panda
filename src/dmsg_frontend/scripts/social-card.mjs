@@ -60,9 +60,18 @@ async function fits(lines, size, width) {
   return lines.length <= 2 && (await Promise.all(lines.map((line) => measure(line, size)))).every((measured) => measured <= width)
 }
 for (const locale of requested.length ? requested : locales) {
-  const { default: copy } = await readModule(
-    `../src/lib/i18n/messages/${locale}.ts`
-  )
+  const copy =
+    locale === 'en'
+      ? (await readModule('../src/lib/i18n/messages/en.ts')).default
+      : JSON.parse(
+          await readFile(
+            new URL(
+              `../src/lib/i18n/messages/locale-${locale}.json`,
+              import.meta.url
+            ),
+            'utf8'
+          )
+        )
   const rtl = localeDir(locale) === 'rtl'
   const direction = rtl ? 'rtl' : 'ltr'
   const x = rtl ? 1136 : 64
