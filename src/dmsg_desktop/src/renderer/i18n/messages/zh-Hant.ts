@@ -3284,6 +3284,8 @@ export default {
     "emailDomainContinueDns": "下一步：配置 DNS",
     "emailDomainDnsInstructions": "请在 DNS 服务商处添加 TXT 验证记录与 MX 记录，然后点击“校验 DNS”。",
     "emailDomainVerifiedToast": "域名 DNS 校验通过",
+    "emailDomainInboundDkimHint": "收信已生效；發信需先完成網域 DKIM 設定，再點擊「校驗 DNS」重新驗證。",
+    "emailDomainDkimRecordsHeading": "DKIM 記錄（用於發信，新增以下 CNAME）",
     "emailDomainUnboundToast": "已解绑域名",
     "emailAliasesHint": "创建 @dmsg.net 隐私别名转发到你的加密邮箱，对外隐藏主身份。",
     "emailAliasAnnualCap": "年度创建限额：{used} / {max}",

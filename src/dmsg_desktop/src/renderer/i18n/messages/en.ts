@@ -3298,6 +3298,8 @@ const messages = {
     "emailDomainContinueDns": "Continue to DNS records",
     "emailDomainDnsInstructions": "Add the TXT verification record and MX records at your DNS provider, then click Verify DNS.",
     "emailDomainVerifiedToast": "Domain DNS verified",
+    "emailDomainInboundDkimHint": "Receiving is active. Complete DKIM setup and verify DNS again to enable sending.",
+    "emailDomainDkimRecordsHeading": "DKIM records (for sending)",
     "emailDomainUnboundToast": "Domain unbound",
     "emailAliasesHint": "Create disposable @dmsg.net aliases that forward into your encrypted inbox without revealing your primary address.",
     "emailAliasAnnualCap": "Annual creations: {used} / {max}",

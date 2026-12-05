@@ -50,12 +50,29 @@ export function emailContactsFixture(methods, peer) {
     'email/domain': ({action, domain, catch_all, senders}) => {
       if (action === 'claim') {
         const entry = {domain_norm: domain, catch_all, senders, status: 'pending_verify', outbound_enabled: false,
-          dns_records: { verify_txt: {host: '_dmsg-verify.' + domain, value: 'fixture-record'}, mx: [{priority: 10, host: 'mx.example.org'}] }}
+          dns_records: {
+            verify_txt: {host: '_dmsg-verify.' + domain, value: 'fixture-record'},
+            mx: [{priority: 10, host: 'mx.example.org'}],
+            dkim: [
+              {host: 'dkim1._domainkey.' + domain, value: 'dkim1.dkim.example.org'},
+              {host: 'dkim2._domainkey.' + domain, value: 'dkim2.dkim.example.org'},
+              {host: 'dkim3._domainkey.' + domain, value: 'dkim3.dkim.example.org'}
+            ]
+          }}
         settings.domains.push(entry)
         return entry
       }
       const entry = settings.domains.find(d => d.domain_norm === domain)
-      if (action === 'verify') entry.status = 'active_inbound_only'
+      if (action === 'verify') {
+        if (entry.status === 'active_inbound_only') {
+          entry.status = 'active_full'
+          entry.outbound_enabled = true
+          entry.dkim_verified_at = Date.now()
+        } else {
+          entry.status = 'active_inbound_only'
+          entry.dkim_verified_at = null
+        }
+      }
       if (action === 'update') entry.catch_all = catch_all
       if (action === 'unbind') settings.domains.splice(settings.domains.indexOf(entry), 1)
       return entry
@@ -226,9 +243,65 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await dialog().getByText('Continue to DNS records').click()
   await dialog().getByText('fixture-record', {exact:true}).waitFor()
   await screenshot('14-dns-records')
+  const dialogCopyCheck = await dialog().evaluate((el) => {
+    const buttons = [...el.querySelectorAll('button')].filter(b => b.textContent?.trim() === 'Copy')
+    return buttons.map(b => {
+      const style = getComputedStyle(b)
+      const rect = b.getBoundingClientRect()
+      const svg = b.querySelector('svg')?.getBoundingClientRect()
+      return {
+        display: style.display,
+        alignItems: style.alignItems,
+        mono: /monospace/i.test(style.fontFamily),
+        deltaY: svg ? Math.abs((svg.top + svg.height / 2) - (rect.top + rect.height / 2)) : 99
+      }
+    })
+  })
+  assert.equal(dialogCopyCheck.length, 8)
+  for (const item of dialogCopyCheck) {
+    assert.ok(item.display === 'flex' || item.display === 'inline-flex', `unexpected display ${item.display}`)
+    assert.equal(item.alignItems, 'center')
+    assert.equal(item.mono, false)
+    assert.ok(item.deltaY <= 1.5, `CopyButton icon misaligned by ${item.deltaY}px`)
+  }
+  await dialog().getByRole('button', {name:'Verify DNS'}).click()
+  await dialog().getByText('Receiving is active. Complete DKIM setup and verify DNS again to enable sending.').waitFor()
+  await dialog().getByRole('button', {name:'Done'}).click()
+  const domainRow = id('email-settings-view').locator('div.rounded-xl').filter({hasText:'studio.example'}).first()
+  await domainRow.getByText('Inbound only', {exact:true}).waitFor()
+  await domainRow.getByText('Receiving is active. Complete DKIM setup and verify DNS again to enable sending.').waitFor()
+  await main.evaluate(() => document.querySelectorAll('[role="status"][aria-live="polite"] button[aria-label]').forEach(button => button.click()))
+  await formMatrix(app, main, out, 'email-domain-inbound', '[data-testid="email-settings-view"]', [
+    ['zh', 'light', 1180, 760],
+    ['zh', 'dark', 1180, 760],
+    ['ar', 'dark', 1180, 760],
+    ['en', 'light', 760, 540]
+  ])
+  await size(1180, 760)
+  await domainRow.getByRole('button', {name:'Verify DNS'}).click()
+  await dialog().getByText('dkim1.dkim.example.org', {exact:true}).waitFor()
   await dialog().getByRole('button', {name:'Verify DNS'}).click()
   await dialog().getByText('Domain DNS verified').waitFor()
   await dialog().getByRole('button', {name:'Done'}).click()
+  await domainRow.getByText('Active (Send & Receive)', {exact:true}).waitFor()
+  assert.equal(await domainRow.getByRole('button', {name:'Verify DNS'}).count(), 0)
+  const aliasCopyCheck = await id('email-settings-view').evaluate((el) => {
+    const btn = [...el.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Copy')
+    if (!btn) return null
+    const style = getComputedStyle(btn)
+    const rect = btn.getBoundingClientRect()
+    const svg = btn.querySelector('svg')?.getBoundingClientRect()
+    return {
+      display: style.display,
+      alignItems: style.alignItems,
+      mono: /monospace/i.test(style.fontFamily),
+      deltaY: svg ? Math.abs((svg.top + svg.height / 2) - (rect.top + rect.height / 2)) : 99
+    }
+  })
+  assert.ok(aliasCopyCheck && (aliasCopyCheck.display === 'flex' || aliasCopyCheck.display === 'inline-flex'))
+  assert.equal(aliasCopyCheck.alignItems, 'center')
+  assert.equal(aliasCopyCheck.mono, false)
+  assert.ok(aliasCopyCheck.deltaY <= 1.5, `alias CopyButton icon misaligned by ${aliasCopyCheck.deltaY}px`)
   await id('email-settings-view').getByText('Unbind domain').click()
   await dialog().getByText('studio.example', {exact:true}).waitFor()
   methods['email/domain'] = fail

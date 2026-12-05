@@ -5,6 +5,7 @@
   import type { Glyph } from './glyphs'
   import Icon from './Icon.svelte'
   import { pop } from './motion'
+  import { buttonClass } from './ui'
 
   /**
    * Copies text the window already shows, such as a link or a token. The
@@ -19,6 +20,7 @@
     icon = 'copy',
     testid,
     onclick,
+    class: className,
     ...rest
   }: Omit<HTMLButtonAttributes, 'value'> & {
     value: string | (() => string)
@@ -52,7 +54,7 @@
   $effect(() => () => clearTimeout(timer))
 </script>
 
-<button type="button" {...rest} data-testid={testid} data-copied={copied || undefined} onclick={copy}>
-  {#key copied}<span class="inline-flex shrink-0" in:pop><Icon name={copied ? 'check' : icon} /></span>{/key}{label ?? ''}
+<button type="button" {...rest} class={className || buttonClass('ghost', 'xs')} data-testid={testid} data-copied={copied || undefined} onclick={copy}>
+  {#key copied}<span class="inline-flex shrink-0 items-center justify-center" in:pop><Icon name={copied ? 'check' : icon} /></span>{/key}{label ?? ''}
 </button>
 <span class="sr-only" role="status">{copied ? t('copiedText') : ''}</span>

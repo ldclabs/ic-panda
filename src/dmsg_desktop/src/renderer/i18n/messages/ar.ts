@@ -3294,6 +3294,8 @@ export default {
     "emailDomainContinueDns": "عرض سجلات DNS",
     "emailDomainDnsInstructions": "أضف سجلات TXT وMX لدى مزوّد DNS ثم ابدأ التحقق.",
     "emailDomainVerifiedToast": "تم التحقق من DNS للنطاق",
+    "emailDomainInboundDkimHint": "الاستلام نشط. أكمل إعداد DKIM ثم أعد التحقق من DNS لتفعيل الإرسال.",
+    "emailDomainDkimRecordsHeading": "سجلات DKIM (للإرسال)",
     "emailDomainUnboundToast": "تم إلغاء ربط النطاق",
     "emailAliasesHint": "تتيح هذه العناوين المستعارة على ‎@dmsg.net‎ استلام البريد دون كشف عنوانك الأساسي.",
     "emailAliasAnnualCap": "عدد الأسماء المُنشأة سنويًا: {used} من {max}",

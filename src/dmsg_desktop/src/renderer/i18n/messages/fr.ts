@@ -3294,6 +3294,8 @@ export default {
     "emailDomainContinueDns": "Voir les enregistrements DNS",
     "emailDomainDnsInstructions": "Ajoutez les enregistrements TXT et MX chez votre fournisseur DNS, puis lancez la vérification.",
     "emailDomainVerifiedToast": "DNS du domaine vérifié",
+    "emailDomainInboundDkimHint": "La réception est active. Terminez la configuration DKIM, puis relancez la vérification DNS pour activer l’envoi.",
+    "emailDomainDkimRecordsHeading": "Enregistrements DKIM (pour l’envoi)",
     "emailDomainUnboundToast": "Domaine dissocié",
     "emailAliasesHint": "Ces alias en @dmsg.net reçoivent du courrier sans révéler votre adresse principale.",
     "emailAliasAnnualCap": "Créations annuelles : {used} sur {max}",

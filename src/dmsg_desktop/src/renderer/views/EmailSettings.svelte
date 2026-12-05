@@ -41,7 +41,9 @@
   let domainCatchAll = $state(true)
   let domainSenders = $state('me')
   let claimedDomain = $state<any>(null)
+  let verifiedResult = $state<{ status?: string; dkim_verified_at?: number | null } | null>(null)
   let unbindTarget = $state<string | null>(null)
+  const claimedRecords = new Map<string, { verify_token?: string; dns_records: any }>()
 
   // Add privacy alias dialog state.
   let aliasDialogOpen = $state(false)
@@ -86,21 +88,52 @@
     domainCatchAll = true
     domainSenders = 'me'
     claimedDomain = null
+    verifiedResult = null
     domainStep = 1
     domainDialogOpen = true
   }
 
-  function showDomainRecords(domain: any) {
+  function domainDnsRecords(domain: any) {
+    if (domain.dns_records) return domain.dns_records
+    const saved = claimedRecords.get(domain.domain_norm)
+    if (saved && saved.verify_token === domain.verify_token) return saved.dns_records
+    return null
+  }
+
+  function showDomainRecords(domain: any, records: any, keepOutcome = false) {
     dialogError = ''
-    claimedDomain = {
-      ...domain,
-      dns_records: domain.dns_records ?? {
-        verify_txt: { host: `_dmsg-verify.${domain.domain_norm}`, value: `dmsg-verify=${domain.verify_token}` },
-        mx: [{priority: 10, host: 'mx1.dmsg.net'}, {priority: 20, host: 'mx2.dmsg.net'}]
-      }
-    }
+    if (!keepOutcome) verifiedResult = null
+    claimedDomain = { ...domain, dns_records: records }
     domainStep = 2
     domainDialogOpen = true
+  }
+
+  function openOrVerifyDomain(domain: any) {
+    const records = domainDnsRecords(domain)
+    if (domain.status === 'active_inbound_only') {
+      if (records?.dkim?.length) {
+        verifiedResult = { status: domain.status, dkim_verified_at: domain.dkim_verified_at }
+        showDomainRecords(domain, records, true)
+        return
+      }
+      void verifyDomain(domain.domain_norm)
+      return
+    }
+    if (records) {
+      showDomainRecords(domain, records)
+      return
+    }
+    void verifyDomain(domain.domain_norm)
+  }
+
+  function verificationOutcome(result: { status?: string; dkim_verified_at?: number | null } | null) {
+    if (result?.status === 'active_inbound_only') {
+      if (settings?.outbound_allowed && result.dkim_verified_at == null) {
+        return { tone: 'warn' as const, text: () => t('emailDomainInboundDkimHint') }
+      }
+      return { tone: 'info' as const, text: () => t('emailInboundOnly') }
+    }
+    return { tone: 'ok' as const, text: () => t('emailDomainVerifiedToast') }
   }
 
   async function claimDomain() {
@@ -112,13 +145,21 @@
         .split(/[,;\s]+/)
         .map((s) => s.trim())
         .filter(Boolean)
-      claimedDomain = await call<any>('email/domain', {
+      const claimed = await call<any>('email/domain', {
         action: 'claim',
         domain: domainInput.trim(),
         catch_all: domainCatchAll,
         senders
       })
       if (!alive) return
+      claimedDomain = claimed
+      verifiedResult = null
+      if (claimed?.dns_records) {
+        claimedRecords.set(claimed.domain_norm, {
+          verify_token: claimed.verify_token,
+          dns_records: claimed.dns_records
+        })
+      }
       domainStep = 2
       await refreshSettings()
     } catch (e) {
@@ -133,10 +174,39 @@
     dialogError = ''
     error = ''
     try {
-      await call('email/domain', { action: 'verify', domain: domainName })
+      const hadDkim = Boolean(
+        claimedDomain?.domain_norm === domainName && claimedDomain?.dns_records?.dkim?.length
+      )
+      const result = await call<any>('email/domain', { action: 'verify', domain: domainName })
       if (!alive) return
-      toast(() => t('emailDomainVerifiedToast'))
-      if (domainDialogOpen) domainStep = 3
+      verifiedResult = result ?? null
+      if (result?.status === 'active_full') {
+        claimedRecords.delete(domainName)
+      } else if (result?.dns_records) {
+        claimedRecords.set(domainName, {
+          verify_token: result.verify_token,
+          dns_records: result.dns_records
+        })
+      }
+      const outcome = verificationOutcome(verifiedResult)
+      toast(outcome.text)
+      const returnedDkim = result?.dns_records?.dkim
+      const pendingDkim =
+        result?.status === 'active_inbound_only' &&
+        settings?.outbound_allowed &&
+        result.dkim_verified_at == null &&
+        Array.isArray(returnedDkim) &&
+        returnedDkim.length > 0
+      if (pendingDkim && (!domainDialogOpen || !hadDkim)) {
+        claimedDomain = { ...result, dns_records: result.dns_records }
+        domainStep = 2
+        domainDialogOpen = true
+      } else if (domainDialogOpen) {
+        if (result?.dns_records) {
+          claimedDomain = { ...claimedDomain, ...result, dns_records: result.dns_records }
+        }
+        domainStep = 3
+      }
       await refreshSettings()
     } catch (e) {
       if (domainDialogOpen) dialogError = errorText(e)
@@ -163,6 +233,7 @@
     busy = true
     try {
       await call('email/domain', { action: 'unbind', domain: unbindTarget })
+      claimedRecords.delete(unbindTarget)
       toast(() => t('emailDomainUnboundToast'))
       await refreshSettings()
     } finally {
@@ -269,6 +340,7 @@
 
   $effect(() => {
     if (unlocked) untrack(() => void refreshSettings())
+    else claimedRecords.clear()
   })
   onDestroy(() => { alive = false })
 </script>
@@ -322,6 +394,7 @@
         {:else}
           <div class="grid gap-2.5">
             {#each domains as d (d.domain_norm)}
+              {@const needsDkim = d.status === 'active_inbound_only' && settings.outbound_allowed && d.dkim_verified_at == null}
               <div class="grid gap-2 rounded-xl border border-line bg-surface-2/60 p-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <bdi dir="ltr" class="min-w-0 break-all font-mono text-body font-medium text-ink">{d.domain_norm}</bdi>
@@ -341,12 +414,12 @@
                             ? t('emailDomainStatusPending')
                             : t('emailDomainStatusDnsError')}
                     </Pill>
-                    {#if d.status === 'pending_verify' || d.status === 'suspended_dns'}
+                    {#if d.status === 'pending_verify' || d.status === 'suspended_dns' || needsDkim}
                       <button
                         type="button"
                         class={buttonClass('secondary', 'xs')}
                         disabled={busy}
-                        onclick={() => d.verify_token || d.dns_records ? showDomainRecords(d) : verifyDomain(d.domain_norm)}
+                        onclick={() => openOrVerifyDomain(d)}
                       >
                         {t('emailVerifyDns')}
                       </button>
@@ -361,6 +434,9 @@
                     </button>
                   </div>
                 </div>
+                {#if needsDkim}
+                  <p class="text-caption text-muted">{t('emailDomainInboundDkimHint')}</p>
+                {/if}
                 <Switch
                   bind:checked={() => d.catch_all, v => toggleDomainCatchAll(d.domain_norm, v)}
                   disabled={busy}
@@ -409,7 +485,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
                 <div class="flex min-w-0 flex-wrap items-center gap-2">
                   <bdi dir="ltr" class="min-w-0 break-all font-mono text-body text-ink">{a.alias_norm}@dmsg.net</bdi>
-                  <CopyButton value={`${a.alias_norm}@dmsg.net`} label={t('copy')} />
+                  <CopyButton class={buttonClass('ghost', 'xs')} value={`${a.alias_norm}@dmsg.net`} label={t('copy')} />
                   {#if !a.outbound_enabled}
                     <Pill tone="neutral">{t('emailInboundOnly')}</Pill>
                   {/if}
@@ -494,18 +570,40 @@
           </button>
         </div>
       {:else if domainStep === 2 && claimedDomain}
+        {#if verifiedResult?.status === 'active_inbound_only'}
+          {@const outcome = verificationOutcome(verifiedResult)}
+          <Notice tone={outcome.tone}>{outcome.text()}</Notice>
+        {/if}
         <p class="text-callout text-muted">{t('emailDomainDnsInstructions')}</p>
-        <div class="grid gap-2 rounded-xl border border-line bg-surface-2 p-3 font-mono text-code">
+        <div class="grid gap-2 rounded-xl border border-line bg-surface-2 p-3">
           <div class="flex items-center justify-between gap-2">
-            <span>TXT · {claimedDomain.dns_records?.verify_txt?.host}</span>
-            <CopyButton value={claimedDomain.dns_records?.verify_txt?.value ?? ''} label={t('copy')} />
+            <bdi dir="ltr" class="min-w-0 break-all font-mono text-code text-ink">TXT · {claimedDomain.dns_records?.verify_txt?.host}</bdi>
+            <CopyButton class={buttonClass('ghost', 'xs')} value={claimedDomain.dns_records?.verify_txt?.value ?? ''} label={t('copy')} />
           </div>
-          <div class="break-all text-muted">{claimedDomain.dns_records?.verify_txt?.value}</div>
+          <bdi dir="ltr" class="break-all font-mono text-code text-muted">{claimedDomain.dns_records?.verify_txt?.value}</bdi>
           {#each claimedDomain.dns_records?.mx ?? [] as mx}
             <div class="flex items-center justify-between gap-2">
-              <bdi dir="ltr">MX {mx.priority} · {mx.host}</bdi><CopyButton value={mx.host} label={t('copy')} />
+              <bdi dir="ltr" class="min-w-0 break-all font-mono text-code text-ink">MX {mx.priority} · {mx.host}</bdi>
+              <CopyButton class={buttonClass('ghost', 'xs')} value={mx.host} label={t('copy')} />
             </div>
           {/each}
+          {#if (claimedDomain.dns_records?.dkim ?? []).length > 0}
+            <p class="mt-1 border-t border-line pt-2 text-caption font-medium text-muted">
+              {t('emailDomainDkimRecordsHeading')}
+            </p>
+            {#each claimedDomain.dns_records.dkim as rec (rec.host)}
+              <div class="grid gap-1 border-t border-line/60 pt-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <bdi dir="ltr" class="min-w-0 break-all font-mono text-code text-ink">CNAME · {rec.host}</bdi>
+                  <CopyButton class={buttonClass('ghost', 'xs')} value={rec.host} label={t('copy')} />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <bdi dir="ltr" class="min-w-0 break-all font-mono text-code text-muted">{rec.value}</bdi>
+                  <CopyButton class={buttonClass('ghost', 'xs')} value={rec.value} label={t('copy')} />
+                </div>
+              </div>
+            {/each}
+          {/if}
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" class={buttonClass('ghost', 'sm')} disabled={busy} onclick={() => (domainDialogOpen = false)}>{t('close')}</button>
@@ -514,8 +612,14 @@
           </button>
         </div>
       {:else}
-        <Notice tone="ok">{t('emailDomainVerifiedToast')}</Notice>
-        <div class="flex justify-end">
+        {@const outcome = verificationOutcome(verifiedResult)}
+        <Notice tone={outcome.tone}>{outcome.text()}</Notice>
+        <div class="flex justify-end gap-2">
+          {#if verifiedResult?.status === 'active_inbound_only' && claimedDomain?.dns_records?.dkim?.length}
+            <button type="button" class={buttonClass('secondary', 'sm')} disabled={busy} onclick={() => (domainStep = 2)}>
+              {t('emailDomainContinueDns')}
+            </button>
+          {/if}
           <button type="button" class={buttonClass('primary', 'sm')} disabled={busy} onclick={() => (domainDialogOpen = false)}>{t('done')}</button>
         </div>
       {/if}

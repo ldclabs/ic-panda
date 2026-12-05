@@ -1109,7 +1109,7 @@
       <div class="flex flex-wrap gap-2">
         <button class={buttonClass('secondary', 'sm')} disabled={vcardBusy} onclick={chooseVcard} data-testid="contacts-vcard-pick">{t('chooseFile')}</button>
         <button class={buttonClass('subtle', 'sm')} disabled={vcardBusy} onclick={exportVcardNow} data-testid="contacts-vcard-export">{t('contactsVcardExport')}</button>
-        {#if vcardExportText}<CopyButton value={vcardExportText} label={t('copy')} />{/if}
+        {#if vcardExportText}<CopyButton class={buttonClass('subtle', 'sm')} value={vcardExportText} label={t('copy')} />{/if}
       </div>
       <TextArea
         bind:value={vcardDraft} disabled={vcardBusy} oninput={() => { vcardResult = null; vcardError = '' }}
