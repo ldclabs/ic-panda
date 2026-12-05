@@ -78,27 +78,24 @@ async fn fetch_upload_grant<H: Hold>(h: &H, path: &str) -> Result<UploadGrant> {
         .map_err(|_| Error::IntegrityFailed)
 }
 
-fn should_fallback_upload_urls(error: &Error) -> bool {
-    match error {
-        Error::NotFound | Error::UnsupportedProtocol => true,
-        Error::Unavailable(message) => message.contains("R2 upload PUT configuration"),
-        _ => false,
-    }
-}
-
 async fn send_upload_slot(
     client: Cloud,
     pos: usize,
     index: usize,
-    expiry: u64,
+    grant_version: usize,
     slot: UploadSlot,
     bytes: Vec<u8>,
     delay_ms: u64,
-) -> (usize, usize, u64, Result<()>) {
+) -> (usize, usize, usize, Result<()>) {
     if delay_ms > 0 {
         futures_timer::Delay::new(std::time::Duration::from_millis(delay_ms)).await;
     }
-    (pos, index, expiry, client.upload_slot(&slot, bytes).await)
+    (
+        pos,
+        index,
+        grant_version,
+        client.upload_slot(&slot, bytes).await,
+    )
 }
 
 struct UploadBatch<'a> {
@@ -126,15 +123,14 @@ async fn upload_via_presigned<H: Hold>(
     } = *batch;
     let mut grant = match fetch_upload_grant(h, path).await {
         Ok(grant) => grant,
-        Err(ref error) if should_fallback_upload_urls(error) => {
-            relay.disable_upload_urls();
-            return Ok(false);
-        }
+        Err(Error::NotFound | Error::UnsupportedProtocol) => return Ok(false),
         Err(error) => return Err(error),
     };
     let count = plan.chunks.len();
     let mut pending = FuturesUnordered::new();
     let mut next = 0;
+    // Several grants may share the same expiry when capped by the same lease.
+    let mut grant_version = 0;
     let mut attempts = vec![0u8; parts.len()];
     let mut renewed = vec![false; parts.len()];
     let mut first_error: Option<Error> = None;
@@ -142,11 +138,11 @@ async fn upload_via_presigned<H: Hold>(
         while first_error.is_none() && next < parts.len() && pending.len() < width {
             if grant.expires_at <= crate::now_ms() + 1_000 {
                 grant = fetch_upload_grant(h, path).await?;
+                grant_version += 1;
             }
             let pos = next;
             let index = parts[pos];
             let slot = grant.slot(plan, index)?;
-            let expiry = grant.expires_at;
             let bytes = h
                 .with(|c| read_part(c, plan, manifest, source, index))
                 .await?;
@@ -154,14 +150,14 @@ async fn upload_via_presigned<H: Hold>(
                 relay.clone(),
                 pos,
                 index,
-                expiry,
+                grant_version,
                 slot,
                 bytes,
                 0,
             ));
             next += 1;
         }
-        let Some((pos, index, expiry, result)) = pending.next().await else {
+        let Some((pos, index, sent_version, result)) = pending.next().await else {
             break;
         };
         match result {
@@ -172,11 +168,11 @@ async fn upload_via_presigned<H: Hold>(
             }
             Err(Error::Expired) if !renewed[pos] && first_error.is_none() => {
                 renewed[pos] = true;
-                if grant.expires_at == expiry {
+                if grant_version == sent_version {
                     grant = fetch_upload_grant(h, path).await?;
+                    grant_version += 1;
                 }
                 let slot = grant.slot(plan, index)?;
-                let new_expiry = grant.expires_at;
                 let bytes = h
                     .with(|c| read_part(c, plan, manifest, source, index))
                     .await?;
@@ -184,7 +180,7 @@ async fn upload_via_presigned<H: Hold>(
                     relay.clone(),
                     pos,
                     index,
-                    new_expiry,
+                    grant_version,
                     slot,
                     bytes,
                     0,
@@ -199,9 +195,9 @@ async fn upload_via_presigned<H: Hold>(
                 attempts[pos] += 1;
                 if grant.expires_at <= crate::now_ms() + delay + 1_000 {
                     grant = fetch_upload_grant(h, path).await?;
+                    grant_version += 1;
                 }
                 let slot = grant.slot(plan, index)?;
-                let new_expiry = grant.expires_at;
                 let bytes = h
                     .with(|c| read_part(c, plan, manifest, source, index))
                     .await?;
@@ -209,7 +205,7 @@ async fn upload_via_presigned<H: Hold>(
                     relay.clone(),
                     pos,
                     index,
-                    new_expiry,
+                    grant_version,
                     slot,
                     bytes,
                     delay,
@@ -544,23 +540,19 @@ async fn upload_parts_with_start<H: Hold>(
             previous.is_none() || *i == count || acknowledged.is_none_or(|done| !done.contains(i))
         })
         .collect();
-    let direct_done = if !parts.is_empty() {
-        let relay = h.with(|c| Ok(c.relay())).await?;
-        if relay.supports_upload_urls() {
-            let batch = UploadBatch {
-                path: &path,
-                plan,
-                manifest,
-                source,
-                parts: &parts,
-                width,
-            };
-            upload_via_presigned(h, &relay, &batch, &mut progress).await?
-        } else {
-            false
-        }
+    let relay = h.with(|c| Ok(c.relay())).await?;
+    let direct_done = if relay.supports_upload_urls() {
+        let batch = UploadBatch {
+            path: &path,
+            plan,
+            manifest,
+            source,
+            parts: &parts,
+            width,
+        };
+        upload_via_presigned(h, &relay, &batch, &mut progress).await?
     } else {
-        true
+        false
     };
     if !direct_done {
         let mut pending = stream::iter(parts.into_iter().map(|index| {
@@ -610,6 +602,8 @@ async fn upload_parts_with_start<H: Hold>(
                 h.with(|c| progress(c, PartProgress::Stored(index))).await?;
             }
         }
+        // A missing or unauthorized upload alone does not establish the relay's capabilities.
+        relay.disable_upload_urls();
     }
     h.with(|c| progress(c, PartProgress::Committing)).await?;
     finalize(h, base, plan).await

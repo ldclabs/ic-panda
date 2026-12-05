@@ -123,8 +123,12 @@ final class CipherTransferTests: XCTestCase {
     func testBearerTokenStripsQueryFromRequestAndValidatesBothForms() throws {
         let (store, legacy, _, _) = try fixture()
         let legacyRequest = try CipherTransferStore.request(for: legacy, part: legacy.parts[0])
-        XCTAssertNil(legacyRequest.url?.query)
-        XCTAssertEqual(legacyRequest.value(forHTTPHeaderField: "Authorization"), "Bearer \(legacy.id)")
+        XCTAssertEqual(legacyRequest.url, legacy.parts[0].url)
+        XCTAssertNil(legacyRequest.value(forHTTPHeaderField: "Authorization"))
+        let dual = CipherTransfer(id: legacy.id, account: legacy.account, device: legacy.device, method: "GET", uploadId: legacy.uploadId, expiresAt: legacy.expiresAt, parts: legacy.parts, token: legacy.id)
+        let dualRequest = try CipherTransferStore.request(for: dual, part: dual.parts[0])
+        XCTAssertNil(dualRequest.url?.query)
+        XCTAssertEqual(dualRequest.value(forHTTPHeaderField: "Authorization"), "Bearer \(legacy.id)")
 
         let bareUrl = URL(string: "https://core.example.test/mobile-transfer/v1/test/\(legacy.id)/0")!
         let barePart = CipherTransfer.Part(slot: "0", size: legacy.parts[0].size, digest: legacy.parts[0].digest, url: bareUrl)

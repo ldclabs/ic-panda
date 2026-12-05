@@ -22,25 +22,25 @@ data class CipherPlan(val id: String, val account: String, val device: String, v
             check(part.size in 0..MAX_PART && transferHex(part.digest)) { "INTEGRITY_FAILED" }
             val uri = URI(part.url)
             check(part.url.length <= 2048 && uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null && uri.rawFragment == null && uri.rawPath == "/mobile-transfer/v1/$account/$id/" + part.slot) { "INTEGRITY_FAILED" }
-            val query = uri.rawQuery
-            if (query == null) check(token != null) { "INTEGRITY_FAILED" }
-            else {
-                check(query.matches(Regex("token=[0-9a-f]{64}"))) { "INTEGRITY_FAILED" }
-                val queryToken = query.removePrefix("token=")
-                check(transferHex(queryToken) && (token == null || token == queryToken)) { "INTEGRITY_FAILED" }
-            }
+            checkAuth(uri.rawQuery)
             val source = uri.scheme + "://" + uri.rawAuthority
             if (origin == null) origin = source else check(origin == source) { "INTEGRITY_FAILED" }
         }
     }
-    /** Returns `(bareUrl, bearerToken)` so wire requests authenticate via `Authorization: Bearer` without `?token=`. */
-    fun requestTarget(part: CipherPart): Pair<String, String> {
+    private fun checkAuth(query: String?) {
+        if (token == null) {
+            check(query != null && query.startsWith("token=") && transferHex(query.removePrefix("token="))) { "INTEGRITY_FAILED" }
+        } else {
+            check(query == null || query == "token=$token") { "INTEGRITY_FAILED" }
+        }
+    }
+    /** Only a grant with a top-level token advertises Bearer support. */
+    fun requestTarget(part: CipherPart): Pair<String, String?> {
         val uri = URI(part.url)
-        val queryToken = uri.rawQuery?.takeIf { it.matches(Regex("token=[0-9a-f]{64}")) }?.removePrefix("token=")
-        val bearer = token ?: queryToken ?: error("INTEGRITY_FAILED")
-        check(transferHex(bearer) && (queryToken == null || queryToken == bearer)) { "INTEGRITY_FAILED" }
-        val bare = "${uri.scheme}://${uri.rawAuthority}${uri.rawPath}"
-        return bare to bearer
+        checkAuth(uri.rawQuery)
+        if (token == null) return part.url to null
+        check(transferHex(token)) { "INTEGRITY_FAILED" }
+        return "${uri.scheme}://${uri.rawAuthority}${uri.rawPath}" to token
     }
     companion object { const val MAX_PART = 1024L * 1024L + 64L }
 }

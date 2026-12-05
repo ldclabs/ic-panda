@@ -142,6 +142,13 @@ impl Desktop {
         self.run_with(args, None)
     }
 
+    fn wait_for_initial_sync(&self) {
+        eventually(30, || {
+            let status = self.run(&["status"]);
+            (status["syncing"] == false && status["last_sync"]["at"].is_number()).then_some(())
+        });
+    }
+
     fn run_with(&self, args: &[&str], stdin: Option<&str>) -> Value {
         let mut child = self
             .command(args)
@@ -1691,6 +1698,8 @@ impl Env {
         let (a, b) = (&self.a, &self.b);
         assert_eq!(a.login(&self.http, 41).unwrap()["state"], "no_account");
         let created = a.run(&["account", "create"]);
+        // The first sync can enroll device keys and advance the version B must sign.
+        a.wait_for_initial_sync();
         assert_eq!(
             b.login(&self.http, 41).unwrap()["state"],
             "pairing_required"
@@ -1699,10 +1708,7 @@ impl Env {
         assert_eq!(a.approve_pairing(&self.http, &request)["state"], "done");
         assert_eq!(b.run(&["unlock"])["state"], "unlocked");
         // Unlock exposes local data before its automatic sync completes.
-        eventually(30, || {
-            let status = b.run(&["status"]);
-            (status["syncing"] == false && status["last_sync"]["at"].is_number()).then_some(())
-        });
+        b.wait_for_initial_sync();
         created["account"].as_str().unwrap().to_string()
     }
 
@@ -10982,6 +10988,7 @@ fn desktop_file_request() {
         .as_str()
         .unwrap()
         .to_string();
+    a.wait_for_initial_sync();
     assert_eq!(b.login(http, 42).unwrap()["state"], "pairing_required");
     let pairing = b.run(&["device", "pair-request"]);
     assert_eq!(a.approve_pairing(http, &pairing)["state"], "done");

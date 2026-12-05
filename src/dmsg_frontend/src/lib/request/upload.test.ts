@@ -535,7 +535,7 @@ describe('what this browser sent', () => {
         return reply({ upload_id: plan.upload_id, status: 'staging' })
       }
       if (path.endsWith('/upload-urls')) {
-        const plan = plans[0]!
+        const plan = plans.at(-1)!
         grantCount++
         return reply({
           upload_id: plan.upload_id,
@@ -575,6 +575,36 @@ describe('what this browser sent', () => {
     expect(stored.has('0')).toBe(true)
     expect(stored.has('1')).toBe(true)
     expect(stored.has('manifest')).toBe(true)
+
+    // A second refusal after renewal is terminal, even with retry time remaining.
+    let refused = 0
+    const denied = new RequestApi(
+      'https://relay.test',
+      'token',
+      (input, init) => {
+        if (!String(input).startsWith(r2Origin)) return send(input, init)
+        refused++
+        return Promise.resolve(new Response(null, { status: 403 }))
+      }
+    )
+    await expect(
+      uploadFile(
+        denied,
+        link,
+        {
+          file: named(new Uint8Array([1])),
+          sender: null,
+          replaces: null
+        },
+        {
+          progress: () => {},
+          wait: async () => {
+            throw new Error('unexpected retry')
+          }
+        }
+      )
+    ).rejects.toMatchObject({ status: 403 })
+    expect(refused).toBe(2)
 
     // Untrusted presigned storage host is rejected before network send.
     const sample = new Uint8Array([1, 2, 3])

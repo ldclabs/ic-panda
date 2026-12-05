@@ -749,6 +749,7 @@ impl Cloud {
             method == reqwest::Method::POST && url.path() == "/public/promos/preview";
         let mutation = method != reqwest::Method::GET && !admission && !evidence && !promo_preview;
         let inventory = !mutation && url.path().contains("/exports/");
+        let upload_urls = method == reqwest::Method::GET && url.path().ends_with("/upload-urls");
         let mut request = self.http.request(method, url);
         if let Some((bytes, content_type)) = body {
             request = request
@@ -848,6 +849,15 @@ impl Cloud {
                 let error = &envelope["error"];
                 let code = error["code"].as_str().ok_or(Error::IntegrityFailed)?;
                 let message = error["message"].as_str().unwrap_or_default();
+                // This optional capability has an authenticated chunk-PUT fallback.
+                // Preserve its explicit configuration response before normalizing 5xx errors.
+                if upload_urls
+                    && status.as_u16() == 503
+                    && code == "UNAVAILABLE"
+                    && message == "R2 upload PUT configuration"
+                {
+                    return Err(Error::UnsupportedProtocol);
+                }
                 if code == "SYNC_BUSY" || (status.as_u16() == 429 && code != "QUOTA_EXCEEDED") {
                     return Err(crate::transport::busy(
                         error["retry_after_ms"]
@@ -1677,27 +1687,42 @@ impl Cloud {
             .body(bytes)
             .build()
             .map_err(|_| Error::IntegrityFailed)?;
-        let response = crate::transport::send(
-            &self.http,
-            request,
-            "upload",
-            crate::transport::BULK,
-            16 * 1024,
-        )
-        .await
-        .map_err(|error| match error {
-            crate::transport::Failure::Request(error) if crate::transport::transient(&error) => {
-                crate::transport::unavailable(
+        // The upload scheduler owns retries and refreshes expiring slots between attempts.
+        let response = self
+            .while_online(async {
+                crate::transport::send(
+                    &self.http,
+                    request,
                     "upload",
-                    crate::diagnostic::Diagnostic::request("upload", &error).reason,
+                    crate::transport::WRITE,
+                    16 * 1024,
                 )
-            }
-            _ => Error::Unavailable("file upload".into()),
-        })?;
+                .await
+                .map_err(|error| match error {
+                    crate::transport::Failure::Request(error)
+                        if crate::transport::transient(&error) =>
+                    {
+                        crate::transport::unavailable(
+                            "upload",
+                            crate::diagnostic::Diagnostic::request("upload", &error).reason,
+                        )
+                    }
+                    _ => Error::IntegrityFailed,
+                })
+            })
+            .await?;
         match response.status().as_u16() {
             // 412 means the immutable content-addressed slot already exists; finalize checks metadata.
             200 | 204 | 412 => Ok(()),
             403 => Err(Error::Expired),
+            429 => {
+                let seconds = response
+                    .headers()
+                    .get("retry-after")
+                    .and_then(|v| v.to_str().ok()?.parse::<u64>().ok())
+                    .unwrap_or(60);
+                Err(crate::transport::busy(seconds.saturating_mul(1000)))
+            }
             400 | 422 => Err(Error::IntegrityFailed),
             n if crate::transport::transient_status(n) => {
                 Err(crate::transport::unavailable("upload", "http"))

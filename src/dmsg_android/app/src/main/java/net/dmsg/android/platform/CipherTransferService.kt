@@ -58,7 +58,7 @@ class CipherTransferService : JobService() {
                                 socket.connectTimeout = 15_000; socket.readTimeout = 20_000
                                 socket.useCaches = false; socket.requestMethod = current.plan.method
                                 socket.setRequestProperty("Accept-Encoding", "identity")
-                                socket.setRequestProperty("Authorization", "Bearer $bearerToken")
+                                bearerToken?.let { socket.setRequestProperty("Authorization", "Bearer $it") }
                                 socket.setRequestProperty("Content-Type", "application/octet-stream")
                                 if (current.plan.method == "PUT") {
                                     val bytes = store.verifiedPart(current.plan, part.slot)

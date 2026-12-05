@@ -39,13 +39,28 @@ describe.skipIf(!input)('a live request link', () => {
     const base = `${live.relay}/public/requests/${account}/${requestId}`
     // A browser, as far as the relay can tell: its origin, its cookie.
     let cookie = ''
+    let directPuts = 0
     const send: typeof fetch = async (target, init) => {
       const headers = new Headers(init?.headers)
       headers.set('Origin', live.site)
-      if (cookie) headers.set('Cookie', cookie)
+      const url = String(target)
+      const credentialed =
+        init?.credentials === 'include' &&
+        (url === base || url.startsWith(base + '/'))
+      if (cookie && credentialed) headers.set('Cookie', cookie)
+      if (
+        init?.method === 'PUT' &&
+        new URL(url).pathname.startsWith('/__r2/')
+      ) {
+        expect(init.credentials).toBe('omit')
+        expect(
+          headers.has('Cookie') || headers.has('X-Dmsg-Request-Token')
+        ).toBe(false)
+        directPuts++
+      }
       const response = await fetch(target, { ...init, headers })
       const set = response.headers.get('set-cookie')
-      if (set) cookie = set.split(';')[0]!
+      if (credentialed && set) cookie = set.split(';')[0]!
       return response
     }
     const api = new RequestApi(
@@ -65,6 +80,7 @@ describe.skipIf(!input)('a live request link', () => {
       account,
       requestId,
       hpkePub: unbase64url(descriptor.hpke_pub),
+      ...(descriptor.pq_pub ? { pqPub: descriptor.pq_pub } : {}),
       receiptKey: receiptKey(pageKey, account, requestId)
     }
     const uploads: string[] = []
@@ -84,6 +100,7 @@ describe.skipIf(!input)('a live request link', () => {
       uploads.push(sent.uploadId)
     }
     const mine = await api.mine()
+    expect(directPuts).toBeGreaterThan(0)
     expect(mine.persistent).toBe(true)
     const records = await readRecords(
       mine.entries,

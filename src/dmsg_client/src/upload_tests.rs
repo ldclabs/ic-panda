@@ -522,8 +522,8 @@ async fn a_slow_failed_block_does_not_stall_or_reupload_acknowledged_neighbors()
                 }
                 let (status, body) = if part == "upload-urls" {
                     (
-                        404,
-                        r#"{"ok":false,"error":{"code":"NOT_FOUND","message":"NOT_FOUND"}}"#,
+                        503,
+                        r#"{"ok":false,"error":{"code":"UNAVAILABLE","message":"R2 upload PUT configuration"}}"#,
                     )
                 } else if failed {
                     (
@@ -910,6 +910,7 @@ async fn presigned_upload_urls_sends_direct_puts_handles_412_and_renews_on_403()
             }
         })
     };
+    let expires_at = crate::now_ms() + 60_000;
     let grants = Arc::new(AtomicUsize::new(0));
     let slot0_puts = Arc::new(AtomicUsize::new(0));
     let legacy_puts = Arc::new(AtomicUsize::new(0));
@@ -982,7 +983,12 @@ async fn presigned_upload_urls_sends_direct_puts_handles_412_and_renews_on_403()
                     let name = segs[segs.len() - 2];
                     let digest = segs[segs.len() - 1];
                     assert_eq!(hex::encode(*crate::codec::sha256(&body)), digest);
-                    if name == "0" && slot0_s.fetch_add(1, Ordering::SeqCst) == 0 {
+                    if name == "0" {
+                        slot0_s.fetch_add(1, Ordering::SeqCst);
+                    }
+                    if name == "busy" {
+                        (429, String::new())
+                    } else if matches!(name, "0" | "1") && path.ends_with("?gen=1") {
                         (403, String::new())
                     } else {
                         stored_s.lock().unwrap().insert(name.to_owned());
@@ -996,7 +1002,7 @@ async fn presigned_upload_urls_sends_direct_puts_handles_412_and_renews_on_403()
                         "ok": true,
                         "data": {
                             "upload_id": plan_s.upload_id,
-                            "expires_at": crate::now_ms() + 60_000 + (generation as u64) * 1_000,
+                            "expires_at": expires_at,
                             "manifest": slot_json(&origin_s, "manifest", &mf, &plan_s.manifest_digest, generation),
                             "chunks": [
                                 slot_json(&origin_s, "0", &c0, &plan_s.chunks[0].digest, generation),
@@ -1073,8 +1079,24 @@ async fn presigned_upload_urls_sends_direct_puts_handles_412_and_renews_on_403()
         ]),
     };
     assert!(matches!(
-        client.cloud.upload_slot(&bad, chunk1).await,
+        client.cloud.upload_slot(&bad, chunk1.clone()).await,
         Err(Error::IntegrityFailed)
     ));
+    let slot = UploadSlot {
+        url: format!("{origin}/__r2/busy/{d1}"),
+        ..bad
+    };
+    let error = client
+        .cloud
+        .upload_slot(&slot, chunk1.clone())
+        .await
+        .unwrap_err();
+    assert_eq!(crate::transport::retry_after(&error), Some(60_000));
+    let queued = client.relay();
+    client.cloud.network(false);
+    assert_eq!(
+        queued.upload_slot(&slot, chunk1).await,
+        Err(crate::local::only())
+    );
     server.abort();
 }

@@ -116,20 +116,24 @@ final class CipherTransferStore: @unchecked Sendable {
               let value = items[0].value, validHexID(value) else { return nil }
         return value
     }
-    /// Build a wire request using `Authorization: Bearer <token>` with `?token=` stripped from the URL.
+    /// Only a grant with a top-level token advertises Bearer support.
     static func request(for transfer: CipherTransfer, part: CipherTransfer.Part) throws -> URLRequest {
         let queryToken = Self.queryToken(of: part.url)
         if part.url.query != nil && queryToken == nil { throw CocoaError(.fileReadCorruptFile) }
-        guard let bearer = transfer.token ?? queryToken, validHexID(bearer),
-              queryToken == nil || queryToken == bearer,
-              var components = URLComponents(url: part.url, resolvingAgainstBaseURL: false) else {
+        var request = URLRequest(url: part.url)
+        if let bearer = transfer.token {
+            guard validHexID(bearer), queryToken == nil || queryToken == bearer,
+                  var components = URLComponents(url: part.url, resolvingAgainstBaseURL: false) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            components.query = nil
+            guard let url = components.url else { throw CocoaError(.fileReadCorruptFile) }
+            request.url = url
+            request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        } else if queryToken == nil {
             throw CocoaError(.fileReadCorruptFile)
         }
-        components.query = nil
-        guard let bareUrl = components.url else { throw CocoaError(.fileReadCorruptFile) }
-        var request = URLRequest(url: bareUrl)
         request.httpMethod = transfer.method
-        request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
         return request
     }

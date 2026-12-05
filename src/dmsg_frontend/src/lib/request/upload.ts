@@ -228,12 +228,12 @@ async function once(
         (error.code === 'UNAVAILABLE' &&
           error.message.includes('R2 upload PUT configuration')))
     const ensureGrant = async (
-      staleExpiry?: number
+      rejected?: UploadGrant
     ): Promise<UploadGrant | null> => {
       if (!directEnabled) return null
       if (
         cachedGrant &&
-        cachedGrant.expires_at !== staleExpiry &&
+        cachedGrant !== rejected &&
         cachedGrant.expires_at > now() + 1_000
       )
         return cachedGrant
@@ -242,7 +242,10 @@ async function once(
           .uploadUrls(uploadId, hooks.signal)
           .then((grant) => {
             if (
+              !grant ||
               grant.upload_id !== uploadId ||
+              !Number.isSafeInteger(grant.expires_at) ||
+              !Array.isArray(grant.chunks) ||
               grant.chunks.length !== plan.chunks.length
             )
               throw new RequestApiError(
@@ -283,7 +286,7 @@ async function once(
         await api.putDirect(slot, bytes, expected, hooks.signal)
       } catch (error) {
         if (error instanceof RequestApiError && error.status === 403) {
-          const renewed = await ensureGrant(grant.expires_at)
+          const renewed = await ensureGrant(grant)
           if (!renewed) {
             await api.put(uploadId, part, bytes, hooks.signal)
             return

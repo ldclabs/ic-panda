@@ -227,7 +227,7 @@ export class RequestApi {
         403,
         'AUTH_REQUIRED',
         'Upload authorization expired',
-        true
+        false
       )
     if (response.status === 400 || response.status === 422)
       throw new RequestApiError(
