@@ -577,7 +577,7 @@ cargo test --locked -p dmsg_integration --features pocketic-tests --test control
 
 ### Google Play 权威适配（2026-11-16，本地实现）
 
-独立合同见 [dmsg-google-play/1](../../docs/protocol/google_play_zh.md)。治理设置精确包名、验证者和商品/选项/优惠映射；验证者提交当前 Developer API 事实，原始 purchaseToken 不上链。Production/Test 分开，正式合同优先。订阅用真实订单区分账期，存储加购按 token 去重并绑定原基础合同；可撤销权益及独立加购资格最长一小时。新 memory 38/39/40 分别保存配置、token 观察和回执，Subject schema 8 增加可缺省的 key 14，不改变 user/directory 稳定布局。
+独立合同见 [dmsg-google-play/1](../../docs/protocol/google_play_zh.md)。治理设置精确包名、验证者和商品/选项/优惠映射；验证者提交当前 Developer API 事实，原始 purchaseToken 不上链。Production/Test 分开，正式合同优先。订阅用真实订单区分账期，存储加购按 token 去重并绑定原基础合同；可撤销权益及独立加购资格最长 24 小时（首购现金退款窗口仍为一小时）。新 memory 38/39/40 分别保存配置、token 观察和回执，Subject schema 8 增加可缺省的 key 14，不改变 user/directory 稳定布局。
 
 2026-11-17 兼容性审查：`e92c5a2` 直接扩展 `get_membership_terms` 返回的来源 variant，不能通过旧 Candid 的子类型检查。现冻结原查询的 v1 响应，新增 `get_membership_terms_v2` 读取完整来源；含 Play 合同的账户在旧查询得到 `UnsupportedProtocol`，既有来源仍可读取。共享客户端及服务端读取方需在 commerce 升级后使用 v2。认证权益字节与稳定 schema 不变，但已写入 Play 合同后不能降级到不认识该 variant 的旧 Wasm。`2719cc92` 已补齐未交付收据恢复时的套餐准入检查，本次保留该修复。
 

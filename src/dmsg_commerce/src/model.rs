@@ -66,13 +66,17 @@ pub fn end(c: &MembershipContract) -> u64 {
 /// Longest resource lease for rights that are never withdrawn once issued.
 pub const CASH_LEASE_MS: u64 = 30 * DAY;
 
-/// Longest resource lease for rights a refund can end at any moment: a first
-/// cash purchase in its refund window, or a Google Play subscription.
+/// Longest resource lease for a first cash purchase in its refund window.
 pub const REFUNDABLE_LEASE_MS: u64 = 60 * MINUTE;
 
 /// Longest resource lease for App Store subscriptions. Server Notifications V2
 /// deliver refunds directly; periodic status checks refresh this fallback lease.
 pub const APP_STORE_LEASE_MS: u64 = DAY;
+
+/// Longest resource lease for Google Play subscriptions and independent storage
+/// qualifications. RTDN delivers changes directly; periodic status checks refresh
+/// this fallback lease.
+pub const GOOGLE_PLAY_LEASE_MS: u64 = DAY;
 
 /// The subject's first cash base contract while its unused time can still be
 /// refunded: its only formal base contract ever, started, not ended, within
@@ -255,16 +259,18 @@ pub fn project(
     let mut sources = vec![];
     // Issued Free and cash rights are withdrawn only by the early refund of a
     // first cash purchase, whose leases stay short until its window closes; an
-    // unstarted term lies beyond the next boundary. The App Store can refund a
-    // subscription at any time. A PANDA qualification can be lost at any time,
-    // so its lease is bounded by the day membership issues.
+    // unstarted term lies beyond the next boundary. Store providers can refund
+    // purchases at any time, so App Store and Google Play use 24-hour fallback
+    // leases refreshed alongside provider notifications. A PANDA qualification
+    // can be lost at any time, so its lease is bounded by the day membership
+    // issues.
     let source = active.as_ref().map(|c| &c.source);
-    let lease = if refund_window(s, at).is_some()
-        || matches!(source, Some(ContractSource::GooglePlay { .. }))
-    {
+    let lease = if refund_window(s, at).is_some() {
         REFUNDABLE_LEASE_MS
     } else if matches!(source, Some(ContractSource::AppStore { .. })) {
         APP_STORE_LEASE_MS
+    } else if matches!(source, Some(ContractSource::GooglePlay { .. })) {
+        GOOGLE_PLAY_LEASE_MS
     } else if matches!(source, Some(ContractSource::Sns { .. }))
         || source.is_some_and(ContractSource::is_grant)
     {

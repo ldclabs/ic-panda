@@ -347,7 +347,7 @@ fn apply(
                 existing.expires_at_ms = expires;
                 existing.observed_at_ms = t.checked_at_ms;
                 existing.qualified_until_ms =
-                    expires.min(t.checked_at_ms.saturating_add(model::REFUNDABLE_LEASE_MS));
+                    expires.min(t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS));
                 if let Some(cut) = receipt.replaced_at {
                     existing.terminated_at_ms =
                         Some(existing.terminated_at_ms.unwrap_or(u64::MAX).min(cut));
@@ -389,7 +389,7 @@ fn apply(
                     eligibility: Eligibility::Eligible,
                     observed_at_ms: t.checked_at_ms,
                     qualified_until_ms: expires
-                        .min(t.checked_at_ms.saturating_add(model::REFUNDABLE_LEASE_MS)),
+                        .min(t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS)),
                 });
                 receipt.delivered = true;
                 s.contracts.sort_by_key(|c| c.starts_at_ms);
@@ -407,7 +407,7 @@ fn apply(
                             (
                                 t.checked_at_ms,
                                 existing.expires_at_ms.min(
-                                    t.checked_at_ms.saturating_add(model::REFUNDABLE_LEASE_MS),
+                                    t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS),
                                 ),
                             ),
                         );
@@ -453,7 +453,8 @@ fn apply(
                         id,
                         (
                             t.checked_at_ms,
-                            expires.min(t.checked_at_ms.saturating_add(model::REFUNDABLE_LEASE_MS)),
+                            expires
+                                .min(t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS)),
                         ),
                     );
                 receipt.delivered = true;
@@ -1031,11 +1032,22 @@ mod tests {
         let view =
             model::project(Principal::from_slice(&[9]), &mut s, &catalog(), NOW, None).unwrap();
         assert_eq!(view.addons.len(), 1);
-        let stale = model::project(
+        assert_eq!(view.valid_until_ms, NOW + model::GOOGLE_PLAY_LEASE_MS);
+        let mid = model::project(
             Principal::from_slice(&[9]),
             &mut s,
             &catalog(),
             NOW + model::REFUNDABLE_LEASE_MS,
+            None,
+        )
+        .unwrap();
+        assert_eq!(mid.addons.len(), 1);
+        assert_ne!(mid.source_status, SourceStatus::Unverifiable);
+        let stale = model::project(
+            Principal::from_slice(&[9]),
+            &mut s,
+            &catalog(),
+            NOW + model::GOOGLE_PLAY_LEASE_MS,
             None,
         )
         .unwrap();
@@ -1152,5 +1164,38 @@ mod tests {
         )
         .unwrap();
         assert_eq!(subject.addons[0].expires_at_ms, original_end);
+    }
+
+    #[test]
+    fn subscription_lease_lasts_twenty_four_hours_before_becoming_unverifiable() {
+        let (mut subject, _, _) = initial();
+        let view = model::project(
+            Principal::from_slice(&[9]),
+            &mut subject,
+            &catalog(),
+            NOW,
+            None,
+        )
+        .unwrap();
+        assert_eq!(view.source_status, SourceStatus::Active);
+        assert_eq!(view.valid_until_ms, NOW + model::GOOGLE_PLAY_LEASE_MS);
+        let mid = model::project(
+            Principal::from_slice(&[9]),
+            &mut subject,
+            &catalog(),
+            NOW + 60 * MINUTE,
+            None,
+        )
+        .unwrap();
+        assert_eq!(mid.source_status, SourceStatus::Active);
+        let stale = model::project(
+            Principal::from_slice(&[9]),
+            &mut subject,
+            &catalog(),
+            NOW + model::GOOGLE_PLAY_LEASE_MS,
+            None,
+        )
+        .unwrap();
+        assert_eq!(stale.source_status, SourceStatus::Unverifiable);
     }
 }

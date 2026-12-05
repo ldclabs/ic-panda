@@ -199,6 +199,7 @@ fn play_receipts_authorization_replacement_refund_and_upgrade_are_durable() {
     assert_eq!(denied, Err(Error::Forbidden));
     let first = deliver(&f, &t).unwrap();
     assert_eq!(first.plan_snapshot.plan_id, PlanId::Plus);
+    assert_eq!(first.valid_until_ms, t.checked_at_ms + DAY);
     assert_eq!(
         deliver(&f, &t).unwrap().business_revision,
         first.business_revision
@@ -247,6 +248,7 @@ fn play_receipts_authorization_replacement_refund_and_upgrade_are_durable() {
     let addon = deliver(&f, &storage).unwrap();
     assert_eq!(addon.addons.len(), 1);
     assert_eq!(addon.addons[0].expires_at_ms, t.expires_at_ms.unwrap());
+    assert_eq!(addon.valid_until_ms, t.checked_at_ms + DAY);
     storage.order_id = Some("GPA.late-storage-id".into());
     storage.revision += 1;
     assert_eq!(deliver(&f, &storage).unwrap().addons.len(), 1);
@@ -345,10 +347,27 @@ fn play_receipts_authorization_replacement_refund_and_upgrade_are_durable() {
     reversed.state = PlayState::Grace;
     reversed.revision += 1;
     reversed.checked_at_ms = time(&f.ic);
-    assert_eq!(
-        deliver(&f, &reversed).unwrap().plan_snapshot.plan_id,
-        PlanId::Max
+    let grace = deliver(&f, &reversed).unwrap();
+    assert_eq!(grace.plan_snapshot.plan_id, PlanId::Max);
+    assert_eq!(grace.valid_until_ms, reversed.checked_at_ms + DAY);
+    f.ic.advance_time(Duration::from_secs(61 * 60));
+    let still_active: Result<EntitlementView> = update(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "refresh_entitlement",
+        (&reversed.beneficiary,),
     );
+    assert_eq!(still_active.unwrap().source_status, SourceStatus::Active);
+    f.ic.advance_time(Duration::from_secs(23 * 3600));
+    let stale: Result<EntitlementView> = update(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "refresh_entitlement",
+        (&reversed.beneficiary,),
+    );
+    assert_eq!(stale.unwrap().source_status, SourceStatus::Unverifiable);
 }
 
 #[test]
