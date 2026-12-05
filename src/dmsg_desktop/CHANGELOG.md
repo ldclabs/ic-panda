@@ -6,6 +6,29 @@ bare versions (`1.3.0`, `1.4.0-beta.1`); historical release links stay unchanged
 Canister and website changes are released separately; they appear here only
 where the client depends on them.
 
+## [2.1.0-beta.3] - 2026-12-05
+
+- Send and read end-to-end encrypted email across providers that support
+  PQMail/1. The reader distinguishes verified keys from keys trusted on
+  first use. For mixed delivery, the composer lists the recipients who will
+  receive ordinary SMTP copies and asks for confirmation. Changes to the
+  recipients or their pinned keys require a fresh review.
+- An unexpected recipient key change blocks sending. After verifying the
+  change through another channel, you can forget the saved key in the
+  composer and review delivery again. Account signing keys sync across
+  devices, and directory bundles retain endorsements when keys rotate.
+- Read automated sender attribution and structured PQMail-AI/1 data
+  alongside the message. Connected agents can request structured parts or
+  an individual attachment under the corresponding mailbox permissions.
+- Switch folders above the reading pane and manage mail settings in one
+  view. Fix channel creation getting stuck after a key rotation lease expired.
+
+## [2.1.0-beta.2] - 2026-12-04
+
+- Read native and internet email replies in conversation threads. Opening a
+  message updates its read state, and the reader shows the SMTP delivery
+  address when it differs from the visible To address.
+
 ## [2.1.0-beta.1] - 2026-12-03
 
 - Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
@@ -1168,6 +1191,8 @@ The fixes below are also part of the `1.6.1-beta.1` source tag.
 
 The first release of the dMsg client.
 
+[2.1.0-beta.3]: https://github.com/ldclabs/ic-panda/compare/2.1.0-beta.2...2.1.0-beta.3
+[2.1.0-beta.2]: https://github.com/ldclabs/ic-panda/compare/2.1.0-beta.1...2.1.0-beta.2
 [2.1.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/2.0.0...2.1.0-beta.1
 [2.0.0]: https://github.com/ldclabs/ic-panda/compare/1.6.4...2.0.0
 [2.0.0-beta.1]: https://github.com/ldclabs/ic-panda/compare/1.6.4...2.0.0-beta.1

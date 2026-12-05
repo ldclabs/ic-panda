@@ -4,6 +4,28 @@ The app version and build number are set in [app/build.gradle.kts](app/build.gra
 
 ## 2.1.0
 
+### Build 18 — 2026-12-05
+
+- Send and read end-to-end encrypted email across providers that support
+  PQMail/1. The reader shows whether a correspondent's key was verified or trusted
+  on first use. When a message mixes encrypted and ordinary SMTP delivery,
+  review which recipients will receive an unencrypted copy before sending.
+- If a saved recipient key changes unexpectedly, sending stops. After checking
+  the change through another channel, you can forget the key in the composer,
+  review the updated delivery plan and send again.
+- Move to the previous or next email directly from the reader. Select the
+  locked account on the welcome screen to unlock it or sign in, and return
+  to Account after switching accounts.
+- Fix channel creation getting stuck after a key rotation lease expired.
+
+### Build 17 — 2026-12-04
+
+- Read native and internet email replies together in conversation threads.
+  Resume an interrupted draft after unlocking or restarting, including its
+  recipients, reply context and attachment references.
+- Switch mailbox folders from Messages and open Contacts from Account.
+  Email settings show the published email key generation.
+
 ### Build 15,16 — 2026-12-03
 
 - Add the post-quantum end-to-end encrypted Email workspace (`dmsg-email/1`)
