@@ -68,12 +68,7 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
             }
             let ring = c.email_key_record()?;
             let current_gen = ring.as_ref().map_or(0, |r| r.current_gen);
-            let missing_pqmail_sig = ring
-                .as_ref()
-                .and_then(|r| r.keys.iter().find(|k| k.r#gen == r.current_gen))
-                .is_some_and(|k| k.pqmail_signing_seed.is_none());
             if current_gen > 0
-                && !missing_pqmail_sig
                 && c.workspace
                     .store
                     .meta::<(u64, u64, u64)>(EMAIL_KEY_CHECKED_META)?
@@ -163,13 +158,8 @@ pub(crate) async fn prepare<H: Hold>(h: &H) -> Result<Option<EmailKeyRefresh>> {
     };
 
     let current_gen = local_ring.as_ref().map_or(0, |r| r.current_gen);
-    let missing_pqmail_sig = local_ring
-        .as_ref()
-        .and_then(|r| r.keys.iter().find(|k| k.r#gen == r.current_gen))
-        .is_some_and(|k| k.pqmail_signing_seed.is_none());
     let needs_publish = local_ring.is_none()
         || needs_rotate
-        || missing_pqmail_sig
         || remote_gen == 0
         || remote_gen != current_gen
         || remote_bound_root != security.snapshot.content_root_generation
@@ -249,8 +239,9 @@ pub(crate) async fn finish<H: Hold>(raw_h: &H, refresh: EmailKeyRefresh) -> Resu
     }
 }
 
-/// Called after sync. Directory bundles expire, and any root administrator device
-/// can renew them using the synced account-level `PQMail/1` signing key and bundle state.
+/// Called after sync. Directory bundles expire, so the root administrator device that last
+/// published them publishes them again when due. Any other administrator device publishes
+/// them first, or takes over once the synced bundle state shows the renewal is overdue.
 pub(crate) async fn renew_pqmail_directory<H: Hold>(raw_h: &H) -> Result<()> {
     let h = Unlocked::new(raw_h).await?;
     let now = (now_ms() / 1000) as i64;
@@ -260,16 +251,11 @@ pub(crate) async fn renew_pqmail_directory<H: Hold>(raw_h: &H) -> Result<()> {
             let synced = c
                 .current(&email_key_object(&h.account.to_string()))
                 .is_ok_and(|(row, _)| row.state == crate::store::SYNCED);
-            let local_due = c
-                .workspace
-                .store
-                .meta::<i64>(PQMAIL_RENEW_META)?
-                .is_some_and(|at| at <= now);
-            let synced_due = c.has_due_synced_pqmail_bundle(now)?;
-            Ok(synced
-                && c.pqmail_signing_private_key().is_ok()
-                && is_root_administrator(&security, &c.device_id()?)
-                && (local_due || synced_due))
+            let due = match c.workspace.store.meta::<i64>(PQMAIL_RENEW_META)? {
+                Some(at) => at <= now,
+                None => c.synced_directory_bundles_due(now)?,
+            };
+            Ok(synced && due && is_root_administrator(&security, &c.device_id()?))
         })
         .await?;
     if !due {

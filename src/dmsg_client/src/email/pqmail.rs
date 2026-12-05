@@ -13,12 +13,13 @@
 //!   structured-part separation.
 
 use super::{
-    ComposeEmailInput, EMAIL_KEY_KIND, EmailAiAttribution, EmailAttachment, EmailKeyRecord,
-    EmailSecurityTier, EmailStructuredPart,
+    ComposeEmailInput, EMAIL_KEY_KIND, EmailAiAttribution, EmailAttachment, EmailKeyEntry,
+    EmailKeyRecord, EmailSecurityTier, EmailStructuredPart,
     operations::{extract_dmsg_handle_candidate, is_external_email_address},
 };
 use crate::client::Client;
 use crate::codec::{MAX_RECORD, b64, canonical, decode, sha256, unb64};
+use crate::crypto::derive;
 use crate::now_ms;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STD;
@@ -59,7 +60,7 @@ pub const PQMAIL_DEFAULT_BUNDLE_TTL_SECS: i64 = 90 * 86_400;
 /// Synced vault content kind for per-address `PQMail/1` self-bundle state.
 pub const PQMAIL_SELF_BUNDLE_KIND: &str = "pqmail_bundle";
 
-const MAX_RETIRED_SIGNING_KEYS: usize = 4;
+const MAX_RETIRED_SIGNING_KEYS: usize = 2;
 const PQMAIL_PENDING_HEADER_PREFIX: &str = "pqmail-pending-header:";
 const PQMAIL_PIN_PREFIX: &str = "pqmail-pin:";
 const PQMAIL_SELF_BUNDLE_PREFIX: &str = "pqmail-self-bundle:";
@@ -284,16 +285,15 @@ fn self_bundle_object_id(account: &str, id: &MailboxIdentity) -> String {
     ))))
 }
 
-fn decode_pqmail_signing_seed(b64_seed: &str) -> Result<SigningPrivateKey> {
-    let raw = Zeroizing::new(unb64(b64_seed)?);
-    ensure(raw.len() == 64, Error::IntegrityFailed)?;
-    let mut mldsa65_seed = [0u8; 32];
-    let mut ed25519_seed = [0u8; 32];
-    mldsa65_seed.copy_from_slice(&raw[..32]);
-    ed25519_seed.copy_from_slice(&raw[32..64]);
+/// The account's `PQMail/1` signing key for one email key generation, derived from that
+/// generation's X-Wing seed: it rotates with the ring and needs no field that clients
+/// decoding `EmailKeyEntry` strictly would reject.
+fn pqmail_signing_key(entry: &EmailKeyEntry) -> Result<SigningPrivateKey> {
+    let seed = Zeroizing::new(unb64(&entry.xwing_seed)?);
+    ensure(seed.len() == 32, Error::IntegrityFailed)?;
     Ok(SigningPrivateKey::Composite {
-        mldsa65_seed,
-        ed25519_seed,
+        mldsa65_seed: *derive(&seed, &("dmsg/pqmail-signing/1", "ML-DSA-65")),
+        ed25519_seed: *derive(&seed, &("dmsg/pqmail-signing/1", "Ed25519")),
     })
 }
 
@@ -333,11 +333,7 @@ impl Client {
             .iter()
             .find(|k| k.r#gen == ring.current_gen)
             .ok_or(Error::IntegrityFailed)?;
-        let seed_b64 = active
-            .pqmail_signing_seed
-            .as_deref()
-            .ok_or(Error::RekeyRequired)?;
-        decode_pqmail_signing_seed(seed_b64)
+        pqmail_signing_key(active)
     }
 
     /// Collect all synced `PQMail/1` signing private keys (current, retired, and any
@@ -359,10 +355,8 @@ impl Client {
             if let Ok(plain) = record.open(self.environment(), self.roots()?)
                 && let Ok(ring) = decode::<EmailKeyRecord>(&plain, MAX_RECORD)
             {
-                for entry in ring.keys {
-                    if let Some(seed_b64) = entry.pqmail_signing_seed.as_deref()
-                        && let Ok(sk) = decode_pqmail_signing_seed(seed_b64)
-                    {
+                for entry in &ring.keys {
+                    if let Ok(sk) = pqmail_signing_key(entry) {
                         by_kid.entry(sk.public_key().kid()).or_insert(sk);
                     }
                 }
@@ -431,9 +425,12 @@ impl Client {
             .put_private(self.keys()?, &self_bundle_storage_key(id), record)
     }
 
-    /// Return true when any synced self-published `PQMail/1` bundle for `@dmsg.net` is within
-    /// the final quarter of its validity window and ready for renewal by any administrator device.
-    pub(super) fn has_due_synced_pqmail_bundle(&self, now_secs: i64) -> Result<bool> {
+    /// For an administrator device that has not published the directory bundles itself: true
+    /// when no synced handle bundle exists yet, or one is within the final eighth of its
+    /// validity. The device that published renews at a quarter, so another one steps in only
+    /// after that device had time to sync its renewal.
+    pub(super) fn synced_directory_bundles_due(&self, now_secs: i64) -> Result<bool> {
+        let mut published = false;
         for row in self
             .workspace
             .store
@@ -451,17 +448,19 @@ impl Client {
             let Ok(bundle) = decode::<SelfBundleRecord>(&plain, MAX_RECORD) else {
                 continue;
             };
-            if bundle.expires_at > bundle.issued_at
-                && let Ok(id) = parse_wire_mailto(&bundle.address)
+            // The directory serves handles only, never aliases.
+            if let Ok(id) = parse_wire_mailto(&bundle.address)
                 && id.domain == "dmsg.net"
+                && !id.local.contains(['-', '.'])
             {
+                published = true;
                 let ttl = bundle.expires_at.saturating_sub(bundle.issued_at);
-                if bundle.expires_at.saturating_sub(now_secs) <= ttl / 4 {
+                if bundle.expires_at.saturating_sub(now_secs) <= ttl / 8 {
                     return Ok(true);
                 }
             }
         }
-        Ok(false)
+        Ok(!published)
     }
 
     /// Derive all synced X-Wing `EncryptionPrivateKey`s (current + retired) for
@@ -551,39 +550,34 @@ impl Client {
             SigningKeyEntry::unrestricted(signer_pub, valid_from, None)
                 .map_err(|_| Error::IntegrityFailed)?,
         ];
-        // Retain recently retired account signing keys (with `revoked_at`) for RFC 9921 LTV
-        // verification of historical emails sent before a key-ring rotation.
-        let mut retired_added = 0usize;
-        for entry in ring.keys.iter().rev() {
-            if entry.r#gen == ring.current_gen || retired_added >= MAX_RETIRED_SIGNING_KEYS {
-                continue;
-            }
-            let Some(seed_b64) = entry.pqmail_signing_seed.as_deref() else {
-                continue;
-            };
-            let Ok(retired_sk) = decode_pqmail_signing_seed(seed_b64) else {
-                continue;
-            };
-            let retired_pub = retired_sk.public_key();
-            let retired_kid = retired_pub.kid();
-            if signing_keys.iter().any(|k| k.kid == retired_kid) {
-                continue;
-            }
-            let retired_valid_from = prior_bundle
-                .as_ref()
-                .and_then(|b| b.find_signing_key(&retired_kid))
-                .map_or(((entry.created_at / 1000) as i64).min(now_secs), |k| {
-                    k.valid_from
-                });
-            let revoked_at = entry
-                .retired_at
-                .map(|t| ((t / 1000) as i64).max(retired_valid_from.saturating_add(1)))
-                .unwrap_or_else(|| now_secs.max(retired_valid_from.saturating_add(1)));
-            if let Ok(item) =
-                SigningKeyEntry::unrestricted(retired_pub, retired_valid_from, Some(revoked_at))
-            {
-                signing_keys.push(item);
-                retired_added += 1;
+        // Keep the retired account keys the previous bundle listed, with `revoked_at`, so mail
+        // they signed still verifies (RFC 9921 LTV). A key no bundle listed never signed mail,
+        // and two retired keys keep the bundle within the 16 KiB `PQMail-Key` header.
+        if let Some(prior) = &prior_bundle {
+            for entry in ring.keys.iter().rev() {
+                if entry.r#gen == ring.current_gen {
+                    continue;
+                }
+                if signing_keys.len() > MAX_RETIRED_SIGNING_KEYS {
+                    break;
+                }
+                let Ok(retired_sk) = pqmail_signing_key(entry) else {
+                    continue;
+                };
+                let retired_pub = retired_sk.public_key();
+                let Some(listed) = prior.find_signing_key(&retired_pub.kid()) else {
+                    continue;
+                };
+                let revoked_at = listed
+                    .revoked_at
+                    .or(entry.retired_at.map(|t| (t / 1000) as i64))
+                    .unwrap_or(now_secs)
+                    .max(listed.valid_from.saturating_add(1));
+                if let Ok(item) =
+                    SigningKeyEntry::unrestricted(retired_pub, listed.valid_from, Some(revoked_at))
+                {
+                    signing_keys.push(item);
+                }
             }
         }
         for extra in extra_signing_keys {
@@ -757,8 +751,10 @@ impl Client {
         let now = now_ms();
         let existing = self.pqmail_get_pin(smtp)?;
         let secs = (now / 1000) as i64;
+        // An expired or unreadable bundle is no key (`PolicyStale`); only a valid bundle that
+        // contradicts the pin is a conflict (`IntegrityFailed`).
         let bundle = verify_key_bundle(wire, BundleVerifyOptions::live(secs))
-            .map_err(|_| Error::IntegrityFailed)?;
+            .map_err(|_| Error::PolicyStale)?;
         let addr = normalize_smtp(smtp).map_err(|_| dmsg_types::invalid("recipient"))?;
         ensure(addr.same_mailbox(&bundle.identity), Error::IntegrityFailed)?;
         if let Some(record) = existing {
@@ -1942,6 +1938,12 @@ mod tests {
             )
             .unwrap();
 
+        // A directory serving the same expired bundle is no key, not a conflict.
+        assert_eq!(
+            alice.accept_directory_bundle("bob@gmail.com", &wire),
+            Err(Error::PolicyStale)
+        );
+
         // Local plan classifies the expired pin into `expired_pqmail`, never silently plaintext.
         let draft: ComposeEmailInput = serde_json::from_value(serde_json::json!({
             "from_address": "alice@dmsg.net",
@@ -1968,5 +1970,55 @@ mod tests {
         let after = alice.plan_recipient_groups(&draft).unwrap();
         assert!(after.expired_pqmail.is_empty());
         assert_eq!(after.plaintext_smtp, vec!["bob@gmail.com"]);
+    }
+
+    #[test]
+    fn directory_bundles_are_due_until_a_handle_bundle_is_synced() {
+        let a = TempDir::new();
+        let mut alice = unlocked(&a.0, false, None);
+        alice.ensure_email_key_ring(false).unwrap();
+        let now = (now_ms() / 1000) as i64;
+        assert!(alice.synced_directory_bundles_due(now).unwrap());
+        // An alias bundle is never served by the directory.
+        alice
+            .export_pqmail_key_bundle("alice.news@dmsg.net", 8 * 3600, None, &[])
+            .unwrap();
+        assert!(alice.synced_directory_bundles_due(now).unwrap());
+        alice
+            .export_pqmail_key_bundle("alice@dmsg.net", 8 * 3600, None, &[])
+            .unwrap();
+        assert!(!alice.synced_directory_bundles_due(now).unwrap());
+        // Its publisher renews at a quarter; another device steps in at an eighth.
+        assert!(!alice.synced_directory_bundles_due(now + 6 * 3600).unwrap());
+        assert!(
+            alice
+                .synced_directory_bundles_due(now + 7 * 3600 + 60)
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn retired_signing_keys_keep_the_header_within_profile0_limit() {
+        let a = TempDir::new();
+        let mut alice = unlocked(&a.0, false, None);
+        alice.ensure_email_key_ring(false).unwrap();
+        // Keys of generations no bundle listed never signed mail and stay out.
+        alice.ensure_email_key_ring(true).unwrap();
+        for rotations in 0..4 {
+            let exported = alice
+                .export_pqmail_key_bundle("alice@example.org", 3600, None, &[])
+                .unwrap();
+            let bundle = verify_key_bundle(
+                &BASE64_STD.decode(&exported.bundle_cose_b64).unwrap(),
+                BundleVerifyOptions::live((now_ms() / 1000) as i64),
+            )
+            .unwrap();
+            assert_eq!(
+                bundle.payload.signing_keys.len(),
+                1 + rotations.min(MAX_RETIRED_SIGNING_KEYS)
+            );
+            assert!(exported.outbound_header().unwrap().is_some());
+            alice.ensure_email_key_ring(true).unwrap();
+        }
     }
 }

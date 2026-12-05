@@ -49,12 +49,15 @@ internal fun EmailComposeDialog(
     var draft by remember(draftKey) { mutableStateOf(client.email.editors.draft(draftKey) ?: initial) }
     var sending by remember { mutableStateOf(false) }
     var confirmPlaintextRecipients by remember { mutableStateOf<List<String>?>(null) }
-    var confirmExpiredPqmailRecipients by remember { mutableStateOf<List<String>?>(null) }
+    var confirmExpiredPqmail by remember { mutableStateOf<EmailSendPlan?>(null) }
+    // The expired-key dialog only covers its own recipients; others still need the plaintext one.
+    var expiredKeysForgotten by remember { mutableStateOf(false) }
     fun edit(next: MailDraft) {
         if (sending) return
         draft = next
         confirmPlaintextRecipients = null
-        confirmExpiredPqmailRecipients = null
+        confirmExpiredPqmail = null
+        expiredKeysForgotten = false
         client.email.editors.edit(draftKey, next.takeUnless { it == initial })
     }
     var deciding by remember { mutableStateOf(false) }
@@ -144,6 +147,7 @@ internal fun EmailComposeDialog(
         if (!canSend) return
         sending = true
         error = null
+        expiredKeysForgotten = false
         client.email.planSend(composeInput(false), onError = { code ->
             sending = false
             error = errorText(code)
@@ -157,7 +161,7 @@ internal fun EmailComposeDialog(
                     )
                 }
                 plan.expiredPqmailRecipients.isNotEmpty() -> {
-                    confirmExpiredPqmailRecipients = plan.expiredPqmailRecipients
+                    confirmExpiredPqmail = plan
                 }
                 plan.plaintextRecipients.isNotEmpty() -> {
                     confirmPlaintextRecipients = plan.plaintextRecipients
@@ -323,7 +327,7 @@ internal fun EmailComposeDialog(
             confirmButton = {
                 TextButton(onClick = {
                     confirmPlaintextRecipients = null
-                    dispatchSend(confirmPlaintext = true)
+                    dispatchSend(confirmPlaintext = true, resetExpiredPqmail = expiredKeysForgotten)
                 }) {
                     Text(str(R.string.email_plaintext_group_confirm_action), color = MaterialTheme.colorScheme.error)
                 }
@@ -336,21 +340,26 @@ internal fun EmailComposeDialog(
         )
     }
 
-    confirmExpiredPqmailRecipients?.let { recipients ->
+    confirmExpiredPqmail?.let { plan ->
         AlertDialog(
-            onDismissRequest = { confirmExpiredPqmailRecipients = null },
+            onDismissRequest = { confirmExpiredPqmail = null },
             title = { Text(str(R.string.email_pqmail_expired_title)) },
-            text = { Text(str(R.string.email_pqmail_expired_body, recipients.joinToString(", "))) },
+            text = { Text(str(R.string.email_pqmail_expired_body, plan.expiredPqmailRecipients.joinToString(", "))) },
             confirmButton = {
                 TextButton(onClick = {
-                    confirmExpiredPqmailRecipients = null
-                    dispatchSend(confirmPlaintext = true, resetExpiredPqmail = true)
+                    confirmExpiredPqmail = null
+                    if (plan.plaintextRecipients.isNotEmpty()) {
+                        expiredKeysForgotten = true
+                        confirmPlaintextRecipients = plan.plaintextRecipients
+                    } else {
+                        dispatchSend(confirmPlaintext = true, resetExpiredPqmail = true)
+                    }
                 }) {
                     Text(str(R.string.email_pqmail_expired_action), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmExpiredPqmailRecipients = null }) {
+                TextButton(onClick = { confirmExpiredPqmail = null }) {
                     Text(str(R.string.text_cancel_998b9c4))
                 }
             },

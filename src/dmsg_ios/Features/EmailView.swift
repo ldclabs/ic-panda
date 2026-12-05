@@ -1188,6 +1188,8 @@ struct EmailComposeSheet: View {
     @State private var pendingPlaintextRecipients: [String] = []
     @State private var confirmingExpiredPqmail = false
     @State private var pendingExpiredPqmailRecipients: [String] = []
+    /// The expired-key dialog only covers its own recipients; others still need the plaintext one.
+    @State private var expiredKeysForgotten = false
     @State private var sending = false
     @State private var failure: String?
 
@@ -1277,7 +1279,7 @@ struct EmailComposeSheet: View {
             Button("Cancel", role: .cancel) {}
         }
         .confirmationDialog("Send unencrypted copy to some recipients?", isPresented: $confirmingPlaintext, titleVisibility: .visible) {
-            Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true, resetExpired: false) } }
+            Button("Send anyway", role: .destructive) { Task { await send(confirmPlaintext: true, resetExpired: expiredKeysForgotten) } }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(verbatim: String(
@@ -1287,7 +1289,16 @@ struct EmailComposeSheet: View {
         }
         .confirmationDialog("Expired encryption key", isPresented: $confirmingExpiredPqmail, titleVisibility: .visible) {
             Button("Forget key & send standard email", role: .destructive) {
-                Task { await send(confirmPlaintext: true, resetExpired: true) }
+                if pendingPlaintextRecipients.isEmpty {
+                    Task { await send(confirmPlaintext: true, resetExpired: true) }
+                } else {
+                    expiredKeysForgotten = true
+                    Task {
+                        // Present the next dialog once this one has finished dismissing.
+                        try? await Task.sleep(for: .milliseconds(400))
+                        confirmingPlaintext = true
+                    }
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -1547,6 +1558,7 @@ struct EmailComposeSheet: View {
         do {
             let json = try encodeEmailCompose(payload)
             if !confirmPlaintext && !resetExpired {
+                expiredKeysForgotten = false
                 let snapshot = try await engine.emailPlanSendJson(inputJson: json)
                 guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
                 let plan: EmailDeliveryPlan = try model.decode(snapshot)
@@ -1559,6 +1571,7 @@ struct EmailComposeSheet: View {
                 }
                 if !plan.expiredPqmail.isEmpty {
                     pendingExpiredPqmailRecipients = plan.expiredPqmail
+                    pendingPlaintextRecipients = plan.requiresPlaintextConfirmation ? plan.plaintextSmtp : []
                     confirmingExpiredPqmail = true
                     return
                 }

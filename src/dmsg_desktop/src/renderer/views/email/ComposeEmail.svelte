@@ -94,6 +94,8 @@
   let pendingPlaintextRecipients = $state<string[]>([])
   let expiredConfirmOpen = $state(false)
   let pendingExpiredRecipients = $state<string[]>([])
+  // The expired-key dialog only covers its own recipients; others still need the plaintext one.
+  let expiredKeysForgotten = $state(false)
   let busy = $state(false)
   let error = $state('')
   let generation = 0
@@ -187,6 +189,8 @@
     error = ''
     plaintextConfirmOpen = false
     pendingPlaintextRecipients = []
+    expiredConfirmOpen = false
+    expiredKeysForgotten = false
   })
 
   onDestroy(() => {
@@ -282,6 +286,7 @@
     }
     try {
       if (!confirmPlaintext && !resetExpiredPqmail) {
+        expiredKeysForgotten = false
         try {
           const plan = await call<{
             plaintext_smtp?: string[]
@@ -296,6 +301,7 @@
           }
           if ((plan?.expired_pqmail?.length ?? 0) > 0) {
             pendingExpiredRecipients = plan.expired_pqmail ?? []
+            pendingPlaintextRecipients = plan.requires_plaintext_confirmation ? (plan.plaintext_smtp ?? []) : []
             expiredConfirmOpen = true
             return
           }
@@ -548,7 +554,7 @@
   tone="danger"
   onConfirm={async () => {
     plaintextConfirmOpen = false
-    await send(true)
+    await send(true, expiredKeysForgotten)
   }}
   {onReview}
 />
@@ -563,7 +569,12 @@
   tone="danger"
   onConfirm={async () => {
     expiredConfirmOpen = false
-    await send(true, true)
+    if (pendingPlaintextRecipients.length > 0) {
+      expiredKeysForgotten = true
+      plaintextConfirmOpen = true
+    } else {
+      await send(true, true)
+    }
   }}
   {onReview}
 />

@@ -290,9 +290,8 @@ pub async fn plan_email_send<H: Hold>(
         if pinned {
             if let Ok(disc) = discover_pqmail_via_relay(&h, &id, true).await
                 && let Some(wire) = disc.bundle_bytes
-                && h.with(|c| c.accept_directory_bundle(&addr, &wire))
-                    .await
-                    .is_err()
+                && h.with(|c| c.accept_directory_bundle(&addr, &wire)).await
+                    == Err(Error::IntegrityFailed)
             {
                 conflicted_addrs.insert(trimmed.to_owned());
             }
@@ -2404,7 +2403,10 @@ pub async fn get_email<H: Hold>(
             && let Ok(disc) = discover_pqmail_via_relay(&h, &id, true).await
         {
             if let Some(wire) = disc.bundle_bytes {
-                h.with(|c| c.accept_directory_bundle(sender, &wire)).await?;
+                match h.with(|c| c.accept_directory_bundle(sender, &wire)).await {
+                    Err(Error::PolicyStale) => {}
+                    result => result?,
+                }
             } else if disc.bundle_status == Some(404)
                 && disc.policy == DnsPqmailPolicy::Optional
                 && meta["pqmail_dkim_domain"].is_string()
