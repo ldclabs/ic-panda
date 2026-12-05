@@ -147,6 +147,20 @@ struct SelfBundleRecord {
     expires_at: i64,
 }
 
+/// Candidate `PQMailKeyBundle` paired with an uncommitted [`SelfBundleRecord`].
+/// Directory publishers hold off committing `pending_record` until the directory accepts
+/// the bundle, preventing rejected race candidates from polluting local or synced state.
+pub(super) struct PreparedPqmailBundle {
+    pub(super) exported: ExportedPqmailKeyBundle,
+    pending_record: Option<(MailboxIdentity, SelfBundleRecord)>,
+}
+
+impl PreparedPqmailBundle {
+    pub(super) fn is_reused(&self) -> bool {
+        self.pending_record.is_none()
+    }
+}
+
 /// Recipient security-delivery grouping produced before sending a mixed email.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecipientDeliveryPlan {
@@ -489,17 +503,16 @@ impl Client {
         Ok(out)
     }
 
-    /// Export a signed Tag 18 `PQMailKeyBundle` for `smtp_address` (e.g. `alice@dmsg.net`)
-    /// using the account's synced `PQMail/1` signing key, automatically appending a
-    /// `rollover_chain` link across renewals or key-ring rotations and syncing bundle state
-    /// across devices.
-    pub fn export_pqmail_key_bundle(
-        &mut self,
+    /// Build (or reuse) a signed Tag 18 `PQMailKeyBundle` for `smtp_address` without
+    /// persisting a newly minted [`SelfBundleRecord`] yet. Call [`Self::commit_prepared_pqmail_bundle`]
+    /// once publication succeeds.
+    pub(super) fn prepare_pqmail_key_bundle(
+        &self,
         smtp_address: &str,
         ttl_secs: i64,
         prior_signer: Option<&SigningPrivateKey>,
         extra_signing_keys: &[SigningKeyEntry],
-    ) -> Result<ExportedPqmailKeyBundle> {
+    ) -> Result<PreparedPqmailBundle> {
         let account = self.account()?.clone();
         let id = normalize_smtp(smtp_address).map_err(|_| dmsg_types::invalid("email address"))?;
         let ring = self.email_key_record()?.ok_or(Error::NotFound)?;
@@ -599,16 +612,19 @@ impl Client {
             && bundle.trust_proofs.is_empty()
             && let Some(wire) = prev_record.as_ref().and_then(|r| r.wire_b64.as_ref())
         {
-            return Ok(ExportedPqmailKeyBundle {
-                address: id.address.clone(),
-                well_known_path: id.well_known_path(),
-                bundle_version: bundle.payload.bundle_version,
-                expires_at: bundle.payload.expires_at,
-                signer_kid_hex: hex::encode(signer_kid),
-                encryption_kid_hex: hex::encode(active_enc_pub.kid()),
-                payload_sha256_hex: hex::encode(bundle.payload_sha256),
-                bundle_cose_b64: wire.clone(),
-                pqmail_key_header: format!("v=1; bundle={wire}"),
+            return Ok(PreparedPqmailBundle {
+                exported: ExportedPqmailKeyBundle {
+                    address: id.address.clone(),
+                    well_known_path: id.well_known_path(),
+                    bundle_version: bundle.payload.bundle_version,
+                    expires_at: bundle.payload.expires_at,
+                    signer_kid_hex: hex::encode(signer_kid),
+                    encryption_kid_hex: hex::encode(active_enc_pub.kid()),
+                    payload_sha256_hex: hex::encode(bundle.payload_sha256),
+                    bundle_cose_b64: wire.clone(),
+                    pqmail_key_header: format!("v=1; bundle={wire}"),
+                },
+                pending_record: None,
             });
         }
         let payload = KeyBundlePayload {
@@ -657,31 +673,125 @@ impl Client {
 
         let wire = sign_key_bundle(&payload, &signer, &[], &rollover_chain, None, false)
             .map_err(|_| Error::IntegrityFailed)?;
-
+        let wire_b64 = BASE64_STD.encode(&wire);
+        let well_known_path = id.well_known_path();
         let new_record = SelfBundleRecord {
             address: id.address.clone(),
             bundle_version,
             payload_sha256: next_payload_sha256,
             signer_kid,
             rollover_history: rollover_chain,
-            wire_b64: Some(BASE64_STD.encode(&wire)),
+            wire_b64: Some(wire_b64.clone()),
             issued_at: payload.issued_at,
             expires_at: payload.expires_at,
         };
-        self.save_self_bundle_record(&id, &new_record)?;
 
-        let well_known_path = id.well_known_path();
-        Ok(ExportedPqmailKeyBundle {
-            address: id.address,
-            well_known_path,
-            bundle_version,
-            expires_at: payload.expires_at,
-            signer_kid_hex: hex::encode(signer_kid),
-            encryption_kid_hex: hex::encode(active_enc_pub.kid()),
-            payload_sha256_hex: hex::encode(next_payload_sha256),
-            bundle_cose_b64: BASE64_STD.encode(&wire),
-            pqmail_key_header: format_pqmail_key_header(&wire),
+        Ok(PreparedPqmailBundle {
+            exported: ExportedPqmailKeyBundle {
+                address: id.address.clone(),
+                well_known_path,
+                bundle_version,
+                expires_at: payload.expires_at,
+                signer_kid_hex: hex::encode(signer_kid),
+                encryption_kid_hex: hex::encode(active_enc_pub.kid()),
+                payload_sha256_hex: hex::encode(next_payload_sha256),
+                bundle_cose_b64: wire_b64,
+                pqmail_key_header: format_pqmail_key_header(&wire),
+            },
+            pending_record: Some((id, new_record)),
         })
+    }
+
+    /// Persist the newly minted [`SelfBundleRecord`] of a [`PreparedPqmailBundle`].
+    pub(super) fn commit_prepared_pqmail_bundle(
+        &mut self,
+        prepared: &PreparedPqmailBundle,
+    ) -> Result<()> {
+        if let Some((id, record)) = &prepared.pending_record {
+            self.save_self_bundle_record(id, record)?;
+        }
+        Ok(())
+    }
+
+    /// Verify a live directory `PQMailKeyBundle` for one of this account's own addresses
+    /// (confirming its signature belongs to one of the account's synced signing keys) and
+    /// align the local + synced [`SelfBundleRecord`] to it after a directory `VERSION_CONFLICT`.
+    pub(super) fn adopt_published_pqmail_bundle(
+        &mut self,
+        smtp_address: &str,
+        wire: &[u8],
+    ) -> Result<ExportedPqmailKeyBundle> {
+        let expected_id =
+            normalize_smtp(smtp_address).map_err(|_| dmsg_types::invalid("email address"))?;
+        let now_secs = i64::try_from(now_ms() / 1000).map_err(|_| Error::IntegrityFailed)?;
+        let verified = verify_key_bundle(wire, BundleVerifyOptions::historical(now_secs))
+            .map_err(|_| Error::IntegrityFailed)?;
+        ensure(
+            verified.identity.domain == expected_id.domain
+                && verified.identity.local_hash_hex == expected_id.local_hash_hex,
+            Error::IntegrityFailed,
+        )?;
+        let synced_keys = self.pqmail_signing_keys_by_kid()?;
+        ensure(
+            synced_keys.contains_key(&verified.owner.kid),
+            Error::IntegrityFailed,
+        )?;
+        let prev = self.load_self_bundle_record(&verified.identity)?;
+        ensure(
+            prev.as_ref()
+                .is_none_or(|p| verified.payload.bundle_version >= p.bundle_version),
+            Error::VersionConflict,
+        )?;
+        let enc_kid = verified
+            .payload
+            .encryption_keys
+            .first()
+            .ok_or(Error::IntegrityFailed)?
+            .kid();
+        let wire_b64 = BASE64_STD.encode(wire);
+        let record = SelfBundleRecord {
+            address: verified.payload.address.clone(),
+            bundle_version: verified.payload.bundle_version,
+            payload_sha256: verified.payload_sha256,
+            signer_kid: verified.owner.kid,
+            rollover_history: verified.rollover_chain,
+            wire_b64: Some(wire_b64.clone()),
+            issued_at: verified.payload.issued_at,
+            expires_at: verified.payload.expires_at,
+        };
+        self.save_self_bundle_record(&verified.identity, &record)?;
+        Ok(ExportedPqmailKeyBundle {
+            address: verified.payload.address,
+            well_known_path: verified.identity.well_known_path(),
+            bundle_version: verified.payload.bundle_version,
+            expires_at: verified.payload.expires_at,
+            signer_kid_hex: hex::encode(verified.owner.kid),
+            encryption_kid_hex: hex::encode(enc_kid),
+            payload_sha256_hex: hex::encode(verified.payload_sha256),
+            bundle_cose_b64: wire_b64,
+            pqmail_key_header: format_pqmail_key_header(wire),
+        })
+    }
+
+    /// Export a signed Tag 18 `PQMailKeyBundle` for `smtp_address` (e.g. `alice@dmsg.net`)
+    /// using the account's synced `PQMail/1` signing key, automatically appending a
+    /// `rollover_chain` link across renewals or key-ring rotations and syncing bundle state
+    /// across devices.
+    pub fn export_pqmail_key_bundle(
+        &mut self,
+        smtp_address: &str,
+        ttl_secs: i64,
+        prior_signer: Option<&SigningPrivateKey>,
+        extra_signing_keys: &[SigningKeyEntry],
+    ) -> Result<ExportedPqmailKeyBundle> {
+        let prepared = self.prepare_pqmail_key_bundle(
+            smtp_address,
+            ttl_secs,
+            prior_signer,
+            extra_signing_keys,
+        )?;
+        self.commit_prepared_pqmail_bundle(&prepared)?;
+        Ok(prepared.exported)
     }
 
     /// Look up a locally pinned `PQMail/1` key bundle for an SMTP address. An address outside
@@ -694,9 +804,13 @@ impl Client {
     }
 
     /// Explicitly forget the locally pinned `PQMail/1` key bundle (and any deferred header)
-    /// for `smtp_address`. Must only be invoked on explicit user confirmation, never silently.
+    /// for `smtp_address` (or `@handle`). Must only be invoked on explicit user confirmation,
+    /// never silently.
     pub fn pqmail_clear_pin(&self, smtp_address: &str) -> Result<bool> {
-        let Ok(id) = normalize_smtp(smtp_address) else {
+        let Some(smtp) = recipient_smtp(smtp_address.trim()) else {
+            return Ok(false);
+        };
+        let Ok(id) = normalize_smtp(&smtp) else {
             return Ok(false);
         };
         let existed = self
@@ -2020,5 +2134,115 @@ mod tests {
             assert!(exported.outbound_header().unwrap().is_some());
             alice.ensure_email_key_ring(true).unwrap();
         }
+    }
+
+    #[test]
+    fn prepared_bundle_does_not_persist_until_committed_and_adopts_live_directory_bundle() {
+        let a = TempDir::new();
+        let b = TempDir::new();
+        let c_dir = TempDir::new();
+        let mut dev_a = unlocked(&a.0, false, None);
+        let mut dev_b = unlocked(&b.0, false, None);
+        let foreign = unlocked(&c_dir.0, false, None);
+
+        // Both admin devices share the same synced email key ring (gen 1).
+        let (ring, _) = dev_a.ensure_email_key_ring(false).unwrap();
+        let ring_id = super::super::email_key_object(&dev_b.account().unwrap().id.to_string());
+        dev_b
+            .write(
+                EMAIL_KEY_KIND,
+                ring_id,
+                None,
+                false,
+                &canonical(&ring),
+                None,
+            )
+            .unwrap();
+        let mut foreign = foreign;
+        foreign.ensure_email_key_ring(false).unwrap();
+
+        // Preparing a bundle does not pollute local private KV or synced SelfBundleRecord objects.
+        let id = normalize_smtp("alice@dmsg.net").unwrap();
+        let candidate_b = dev_b
+            .prepare_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
+            .unwrap();
+        assert!(!candidate_b.is_reused());
+        assert!(dev_b.load_self_bundle_record(&id).unwrap().is_none());
+        assert!(
+            dev_b
+                .workspace
+                .store
+                .objects_of_kind(PQMAIL_SELF_BUNDLE_KIND)
+                .unwrap()
+                .is_empty()
+        );
+
+        // Device A wins directory publication and commits v1.
+        let winning_a = dev_a
+            .prepare_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
+            .unwrap();
+        dev_a.commit_prepared_pqmail_bundle(&winning_a).unwrap();
+        let wire_a = BASE64_STD
+            .decode(&winning_a.exported.bundle_cose_b64)
+            .unwrap();
+
+        // Device B rejects foreign-signed bundles and mismatched addresses.
+        let foreign_bundle = foreign
+            .export_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
+            .unwrap();
+        let foreign_wire = BASE64_STD.decode(&foreign_bundle.bundle_cose_b64).unwrap();
+        assert_eq!(
+            dev_b.adopt_published_pqmail_bundle("alice@dmsg.net", &foreign_wire),
+            Err(Error::IntegrityFailed)
+        );
+        assert_eq!(
+            dev_b.adopt_published_pqmail_bundle("other@dmsg.net", &wire_a),
+            Err(Error::IntegrityFailed)
+        );
+
+        // Device B adopts Device A's winning v1 from the directory; next prepare reuses it.
+        let adopted = dev_b
+            .adopt_published_pqmail_bundle("alice@dmsg.net", &wire_a)
+            .unwrap();
+        assert_eq!(adopted.bundle_version, 1);
+        assert_eq!(
+            adopted.payload_sha256_hex,
+            winning_a.exported.payload_sha256_hex
+        );
+        let reused = dev_b
+            .prepare_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
+            .unwrap();
+        assert!(reused.is_reused());
+        assert_eq!(
+            reused.exported.payload_sha256_hex,
+            winning_a.exported.payload_sha256_hex
+        );
+
+        // After rotating the key ring to gen 2, Device B chains v2 directly off Device A's v1
+        // so an external peer that pinned A's v1 verifies v2 without conflict.
+        dev_b.ensure_email_key_ring(true).unwrap();
+        let next_v2 = dev_b
+            .prepare_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
+            .unwrap();
+        assert!(!next_v2.is_reused());
+        assert_eq!(next_v2.exported.bundle_version, 2);
+        dev_b.commit_prepared_pqmail_bundle(&next_v2).unwrap();
+        let wire_v2 = BASE64_STD
+            .decode(&next_v2.exported.bundle_cose_b64)
+            .unwrap();
+
+        // External peer pins A's v1, then seamlessly upgrades to B's v2 via rollover_chain.
+        let peer_dir = TempDir::new();
+        let peer = unlocked(&peer_dir.0, false, None);
+        peer.accept_directory_bundle("alice@dmsg.net", &wire_a)
+            .unwrap();
+        peer.accept_directory_bundle("alice@dmsg.net", &wire_v2)
+            .unwrap();
+        let upgraded = peer.pqmail_get_pin("alice@dmsg.net").unwrap().unwrap();
+        assert_eq!(upgraded.pin.version, 2);
+
+        // Clearing by `@handle` form removes the pin stored under `alice@dmsg.net`.
+        assert!(peer.pqmail_clear_pin("@alice").unwrap());
+        assert!(peer.pqmail_get_pin("alice@dmsg.net").unwrap().is_none());
     }
 }

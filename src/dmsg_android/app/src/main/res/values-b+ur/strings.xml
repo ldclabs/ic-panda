@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"کچھ وصول کنندگان کو غیر انکرپٹ شدہ کاپی بھیجیں؟"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"%1$s کی انکرپشن کلید غیر متوقع طور پر تبدیل ہو گئی ہے، جو چھیڑ چھاڑ کی علامت ہو سکتی ہے۔ صرف تب آگے بڑھیں جب آپ نے کسی دوسرے ذریعے سے اس تبدیلی کی تصدیق کر لی ہو۔ اس سے صرف محفوظ شدہ کلید حذف ہوگی اور آپ کی ای میل نہیں بھیجی جائے گی۔"</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"متصادم انکرپشن کلید بھلائیں؟"</string>
     <string name="email_pqmail_expired_action" formatted="false">"کلید بھلائیں اور عام ای میل بھیجیں"</string>
     <string name="email_pqmail_expired_body" formatted="true">"%1$s کی انکرپشن کلید کی مدت ختم ہو گئی ہے اور خودکار طور پر اپ ڈیٹ نہیں ہو سکی۔ ان کے نئے پیغام کا انتظار کرنے کے لیے منسوخ کریں، یا ختم شدہ کلید بھلا کر عام ای میل کے طور پر بھیجیں۔"</string>
     <string name="email_pqmail_expired_title" formatted="false">"انکرپشن کلید کی مدت ختم ہو گئی"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"%1$s کے لیے محفوظ شدہ PQMail انکرپشن کلید حذف کر دی جائے گی۔ نئی دستخط شدہ کلید ملنے تک آئندہ پیغامات عام ای میل کے طور پر بھیجے جائیں گے۔"</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"انکرپشن کلید بھلائیں؟"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"انکرپشن کلید حذف کر دی گئی"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"%1$s کی انکرپشن کلید غیر متوقع طور پر تبدیل ہو گئی ہے۔ چھیڑ چھاڑ سے بچاؤ کے لیے بھیجنا روک دیا گیا ہے۔ اگر آپ نے تبدیلی کی تصدیق کر لی ہے تو پہلے اس بھیجنے والے کے پیغام سے محفوظ شدہ کلید بھلائیں۔"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"%1$s کی انکرپشن کلید غیر متوقع طور پر تبدیل ہو گئی ہے۔ چھیڑ چھاڑ سے بچاؤ کے لیے بھیجنا روک دیا گیا ہے۔ محفوظ شدہ کلید بھلانے سے پہلے کسی دوسرے ذریعے سے تبدیلی کی تصدیق کریں۔"</string>
     <string name="email_previous" formatted="false">"پچھلی ای میل"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

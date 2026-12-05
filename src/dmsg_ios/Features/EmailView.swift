@@ -1188,6 +1188,8 @@ struct EmailComposeSheet: View {
     @State private var pendingPlaintextRecipients: [String] = []
     @State private var confirmingExpiredPqmail = false
     @State private var pendingExpiredPqmailRecipients: [String] = []
+    @State private var conflictedPqmailRecipients: [String] = []
+    @State private var confirmingConflictForget = false
     /// The expired-key dialog only covers its own recipients; others still need the plaintext one.
     @State private var expiredKeysForgotten = false
     @State private var sending = false
@@ -1307,6 +1309,24 @@ struct EmailComposeSheet: View {
                 pendingExpiredPqmailRecipients.joined(separator: ", ")
             ))
         }
+        .confirmationDialog("Forget conflicting encryption key?", isPresented: $confirmingConflictForget, titleVisibility: .visible) {
+            Button("Forget encryption key", role: .destructive) {
+                Task { await forgetConflictedPqmailPins() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: String(
+                format: NSLocalizedString("The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.", comment: ""),
+                conflictedPqmailRecipients.joined(separator: ", ")
+            ))
+        }
+        .onChange(of: "\(draft.toText)\u{0}\(draft.ccText)\u{0}\(draft.bccText)\u{0}\(draft.fromAddress)") { _, _ in
+            if !conflictedPqmailRecipients.isEmpty {
+                conflictedPqmailRecipients = []
+                confirmingConflictForget = false
+                failure = nil
+            }
+        }
         .onAppear {
             guard workspace == nil else { return }
             workspace = model.viewGeneration
@@ -1364,6 +1384,12 @@ struct EmailComposeSheet: View {
         if let failure {
             Section {
                 NoticeBar(text: failure)
+                if !conflictedPqmailRecipients.isEmpty {
+                    Button("Forget encryption key", role: .destructive) {
+                        confirmingConflictForget = true
+                    }
+                    .accessibilityIdentifier("email.compose.forgetConflictKey")
+                }
             }
         }
         if draft.uncertain && !sending {
@@ -1529,12 +1555,34 @@ struct EmailComposeSheet: View {
         fromChoices = list
     }
 
+    private func forgetConflictedPqmailPins() async {
+        guard let engine = model.mailContactsEngine, !conflictedPqmailRecipients.isEmpty else { return }
+        let epoch = model.epoch
+        let targets = conflictedPqmailRecipients
+        sending = true
+        defer { sending = false }
+        do {
+            for address in targets {
+                _ = try await engine.emailPqmailForgetPin(address: address)
+                guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
+            }
+            conflictedPqmailRecipients = []
+            failure = nil
+            model.notice = String(localized: "Encryption key removed")
+        } catch {
+            guard workspace == model.viewGeneration else { return }
+            failure = InboxLoading.message(error)
+        }
+    }
+
     private func send(confirmPlaintext: Bool, resetExpired: Bool) async {
         guard let engine = model.mailContactsEngine, canSend else { return }
         let epoch = model.epoch
         var submitted = false
         sending = true
         failure = nil
+        conflictedPqmailRecipients = []
+        confirmingConflictForget = false
         defer { sending = false }
         let payload = EmailComposePayload(
             fromAddress: draft.fromAddress.isEmpty ? nil : draft.fromAddress,
@@ -1563,8 +1611,9 @@ struct EmailComposeSheet: View {
                 guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
                 let plan: EmailDeliveryPlan = try model.decode(snapshot)
                 if !plan.conflictedPqmail.isEmpty {
+                    conflictedPqmailRecipients = plan.conflictedPqmail
                     failure = String(
-                        format: NSLocalizedString("The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.", comment: ""),
+                        format: NSLocalizedString("The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.", comment: ""),
                         plan.conflictedPqmail.joined(separator: ", ")
                     )
                     return

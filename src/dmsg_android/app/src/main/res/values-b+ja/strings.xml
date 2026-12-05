@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"一部の宛先に非暗号化コピーを送信しますか？"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"%1$s の暗号化キーが予期せず変更されており、改ざんの可能性があります。別の手段でこの変更を確認した場合のみ続行してください。この操作は保存済みキーの削除のみを行い、メールは送信されません。"</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"競合している暗号化キーを削除しますか？"</string>
     <string name="email_pqmail_expired_action" formatted="false">"キーを削除して通常メールで送信"</string>
     <string name="email_pqmail_expired_body" formatted="true">"%1$s の暗号化キーは有効期限切れで自動更新できませんでした。相手からの新しいメールを待つにはキャンセル、期限切れキーを削除して通常メールで送るには続行してください。"</string>
     <string name="email_pqmail_expired_title" formatted="false">"暗号化キーの有効期限切れ"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"%1$s の保存済み PQMail 暗号化キーを削除します。新しく署名されたキーを受信するまで、以降のメールは通常メールとして送信されます。"</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"暗号化キーを削除しますか？"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"暗号化キーを削除しました"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"%1$s の暗号化キーが予期せず変更されました。改ざん防止のため送信をブロックしました。変更を確認済みの場合は、まずこの送信者からのメールで保存済みキーを削除してください。"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"%1$s の暗号化キーが予期せず変更されました。改ざん防止のため送信をブロックしました。保存済みキーを削除する前に、別の手段で変更を確認してください。"</string>
     <string name="email_previous" formatted="false">"前のメール"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

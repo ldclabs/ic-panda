@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Gửi bản sao không mã hóa tới một số người nhận?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"Khóa mã hóa của %1$s đã thay đổi bất thường, có thể là dấu hiệu giả mạo. Chỉ tiếp tục nếu bạn đã xác minh thay đổi này qua kênh khác. Thao tác này chỉ xóa khóa đã lưu và không gửi email của bạn."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"Quên khóa mã hóa bị xung đột?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Quên khóa và gửi email thông thường"</string>
     <string name="email_pqmail_expired_body" formatted="true">"Khóa mã hóa của %1$s đã hết hạn và không thể tự động cập nhật. Hủy để chờ thư mới từ họ, hoặc quên khóa đã hết hạn và gửi dưới dạng email thông thường."</string>
     <string name="email_pqmail_expired_title" formatted="false">"Khóa mã hóa đã hết hạn"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Xóa khóa mã hóa PQMail đã lưu cho %1$s. Các thư tiếp theo sẽ được gửi như email thông thường cho đến khi bạn nhận được khóa mới có chữ ký."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Quên khóa mã hóa?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Đã xóa khóa mã hóa"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"Khóa mã hóa của %1$s đã thay đổi bất thường. Đã chặn gửi để chống giả mạo. Nếu bạn đã xác minh thay đổi, hãy quên khóa đã lưu từ một thư của người gửi này trước."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"Khóa mã hóa của %1$s đã thay đổi bất thường. Đã chặn gửi để chống giả mạo. Hãy xác minh thay đổi qua kênh khác trước khi quên khóa đã lưu."</string>
     <string name="email_previous" formatted="false">"Email trước"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

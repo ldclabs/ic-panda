@@ -1386,6 +1386,8 @@
 	<string>Para sa site na ito</string>
 	<key>For your everyday essentials.</key>
 	<string>Para sa iyong mga pang-araw-araw na mahalaga.</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>Kalimutan ang may salungatang encryption key?</string>
 	<key>Forget encryption key</key>
 	<string>Kalimutan ang encryption key</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>Mananatili ang kopya sa iPhone na ito bilang read-only para ma-import. Pagkatapos, sasali ang iPhone na ito sa iyong account bilang bagong device: mag-sign in, saka aprubahan ito mula sa ibang device o i-recover ang account. Gagana pa rin ang lumang iPhone.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>Ang naka-encrypt na bersyon ay gagamit ng cloud storage. Ang iyong lokal na kopya ay mananatili sa device na ito.</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>Hindi inaasahang nagbago ang encryption key para sa %@. Hinarang ang pagpapadala bilang proteksyon laban sa pakikialam. Kung naberipika mo ang pagbabago, kalimutan muna ang naka-save na key mula sa mensahe ng nagpadalang ito.</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>Hindi inaasahang nagbago ang encryption key para sa %@, na maaaring indikasyon ng pakikialam. Magpatuloy lamang kung naberipika mo ang pagbabagong ito sa ibang channel. Tinatanggal lamang nito ang naka-save na key at hindi ipinapadala ang iyong email.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>Hindi inaasahang nagbago ang encryption key para sa %@. Hinarang ang pagpapadala bilang proteksyon laban sa pakikialam. Beripikahin muna ang pagbabago sa ibang paraan bago kalimutan ang naka-save na key.</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>Nag-expire na ang encryption key para sa %@ at hindi awtomatikong ma-update. Kanselahin upang maghintay ng bagong mensahe mula sa kanila, o kalimutan ang nag-expire na key at ipadala bilang karaniwang email.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

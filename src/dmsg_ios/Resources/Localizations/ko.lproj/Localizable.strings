@@ -1386,6 +1386,8 @@
 	<string>이 사이트용</string>
 	<key>For your everyday essentials.</key>
 	<string>매일 쓰는 필수 자료를 위해.</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>충돌하는 암호화 키를 삭제할까요?</string>
 	<key>Forget encryption key</key>
 	<string>암호화 키 삭제</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>복사본은 가져오기에 쓸 수 있도록 이 iPhone에 읽기 전용으로 남습니다. 그런 다음 이 iPhone이 새 기기로 계정에 추가됩니다. 로그인한 뒤 다른 기기에서 승인하거나 계정을 복구하세요. 이전 iPhone은 계속 작동합니다.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>암호화된 버전은 클라우드 저장소를 사용합니다. 로컬 복사본은 이 장치에 유지됩니다.</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>%@의 암호화 키가 예기치 않게 변경되었습니다. 변조 방지를 위해 전송이 차단되었습니다. 변경 사항을 확인했다면 먼저 이 발신자의 메일에서 저장된 키를 삭제하세요.</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>%@의 암호화 키가 예기치 않게 변경되어 변조 가능성이 있습니다. 다른 경로로 변경 사항을 확인한 경우에만 계속하세요. 이 작업은 저장된 키만 삭제하며 이메일을 전송하지 않습니다.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>%@의 암호화 키가 예기치 않게 변경되었습니다. 변조 방지를 위해 전송이 차단되었습니다. 저장된 키를 삭제하기 전에 다른 경로로 변경 사항을 확인하세요.</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>%@의 암호화 키가 만료되어 자동으로 갱신할 수 없습니다. 상대방의 새 메일을 기다리려면 취소하고, 만료된 키를 삭제하고 일반 이메일로 보내려면 계속하세요.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

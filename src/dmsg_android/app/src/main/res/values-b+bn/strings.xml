@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"কিছু প্রাপকের কাছে এনক্রিপ্টবিহীন কপি পাঠাবেন?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"%1$s-এর এনক্রিপশন কী অপ্রত্যাশিতভাবে পরিবর্তিত হয়েছে, যা জালিয়াতির ইঙ্গিত হতে পারে। অন্য মাধ্যমে পরিবর্তনটি যাচাই করে থাকলেই কেবল এগিয়ে যান। এটি শুধু সংরক্ষিত কী মুছে ফেলবে এবং আপনার ইমেইল পাঠাবে না।"</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"সাংঘর্ষিক এনক্রিপশন কী ভুলে যাবেন?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"কী ভুলে যান ও সাধারণ ইমেইল পাঠান"</string>
     <string name="email_pqmail_expired_body" formatted="true">"%1$s-এর এনক্রিপশন কী-এর মেয়াদ শেষ হয়েছে এবং স্বয়ংক্রিয়ভাবে আপডেট করা যায়নি। তাদের নতুন বার্তার জন্য অপেক্ষা করতে বাতিল করুন, অথবা মেয়াদোত্তীর্ণ কী ভুলে গিয়ে সাধারণ ইমেইল হিসেবে পাঠান।"</string>
     <string name="email_pqmail_expired_title" formatted="false">"এনক্রিপশন কী-এর মেয়াদ শেষ"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"%1$s-এর সংরক্ষিত PQMail এনক্রিপশন কী মুছে ফেলা হবে। নতুন স্বাক্ষরিত কী না পাওয়া পর্যন্ত পরবর্তী বার্তাগুলো সাধারণ ইমেইল হিসেবে পাঠানো হবে।"</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"এনক্রিপশন কী ভুলে যাবেন?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"এনক্রিপশন কী মুছে ফেলা হয়েছে"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"%1$s-এর এনক্রিপশন কী অপ্রত্যাশিতভাবে পরিবর্তিত হয়েছে। জালিয়াতি থেকে সুরক্ষার জন্য পাঠানো বন্ধ করা হয়েছে। পরিবর্তনটি যাচাই করে থাকলে, আগে এই প্রেরকের কোনো বার্তা থেকে সংরক্ষিত কী ভুলে যান।"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"%1$s-এর এনক্রিপশন কী অপ্রত্যাশিতভাবে পরিবর্তিত হয়েছে। জালিয়াতি থেকে সুরক্ষার জন্য পাঠানো বন্ধ করা হয়েছে। সংরক্ষিত কী ভুলে যাওয়ার আগে অন্য কোনো মাধ্যমে পরিবর্তনটি যাচাই করুন।"</string>
     <string name="email_previous" formatted="false">"আগের ইমেল"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"¿Enviar copia sin cifrar a algunos destinatarios?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"La clave de cifrado de %1$s cambió inesperadamente, lo que podría indicar manipulación. Continúa solo si verificaste este cambio por otro canal. Esto solo elimina la clave guardada y no envía tu correo."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"¿Olvidar la clave de cifrado en conflicto?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Olvidar clave y enviar correo estándar"</string>
     <string name="email_pqmail_expired_body" formatted="true">"La clave de cifrado de %1$s ha caducado y no se pudo actualizar automáticamente. Cancela para esperar un nuevo mensaje suyo u olvida la clave caducada y envía como correo estándar."</string>
     <string name="email_pqmail_expired_title" formatted="false">"Clave de cifrado caducada"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Elimina la clave de cifrado PQMail guardada para %1$s. Los futuros mensajes se enviarán como correo estándar hasta que recibas una clave nueva firmada."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"¿Olvidar clave de cifrado?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Clave de cifrado eliminada"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"La clave de cifrado de %1$s cambió inesperadamente. El envío está bloqueado para proteger contra manipulación. Si verificaste el cambio, olvida primero la clave guardada desde un mensaje de este remitente."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"La clave de cifrado de %1$s cambió inesperadamente. El envío está bloqueado para proteger contra manipulación. Verifica el cambio por otro medio antes de olvidar la clave guardada."</string>
     <string name="email_previous" formatted="false">"Correo anterior"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

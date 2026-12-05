@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Envoyer une copie non chiffrée à certains destinataires ?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"La clé de chiffrement de %1$s a changé de manière inattendue, ce qui peut indiquer une falsification. Ne continuez que si vous avez vérifié ce changement par un autre canal. Cela supprime uniquement la clé enregistrée et n’envoie pas votre e-mail."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"Oublier la clé de chiffrement en conflit ?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Oublier la clé et envoyer en e-mail standard"</string>
     <string name="email_pqmail_expired_body" formatted="true">"La clé de chiffrement de %1$s a expiré et n’a pas pu être mise à jour automatiquement. Annulez pour attendre un nouveau message de leur part, ou oubliez la clé expirée et envoyez en e-mail standard."</string>
     <string name="email_pqmail_expired_title" formatted="false">"Clé de chiffrement expirée"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Supprime la clé de chiffrement PQMail enregistrée pour %1$s. Les prochains messages seront envoyés en e-mail standard jusqu’à réception d’une nouvelle clé signée."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Oublier la clé de chiffrement ?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Clé de chiffrement supprimée"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"La clé de chiffrement de %1$s a changé de manière inattendue. L’envoi est bloqué contre toute falsification. Si vous avez vérifié ce changement, oubliez d’abord la clé enregistrée depuis un message de cet expéditeur."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"La clé de chiffrement de %1$s a changé de manière inattendue. L’envoi est bloqué contre toute falsification. Vérifiez ce changement par un autre canal avant d’oublier la clé enregistrée."</string>
     <string name="email_previous" formatted="false">"E-mail précédent"</string>
     <string name="email_privacy_aliases" formatted="false">"Alias privés"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

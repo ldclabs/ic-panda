@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Wysłać niezaszyfrowaną kopię do części odbiorców?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"Klucz szyfrowania dla %1$s zmienił się nieoczekiwanie, co może oznaczać manipulację. Kontynuuj tylko po zweryfikowaniu zmiany innym kanałem. Usuwa to wyłącznie zapisany klucz i nie wysyła wiadomości."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"Zapomnieć niezgodny klucz szyfrowania?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Zapomnij klucz i wyślij zwykły e-mail"</string>
     <string name="email_pqmail_expired_body" formatted="true">"Klucz szyfrowania dla %1$s wygasł i nie udało się go automatycznie odnowić. Anuluj, aby poczekać na nową wiadomość od odbiorcy, lub zapomnij wygasły klucz i wyślij zwykły e-mail."</string>
     <string name="email_pqmail_expired_title" formatted="false">"Klucz szyfrowania wygasł"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Usuwa zapisany klucz szyfrowania PQMail dla %1$s. Przyszłe wiadomości będą wysyłane jako zwykły e-mail do czasu otrzymania nowego podpisanego klucza."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Zapomnieć klucz szyfrowania?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Usunięto klucz szyfrowania"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"Klucz szyfrowania dla %1$s zmienił się nieoczekiwanie. Wysyłanie zostało zablokowane dla ochrony przed manipulacją. Jeśli zweryfikowano zmianę, najpierw zapomnij zapisany klucz z poziomu wiadomości od tego nadawcy."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"Klucz szyfrowania dla %1$s zmienił się nieoczekiwanie. Wysyłanie zostało zablokowane dla ochrony przed manipulacją. Zweryfikuj zmianę innym kanałem przed zapomnieniem zapisanego klucza."</string>
     <string name="email_previous" formatted="false">"Poprzedni e-mail"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

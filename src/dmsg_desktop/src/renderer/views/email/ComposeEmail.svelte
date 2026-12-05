@@ -94,6 +94,8 @@
   let pendingPlaintextRecipients = $state<string[]>([])
   let expiredConfirmOpen = $state(false)
   let pendingExpiredRecipients = $state<string[]>([])
+  let conflictedRecipients = $state<string[]>([])
+  let conflictForgetConfirmOpen = $state(false)
   // The expired-key dialog only covers its own recipients; others still need the plaintext one.
   let expiredKeysForgotten = $state(false)
   let busy = $state(false)
@@ -176,6 +178,8 @@
       generation += 1
       attaching = false
       error = ''
+      conflictedRecipients = []
+      conflictForgetConfirmOpen = false
     }
   })
 
@@ -191,6 +195,8 @@
     pendingPlaintextRecipients = []
     expiredConfirmOpen = false
     expiredKeysForgotten = false
+    conflictedRecipients = []
+    conflictForgetConfirmOpen = false
   })
 
   onDestroy(() => {
@@ -263,11 +269,34 @@
     error = ''
   }
 
+  async function forgetConflictedKeys() {
+    if (busy || !conflictedRecipients.length) return
+    const at = generation
+    const targets = [...conflictedRecipients]
+    conflictForgetConfirmOpen = false
+    busy = true
+    try {
+      for (const address of targets) {
+        await call('email/pqmail_forget_pin', { address })
+        if (at !== generation) return
+      }
+      conflictedRecipients = []
+      error = ''
+      toast(() => t('emailPqmailForgetKeyDone'), { testid: 'email-pqmail-key-forgotten-toast' })
+    } catch (e) {
+      if (at === generation && open) error = errorText(e)
+    } finally {
+      if (at === generation) busy = false
+    }
+  }
+
   async function send(confirmPlaintext = false, resetExpiredPqmail = false) {
     if (!canSend) return
     const at = generation
     busy = true
     error = ''
+    conflictedRecipients = []
+    conflictForgetConfirmOpen = false
     const payload = {
       from_address: resolvedFromAddress,
       to: toList,
@@ -296,7 +325,8 @@
           }>('email/plan_send', { input: payload })
           if (at !== generation) return
           if ((plan?.conflicted_pqmail?.length ?? 0) > 0) {
-            error = t('emailPqmailKeyConflict', { recipients: (plan.conflicted_pqmail ?? []).join(', ') })
+            conflictedRecipients = plan.conflicted_pqmail ?? []
+            error = t('emailPqmailKeyConflict', { recipients: conflictedRecipients.join(', ') })
             return
           }
           if ((plan?.expired_pqmail?.length ?? 0) > 0) {
@@ -384,7 +414,19 @@
       </Notice>
     {:else if error}
       <Notice tone="danger" testid="email-compose-error">{error}
-        {#snippet action()}{#if error === t('emailSafetyOrPolicyBlocked')}<button class={buttonClass('subtle','sm')} onclick={() => { open = false; openContacts() }}>{t('contacts')}</button>{/if}{/snippet}
+        {#snippet action()}
+          {#if conflictedRecipients.length > 0}
+            <button
+              type="button"
+              class={buttonClass('subtle', 'sm')}
+              disabled={busy}
+              onclick={() => (conflictForgetConfirmOpen = true)}
+              data-testid="email-compose-forget-conflict-key"
+            >{t('emailPqmailForgetKey')}</button>
+          {:else if error === t('emailSafetyOrPolicyBlocked')}
+            <button type="button" class={buttonClass('subtle','sm')} onclick={() => { open = false; openContacts() }}>{t('contacts')}</button>
+          {/if}
+        {/snippet}
       </Notice>
     {/if}
 
@@ -576,5 +618,17 @@
       await send(true, true)
     }
   }}
+  {onReview}
+/>
+
+<Confirm
+  focusCancel
+  testid="email-conflict-pqmail-forget-confirm"
+  bind:open={conflictForgetConfirmOpen}
+  title={t('emailPqmailConflictForgetTitle')}
+  description={t('emailPqmailConflictForgetBody', { recipients: conflictedRecipients.join(', ') })}
+  confirm={t('emailPqmailForgetKey')}
+  tone="danger"
+  onConfirm={forgetConflictedKeys}
   {onReview}
 />

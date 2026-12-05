@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"إرسال نسخة غير مشفرة لبعض المستلمين؟"</string>
     <string name="email_policy_and_keys" formatted="false">"سياسة الاستقبال والمفاتيح"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"تغيّر مفتاح التشفير لـ %1$s بشكل غير متوقع، ما قد يشير إلى تلاعب. تابع فقط إذا تحقّقت من هذا التغيير عبر قناة أخرى. يؤدي هذا إلى إزالة المفتاح المحفوظ فقط ولا يرسل بريدك."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"نسيان مفتاح التشفير المتعارض؟"</string>
     <string name="email_pqmail_expired_action" formatted="false">"نسيان المفتاح والإرسال كبريد عادي"</string>
     <string name="email_pqmail_expired_body" formatted="true">"انتهت صلاحية مفتاح التشفير لـ %1$s وتعذّر تحديثه تلقائيًا. ألغِ لانتظار رسالة جديدة منهم، أو احذف المفتاح المنتهي وأرسل كبريد عادي."</string>
     <string name="email_pqmail_expired_title" formatted="false">"انتهت صلاحية مفتاح التشفير"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"يزيل مفتاح تشفير PQMail المحفوظ لـ %1$s. ستُرسل الرسائل القادمة كبريد عادي حتى تتلقى مفتاحًا موقّعًا جديدًا."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"نسيان مفتاح التشفير؟"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"تمت إزالة مفتاح التشفير"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"تغيّر مفتاح التشفير لـ %1$s بشكل غير متوقع. تم حظر الإرسال للحماية من التلاعب. إذا تحققت من التغيير، احذف المفتاح المحفوظ أولًا من رسالة هذا المرسل."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"تغيّر مفتاح التشفير لـ %1$s بشكل غير متوقع. تم حظر الإرسال للحماية من التلاعب. تحقّق من التغيير عبر قناة أخرى قبل نسيان المفتاح المحفوظ."</string>
     <string name="email_previous" formatted="false">"الرسالة السابقة"</string>
     <string name="email_privacy_aliases" formatted="false">"الأسماء المستعارة"</string>
     <string name="email_publish_key" formatted="false">"نشر مفتاح البريد"</string>

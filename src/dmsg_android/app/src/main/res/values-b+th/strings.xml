@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"ส่งสำเนาที่ไม่เข้ารหัสไปยังผู้รับบางรายหรือไม่?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"คีย์การเข้ารหัสสำหรับ %1$s เปลี่ยนแปลงอย่างไม่คาดคิด ซึ่งอาจบ่งชี้ถึงการปลอมแปลง ดำเนินการต่อเฉพาะเมื่อคุณยืนยันการเปลี่ยนแปลงผ่านช่องทางอื่นแล้วเท่านั้น การดำเนินการนี้จะลบคีย์ที่บันทึกไว้เท่านั้นและจะไม่ส่งอีเมลของคุณ"</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"ลืมคีย์การเข้ารหัสที่ขัดแย้งหรือไม่?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"ลืมคีย์และส่งเป็นอีเมลปกติ"</string>
     <string name="email_pqmail_expired_body" formatted="true">"คีย์การเข้ารหัสสำหรับ %1$s หมดอายุและไม่สามารถอัปเดตอัตโนมัติได้ ยกเลิกเพื่อรอข้อความใหม่จากอีกฝ่าย หรือลืมคีย์ที่หมดอายุแล้วส่งเป็นอีเมลปกติ"</string>
     <string name="email_pqmail_expired_title" formatted="false">"คีย์การเข้ารหัสหมดอายุแล้ว"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"ลบคีย์การเข้ารหัส PQMail ที่บันทึกไว้สำหรับ %1$s ข้อความถัดไปจะถูกส่งเป็นอีเมลปกติจนกว่าจะได้รับคีย์ใหม่ที่ลงลายมือชื่อ"</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"ลืมคีย์การเข้ารหัสหรือไม่?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"ลบคีย์การเข้ารหัสแล้ว"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"คีย์การเข้ารหัสสำหรับ %1$s เปลี่ยนแปลงอย่างไม่คาดคิด ระบบบล็อกการส่งเพื่อป้องกันการปลอมแปลง หากตรวจสอบการเปลี่ยนแปลงแล้ว ให้ลืมคีย์ที่บันทึกไว้จากข้อความของผู้ส่งนี้ก่อน"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"คีย์การเข้ารหัสสำหรับ %1$s เปลี่ยนแปลงอย่างไม่คาดคิด ระบบบล็อกการส่งเพื่อป้องกันการปลอมแปลง กรุณาตรวจสอบการเปลี่ยนแปลงผ่านช่องทางอื่นก่อนลืมคีย์ที่บันทึกไว้"</string>
     <string name="email_previous" formatted="false">"อีเมลก่อนหน้า"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

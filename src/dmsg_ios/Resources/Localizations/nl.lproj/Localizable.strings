@@ -1386,6 +1386,8 @@
 	<string>Voor deze site</string>
 	<key>For your everyday essentials.</key>
 	<string>Voor je dagelijkse basiszaken.</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>Conflicterende versleutelingssleutel vergeten?</string>
 	<key>Forget encryption key</key>
 	<string>Versleutelingssleutel vergeten</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>De kopie blijft alleen-lezen op deze iPhone staan om te importeren. Daarna sluit deze iPhone zich als nieuw apparaat aan bij je account: log in en keur hem goed vanaf een ander apparaat, of herstel het account. De oude iPhone blijft werken.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>De gecodeerde versie maakt gebruik van cloudopslag. Je lokale kopie blijft op dit apparaat staan.</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>De versleutelingssleutel voor %@ is onverwacht gewijzigd. Verzenden is geblokkeerd ter bescherming tegen manipulatie. Als u de wijziging hebt geverifieerd, vergeet dan eerst de opgeslagen sleutel via een bericht van deze afzender.</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>De versleutelingssleutel voor %@ is onverwacht gewijzigd, wat op manipulatie kan wijzen. Ga alleen door als u deze wijziging via een ander kanaal hebt geverifieerd. Hiermee wordt alleen de opgeslagen sleutel verwijderd en wordt uw e-mail niet verzonden.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>De versleutelingssleutel voor %@ is onverwacht gewijzigd. Verzenden is geblokkeerd ter bescherming tegen manipulatie. Controleer de wijziging via een ander kanaal voordat u de opgeslagen sleutel vergeet.</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>De versleutelingssleutel voor %@ is verlopen en kon niet automatisch worden bijgewerkt. Annuleer om op een nieuw bericht te wachten, of vergeet de verlopen sleutel en verzend als gewone e-mail.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

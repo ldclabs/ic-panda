@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Inviare una copia non cifrata ad alcuni destinatari?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"La chiave di crittografia di %1$s è cambiata in modo imprevisto, il che potrebbe indicare una manomissione. Continua solo se hai verificato questa modifica tramite un altro canale. Questa azione rimuove solo la chiave salvata e non invia l’email."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"Dimenticare la chiave di crittografia in conflitto?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Dimentica chiave e invia email standard"</string>
     <string name="email_pqmail_expired_body" formatted="true">"La chiave di crittografia di %1$s è scaduta e non è stato possibile aggiornarla automaticamente. Annulla per attendere un loro nuovo messaggio, oppure dimentica la chiave scaduta e invia come email standard."</string>
     <string name="email_pqmail_expired_title" formatted="false">"Chiave di crittografia scaduta"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Rimuove la chiave di crittografia PQMail salvata per %1$s. I messaggi futuri saranno inviati come email standard finché non riceverai una nuova chiave firmata."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Dimenticare la chiave di crittografia?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Chiave di crittografia rimossa"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"La chiave di crittografia di %1$s è cambiata in modo imprevisto. L’invio è bloccato per proteggere da manomissioni. Se hai verificato la modifica, dimentica prima la chiave salvata da un messaggio di questo mittente."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"La chiave di crittografia di %1$s è cambiata in modo imprevisto. L’invio è bloccato per proteggere da manomissioni. Verifica la modifica tramite un altro canale prima di dimenticare la chiave salvata."</string>
     <string name="email_previous" formatted="false">"Email precedente"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"向部分收件人发送非端到端加密副本？"</string>
     <string name="email_policy_and_keys" formatted="false">"接收策略与密钥"</string>
     <string name="email_pq_preview" formatted="false">"后量子端到端加密（X-Wing + ML-DSA-65）。"</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"%1$s 的加密公钥发生了异常变更，这可能意味着存在中间人篡改。仅在您已通过其他渠道核实后继续。此操作只会清除本地保存的公钥，不会发送当前邮件。"</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"忘记存在冲突的加密公钥？"</string>
     <string name="email_pqmail_expired_action" formatted="false">"忘记公钥并按普通邮件发送"</string>
     <string name="email_pqmail_expired_body" formatted="true">"%1$s 的端到端加密公钥已过期，且无法自动更新。您可以取消并等待对方发送新邮件以自动续期，或忘记过期公钥并按普通邮件发送。"</string>
     <string name="email_pqmail_expired_title" formatted="false">"加密公钥已过期"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"将清除本地保存的 %1$s 的 PQMail 加密公钥。在重新收到对方签名的新公钥前，后续邮件将按普通邮件发送。"</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"忘记此联系人的加密公钥？"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"已忘记加密公钥"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"%1$s 的加密公钥发生异常变更。为防范篡改已阻止发送；若您已核实变更，请先从对方邮件的安全详情中忘记已保存公钥。"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"%1$s 的加密公钥发生异常变更。为防范篡改已阻止发送；请先通过其他渠道核实变更，再决定是否忘记已保存公钥。"</string>
     <string name="email_previous" formatted="false">"上一封邮件"</string>
     <string name="email_privacy_aliases" formatted="false">"隐私别名"</string>
     <string name="email_publish_key" formatted="false">"发布邮箱密钥"</string>

@@ -1386,6 +1386,8 @@
 	<string>Para este site</string>
 	<key>For your everyday essentials.</key>
 	<string>Para o essencial do dia a dia.</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>Esquecer chave de criptografia conflitante?</string>
 	<key>Forget encryption key</key>
 	<string>Esquecer chave de criptografia</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>A cópia fica neste iPhone, somente leitura, para importação. Depois este iPhone entra na sua conta como novo dispositivo: entre e aprove-o em outro dispositivo ou recupere a conta. O iPhone antigo continua funcionando.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>A versão criptografada usará armazenamento em nuvem. Sua cópia local permanece neste dispositivo.</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>A chave de criptografia de %@ mudou inesperadamente. O envio foi bloqueado contra adulteração. Se você verificou a alteração, esqueça primeiro a chave salva em uma mensagem deste remetente.</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>A chave de criptografia de %@ mudou inesperadamente, o que pode indicar adulteração. Continue apenas se você verificou essa alteração por outro canal. Isso remove apenas a chave salva e não envia seu e-mail.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>A chave de criptografia de %@ mudou inesperadamente. O envio foi bloqueado contra adulteração. Verifique a alteração por outro canal antes de esquecer a chave salva.</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>A chave de criptografia de %@ expirou e não pôde ser atualizada automaticamente. Cancele para aguardar uma nova mensagem ou esqueça a chave expirada e envie como e-mail padrão.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

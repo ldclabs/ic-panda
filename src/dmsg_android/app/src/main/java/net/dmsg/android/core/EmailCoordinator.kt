@@ -604,6 +604,23 @@ class EmailCoordinator(private val client: ClientController) {
         }
     }
 
+    fun forgetPqmailPins(
+        addresses: List<String>,
+        onError: (String) -> Unit = {},
+        onDone: () -> Unit = {},
+    ) {
+        if (addresses.isEmpty()) {
+            onDone()
+            return
+        }
+        client.perform({ core ->
+            addresses.forEach { core.emailPqmailForgetPin(it) }
+        }, key = "email:pqmail-forget-pin", quiet = true, onError = onError) {
+            detail.value()?.summary?.emailId?.let { id -> loadDetail(id) }
+            onDone()
+        }
+    }
+
     fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (undelivered: List<String>) -> Unit) {
         val checkpoint = editors.pending()
         client.perform({ core ->

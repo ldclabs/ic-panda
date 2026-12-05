@@ -1386,6 +1386,8 @@
 	<string>此網站</string>
 	<key>For your everyday essentials.</key>
 	<string>儲存日常重要資料。</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>忘記發生衝突的加密公鑰？</string>
 	<key>Forget encryption key</key>
 	<string>忘記加密公鑰</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>副本以唯讀方式保留在本機，供匯入使用。之後本機會以新裝置加入帳號：登入後，由另一台裝置批准，或復原帳號。舊 iPhone 仍可照常使用。</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>加密版本將佔用雲端空間，本機副本會繼續保留。</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>%@ 的加密公鑰發生異常變更。為防範竄改已封鎖傳送；若您已核實變更，請先在對方郵件的安全詳情中忘記已儲存公鑰。</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>%@ 的加密公鑰發生異常變更，這可能代表存在竄改風險。請僅在已透過其他管道核實後再繼續。此操作只會移除本機儲存的公鑰，不會傳送目前郵件。</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>%@ 的加密公鑰發生異常變更。為防範竄改已封鎖傳送；請先透過其他管道核實變更，再決定是否忘記已儲存公鑰。</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>%@ 的端對端加密公鑰已過期，且無法自動更新。您可以取消並等待對方寄出新郵件以自動續期，或忘記過期公鑰並以一般郵件傳送。</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

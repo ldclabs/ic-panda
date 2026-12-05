@@ -1386,6 +1386,8 @@
 	<string>لهذا الموقع</string>
 	<key>For your everyday essentials.</key>
 	<string>لأساسياتك اليومية.</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>نسيان مفتاح التشفير المتعارض؟</string>
 	<key>Forget encryption key</key>
 	<string>نسيان مفتاح التشفير</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>تبقى النسخة على جهاز iPhone هذا للقراءة فقط لاستيرادها. ثم ينضم جهاز iPhone هذا إلى حسابك كجهاز جديد: سجّل الدخول، ثم وافق عليه من جهاز آخر أو استعد الحساب. يستمر جهاز iPhone القديم في العمل.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>ستستخدم النسخة المشفّرة مساحة تخزين سحابية. تبقى نسختك المحلية على هذا الجهاز.</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>تغيّر مفتاح التشفير لـ %@ بشكل غير متوقع. تم حظر الإرسال للحماية من التلاعب. إذا تحققت من التغيير، احذف المفتاح المحفوظ أولًا من رسالة هذا المرسل.</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>تغيّر مفتاح التشفير لـ %@ بشكل غير متوقع، ما قد يشير إلى تلاعب. تابع فقط إذا تحقّقت من هذا التغيير عبر قناة أخرى. يؤدي هذا إلى إزالة المفتاح المحفوظ فقط ولا يرسل بريدك.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>تغيّر مفتاح التشفير لـ %@ بشكل غير متوقع. تم حظر الإرسال للحماية من التلاعب. تحقّق من التغيير عبر قناة أخرى قبل نسيان المفتاح المحفوظ.</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>انتهت صلاحية مفتاح التشفير لـ %@ وتعذّر تحديثه تلقائيًا. ألغِ لانتظار رسالة جديدة منهم، أو احذف المفتاح المنتهي وأرسل كبريد عادي.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

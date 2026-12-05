@@ -140,46 +140,104 @@ pub async fn publish_email_key<H: Hold>(
 }
 
 /// Publish a `PQMailKeyBundle` for every v1 `@dmsg.net` handle to the directory and record
-/// when to publish again: `export_pqmail_key_bundle` reissues a bundle once a quarter of its
+/// when to publish again: `prepare_pqmail_key_bundle` reissues a bundle once a quarter of its
 /// validity remains, and a handle registered later is picked up within that quarter.
+///
+/// Newly minted `SelfBundleRecord` entries are only persisted after the directory accepts them.
+/// On `VERSION_CONFLICT`, the device aligns to the directory's verified live bundle (and retries
+/// once if its own active email key ring is newer or the directory bundle is due for renewal).
 pub(super) async fn publish_pqmail_bundles<H: Hold>(h: &Unlocked<'_, H>) -> Result<()> {
     let quarter = PQMAIL_DEFAULT_BUNDLE_TTL_SECS / 4;
     let mut renew_at = (now_ms() / 1000) as i64 + quarter;
+    let mut saw_handle = false;
+    let mut published_locally = false;
     for handle in crate::handle::mine(h).await? {
         if handle["version"] != 1 {
             continue;
         }
+        saw_handle = true;
         let local = handle["name"].as_str().ok_or(Error::IntegrityFailed)?;
         let address = format!("{local}@dmsg.net");
-        let bundle = h
+        let (bundle, won_publish) = publish_one_pqmail_bundle(h, local, &address).await?;
+        published_locally |= won_publish;
+        renew_at = renew_at.min(bundle.expires_at - quarter);
+    }
+    if saw_handle && !published_locally {
+        // Another administrator device already holds the active published bundle; stay on the
+        // synced 1/8 standby cadence instead of racing at the same 1/4 renewal time.
+        h.with(|c| {
+            c.workspace
+                .store
+                .delete_meta(maintenance::PQMAIL_RENEW_META)
+        })
+        .await
+    } else {
+        h.with(|c| {
+            c.workspace
+                .store
+                .set_meta(maintenance::PQMAIL_RENEW_META, &renew_at)
+        })
+        .await
+    }
+}
+
+async fn publish_one_pqmail_bundle<H: Hold>(
+    h: &Unlocked<'_, H>,
+    local: &str,
+    address: &str,
+) -> Result<(ExportedPqmailKeyBundle, bool)> {
+    let mut adopted_from_directory = false;
+    loop {
+        let prepared = h
             .with(|c| {
                 let (row, _) = c.current(&email_key_object(&h.account.to_string()))?;
                 ensure(row.state == crate::store::SYNCED, Error::RekeyRequired)?;
-                c.export_pqmail_key_bundle(&address, PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
+                c.prepare_pqmail_key_bundle(address, PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, &[])
             })
             .await?;
+        if adopted_from_directory && prepared.is_reused() {
+            return Ok((prepared.exported, false));
+        }
         let wire = base64::Engine::decode(
             &base64::engine::general_purpose::STANDARD,
-            &bundle.bundle_cose_b64,
+            &prepared.exported.bundle_cose_b64,
         )
         .map_err(|_| Error::IntegrityFailed)?;
-        post_signed_command(
+        match post_signed_command(
             h,
             &format!("/v1/inboxes/{}/pqmail-key-bundle", h.account),
             "dmsg/email/pqmail-bundle/v1",
             &json!({"action": "publish", "local_part": local, "domain": "dmsg.net",
-                "bundle_b64": b64(&wire), "version": bundle.bundle_version,
-                "expires_at": bundle.expires_at}),
+                "bundle_b64": b64(&wire), "version": prepared.exported.bundle_version,
+                "expires_at": prepared.exported.expires_at}),
         )
-        .await?;
-        renew_at = renew_at.min(bundle.expires_at - quarter);
+        .await
+        {
+            Ok(_) => {
+                h.with(|c| c.commit_prepared_pqmail_bundle(&prepared))
+                    .await?;
+                return Ok((prepared.exported, true));
+            }
+            Err(Error::VersionConflict) if !adopted_from_directory => {
+                let id = pqmail_core::identity::normalize_smtp(address)
+                    .map_err(|_| Error::IntegrityFailed)?;
+                let Ok(disc) = discover_pqmail_via_relay(h, &id, true).await else {
+                    return Err(Error::VersionConflict);
+                };
+                let Some(live_wire) = disc.bundle_bytes else {
+                    return Err(Error::VersionConflict);
+                };
+                let adopted = h
+                    .with(|c| c.adopt_published_pqmail_bundle(address, &live_wire))
+                    .await;
+                if adopted.is_err() {
+                    return Err(Error::VersionConflict);
+                }
+                adopted_from_directory = true;
+            }
+            Err(err) => return Err(err),
+        }
     }
-    h.with(|c| {
-        c.workspace
-            .store
-            .set_meta(maintenance::PQMAIL_RENEW_META, &renew_at)
-    })
-    .await
 }
 
 /// Ensure (or emergency-rotate) `EmailKeyRecord`, sync it to `AccountDO` (`SYNCED`),

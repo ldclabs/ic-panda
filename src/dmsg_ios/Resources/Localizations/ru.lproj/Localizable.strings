@@ -1386,6 +1386,8 @@
 	<string>Для этого сайта</string>
 	<key>For your everyday essentials.</key>
 	<string>Для самого необходимого каждый день.</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>Забыть конфликтующий ключ шифрования?</string>
 	<key>Forget encryption key</key>
 	<string>Забыть ключ шифрования</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>Копия остаётся на этом iPhone только для чтения, чтобы её можно было импортировать. Затем этот iPhone присоединяется к аккаунту как новое устройство: войдите, затем одобрите его с другого устройства или восстановите аккаунт. Старый iPhone продолжает работать.</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>Зашифрованная версия займёт место в облаке. Локальная копия останется на этом устройстве.</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>Ключ шифрования для %@ неожиданно изменился. Отправка заблокирована для защиты от подмены. Если вы подтвердили смену ключа, сначала забудьте сохранённый ключ в письме этого отправителя.</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>Ключ шифрования для %@ неожиданно изменился, что может указывать на подмену. Продолжайте, только если подтвердили это изменение по другому каналу. Действие лишь удалит сохранённый ключ и не отправит письмо.</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>Ключ шифрования для %@ неожиданно изменился. Отправка заблокирована для защиты от подмены. Проверьте смену ключа по другому каналу, прежде чем забыть сохранённый ключ.</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>Срок действия ключа шифрования для %@ истёк, и его не удалось обновить автоматически. Отмените, чтобы дождаться нового письма, или забудьте устаревший ключ и отправьте обычное письмо.</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

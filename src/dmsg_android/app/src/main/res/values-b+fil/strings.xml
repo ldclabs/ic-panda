@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Magpadala ng hindi naka-encrypt na kopya sa ilang tatanggap?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"Hindi inaasahang nagbago ang encryption key para sa %1$s, na maaaring indikasyon ng pakikialam. Magpatuloy lamang kung naberipika mo ang pagbabagong ito sa ibang channel. Tinatanggal lamang nito ang naka-save na key at hindi ipinapadala ang iyong email."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"Kalimutan ang may salungatang encryption key?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Kalimutan ang key at magpadala ng karaniwang email"</string>
     <string name="email_pqmail_expired_body" formatted="true">"Nag-expire na ang encryption key para sa %1$s at hindi awtomatikong ma-update. Kanselahin upang maghintay ng bagong mensahe mula sa kanila, o kalimutan ang nag-expire na key at ipadala bilang karaniwang email."</string>
     <string name="email_pqmail_expired_title" formatted="false">"Nag-expire na ang encryption key"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Tinatanggal ang naka-save na PQMail encryption key para sa %1$s. Ipapadala ang mga susunod na mensahe bilang karaniwang email hanggang makatanggap ka ng bagong nilagdaang key."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Kalimutan ang encryption key?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Tinanggal ang encryption key"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"Hindi inaasahang nagbago ang encryption key para sa %1$s. Hinarang ang pagpapadala bilang proteksyon laban sa pakikialam. Kung naberipika mo ang pagbabago, kalimutan muna ang naka-save na key mula sa mensahe ng nagpadalang ito."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"Hindi inaasahang nagbago ang encryption key para sa %1$s. Hinarang ang pagpapadala bilang proteksyon laban sa pakikialam. Beripikahin muna ang pagbabago sa ibang paraan bago kalimutan ang naka-save na key."</string>
     <string name="email_previous" formatted="false">"Nakaraang email"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

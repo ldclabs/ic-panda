@@ -50,6 +50,8 @@ internal fun EmailComposeDialog(
     var sending by remember { mutableStateOf(false) }
     var confirmPlaintextRecipients by remember { mutableStateOf<List<String>?>(null) }
     var confirmExpiredPqmail by remember { mutableStateOf<EmailSendPlan?>(null) }
+    var conflictedPqmailRecipients by remember { mutableStateOf<List<String>>(emptyList()) }
+    var confirmForgetConflictKey by remember { mutableStateOf(false) }
     // The expired-key dialog only covers its own recipients; others still need the plaintext one.
     var expiredKeysForgotten by remember { mutableStateOf(false) }
     fun edit(next: MailDraft) {
@@ -57,6 +59,8 @@ internal fun EmailComposeDialog(
         draft = next
         confirmPlaintextRecipients = null
         confirmExpiredPqmail = null
+        conflictedPqmailRecipients = emptyList()
+        confirmForgetConflictKey = false
         expiredKeysForgotten = false
         client.email.editors.edit(draftKey, next.takeUnless { it == initial })
     }
@@ -124,6 +128,8 @@ internal fun EmailComposeDialog(
         sending = true
         error = null
         refused = false
+        conflictedPqmailRecipients = emptyList()
+        confirmForgetConflictKey = false
         // If a lock or background transition interrupts the result, the draft must first be reconciled with Sent.
         client.email.editors.edit(draftKey, draft.copy(uncertain = true))
         client.email.send(composeInput(confirmPlaintext, resetExpiredPqmail), onError = { code ->
@@ -147,6 +153,8 @@ internal fun EmailComposeDialog(
         if (!canSend) return
         sending = true
         error = null
+        conflictedPqmailRecipients = emptyList()
+        confirmForgetConflictKey = false
         expiredKeysForgotten = false
         client.email.planSend(composeInput(false), onError = { code ->
             sending = false
@@ -155,6 +163,7 @@ internal fun EmailComposeDialog(
             sending = false
             when {
                 plan.conflictedPqmailRecipients.isNotEmpty() -> {
+                    conflictedPqmailRecipients = plan.conflictedPqmailRecipients
                     error = str(
                         R.string.email_pqmail_key_conflict,
                         plan.conflictedPqmailRecipients.joinToString(", "),
@@ -185,7 +194,18 @@ internal fun EmailComposeDialog(
             verticalArrangement = Arrangement.Top) {
             error?.let { issue ->
                 Notice(issue, warning = true) {
-                    if (refused) TextButton(onClick = { onDismiss(); client.navigation.open("contacts") }) { Text(str(R.string.contacts_title)) }
+                    if (conflictedPqmailRecipients.isNotEmpty()) {
+                        TextButton(
+                            enabled = !sending,
+                            onClick = { confirmForgetConflictKey = true },
+                        ) {
+                            Text(str(R.string.email_pqmail_forget_key))
+                        }
+                    } else if (refused) {
+                        TextButton(onClick = { onDismiss(); client.navigation.open("contacts") }) {
+                            Text(str(R.string.contacts_title))
+                        }
+                    }
                 }
             }
             if (draft.uncertain) {
@@ -360,6 +380,40 @@ internal fun EmailComposeDialog(
             },
             dismissButton = {
                 TextButton(onClick = { confirmExpiredPqmail = null }) {
+                    Text(str(R.string.text_cancel_998b9c4))
+                }
+            },
+        )
+    }
+
+    if (confirmForgetConflictKey && conflictedPqmailRecipients.isNotEmpty()) {
+        val targets = conflictedPqmailRecipients
+        AlertDialog(
+            onDismissRequest = { confirmForgetConflictKey = false },
+            title = { Text(str(R.string.email_pqmail_conflict_forget_title)) },
+            text = { Text(str(R.string.email_pqmail_conflict_forget_body, targets.joinToString(", "))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmForgetConflictKey = false
+                    sending = true
+                    client.email.forgetPqmailPins(
+                        targets,
+                        onError = { code ->
+                            sending = false
+                            error = errorText(code)
+                        },
+                    ) {
+                        sending = false
+                        conflictedPqmailRecipients = emptyList()
+                        error = null
+                        client.noticeText(str(R.string.email_pqmail_forget_key_done))
+                    }
+                }) {
+                    Text(str(R.string.email_pqmail_forget_key), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmForgetConflictKey = false }) {
                     Text(str(R.string.text_cancel_998b9c4))
                 }
             },

@@ -1386,6 +1386,8 @@
 	<string>इस साइट के लिए</string>
 	<key>For your everyday essentials.</key>
 	<string>आपकी रोज़मर्रा की ज़रूरी चीज़ों के लिए।</string>
+	<key>Forget conflicting encryption key?</key>
+	<string>विरोधाभासी एन्क्रिप्शन कुंजी भूलें?</string>
 	<key>Forget encryption key</key>
 	<string>एन्क्रिप्शन कुंजी भूलें</string>
 	<key>Forget encryption key?</key>
@@ -3462,8 +3464,10 @@
 	<string>कॉपी आयात के लिए इस iPhone पर केवल पढ़ने के लिए रहती है। फिर यह iPhone नए डिवाइस के रूप में आपके खाते से जुड़ता है: साइन इन करें, फिर किसी दूसरे डिवाइस से इसे स्वीकृत करें या खाता पुनर्प्राप्त करें। पुराना iPhone काम करता रहता है।</string>
 	<key>The encrypted version will use cloud storage. Your local copy stays on this device.</key>
 	<string>एन्क्रिप्टेड संस्करण क्लाउड स्टोरेज का उपयोग करेगा। आपकी स्थानीय प्रतिलिपि इस डिवाइस पर रहती है.</string>
-	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. If you verified the change, forget the saved key from a message from this sender first.</key>
-	<string>%@ की एन्क्रिप्शन कुंजी अप्रत्याशित रूप से बदल गई है। छेड़छाड़ से सुरक्षा के लिए भेजना रोका गया है। यदि आपने बदलाव सत्यापित किया है, तो पहले इस प्रेषक के किसी संदेश से सहेजी गई कुंजी हटाएँ।</string>
+	<key>The encryption key for %@ changed unexpectedly, which could indicate tampering. Only continue if you verified this change through another channel. This only removes the saved key and does not send your email.</key>
+	<string>%@ की एन्क्रिप्शन कुंजी अप्रत्याशित रूप से बदल गई है, जो छेड़छाड़ का संकेत हो सकती है। केवल तभी आगे बढ़ें जब आपने किसी अन्य माध्यम से इस बदलाव की पुष्टि कर ली हो। यह केवल सहेजी गई कुंजी हटाता है और आपका ईमेल नहीं भेजता।</string>
+	<key>The encryption key for %@ changed unexpectedly. Sending is blocked to protect against tampering. Verify the change out of band before forgetting the saved key.</key>
+	<string>%@ की एन्क्रिप्शन कुंजी अप्रत्याशित रूप से बदल गई है। छेड़छाड़ से सुरक्षा के लिए भेजना रोका गया है। सहेजी गई कुंजी हटाने से पहले किसी अन्य माध्यम से बदलाव की पुष्टि करें।</string>
 	<key>The encryption key for %@ has expired and could not be updated automatically. Cancel to wait for a new message from them, or forget the expired key and send as standard email.</key>
 	<string>%@ की एन्क्रिप्शन कुंजी की समय-सीमा समाप्त हो गई है और इसे स्वचालित रूप से अपडेट नहीं किया जा सका। उनके नए संदेश की प्रतीक्षा करने के लिए रद्द करें, या समाप्त कुंजी हटाकर सामान्य ईमेल के रूप में भेजें।</string>
 	<key>The exported credentials are unavailable or expired. Open dMsg to create a new snapshot.</key>

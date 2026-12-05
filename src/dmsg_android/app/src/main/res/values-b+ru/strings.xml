@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"Отправить незашифрованную копию части получателей?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"Ключ шифрования для %1$s неожиданно изменился, что может указывать на подмену. Продолжайте, только если подтвердили это изменение по другому каналу. Действие лишь удалит сохранённый ключ и не отправит письмо."</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"Забыть конфликтующий ключ шифрования?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"Забыть ключ и отправить обычно"</string>
     <string name="email_pqmail_expired_body" formatted="true">"Срок действия ключа шифрования для %1$s истёк, и его не удалось обновить автоматически. Отмените, чтобы дождаться нового письма, или забудьте устаревший ключ и отправьте обычное письмо."</string>
     <string name="email_pqmail_expired_title" formatted="false">"Ключ шифрования истёк"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"Удаляет сохранённый ключ шифрования PQMail для %1$s. Дальнейшие письма будут отправляться как обычные, пока вы не получите новый подписанный ключ."</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"Забыть ключ шифрования?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"Ключ шифрования удалён"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"Ключ шифрования для %1$s неожиданно изменился. Отправка заблокирована для защиты от подмены. Если вы подтвердили смену ключа, сначала забудьте сохранённый ключ в письме этого отправителя."</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"Ключ шифрования для %1$s неожиданно изменился. Отправка заблокирована для защиты от подмены. Проверьте смену ключа по другому каналу, прежде чем забыть сохранённый ключ."</string>
     <string name="email_previous" formatted="false">"Предыдущее письмо"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>

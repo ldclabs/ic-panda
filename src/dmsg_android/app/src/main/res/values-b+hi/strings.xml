@@ -179,6 +179,8 @@
     <string name="email_plaintext_group_confirm_title" formatted="false">"कुछ प्राप्तकर्ताओं को अनएन्क्रिप्टेड प्रति भेजें?"</string>
     <string name="email_policy_and_keys" formatted="false">"Receive Policy and Keys"</string>
     <string name="email_pq_preview" formatted="false">"Post-quantum end-to-end encrypted (X-Wing + ML-DSA-65)."</string>
+    <string name="email_pqmail_conflict_forget_body" formatted="true">"%1$s की एन्क्रिप्शन कुंजी अप्रत्याशित रूप से बदल गई है, जो छेड़छाड़ का संकेत हो सकती है। केवल तभी आगे बढ़ें जब आपने किसी अन्य माध्यम से इस बदलाव की पुष्टि कर ली हो। यह केवल सहेजी गई कुंजी हटाता है और आपका ईमेल नहीं भेजता।"</string>
+    <string name="email_pqmail_conflict_forget_title" formatted="false">"विरोधाभासी एन्क्रिप्शन कुंजी भूलें?"</string>
     <string name="email_pqmail_expired_action" formatted="false">"कुंजी भूलें और सामान्य ईमेल भेजें"</string>
     <string name="email_pqmail_expired_body" formatted="true">"%1$s की एन्क्रिप्शन कुंजी की समय-सीमा समाप्त हो गई है और इसे स्वचालित रूप से अपडेट नहीं किया जा सका। उनके नए संदेश की प्रतीक्षा करने के लिए रद्द करें, या समाप्त कुंजी हटाकर सामान्य ईमेल के रूप में भेजें।"</string>
     <string name="email_pqmail_expired_title" formatted="false">"एन्क्रिप्शन कुंजी की समय-सीमा समाप्त"</string>
@@ -186,7 +188,7 @@
     <string name="email_pqmail_forget_key_confirm_body" formatted="true">"%1$s के लिए सहेजी गई PQMail एन्क्रिप्शन कुंजी हटा दी जाएगी। नई हस्ताक्षरित कुंजी मिलने तक भविष्य के संदेश सामान्य ईमेल के रूप में भेजे जाएँगे।"</string>
     <string name="email_pqmail_forget_key_confirm_title" formatted="false">"एन्क्रिप्शन कुंजी भूलें?"</string>
     <string name="email_pqmail_forget_key_done" formatted="false">"एन्क्रिप्शन कुंजी हटाई गई"</string>
-    <string name="email_pqmail_key_conflict" formatted="true">"%1$s की एन्क्रिप्शन कुंजी अप्रत्याशित रूप से बदल गई है। छेड़छाड़ से सुरक्षा के लिए भेजना रोका गया है। यदि आपने बदलाव सत्यापित किया है, तो पहले इस प्रेषक के किसी संदेश से सहेजी गई कुंजी हटाएँ।"</string>
+    <string name="email_pqmail_key_conflict" formatted="true">"%1$s की एन्क्रिप्शन कुंजी अप्रत्याशित रूप से बदल गई है। छेड़छाड़ से सुरक्षा के लिए भेजना रोका गया है। सहेजी गई कुंजी हटाने से पहले किसी अन्य माध्यम से बदलाव की पुष्टि करें।"</string>
     <string name="email_previous" formatted="false">"पिछला ईमेल"</string>
     <string name="email_privacy_aliases" formatted="false">"Privacy Aliases"</string>
     <string name="email_publish_key" formatted="false">"Publish email key"</string>
