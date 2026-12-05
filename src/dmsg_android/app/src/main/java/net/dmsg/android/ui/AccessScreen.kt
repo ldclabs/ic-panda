@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,12 +51,20 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
     })
 }
 
-/** Whose workspace is locked: the account's avatar and saved name, or its ID. */
-@Composable private fun LockedAccount(account: String, name: String?) {
-    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+/** Open the selected workspace using its available authentication method. */
+@Composable private fun LockedAccount(account: String, name: String?, enabled: Boolean, actionLabel: String, open: () -> Unit) {
+    OutlinedButton(
+        onClick = open, enabled = enabled,
+        modifier = Modifier.semantics { onClick(label = actionLabel, action = null) },
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+    ) {
         Avatar(name.orEmpty(), account, icon = if (name == null) painterResource(R.drawable.glyph_profile) else null)
-        if (name != null) Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        else Text(account, Modifier.widthIn(max = 240.dp), style = MaterialTheme.typography.bodyMedium.code(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            name ?: account, Modifier.weight(1f, fill = false),
+            style = if (name != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium.code(),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -156,9 +165,16 @@ private enum class PasskeyIntent { NEW_WORKSPACE, EXISTING_ACCOUNT }
                                 else -> R.string.text_keep_what_matters_private_2a3adeb
                             }
                         }), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                        val account = state.session?.account
-                        if (intent == null && !anotherAccount && !setup && status == "locked" && account != null) LockedAccount(account, names[account])
-                        else Text(str(when (intent) {
+                        val session = state.session
+                        val account = session?.account
+                        if (intent == null && !anotherAccount && !setup && status == "locked" && account != null) {
+                            val (label, open) = when {
+                                session.fastUnlock || session.accountKind == "local" -> R.string.text_unlock_workspace_ec9cb2a to client::unlock
+                                session.passkeyAvailable && session.loginRenewable -> R.string.text_sign_in_with_passkey_0c861d7 to { client.passkey() }
+                                else -> R.string.text_sign_in_with_internet_identity_4d3941e to { client.login(open = openLogin) }
+                            }
+                            LockedAccount(account, names[account], !state.busy && !authentication.working, str(label), open)
+                        } else Text(str(when (intent) {
                             PasskeyIntent.NEW_WORKSPACE -> R.string.text_your_passkey_will_be_saved_by_your_credential_provider_this_creat_527af1f
                             PasskeyIntent.EXISTING_ACCOUNT -> R.string.access_linked_login
                             null -> if (anotherAccount) R.string.access_linked_login else R.string.access_workspace_intro

@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import net.dmsg.android.core.AccessPage
@@ -15,6 +16,45 @@ import org.junit.Test
 
 class WelcomeIntentTest {
     @get:Rule val compose = createAndroidComposeRule<QaWorkspaceActivity>()
+
+    @Test fun lockedAccountOffersTheApplicableSignInAction() {
+        val client = compose.activity.qaClient
+        compose.waitUntil(15_000) { client.state.value.unlocked }
+        compose.runOnUiThread { client.lock() }
+        compose.waitUntil(15_000) { client.state.value.session?.state == "locked" && !client.state.value.busy }
+        val initial = client.state.value
+        val session = initial.session!!.copy(fastUnlock = false, passkeyAvailable = false, loginRenewable = false)
+        val sample = mutableStateOf(initial.copy(session = session))
+        val dark = mutableStateOf(false)
+        compose.runOnUiThread {
+            compose.activity.setContent { DMsgTheme(dark.value) { EntryScreen(client, sample.value, {}, {}, remember { SnackbarHostState() }) } }
+        }
+        val entry = compose.onNodeWithText(checkNotNull(session.account))
+        fun assertAction(label: Int) {
+            entry.assertHasClickAction().assertIsEnabled()
+            assertEquals(compose.activity.getString(label), entry.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        }
+        assertAction(R.string.text_sign_in_with_internet_identity_4d3941e)
+        for (night in listOf(false, true)) {
+            compose.runOnIdle { dark.value = night }
+            entry.performScrollTo().assertIsDisplayed()
+            val config = compose.activity.resources.configuration
+            captureAccountSetup(compose.activity, "locked-account-${config.locales[0].toLanguageTag()}-${config.fontScale}-${if (night) "dark" else "light"}")
+        }
+        // This fixture's identity endpoint is offline. The tap starts login
+        // and the workspace stays locked when the endpoint cannot be reached.
+        entry.performClick()
+        compose.waitUntil(15_000) { client.state.value.error in setOf("UNAVAILABLE", "NETWORK_UNAVAILABLE") && !client.state.value.busy }
+        assertEquals("locked", client.state.value.session?.state)
+        compose.runOnIdle { sample.value = initial.copy(session = session.copy(passkeyAvailable = true)) }
+        assertAction(R.string.text_sign_in_with_internet_identity_4d3941e)
+        compose.runOnIdle { sample.value = initial.copy(session = session.copy(passkeyAvailable = true, loginRenewable = true)) }
+        assertAction(R.string.text_sign_in_with_passkey_0c861d7)
+        compose.runOnIdle { sample.value = initial.copy(session = session.copy(fastUnlock = true, passkeyAvailable = true, loginRenewable = true)) }
+        assertAction(R.string.text_unlock_workspace_ec9cb2a)
+        compose.runOnIdle { sample.value = sample.value.copy(busy = true) }
+        entry.assertIsNotEnabled()
+    }
 
     @Test fun savedRegistrationOffersOneContinueAction() {
         val client = compose.activity.qaClient

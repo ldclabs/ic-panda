@@ -135,8 +135,9 @@ class LocalAccountNavigationTest {
             compose.onNodeWithText("Lock workspace").performClick()
             compose.waitUntil(15_000) { client.state.value.session?.state == "locked" && !client.state.value.busy }
             assertEquals(LOCAL_ACCOUNT, client.state.value.session?.account)
-            compose.onNodeWithText("Unlock workspace").performClick()
+            compose.onNodeWithText(LOCAL_ACCOUNT).assertHasClickAction().performClick()
             compose.waitUntil(15_000) { client.state.value.unlocked }
+            assertEquals(LOCAL_ACCOUNT, client.state.value.session?.account)
             compose.onNodeWithText("Switch account").performClick()
             compose.onNodeWithText("Sign in to another account").performClick()
             compose.waitUntil(15_000) { client.state.value.session?.state == "logged_out" && !client.state.value.busy }
