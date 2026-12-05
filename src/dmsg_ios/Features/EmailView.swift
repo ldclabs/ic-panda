@@ -347,17 +347,19 @@ struct EmailComposeLibraryAttachmentPayload: Encodable, Equatable, Sendable {
 }
 
 private struct EmailDeliveryPlan: Decodable {
+    let deliveryPlanId: String
     let plaintextSmtp: [String]
     let expiredPqmail: [String]
     let conflictedPqmail: [String]
     let requiresPlaintextConfirmation: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case plaintextSmtp, expiredPqmail, conflictedPqmail, requiresPlaintextConfirmation
+        case deliveryPlanId, plaintextSmtp, expiredPqmail, conflictedPqmail, requiresPlaintextConfirmation
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        deliveryPlanId = try c.decode(String.self, forKey: .deliveryPlanId)
         plaintextSmtp = try c.decodeIfPresent([String].self, forKey: .plaintextSmtp) ?? []
         expiredPqmail = try c.decodeIfPresent([String].self, forKey: .expiredPqmail) ?? []
         conflictedPqmail = try c.decodeIfPresent([String].self, forKey: .conflictedPqmail) ?? []
@@ -379,6 +381,7 @@ struct EmailComposePayload: Encodable, Sendable {
     let confirmSafetyWarnings: Bool
     var confirmPlaintextRecipients: Bool = false
     var resetExpiredPqmailPins: Bool = false
+    var deliveryPlanId: String?
 }
 
 func encodeEmailCompose(_ payload: EmailComposePayload) throws -> String {
@@ -1192,6 +1195,7 @@ struct EmailComposeSheet: View {
     @State private var confirmingConflictForget = false
     /// The expired-key dialog only covers its own recipients; others still need the plaintext one.
     @State private var expiredKeysForgotten = false
+    @State private var deliveryPlanId: String?
     @State private var sending = false
     @State private var failure: String?
 
@@ -1584,7 +1588,7 @@ struct EmailComposeSheet: View {
         conflictedPqmailRecipients = []
         confirmingConflictForget = false
         defer { sending = false }
-        let payload = EmailComposePayload(
+        var payload = EmailComposePayload(
             fromAddress: draft.fromAddress.isEmpty ? nil : draft.fromAddress,
             to: toList,
             cc: ccList,
@@ -1601,7 +1605,8 @@ struct EmailComposeSheet: View {
             threadId: composition.threadId,
             confirmSafetyWarnings: false,
             confirmPlaintextRecipients: confirmPlaintext,
-            resetExpiredPqmailPins: resetExpired
+            resetExpiredPqmailPins: resetExpired,
+            deliveryPlanId: deliveryPlanId
         )
         do {
             let json = try encodeEmailCompose(payload)
@@ -1610,6 +1615,8 @@ struct EmailComposeSheet: View {
                 let snapshot = try await engine.emailPlanSendJson(inputJson: json)
                 guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
                 let plan: EmailDeliveryPlan = try model.decode(snapshot)
+                deliveryPlanId = plan.deliveryPlanId
+                payload.deliveryPlanId = plan.deliveryPlanId
                 if !plan.conflictedPqmail.isEmpty {
                     conflictedPqmailRecipients = plan.conflictedPqmail
                     failure = String(
@@ -1635,7 +1642,7 @@ struct EmailComposeSheet: View {
             guard workspace == model.viewGeneration else { return }
             guard epoch == model.epoch, !model.concealed else { draft.uncertain = false; return }
             submitted = true
-            let sent = try await engine.emailSendJson(inputJson: json)
+            let sent = try await engine.emailSendJson(inputJson: try encodeEmailCompose(payload))
             // The mail went out and sits in Sent; name the dMsg recipients who refused it.
             guard workspace == model.viewGeneration else { return }
             model.mailEditor.edit(nil, id: draftKey, model: model)

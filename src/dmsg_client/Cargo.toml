@@ -81,6 +81,7 @@ toml09.workspace = true
 testing = []
 
 [dev-dependencies]
+axum = { workspace = true, features = ["json", "tokio", "http1"] }
 h2 = "0.4"
 ic-verify-bls-signature.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

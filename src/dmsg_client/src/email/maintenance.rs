@@ -252,8 +252,8 @@ pub(crate) async fn renew_pqmail_directory<H: Hold>(raw_h: &H) -> Result<()> {
                 .current(&email_key_object(&h.account.to_string()))
                 .is_ok_and(|(row, _)| row.state == crate::store::SYNCED);
             let due = match c.workspace.store.meta::<i64>(PQMAIL_RENEW_META)? {
-                Some(at) => at <= now,
-                None => c.synced_directory_bundles_due(now)?,
+                Some(at) => at <= now || c.synced_directory_bundles_due(now, false)?,
+                None => c.synced_directory_bundles_due(now, true)?,
             };
             Ok(synced && due && is_root_administrator(&security, &c.device_id()?))
         })

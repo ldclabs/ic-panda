@@ -89,7 +89,9 @@ export function emailContactsFixture(methods, peer) {
         blocked_remote_images: allow_remote_images ? 0 : 1 }
     },
     'email/search': ({ folder, query }) => messages.filter(m => m.summary.folder === folder && m.summary.subject.toLowerCase().includes(query.toLowerCase())),
-    'email/sync': () => ({}), 'email/settings_get': () => settings, 'email/send': () => ({}),
+    'email/sync': () => ({}), 'email/settings_get': () => settings,
+    'email/plan_send': () => ({delivery_plan_id:'fixture', plaintext_smtp:[], expired_pqmail:[], conflicted_pqmail:[], requires_plaintext_confirmation:false}),
+    'email/send': () => ({}),
     'email/screener_status': () => ({ used_count: 1, max_count: 100, used_bytes: 76540, max_bytes: 20 * 1048576 }),
     'email/mark': ({ email_id, ...patch }) => Object.assign(messages.find(m => m.summary.email_id === email_id).summary, patch),
     'contacts/search': ({ query, filter }) => contacts.filter(({record:r}) =>
@@ -374,9 +376,9 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await id('email-compose-btn').click()
   assert.equal(await id('email-compose-body').inputValue(), '')
   await id('email-compose-to').fill('@mira')
-  await id('email-native-preview').waitFor()
+  await id('email-recipient-preview').waitFor()
   await id('email-compose-to').fill('design-studio@dmsg.net')
-  await id('email-mixed-security-notice').waitFor()
+  await id('email-recipient-preview').getByText(/checks each recipient/).waitFor()
   await id('email-compose-to').fill('')
   await id('email-pick-to').click()
   const picker = id('contact-picker-search')
@@ -390,7 +392,25 @@ export async function emailContactsFlow({app, main, shots, methods, calls, hold,
   await matrix('compose', '[data-testid="email-compose-dialog"]')
   const send = methods['email/send']
   methods['email/send'] = fail
+  const plan = methods['email/plan_send']
+  methods['email/plan_send'] = () => ({
+    delivery_plan_id: 'confirmed-plan', plaintext_smtp: ['mira@studio.example'], requires_plaintext_confirmation: true
+  })
+  const beforeConsent = callCount('email/send')
+  const confirmGroup = id('email-plaintext-group-confirm')
   await id('email-compose-send').click()
+  await confirmGroup.getByText(/mira@studio.example/).waitFor()
+  const cancel = confirmGroup.getByRole('button', {name:'Cancel'})
+  await waitFor(() => cancel.evaluate(el => el === document.activeElement))
+  await screenshot('20-plaintext-confirmation')
+  await cancel.press('Enter')
+  assert.equal(callCount('email/send'), beforeConsent)
+  await id('email-compose-send').click()
+  await id('email-plaintext-group-confirm-confirm').press('Enter')
+  await waitFor(() => callCount('email/send') === beforeConsent + 1)
+  assert.equal(latest('email/send').input.delivery_plan_id, 'confirmed-plan')
+  assert.equal(latest('email/send').input.confirm_plaintext_recipients, true)
+  methods['email/plan_send'] = plan
   await id('email-compose-error').waitFor()
   assert.equal(await id('email-compose-body').inputValue(), 'Please keep this draft')
   methods['email/send'] = () => ({undelivered: [{recipient:'mira@studio.example'}]})

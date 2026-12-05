@@ -2576,6 +2576,7 @@ dependencies = [
  "agent-protocols",
  "argon2",
  "async-trait",
+ "axum",
  "base64 0.23.1",
  "bytes",
  "candid",

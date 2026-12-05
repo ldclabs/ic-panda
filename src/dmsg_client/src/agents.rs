@@ -110,7 +110,9 @@ pub fn vocabulary() -> Vec<String> {
         .iter()
         .map(|c| match c.strip_suffix(':') {
             None => c.to_string(),
-            Some("email.attachment.read") => "email.attachment.read:<email_id>:<sha256>".into(),
+            Some("email.attachment.read") => {
+                "email.attachment.read:<email_id>:<sha256>:<part_index>".into()
+            }
             Some(name) => {
                 let target = match name {
                     "vault.read" | "vault.write" => "tag",
@@ -237,13 +239,18 @@ pub fn validate_capability(capability: &str) -> Result<()> {
             .is_some_and(|target| crate::secrets::hex_id(target, 32)),
         Some("email.attachment.read") => capability.strip_prefix(c).is_some_and(|target| {
             // Single-attachment least-privilege disclosure: never allow wildcards.
-            target.rsplit_once(':').is_some_and(|(email_id, sha)| {
-                (1..=128).contains(&email_id.len())
-                    && email_id != "*"
-                    && !email_id.contains(char::is_whitespace)
-                    && sha.len() == 64
-                    && sha.bytes().all(|b| b.is_ascii_hexdigit())
-            })
+            let Some((part, index)) = target.rsplit_once(':') else {
+                return false;
+            };
+            let Some((email_id, sha)) = part.rsplit_once(':') else {
+                return false;
+            };
+            (1..=128).contains(&email_id.len())
+                && email_id != "*"
+                && !email_id.contains(char::is_whitespace)
+                && sha.len() == 64
+                && sha.bytes().all(|b| b.is_ascii_hexdigit())
+                && index.parse::<usize>().is_ok_and(|i| i.to_string() == index)
         }),
         Some(_) => capability.strip_prefix(c).is_some_and(|target| {
             (1..=128).contains(&target.len())

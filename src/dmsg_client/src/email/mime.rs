@@ -51,6 +51,8 @@ pub(super) fn outbound_request(
             request["allow_alias_pqmail"] = json!(true);
         }
     }
+    let key_header_bytes =
+        pqmail_key_header.map_or(0, |value| 14 + value.len() + 3 * value.len().div_ceil(72));
     if input.attachments.is_empty() {
         // The relay assembles this message under the same MIME budget; refuse it before
         // any recipient receives a copy.
@@ -59,7 +61,8 @@ pub(super) fn outbound_request(
                 .as_ref()
                 .map_or(0, |body| 512 + super::external_mime_size(body.len()));
         ensure_valid(
-            4096 + body <= super::EMAIL_EXTERNAL_MIME_LIMIT,
+            4096 + body + key_header_bytes + super::external_mime_size(input.subject.len())
+                <= super::EMAIL_EXTERNAL_MIME_LIMIT,
             "external MIME size",
         )?;
         request["subject"] = json!(input.subject);
@@ -133,7 +136,7 @@ pub(super) fn outbound_request(
         .write_to_vec()
         .map_err(|e| Error::Unavailable(e.to_string()))?;
     ensure_valid(
-        raw.len() <= super::EMAIL_EXTERNAL_MIME_LIMIT,
+        raw.len() + key_header_bytes <= super::EMAIL_EXTERNAL_MIME_LIMIT,
         "external MIME size",
     )?;
     request["raw_mime_b64"] = json!(crate::codec::b64(&raw));

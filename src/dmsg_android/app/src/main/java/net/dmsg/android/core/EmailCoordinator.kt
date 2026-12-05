@@ -130,6 +130,7 @@ data class EmailDetail(
 )
 
 data class EmailSendPlan(
+    val deliveryPlanId: String,
     val plaintextRecipients: List<String> = emptyList(),
     val expiredPqmailRecipients: List<String> = emptyList(),
     val conflictedPqmailRecipients: List<String> = emptyList(),
@@ -263,6 +264,7 @@ data class EmailComposeInput(
     val confirmSafetyWarnings: Boolean = false,
     val confirmPlaintextRecipients: Boolean = false,
     val resetExpiredPqmailPins: Boolean = false,
+    val deliveryPlanId: String? = null,
 )
 
 fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject {
@@ -287,6 +289,7 @@ fun encodeEmailComposeInput(input: EmailComposeInput): String = buildJsonObject 
     input.threadId?.let { put("thread_id", it) }
     put("confirm_safety_warnings", input.confirmSafetyWarnings)
     if (input.confirmPlaintextRecipients) put("confirm_plaintext_recipients", true)
+    input.deliveryPlanId?.let { put("delivery_plan_id", it) }
     if (input.resetExpiredPqmailPins) put("reset_expired_pqmail_pins", true)
 }.toString()
 
@@ -580,6 +583,7 @@ class EmailCoordinator(private val client: ClientController) {
         client.perform({ core ->
             val plan = core.emailPlanSendJson(encodeEmailComposeInput(input)).decode().objectValue()
             EmailSendPlan(
+                deliveryPlanId = plan.required("delivery_plan_id"),
                 plaintextRecipients = if (plan.requiredFlag("requires_plaintext_confirmation")) {
                     plan.strings("plaintext_smtp")
                 } else {

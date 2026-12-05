@@ -23,7 +23,7 @@ use crate::crypto::derive;
 use crate::now_ms;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STD;
-use dmsg_types::{Error, Result, ensure};
+use dmsg_types::{Error, Result, ensure, ensure_valid};
 use pqmail_core::{
     ai::SubjectKind,
     akp::{AeadAlg, AkpPublicKey},
@@ -90,29 +90,45 @@ pub struct ExportedPqmailKeyBundle {
 }
 
 impl ExportedPqmailKeyBundle {
-    /// Fit a bootstrap header within the relay limit. Detached proofs and rotation history remain available in the directory.
-    pub(super) fn outbound_header(self) -> Result<Option<String>> {
-        const LIMIT: usize = 16_384;
+    /// Keep the newest contiguous rollover links within the relay's unfolded header budget.
+    /// A recipient one rotation behind always gets the endorsement of the new signing key.
+    pub(super) fn outbound_header(self) -> Result<String> {
+        const LIMIT: usize = 48 * 1024;
         if self.pqmail_key_header.len() <= LIMIT {
-            return Ok(Some(self.pqmail_key_header));
+            return Ok(self.pqmail_key_header);
         }
         use pqmail_core::cbor::{CborValue, decode_deterministic, encode_deterministic};
         let bytes = BASE64_STD
             .decode(self.bundle_cose_b64)
             .map_err(|_| Error::IntegrityFailed)?;
-        let CborValue::Tag(18, mut body) =
-            decode_deterministic(&bytes).map_err(|_| Error::IntegrityFailed)?
-        else {
-            return Err(Error::IntegrityFailed);
-        };
-        let CborValue::Array(fields) = body.as_mut() else {
-            return Err(Error::IntegrityFailed);
-        };
-        *fields.get_mut(1).ok_or(Error::IntegrityFailed)? = CborValue::Map(vec![]);
-        let compact =
-            encode_deterministic(&CborValue::Tag(18, body)).map_err(|_| Error::IntegrityFailed)?;
-        let header = format_pqmail_key_header(&compact);
-        Ok((header.len() <= LIMIT).then_some(header))
+        let mut cose = decode_deterministic(&bytes).map_err(|_| Error::IntegrityFailed)?;
+        loop {
+            let CborValue::Tag(18, body) = &mut cose else {
+                return Err(Error::IntegrityFailed);
+            };
+            let CborValue::Array(fields) = body.as_mut() else {
+                return Err(Error::IntegrityFailed);
+            };
+            let Some(CborValue::Map(headers)) = fields.get_mut(1) else {
+                return Err(Error::IntegrityFailed);
+            };
+            let label = CborValue::from_i64(pqmail_core::HEADER_ROLLOVER_CHAIN);
+            if headers.iter().any(|(key, _)| key != &label) {
+                headers.retain(|(key, _)| key == &label);
+            } else {
+                let Some((_, CborValue::Array(links))) = headers.first_mut() else {
+                    return Err(Error::QuotaExceeded);
+                };
+                ensure(links.len() > 1, Error::QuotaExceeded)?;
+                links.remove(0);
+            }
+            let header = format_pqmail_key_header(
+                &encode_deterministic(&cose).map_err(|_| Error::IntegrityFailed)?,
+            );
+            if header.len() <= LIMIT {
+                return Ok(header);
+            }
+        }
     }
 }
 
@@ -139,6 +155,8 @@ struct SelfBundleRecord {
     payload_sha256: [u8; 32],
     signer_kid: [u8; 32],
     rollover_history: Vec<RolloverLink>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    directory_confirmed: bool,
     #[serde(default)]
     wire_b64: Option<String>,
     #[serde(default)]
@@ -164,6 +182,8 @@ impl PreparedPqmailBundle {
 /// Recipient security-delivery grouping produced before sending a mixed email.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecipientDeliveryPlan {
+    /// Binds approval to the session's account, addresses, recipient roles, routes and pinned bundles.
+    pub delivery_plan_id: String,
     /// Recipients reachable via `PQMail/1` with verified directory proof (`pqmail_e2ee_verified`).
     pub pqmail_verified: Vec<String>,
     /// Recipients reachable via `PQMail/1` TOFU (`pqmail_e2ee_tofu`).
@@ -190,6 +210,8 @@ pub struct RecipientDeliveryPlan {
 /// One sealed `PQMail/1` copy (either the shared To/Cc envelope or one isolated Bcc envelope).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SealedPqmailCopy {
+    /// Signed Message-ID shared by visible and isolated copies.
+    pub message_id: String,
     /// Intended recipients for this copy (`len == 1` for isolated Bcc).
     pub recipients: Vec<String>,
     /// True when this copy is an isolated single-recipient Bcc envelope.
@@ -384,9 +406,10 @@ impl Client {
         let obj_id = self_bundle_object_id(&account, id);
         let mut best: Option<SelfBundleRecord> = None;
         let mut consider = |candidate: SelfBundleRecord| {
-            let replace = best
-                .as_ref()
-                .is_none_or(|cur| candidate.bundle_version > cur.bundle_version);
+            let replace = best.as_ref().is_none_or(|cur| {
+                (candidate.bundle_version, candidate.directory_confirmed)
+                    > (cur.bundle_version, cur.directory_confirmed)
+            });
             if replace {
                 best = Some(candidate);
             }
@@ -443,13 +466,13 @@ impl Client {
     /// when no synced handle bundle exists yet, or one is within the final eighth of its
     /// validity. The device that published renews at a quarter, so another one steps in only
     /// after that device had time to sync its renewal.
-    pub(super) fn synced_directory_bundles_due(&self, now_secs: i64) -> Result<bool> {
+    pub(super) fn synced_directory_bundles_due(
+        &self,
+        now_secs: i64,
+        standby: bool,
+    ) -> Result<bool> {
         let mut published = false;
-        for row in self
-            .workspace
-            .store
-            .objects_of_kind(PQMAIL_SELF_BUNDLE_KIND)?
-        {
+        for row in self.workspace.store.head_objects(PQMAIL_SELF_BUNDLE_KIND)? {
             let Ok(rec) = crate::content::record(&row) else {
                 continue;
             };
@@ -467,14 +490,17 @@ impl Client {
                 && id.domain == "dmsg.net"
                 && !id.local.contains(['-', '.'])
             {
+                if !bundle.directory_confirmed {
+                    return Ok(true);
+                }
                 published = true;
                 let ttl = bundle.expires_at.saturating_sub(bundle.issued_at);
-                if bundle.expires_at.saturating_sub(now_secs) <= ttl / 8 {
+                if standby && bundle.expires_at.saturating_sub(now_secs) <= ttl / 8 {
                     return Ok(true);
                 }
             }
         }
-        Ok(!published)
+        Ok(standby && !published)
     }
 
     /// Derive all synced X-Wing `EncryptionPrivateKey`s (current + retired) for
@@ -564,8 +590,7 @@ impl Client {
                 .map_err(|_| Error::IntegrityFailed)?,
         ];
         // Keep the retired account keys the previous bundle listed, with `revoked_at`, so mail
-        // they signed still verifies (RFC 9921 LTV). A key no bundle listed never signed mail,
-        // and two retired keys keep the bundle within the 16 KiB `PQMail-Key` header.
+        // they signed still verifies (RFC 9921 LTV). Keep at most two previously advertised keys.
         if let Some(prior) = &prior_bundle {
             for entry in ring.keys.iter().rev() {
                 if entry.r#gen == ring.current_gen {
@@ -681,6 +706,7 @@ impl Client {
             payload_sha256: next_payload_sha256,
             signer_kid,
             rollover_history: rollover_chain,
+            directory_confirmed: false,
             wire_b64: Some(wire_b64.clone()),
             issued_at: payload.issued_at,
             expires_at: payload.expires_at,
@@ -707,8 +733,28 @@ impl Client {
         &mut self,
         prepared: &PreparedPqmailBundle,
     ) -> Result<()> {
-        if let Some((id, record)) = &prepared.pending_record {
-            self.save_self_bundle_record(id, record)?;
+        let id =
+            parse_wire_mailto(&prepared.exported.address).map_err(|_| Error::IntegrityFailed)?;
+        let current = self.load_self_bundle_record(&id)?;
+        ensure(
+            current
+                .as_ref()
+                .is_none_or(|r| r.bundle_version <= prepared.exported.bundle_version),
+            Error::VersionConflict,
+        )?;
+        let mut record = prepared
+            .pending_record
+            .as_ref()
+            .map(|(_, r)| r.clone())
+            .or(current)
+            .ok_or(Error::IntegrityFailed)?;
+        ensure(
+            hex::encode(record.payload_sha256) == prepared.exported.payload_sha256_hex,
+            Error::VersionConflict,
+        )?;
+        if !record.directory_confirmed {
+            record.directory_confirmed = true;
+            self.save_self_bundle_record(&id, &record)?;
         }
         Ok(())
     }
@@ -755,6 +801,7 @@ impl Client {
             payload_sha256: verified.payload_sha256,
             signer_kid: verified.owner.kid,
             rollover_history: verified.rollover_chain,
+            directory_confirmed: true,
             wire_b64: Some(wire_b64.clone()),
             issued_at: verified.payload.issued_at,
             expires_at: verified.payload.expires_at,
@@ -790,7 +837,9 @@ impl Client {
             prior_signer,
             extra_signing_keys,
         )?;
-        self.commit_prepared_pqmail_bundle(&prepared)?;
+        if let Some((id, record)) = &prepared.pending_record {
+            self.save_self_bundle_record(id, record)?;
+        }
         Ok(prepared.exported)
     }
 
@@ -961,6 +1010,7 @@ impl Client {
             ..Default::default()
         };
 
+        let mut pinned_bundles = BTreeMap::new();
         for raw in input.to.iter().chain(&input.cc).chain(&input.bcc) {
             let addr = raw.trim();
             if addr.is_empty() {
@@ -971,6 +1021,7 @@ impl Client {
                 && let Some(smtp) = &smtp
                 && let Some(pin) = self.pqmail_get_pin(smtp)?
             {
+                pinned_bundles.insert(smtp.clone(), pin.pin.payload_sha256);
                 if self.pqmail_delivery_key(smtp).is_ok() {
                     if pin.verified {
                         plan.pqmail_verified.push(addr.to_owned());
@@ -991,9 +1042,59 @@ impl Client {
 
         let has_e2ee = !plan.pqmail_verified.is_empty()
             || !plan.pqmail_tofu.is_empty()
-            || !plan.dmsg_legacy.is_empty();
+            || !plan.dmsg_legacy.is_empty()
+            || !plan.expired_pqmail.is_empty();
         plan.requires_plaintext_confirmation = has_e2ee && !plan.plaintext_smtp.is_empty();
+        plan.delivery_plan_id = hex::encode(*sha256(&canonical(&(
+            "dmsg/email-delivery-plan/1",
+            self.account()?.id,
+            &input.from_address,
+            (&input.to, &input.cc, &input.bcc),
+            &plan,
+            pinned_bundles,
+        ))));
         Ok(plan)
+    }
+
+    /// Check the preview and its pin versions in the same synchronous transaction as any reset.
+    pub(super) fn authorize_email_plan(
+        &self,
+        input: &ComposeEmailInput,
+        preview: &RecipientDeliveryPlan,
+    ) -> Result<RecipientDeliveryPlan> {
+        ensure_valid(preview.conflicted_pqmail.is_empty(), "pqmail_key_conflict")?;
+        self.workspace.store.atomic(|_| {
+            let current = self.plan_recipient_groups(input)?;
+            ensure(
+                current.delivery_plan_id == preview.delivery_plan_id,
+                Error::VersionConflict,
+            )?;
+            ensure_valid(
+                current.expired_pqmail.is_empty() || input.reset_expired_pqmail_pins,
+                "confirm_reset_expired_pqmail",
+            )?;
+            ensure_valid(
+                !current.requires_plaintext_confirmation || input.confirm_plaintext_recipients,
+                "confirm_plaintext_recipients",
+            )?;
+            if input.delivery_plan_id.is_some()
+                || input.confirm_plaintext_recipients
+                || input.reset_expired_pqmail_pins
+            {
+                ensure(
+                    input.delivery_plan_id.as_ref() == Some(&current.delivery_plan_id),
+                    Error::VersionConflict,
+                )?;
+            }
+            if current.expired_pqmail.is_empty() {
+                return Ok(current);
+            }
+            for address in &current.expired_pqmail {
+                let smtp = recipient_smtp(address).ok_or(Error::IntegrityFailed)?;
+                self.pqmail_clear_pin(&smtp)?;
+            }
+            self.plan_recipient_groups(input)
+        })
     }
 
     pub(super) fn pqmail_delivery_key(&self, smtp: &str) -> Result<(String, AkpPublicKey)> {
@@ -1139,8 +1240,13 @@ impl Client {
 
         let mut parts = Vec::with_capacity(attachments.len());
         let mut sibling_blobs = Vec::new();
+        // Keep a typical signed manifest within the 64 KiB padding bucket. Larger files still
+        // travel in this message as independently encrypted MIME siblings before considering cloud links.
+        let mut inline_budget = (PQMAIL_INLINE_PART_LIMIT / 2)
+            .saturating_sub(text_plain.len() + text_html.map_or(0, str::len));
         for (idx, &(filename, content_type, data)) in attachments.iter().enumerate() {
-            let part_data = if data.len() <= PQMAIL_INLINE_PART_LIMIT {
+            let part_data = if data.len() <= inline_budget {
+                inline_budget -= data.len();
                 PartData::Inline(data.to_vec())
             } else {
                 let cid = format!(
@@ -1260,6 +1366,7 @@ impl Client {
             })
             .map_err(|_| Error::IntegrityFailed)?;
             copies.push(SealedPqmailCopy {
+                message_id: shared_rfc5322_id.clone(),
                 recipients: to_targets
                     .iter()
                     .chain(cc_targets.iter())
@@ -1332,6 +1439,7 @@ impl Client {
             })
             .map_err(|_| Error::IntegrityFailed)?;
             copies.push(SealedPqmailCopy {
+                message_id: shared_rfc5322_id.clone(),
                 recipients: vec![bcc_smtp.clone()],
                 is_bcc: true,
                 msg_id,
@@ -2078,9 +2186,49 @@ mod tests {
         assert_eq!(err, dmsg_types::invalid("confirm_reset_expired_pqmail"));
         assert!(alice.pqmail_get_pin("bob@gmail.com").unwrap().is_some());
 
-        // Explicit clear removes the expired pin and lets the recipient plan as ordinary SMTP.
-        assert!(alice.pqmail_clear_pin("bob@gmail.com").unwrap());
-        assert!(!alice.pqmail_clear_pin("bob@gmail.com").unwrap());
+        let mut approved = draft.clone();
+        approved.reset_expired_pqmail_pins = true;
+        approved.confirm_plaintext_recipients = true;
+        assert_eq!(
+            alice.authorize_email_plan(&approved, &plan),
+            Err(Error::VersionConflict)
+        );
+        approved.delivery_plan_id = Some(plan.delivery_plan_id.clone());
+        let mut changed = approved.clone();
+        changed.bcc.push("another@example.org".into());
+        let changed_plan = alice.plan_recipient_groups(&changed).unwrap();
+        assert_eq!(
+            alice.authorize_email_plan(&changed, &changed_plan),
+            Err(Error::VersionConflict)
+        );
+        assert!(alice.pqmail_get_pin("bob@gmail.com").unwrap().is_some());
+        let mut replaced = payload.clone();
+        replaced.bundle_version += 1;
+        let wire = sign_key_bundle(&replaced, &bob_sk, &[], &[], None, false).unwrap();
+        let bundle =
+            verify_key_bundle(&wire, BundleVerifyOptions::historical(past_issued + 10)).unwrap();
+        alice
+            .workspace
+            .put_private(
+                alice.keys().unwrap(),
+                &pin_storage_key(&id),
+                &PqmailPinRecord {
+                    pin: bundle.to_pin(false),
+                    bundle_cose_b64: BASE64_STD.encode(&wire),
+                    verified: false,
+                    updated_at_secs: past_issued,
+                },
+            )
+            .unwrap();
+        let fresh_plan = alice.plan_recipient_groups(&draft).unwrap();
+        assert_eq!(
+            alice.authorize_email_plan(&approved, &fresh_plan),
+            Err(Error::VersionConflict)
+        );
+        assert!(alice.pqmail_get_pin("bob@gmail.com").unwrap().is_some());
+        approved.delivery_plan_id = Some(fresh_plan.delivery_plan_id.clone());
+        alice.authorize_email_plan(&approved, &fresh_plan).unwrap();
+        assert!(alice.pqmail_get_pin("bob@gmail.com").unwrap().is_none());
         let after = alice.plan_recipient_groups(&draft).unwrap();
         assert!(after.expired_pqmail.is_empty());
         assert_eq!(after.plaintext_smtp, vec!["bob@gmail.com"]);
@@ -2092,21 +2240,30 @@ mod tests {
         let mut alice = unlocked(&a.0, false, None);
         alice.ensure_email_key_ring(false).unwrap();
         let now = (now_ms() / 1000) as i64;
-        assert!(alice.synced_directory_bundles_due(now).unwrap());
+        assert!(alice.synced_directory_bundles_due(now, true).unwrap());
         // An alias bundle is never served by the directory.
         alice
             .export_pqmail_key_bundle("alice.news@dmsg.net", 8 * 3600, None, &[])
             .unwrap();
-        assert!(alice.synced_directory_bundles_due(now).unwrap());
+        assert!(alice.synced_directory_bundles_due(now, true).unwrap());
         alice
             .export_pqmail_key_bundle("alice@dmsg.net", 8 * 3600, None, &[])
             .unwrap();
-        assert!(!alice.synced_directory_bundles_due(now).unwrap());
+        assert!(alice.synced_directory_bundles_due(now, true).unwrap());
+        let acknowledged = alice
+            .prepare_pqmail_key_bundle("alice@dmsg.net", 8 * 3600, None, &[])
+            .unwrap();
+        alice.commit_prepared_pqmail_bundle(&acknowledged).unwrap();
+        assert!(!alice.synced_directory_bundles_due(now, true).unwrap());
         // Its publisher renews at a quarter; another device steps in at an eighth.
-        assert!(!alice.synced_directory_bundles_due(now + 6 * 3600).unwrap());
+        assert!(
+            !alice
+                .synced_directory_bundles_due(now + 6 * 3600, true)
+                .unwrap()
+        );
         assert!(
             alice
-                .synced_directory_bundles_due(now + 7 * 3600 + 60)
+                .synced_directory_bundles_due(now + 7 * 3600 + 60, true)
                 .unwrap()
         );
     }
@@ -2131,7 +2288,16 @@ mod tests {
                 bundle.payload.signing_keys.len(),
                 1 + rotations.min(MAX_RETIRED_SIGNING_KEYS)
             );
-            assert!(exported.outbound_header().unwrap().is_some());
+            let header = exported.outbound_header().unwrap();
+            assert!(header.len() <= 48 * 1024);
+            let transported = verify_key_bundle(
+                &parse_pqmail_key_header(&header).unwrap(),
+                BundleVerifyOptions::live((now_ms() / 1000) as i64),
+            )
+            .unwrap();
+            if rotations > 0 {
+                assert!(!transported.rollover_chain.is_empty());
+            }
             alice.ensure_email_key_ring(true).unwrap();
         }
     }

@@ -854,6 +854,7 @@ fn the_vocabulary_names_what_can_be_granted() {
             .replace("<policy>", "0123456789abcdef0123456789abcdef")
             .replace("<email_id>", "sent:1234")
             .replace("<sha256>", &"ab".repeat(32))
+            .replace("<part_index>", "0")
             .replace(['<', '>'], "");
         validate_capability(&capability).unwrap();
     }
@@ -1007,4 +1008,16 @@ fn delegation_nonce_recovery_is_bounded_durable_and_keeps_the_approved_intent() 
         .unwrap()
         .unwrap();
     assert_eq!(next, 101);
+}
+
+#[test]
+fn email_attachment_grants_bind_the_index_and_reject_old_unscoped_grants() {
+    let legacy = format!("email.attachment.read:sent:message:{}", "ab".repeat(32));
+    let first = format!("{legacy}:0");
+    let second = format!("{legacy}:1");
+    assert!(validate_capability(&legacy).is_err());
+    assert!(covers(&first, &first));
+    assert!(!covers(&legacy, &first));
+    assert!(!covers(&first, &second));
+    assert!(!covers("email.attachment.read:*", &first));
 }

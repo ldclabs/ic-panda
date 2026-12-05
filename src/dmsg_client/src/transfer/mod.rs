@@ -160,6 +160,8 @@ pub const PREFIXES: &[(&str, Class)] = &[
     ("inbox-letter:", Class::Stays),
     ("email-item:", Class::Stays),
     ("email-body:", Class::Stays),
+    ("pqmail-item:", Class::Stays),
+    ("pqmail-body:", Class::Stays),
     ("pqmail-pin:", Class::Stays),
     ("pqmail-pending-header:", Class::Stays),
     ("pqmail-self-bundle:", Class::Stays),

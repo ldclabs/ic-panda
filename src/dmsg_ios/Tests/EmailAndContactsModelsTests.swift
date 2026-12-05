@@ -228,9 +228,11 @@ final class EmailAndContactsModelsTests: XCTestCase {
                 cloudAttachmentExpiresInMs: 7 * 86_400_000,
                 inReplyTo: nil,
                 threadId: nil,
-                confirmSafetyWarnings: false
+                confirmSafetyWarnings: false,
+                deliveryPlanId: "preview-token"
             )
         )
+        XCTAssertTrue(encoded.contains("\"delivery_plan_id\":\"preview-token\""))
         XCTAssertTrue(encoded.contains("\"library_attachments\""))
         XCTAssertTrue(encoded.contains("\"cloud_attachment_expires_in_ms\":604800000"))
     }

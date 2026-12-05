@@ -452,35 +452,18 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "recipients",
     )?;
 
-    let mut plan = plan_email_send(&h, &input).await?;
-    ensure_valid(plan.conflicted_pqmail.is_empty(), "pqmail_key_conflict")?;
-    if !plan.expired_pqmail.is_empty() {
-        ensure_valid(
-            input.reset_expired_pqmail_pins,
-            "confirm_reset_expired_pqmail",
-        )?;
-        let expired = plan.expired_pqmail.clone();
-        h.with(|c| {
-            for raw in &expired {
-                if let Some(smtp) = pqmail::recipient_smtp(raw) {
-                    c.pqmail_clear_pin(&smtp)?;
-                }
+    let preview = plan_email_send(&h, &input).await?;
+    let (plan, delivery_keys) = h
+        .with(|c| {
+            let plan = c.authorize_email_plan(&input, &preview)?;
+            let mut keys = BTreeMap::new();
+            for raw in plan.pqmail_verified.iter().chain(&plan.pqmail_tofu) {
+                let smtp = pqmail::recipient_smtp(raw).ok_or(Error::IntegrityFailed)?;
+                keys.insert(raw.clone(), c.pqmail_delivery_key(&smtp)?);
             }
-            Ok(())
+            Ok((plan, keys))
         })
         .await?;
-        plan = h.with(|c| c.plan_recipient_groups(&input)).await?;
-    }
-    ensure_valid(
-        !plan.requires_plaintext_confirmation || input.confirm_plaintext_recipients,
-        "confirm_plaintext_recipients",
-    )?;
-    let expects_pqmail = |raw: &str| {
-        plan.pqmail_verified
-            .iter()
-            .chain(&plan.pqmail_tofu)
-            .any(|a| a == raw)
-    };
     let mut pqmail_targets = [Vec::new(), Vec::new(), Vec::new()];
     let mut safety_accounts = BTreeSet::new();
     // Partition recipients into internal dMsg accounts vs external SMTP addresses.
@@ -513,11 +496,10 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             if trimmed.is_empty() {
                 continue;
             }
-            let use_pqmail = expects_pqmail(trimmed);
-            if use_pqmail {
-                let smtp = pqmail::recipient_smtp(trimmed).ok_or(Error::IntegrityFailed)?;
-                let target = h.with(|c| c.pqmail_delivery_key(&smtp)).await?;
-                pqmail_targets[bucket as usize].push(target);
+            let target = delivery_keys.get(trimmed);
+            let use_pqmail = target.is_some();
+            if let Some(target) = target {
+                pqmail_targets[bucket as usize].push(target.clone());
             }
             if is_external_email_address(trimmed)
                 || (is_privacy_alias && trimmed.contains('@') && !trimmed.starts_with('@'))
@@ -663,18 +645,13 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
 
     // Resolve inline and library attachments, automatically converting 25–100 MiB files (or
     // files overflowing the native email / external control budget) into encrypted ShareDO links.
-    let (attachments, native_compose_attachments, cloud_attachments) =
-        resolve_compose_attachments(&h, &input, has_external).await?;
+    let (mut attachments, mut native_library_files, mut cloud_attachments) =
+        resolve_compose_attachments(&h, &input, has_external, false).await?;
 
     let mut external_requests = Vec::new();
+    let mut signed_message_id = None;
     if has_external {
         let from_addr = from_address.as_deref().ok_or(Error::IntegrityFailed)?;
-        let external_input = ComposeEmailInput {
-            attachments: native_compose_attachments,
-            library_attachments: Vec::new(),
-            cloud_attachments: cloud_attachments.clone(),
-            ..input.clone()
-        };
         // The relay needs a To and writes it into the header every recipient sees. A Cc is
         // visible anyway and may stand in; a Bcc never may, so Bcc-only mail goes one copy
         // per address.
@@ -695,58 +672,99 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         let pqmail_key_header =
             if should_attach_pqmail_key_header(is_privacy_alias, input.include_pqmail_key_header) {
                 h.with(|c| {
-                    Ok(c.export_pqmail_key_bundle(
+                    match c.export_pqmail_key_bundle(
                         from_addr,
                         PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
                         None,
                         &[],
-                    )
-                    .ok()
-                    .and_then(|exported| exported.outbound_header().ok().flatten()))
+                    ) {
+                        Ok(bundle) => bundle.outbound_header().map(Some),
+                        // Ordinary SMTP also supports accounts without a key ring and non-PQMail From addresses.
+                        Err(Error::NotFound | Error::InvalidInput(_))
+                            if !has_pqmail && input.include_pqmail_key_header != Some(true) =>
+                        {
+                            Ok(None)
+                        }
+                        Err(err) => Err(err),
+                    }
                 })
-                .await
-                .ok()
-                .flatten()
+                .await?
             } else {
                 None
             };
 
-        if has_pqmail {
-            let copies = h
-                .with(|c| {
-                    c.pqmail_outbound_copies(
-                        &external_input,
-                        from_addr,
-                        is_privacy_alias,
-                        &pqmail_targets,
-                        pqmail_key_header.as_deref(),
-                    )
-                })
-                .await?;
-            for copy in copies {
-                ensure_valid(
-                    copy.raw_eml.len() <= EMAIL_EXTERNAL_MIME_LIMIT,
-                    "external MIME size",
-                )?;
-                let mut request = json!({"from_address": from_addr, "to": copy.recipients,
-                    "raw_mime_b64": b64(copy.raw_eml.as_bytes())});
-                if is_privacy_alias {
-                    request["allow_alias_pqmail"] = json!(true);
+        loop {
+            let mut external_input = ComposeEmailInput {
+                attachments: attachments
+                    .iter()
+                    .map(|a| {
+                        Ok(ComposeAttachmentInput {
+                            filename: a.filename.clone(),
+                            content_type: a.content_type.clone(),
+                            data_b64: a.data_b64.clone().ok_or(Error::IntegrityFailed)?,
+                        })
+                    })
+                    .collect::<Result<_>>()?,
+                library_attachments: Vec::new(),
+                cloud_attachments: cloud_attachments.clone(),
+                ..input.clone()
+            };
+            let prepared = h.with(|c| {
+                let mut requests = Vec::new();
+                let mut inner_id = None;
+                if has_pqmail {
+                    let copies = c.pqmail_outbound_copies(&external_input, from_addr, is_privacy_alias, &pqmail_targets, pqmail_key_header.as_deref())?;
+                    inner_id = copies.first().map(|copy| copy.message_id.clone());
+                    for copy in copies {
+                        ensure_valid(copy.raw_eml.len() <= EMAIL_EXTERNAL_MIME_LIMIT, "external MIME size")?;
+                        let mut request = json!({"from_address": from_addr, "to": copy.recipients, "raw_mime_b64": b64(copy.raw_eml.as_bytes())});
+                        if is_privacy_alias { request["allow_alias_pqmail"] = json!(true); }
+                        requests.push((copy.recipients, request));
+                    }
                 }
-                external_requests.push((copy.recipients, request));
+                for (to, cc, bcc) in &batches {
+                    let request = mime::outbound_request(&external_input, from_addr, is_privacy_alias, to, cc, bcc, pqmail_key_header.as_deref())?;
+                    requests.push((to.iter().chain(cc).chain(bcc).cloned().collect(), request));
+                }
+                Ok((requests, inner_id))
+            }).await;
+            match prepared {
+                Ok((requests, inner_id)) => {
+                    external_requests = requests;
+                    signed_message_id = inner_id;
+                    break;
+                }
+                Err(Error::InvalidInput(reason))
+                    if reason == "external MIME size" && !attachments.is_empty() =>
+                {
+                    // Promote the largest remaining attachment once, preserving its original library version.
+                    let idx = attachments
+                        .iter()
+                        .enumerate()
+                        .max_by_key(|(_, a)| a.size)
+                        .unwrap()
+                        .0;
+                    let library_file = native_library_files.remove(idx);
+                    attachments.remove(idx);
+                    let mut promoted = ComposeEmailInput {
+                        attachments: Vec::new(),
+                        library_attachments: Vec::new(),
+                        cloud_attachments: Vec::new(),
+                        ..input.clone()
+                    };
+                    if let Some(file) = library_file {
+                        promoted.library_attachments.push(file);
+                    } else {
+                        promoted
+                            .attachments
+                            .push(external_input.attachments.remove(idx));
+                    }
+                    let (_, _, links) =
+                        resolve_compose_attachments(&h, &promoted, true, true).await?;
+                    cloud_attachments.extend(links);
+                }
+                Err(err) => return Err(err),
             }
-        }
-        for (to, cc, bcc) in batches {
-            let request = mime::outbound_request(
-                &external_input,
-                from_addr,
-                is_privacy_alias,
-                &to,
-                &cc,
-                &bcc,
-                pqmail_key_header.as_deref(),
-            )?;
-            external_requests.push((to.into_iter().chain(cc).chain(bcc).collect(), request));
         }
         for (_, request) in &external_requests {
             h.signed(|c| {
@@ -782,6 +800,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 date_ms,
                 in_reply_to: input.in_reply_to.clone(),
                 thread_id: input.thread_id.clone(),
+                structured_parts: input.structured_parts.clone(),
                 attachments: attachments.clone(),
                 cloud_attachments: cloud_attachments.clone(),
                 email_sig: None,
@@ -1026,7 +1045,9 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 stored_bytes,
                 security_tier,
                 pq_effective,
-                external_message_id.clone(),
+                signed_message_id
+                    .clone()
+                    .or_else(|| external_message_id.clone()),
             );
             meta.inline_ciphertext = sent_inline.clone().map(ByteBuf::from);
             let (root_gen, sent_cipher) = c.seal_vrk_email_record(VRK_EMAIL_SENT_DOMAIN, &meta)?;
@@ -1097,7 +1118,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 cc: payload.cc.clone(),
                 bcc: input.bcc.clone(),
                 in_reply_to: payload.in_reply_to.clone(),
-                message_id: external_message_id.clone(),
+                message_id: meta.message_id.clone(),
                 references: Vec::new(),
                 body_cached: true,
             })?;
@@ -1146,7 +1167,7 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "delivery": delivered_internal,
         "undelivered": undelivered,
         "external_delivery": delivered_external,
-        "message_id": external_message_id,
+        "message_id": signed_message_id.or(external_message_id),
         "cloud_attachments": payload.cloud_attachments,
     }))
 }
@@ -1180,9 +1201,10 @@ async fn resolve_compose_attachments<H: Hold>(
     h: &Unlocked<'_, H>,
     input: &ComposeEmailInput,
     has_external: bool,
+    force_cloud: bool,
 ) -> Result<(
     Vec<EmailAttachment>,
-    Vec<ComposeAttachmentInput>,
+    Vec<Option<ComposeLibraryAttachmentInput>>,
     Vec<CloudAttachmentRef>,
 )> {
     struct RawResolved {
@@ -1263,6 +1285,10 @@ async fn resolve_compose_attachments<H: Hold>(
         .saturating_add(input.cloud_attachments.len().saturating_mul(256));
     let mut modes = plan_attachment_modes(&sizes, base_payload_bytes, has_external)?;
 
+    if force_cloud {
+        modes.fill(AttachmentDeliveryMode::Cloud);
+    }
+
     // Cloud-only library files (chunks freed locally but backed up) always publish via ShareDO
     // so `share_link` streams their backup directly into a fresh encrypted edition.
     for (idx, item) in library_items.iter().enumerate() {
@@ -1280,23 +1306,19 @@ async fn resolve_compose_attachments<H: Hold>(
     };
 
     let mut native_attachments = Vec::new();
-    let mut native_compose = Vec::new();
+    let mut native_library_files = Vec::new();
     let mut cloud_attachments = input.cloud_attachments.clone();
 
     for (item, mode) in raw_items.into_iter().zip(modes.iter().copied()) {
         match mode {
             AttachmentDeliveryMode::Native => {
+                native_library_files.push(None);
                 native_attachments.push(EmailAttachment {
                     filename: item.filename.clone(),
                     content_type: item.content_type.clone(),
                     size: item.raw.len() as u64,
                     sha256: hex::encode(*sha256(&item.raw)),
                     data_b64: Some(item.data_b64.clone()),
-                });
-                native_compose.push(ComposeAttachmentInput {
-                    filename: item.filename,
-                    content_type: item.content_type,
-                    data_b64: item.data_b64,
                 });
             }
             AttachmentDeliveryMode::Cloud => {
@@ -1361,18 +1383,16 @@ async fn resolve_compose_attachments<H: Hold>(
                     EMAIL_CLOUD_ATTACHMENT_THRESHOLD as u64,
                 )
                 .await?;
-                let data_b64 = b64(&bytes);
+                native_library_files.push(Some(ComposeLibraryAttachmentInput {
+                    file: item.file,
+                    version: Some(item.version),
+                }));
                 native_attachments.push(EmailAttachment {
                     filename: item.filename.clone(),
                     content_type: item.content_type.clone(),
                     size: bytes.len() as u64,
                     sha256: item.sha256,
-                    data_b64: Some(data_b64.clone()),
-                });
-                native_compose.push(ComposeAttachmentInput {
-                    filename: item.filename,
-                    content_type: item.content_type,
-                    data_b64,
+                    data_b64: Some(b64(&bytes)),
                 });
             }
             AttachmentDeliveryMode::Cloud => {
@@ -1396,7 +1416,7 @@ async fn resolve_compose_attachments<H: Hold>(
         }
     }
 
-    Ok((native_attachments, native_compose, cloud_attachments))
+    Ok((native_attachments, native_library_files, cloud_attachments))
 }
 
 /// Store a sealed `SentMeta` with the relay and drop its local retry job.
@@ -1679,6 +1699,7 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     // Retry Sent copies the relay has not stored yet.
     let pending: Vec<Json> = h
         .with(|c| {
+            c.migrate_email_cache()?;
             c.workspace
                 .private_after(c.keys()?, EMAIL_SENT_JOB_PREFIX, "", 32)
         })
@@ -2444,44 +2465,10 @@ pub async fn get_email<H: Hold>(
             (None, None) => return Err(Error::IntegrityFailed),
             (Some(_), _) => Vec::new(),
         };
-        // Proxy sender directory lookup through `dmsg-core` only for approved messages
-        // (never in Screener/Trash, and never when MX already confirmed `_pqmail` DNS absence
-        // for a DKIM-covered `PQMail-Key` header), avoiding client IP and read-receipt leaks.
-        let mut optional_404 = false;
-        if smtp
-            && cached.summary.folder != "screener"
-            && cached.summary.folder != "trash"
-            && let Some(meta) = &cached.auth_results
-            && meta["pqmail_passthrough"] == true
-            && meta["dmarc_pass"] == true
-            && !(meta["pqmail_dns_absent"] == true && meta["pqmail_dkim_domain"].is_string())
-            && let Some(sender) = meta["header_from"].as_str()
-            && let Ok(id) = pqmail_core::identity::normalize_smtp(sender)
-            && !h.with(|c| Ok(c.pqmail_get_pin(sender)?.is_some())).await?
-            && let Ok(disc) = discover_pqmail_via_relay(&h, &id, true).await
-        {
-            if let Some(wire) = disc.bundle_bytes {
-                match h.with(|c| c.accept_directory_bundle(sender, &wire)).await {
-                    Err(Error::PolicyStale) => {}
-                    result => result?,
-                }
-            } else if disc.bundle_status == Some(404)
-                && disc.policy == DnsPqmailPolicy::Optional
-                && meta["pqmail_dkim_domain"].is_string()
-            {
-                optional_404 = true;
-            }
-        }
-        let trust = if cached.summary.source == "dmsg_internal" {
-            h.trust().await.ok()
-        } else {
-            None
-        };
-        let header_wb = h
-            .with(|c| {
-                // A mark, move or deletion may have completed during the download.
-                let mut cached = c.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
-                let body = if smtp {
+        let smtp_content = if smtp {
+            Some(
+                h.with(|c| {
+                    let cached = c.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
                     let ctx = InboundContext {
                         recipient: &h.account.to_string(),
                         email_id,
@@ -2497,7 +2484,69 @@ pub async fn get_email<H: Hold>(
                     let parts = inline.as_ref().map(std::slice::from_ref).unwrap_or(&chunks);
                     let raw_mime = decrypt_inbound_chunks(&keys, &ctx, parts)?;
                     let meta = cached.auth_results.as_ref().ok_or(Error::IntegrityFailed)?;
-                    let opened = match c.open_inbound_pqmail(&raw_mime, meta, optional_404) {
+                    let local = c.open_inbound_pqmail(&raw_mime, meta, false);
+                    // Consult the directory only for an approved, authenticated PQMail copy whose
+                    // local key could not open it. Use the folder read after the download.
+                    let may_refresh =
+                        matches!(&local, Err(Error::RekeyRequired | Error::IntegrityFailed))
+                            && !matches!(cached.summary.folder.as_str(), "screener" | "trash")
+                            && meta["pqmail_passthrough"] == true
+                            && meta["dmarc_pass"] == true
+                            && !(meta["pqmail_dns_absent"] == true
+                                && meta["pqmail_dkim_domain"].is_string());
+                    let sender =
+                        meta["header_from"]
+                            .as_str()
+                            .filter(|_| may_refresh)
+                            .map(|address| {
+                                (address.to_owned(), meta["pqmail_dkim_domain"].is_string())
+                            });
+                    Ok((raw_mime, local, sender))
+                })
+                .await?,
+            )
+        } else {
+            None
+        };
+        let mut refreshed = false;
+        let mut optional_404 = false;
+        if let Some((sender, signed_header)) = smtp_content
+            .as_ref()
+            .and_then(|(_, _, sender)| sender.as_ref())
+            && let Ok(id) = pqmail_core::identity::normalize_smtp(sender)
+            && let Ok(disc) = discover_pqmail_via_relay(&h, &id, true).await
+        {
+            if let Some(wire) = disc.bundle_bytes {
+                match h.with(|c| c.accept_directory_bundle(sender, &wire)).await {
+                    Err(Error::PolicyStale) => {}
+                    Ok(()) => refreshed = true,
+                    Err(err) => return Err(err),
+                }
+            } else if disc.bundle_status == Some(404)
+                && disc.policy == DnsPqmailPolicy::Optional
+                && *signed_header
+            {
+                optional_404 = true;
+            }
+        }
+        let trust = if cached.summary.source == "dmsg_internal" {
+            h.trust().await.ok()
+        } else {
+            None
+        };
+        let header_wb = h
+            .with(|c| {
+                // A mark, move or deletion may have completed during the download.
+                let mut cached = c.load_cached_email(email_id)?.ok_or(Error::NotFound)?;
+                let body = if smtp {
+                    let (raw_mime, local, _) = smtp_content.ok_or(Error::IntegrityFailed)?;
+                    let meta = cached.auth_results.as_ref().ok_or(Error::IntegrityFailed)?;
+                    let attempt = if refreshed || optional_404 {
+                        c.open_inbound_pqmail(&raw_mime, meta, optional_404)
+                    } else {
+                        local
+                    };
+                    let opened = match attempt {
                         Err(Error::Forbidden) => {
                             // The copy stays unreadable; show the warning with its headers.
                             flag_resealed_forward(&mut cached.summary);
@@ -2632,7 +2681,7 @@ pub async fn get_email<H: Hold>(
                         attachments: payload.attachments,
                         cloud_attachments: payload.cloud_attachments,
                         ai_attribution: None,
-                        structured_parts: Vec::new(),
+                        structured_parts: payload.structured_parts,
                     }
                 };
 

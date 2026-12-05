@@ -133,7 +133,7 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
     }
     override func emailEmptyTrash(beforeMs: UInt64?) async throws -> ObjectSnapshot { try snapshot([:]) }
     override func emailPlanSendJson(inputJson: String) async throws -> ObjectSnapshot {
-        try snapshot(["requires_plaintext_confirmation": false, "plaintext_smtp": [], "expired_pqmail": [], "conflicted_pqmail": []])
+        try snapshot(["delivery_plan_id": "fixture", "requires_plaintext_confirmation": false, "plaintext_smtp": [], "expired_pqmail": [], "conflicted_pqmail": []])
     }
     override func emailPqmailForgetPin(address: String) async throws -> ObjectSnapshot {
         try snapshot(["cleared": true])

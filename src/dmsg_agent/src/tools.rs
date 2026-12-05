@@ -184,7 +184,7 @@ const DMSG_TOOLS: [(&str, &str, bool, &str); 40] = [
     ),
     (
         "dmsg_pqmail_attachment_read",
-        "Read one explicitly authorized email attachment under single-attachment least-privilege disclosure; needs email.attachment.read:<email_id>:<sha256>. Rejects other attachments or mismatched digests.",
+        "Read one explicitly authorized email attachment under single-attachment least-privilege disclosure; needs email.attachment.read:<email_id>:<sha256>:<part_index>. Rejects other attachments or mismatched digests.",
         true,
         r#"{"type":"object","additionalProperties":false,"required":["email_id","part_index","sha256"],"properties":{"email_id":{"type":"string","minLength":1,"maxLength":128},"part_index":{"type":"integer","minimum":0},"sha256":{"type":"string","minLength":64,"maxLength":64}}}"#,
     ),

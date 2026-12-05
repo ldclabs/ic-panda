@@ -92,6 +92,7 @@
   let pickerTarget = $state<'to' | 'cc' | 'bcc'>('to')
   let plaintextConfirmOpen = $state(false)
   let pendingPlaintextRecipients = $state<string[]>([])
+  let deliveryPlanId = $state<string>()
   let expiredConfirmOpen = $state(false)
   let pendingExpiredRecipients = $state<string[]>([])
   let conflictedRecipients = $state<string[]>([])
@@ -190,6 +191,7 @@
 
   $effect(() => {
     void [toText, ccText, bccText, subject, body, fromIdentity]
+    deliveryPlanId = undefined
     error = ''
     plaintextConfirmOpen = false
     pendingPlaintextRecipients = []
@@ -310,47 +312,39 @@
       in_reply_to: inReplyTo || undefined,
       thread_id: threadId || undefined,
       confirm_safety_warnings: false,
+      delivery_plan_id: deliveryPlanId,
       confirm_plaintext_recipients: confirmPlaintext,
       reset_expired_pqmail_pins: resetExpiredPqmail
     }
     try {
       if (!confirmPlaintext && !resetExpiredPqmail) {
         expiredKeysForgotten = false
-        try {
-          const plan = await call<{
-            plaintext_smtp?: string[]
-            expired_pqmail?: string[]
-            conflicted_pqmail?: string[]
-            requires_plaintext_confirmation?: boolean
-          }>('email/plan_send', { input: payload })
-          if (at !== generation) return
-          if ((plan?.conflicted_pqmail?.length ?? 0) > 0) {
-            conflictedRecipients = plan.conflicted_pqmail ?? []
-            error = t('emailPqmailKeyConflict', { recipients: conflictedRecipients.join(', ') })
-            return
-          }
-          if ((plan?.expired_pqmail?.length ?? 0) > 0) {
-            pendingExpiredRecipients = plan.expired_pqmail ?? []
-            pendingPlaintextRecipients = plan.requires_plaintext_confirmation ? (plan.plaintext_smtp ?? []) : []
-            expiredConfirmOpen = true
-            return
-          }
-          if (plan?.requires_plaintext_confirmation && (plan.plaintext_smtp?.length ?? 0) > 0) {
-            pendingPlaintextRecipients = plan.plaintext_smtp ?? []
-            plaintextConfirmOpen = true
-            return
-          }
-        } catch {
-          // If the daemon lacks email/plan_send, fall back to local mixed-recipient detection.
-          if (externalCount > 0 && externalCount < allRecipients.length) {
-            pendingPlaintextRecipients = allRecipients.filter((recipient) => {
-              const [local, host] = recipient.toLowerCase().split('@')
-              if (!local || !host?.includes('.')) return false
-              return usingPrivacyAlias || host !== 'dmsg.net' || /[-.]/.test(local.split('+')[0])
-            })
-            plaintextConfirmOpen = true
-            return
-          }
+        const plan = await call<{
+          delivery_plan_id: string
+          plaintext_smtp?: string[]
+          expired_pqmail?: string[]
+          conflicted_pqmail?: string[]
+          requires_plaintext_confirmation?: boolean
+        }>('email/plan_send', { input: payload })
+        if (at !== generation) return
+        if (!plan?.delivery_plan_id) throw { code: 'UNSUPPORTED_PROTOCOL' }
+        deliveryPlanId = plan.delivery_plan_id
+        payload.delivery_plan_id = deliveryPlanId
+        if ((plan?.conflicted_pqmail?.length ?? 0) > 0) {
+          conflictedRecipients = plan.conflicted_pqmail ?? []
+          error = t('emailPqmailKeyConflict', { recipients: conflictedRecipients.join(', ') })
+          return
+        }
+        if ((plan?.expired_pqmail?.length ?? 0) > 0) {
+          pendingExpiredRecipients = plan.expired_pqmail ?? []
+          pendingPlaintextRecipients = plan.requires_plaintext_confirmation ? (plan.plaintext_smtp ?? []) : []
+          expiredConfirmOpen = true
+          return
+        }
+        if (plan?.requires_plaintext_confirmation && (plan.plaintext_smtp?.length ?? 0) > 0) {
+          pendingPlaintextRecipients = plan.plaintext_smtp ?? []
+          plaintextConfirmOpen = true
+          return
         }
       }
       const result = await call<{ undelivered?: { recipient: string; name?: string }[] }>('email/send', {
@@ -477,13 +471,9 @@
     {:else if allRecipients.length > 0}
       {#if incompatibleAlias}
         <Notice tone="warn">{t('emailAliasNeedsAddress')}</Notice>
-      {:else if externalCount > 0}
-        <Notice tone="warn" testid="email-mixed-security-notice">
-          {t('emailMixedRecipientsNotice', { n: externalCount })}
-        </Notice>
       {:else}
-        <div class="flex items-center gap-2 text-callout text-muted" data-testid="email-native-preview">
-          <Icon name="lock" class="size-3.5 shrink-0" />
+        <div class="flex items-center gap-2 text-callout text-muted" data-testid="email-recipient-preview">
+          <Icon name={externalCount ? 'info' : 'lock'} class="size-3.5 shrink-0" />
           <span>{t('emailProtectionOnSend')}</span>
           <Pill tone="neutral" class="ms-auto">{allRecipients.length}</Pill>
         </div>

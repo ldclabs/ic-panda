@@ -253,9 +253,11 @@ class EmailModelsTest {
                 text = "Hello",
                 confirmPlaintextRecipients = true,
                 resetExpiredPqmailPins = true,
+                deliveryPlanId = "preview-token",
             ),
         )
         assertTrue(encoded.contains("\"confirm_plaintext_recipients\":true"))
+        assertTrue(encoded.contains("\"delivery_plan_id\":\"preview-token\""))
         assertTrue(encoded.contains("\"reset_expired_pqmail_pins\":true"))
     }
 }

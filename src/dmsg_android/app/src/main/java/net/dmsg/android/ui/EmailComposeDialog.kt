@@ -48,6 +48,7 @@ internal fun EmailComposeDialog(
     val initial = remember(draftKey) { MailDraft(from = initialFrom, to = composition.to, cc = composition.cc, subject = composition.subject, body = composition.body) }
     var draft by remember(draftKey) { mutableStateOf(client.email.editors.draft(draftKey) ?: initial) }
     var sending by remember { mutableStateOf(false) }
+    var deliveryPlanId by remember { mutableStateOf<String?>(null) }
     var confirmPlaintextRecipients by remember { mutableStateOf<List<String>?>(null) }
     var confirmExpiredPqmail by remember { mutableStateOf<EmailSendPlan?>(null) }
     var conflictedPqmailRecipients by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -57,6 +58,7 @@ internal fun EmailComposeDialog(
     fun edit(next: MailDraft) {
         if (sending) return
         draft = next
+        deliveryPlanId = null
         confirmPlaintextRecipients = null
         confirmExpiredPqmail = null
         conflictedPqmailRecipients = emptyList()
@@ -121,6 +123,7 @@ internal fun EmailComposeDialog(
             inReplyTo = composition.inReplyTo, threadId = composition.threadId,
             confirmPlaintextRecipients = confirmPlaintext,
             resetExpiredPqmailPins = resetExpiredPqmail,
+            deliveryPlanId = deliveryPlanId,
         )
 
     fun dispatchSend(confirmPlaintext: Boolean, resetExpiredPqmail: Boolean = false) {
@@ -160,6 +163,7 @@ internal fun EmailComposeDialog(
             sending = false
             error = errorText(code)
         }) { plan ->
+            deliveryPlanId = plan.deliveryPlanId
             sending = false
             when {
                 plan.conflictedPqmailRecipients.isNotEmpty() -> {

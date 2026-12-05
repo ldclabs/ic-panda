@@ -8,6 +8,9 @@
 //! - Encrypts `EmailHeaderIndex` and `SentMeta` under `VRK_g` for fast multi-device sync and
 //!   PQ Recovery Kit recovery, while projecting legacy private letters seamlessly.
 
+mod cache;
+#[cfg(test)]
+mod delivery_tests;
 pub mod maintenance;
 pub mod mime;
 pub mod operations;
@@ -191,6 +194,9 @@ pub struct EmailPayload {
     /// Optional conversation thread ID.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread_id: Option<String>,
+    /// Signed structured parts in the sender's encrypted PQMail-only Sent copy.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub structured_parts: Vec<EmailStructuredPart>,
     /// Native attachments (`<= 25 MiB`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<EmailAttachment>,
@@ -570,6 +576,9 @@ pub struct ComposeEmailInput {
     /// Explicitly confirm sending to mixed E2EE + plaintext SMTP recipient groups.
     #[serde(default)]
     pub confirm_plaintext_recipients: bool,
+    /// Fingerprint returned by the preview the user approved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery_plan_id: Option<String>,
     /// Explicitly confirm forgetting expired unrefreshable `PQMail/1` pins and
     /// sending to those recipients as ordinary SMTP. Never clears conflicted pins.
     #[serde(default)]
@@ -633,6 +642,14 @@ pub fn payload_canonical_sha256(payload: &EmailPayload) -> Hash {
         &payload.in_reply_to,
         &payload.thread_id,
     );
+    if !payload.structured_parts.is_empty() {
+        return sha256(&canonical(&(
+            headers_and_body,
+            &payload.attachments,
+            &payload.cloud_attachments,
+            &payload.structured_parts,
+        )));
+    }
     if payload.attachments.is_empty() && payload.cloud_attachments.is_empty() {
         return sha256(&canonical(&headers_and_body));
     }
@@ -1118,18 +1135,6 @@ impl Client {
         decode(&plain, 64 * 1024)
     }
 
-    pub(crate) fn save_cached_email(&self, item: &CachedEmailItem) -> Result<()> {
-        let key = format!("{EMAIL_ITEM_PREFIX}{}", item.summary.email_id);
-        self.workspace.put_private(self.keys()?, &key, item)?;
-        self.search_cache.invalidate_emails();
-        Ok(())
-    }
-
-    pub(crate) fn load_cached_email(&self, email_id: &str) -> Result<Option<CachedEmailItem>> {
-        let key = format!("{EMAIL_ITEM_PREFIX}{email_id}");
-        self.workspace.private(self.keys()?, &key)
-    }
-
     // A message sent to this account has two independent folder entries. Keep
     // the wire ID for the received item, including notification and mark calls.
     fn local_sent_id(&self, email_id: &str) -> Result<String> {
@@ -1187,41 +1192,15 @@ impl Client {
         Ok(())
     }
 
-    pub(crate) fn delete_cached_email(&self, email_id: &str) -> Result<()> {
-        let item_key = format!("{EMAIL_ITEM_PREFIX}{email_id}");
-        let body_key = format!("{EMAIL_BODY_PREFIX}{email_id}");
-        self.workspace.store.delete_sealed(&item_key)?;
-        self.workspace.store.delete_sealed(&body_key)?;
-        self.search_cache.invalidate_emails();
-        Ok(())
-    }
-
-    pub(crate) fn save_cached_email_body(
-        &self,
-        email_id: &str,
-        body: &CachedEmailBody,
-    ) -> Result<()> {
-        let key = format!("{EMAIL_BODY_PREFIX}{email_id}");
-        self.workspace.put_private(self.keys()?, &key, body)?;
-        Ok(())
-    }
-
-    pub(crate) fn load_cached_email_body(&self, email_id: &str) -> Result<Option<CachedEmailBody>> {
-        let key = format!("{EMAIL_BODY_PREFIX}{email_id}");
-        // Cached SMTP may include both HTML and its text alternative, or base64url attachments.
-        self.workspace
-            .private_bounded(self.keys()?, &key, 2 * MAX_EMAIL_NATIVE_BYTES + 1024 * 1024)
-    }
-
     /// List all locally cached emails (plus migrated read-only legacy private letters),
     /// optionally filtered by folder, sorted newest-first.
     pub fn emails_list(&self, folder: Option<&str>) -> Result<Vec<EmailMessageSummary>> {
         let mut out = Vec::new();
         let mut seen = BTreeSet::new();
-        let keys = self.keys()?;
+        self.migrate_email_cache()?;
 
         for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
-            if let Ok(Some(cached)) = self.workspace.private::<CachedEmailItem>(keys, &key)
+            if let Ok(Some(cached)) = self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..])
                 && seen.insert(cached.summary.email_id.clone())
                 && folder.is_none_or(|f| cached.summary.folder == f)
             {
@@ -1763,6 +1742,7 @@ mod tests {
             date_ms: 1_800_000_000_000,
             in_reply_to: None,
             thread_id: Some("thread-1".into()),
+            structured_parts: Vec::new(),
             attachments: Vec::new(),
             cloud_attachments: Vec::new(),
             email_sig: None,
@@ -2466,6 +2446,10 @@ mod tests {
         mark_email(&reopened.hold(), &small, None, Some(true), None)
             .await
             .unwrap();
+        if let Ok(port) = std::env::var("DMSG_SMTP_TEST_PORT") {
+            super::delivery_tests::receive_through_local_mx(&mut reopened, port.parse().unwrap())
+                .await;
+        }
     }
 
     #[test]

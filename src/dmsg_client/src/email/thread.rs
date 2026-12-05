@@ -5,12 +5,12 @@ impl Client {
     /// Oldest first. Only ordinary mail participates; a screener decision or trash move
     /// applies to the selected message independently of any claimed reply headers.
     pub fn email_thread(&self, email_id: &str) -> Result<Vec<EmailMessageSummary>> {
-        let keys = self.keys()?;
+        self.migrate_email_cache()?;
         let mut rows = Vec::new();
         let mut members: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let mut start = None;
         for key in self.workspace.store.sealed_keys(EMAIL_ITEM_PREFIX)? {
-            let Ok(Some(item)) = self.workspace.private::<CachedEmailItem>(keys, &key) else {
+            let Ok(Some(item)) = self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..]) else {
                 continue;
             };
             if !matches!(item.summary.folder.as_str(), "inbox" | "sent" | "archive") {

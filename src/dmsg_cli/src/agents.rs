@@ -1089,7 +1089,7 @@ impl Daemon {
                     .and_then(|v| usize::try_from(v).ok())
                     .ok_or_else(|| Error::InvalidInput("part_index".into()))?;
                 let sha256_hex = text(input, "sha256")?;
-                let cap = format!("email.attachment.read:{email_id}:{sha256_hex}");
+                let cap = format!("email.attachment.read:{email_id}:{sha256_hex}:{part_index}");
                 granted(&cap).await?;
                 let grant = dmsg_agent::pqmail_ai::AttachmentDisclosureGrant {
                     email_id: email_id.clone(),

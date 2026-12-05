@@ -325,16 +325,23 @@ impl Store {
     /// # Errors
     /// Returns the error of `f`, or `Error::Unavailable` when SQLite fails.
     pub fn atomic<R>(&self, f: impl FnOnce(&Self) -> Result<R>) -> Result<R> {
-        self.conn()
-            .execute_batch("BEGIN IMMEDIATE")
-            .map_err(storage)?;
+        let (begin, commit, rollback) = if self.conn().is_autocommit() {
+            ("BEGIN IMMEDIATE", "COMMIT", "ROLLBACK")
+        } else {
+            (
+                "SAVEPOINT dmsg_atomic",
+                "RELEASE dmsg_atomic",
+                "ROLLBACK TO dmsg_atomic; RELEASE dmsg_atomic",
+            )
+        };
+        self.conn().execute_batch(begin).map_err(storage)?;
         match f(self) {
             Ok(result) => {
-                self.conn().execute_batch("COMMIT").map_err(storage)?;
+                self.conn().execute_batch(commit).map_err(storage)?;
                 Ok(result)
             }
             Err(error) => {
-                let _ = self.conn().execute_batch("ROLLBACK");
+                let _ = self.conn().execute_batch(rollback);
                 Err(error)
             }
         }
