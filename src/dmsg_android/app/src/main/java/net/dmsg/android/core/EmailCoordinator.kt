@@ -156,8 +156,14 @@ data class EmailDomainItem(
     val catchAll: Boolean,
     val senders: List<String>,
     val outboundEnabled: Boolean,
+    val dkimVerifiedAt: ULong? = null,
     val instructions: ClaimedDomainResponse? = null,
-)
+) {
+    fun canVerifyDns(outboundAllowed: Boolean): Boolean =
+        status == "pending_verify" ||
+            status == "suspended_dns" ||
+            (status == "active_inbound_only" && outboundAllowed && dkimVerifiedAt == null)
+}
 
 data class EmailSettings(
     val externalPolicy: String = "external_screener",
@@ -182,7 +188,9 @@ data class ClaimedDomainResponse(
     val domainNorm: String,
     val verifyTxt: DomainVerifyRecord? = null,
     val mx: List<Pair<Int, String>> = emptyList(),
+    val dkim: List<DomainVerifyRecord> = emptyList(),
     val status: String? = null,
+    val dkimVerifiedAt: ULong? = null,
 )
 
 val EMAIL_NATIVE_ATTACHMENT_LIMIT: ULong = 25uL * 1024uL * 1024uL
@@ -478,6 +486,7 @@ fun parseEmailSettings(value: JsonElement): EmailSettings {
             catchAll = obj.flag("catch_all", false),
             senders = (obj["senders"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty(),
             outboundEnabled = obj.flag("outbound_enabled", false),
+            dkimVerifiedAt = obj.unsigned("dkim_verified_at"),
         )
     }
     return EmailSettings(
@@ -511,7 +520,13 @@ fun parseClaimedDomain(value: JsonElement): ClaimedDomainResponse {
             val host = mx.text("host") ?: return@mapNotNull null
             mx.unsigned("priority")?.toInt()?.let { it to host }
         },
+        dkim = (records?.get("dkim") as? JsonArray).orEmpty().map { it.objectValue() }.mapNotNull { rec ->
+            val host = rec.text("host")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val target = rec.text("value")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            DomainVerifyRecord(host = host, value = target)
+        },
         status = row.text("status"),
+        dkimVerifiedAt = row.unsigned("dkim_verified_at"),
     )
 }
 
@@ -722,6 +737,12 @@ class EmailCoordinator(private val client: ClientController) {
         }, key = "email:domain:$action:$domain", onError = onError) { claimed ->
             loadSettings()
             if (action == "claim" && claimed != null) claimedDomains[claimed.domainNorm] = claimed
+            if (action == "verify" && claimed != null) {
+                if (claimed.status == "active_full") claimedDomains.remove(claimed.domainNorm)
+                else if (claimed.verifyTxt != null || claimed.mx.isNotEmpty() || claimed.dkim.isNotEmpty()) {
+                    claimedDomains[claimed.domainNorm] = claimed
+                }
+            }
             if (action == "unbind") claimedDomains.remove(domain)
             onDone(claimed)
         }

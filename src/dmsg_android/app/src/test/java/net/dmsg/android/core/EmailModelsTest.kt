@@ -41,12 +41,25 @@ class EmailModelsTest {
     }
 
     @Test fun domainInstructionsUseTheReturnedHostsAndStatus() {
-        val d = parseClaimedDomain(Json.parseToJsonElement("""{"domain_norm":"studio.test","status":"active_inbound_only",
-            "dns_records":{"verify_txt":{"host":"_verify.studio.test","value":"token"},"mx":[{"priority":5,"host":"mx.studio.test"}]}}"""))
+        val d = parseClaimedDomain(Json.parseToJsonElement("""{"domain_norm":"studio.test","status":"active_inbound_only","dkim_verified_at":null,
+            "dns_records":{"verify_txt":{"host":"_verify.studio.test","value":"token"},"mx":[{"priority":5,"host":"mx.studio.test"}],
+            "dkim":[{"host":"s1._domainkey.studio.test","value":"s1.dkim.example.test"}]}}"""))
         assertEquals(listOf(5 to "mx.studio.test"), d.mx)
+        assertEquals(listOf(DomainVerifyRecord("s1._domainkey.studio.test", "s1.dkim.example.test")), d.dkim)
         assertEquals("token", d.verifyTxt?.value)
         assertEquals("active_inbound_only", d.status)
-        assertTrue(parseClaimedDomain(Json.parseToJsonElement("""{"domain_norm":"empty.test"}""")).mx.isEmpty())
+        assertEquals(null, d.dkimVerifiedAt)
+        val empty = parseClaimedDomain(Json.parseToJsonElement("""{"domain_norm":"empty.test"}"""))
+        assertTrue(empty.mx.isEmpty())
+        assertTrue(empty.dkim.isEmpty())
+
+        val base = EmailDomainItem("studio.test", "active_inbound_only", true, listOf("me"), false, dkimVerifiedAt = null)
+        assertTrue(base.canVerifyDns(outboundAllowed = true))
+        assertFalse(base.canVerifyDns(outboundAllowed = false))
+        assertFalse(base.copy(dkimVerifiedAt = 123uL).canVerifyDns(outboundAllowed = true))
+        assertFalse(base.copy(status = "active_full", outboundEnabled = true, dkimVerifiedAt = 123uL).canVerifyDns(outboundAllowed = true))
+        assertTrue(base.copy(status = "pending_verify").canVerifyDns(outboundAllowed = false))
+        assertTrue(base.copy(status = "suspended_dns").canVerifyDns(outboundAllowed = false))
     }
 
     @Test

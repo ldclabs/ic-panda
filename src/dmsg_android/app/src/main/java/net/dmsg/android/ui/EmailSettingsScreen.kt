@@ -101,12 +101,26 @@ fun EmailSettingsScreen(client: ClientController, state: UiState) {
                         enabled = !state.working("email:domain:update:" + domain.domainNorm),
                         change = { next -> client.email.manageDomain("update", domain.domainNorm, catchAll = next) },
                     )
-                    if (domain.status == "pending_verify" || domain.status == "suspended_dns") {
+                    if (domain.canVerifyDns(settings.outboundAllowed)) {
                         ListRow(str(R.string.email_verify_dns), icon = Icons.Outlined.Dns) {
                             val instructions = domain.instructions ?: client.email.claimedDomains[domain.domainNorm]
-                            if (instructions != null) { resumeDomain = instructions; showAddDomain = true }
-                            else client.email.manageDomain("verify", domain.domainNorm) { result ->
+                            val openWizard = instructions != null &&
+                                (domain.status != "active_inbound_only" || instructions.dkim.isNotEmpty())
+                            if (openWizard) {
+                                resumeDomain = instructions
+                                showAddDomain = true
+                            } else client.email.manageDomain("verify", domain.domainNorm) { result ->
                                 client.noticeText(str(domainStatusLabel(result?.status)))
+                                if (
+                                    result != null &&
+                                    result.status == "active_inbound_only" &&
+                                    settings.outboundAllowed &&
+                                    result.dkimVerifiedAt == null &&
+                                    result.dkim.isNotEmpty()
+                                ) {
+                                    resumeDomain = result
+                                    showAddDomain = true
+                                }
                             }
                         }
                     }
@@ -293,12 +307,19 @@ private fun AddDomainWizardDialog(
                         singleLine = true,
                     )
                 } else if (step == 2 && claimed != null) {
+                    if (verified == "active_inbound_only") {
+                        Notice(text = str(R.string.email_inbound_only), warning = true)
+                    }
                     Text(str(R.string.email_dns_instructions), style = MaterialTheme.typography.bodySmall)
                     claimed!!.verifyTxt?.let { txt ->
                         CodeRow(label = "TXT · ${txt.host}", value = txt.value, onCopy = { onCopy(txt.value) })
                     }
                     claimed!!.mx.forEach { (priority, host) ->
                         CodeRow(label = "MX $priority", value = host, onCopy = { onCopy(host) })
+                    }
+                    claimed!!.dkim.forEachIndexed { index, rec ->
+                        CodeRow(label = "DKIM ${index + 1} · CNAME", value = rec.host, onCopy = { onCopy(rec.host) })
+                        CodeRow(label = "CNAME · ${rec.host}", value = rec.value, onCopy = { onCopy(rec.value) })
                     }
                 } else {
                     Text(str(domainStatusLabel(verified)), color = MaterialTheme.colorScheme.primary)
@@ -335,6 +356,7 @@ private fun AddDomainWizardDialog(
                     onClick = {
                         busy = true
                         error = null
+                        val hadDkim = claimed!!.dkim.isNotEmpty()
                         client.email.manageDomain(
                             action = "verify",
                             domain = claimed!!.domainNorm,
@@ -342,7 +364,12 @@ private fun AddDomainWizardDialog(
                             onDone = { result ->
                                 busy = false
                                 verified = result?.status
-                                if (verified in setOf("active_full", "active_inbound_only")) step = 3
+                                val hasNewDkim = result != null && result.dkim.isNotEmpty() && !hadDkim
+                                if (result != null && (result.verifyTxt != null || result.mx.isNotEmpty() || result.dkim.isNotEmpty())) {
+                                    claimed = result
+                                }
+                                if (verified == "active_inbound_only" && result?.dkimVerifiedAt == null && hasNewDkim) step = 2
+                                else if (verified in setOf("active_full", "active_inbound_only")) step = 3
                                 else error = "DNS_PENDING"
                             },
                         )
