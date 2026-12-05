@@ -271,7 +271,7 @@
       q: $t('Do recipients or clients need a dMsg account for files or email?'),
       a: [
         $t(
-          'No. Recipients can open shared files and vault snapshots—or upload through a private file-request link (Plus and above)—directly in their browser with no dMsg account. External email users can exchange standard internet mail with your @dmsg.net address, privacy aliases or custom domains—and get automatic cross-domain post-quantum E2EE when using a PQMail/1-compatible client—while dMsg-to-dMsg mail uses native post-quantum E2EE automatically. Joining an encrypted channel requires a dMsg account.'
+          'No. Recipients can open shared files and vault snapshots—or upload through a private file-request link (Plus and above)—directly in their browser with no dMsg account. External email users can exchange standard internet mail with your @dmsg.net address, privacy aliases or custom domains. Compatible clients can encrypt mail with PQMail/1 once the sender has a valid public key for the recipient. Sending encrypted mail from a privacy alias requires opt-in. Mail between dMsg users uses native post-quantum E2EE automatically. Joining an encrypted channel requires a dMsg account.'
         )
       ]
     },

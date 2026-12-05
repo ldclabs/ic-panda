@@ -45,6 +45,8 @@ struct IdentityKeyFile {
     address: String,
     local_hash: String,
     well_known_path: String,
+    #[serde(default)]
+    directory_urls: Vec<String>,
     bundle_version: u64,
     issued_at: i64,
     expires_at: i64,
@@ -201,6 +203,7 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
         address: id.address.clone(),
         local_hash: id.local_hash_hex.clone(),
         well_known_path: id.well_known_path(),
+        directory_urls: id.directory_urls(),
         bundle_version: 1,
         issued_at: now,
         expires_at: expiry,
@@ -227,7 +230,7 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
             "{}",
             serde_json::json!({
                 "address": keyfile.address, "well_known_path": keyfile.well_known_path,
-                "directory_urls": id.directory_urls(),
+                "directory_urls": keyfile.directory_urls,
                 "bundle_cose_b64": keyfile.bundle_cose_b64, "pqmail_key_header": keyfile.pqmail_key_header,
             })
         );
