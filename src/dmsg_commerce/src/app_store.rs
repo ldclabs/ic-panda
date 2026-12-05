@@ -245,7 +245,7 @@ fn apply(
         existing.observed_at_ms = t.checked_at_ms;
         existing.qualified_until_ms = existing
             .expires_at_ms
-            .min(t.checked_at_ms.saturating_add(60 * MINUTE));
+            .min(t.checked_at_ms.saturating_add(model::APP_STORE_LEASE_MS));
         return Ok(());
     }
     if let Some(existing) = s.addons.iter_mut().find(|a| a.contract_id == id) {
@@ -313,7 +313,8 @@ fn apply(
                 },
                 eligibility: Eligibility::Eligible,
                 observed_at_ms: t.checked_at_ms,
-                qualified_until_ms: expiry.min(t.checked_at_ms.saturating_add(60 * MINUTE)),
+                qualified_until_ms: expiry
+                    .min(t.checked_at_ms.saturating_add(model::APP_STORE_LEASE_MS)),
             });
             s.contracts.sort_by_key(|c| c.starts_at_ms);
         }
@@ -977,12 +978,21 @@ mod tests {
         )
         .unwrap();
         assert_eq!(view.source_status, SourceStatus::Active);
-        assert!(view.valid_until_ms <= NOW + 60 * MINUTE);
-        let view = model::project(
+        assert_eq!(view.valid_until_ms, NOW + model::APP_STORE_LEASE_MS);
+        let mid = model::project(
             Principal::from_slice(&[6]),
             &mut subject,
             &catalog(),
             NOW + 60 * MINUTE,
+            None,
+        )
+        .unwrap();
+        assert_eq!(mid.source_status, SourceStatus::Active);
+        let view = model::project(
+            Principal::from_slice(&[6]),
+            &mut subject,
+            &catalog(),
+            NOW + model::APP_STORE_LEASE_MS,
             None,
         )
         .unwrap();

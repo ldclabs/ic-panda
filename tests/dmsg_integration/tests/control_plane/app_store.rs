@@ -690,6 +690,15 @@ fn app_store_verifier_binding_idempotence_refunds_and_upgrade() {
     assert_eq!(repeated.unwrap().addons.len(), 1);
 
     f.ic.advance_time(Duration::from_secs(61 * 60));
+    let still_active: Result<EntitlementView> = update(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "refresh_entitlement",
+        (&transaction.beneficiary,),
+    );
+    assert_eq!(still_active.unwrap().source_status, SourceStatus::Active);
+    f.ic.advance_time(Duration::from_secs(23 * 3600));
     let stale: Result<EntitlementView> = update(
         &f.ic,
         f.commerce,

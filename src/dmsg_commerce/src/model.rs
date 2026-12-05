@@ -67,8 +67,12 @@ pub fn end(c: &MembershipContract) -> u64 {
 pub const CASH_LEASE_MS: u64 = 30 * DAY;
 
 /// Longest resource lease for rights a refund can end at any moment: a first
-/// cash purchase in its refund window, or a store subscription.
+/// cash purchase in its refund window, or a Google Play subscription.
 pub const REFUNDABLE_LEASE_MS: u64 = 60 * MINUTE;
+
+/// Longest resource lease for App Store subscriptions. Server Notifications V2
+/// deliver refunds directly; periodic status checks refresh this fallback lease.
+pub const APP_STORE_LEASE_MS: u64 = DAY;
 
 /// The subject's first cash base contract while its unused time can still be
 /// refunded: its only formal base contract ever, started, not ended, within
@@ -256,11 +260,11 @@ pub fn project(
     // so its lease is bounded by the day membership issues.
     let source = active.as_ref().map(|c| &c.source);
     let lease = if refund_window(s, at).is_some()
-        || matches!(
-            source,
-            Some(ContractSource::AppStore { .. } | ContractSource::GooglePlay { .. })
-        ) {
+        || matches!(source, Some(ContractSource::GooglePlay { .. }))
+    {
         REFUNDABLE_LEASE_MS
+    } else if matches!(source, Some(ContractSource::AppStore { .. })) {
+        APP_STORE_LEASE_MS
     } else if matches!(source, Some(ContractSource::Sns { .. }))
         || source.is_some_and(ContractSource::is_grant)
     {
