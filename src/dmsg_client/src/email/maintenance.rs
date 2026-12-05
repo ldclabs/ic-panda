@@ -11,6 +11,9 @@ use dmsg_types::user::{Capability, ControllerRole, VaultWriteState};
 
 const EMAIL_KEY_CHECKED_META: &str = "email-key-security-v2";
 const GRACE_WINDOW_MS: u64 = 24 * 60 * 60 * 1000;
+/// Unix seconds at which this device publishes the `PQMail/1` directory bundles again; set
+/// whenever it publishes them.
+pub(super) const PQMAIL_RENEW_META: &str = "pqmail-directory-renew-at";
 
 /// Pending `EmailKeyDescriptor` publish deferred until content sync confirms `EMAIL_KEY_KIND` is `SYNCED`.
 #[derive(Clone, Debug)]
@@ -233,5 +236,39 @@ pub(crate) async fn finish<H: Hold>(raw_h: &H, refresh: EmailKeyRefresh) -> Resu
         }
         Err(Error::VersionConflict) => Ok(()),
         Err(err) => Err(err),
+    }
+}
+
+/// Called after sync. Directory bundles expire, and a sender holding a pin then gets
+/// `RekeyRequired`, so the root administrator device that last published them publishes
+/// them again when due.
+pub(crate) async fn renew_pqmail_directory<H: Hold>(raw_h: &H) -> Result<()> {
+    let h = Unlocked::new(raw_h).await?;
+    let now = (now_ms() / 1000) as i64;
+    let due = h
+        .with(|c| {
+            let security = c.fresh()?;
+            let synced = c
+                .current(&email_key_object(&h.account.to_string()))
+                .is_ok_and(|(row, _)| row.state == crate::store::SYNCED);
+            Ok(synced
+                && c.keys()?.pq_signing.is_some()
+                && is_root_administrator(&security, &c.device_id()?)
+                && c.workspace
+                    .store
+                    .meta::<i64>(PQMAIL_RENEW_META)?
+                    .is_some_and(|at| at <= now))
+        })
+        .await?;
+    if !due {
+        return Ok(());
+    }
+    match operations::publish_pqmail_bundles(&h).await {
+        // Another administrator device published a newer bundle and renews it from now on.
+        Err(Error::VersionConflict) => {
+            h.with(|c| c.workspace.store.delete_meta(PQMAIL_RENEW_META))
+                .await
+        }
+        result => result,
     }
 }

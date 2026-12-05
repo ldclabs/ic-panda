@@ -1320,6 +1320,7 @@ async fn sync_once<H: Hold>(
     }
     if unlocked && !receive_only && !upload_paused {
         let _ = crate::contacts::sync_contact_projections(h).await;
+        let _ = crate::email::maintenance::renew_pqmail_directory(h).await;
     }
     stage.stage(SyncStage::Finish);
     if unlocked {

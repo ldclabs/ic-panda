@@ -227,6 +227,21 @@ pub fn should_attach_pqmail_key_header(
     explicit_override.unwrap_or(!is_privacy_alias)
 }
 
+/// Privacy aliases are `@dmsg.net` addresses whose local part contains `-` or `.`.
+pub(super) fn is_privacy_alias(from: Option<&str>) -> bool {
+    from.and_then(|addr| addr.trim().rsplit_once('@'))
+        .is_some_and(|(local, domain)| {
+            domain.eq_ignore_ascii_case("dmsg.net") && local.contains(['-', '.'])
+        })
+}
+
+/// A privacy alias uses `PQMail/1` only after an explicit opt-in: its bundle and signatures
+/// name the account behind it.
+pub(super) fn pqmail_allowed(input: &ComposeEmailInput) -> bool {
+    !is_privacy_alias(input.from_address.as_deref())
+        || input.include_pqmail_key_header == Some(true)
+}
+
 pub(super) fn recipient_smtp(raw: &str) -> Option<String> {
     if raw.contains('@') && !raw.starts_with('@') {
         Some(raw.to_owned())
@@ -465,9 +480,12 @@ impl Client {
         })
     }
 
-    /// Look up a locally pinned `PQMail/1` key bundle for an SMTP address.
+    /// Look up a locally pinned `PQMail/1` key bundle for an SMTP address. An address outside
+    /// the `PQMail/1` identity grammar has none and is mailed as plain SMTP.
     pub fn pqmail_get_pin(&self, smtp_address: &str) -> Result<Option<PqmailPinRecord>> {
-        let id = normalize_smtp(smtp_address).map_err(|_| dmsg_types::invalid("email address"))?;
+        let Ok(id) = normalize_smtp(smtp_address) else {
+            return Ok(None);
+        };
         self.workspace.private(self.keys()?, &pin_storage_key(&id))
     }
 
@@ -631,16 +649,8 @@ impl Client {
         &self,
         input: &ComposeEmailInput,
     ) -> Result<RecipientDeliveryPlan> {
-        let explicit_from = input
-            .from_address
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(|s| s.to_ascii_lowercase());
-        let is_privacy_alias = explicit_from
-            .as_deref()
-            .and_then(|addr| addr.strip_suffix("@dmsg.net"))
-            .is_some_and(|local| local.contains('-') || local.contains('.'));
+        let is_privacy_alias = is_privacy_alias(input.from_address.as_deref());
+        let pqmail = pqmail_allowed(input);
 
         let mut plan = RecipientDeliveryPlan {
             attaches_pqmail_key_header: should_attach_pqmail_key_header(
@@ -656,7 +666,8 @@ impl Client {
                 continue;
             }
             let smtp = recipient_smtp(addr);
-            if let Some(smtp) = &smtp
+            if pqmail
+                && let Some(smtp) = &smtp
                 && let Some(pin) = self.pqmail_get_pin(smtp)?
             {
                 if pin.verified {
@@ -866,10 +877,11 @@ impl Client {
             });
         }
 
-        let outer_from = match from_display_name.filter(|s| !s.trim().is_empty()) {
-            Some(name) => format!("{name} <{from_smtp}>"),
-            None => format!("<{from_smtp}>"),
-        };
+        // The display name is signed in the manifest; the outer header carries only the address.
+        let from_display_name = from_display_name
+            .map(str::trim)
+            .filter(|name| !name.is_empty());
+        let outer_from = format!("<{from_smtp}>");
 
         let mut copies = Vec::new();
 
@@ -1078,6 +1090,7 @@ impl Client {
                 Err(e) => last_err = Some(e),
             }
         }
+        // `Forbidden` means only a copy re-sealed to a recipient its signed headers omit.
         let opened = opened.ok_or_else(|| {
             let is_forward_attack = last_err
                 .as_ref()
@@ -1094,7 +1107,8 @@ impl Client {
                 icp.bundle.payload_sha256 == sender_bundle.payload_sha256,
                 Error::AuthRequired,
             )?;
-            verify_icp_manifest_signer(&opened.verified, icp, evidence_time)?;
+            verify_icp_manifest_signer(&opened.verified, icp, evidence_time)
+                .map_err(|_| Error::AuthRequired)?;
         }
         let mut spoof_warnings = Vec::new();
         let inner_from_id = parse_wire_mailto(&opened.verified.manifest.from.uri)
@@ -1315,6 +1329,7 @@ impl Client {
             BundleVerifyOptions::live(now)
         };
         let bundle = verify_key_bundle(&wire, opts).map_err(|_| Error::IntegrityFailed)?;
+        let mut resealed = false;
         for rcpt in meta["rcpt_tos"]
             .as_array()
             .into_iter()
@@ -1330,7 +1345,7 @@ impl Client {
             let published = record
                 .and_then(|r| parse_wire_mailto(&r.address).ok())
                 .map(|addr| format!("{}@{}", addr.local, addr.domain));
-            if let Ok(opened) = self.open_pqmail_mime_message(
+            match self.open_pqmail_mime_message(
                 raw_text,
                 published.as_deref().unwrap_or(rcpt),
                 &bundle,
@@ -1338,10 +1353,17 @@ impl Client {
                 now,
                 evidence,
             ) {
-                return Ok(Some(opened));
+                Ok(opened) => return Ok(Some(opened)),
+                Err(Error::Forbidden) => resealed = true,
+                Err(_) => {}
             }
         }
-        Err(Error::IntegrityFailed)
+        // `Forbidden` reports a suspected surreptitious forward (PQMail/1 Section 3.3).
+        Err(if resealed {
+            Error::Forbidden
+        } else {
+            Error::IntegrityFailed
+        })
     }
 }
 
@@ -1404,19 +1426,24 @@ mod tests {
         let target = alice.pqmail_delivery_key("bob@example.net").unwrap();
         assert_eq!(target.0, "Bob@example.net");
 
-        let mixed = serde_json::from_value(
-            json!({"from_address":"my-alias@dmsg.net","to":["bob@example.net","plain@example.org"],
+        // Without an opt-in a privacy alias mails a pinned recipient as plain SMTP too.
+        let mut mixed: ComposeEmailInput = serde_json::from_value(
+            json!({"from_address":"my-alias@dmsg.net","to":["bob@example.net","taro..yamada@example.org"],
             "text":"private","subject":"test"}),
         )
         .unwrap();
+        let plan = alice.plan_recipient_groups(&mixed).unwrap();
+        assert!(plan.pqmail_tofu.is_empty() && !plan.requires_plaintext_confirmation);
+        assert_eq!(plan.plaintext_smtp.len(), 2);
+        // An address outside the PQMail/1 grammar stays plain SMTP instead of failing the send.
+        mixed.include_pqmail_key_header = Some(true);
         let err = super::super::send_email(&alice.hold(), mixed)
             .await
             .unwrap_err();
         assert_eq!(err, dmsg_types::invalid("confirm_plaintext_recipients"));
 
-        let input = serde_json::from_value(
-            json!({"to":["bob@example.net"],"subject":"sealed","text":"private"}),
-        )
+        let input = serde_json::from_value(json!({"to":["bob@example.net"],"subject":"sealed",
+            "text":"private","from_display_name":"Doe, Alice (Sales"}))
         .unwrap();
         let copies = alice
             .pqmail_outbound_copies(
@@ -1435,6 +1462,60 @@ mod tests {
             .unwrap();
         assert_eq!(opened.text, "private");
         assert_eq!(opened.security_tier, EmailSecurityTier::PqmailE2eeTofu);
+        assert_eq!(opened.from, "Doe, Alice (Sales <Alice@example.org>");
+
+        // Bob re-seals the signed manifest to an address its headers omit: flagged, not opened.
+        let bob_keys = bob.pqmail_encryption_private_keys().unwrap();
+        let bob_key = &bob_keys[0];
+        let pin = bob.pqmail_get_pin("Alice@example.org").unwrap().unwrap();
+        let alice_bundle = verify_key_bundle(
+            &BASE64_STD.decode(pin.bundle_cose_b64).unwrap(),
+            BundleVerifyOptions::live((now_ms() / 1000) as i64),
+        )
+        .unwrap();
+        let inner = open_envelope(
+            &parse_pqmail_mime(&copies[0].raw_eml)
+                .unwrap()
+                .envelope_bytes,
+            "mailto:Bob@example.net",
+            bob_key,
+            &alice_bundle,
+            ManifestVerifyOptions {
+                now: (now_ms() / 1000) as i64,
+                evidence_time: None,
+                support_ai_ext: true,
+            },
+        )
+        .unwrap();
+        let resealed = pqmail_core::envelope::seal_signed_manifest_with_mek(
+            inner.verified.manifest.msg_id,
+            &inner.signed_manifest_bytes,
+            &[7; 32],
+            &[RecipientTarget {
+                address: "mailto:carol@example.net".into(),
+                encryption_key: bob_key.public_key(),
+            }],
+            AeadAlg::Aes256Gcm,
+        )
+        .unwrap();
+        let forwarded = build_pqmail_mime(&BuildPqmailMime {
+            outer_from: "<Alice@example.org>",
+            outer_to: "carol@example.net",
+            outer_cc: None,
+            outer_date: &format_rfc5322_utc((now_ms() / 1000) as i64),
+            outer_message_id: "<forward@example.org>",
+            pqmail_key_header: None,
+            envelope_bytes: &resealed,
+            sibling_blobs: &[],
+        })
+        .unwrap();
+        let to_carol =
+            json!({"dmarc_pass":true,"received_at_ms":now_ms(),"rcpt_tos":["carol@example.net"]});
+        assert_eq!(
+            bob.open_inbound_pqmail(forwarded.as_bytes(), &to_carol, false)
+                .unwrap_err(),
+            Error::Forbidden
+        );
 
         let mut pinned = alice.pqmail_get_pin("bob@example.net").unwrap().unwrap();
         pinned.verified = true;
