@@ -205,7 +205,7 @@ Date: Fri, 04 Dec 2026 16:30:00 +0000
 Message-ID: <019ae8f1-9c2a-7b4d-8f12-3c4d5e6f7a8b@provider-a.example>
 MIME-Version: 1.0
 Subject: ...
-PQMail-Key: <Optional: Profile 0 key bundle, folded Base64>
+PQMail-Key: v=1; bundle=<standard Base64 of the key bundle, folded with continuation whitespace>
 Content-Type: multipart/encrypted;
     protocol="application/pqmail-encrypted";
     boundary="pqmail-enc-7f3a"

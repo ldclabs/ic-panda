@@ -132,6 +132,9 @@ private final class MailContactFixtures: MobileEngine, @unchecked Sendable {
         return try snapshot([:])
     }
     override func emailEmptyTrash(beforeMs: UInt64?) async throws -> ObjectSnapshot { try snapshot([:]) }
+    override func emailPlanSendJson(inputJson: String) async throws -> ObjectSnapshot {
+        try snapshot(["requires_plaintext_confirmation": false, "plaintext_smtp": []])
+    }
     override func emailSendJson(inputJson: String) async throws -> ObjectSnapshot { throw MobileError.Failure(code: "OFFLINE") }
     override func emailSettingsGet() async throws -> ObjectSnapshot {
         try snapshot(["inbound_tls": "tls", "external_policy": "external_screener", "outbound_allowed": true, "alias_limit": 3, "alias_annual_cap": 6,

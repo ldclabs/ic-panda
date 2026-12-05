@@ -344,6 +344,11 @@ struct EmailComposeLibraryAttachmentPayload: Encodable, Equatable, Sendable {
     let version: String?
 }
 
+private struct EmailDeliveryPlan: Decodable {
+    let plaintextSmtp: [String]
+    let requiresPlaintextConfirmation: Bool
+}
+
 struct EmailComposePayload: Encodable, Sendable {
     let fromAddress: String?
     let to: [String]
@@ -1444,14 +1449,6 @@ struct EmailComposeSheet: View {
 
     private func send(confirmPlaintext: Bool) async {
         guard let engine = model.mailContactsEngine, canSend else { return }
-        if !confirmPlaintext {
-            let external = allRecipients.filter(draft.external)
-            if !external.isEmpty && external.count < allRecipients.count {
-                pendingPlaintextRecipients = external
-                confirmingPlaintext = true
-                return
-            }
-        }
         let epoch = model.epoch
         var submitted = false
         sending = true
@@ -1477,6 +1474,16 @@ struct EmailComposeSheet: View {
         )
         do {
             let json = try encodeEmailCompose(payload)
+            if !confirmPlaintext {
+                let snapshot = try await engine.emailPlanSendJson(inputJson: json)
+                guard workspace == model.viewGeneration, epoch == model.epoch, !model.concealed else { return }
+                let plan: EmailDeliveryPlan = try model.decode(snapshot)
+                if plan.requiresPlaintextConfirmation {
+                    pendingPlaintextRecipients = plan.plaintextSmtp
+                    confirmingPlaintext = true
+                    return
+                }
+            }
             draft.uncertain = true
             try await model.mailEditor.flush(model)
             guard workspace == model.viewGeneration else { return }

@@ -105,6 +105,14 @@ internal fun EmailComposeDialog(
         attachmentPlan.oversized.isEmpty() &&
         (draft.subject.isNotBlank() || draft.body.isNotBlank() || draft.attachments.isNotEmpty())
 
+    fun composeInput(confirmPlaintext: Boolean) = EmailComposeInput(
+            fromAddress = draft.from.ifEmpty { null }, to = toList, cc = ccList, bcc = bccList,
+            subject = draft.subject.trim(), text = draft.body, libraryAttachments = draft.attachments,
+            cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) draft.expiryDays.toULong() * 86_400_000uL else null,
+            inReplyTo = composition.inReplyTo, threadId = composition.threadId,
+            confirmPlaintextRecipients = confirmPlaintext,
+        )
+
     fun dispatchSend(confirmPlaintext: Boolean) {
         if (!canSend) return
         sending = true
@@ -112,13 +120,7 @@ internal fun EmailComposeDialog(
         refused = false
         // If a lock or background transition interrupts the result, the draft must first be reconciled with Sent.
         client.email.editors.edit(draftKey, draft.copy(uncertain = true))
-        client.email.send(EmailComposeInput(
-            fromAddress = draft.from.ifEmpty { null }, to = toList, cc = ccList, bcc = bccList,
-            subject = draft.subject.trim(), text = draft.body, libraryAttachments = draft.attachments,
-            cloudAttachmentExpiresInMs = if (attachmentPlan.cloudCount > 0) draft.expiryDays.toULong() * 86_400_000uL else null,
-            inReplyTo = composition.inReplyTo, threadId = composition.threadId,
-            confirmPlaintextRecipients = confirmPlaintext,
-        ), onError = { code ->
+        client.email.send(composeInput(confirmPlaintext), onError = { code ->
             sending = false
             if (code in setOf("EXECUTION_UNKNOWN", "RESULT_EXPIRED", "PENDING")) edit(draft.copy(uncertain = true))
             else {
@@ -137,12 +139,14 @@ internal fun EmailComposeDialog(
 
     fun send() {
         if (!canSend) return
-        val plaintextTargets = allRecipients.filter { externalMailRecipient(it, draft.from) }
-        if (plaintextTargets.isNotEmpty() && plaintextTargets.size < allRecipients.size) {
-            confirmPlaintextRecipients = plaintextTargets
-            return
+        sending = true
+        client.email.planSend(composeInput(false), onError = { code ->
+            sending = false
+            error = errorText(code)
+        }) { recipients ->
+            sending = false
+            if (recipients.isEmpty()) dispatchSend(false) else confirmPlaintextRecipients = recipients
         }
-        dispatchSend(confirmPlaintext = false)
     }
     val formScroll = rememberScrollState()
     LaunchedEffect(error, draft.uncertain) { if (error != null || draft.uncertain) formScroll.scrollTo(0) }

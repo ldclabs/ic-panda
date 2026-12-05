@@ -45,6 +45,12 @@ pub(super) fn outbound_request(
         .map(str::trim)
         .filter(|s| !s.is_empty());
     let mut request = json!({"from_address":from, "to":to, "cc":cc, "bcc":bcc});
+    if let Some(pk) = pqmail_key_header {
+        request["pqmail_key"] = json!(pk);
+        if privacy_alias {
+            request["allow_alias_pqmail"] = json!(true);
+        }
+    }
     if input.attachments.is_empty() {
         // The relay assembles this message under the same MIME budget; refuse it before
         // any recipient receives a copy.
@@ -66,9 +72,6 @@ pub(super) fn outbound_request(
         }
         if let Some(id) = reply {
             request["in_reply_to"] = json!(id);
-        }
-        if let Some(pk) = pqmail_key_header {
-            request["pqmail_key"] = json!(pk);
         }
         return Ok(request);
     }
@@ -125,10 +128,6 @@ pub(super) fn outbound_request(
             file.filename.as_str(),
             crate::codec::unb64(&file.data_b64)?,
         );
-    }
-    if let Some(pk) = pqmail_key_header {
-        message = message.header("PQMail-Key", mail_builder::headers::raw::Raw::new(pk));
-        request["pqmail_key"] = json!(pk);
     }
     let raw = message
         .write_to_vec()

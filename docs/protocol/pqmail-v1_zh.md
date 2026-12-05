@@ -201,7 +201,7 @@ Date: Fri, 04 Dec 2026 16:30:00 +0000
 Message-ID: <019ae8f1-9c2a-7b4d-8f12-3c4d5e6f7a8b@provider-a.example>
 MIME-Version: 1.0
 Subject: ...
-PQMail-Key: <可选：Profile 0 公钥束，折叠的 Base64>
+PQMail-Key: v=1; bundle=<公钥束的标准 Base64，可在 Base64 内折行并以空格续行>
 Content-Type: multipart/encrypted;
     protocol="application/pqmail-encrypted";
     boundary="pqmail-enc-7f3a"

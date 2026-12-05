@@ -213,7 +213,10 @@ flowchart TD
 
 - **厂商中立核心库（`src/pqmail_core`）**：实现严格 RFC 8949 核心确定性 CBOR、严格 RFC 3986 `mailto:` 归一化（`+` → `%2B`）、封闭 `AKP` 公钥（`{1: 7, 3: alg, -1: pub}`，`kid = SHA-256(CanonicalCBOR(key))`）、Tag 18 `COSE_Sign1` 复合签名 `MLDSA65-Ed25519-SHA512`（`-65550`）与纯 `ML-DSA-65`/`ML-DSA-87`（`-49`/`-50`）、X-Wing（`-65551`）与 `ML-KEM-1024`（`-65552`）HPKE 直封 32 B `MEK` + `MEK` 承诺、ISO 7816-4 桶填充、单模式隔离 Bcc（独立 `msg_id`、独立 `MEK`、签名绑定 `Manifest.bcc`）、`> 64 KiB` 分块 AEAD 附件与 RFC 9162 二叉树密文 Merkle 根、RFC 1847/2387 MIME 封包、DNS `_pqmail.<domain>` 策略判定、`rollover_chain`（`unprotected[-65541]`）多跳无死锁轮换、RFC 9921 LTV 历史归档复验（`300s` 时钟偏差容忍）以及 Profile B/C 验证器，并 100% 通过 [`tests/vectors/pqmail-v1/`](../tests/vectors/pqmail-v1/) 全部 52 组可复算向量。
 - **零 Canister 改动的 ICP 认证状态证明（`src/dmsg_protocol/src/pqmail_icp.rs`）**：在 `PQMailKeyBundle.unprotected[-65540]` 中封装可插拔的 `pqmail-icp-state/1` 证明，绑定验证 `dmsg_handle` 认证 `HandleRecord`（`version == 1`）与 `dmsg_user` 认证 `SecuritySnapshot` / `PqSnapshot`。由于 `1,984 B` 复合签名公钥恰好可切分为 `ML-DSA-65[..1952] || Ed25519[1952..]`，验证方可在 **Canister 零改动** 的前提下直接对照 ICP 根公钥核验双链上承诺并直达 `pqmail_e2ee_verified`。
-- **Profile 0 `PQMail-Key` 外发默认策略与渐进式发现**：普通地址（`@dmsg.net` 句柄与已验证 BYOD 域名）外发默认附带折叠 Base64 的 `PQMail-Key` 头并纳入域名 DKIM `h=`（与 `From` 一同签名覆盖），让支持 `PQMail/1` 的外部收件端在首封往来后即可自动升至 `pqmail_e2ee_tofu`；隐私别名默认关闭 `PQMail-Key` 头，仅在显式开启时附带。发布 `_pqmail.<domain>`（`v=pqmail1; policy=directory`）的目录域托管 `GET /.well-known/pqmail/keys/<local_hash>`，严禁回退降级至 Profile 0。
+- **Profile 0 `PQMail-Key` 外发默认策略与渐进式发现**：普通地址（`@dmsg.net` 句柄与已验证 BYOD 域名）外发默认附带折叠 Base64 的 `PQMail-Key` 头。首次信任要求投递商用同一 DKIM 签名覆盖该头和 `From`，核验通过后外部收件端可升至 `pqmail_e2ee_tofu`；隐私别名默认关闭 `PQMail-Key` 头，仅在显式开启时附带。发布 `_pqmail.<domain>`（`v=pqmail1; policy=directory`）的目录域托管 `GET /.well-known/pqmail/keys/<local_hash>`，严禁回退降级至 Profile 0。
+
+发信预览和提交共用同一份分组规则。有固定束的地址只走加密路径；混发需要确认明文组。管理员发布邮箱密钥时，也为自己名下第 1 版句柄发布目录束。首次外发到未固定的普通外域地址时，客户端通过 Cloudflare DNS-over-HTTPS 查询 `_pqmail.<domain>`；目录请求仅接受同源重定向。入站邮件的 DKIM、DMARC 和 DNS 缺失证据来自 MX 密封元数据。可选目录域的带内头暂存到本机，客户端在发信或打开密文邮件时取得同源 `404` 后才固定公钥。收件端可直接解密随信携带的分块附件；只有 HTTPS 定位器的附件目前显示文件名和大小，界面取回密文仍待接入。
+
 - **双格式客户端与混合收件人保护（`src/dmsg_client/src/email/pqmail.rs`）**：客户端本地以 LDK 密封存储 `PQMail/1` 公钥 Pin，入站同时支持无损打开 `PQMail/1` MIME 与历史 `dmsg-email/1`；发件前通过 `plan_recipient_groups` 自动分组，若混有未启用加密的外部明文收件人须经发件人显式确认；对收到的隔离 Bcc 副本点击“全部回复”时触发二次确认防泄露密送身份。
 - **AI 结构化载荷与最小权限隔离（`src/dmsg_agent/src/pqmail_ai.rs`）**：支持 `PQMail-AI/1`（`urn:pqmail:ext:ai-v1`）将机器可读的 `structured_parts` 与人类正文严格分离，并校验非本人签发标识（`crit: [-65538]`）；Agent 仅可在获得 `email.structured.read`（`dmsg_pqmail_structured_parts`）或非通配单附件权限 `email.attachment.read:<sha256>`（`dmsg_pqmail_attachment_read`）后读取对应项，绝不接触邮箱私钥或整封邮件 `MEK`。
 
@@ -354,7 +357,7 @@ dMsg 联系人采用“**端到端加密主真相源 + 最小运行投影**”�
 
 | 能力模块 | 当前状态（`main` `f01d10ec`） | 说明与边界 |
 | --- | --- | --- |
-| 开放标准 `PQMail/1`（草案 v0.5）、`PQMail-AI/1`、Profile B/C 与独立参考 CLI | **已实现（`src/pqmail_core`）** | 100% 厂商中立且 `wasm32` 洁净的核心库与可选独立 `pqmail` CLI；100% 通过 52 组可复算向量（`TV-01`–`TV-13`、Profile B 20 例、Profile C 19 例）及双向洁净室互通测试（`pqmail_cleanroom_interop`）；中英文草案见 [`docs/protocol/`](protocol/) |
+| 开放标准 `PQMail/1`（草案 v0.5）、`PQMail-AI/1`、Profile B/C 与独立参考 CLI | **已实现（`src/pqmail_core`）** | 100% 厂商中立且 `wasm32` 洁净的核心库与可选独立 `pqmail` CLI；100% 通过 52 组可复算向量（`TV-01`–`TV-13`、Profile B 20 例、Profile C 19 例）及共用核心库的 CLI 与客户端双向集成测试（`pqmail_cleanroom_interop`）；中英文草案见 [`docs/protocol/`](protocol/) |
 | `pqmail-icp-state/1` 认证证明与四端 `PQMail/1` 客户端 / UI / MCP 接入 | **已实现** | 零 Canister 改动；含公钥束导出与 `rollover_chain`、Profile 0 `PQMail-Key` 策略、隔离 Bcc、RFC 2387 分块附件、Desktop/iOS/Android 23 语种界面适配，以及 `dmsg_agent` MCP 最小权限隔离工具 |
 | 站内 `dmsg-email/1` 后量子端到端加密与混合双签 | **已实现** | 含 `EmailKeyRecord`、Tag 98 `EmailKeyDescriptor`、`dmsg/email-sig/1`、受理证据历史复验与 `pqc-email-v1.json` 跨实现向量 |
 | 统一 1 MiB 分块（≤ 25 MiB）与 25–100 MiB 自动加密云附件 | **已实现** | 覆盖 Rust 核心、Desktop、CLI、iOS 与 Android 全端 |

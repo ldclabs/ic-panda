@@ -144,7 +144,7 @@ impl MobileEngine {
         let input: ComposeEmailInput =
             serde_json::from_str(&input_json).map_err(|_| dmsg_types::invalid("email input"))?;
         self.held_object(move |h| {
-            Box::pin(async move { h.with(|c| c.plan_recipient_groups(&input)).await })
+            Box::pin(async move { dmsg_client::email::plan_email_send(h, &input).await })
         })
         .await
     }

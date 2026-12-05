@@ -8,8 +8,8 @@ use pqmail_core::{
     ai::{OriginClass, StructuredPart, SubjectKind},
     bundle::VerifiedKeyBundle,
     envelope::{
-        ManifestVerifyOptions, PQMailManifest, PartData, SignManifestOptions, VerifiedSignedManifest,
-        sign_manifest, verify_signed_manifest,
+        ManifestVerifyOptions, PQMailManifest, PartData, SignManifestOptions,
+        VerifiedSignedManifest, sign_manifest, verify_signed_manifest,
     },
     sign::SigningPrivateKey,
 };
@@ -108,13 +108,13 @@ pub fn disclose_single_attachment(
     email_id: &str,
     requested_part_index: usize,
     grant: &AttachmentDisclosureGrant,
-    parts: &[(String, String, Vec<u8>)],
+    part: Option<(&str, &str, &[u8])>,
 ) -> Result<DisclosedAttachment> {
     ensure(
         grant.email_id == email_id && grant.part_index == requested_part_index,
         Error::Forbidden,
     )?;
-    let (filename, content_type, bytes) = parts.get(requested_part_index).ok_or(Error::NotFound)?;
+    let (filename, content_type, bytes) = part.ok_or(Error::NotFound)?;
     let actual_sha256 = hex::encode(Sha256::digest(bytes));
     ensure(
         actual_sha256.eq_ignore_ascii_case(&grant.sha256_hex),
@@ -123,8 +123,8 @@ pub fn disclose_single_attachment(
     Ok(DisclosedAttachment {
         email_id: email_id.to_owned(),
         part_index: requested_part_index,
-        filename: filename.clone(),
-        content_type: content_type.clone(),
+        filename: filename.to_owned(),
+        content_type: content_type.to_owned(),
         sha256_hex: actual_sha256,
         data_b64: BASE64.encode(bytes),
         size: bytes.len(),
@@ -324,11 +324,12 @@ mod tests {
 
     #[test]
     fn single_attachment_least_privilege_disclosure_blocks_other_parts_and_emails() {
-        let parts = vec![
-            ("invoice.pdf".into(), "application/pdf".into(), b"invoice-bytes".to_vec()),
-            ("passport.jpg".into(), "image/jpeg".into(), b"sensitive-passport".to_vec()),
-        ];
-        let invoice_sha = hex::encode(Sha256::digest(&parts[0].2));
+        let invoice = Some((
+            "invoice.pdf",
+            "application/pdf",
+            b"invoice-bytes".as_slice(),
+        ));
+        let invoice_sha = hex::encode(Sha256::digest(b"invoice-bytes"));
         let grant = AttachmentDisclosureGrant {
             email_id: "email-42".into(),
             part_index: 0,
@@ -336,26 +337,30 @@ mod tests {
         };
 
         // Granted single attachment succeeds.
-        let ok = disclose_single_attachment("email-42", 0, &grant, &parts).unwrap();
+        let ok = disclose_single_attachment("email-42", 0, &grant, invoice).unwrap();
         assert_eq!(ok.filename, "invoice.pdf");
         assert_eq!(ok.sha256_hex, invoice_sha);
 
         // Requesting sibling attachment #1 in the SAME email -> FORBIDDEN!
         assert_eq!(
-            disclose_single_attachment("email-42", 1, &grant, &parts).unwrap_err(),
+            disclose_single_attachment("email-42", 1, &grant, invoice).unwrap_err(),
             Error::Forbidden
         );
 
         // Requesting a different email -> FORBIDDEN!
         assert_eq!(
-            disclose_single_attachment("email-99", 0, &grant, &parts).unwrap_err(),
+            disclose_single_attachment("email-99", 0, &grant, invoice).unwrap_err(),
             Error::Forbidden
         );
 
         // Tampered attachment bytes -> FORBIDDEN!
-        let tampered = vec![("invoice.pdf".into(), "application/pdf".into(), b"mutated".to_vec())];
+        let tampered = Some(("invoice.pdf", "application/pdf", b"mutated".as_slice()));
         assert_eq!(
-            disclose_single_attachment("email-42", 0, &grant, &tampered).unwrap_err(),
+            disclose_single_attachment("email-42", 0, &grant, None).unwrap_err(),
+            Error::NotFound
+        );
+        assert_eq!(
+            disclose_single_attachment("email-42", 0, &grant, tampered).unwrap_err(),
             Error::Forbidden
         );
     }

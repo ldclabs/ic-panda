@@ -14,6 +14,7 @@ use dmsg_protocol::email::{
     MAX_EMAIL_INLINE_BYTES, MAX_EMAIL_RECIPIENTS, email_dedup_key, verify_email_key_descriptor,
     verify_email_sig,
 };
+use pqmail_core::discovery::{DnsPqmailPolicy, parse_dns_pqmail_txt};
 use serde_json::{Value as Json, json};
 
 const CMD_EMAIL_KEY: &str = "dmsg/email/key/v1";
@@ -119,16 +120,48 @@ pub async fn publish_email_key<H: Hold>(
         })
         .await?;
     let mut payload = json!({ "cose_sign": cose_sign });
+    let publish_pqmail = pq_sig_pub.is_some();
     if let Some(pub_b64) = pq_sig_pub {
         payload["pq_sig_pub"] = Json::String(pub_b64);
     }
-    post_signed_command(
+    let published = post_signed_command(
         &h,
         &format!("/v1/inboxes/{}/email-key", h.account),
         CMD_EMAIL_KEY,
         &payload,
     )
-    .await
+    .await?;
+    if publish_pqmail {
+        for handle in crate::handle::mine(&h).await? {
+            if handle["version"] != 1 {
+                continue;
+            }
+            let local = handle["name"].as_str().ok_or(Error::IntegrityFailed)?;
+            let address = format!("{local}@dmsg.net");
+            let bundle = h
+                .with(|c| {
+                    let (row, _) = c.current(&email_key_object(&h.account.to_string()))?;
+                    ensure(row.state == crate::store::SYNCED, Error::RekeyRequired)?;
+                    c.export_pqmail_key_bundle(
+                        &address,
+                        PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                        None,
+                        None,
+                        &[],
+                    )
+                })
+                .await?;
+            let wire = base64::Engine::decode(
+                &base64::engine::general_purpose::STANDARD,
+                &bundle.bundle_cose_b64,
+            )
+            .map_err(|_| Error::IntegrityFailed)?;
+            post_signed_command(&h,&format!("/v1/inboxes/{}/pqmail-key-bundle",h.account),"dmsg/email/pqmail-bundle/v1",
+                &json!({"action":"publish","local_part":local,"domain":"dmsg.net","bundle_b64":b64(&wire),
+                    "version":bundle.bundle_version,"expires_at":bundle.expires_at})).await?;
+        }
+    }
+    Ok(published)
 }
 
 /// Ensure (or emergency-rotate) `EmailKeyRecord`, sync it to `AccountDO` (`SYNCED`),
@@ -196,6 +229,169 @@ pub(super) fn extract_dmsg_handle_candidate(raw: &str) -> Option<String> {
     dmsg_protocol::normalize_handle(candidate).ok()
 }
 
+/// Discover first-contact SMTP keys before predicting delivery or sending. DNS failures and
+/// broken directories are distinct from an authenticated absence.
+pub async fn plan_email_send<H: Hold>(
+    raw_h: &H,
+    input: &ComposeEmailInput,
+) -> Result<RecipientDeliveryPlan> {
+    let h = Unlocked::new(raw_h).await?;
+    let relay = h.with(|c| Ok(c.relay())).await?;
+    let mut policies = BTreeMap::new();
+    let alias = input
+        .from_address
+        .as_deref()
+        .and_then(|s| s.split_once('@'))
+        .is_some_and(|(local, d)| d.eq_ignore_ascii_case("dmsg.net") && local.contains(['-', '.']));
+    for raw in input.to.iter().chain(&input.cc).chain(&input.bcc) {
+        let Some(addr) = pqmail::recipient_smtp(raw.trim()) else {
+            continue;
+        };
+        let pinned = h.with(|c| Ok(c.pqmail_get_pin(&addr)?.is_some())).await?;
+        if pinned && h.with(|c| c.pqmail_delivery_key(&addr)).await.is_ok() {
+            continue;
+        }
+        if !pinned
+            && (!is_external_email_address(&addr)
+                || (alias && input.include_pqmail_key_header != Some(true)))
+        {
+            continue;
+        }
+        let id = pqmail_core::identity::normalize_smtp(&addr)
+            .map_err(|_| dmsg_types::invalid("recipient"))?;
+        if !pinned {
+            if !policies.contains_key(&id.domain) {
+                let policy = lookup_pqmail_policy(&relay, &id.domain).await?;
+                policies.insert(id.domain.clone(), policy);
+            }
+            match policies[&id.domain] {
+                DnsPqmailPolicy::Absent => {
+                    h.with(|c| c.accept_pending_header(&addr, DnsPqmailPolicy::Absent, None))
+                        .await?;
+                    continue;
+                }
+                DnsPqmailPolicy::Error => return Err(Error::PolicyStale),
+                _ => {}
+            }
+        }
+        match lookup_directory(&relay, &id).await? {
+            Some(wire) => h.with(|c| c.accept_directory_bundle(&addr, &wire)).await?,
+            None if pinned => return Err(Error::RekeyRequired),
+            None => {
+                h.with(|c| c.accept_pending_header(&addr, policies[&id.domain], Some(404)))
+                    .await?
+            }
+        }
+    }
+    h.with(|c| c.plan_recipient_groups(input)).await
+}
+
+async fn lookup_pqmail_policy(relay: &Cloud, domain: &str) -> Result<DnsPqmailPolicy> {
+    let q = format!(
+        "https://cloudflare-dns.com/dns-query?name=_pqmail.{}&type=TXT",
+        domain
+    );
+    let response = discovery_get(relay, &q, "application/dns-json", 65536).await?;
+    ensure(response.status().is_success(), Error::PolicyStale)?;
+    let dns: Json = serde_json::from_slice(response.body()).map_err(|_| Error::PolicyStale)?;
+    let policy = match dns["Status"].as_u64() {
+        Some(3) => DnsPqmailPolicy::Absent,
+        Some(0) if dns["TC"] != true => {
+            let records: Vec<_> = dns["Answer"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|r| r["type"] == 16)
+                .map(|r| {
+                    r["data"]
+                        .as_str()
+                        .unwrap_or("")
+                        .trim_matches('"')
+                        .replace("\" \"", "")
+                })
+                .collect();
+            parse_dns_pqmail_txt(Some(
+                &records.iter().map(String::as_str).collect::<Vec<_>>(),
+            ))
+        }
+        _ => DnsPqmailPolicy::Error,
+    };
+    Ok(policy)
+}
+
+async fn lookup_directory(
+    relay: &Cloud,
+    id: &pqmail_core::identity::MailboxIdentity,
+) -> Result<Option<bytes::Bytes>> {
+    let mut url = url::Url::parse(&format!("https://{}{}", id.domain, id.well_known_path()))
+        .map_err(|_| Error::IntegrityFailed)?;
+    let origin = url.origin();
+    for redirects in 0..=3 {
+        let response = discovery_get(
+            relay,
+            url.as_str(),
+            "application/pqmail-key-bundle+cose",
+            256 * 1024,
+        )
+        .await?;
+        if response.status().is_redirection() {
+            let location = response
+                .headers()
+                .get("location")
+                .and_then(|v| v.to_str().ok())
+                .ok_or(Error::IntegrityFailed)?;
+            url = url.join(location).map_err(|_| Error::IntegrityFailed)?;
+            ensure(
+                redirects < 3
+                    && url.origin() == origin
+                    && url.username().is_empty()
+                    && url.password().is_none(),
+                Error::PolicyStale,
+            )?;
+            continue;
+        }
+        if response.status().as_u16() == 404 {
+            return Ok(None);
+        }
+        ensure(response.status().as_u16() == 200, Error::PolicyStale)?;
+        ensure(
+            response
+                .headers()
+                .get("content-type")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.split(';').next())
+                .is_some_and(|v| {
+                    v.trim()
+                        .eq_ignore_ascii_case("application/pqmail-key-bundle+cose")
+                }),
+            Error::IntegrityFailed,
+        )?;
+        return Ok(Some(response.into_body()));
+    }
+    Err(Error::PolicyStale)
+}
+
+async fn discovery_get(
+    relay: &Cloud,
+    url: &str,
+    accept: &str,
+    limit: usize,
+) -> Result<http::Response<bytes::Bytes>> {
+    let http = relay.http()?;
+    let request = http
+        .get(url)
+        .header("Accept", accept)
+        .build()
+        .map_err(|_| Error::IntegrityFailed)?;
+    relay
+        .while_online(async {
+            crate::transport::send(&http, request, "pqmail", crate::transport::READ, limit)
+                .await
+                .map_err(|_| Error::Unavailable("PQMail discovery unavailable".into()))
+        })
+        .await
+}
+
 /// Compose, verify recipients, encrypt, upload (inline or `InboxDO` `ContentDO` R2 chunks),
 /// deliver internal (`POST /v1/emails/deliver`) and/or external (`POST /v1/emails/send-external`),
 /// and write `VRK_g`-encrypted `SentMeta`.
@@ -213,6 +409,19 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         "recipients",
     )?;
 
+    let plan = plan_email_send(&h, &input).await?;
+    ensure_valid(
+        !plan.requires_plaintext_confirmation || input.confirm_plaintext_recipients,
+        "confirm_plaintext_recipients",
+    )?;
+    let expects_pqmail = |raw: &str| {
+        plan.pqmail_verified
+            .iter()
+            .chain(&plan.pqmail_tofu)
+            .any(|a| a == raw)
+    };
+    let mut pqmail_targets = [Vec::new(), Vec::new(), Vec::new()];
+    let mut safety_accounts = BTreeSet::new();
     // Partition recipients into internal dMsg accounts vs external SMTP addresses.
     let mut resolved_accounts: Vec<(String, AccountId)> = Vec::new();
     let mut seen_accounts: BTreeSet<AccountId> = BTreeSet::new();
@@ -246,9 +455,22 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
             if trimmed.is_empty() {
                 continue;
             }
+            let use_pqmail = expects_pqmail(trimmed);
+            if use_pqmail {
+                ensure_valid(
+                    !is_privacy_alias || input.include_pqmail_key_header == Some(true),
+                    "privacy alias PQMail requires explicit opt-in",
+                )?;
+                let smtp = pqmail::recipient_smtp(trimmed).ok_or(Error::IntegrityFailed)?;
+                let target = h.with(|c| c.pqmail_delivery_key(&smtp)).await?;
+                pqmail_targets[bucket as usize].push(target);
+            }
             if is_external_email_address(trimmed)
                 || (is_privacy_alias && trimmed.contains('@') && !trimmed.starts_with('@'))
             {
+                if use_pqmail {
+                    continue;
+                }
                 let norm = crate::contacts::normalize_external_email(trimmed)?;
                 match bucket {
                     0 => external_to.push(norm),
@@ -280,15 +502,22 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 handle_owners.insert(handle, owner.to_string());
                 owner
             };
-            if seen_accounts.insert(acc) {
+            safety_accounts.insert(acc);
+            if !use_pqmail && seen_accounts.insert(acc) {
                 resolved_accounts.push((trimmed.to_string(), acc));
             }
         }
     }
 
     let has_internal = !resolved_accounts.is_empty();
-    let has_external =
+    let has_plaintext =
         !external_to.is_empty() || !external_cc.is_empty() || !external_bcc.is_empty();
+    let has_pqmail = pqmail_targets.iter().any(|group| !group.is_empty());
+    let has_external = has_plaintext || has_pqmail;
+    ensure_valid(
+        input.structured_parts.is_empty() || (has_pqmail && !has_plaintext && !has_internal),
+        "structured parts require PQMail for every recipient",
+    )?;
     ensure_valid(has_internal || has_external, "recipients")?;
 
     // Resolve the identity selected by the composer before delivering to anyone.
@@ -319,19 +548,19 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
         )?;
     }
 
-    let mut weakest_pq = !has_external;
+    let mut weakest_pq = !has_plaintext;
     let mut verified_recipients = Vec::new();
-    if has_internal {
+    if !safety_accounts.is_empty() {
         // Fetch certified security snapshots and verify recipient keys + contact safety warnings
         // before publishing any encrypted ShareDO cloud attachments.
-        let account_ids: Vec<AccountId> = resolved_accounts.iter().map(|(_, a)| *a).collect();
+        let account_ids: Vec<AccountId> = safety_accounts.iter().copied().collect();
         let peer_sec_map: BTreeMap<AccountId, crate::account::Security> =
             peers_security(&h, &account_ids)
                 .await?
                 .into_iter()
                 .collect();
 
-        for (_, acc) in &resolved_accounts {
+        for acc in &safety_accounts {
             let id = acc.to_string();
             let pin = local_contacts
                 .iter()
@@ -409,28 +638,51 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
 
         // Decision #3: attach Profile 0 PQMail-Key header by default for regular addresses;
         // privacy aliases opt out unless explicitly enabled.
-        let pqmail_key_header = if should_attach_pqmail_key_header(
-            is_privacy_alias,
-            input.include_pqmail_key_header,
-        ) {
-            h.with(|c| {
-                Ok(c.export_pqmail_key_bundle(
-                    from_addr,
-                    PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
-                    None,
-                    None,
-                    &[],
-                )
+        let pqmail_key_header =
+            if should_attach_pqmail_key_header(is_privacy_alias, input.include_pqmail_key_header) {
+                h.with(|c| {
+                    Ok(c.export_pqmail_key_bundle(
+                        from_addr,
+                        PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                        None,
+                        None,
+                        &[],
+                    )
+                    .ok()
+                    .and_then(|exported| exported.outbound_header().ok().flatten()))
+                })
+                .await
                 .ok()
-                .map(|exported| exported.pqmail_key_header))
-            })
-            .await
-            .ok()
-            .flatten()
-        } else {
-            None
-        };
+                .flatten()
+            } else {
+                None
+            };
 
+        if has_pqmail {
+            let copies = h
+                .with(|c| {
+                    c.pqmail_outbound_copies(
+                        &external_input,
+                        from_addr,
+                        is_privacy_alias,
+                        &pqmail_targets,
+                        pqmail_key_header.as_deref(),
+                    )
+                })
+                .await?;
+            for copy in copies {
+                ensure_valid(
+                    copy.raw_eml.len() <= EMAIL_EXTERNAL_MIME_LIMIT,
+                    "external MIME size",
+                )?;
+                let mut request = json!({"from_address": from_addr, "to": copy.recipients,
+                    "raw_mime_b64": b64(copy.raw_eml.as_bytes())});
+                if is_privacy_alias {
+                    request["allow_alias_pqmail"] = json!(true);
+                }
+                external_requests.push((copy.recipients, request));
+            }
+        }
         for (to, cc, bcc) in batches {
             let request = mime::outbound_request(
                 &external_input,
@@ -441,20 +693,18 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 &bcc,
                 pqmail_key_header.as_deref(),
             )?;
-            // Check the signed command size before any recipient sees the message.
+            external_requests.push((to.into_iter().chain(cc).chain(bcc).collect(), request));
+        }
+        for (_, request) in &external_requests {
             h.signed(|c| {
                 c.signed_post(
                     "/v1/emails/send-external",
                     CMD_EMAIL_SEND_EXTERNAL,
-                    &request,
+                    request,
                     &Hash::new(crate::crypto::random_id()),
                 )
             })
             .await?;
-            external_requests.push((
-                to.into_iter().chain(cc).chain(bcc).collect::<Vec<_>>(),
-                request,
-            ));
         }
     }
 
@@ -697,12 +947,19 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
     // Persist VRK_g-encrypted SentMeta to cloud email_sent stream + local LDK cache!
     let (sent_payload, security_tier, pq_effective) = h
         .with(|c| {
-            let pq_effective = !has_external
-                && weakest_pq
-                && sender_pq_signed
-                && c.email_root_is_pq(c.roots()?.generation);
-            let security_tier = if has_external {
+            let pq_effective = !has_plaintext
+                && (!has_internal
+                    || (weakest_pq
+                        && sender_pq_signed
+                        && c.email_root_is_pq(c.roots()?.generation)));
+            let security_tier = if has_plaintext {
                 EmailSecurityTier::ExternalTls
+            } else if has_pqmail && pq_effective {
+                if !plan.pqmail_tofu.is_empty() {
+                    EmailSecurityTier::PqmailE2eeTofu
+                } else {
+                    EmailSecurityTier::PqmailE2eeVerified
+                }
             } else if pq_effective {
                 EmailSecurityTier::DmsgE2eePq
             } else {
@@ -761,14 +1018,18 @@ pub async fn send_email<H: Hold>(raw_h: &H, input: ComposeEmailInput) -> Result<
                 bytes: stored_bytes,
                 security_tier,
                 pq_effective,
-                signature_verified: !has_external,
-                post_quantum_signed: !has_external && sender_pq_signed,
+                signature_verified: !has_plaintext,
+                post_quantum_signed: !has_plaintext && sender_pq_signed,
                 dmarc_pass: None,
                 expires_at: None,
                 thread_id: payload.thread_id.clone(),
                 legacy_body_unrecoverable: false,
                 spoof_warnings: Vec::new(),
-                wire_format: (!has_external).then(|| "dmsg-email/1".into()),
+                wire_format: if has_pqmail && !has_internal && !has_plaintext {
+                    Some("pqmail/1".into())
+                } else {
+                    (!has_external).then(|| "dmsg-email/1".into())
+                },
                 is_bcc_copy: false,
             };
             c.save_cached_email(&CachedEmailItem {
@@ -1710,16 +1971,18 @@ async fn apply_incoming_page<H: Hold>(
                 };
 
                 // Dual-format inbound PQMail/1 check for SMTP pass-through ciphertext.
-                let opened_pqmail = raw_external_mime.as_deref().and_then(|raw| {
-                    let rcpt = rcpt_to.as_deref()?;
-                    c.try_open_inbound_pqmail_from_pins(
-                        raw,
-                        rcpt,
-                        dmarc_pass.unwrap_or(false),
-                        None,
-                        stored_at,
-                    )
-                });
+                let opened_pqmail = match (raw_external_mime.as_deref(), auth_results.as_ref()) {
+                    (Some(raw), Some(meta)) => match c.open_inbound_pqmail(raw, meta, false) {
+                        Ok(opened) => opened,
+                        Err(_) => {
+                            // Keep the ciphertext retryable when keys are missing or verification fails.
+                            parsed_external = None;
+                            inbound_unrecoverable = true;
+                            None
+                        }
+                    },
+                    _ => None,
+                };
                 let pqmail_tier = opened_pqmail.as_ref().map(|m| m.security_tier);
                 let is_bcc_copy = opened_pqmail.as_ref().is_some_and(|m| m.is_bcc_copy);
 
@@ -2123,6 +2386,25 @@ pub async fn get_email<H: Hold>(
             (None, None) => return Err(Error::IntegrityFailed),
             (Some(_), _) => Vec::new(),
         };
+        // A user opening an encrypted SMTP message may need its sender's directory key.
+        // Do not contact a sender's server while merely synchronizing the inbox.
+        let mut optional_404 = false;
+        if smtp
+            && let Some(meta) = &cached.auth_results
+            && meta["pqmail_passthrough"] == true
+            && meta["dmarc_pass"] == true
+            && let Some(sender) = meta["header_from"].as_str()
+            && let Ok(id) = pqmail_core::identity::normalize_smtp(sender)
+            && !h.with(|c| Ok(c.pqmail_get_pin(sender)?.is_some())).await?
+        {
+            let relay = h.with(|c| Ok(c.relay())).await?;
+            if let Some(wire) = lookup_directory(&relay, &id).await? {
+                h.with(|c| c.accept_directory_bundle(sender, &wire)).await?;
+            } else if meta["pqmail_dkim_domain"].is_string() {
+                optional_404 =
+                    lookup_pqmail_policy(&relay, &id.domain).await? == DnsPqmailPolicy::Optional;
+            }
+        }
         let trust = if cached.summary.source == "dmsg_internal" {
             h.trust().await.ok()
         } else {
@@ -2147,47 +2429,77 @@ pub async fn get_email<H: Hold>(
                     )?;
                     let parts = inline.as_ref().map(std::slice::from_ref).unwrap_or(&chunks);
                     let raw_mime = decrypt_inbound_chunks(&keys, &ctx, parts)?;
-                    let parsed = parse_inbound_mime(
-                        &raw_mime,
-                        cached.auth_results.as_ref().ok_or(Error::IntegrityFailed)?,
-                    )?;
-                    let text = parsed.text_body.unwrap_or_default();
-                    cached.summary.subject = parsed.subject;
-                    cached.summary.snippet = make_snippet(&text);
-                    if !parsed.from.is_empty() {
-                        cached.summary.from = parsed.from.clone();
-                    }
-                    if !parsed.to.is_empty() {
-                        cached.summary.to = parsed.to;
-                    }
-                    cached.summary.spoof_warnings = detect_spoof_warnings(
-                        &cached.summary.from,
-                        cached.summary.mail_from.as_deref(),
-                        cached.summary.dmarc_pass,
-                    );
-                    cached.cc = parsed.cc;
-                    cached.in_reply_to = parsed.in_reply_to;
-                    cached.message_id = parsed.message_id;
-                    cached.references = parsed.references;
-                    let attachments: Vec<EmailAttachment> = parsed
-                        .attachments
-                        .into_iter()
-                        .map(|a| EmailAttachment {
-                            filename: a.filename,
-                            content_type: a.content_type,
-                            size: a.data.len() as u64,
-                            sha256: hex::encode(*sha256(&a.data)),
-                            data_b64: Some(b64(&a.data)),
-                        })
-                        .collect();
-                    cached.summary.has_attachments = !attachments.is_empty();
-                    CachedEmailBody {
-                        text,
-                        html: parsed.html_body,
-                        attachments,
-                        cloud_attachments: Vec::new(),
-                        ai_attribution: None,
-                        structured_parts: Vec::new(),
+                    let meta = cached.auth_results.as_ref().ok_or(Error::IntegrityFailed)?;
+                    if let Some(opened) = c.open_inbound_pqmail(&raw_mime, meta, optional_404)? {
+                        cached.summary.security_tier = opened.security_tier;
+                        cached.summary.wire_format = Some("pqmail/1".into());
+                        cached.summary.pq_effective = true;
+                        cached.summary.signature_verified = true;
+                        cached.summary.post_quantum_signed = true;
+                        cached.summary.is_bcc_copy = opened.is_bcc_copy;
+                        cached.summary.legacy_body_unrecoverable = false;
+                        cached.summary.from = opened.from;
+                        cached.summary.to = opened.to;
+                        cached.summary.subject = opened.subject;
+                        cached.summary.date_ms = opened.date_ms;
+                        cached.summary.snippet = make_snippet(&opened.text);
+                        cached.summary.has_attachments = !opened.attachments.is_empty();
+                        cached.summary.spoof_warnings = opened.spoof_warnings;
+                        cached.cc = opened.cc;
+                        cached.references = opened.references;
+                        cached.message_id = Some(opened.message_id);
+                        cached.in_reply_to = opened.in_reply_to;
+                        CachedEmailBody {
+                            text: opened.text,
+                            html: opened.html,
+                            attachments: opened.attachments,
+                            structured_parts: opened.structured_parts,
+                            ai_attribution: Some(opened.ai_attribution),
+                            cloud_attachments: vec![],
+                        }
+                    } else {
+                        let parsed = parse_inbound_mime(
+                            &raw_mime,
+                            cached.auth_results.as_ref().ok_or(Error::IntegrityFailed)?,
+                        )?;
+                        let text = parsed.text_body.unwrap_or_default();
+                        cached.summary.subject = parsed.subject;
+                        cached.summary.snippet = make_snippet(&text);
+                        if !parsed.from.is_empty() {
+                            cached.summary.from = parsed.from.clone();
+                        }
+                        if !parsed.to.is_empty() {
+                            cached.summary.to = parsed.to;
+                        }
+                        cached.summary.spoof_warnings = detect_spoof_warnings(
+                            &cached.summary.from,
+                            cached.summary.mail_from.as_deref(),
+                            cached.summary.dmarc_pass,
+                        );
+                        cached.cc = parsed.cc;
+                        cached.in_reply_to = parsed.in_reply_to;
+                        cached.message_id = parsed.message_id;
+                        cached.references = parsed.references;
+                        let attachments: Vec<EmailAttachment> = parsed
+                            .attachments
+                            .into_iter()
+                            .map(|a| EmailAttachment {
+                                filename: a.filename,
+                                content_type: a.content_type,
+                                size: a.data.len() as u64,
+                                sha256: hex::encode(*sha256(&a.data)),
+                                data_b64: Some(b64(&a.data)),
+                            })
+                            .collect();
+                        cached.summary.has_attachments = !attachments.is_empty();
+                        CachedEmailBody {
+                            text,
+                            html: parsed.html_body,
+                            attachments,
+                            cloud_attachments: Vec::new(),
+                            ai_attribution: None,
+                            structured_parts: Vec::new(),
+                        }
                     }
                 } else {
                     let (mek, recipient_pq) = if let (Some(gen_num), Some(wrapped)) =

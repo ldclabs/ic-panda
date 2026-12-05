@@ -852,6 +852,8 @@ fn the_vocabulary_names_what_can_be_granted() {
         let capability = entry
             .replace("<origin>", "https://discourse.dmsg.net")
             .replace("<policy>", "0123456789abcdef0123456789abcdef")
+            .replace("<email_id>", "sent:1234")
+            .replace("<sha256>", &"ab".repeat(32))
             .replace(['<', '>'], "");
         validate_capability(&capability).unwrap();
     }

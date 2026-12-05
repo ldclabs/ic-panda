@@ -69,7 +69,7 @@ pub struct IcpStateProof {
 }
 
 /// Locally pinned ICP trust root and verification policy for `pqmail-icp-state/1`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IcpTrustRoot {
     /// DER-encoded ICP threshold BLS root public key.
     pub trusted_ic_root_der: Vec<u8>,
@@ -147,7 +147,8 @@ pub fn decode_icp_state_proof(proof: &TrustProof) -> Result<IcpStateProof> {
         Error::UnsupportedProtocol,
     )?;
     ensure(
-        !proof.proof_bytes.is_empty() && proof.proof_bytes.len() <= pqmail_core::MAX_TRUST_PROOF_LEN,
+        !proof.proof_bytes.is_empty()
+            && proof.proof_bytes.len() <= pqmail_core::MAX_TRUST_PROOF_LEN,
         Error::QuotaExceeded,
     )?;
     let decoded: IcpStateProof = decode_canonical(&proof.proof_bytes)?;
@@ -310,8 +311,20 @@ fn verify_mailbox_binding(
     trust: &IcpTrustRoot,
     now_ms: u64,
 ) -> Result<Option<HandleRecord>> {
-    let lookup_local = &bundle.identity.lookup_local;
+    if bundle.identity.domain != "dmsg.net" {
+        ensure(
+            trust
+                .byod_expected_account
+                .as_ref()
+                .is_some_and(|(domain, owner)| {
+                    domain == &bundle.identity.domain && owner == &security.account_id
+                }),
+            Error::AuthRequired,
+        )?;
+        return Ok(None);
+    }
 
+    let lookup_local = &bundle.identity.lookup_local;
     if let Some(ref handle_batch) = proof.handle_batch {
         let canonical_handle = normalize_handle(lookup_local).map_err(|_| Error::AuthRequired)?;
         let bits = handle_bucket_path(&canonical_handle);
@@ -339,13 +352,6 @@ fn verify_mailbox_binding(
         return Ok(Some(record));
     }
 
-    if let Some((ref byod_domain, expected_account)) = trust.byod_expected_account
-        && bundle.identity.domain == *byod_domain
-        && expected_account == security.account_id
-    {
-        return Ok(None);
-    }
-
     // Without a HandleRecord proof, only raw 20-char AccountId local-parts matching security.account_id are allowed.
     let parsed_account: AccountId = lookup_local.parse().map_err(|_| Error::AuthRequired)?;
     ensure(parsed_account == security.account_id, Error::AuthRequired)?;
@@ -362,15 +368,18 @@ pub fn verify_signing_key_matches_device(
 ) -> Result<()> {
     match alg {
         SigningAlg::CompositeMlDsa65Ed25519 => {
-            ensure(pub_bytes.len() == COMPOSITE_PUBLIC_LEN, Error::IntegrityFailed)?;
+            ensure(
+                pub_bytes.len() == COMPOSITE_PUBLIC_LEN,
+                Error::IntegrityFailed,
+            )?;
             let pq_pub = &pub_bytes[..MLDSA65_PUBLIC_LEN];
             let ed_pub = &pub_bytes[MLDSA65_PUBLIC_LEN..COMPOSITE_PUBLIC_LEN];
-            ensure(ed_pub == device.input.signing_pub.as_slice(), Error::AuthRequired)?;
+            ensure(
+                ed_pub == device.input.signing_pub.as_slice(),
+                Error::AuthRequired,
+            )?;
             let commitment = pq_commitment.ok_or(Error::AuthRequired)?;
-            let suite = commitment
-                .sig_suite
-                .as_deref()
-                .ok_or(Error::AuthRequired)?;
+            let suite = commitment.sig_suite.as_deref().ok_or(Error::AuthRequired)?;
             let expected_digest = commitment.sig_digest.ok_or(Error::AuthRequired)?;
             ensure(suite == MLDSA65_SUITE, Error::UnsupportedProtocol)?;
             ensure(
@@ -380,12 +389,12 @@ pub fn verify_signing_key_matches_device(
             Ok(())
         }
         SigningAlg::MlDsa65 => {
-            ensure(pub_bytes.len() == MLDSA65_PUBLIC_LEN, Error::IntegrityFailed)?;
+            ensure(
+                pub_bytes.len() == MLDSA65_PUBLIC_LEN,
+                Error::IntegrityFailed,
+            )?;
             let commitment = pq_commitment.ok_or(Error::AuthRequired)?;
-            let suite = commitment
-                .sig_suite
-                .as_deref()
-                .ok_or(Error::AuthRequired)?;
+            let suite = commitment.sig_suite.as_deref().ok_or(Error::AuthRequired)?;
             let expected_digest = commitment.sig_digest.ok_or(Error::AuthRequired)?;
             ensure(suite == MLDSA65_SUITE, Error::UnsupportedProtocol)?;
             ensure(
@@ -423,6 +432,16 @@ pub fn verify_icp_signed_manifest(
     )
     .map_err(|_| Error::IntegrityFailed)?;
 
+    verify_icp_manifest_signer(&verified, verified_bundle, evidence_time_secs)?;
+    Ok(verified)
+}
+
+/// Bind an already verified manifest signature to the device state in this certified bundle.
+pub fn verify_icp_manifest_signer(
+    verified: &VerifiedSignedManifest,
+    verified_bundle: &VerifiedIcpBundle,
+    evidence_time_secs: Option<i64>,
+) -> Result<()> {
     let signer_entry = verified_bundle
         .bundle
         .find_signing_key(&verified.signer_kid)
@@ -430,7 +449,7 @@ pub fn verify_icp_signed_manifest(
 
     // Restricted AI keys are authorized by the bundle owner (already ICP-verified).
     if signer_entry.restricted_to_extension.is_some() {
-        return Ok(verified);
+        return Ok(());
     }
 
     // Locate the certified device matching this signing key.
@@ -458,14 +477,15 @@ pub fn verify_icp_signed_manifest(
     )?;
 
     if let Some(revoked_at_ms) = matched_device.revoked_at {
-        let revoked_at_secs = i64::try_from(revoked_at_ms / 1000).map_err(|_| Error::IntegrityFailed)?;
+        let revoked_at_secs =
+            i64::try_from(revoked_at_ms / 1000).map_err(|_| Error::IntegrityFailed)?;
         match evidence_time_secs {
             Some(ev) if ev < revoked_at_secs => {}
             _ => return Err(Error::AuthRequired),
         }
     }
 
-    Ok(verified)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -609,7 +629,11 @@ mod tests {
                         Capability::VaultUnlock,
                         Capability::ContentSign,
                     ],
-                    signing_pub: Hash::new(SigningKey::from_bytes(&admin_ed_seed).verifying_key().to_bytes()),
+                    signing_pub: Hash::new(
+                        SigningKey::from_bytes(&admin_ed_seed)
+                            .verifying_key()
+                            .to_bytes(),
+                    ),
                     hpke_pub: Hash::new([0xaa; 32]),
                 },
                 added_at: now_ms - 86_400_000,
@@ -625,7 +649,11 @@ mod tests {
                     device_id: daily_dev_id,
                     role: ControllerRole::Member,
                     capabilities: vec![Capability::ContentSign, Capability::VaultUnlock],
-                    signing_pub: Hash::new(SigningKey::from_bytes(&daily_ed_seed).verifying_key().to_bytes()),
+                    signing_pub: Hash::new(
+                        SigningKey::from_bytes(&daily_ed_seed)
+                            .verifying_key()
+                            .to_bytes(),
+                    ),
                     hpke_pub: Hash::new([0xbb; 32]),
                 },
                 added_at: now_ms - 86_400_000,
@@ -806,7 +834,7 @@ mod tests {
         // Handle hijacking / transfer (version == 2) rejected under require_handle_version_one.
         let transferred_rec = HandleRecord {
             version: 2,
-            ..alice_rec
+            ..alice_rec.clone()
         };
         let transferred_wire =
             build_bundle_with_proof(&f, "mailto:alice@dmsg.net", Some(&transferred_rec), None);
@@ -817,6 +845,26 @@ mod tests {
         );
 
         // Raw AccountId local-part works without handle_batch, rejects mismatched account.
+        let external =
+            build_bundle_with_proof(&f, "mailto:alice@example.org", Some(&alice_rec), None);
+        assert!(
+            verify_icp_key_bundle(&external, "alice@example.org", &trust, f.now_ms, None).is_err()
+        );
+        let external_trust = IcpTrustRoot {
+            byod_expected_account: Some(("example.org".into(), f.account_id)),
+            ..trust.clone()
+        };
+        assert!(
+            verify_icp_key_bundle(
+                &external,
+                "alice@example.org",
+                &external_trust,
+                f.now_ms,
+                None
+            )
+            .is_ok()
+        );
+
         let raw_addr = format!("mailto:{}@dmsg.net", f.account_id);
         let raw_wire = build_bundle_with_proof(&f, &raw_addr, None, None);
         verify_icp_key_bundle(

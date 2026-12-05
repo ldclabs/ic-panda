@@ -25,7 +25,7 @@ use pqmail_core::{
     sign::SigningPrivateKey,
     smtp::{
         BuildPqmailMime, MimeBlobPart, build_pqmail_mime, format_pqmail_key_header,
-        open_pqmail_mime, parse_pqmail_key_header,
+        format_rfc5322_utc, open_pqmail_mime, parse_pqmail_key_header,
     },
     stream::{MIN_CHUNK_SIZE, seal_blob},
 };
@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -129,9 +129,7 @@ fn read_bytes_or_base64(spec: &str) -> Result<Vec<u8>, String> {
 }
 
 fn get_opt(args: &[String], flag: &str) -> Option<String> {
-    args.windows(2)
-        .find(|w| w[0] == flag)
-        .map(|w| w[1].clone())
+    args.windows(2).find(|w| w[0] == flag).map(|w| w[1].clone())
 }
 
 fn get_all_opts(args: &[String], flag: &str) -> Vec<String> {
@@ -162,9 +160,13 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
         .map(|s| s.parse::<i64>().map_err(|_| "invalid --ttl"))
         .transpose()?
         .unwrap_or(90 * 86_400);
+    let expiry = now
+        .checked_add(ttl)
+        .filter(|end| *end > now)
+        .ok_or("invalid --ttl")?;
     let id = normalize_smtp(&email).map_err(|e| e.to_string())?;
-    let signing =
-        SigningPrivateKey::generate(SigningAlg::CompositeMlDsa65Ed25519).map_err(|e| e.to_string())?;
+    let signing = SigningPrivateKey::generate(SigningAlg::CompositeMlDsa65Ed25519)
+        .map_err(|e| e.to_string())?;
     let enc = EncryptionPrivateKey::generate(EncryptionAlg::XWing).map_err(|e| e.to_string())?;
 
     let (mldsa65_seed, ed25519_seed) = match &signing {
@@ -183,7 +185,7 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
         address: id.address.clone(),
         bundle_version: 1,
         issued_at: now,
-        expires_at: now + ttl,
+        expires_at: expiry,
         encryption_keys: vec![enc.public_key()],
         signing_keys: vec![
             SigningKeyEntry::unrestricted(signing.public_key(), now, None)
@@ -192,8 +194,8 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
         prev_bundle_hash: None,
         stable_subject_uri: None,
     };
-    let bundle_bytes = sign_key_bundle(&payload, &signing, &[], &[], None, false)
-        .map_err(|e| e.to_string())?;
+    let bundle_bytes =
+        sign_key_bundle(&payload, &signing, &[], &[], None, false).map_err(|e| e.to_string())?;
     let keyfile = IdentityKeyFile {
         smtp_address: email,
         address: id.address.clone(),
@@ -201,7 +203,7 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
         well_known_path: id.well_known_path(),
         bundle_version: 1,
         issued_at: now,
-        expires_at: now + ttl,
+        expires_at: expiry,
         mldsa65_seed_hex: hex::encode(mldsa65_seed),
         ed25519_seed_hex: hex::encode(ed25519_seed),
         xwing_seed_hex: hex::encode(xwing_seed),
@@ -210,9 +212,27 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
     };
     let json = serde_json::to_string_pretty(&keyfile).map_err(|e| e.to_string())?;
     if let Some(out) = get_opt(args, "--out") {
-        fs::write(&out, &json).map_err(|e| format!("failed to write {out}: {e}"))?;
+        let mut options = fs::OpenOptions::new();
+        options.create_new(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        options
+            .open(&out)
+            .and_then(|mut f| f.write_all(json.as_bytes()))
+            .map_err(|e| format!("failed to create {out}: {e}"))?;
+        println!(
+            "{}",
+            serde_json::json!({
+                "address": keyfile.address, "well_known_path": keyfile.well_known_path,
+                "bundle_cose_b64": keyfile.bundle_cose_b64, "pqmail_key_header": keyfile.pqmail_key_header,
+            })
+        );
+    } else {
+        println!("{json}");
     }
-    println!("{json}");
     Ok(())
 }
 
@@ -257,7 +277,8 @@ fn cmd_profile0_check(args: &[String]) -> Result<(), String> {
     let from = get_opt(args, "--from").ok_or("missing --from <email>")?;
     let header_spec = get_opt(args, "--header").ok_or("missing --header <value|file>")?;
     let header_val = if Path::new(&header_spec).exists() {
-        fs::read_to_string(&header_spec).map_err(|e| format!("failed to read {header_spec}: {e}"))?
+        fs::read_to_string(&header_spec)
+            .map_err(|e| format!("failed to read {header_spec}: {e}"))?
     } else {
         header_spec
     };
@@ -267,10 +288,10 @@ fn cmd_profile0_check(args: &[String]) -> Result<(), String> {
         .unwrap_or_else(now_unix_secs);
     let dns_records = get_all_opts(args, "--dns-txt");
     let dns_refs: Vec<&str> = dns_records.iter().map(String::as_str).collect();
-    let dns_policy = if dns_refs.is_empty() {
-        parse_dns_pqmail_txt(None)
-    } else {
-        parse_dns_pqmail_txt(Some(&dns_refs))
+    let dns_policy = match (has_flag(args, "--dns-absent"), dns_refs.is_empty()) {
+        (true, true) => parse_dns_pqmail_txt(None),
+        (false, false) => parse_dns_pqmail_txt(Some(&dns_refs)),
+        _ => return Err("supply either --dns-absent or resolved --dns-txt records".to_owned()),
     };
     let http_status = get_opt(args, "--http-status")
         .map(|s| s.parse::<u16>().map_err(|_| "invalid --http-status"))
@@ -279,7 +300,7 @@ fn cmd_profile0_check(args: &[String]) -> Result<(), String> {
     let dkim_valid = has_flag(args, "--dkim-valid");
     let dkim_domain = get_opt(args, "--dkim-domain").unwrap_or_default();
     let dkim_h: Vec<String> = get_opt(args, "--dkim-h")
-        .unwrap_or_else(|| "from:pqmail-key".to_owned())
+        .unwrap_or_default()
         .split([':', ','])
         .map(|s| s.trim().to_owned())
         .filter(|s| !s.is_empty())
@@ -347,8 +368,8 @@ fn cmd_seal(args: &[String]) -> Result<(), String> {
     let mut targets = Vec::new();
     for spec in &rec_specs {
         let bytes = read_bytes_or_base64(spec)?;
-        let verified = verify_key_bundle(&bytes, BundleVerifyOptions::live(now))
-            .map_err(|e| e.to_string())?;
+        let verified =
+            verify_key_bundle(&bytes, BundleVerifyOptions::live(now)).map_err(|e| e.to_string())?;
         targets.push(RecipientTarget {
             address: verified.payload.address,
             encryption_key: verified.payload.encryption_keys[0].clone(),
@@ -467,7 +488,7 @@ fn cmd_seal(args: &[String]) -> Result<(), String> {
         outer_from: &format!("<{}>", sender_file.smtp_address),
         outer_to: &outer_to,
         outer_cc: outer_cc.as_deref(),
-        outer_date: "Fri, 04 Dec 2026 00:00:00 +0000",
+        outer_date: &format_rfc5322_utc(now),
         outer_message_id: &rfc_mid,
         pqmail_key_header: include_key_header.then_some(sender_file.pqmail_key_header.as_str()),
         envelope_bytes: &envelope_bytes,
@@ -490,7 +511,8 @@ fn cmd_open(args: &[String]) -> Result<(), String> {
     )
     .map_err(|e| format!("invalid recipient keyfile: {e}"))?;
     let enc_key = rec_file.encryption_key()?;
-    let sender_spec = get_opt(args, "--sender-bundle").ok_or("missing --sender-bundle <file|b64>")?;
+    let sender_spec =
+        get_opt(args, "--sender-bundle").ok_or("missing --sender-bundle <file|b64>")?;
     let in_path = get_opt(args, "--in").ok_or("missing --in <file.eml|->")?;
     let now = get_opt(args, "--now")
         .map(|s| s.parse::<i64>().map_err(|_| "invalid --now"))
@@ -506,8 +528,7 @@ fn cmd_open(args: &[String]) -> Result<(), String> {
     } else {
         BundleVerifyOptions::live(now)
     };
-    let sender_bundle =
-        verify_key_bundle(&sender_bytes, bundle_opts).map_err(|e| e.to_string())?;
+    let sender_bundle = verify_key_bundle(&sender_bytes, bundle_opts).map_err(|e| e.to_string())?;
 
     let raw_eml = if in_path == "-" {
         let mut s = String::new();

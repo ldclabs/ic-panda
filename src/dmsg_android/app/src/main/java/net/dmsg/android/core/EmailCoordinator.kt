@@ -566,6 +566,13 @@ class EmailCoordinator(private val client: ClientController) {
     }
 
     /** Sends the email; [onDone] receives the recipients who refused it, empty when all accepted. */
+    fun planSend(input: EmailComposeInput, onError: (String) -> Unit, onDone: (List<String>) -> Unit) {
+        client.perform({ core ->
+            val plan = core.emailPlanSendJson(encodeEmailComposeInput(input)).decode().objectValue()
+            if (plan.requiredFlag("requires_plaintext_confirmation")) plan.strings("plaintext_smtp") else emptyList()
+        }, key = "email:plan-send", quiet = true, onError = onError) { onDone(it) }
+    }
+
     fun send(input: EmailComposeInput, onError: (String) -> Unit = {}, onDone: (undelivered: List<String>) -> Unit) {
         val checkpoint = editors.pending()
         client.perform({ core ->

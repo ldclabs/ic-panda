@@ -1,4 +1,4 @@
-//! Wave 4 (`T4-1`) bidirectional clean-room interoperability test between:
+//! Wave 4 (`T4-1`) bidirectional shared-core interoperability test between:
 //! - The standalone, 100% vendor-neutral `pqmail` reference CLI binary (`pqmail_core --features cli`), and
 //! - `dmsg_client` (`@dmsg.net` mailbox + Profile 0 cold-start + RFC 2387 chunked attachments + isolated Bcc).
 
@@ -30,15 +30,8 @@ fn pqmail_bin_path() -> PathBuf {
         .expect("cargo metadata");
     assert!(meta_out.status.success(), "cargo metadata failed");
     let meta: serde_json::Value = serde_json::from_slice(&meta_out.stdout).expect("metadata json");
-    let target_dir = PathBuf::from(
-        meta["target_directory"]
-            .as_str()
-            .expect("target_directory"),
-    );
+    let target_dir = PathBuf::from(meta["target_directory"].as_str().expect("target_directory"));
     let candidate = target_dir.join("mobile").join("pqmail");
-    if candidate.exists() {
-        return candidate;
-    }
 
     let build = Command::new("cargo")
         .args([
@@ -97,13 +90,16 @@ fn cleanroom_external_cli_and_dmsg_client_bidirectional_interop() {
         ],
     );
     let gmail_json: serde_json::Value = serde_json::from_str(&keygen_out).expect("keygen json");
+    assert!(gmail_json.get("xwing_seed_hex").is_none());
     let gmail_header = gmail_json["pqmail_key_header"]
         .as_str()
         .expect("pqmail_key_header");
     let gmail_bundle_b64 = gmail_json["bundle_cose_b64"]
         .as_str()
         .expect("bundle_cose_b64");
-    let gmail_bundle_bytes = BASE64.decode(gmail_bundle_b64).expect("decode gmail bundle");
+    let gmail_bundle_bytes = BASE64
+        .decode(gmail_bundle_b64)
+        .expect("decode gmail bundle");
 
     // 2. Standalone CLI verifies Profile 0 cold-start admission for Gmail (absent _pqmail + DKIM/DMARC).
     let p0_out = run_pqmail(
@@ -114,6 +110,7 @@ fn cleanroom_external_cli_and_dmsg_client_bidirectional_interop() {
             "alice@gmail.com",
             "--header",
             gmail_header,
+            "--dns-absent",
             "--dmarc-pass",
             "--dkim-valid",
             "--dkim-domain",
@@ -270,14 +267,7 @@ fn cleanroom_external_cli_and_dmsg_client_bidirectional_interop() {
     );
     let ext_eml = std::fs::read_to_string(&ext_eml_path).expect("read ext eml");
     let opened_by_dmsg = bob
-        .open_pqmail_mime_message(
-            &ext_eml,
-            "bob@dmsg.net",
-            &alice_verified,
-            false,
-            now,
-            None,
-        )
+        .open_pqmail_mime_message(&ext_eml, "bob@dmsg.net", &alice_verified, None, now, None)
         .expect("bob opens clean-room CLI message");
     assert_eq!(
         opened_by_dmsg.security_tier,

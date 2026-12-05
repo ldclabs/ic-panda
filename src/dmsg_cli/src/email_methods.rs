@@ -125,8 +125,9 @@ impl Daemon {
             "email/sync" => sync_emails(&hold).await,
             "email/plan_send" => {
                 let input: ComposeEmailInput = parse(params, "input")?;
-                hold.with(|c| Ok(to_json(&c.plan_recipient_groups(&input)?)))
-                    .await
+                Ok(to_json(
+                    &dmsg_client::email::plan_email_send(&hold, &input).await?,
+                ))
             }
             "email/send" => {
                 let input: ComposeEmailInput = parse(params, "input")?;

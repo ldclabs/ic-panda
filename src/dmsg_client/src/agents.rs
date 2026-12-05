@@ -110,13 +110,13 @@ pub fn vocabulary() -> Vec<String> {
         .iter()
         .map(|c| match c.strip_suffix(':') {
             None => c.to_string(),
+            Some("email.attachment.read") => "email.attachment.read:<email_id>:<sha256>".into(),
             Some(name) => {
                 let target = match name {
                     "vault.read" | "vault.write" => "tag",
                     "secret.use" => "policy",
                     "files.read" | "files.write" => "folder",
                     "channel.read" | "channel.publish" => "channel",
-                    "email.attachment.read" => "email_id:sha256",
                     "wallet.propose" | "wallet.execute" => "wallet",
                     _ => "origin",
                 };
@@ -237,7 +237,7 @@ pub fn validate_capability(capability: &str) -> Result<()> {
             .is_some_and(|target| crate::secrets::hex_id(target, 32)),
         Some("email.attachment.read") => capability.strip_prefix(c).is_some_and(|target| {
             // Single-attachment least-privilege disclosure: never allow wildcards.
-            target.split_once(':').is_some_and(|(email_id, sha)| {
+            target.rsplit_once(':').is_some_and(|(email_id, sha)| {
                 (1..=128).contains(&email_id.len())
                     && email_id != "*"
                     && !email_id.contains(char::is_whitespace)
@@ -284,7 +284,7 @@ pub fn covers(granted: &str, needed: &str) -> bool {
     if needed.starts_with("vault.secret:") || granted.starts_with("vault.secret:") {
         return false;
     }
-    if needed.starts_with("secret.use:") {
+    if needed.starts_with("secret.use:") || needed.starts_with("email.attachment.read:") {
         return granted == needed && validate_capability(needed).is_ok();
     }
     granted == needed

@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 description = "Vendor-neutral PQMail/1 post-quantum end-to-end encrypted email core library (Draft v0.5)"
 keywords = ["pqmail", "post-quantum", "email", "cose", "hpke"]
 categories = ["cryptography", "email", "encoding"]
-publish = false
+repository.workspace = true
 
 [features]
 default = []

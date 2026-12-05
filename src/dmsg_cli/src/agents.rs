@@ -1099,21 +1099,15 @@ impl Daemon {
                 return h
                     .with(|c| {
                         let detail = c.email_get_local(&email_id, false)?;
-                        let mut parts = Vec::with_capacity(detail.attachments.len());
-                        for att in &detail.attachments {
-                            let bytes = att
-                                .data_b64
-                                .as_deref()
-                                .map(dmsg_client::codec::unb64)
-                                .transpose()?
-                                .unwrap_or_default();
-                            parts.push((att.filename.clone(), att.content_type.clone(), bytes));
-                        }
+                        let att = detail.attachments.get(part_index).ok_or(Error::NotFound)?;
+                        let bytes = dmsg_client::codec::unb64(
+                            att.data_b64.as_deref().ok_or(Error::NotFound)?,
+                        )?;
                         let disclosed = dmsg_agent::pqmail_ai::disclose_single_attachment(
                             &email_id,
                             part_index,
                             &grant,
-                            &parts,
+                            Some((&att.filename, &att.content_type, &bytes)),
                         )?;
                         Ok(to_json(&disclosed))
                     })

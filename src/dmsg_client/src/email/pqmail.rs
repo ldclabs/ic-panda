@@ -12,17 +12,17 @@
 //!   structured-part separation.
 
 use super::{
-    ComposeEmailInput, EmailAiAttribution, EmailAttachment, EmailSecurityTier,
-    EmailStructuredPart,
+    ComposeEmailInput, EmailAiAttribution, EmailAttachment, EmailSecurityTier, EmailStructuredPart,
     operations::{extract_dmsg_handle_candidate, is_external_email_address},
-    parse_account_recipient,
 };
 use crate::client::Client;
 use crate::codec::{b64, sha256, unb64};
 use crate::now_ms;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STD;
-use dmsg_protocol::pqmail_icp::{IcpTrustRoot, verify_icp_key_bundle};
+use dmsg_protocol::pqmail_icp::{
+    IcpTrustRoot, VerifiedIcpBundle, verify_icp_key_bundle, verify_icp_manifest_signer,
+};
 use dmsg_types::{Error, Result, ensure};
 use pqmail_core::{
     ai::SubjectKind,
@@ -43,7 +43,7 @@ use pqmail_core::{
     sign::SigningPrivateKey,
     smtp::{
         BuildPqmailMime, MimeBlobPart, build_pqmail_mime, extract_addr_spec,
-        format_pqmail_key_header, is_pqmail_mime, parse_pqmail_key_header, parse_pqmail_mime,
+        format_pqmail_key_header, format_rfc5322_utc, parse_pqmail_key_header, parse_pqmail_mime,
     },
     stream::{MIN_CHUNK_SIZE, open_blob, seal_blob},
 };
@@ -56,6 +56,7 @@ pub const PQMAIL_INLINE_PART_LIMIT: usize = 64 * 1024;
 /// Default `PQMailKeyBundle` validity period (`30 days` in seconds).
 pub const PQMAIL_DEFAULT_BUNDLE_TTL_SECS: i64 = 30 * 86_400;
 
+const PQMAIL_PENDING_HEADER_PREFIX: &str = "pqmail-pending-header:";
 const PQMAIL_PIN_PREFIX: &str = "pqmail-pin:";
 const PQMAIL_SELF_BUNDLE_PREFIX: &str = "pqmail-self-bundle:";
 
@@ -69,6 +70,8 @@ pub struct ExportedPqmailKeyBundle {
     pub well_known_path: String,
     /// Bundle version (`>= 1`).
     pub bundle_version: u64,
+    /// Signed expiration time in Unix seconds.
+    pub expires_at: i64,
     /// Hex-encoded 32-byte `kid` of the bundle signing key.
     pub signer_kid_hex: String,
     /// Hex-encoded 32-byte `kid` of the primary X-Wing encryption key.
@@ -81,6 +84,33 @@ pub struct ExportedPqmailKeyBundle {
     pub pqmail_key_header: String,
 }
 
+impl ExportedPqmailKeyBundle {
+    /// Fit a bootstrap header within the relay limit. Detached proofs and rotation history remain available in the directory.
+    pub(super) fn outbound_header(self) -> Result<Option<String>> {
+        const LIMIT: usize = 16_384;
+        if self.pqmail_key_header.len() <= LIMIT {
+            return Ok(Some(self.pqmail_key_header));
+        }
+        use pqmail_core::cbor::{CborValue, decode_deterministic, encode_deterministic};
+        let bytes = BASE64_STD
+            .decode(self.bundle_cose_b64)
+            .map_err(|_| Error::IntegrityFailed)?;
+        let CborValue::Tag(18, mut body) =
+            decode_deterministic(&bytes).map_err(|_| Error::IntegrityFailed)?
+        else {
+            return Err(Error::IntegrityFailed);
+        };
+        let CborValue::Array(fields) = body.as_mut() else {
+            return Err(Error::IntegrityFailed);
+        };
+        *fields.get_mut(1).ok_or(Error::IntegrityFailed)? = CborValue::Map(vec![]);
+        let compact =
+            encode_deterministic(&CborValue::Tag(18, body)).map_err(|_| Error::IntegrityFailed)?;
+        let header = format_pqmail_key_header(&compact);
+        Ok((header.len() <= LIMIT).then_some(header))
+    }
+}
+
 /// Locally persisted pin for an external or internal `PQMail/1` peer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PqmailPinRecord {
@@ -91,6 +121,9 @@ pub struct PqmailPinRecord {
     /// True if authenticated by a configured trust proof (`pqmail_e2ee_verified`);
     /// false if Profile 0/A TOFU (`pqmail_e2ee_tofu`).
     pub verified: bool,
+    /// Locally configured root used to authenticate this ICP pin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icp_root: Option<IcpTrustRoot>,
     /// Unix timestamp in seconds when this pin was last updated.
     pub updated_at_secs: i64,
 }
@@ -103,6 +136,8 @@ struct SelfBundleRecord {
     payload_sha256: [u8; 32],
     signer_kid: [u8; 32],
     rollover_history: Vec<RolloverLink>,
+    #[serde(default)]
+    wire_b64: Option<String>,
 }
 
 /// Recipient security-delivery grouping produced before sending a mixed email.
@@ -192,12 +227,23 @@ pub fn should_attach_pqmail_key_header(
     explicit_override.unwrap_or(!is_privacy_alias)
 }
 
+pub(super) fn recipient_smtp(raw: &str) -> Option<String> {
+    if raw.contains('@') && !raw.starts_with('@') {
+        Some(raw.to_owned())
+    } else {
+        extract_dmsg_handle_candidate(raw).map(|name| format!("{name}@dmsg.net"))
+    }
+}
+
 fn pin_storage_key(id: &MailboxIdentity) -> String {
     format!("{PQMAIL_PIN_PREFIX}{}:{}", id.domain, id.local_hash_hex)
 }
 
 fn self_bundle_storage_key(id: &MailboxIdentity) -> String {
-    format!("{PQMAIL_SELF_BUNDLE_PREFIX}{}:{}", id.domain, id.local_hash_hex)
+    format!(
+        "{PQMAIL_SELF_BUNDLE_PREFIX}{}:{}",
+        id.domain, id.local_hash_hex
+    )
 }
 
 fn format_mailbox_display(addr: &MailboxAddr) -> String {
@@ -224,35 +270,6 @@ fn origin_class_label(origin: pqmail_core::ai::OriginClass) -> &'static str {
         pqmail_core::ai::OriginClass::DelegatedAgent => "delegated_agent",
         pqmail_core::ai::OriginClass::ToolOutput => "tool_output",
     }
-}
-
-fn format_rfc5322_utc(unix_secs: i64) -> String {
-    const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let secs = unix_secs.max(0);
-    let days = secs / 86_400;
-    let rem = secs % 86_400;
-    let hour = rem / 3600;
-    let min = (rem % 3600) / 60;
-    let sec = rem % 60;
-    let dow = DAYS[(days % 7) as usize];
-    // Howard Hinnant's civil_from_days algorithm.
-    let z = days + 719_468;
-    let era = z / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if month <= 2 { y + 1 } else { y };
-    format!(
-        "{dow}, {day:02} {} {year:04} {hour:02}:{min:02}:{sec:02} +0000",
-        MONTHS[(month - 1) as usize]
-    )
 }
 
 impl Client {
@@ -315,6 +332,10 @@ impl Client {
         let storage_key = self_bundle_storage_key(&id);
         let prev_record: Option<SelfBundleRecord> =
             self.workspace.private(self.keys()?, &storage_key)?;
+        let id = match &prev_record {
+            Some(prev) => parse_wire_mailto(&prev.address).map_err(|_| Error::IntegrityFailed)?,
+            None => id,
+        };
         let bundle_version = prev_record
             .as_ref()
             .map_or(1, |r| r.bundle_version.saturating_add(1));
@@ -323,8 +344,25 @@ impl Client {
         let signer_pub = signer.public_key();
         let signer_kid = signer_pub.kid();
 
+        let prior_bundle = prev_record
+            .as_ref()
+            .and_then(|r| r.wire_b64.as_ref())
+            .map(|b| {
+                BASE64_STD
+                    .decode(b)
+                    .map_err(|_| Error::IntegrityFailed)
+                    .and_then(|wire| {
+                        verify_key_bundle(&wire, BundleVerifyOptions::historical(now_secs))
+                            .map_err(|_| Error::IntegrityFailed)
+                    })
+            })
+            .transpose()?;
+        let valid_from = prior_bundle
+            .as_ref()
+            .and_then(|b| b.find_signing_key(&signer_kid))
+            .map_or(now_secs - 60, |key| key.valid_from);
         let mut signing_keys = vec![
-            SigningKeyEntry::unrestricted(signer_pub, now_secs - 60, None)
+            SigningKeyEntry::unrestricted(signer_pub, valid_from, None)
                 .map_err(|_| Error::IntegrityFailed)?,
         ];
         for extra in extra_signing_keys {
@@ -333,6 +371,32 @@ impl Client {
             }
         }
 
+        let proofs: Vec<TrustProof> = icp_proof.into_iter().collect();
+        if let Some(bundle) = &prior_bundle
+            && bundle
+                .payload
+                .expires_at
+                .saturating_sub(bundle.payload.issued_at)
+                == ttl
+            && bundle.payload.expires_at.saturating_sub(now_secs) > ttl / 4
+            && bundle.payload.address == id.address
+            && bundle.payload.encryption_keys == [active_enc_pub.clone()]
+            && bundle.payload.signing_keys == signing_keys
+            && bundle.trust_proofs == proofs
+            && let Some(wire) = prev_record.as_ref().and_then(|r| r.wire_b64.as_ref())
+        {
+            return Ok(ExportedPqmailKeyBundle {
+                address: id.address.clone(),
+                well_known_path: id.well_known_path(),
+                bundle_version: bundle.payload.bundle_version,
+                expires_at: bundle.payload.expires_at,
+                signer_kid_hex: hex::encode(signer_kid),
+                encryption_kid_hex: hex::encode(active_enc_pub.kid()),
+                payload_sha256_hex: hex::encode(bundle.payload_sha256),
+                bundle_cose_b64: wire.clone(),
+                pqmail_key_header: format!("v=1; bundle={wire}"),
+            });
+        }
         let payload = KeyBundlePayload {
             address: id.address.clone(),
             bundle_version,
@@ -373,7 +437,6 @@ impl Client {
             }
         }
 
-        let proofs: Vec<TrustProof> = icp_proof.into_iter().collect();
         let wire = sign_key_bundle(&payload, &signer, &proofs, &rollover_chain, None, false)
             .map_err(|_| Error::IntegrityFailed)?;
 
@@ -383,6 +446,7 @@ impl Client {
             payload_sha256: next_payload_sha256,
             signer_kid,
             rollover_history: rollover_chain,
+            wire_b64: Some(BASE64_STD.encode(&wire)),
         };
         self.workspace
             .put_private(self.keys()?, &storage_key, &new_record)?;
@@ -392,6 +456,7 @@ impl Client {
             address: id.address,
             well_known_path,
             bundle_version,
+            expires_at: payload.expires_at,
             signer_kid_hex: hex::encode(signer_kid),
             encryption_kid_hex: hex::encode(active_enc_pub.kid()),
             payload_sha256_hex: hex::encode(next_payload_sha256),
@@ -418,16 +483,89 @@ impl Client {
         let id = normalize_smtp(smtp_address).map_err(|_| dmsg_types::invalid("email address"))?;
         let existing = self.pqmail_get_pin(smtp_address)?;
         let prior_pin = existing.as_ref().map(|r| &r.pin);
-        let verified = verify_icp_key_bundle(bundle_cose, smtp_address, trust, now_ms_val, prior_pin)?;
+        let verified =
+            verify_icp_key_bundle(bundle_cose, smtp_address, trust, now_ms_val, prior_pin)?;
         let rec = PqmailPinRecord {
             pin: verified.bundle_pin,
             bundle_cose_b64: BASE64_STD.encode(bundle_cose),
             verified: true,
+            icp_root: Some(trust.clone()),
             updated_at_secs: (now_ms_val / 1000) as i64,
         };
         self.workspace
             .put_private(self.keys()?, &pin_storage_key(&id), &rec)?;
         Ok(rec)
+    }
+
+    /// A strongly authenticated SMTP header can wait locally for a user-initiated directory check.
+    /// Only an absent TXT record or an optional directory's same-origin 404 can promote it to a pin.
+    pub(super) fn accept_pending_header(
+        &self,
+        smtp: &str,
+        policy: DnsPqmailPolicy,
+        status: Option<u16>,
+    ) -> Result<()> {
+        if !matches!(
+            (policy, status),
+            (DnsPqmailPolicy::Absent, _) | (DnsPqmailPolicy::Optional, Some(404))
+        ) {
+            return Ok(());
+        }
+        let id = normalize_smtp(smtp).map_err(|_| Error::IntegrityFailed)?;
+        let key = format!(
+            "{PQMAIL_PENDING_HEADER_PREFIX}{}:{}",
+            id.domain, id.local_hash_hex
+        );
+        let Some(raw) = self
+            .workspace
+            .private::<serde_bytes::ByteBuf>(self.keys()?, &key)?
+        else {
+            return Ok(());
+        };
+        if self.pqmail_get_pin(smtp)?.is_none() {
+            // Old or invalid first-contact material cannot establish a pin.
+            let now = (now_ms() / 1000) as i64;
+            if verify_key_bundle(&raw, BundleVerifyOptions::live(now)).is_ok() {
+                self.accept_directory_bundle(smtp, &raw)?;
+            }
+        }
+        self.workspace.delete_private(&key)
+    }
+
+    pub(super) fn accept_directory_bundle(&self, smtp: &str, wire: &[u8]) -> Result<()> {
+        let now = now_ms();
+        let existing = self.pqmail_get_pin(smtp)?;
+        if let Some(record) = &existing
+            && record.verified
+        {
+            self.pqmail_accept_icp_bundle(
+                smtp,
+                wire,
+                record.icp_root.as_ref().ok_or(Error::AuthRequired)?,
+                now,
+            )?;
+            return Ok(());
+        }
+        let secs = (now / 1000) as i64;
+        let bundle = verify_key_bundle(wire, BundleVerifyOptions::live(secs))
+            .map_err(|_| Error::IntegrityFailed)?;
+        let addr = normalize_smtp(smtp).map_err(|_| dmsg_types::invalid("recipient"))?;
+        ensure(addr.same_mailbox(&bundle.identity), Error::IntegrityFailed)?;
+        if let Some(record) = existing {
+            check_bundle_update(&record.pin, &bundle, secs, DirectoryProofStatus::None)
+                .map_err(|_| Error::IntegrityFailed)?;
+        }
+        self.workspace.put_private(
+            self.keys()?,
+            &pin_storage_key(&addr),
+            &PqmailPinRecord {
+                pin: bundle.to_pin(false),
+                verified: false,
+                icp_root: None,
+                bundle_cose_b64: BASE64_STD.encode(wire),
+                updated_at_secs: secs,
+            },
+        )
     }
 
     /// Verify and pin a first-seen Profile 0 `PQMail-Key` header (or rollover update)
@@ -455,6 +593,9 @@ impl Client {
             // Already pinned: update ONLY via valid direct chain or rollover_chain (and never downgrade verified -> TOFU).
             check_bundle_update(&prior.pin, &verified, now_secs, DirectoryProofStatus::None)
                 .map_err(|_| Error::IntegrityFailed)?;
+            if prior.verified {
+                return Ok(prior.clone());
+            }
         } else {
             let ctx = Profile0Context {
                 dns_policy,
@@ -475,6 +616,7 @@ impl Client {
             pin: verified.to_pin(false),
             bundle_cose_b64: BASE64_STD.encode(&raw_bundle),
             verified: false,
+            icp_root: None,
             updated_at_secs: now_secs,
         };
         self.workspace
@@ -485,7 +627,10 @@ impl Client {
     /// Partition compose recipients into `PQMail/1` verified, `PQMail/1` TOFU,
     /// legacy `dmsg-email/1`, and plaintext SMTP groups, indicating whether
     /// mixed-recipient plaintext confirmation is required.
-    pub fn plan_recipient_groups(&self, input: &ComposeEmailInput) -> Result<RecipientDeliveryPlan> {
+    pub fn plan_recipient_groups(
+        &self,
+        input: &ComposeEmailInput,
+    ) -> Result<RecipientDeliveryPlan> {
         let explicit_from = input
             .from_address
             .as_deref()
@@ -506,42 +651,25 @@ impl Client {
         };
 
         for raw in input.to.iter().chain(&input.cc).chain(&input.bcc) {
-            let trimmed = raw.trim();
-            if trimmed.is_empty() {
+            let addr = raw.trim();
+            if addr.is_empty() {
                 continue;
             }
-            if is_external_email_address(trimmed)
-                || (is_privacy_alias && trimmed.contains('@') && !trimmed.starts_with('@'))
+            let smtp = recipient_smtp(addr);
+            if let Some(smtp) = &smtp
+                && let Some(pin) = self.pqmail_get_pin(smtp)?
             {
-                if let Ok(Some(pin)) = self.pqmail_get_pin(trimmed) {
-                    if pin.verified {
-                        plan.pqmail_verified.push(trimmed.to_owned());
-                    } else {
-                        plan.pqmail_tofu.push(trimmed.to_owned());
-                    }
+                if pin.verified {
+                    plan.pqmail_verified.push(addr.to_owned());
                 } else {
-                    plan.plaintext_smtp.push(trimmed.to_owned());
+                    plan.pqmail_tofu.push(addr.to_owned());
                 }
-            } else if parse_account_recipient(&trimmed.to_ascii_lowercase()).is_some()
-                || extract_dmsg_handle_candidate(trimmed).is_some()
+            } else if is_external_email_address(addr)
+                || (is_privacy_alias && addr.contains('@') && !addr.starts_with('@'))
             {
-                // Internal dMsg peer: prefer PQMail/1 verified pin if cached, otherwise legacy dmsg-email/1.
-                let smtp_candidate = if trimmed.contains('@') && !trimmed.starts_with('@') {
-                    trimmed.to_owned()
-                } else {
-                    format!("{}@dmsg.net", trimmed.trim_start_matches('@'))
-                };
-                if let Ok(Some(pin)) = self.pqmail_get_pin(&smtp_candidate) {
-                    if pin.verified {
-                        plan.pqmail_verified.push(trimmed.to_owned());
-                    } else {
-                        plan.pqmail_tofu.push(trimmed.to_owned());
-                    }
-                } else {
-                    plan.dmsg_legacy.push(trimmed.to_owned());
-                }
+                plan.plaintext_smtp.push(addr.to_owned());
             } else {
-                plan.plaintext_smtp.push(trimmed.to_owned());
+                plan.dmsg_legacy.push(addr.to_owned());
             }
         }
 
@@ -550,6 +678,109 @@ impl Client {
             || !plan.dmsg_legacy.is_empty();
         plan.requires_plaintext_confirmation = has_e2ee && !plan.plaintext_smtp.is_empty();
         Ok(plan)
+    }
+
+    pub(super) fn pqmail_delivery_key(&self, smtp: &str) -> Result<(String, AkpPublicKey)> {
+        let pin = self.pqmail_get_pin(smtp)?.ok_or(Error::RekeyRequired)?;
+        let raw = BASE64_STD
+            .decode(pin.bundle_cose_b64)
+            .map_err(|_| Error::IntegrityFailed)?;
+        let bundle = verify_key_bundle(&raw, BundleVerifyOptions::live((now_ms() / 1000) as i64))
+            .map_err(|_| Error::RekeyRequired)?;
+        if pin.verified {
+            verify_icp_key_bundle(
+                &raw,
+                smtp,
+                pin.icp_root.as_ref().ok_or(Error::RekeyRequired)?,
+                now_ms(),
+                Some(&pin.pin),
+            )?;
+        }
+        let id = normalize_smtp(smtp).map_err(|_| Error::IntegrityFailed)?;
+        ensure(
+            bundle.identity.same_mailbox(&id) && bundle.payload_sha256 == pin.pin.payload_sha256,
+            Error::IntegrityFailed,
+        )?;
+        Ok((
+            format!("{}@{}", bundle.identity.local, bundle.identity.domain),
+            bundle.payload.encryption_keys[0].clone(),
+        ))
+    }
+
+    pub(super) fn pqmail_outbound_copies(
+        &self,
+        input: &ComposeEmailInput,
+        from: &str,
+        alias: bool,
+        targets: &[Vec<(String, AkpPublicKey)>; 3],
+        key_header: Option<&str>,
+    ) -> Result<Vec<SealedPqmailCopy>> {
+        let mut text = input.text.clone();
+        for link in &input.cloud_attachments {
+            let url =
+                url::Url::parse(&link.share_url).map_err(|_| dmsg_types::invalid("share_url"))?;
+            ensure(
+                matches!(url.scheme(), "http" | "https"),
+                dmsg_types::invalid("share_url"),
+            )?;
+            text.push_str(&format!("\n\n{}\n{}", link.filename, url));
+        }
+        let files = input
+            .attachments
+            .iter()
+            .map(|a| unb64(&a.data_b64))
+            .collect::<Result<Vec<_>>>()?;
+        let attachments: Vec<_> = input
+            .attachments
+            .iter()
+            .zip(&files)
+            .map(|(a, b)| (a.filename.as_str(), a.content_type.as_str(), b.as_slice()))
+            .collect();
+        let structured = input
+            .structured_parts
+            .iter()
+            .map(|p| {
+                use pqmail_core::ai::{OriginClass, StructuredPart};
+                let origin_class = match p.origin_class.as_str() {
+                    "author_signed" => OriginClass::AuthorSigned,
+                    "tool_output" => OriginClass::ToolOutput,
+                    _ => return Err(dmsg_types::invalid("structured part origin")),
+                };
+                let data = BASE64_STD
+                    .decode(
+                        p.data_b64
+                            .as_deref()
+                            .ok_or_else(|| dmsg_types::invalid("structured part data"))?,
+                    )
+                    .map_err(|_| dmsg_types::invalid("structured part base64"))?;
+                ensure(
+                    data.len() as u64 == p.size,
+                    dmsg_types::invalid("structured part size"),
+                )?;
+                Ok(StructuredPart {
+                    schema_uri: p.schema_uri.clone(),
+                    content_type: p.content_type.clone(),
+                    origin_class,
+                    data: PartData::Inline(data),
+                    intent_hint: p.intent_hint.clone(),
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        self.seal_pqmail_batch(
+            from,
+            input.from_display_name.as_deref().filter(|_| !alias),
+            &targets[0],
+            &targets[1],
+            &targets[2],
+            &input.subject,
+            &text,
+            input.html.as_deref(),
+            &attachments,
+            &structured,
+            key_header,
+            input.in_reply_to.as_deref(),
+            &[],
+        )
     }
 
     /// Seal a `PQMail/1` batch consisting of:
@@ -605,7 +836,11 @@ impl Client {
             let part_data = if data.len() <= PQMAIL_INLINE_PART_LIMIT {
                 PartData::Inline(data.to_vec())
             } else {
-                let cid = format!("blob-{idx}-{}@{}", crate::upload::random_hex(), from_id.domain);
+                let cid = format!(
+                    "blob-{idx}-{}@{}",
+                    crate::upload::random_hex(),
+                    from_id.domain
+                );
                 let (ct, blob_ref) = seal_blob(
                     data,
                     AeadAlg::Aes256Gcm,
@@ -695,7 +930,7 @@ impl Client {
                     .collect::<Vec<_>>()
                     .join(", ")
             } else {
-                cc_targets[0].0.clone()
+                "undisclosed-recipients:;".into()
             };
             let outer_cc_str = (!cc_targets.is_empty()).then(|| {
                 cc_targets
@@ -779,7 +1014,7 @@ impl Client {
             let outer_msg_id = format!("<{}@{}>", crate::upload::random_hex(), from_id.domain);
             let raw_eml = build_pqmail_mime(&BuildPqmailMime {
                 outer_from: &outer_from,
-                outer_to: bcc_smtp,
+                outer_to: "undisclosed-recipients:;",
                 outer_cc: None,
                 outer_date: &rfc5322_date,
                 outer_message_id: &outer_msg_id,
@@ -811,11 +1046,10 @@ impl Client {
         raw_eml: &str,
         recipient_smtp: &str,
         sender_bundle: &VerifiedKeyBundle,
-        sender_verified_proof: bool,
+        certified: Option<&VerifiedIcpBundle>,
         now_secs: i64,
         evidence_time: Option<i64>,
     ) -> Result<OpenedPqmailMessage> {
-        ensure(is_pqmail_mime(raw_eml), Error::UnsupportedProtocol)?;
         let parsed = parse_pqmail_mime(raw_eml).map_err(|_| Error::IntegrityFailed)?;
         let recipient_id =
             normalize_smtp(recipient_smtp).map_err(|_| dmsg_types::invalid("recipient"))?;
@@ -855,6 +1089,13 @@ impl Client {
             }
         })?;
 
+        if let Some(icp) = certified {
+            ensure(
+                icp.bundle.payload_sha256 == sender_bundle.payload_sha256,
+                Error::AuthRequired,
+            )?;
+            verify_icp_manifest_signer(&opened.verified, icp, evidence_time)?;
+        }
         let mut spoof_warnings = Vec::new();
         let inner_from_id = parse_wire_mailto(&opened.verified.manifest.from.uri)
             .map_err(|_| Error::IntegrityFailed)?;
@@ -884,6 +1125,16 @@ impl Client {
                         open_blob(&matched.ciphertext, blob_ref)
                             .map_err(|_| Error::IntegrityFailed)?
                     } else {
+                        attachments.push(EmailAttachment {
+                            filename: part
+                                .filename
+                                .clone()
+                                .unwrap_or_else(|| "attachment.bin".into()),
+                            content_type: part.content_type.clone(),
+                            size: blob_ref.plaintext_size,
+                            sha256: String::new(),
+                            data_b64: None,
+                        });
                         continue;
                     }
                 }
@@ -930,7 +1181,7 @@ impl Client {
         };
 
         Ok(OpenedPqmailMessage {
-            security_tier: if sender_verified_proof {
+            security_tier: if certified.is_some() {
                 EmailSecurityTier::PqmailE2eeVerified
             } else {
                 EmailSecurityTier::PqmailE2eeTofu
@@ -953,59 +1204,144 @@ impl Client {
         })
     }
 
-    /// Try to open an inbound `PQMail/1` MIME email using the sender's locally pinned
-    /// key bundle (or Profile 0 `PQMail-Key` header bootstrap when `dmarc_pass` &
-    /// aligned DKIM cover `From` and `PQMail-Key`).
-    pub fn try_open_inbound_pqmail_from_pins(
+    /// Use authenticated MX metadata for Profile 0 admission, including on ordinary SMTP mail.
+    pub(super) fn open_inbound_pqmail(
         &self,
-        raw_mime: &[u8],
-        recipient_smtp: &str,
-        dmarc_pass: bool,
-        dkim: Option<&DkimSummary>,
-        stored_at_ms: u64,
-    ) -> Option<OpenedPqmailMessage> {
-        let raw_str = std::str::from_utf8(raw_mime).ok()?;
-        let now_secs = i64::try_from(now_ms() / 1000).ok()?;
-        let evidence_secs = i64::try_from(stored_at_ms / 1000).ok();
-
-        // Check for an in-band Profile 0 PQMail-Key header even on plain SMTP messages.
-        if let Some(parsed_mime) = parse_pqmail_mime(raw_str).ok() {
-            let outer_from = parsed_mime
-                .outer_from
-                .as_deref()
-                .and_then(|f| extract_addr_spec(f).ok())?;
-            if let Some(key_hdr) = parsed_mime.headers.get("pqmail-key") {
-                let count = key_hdr.lines().count();
+        raw: &[u8],
+        meta: &serde_json::Value,
+        optional_404: bool,
+    ) -> Result<Option<OpenedPqmailMessage>> {
+        use mail_parser::{HeaderName, MessageParser};
+        let Some(message) = MessageParser::new().parse(raw) else {
+            return Ok(None);
+        };
+        let mut from = message
+            .from()
+            .into_iter()
+            .flat_map(|list| list.mailboxes())
+            .filter_map(|m| m.address());
+        let outer = from.next();
+        let single_from = outer.is_some()
+            && from.next().is_none()
+            && message.headers().all(HeaderName::From).count() == 1;
+        let now = (now_ms() / 1000) as i64;
+        if single_from && let Some(addr) = outer {
+            let mut headers = message.headers().all("PQMail-Key");
+            if let Some(key) = headers.next()
+                && headers.next().is_none()
+                && let Ok(header) = std::str::from_utf8(key.raw_value())
+            {
+                let dkim = meta["pqmail_dkim_domain"]
+                    .as_str()
+                    .map(|domain| DkimSummary {
+                        valid: true,
+                        domain: domain.to_owned(),
+                        signed_headers: vec!["from".into(), "pqmail-key".into()],
+                    });
+                let policy = if optional_404 {
+                    DnsPqmailPolicy::Optional
+                } else if meta["pqmail_dns_absent"] == true {
+                    DnsPqmailPolicy::Absent
+                } else {
+                    DnsPqmailPolicy::Error
+                };
+                // Defer only a header covered by the same aligned signature validated by the MX.
+                if policy == DnsPqmailPolicy::Error
+                    && meta["dmarc_pass"] == true
+                    && let Ok(id) = normalize_smtp(addr)
+                    && dkim
+                        .as_ref()
+                        .is_some_and(|sig| sig.domain.eq_ignore_ascii_case(&id.domain))
+                    && self.pqmail_get_pin(addr)?.is_none()
+                    && let Ok(raw) = parse_pqmail_key_header(header)
+                    && let Ok(bundle) = verify_key_bundle(&raw, BundleVerifyOptions::live(now))
+                    && bundle.identity.same_mailbox(&id)
+                {
+                    let key = format!(
+                        "{PQMAIL_PENDING_HEADER_PREFIX}{}:{}",
+                        id.domain, id.local_hash_hex
+                    );
+                    self.workspace.put_private(
+                        self.keys()?,
+                        &key,
+                        &serde_bytes::ByteBuf::from(raw),
+                    )?;
+                }
+                // An inadmissible header has no effect on ordinary mail or an existing trusted pin.
                 let _ = self.pqmail_accept_profile0_header(
-                    key_hdr,
-                    outer_from,
-                    DnsPqmailPolicy::Absent,
-                    None,
-                    count,
-                    dmarc_pass,
-                    dkim,
-                    now_secs,
+                    header,
+                    addr,
+                    policy,
+                    optional_404.then_some(404),
+                    1,
+                    meta["dmarc_pass"] == true,
+                    dkim.as_ref(),
+                    now,
                 );
             }
-            let pin = self.pqmail_get_pin(outer_from).ok()??;
-            let raw_bundle = BASE64_STD.decode(&pin.bundle_cose_b64).ok()?;
-            let bundle = verify_key_bundle(
-                &raw_bundle,
-                BundleVerifyOptions::historical(now_secs),
-            )
-            .ok()?;
-            return self
-                .open_pqmail_mime_message(
-                    raw_str,
-                    recipient_smtp,
-                    &bundle,
-                    pin.verified,
-                    now_secs,
-                    evidence_secs,
-                )
-                .ok();
         }
-        None
+        let Ok(raw_text) = std::str::from_utf8(raw) else {
+            return Ok(None);
+        };
+        if !pqmail_core::smtp::declares_pqmail(raw_text) {
+            return Ok(None);
+        }
+        let sender = outer
+            .filter(|_| single_from)
+            .ok_or(Error::IntegrityFailed)?;
+        let pin = self.pqmail_get_pin(sender)?.ok_or(Error::RekeyRequired)?;
+        let wire = BASE64_STD
+            .decode(&pin.bundle_cose_b64)
+            .map_err(|_| Error::IntegrityFailed)?;
+        let received = meta["received_at_ms"]
+            .as_u64()
+            .filter(|t| *t > 0 && *t <= now_ms().saturating_add(300_000));
+        let evidence = received.map(|ms| (ms / 1000) as i64);
+        let certified = if pin.verified {
+            let root = pin.icp_root.as_ref().ok_or(Error::RekeyRequired)?;
+            Some(verify_icp_key_bundle(
+                &wire,
+                sender,
+                root,
+                received.unwrap_or_else(now_ms),
+                Some(&pin.pin),
+            )?)
+        } else {
+            None
+        };
+        let opts = if evidence.is_some() {
+            BundleVerifyOptions::historical(now)
+        } else {
+            BundleVerifyOptions::live(now)
+        };
+        let bundle = verify_key_bundle(&wire, opts).map_err(|_| Error::IntegrityFailed)?;
+        for rcpt in meta["rcpt_tos"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str())
+        {
+            let Ok(id) = normalize_smtp(rcpt) else {
+                continue;
+            };
+            let record: Option<SelfBundleRecord> = self
+                .workspace
+                .private(self.keys()?, &self_bundle_storage_key(&id))?;
+            let published = record
+                .and_then(|r| parse_wire_mailto(&r.address).ok())
+                .map(|addr| format!("{}@{}", addr.local, addr.domain));
+            if let Ok(opened) = self.open_pqmail_mime_message(
+                raw_text,
+                published.as_deref().unwrap_or(rcpt),
+                &bundle,
+                certified.as_ref(),
+                now,
+                evidence,
+            ) {
+                return Ok(Some(opened));
+            }
+        }
+        Err(Error::IntegrityFailed)
     }
 }
 
@@ -1014,6 +1350,114 @@ mod tests {
     use super::*;
     use crate::testing::{TempDir, unlocked};
     use pqmail_core::ai::{OriginClass, StructuredPart};
+
+    #[tokio::test]
+    async fn mx_cold_start_plain_smtp_and_pinned_delivery_use_the_same_mailbox() {
+        use serde_json::json;
+        let a = TempDir::new();
+        let b = TempDir::new();
+        let mut alice = unlocked(&a.0, false, None);
+        let mut bob = unlocked(&b.0, false, None);
+        alice.ensure_email_key_ring(false).unwrap();
+        bob.ensure_email_key_ring(false).unwrap();
+        let alice_key = alice
+            .export_pqmail_key_bundle("Alice@example.org", 3600, None, None, &[])
+            .unwrap();
+        let bob_key = bob
+            .export_pqmail_key_bundle("Bob@example.net", 3600, None, None, &[])
+            .unwrap();
+        let plain = format!(
+            "From: Bob@example.net\r\nPQMail-Key: {}\r\nContent-Type: text/plain\r\n\r\nHello",
+            bob_key.pqmail_key_header
+        );
+        let meta =
+            json!({"dmarc_pass":true, "pqmail_dkim_domain":"example.net","pqmail_dns_absent":true});
+        alice
+            .open_inbound_pqmail(plain.as_bytes(), &json!({"dmarc_pass":true}), false)
+            .unwrap();
+        assert!(alice.pqmail_get_pin("bob@example.net").unwrap().is_none());
+        assert!(
+            alice
+                .open_inbound_pqmail(plain.as_bytes(), &meta, false)
+                .unwrap()
+                .is_none()
+        );
+        let other_dir = TempDir::new();
+        let other = unlocked(&other_dir.0, false, None);
+        let pending = json!({"dmarc_pass":true,"pqmail_dkim_domain":"example.net"});
+        other
+            .open_inbound_pqmail(plain.as_bytes(), &pending, false)
+            .unwrap();
+        for (policy, status) in [
+            (DnsPqmailPolicy::Directory, Some(404)),
+            (DnsPqmailPolicy::Optional, Some(503)),
+        ] {
+            other
+                .accept_pending_header("bob@example.net", policy, status)
+                .unwrap();
+            assert!(other.pqmail_get_pin("bob@example.net").unwrap().is_none());
+        }
+        other
+            .accept_pending_header("bob@example.net", DnsPqmailPolicy::Optional, Some(404))
+            .unwrap();
+        assert!(other.pqmail_delivery_key("bob@example.net").is_ok());
+        let target = alice.pqmail_delivery_key("bob@example.net").unwrap();
+        assert_eq!(target.0, "Bob@example.net");
+
+        let mixed = serde_json::from_value(
+            json!({"from_address":"my-alias@dmsg.net","to":["bob@example.net","plain@example.org"],
+            "text":"private","subject":"test"}),
+        )
+        .unwrap();
+        let err = super::super::send_email(&alice.hold(), mixed)
+            .await
+            .unwrap_err();
+        assert_eq!(err, dmsg_types::invalid("confirm_plaintext_recipients"));
+
+        let input = serde_json::from_value(
+            json!({"to":["bob@example.net"],"subject":"sealed","text":"private"}),
+        )
+        .unwrap();
+        let copies = alice
+            .pqmail_outbound_copies(
+                &input,
+                "Alice@example.org",
+                false,
+                &[vec![target], vec![], vec![]],
+                Some(&alice_key.pqmail_key_header),
+            )
+            .unwrap();
+        let received = json!({"dmarc_pass":true,"pqmail_dkim_domain":"example.org","pqmail_dns_absent":true,
+            "received_at_ms":now_ms(),"rcpt_tos":["bob@example.net"]});
+        let opened = bob
+            .open_inbound_pqmail(copies[0].raw_eml.as_bytes(), &received, false)
+            .unwrap()
+            .unwrap();
+        assert_eq!(opened.text, "private");
+        assert_eq!(opened.security_tier, EmailSecurityTier::PqmailE2eeTofu);
+
+        let mut pinned = alice.pqmail_get_pin("bob@example.net").unwrap().unwrap();
+        pinned.verified = true;
+        pinned.pin.verified = true;
+        alice
+            .workspace
+            .put_private(
+                alice.keys().unwrap(),
+                &pin_storage_key(&normalize_smtp("bob@example.net").unwrap()),
+                &pinned,
+            )
+            .unwrap();
+        alice
+            .open_inbound_pqmail(plain.as_bytes(), &meta, false)
+            .unwrap();
+        assert!(
+            alice
+                .pqmail_get_pin("bob@example.net")
+                .unwrap()
+                .unwrap()
+                .verified
+        );
+    }
 
     #[test]
     fn pqmail_bundle_export_rollover_isolated_bcc_and_large_chunk_roundtrip() {
@@ -1037,11 +1481,34 @@ mod tests {
 
         // Export v1 and v2 bundles with rollover_chain (-65541).
         let alice_b1 = alice
-            .export_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, None, &[])
+            .export_pqmail_key_bundle(
+                "alice@dmsg.net",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                None,
+                &[],
+            )
             .unwrap();
         assert_eq!(alice_b1.bundle_version, 1);
+        let repeat = alice
+            .export_pqmail_key_bundle(
+                "alice@dmsg.net",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                None,
+                &[],
+            )
+            .unwrap();
+        assert_eq!(alice_b1, repeat);
+        alice.ensure_email_key_ring(true).unwrap();
         let alice_b2 = alice
-            .export_pqmail_key_bundle("alice@dmsg.net", PQMAIL_DEFAULT_BUNDLE_TTL_SECS, None, None, &[])
+            .export_pqmail_key_bundle(
+                "alice@dmsg.net",
+                PQMAIL_DEFAULT_BUNDLE_TTL_SECS,
+                None,
+                None,
+                &[],
+            )
             .unwrap();
         assert_eq!(alice_b2.bundle_version, 2);
 
@@ -1112,6 +1579,9 @@ mod tests {
         assert!(!copies[0].is_bcc);
         assert!(copies[1].is_bcc);
         assert_ne!(copies[0].msg_id, copies[1].msg_id);
+        let bcc_headers = copies[1].raw_eml.split_once("\r\n\r\n").unwrap().0;
+        assert!(!bcc_headers.contains("charlie@audit.example"));
+        assert!(bcc_headers.lines().all(|line| line.len() <= 998));
         assert_eq!(copies[0].sibling_blobs.len(), 1);
 
         let alice_bundle = verify_key_bundle(
@@ -1126,12 +1596,12 @@ mod tests {
                 &copies[0].raw_eml,
                 "bob@provider-b.example",
                 &alice_bundle,
-                true,
+                None,
                 now_secs,
                 None,
             )
             .unwrap();
-        assert_eq!(bob_opened.security_tier, EmailSecurityTier::PqmailE2eeVerified);
+        assert_eq!(bob_opened.security_tier, EmailSecurityTier::PqmailE2eeTofu);
         assert!(!bob_opened.is_bcc_copy);
         assert_eq!(bob_opened.attachments.len(), 1);
         assert_eq!(
@@ -1147,12 +1617,15 @@ mod tests {
                 &copies[1].raw_eml,
                 "charlie@audit.example",
                 &alice_bundle,
-                false,
+                None,
                 now_secs,
                 None,
             )
             .unwrap();
-        assert_eq!(charlie_opened.security_tier, EmailSecurityTier::PqmailE2eeTofu);
+        assert_eq!(
+            charlie_opened.security_tier,
+            EmailSecurityTier::PqmailE2eeTofu
+        );
         assert!(charlie_opened.is_bcc_copy);
         assert_eq!(charlie_opened.message_id, bob_opened.message_id);
 
@@ -1165,15 +1638,17 @@ mod tests {
                 &spoofed_eml,
                 "bob@provider-b.example",
                 &alice_bundle,
-                true,
+                None,
                 now_secs,
                 None,
             )
             .unwrap();
-        assert!(spoof_opened.spoof_warnings.iter().any(|w| matches!(
-            w,
-            super::super::EmailSpoofWarning::OuterFromMismatch { .. }
-        )));
+        assert!(
+            spoof_opened
+                .spoof_warnings
+                .iter()
+                .any(|w| matches!(w, super::super::EmailSpoofWarning::OuterFromMismatch { .. }))
+        );
 
         // Mixed-recipient confirmation grouping check.
         let mixed: ComposeEmailInput = serde_json::from_value(serde_json::json!({

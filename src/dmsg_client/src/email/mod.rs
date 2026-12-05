@@ -21,7 +21,7 @@ pub use mime::{
 pub use operations::{
     decide_screener, email_key_publication, email_settings, empty_sent, empty_trash,
     ensure_and_publish_email_key, get_email, manage_email_alias, manage_email_domain, mark_email,
-    outbound_status, publish_email_key, screener_status, send_email, sync_emails,
+    outbound_status, plan_email_send, publish_email_key, screener_status, send_email, sync_emails,
     update_email_settings,
 };
 pub use pqmail::{

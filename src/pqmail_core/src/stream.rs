@@ -92,7 +92,9 @@ pub fn merkle_node_hash(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
 /// Compute the RFC 9162 Section 2.1 binary Merkle tree root over ciphertext chunks.
 pub fn chunk_merkle_root(chunks: &[&[u8]]) -> Result<[u8; 32]> {
     if chunks.is_empty() {
-        return Err(Error::Stream("cannot compute Merkle root of 0 chunks".into()));
+        return Err(Error::Stream(
+            "cannot compute Merkle root of 0 chunks".into(),
+        ));
     }
     let leaves: Vec<[u8; 32]> = chunks.iter().map(|c| merkle_leaf_hash(c)).collect();
     Ok(reduce_merkle_tree(&leaves))
@@ -227,10 +229,7 @@ pub fn seal_blob_with_keys(
         offsets.push((ct_start, ciphertext.len()));
     }
 
-    let chunk_slices: Vec<&[u8]> = offsets
-        .iter()
-        .map(|&(s, e)| &ciphertext[s..e])
-        .collect();
+    let chunk_slices: Vec<&[u8]> = offsets.iter().map(|&(s, e)| &ciphertext[s..e]).collect();
     let merkle_root = chunk_merkle_root(&chunk_slices)?;
 
     let blob_ref = EncryptedBlobRef {
@@ -295,6 +294,11 @@ pub fn open_blob_chunk(
     if u64::from(chunk_index) >= count {
         return Err(Error::Stream("chunk index out of range".into()));
     }
+    let start = u64::from(chunk_index) * u64::from(blob_ref.chunk_size);
+    let size = (blob_ref.plaintext_size - start).min(u64::from(blob_ref.chunk_size));
+    if chunk_ciphertext.len() as u64 != size + 16 {
+        return Err(Error::Stream("incorrect ciphertext chunk length".into()));
+    }
     if let Some(proof) = merkle_proof {
         verify_chunk_merkle_proof(
             chunk_ciphertext,
@@ -307,6 +311,11 @@ pub fn open_blob_chunk(
     let (key, nonce_prefix) = derive_chunk_secrets(&blob_ref.blob_key, &blob_ref.stream_id)?;
     let nonce = chunk_nonce(&nonce_prefix, chunk_index);
     let is_final = u64::from(chunk_index) + 1 == count;
-    let aad = chunk_aad(blob_ref.aead_alg, &blob_ref.stream_id, chunk_index, is_final)?;
+    let aad = chunk_aad(
+        blob_ref.aead_alg,
+        &blob_ref.stream_id,
+        chunk_index,
+        is_final,
+    )?;
     aead_open(blob_ref.aead_alg, &key, &nonce, &aad, chunk_ciphertext)
 }

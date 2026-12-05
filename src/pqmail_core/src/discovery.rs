@@ -1,9 +1,7 @@
 //! DNS `_pqmail.<domain>` TXT policy parsing and Profile 0 (`PQMail-Key`
 //! in-band header) cold-start admission rules (PQMail/1 Section 4).
 
-use crate::{
-    identity::{canonicalize_domain, normalize_smtp, parse_wire_mailto},
-};
+use crate::identity::{canonicalize_domain, normalize_smtp, parse_wire_mailto};
 use serde::{Deserialize, Serialize};
 
 /// Discovery policy parsed from DNS TXT `_pqmail.<domain>`.
@@ -36,26 +34,37 @@ pub fn parse_dns_pqmail_txt(records: Option<&[&str]>) -> DnsPqmailPolicy {
         .iter()
         .copied()
         .filter(|r| {
-            r.split(';')
-                .any(|kv| kv.trim().eq_ignore_ascii_case("v=pqmail1"))
+            r.split(';').any(|kv| {
+                kv.split_once('=').is_some_and(|(k, v)| {
+                    k.trim().eq_ignore_ascii_case("v") && v.trim().eq_ignore_ascii_case("pqmail1")
+                })
+            })
         })
         .collect();
     if pqmail_records.is_empty() {
-        return DnsPqmailPolicy::Absent;
+        return if records.is_empty() {
+            DnsPqmailPolicy::Absent
+        } else {
+            DnsPqmailPolicy::Error
+        };
     }
     if pqmail_records.len() > 1 {
         // Multiple conflicting _pqmail records -> fail closed.
         return DnsPqmailPolicy::Error;
     }
     let mut policy: Option<&str> = None;
+    let mut seen = std::collections::HashSet::new();
     for item in pqmail_records[0].split(';') {
         let trimmed = item.trim();
         if trimmed.is_empty() {
             continue;
         }
         let Some((k, v)) = trimmed.split_once('=') else {
-            continue;
+            return DnsPqmailPolicy::Error;
         };
+        if !seen.insert(k.trim().to_ascii_lowercase()) {
+            return DnsPqmailPolicy::Error;
+        }
         if k.trim().eq_ignore_ascii_case("policy") {
             policy = Some(v.trim());
         }
@@ -63,7 +72,7 @@ pub fn parse_dns_pqmail_txt(records: Option<&[&str]>) -> DnsPqmailPolicy {
     match policy {
         Some(p) if p.eq_ignore_ascii_case("directory") => DnsPqmailPolicy::Directory,
         Some(p) if p.eq_ignore_ascii_case("optional") => DnsPqmailPolicy::Optional,
-        None => DnsPqmailPolicy::Optional,
+        None => DnsPqmailPolicy::Error,
         _ => DnsPqmailPolicy::Error,
     }
 }

@@ -4,9 +4,9 @@
 
 use crate::{
     AAD_SIGNED_MANIFEST, CONTENT_TYPE_MANIFEST, Error, HEADER_AI_DELEGATION_REF,
-    HEADER_AI_SUBJECT_KIND, HEADER_TIMESTAMP_3161, MAX_CLOCK_SKEW_SECS,
-    MAX_ENCRYPTED_MANIFEST_LEN, MAX_SIGNED_MANIFEST_LEN, MAX_TIMESTAMP_LEN,
-    MIN_ENCRYPTED_MANIFEST_LEN, PQMAIL_VERSION, Result, TYP_SIGNED_MANIFEST,
+    HEADER_AI_SUBJECT_KIND, HEADER_TIMESTAMP_3161, MAX_CLOCK_SKEW_SECS, MAX_ENCRYPTED_MANIFEST_LEN,
+    MAX_SIGNED_MANIFEST_LEN, MAX_TIMESTAMP_LEN, MIN_ENCRYPTED_MANIFEST_LEN, PQMAIL_VERSION, Result,
+    TYP_SIGNED_MANIFEST,
     ai::{
         AiAttribution, MANIFEST_KEY_STRUCTURED_PARTS, StructuredPart, SubjectKind,
         parse_structured_parts, verify_ai_attribution,
@@ -198,7 +198,9 @@ impl BlobSource {
         let mut entries = Vec::new();
         if let Some(cid) = &self.mime_cid {
             if cid.is_empty() || cid.len() > 256 {
-                return Err(Error::Envelope("invalid blob-source mime_cid length".into()));
+                return Err(Error::Envelope(
+                    "invalid blob-source mime_cid length".into(),
+                ));
             }
             entries.push((CborValue::from_i64(1), CborValue::Text(cid.clone())));
         }
@@ -231,12 +233,9 @@ impl BlobSource {
         let https_locators = match value.map_get_int(2) {
             None => Vec::new(),
             Some(v) => {
-                let arr = v
-                    .as_array()
-                    .filter(|a| !a.is_empty())
-                    .ok_or_else(|| {
-                        Error::Envelope("blob-source https_locators must be non-empty array".into())
-                    })?;
+                let arr = v.as_array().filter(|a| !a.is_empty()).ok_or_else(|| {
+                    Error::Envelope("blob-source https_locators must be non-empty array".into())
+                })?;
                 arr.iter()
                     .map(HttpsBlobLocator::from_cbor_value)
                     .collect::<Result<Vec<_>>>()?
@@ -283,12 +282,18 @@ impl EncryptedBlobRef {
     pub fn to_cbor_value(&self) -> Result<CborValue> {
         self.validate_params()?;
         Ok(CborValue::Map(vec![
-            (CborValue::from_i64(1), CborValue::Bytes(self.stream_id.to_vec())),
+            (
+                CborValue::from_i64(1),
+                CborValue::Bytes(self.stream_id.to_vec()),
+            ),
             (
                 CborValue::from_i64(2),
                 CborValue::from_i64(self.aead_alg.as_cose()),
             ),
-            (CborValue::from_i64(3), CborValue::Bytes(self.blob_key.to_vec())),
+            (
+                CborValue::from_i64(3),
+                CborValue::Bytes(self.blob_key.to_vec()),
+            ),
             (
                 CborValue::from_i64(4),
                 CborValue::from_u64(u64::from(self.chunk_size)),
@@ -495,7 +500,9 @@ fn validate_filename(name: &str) -> Result<()> {
         || name.contains('\\')
         || name.chars().any(char::is_control)
     {
-        return Err(Error::Envelope(format!("unsafe attachment filename: {name}")));
+        return Err(Error::Envelope(format!(
+            "unsafe attachment filename: {name}"
+        )));
     }
     Ok(())
 }
@@ -562,7 +569,10 @@ impl PQMailManifest {
         }
         let mut entries = vec![
             (CborValue::from_i64(1), CborValue::from_u64(PQMAIL_VERSION)),
-            (CborValue::from_i64(2), CborValue::Bytes(self.msg_id.to_vec())),
+            (
+                CborValue::from_i64(2),
+                CborValue::Bytes(self.msg_id.to_vec()),
+            ),
             (
                 CborValue::from_i64(3),
                 CborValue::Text(self.rfc5322_message_id.clone()),
@@ -577,7 +587,10 @@ impl PQMailManifest {
                         .collect::<Result<Vec<_>>>()?,
                 ),
             ),
-            (CborValue::from_i64(10), CborValue::Text(self.subject.clone())),
+            (
+                CborValue::from_i64(10),
+                CborValue::Text(self.subject.clone()),
+            ),
             (CborValue::from_i64(11), CborValue::from_i64(self.date_ms)),
         ];
         if !self.cc.is_empty() {
@@ -684,14 +697,18 @@ impl PQMailManifest {
             .ok_or_else(|| Error::Envelope("pqmail-manifest must be a CBOR map".into()))?;
         validate_extensible_map_keys(
             entries,
-            &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+            &[
+                1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+            ],
         )?;
         let version = value
             .map_get_int(1)
             .and_then(CborValue::as_u64)
             .ok_or_else(|| Error::Envelope("manifest missing v (1)".into()))?;
         if version != PQMAIL_VERSION {
-            return Err(Error::Envelope(format!("unsupported manifest v: {version}")));
+            return Err(Error::Envelope(format!(
+                "unsupported manifest v: {version}"
+            )));
         }
         let msg_id: [u8; 16] = value
             .map_get_int(2)
@@ -813,7 +830,9 @@ impl PQMailManifest {
             Some(v) => v
                 .as_array()
                 .filter(|a| !a.is_empty())
-                .ok_or_else(|| Error::Envelope("manifest parts (17) must be non-empty array".into()))?
+                .ok_or_else(|| {
+                    Error::Envelope("manifest parts (17) must be non-empty array".into())
+                })?
                 .iter()
                 .map(MailPart::from_cbor_value)
                 .collect::<Result<Vec<_>>>()?,
@@ -899,16 +918,25 @@ pub fn sign_manifest(
 
     let mut crit = vec![CborValue::from_i64(15), CborValue::from_i64(16)];
     let mut prot_entries = vec![
-        (CborValue::from_i64(1), CborValue::from_i64(signer.alg().as_cose())),
+        (
+            CborValue::from_i64(1),
+            CborValue::from_i64(signer.alg().as_cose()),
+        ),
         (
             CborValue::from_i64(3),
             CborValue::Text(CONTENT_TYPE_MANIFEST.into()),
         ),
-        (CborValue::from_i64(4), CborValue::Bytes(signer_kid.to_vec())),
+        (
+            CborValue::from_i64(4),
+            CborValue::Bytes(signer_kid.to_vec()),
+        ),
         (
             CborValue::from_i64(15),
             CborValue::Map(vec![
-                (CborValue::from_i64(1), CborValue::Text(manifest.from.uri.clone())),
+                (
+                    CborValue::from_i64(1),
+                    CborValue::Text(manifest.from.uri.clone()),
+                ),
                 (CborValue::from_i64(6), CborValue::from_i64(opts.iat)),
             ]),
         ),
@@ -1200,12 +1228,16 @@ impl PQMailEnvelope {
     /// Encode to strict Core Deterministic CBOR.
     pub fn to_cbor_bytes(&self) -> Result<Vec<u8>> {
         if self.recipients.is_empty() {
-            return Err(Error::Envelope("envelope must have at least one recipient".into()));
+            return Err(Error::Envelope(
+                "envelope must have at least one recipient".into(),
+            ));
         }
         if self.encrypted_manifest.len() < MIN_ENCRYPTED_MANIFEST_LEN
             || self.encrypted_manifest.len() > MAX_ENCRYPTED_MANIFEST_LEN
         {
-            return Err(Error::Envelope("encrypted_manifest length out of bounds".into()));
+            return Err(Error::Envelope(
+                "encrypted_manifest length out of bounds".into(),
+            ));
         }
         let rec_vals = self
             .recipients
@@ -1214,7 +1246,10 @@ impl PQMailEnvelope {
             .collect();
         encode_deterministic(&CborValue::Map(vec![
             (CborValue::from_i64(1), CborValue::from_u64(PQMAIL_VERSION)),
-            (CborValue::from_i64(2), CborValue::Bytes(self.msg_id.to_vec())),
+            (
+                CborValue::from_i64(2),
+                CborValue::Bytes(self.msg_id.to_vec()),
+            ),
             (
                 CborValue::from_i64(3),
                 CborValue::from_i64(self.aead_alg.as_cose()),
@@ -1243,7 +1278,9 @@ impl PQMailEnvelope {
             .and_then(CborValue::as_u64)
             .ok_or_else(|| Error::Envelope("envelope missing v (1)".into()))?;
         if version != PQMAIL_VERSION {
-            return Err(Error::Envelope(format!("unsupported envelope v: {version}")));
+            return Err(Error::Envelope(format!(
+                "unsupported envelope v: {version}"
+            )));
         }
         let msg_id: [u8; 16] = root
             .map_get_int(2)
@@ -1384,7 +1421,9 @@ pub fn seal_envelope(
     aead_alg: AeadAlg,
 ) -> Result<(Vec<u8>, Zeroizing<[u8; 32]>)> {
     if targets.is_empty() {
-        return Err(Error::Envelope("at least one recipient target is required".into()));
+        return Err(Error::Envelope(
+            "at least one recipient target is required".into(),
+        ));
     }
     if let Some(bcc) = &manifest.bcc
         && (targets.len() != 1 || targets[0].address != bcc.uri)
@@ -1393,17 +1432,23 @@ pub fn seal_envelope(
             "Bcc envelope must have exactly one target matching Manifest.bcc".into(),
         ));
     }
+    if manifest.bcc.is_none()
+        && targets.iter().any(|target| {
+            !manifest
+                .to
+                .iter()
+                .chain(&manifest.cc)
+                .any(|addr| addr.uri == target.address)
+        })
+    {
+        return Err(Error::Envelope("recipient absent from signed To/Cc".into()));
+    }
     let signed_manifest = sign_manifest(manifest, signer, sign_opts)?;
     let mut mek = Zeroizing::new([0u8; 32]);
     getrandom::fill(mek.as_mut()).map_err(|e| Error::Crypto(format!("OS RNG failure: {e}")))?;
 
-    let envelope_bytes = seal_signed_manifest_with_mek(
-        manifest.msg_id,
-        &signed_manifest,
-        &mek,
-        targets,
-        aead_alg,
-    )?;
+    let envelope_bytes =
+        seal_signed_manifest_with_mek(manifest.msg_id, &signed_manifest, &mek, targets, aead_alg)?;
     Ok((envelope_bytes, mek))
 }
 
@@ -1416,11 +1461,19 @@ pub fn seal_signed_manifest_with_mek(
     aead_alg: AeadAlg,
 ) -> Result<Vec<u8>> {
     if targets.is_empty() {
-        return Err(Error::Envelope("at least one recipient target is required".into()));
+        return Err(Error::Envelope(
+            "at least one recipient target is required".into(),
+        ));
     }
     let padded = pad_iso7816_bucket(signed_manifest_bytes)?;
     let secrets = derive_manifest_secrets(mek, &msg_id, aead_alg)?;
-    let encrypted_manifest = aead_seal(aead_alg, &secrets.key, &secrets.nonce, &secrets.aad, &padded)?;
+    let encrypted_manifest = aead_seal(
+        aead_alg,
+        &secrets.key,
+        &secrets.nonce,
+        &secrets.aad,
+        &padded,
+    )?;
 
     let mut recipients = Vec::with_capacity(targets.len());
     for target in targets {
@@ -1466,7 +1519,8 @@ pub fn open_envelope(
         let Ok(candidate) = hpke_open_mek(recipient_key, &rec.enc, &info, &rec.ciphertext) else {
             continue;
         };
-        let expected_comm = hkdf_expand_sha256(&*candidate, b"pqmail/v1/commitment", &env.msg_id, 32)?;
+        let expected_comm =
+            hkdf_expand_sha256(&*candidate, b"pqmail/v1/commitment", &env.msg_id, 32)?;
         if ct_eq(&expected_comm, &env.commitment) {
             matched_mek = Some(candidate);
             break;
