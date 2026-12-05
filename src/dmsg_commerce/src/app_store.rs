@@ -959,7 +959,9 @@ mod tests {
 
     #[test]
     fn apple_rights_have_short_leases_and_expire_without_status_refresh() {
-        let t = transaction("101", NOW - DAY);
+        let mut t = transaction("101", NOW - DAY);
+        let expiry = NOW + DAY + MINUTE;
+        t.expires_at_ms = Some(expiry);
         let mut subject = model::Subject::new(t.beneficiary.clone());
         apply(
             &mut subject,
@@ -978,25 +980,47 @@ mod tests {
         )
         .unwrap();
         assert_eq!(view.source_status, SourceStatus::Active);
-        assert_eq!(view.valid_until_ms, NOW + model::APP_STORE_LEASE_MS);
+        assert_eq!(view.valid_until_ms, NOW + DAY);
         let mid = model::project(
             Principal::from_slice(&[6]),
             &mut subject,
             &catalog(),
-            NOW + 60 * MINUTE,
+            NOW + DAY - 1,
             None,
         )
         .unwrap();
         assert_eq!(mid.source_status, SourceStatus::Active);
+        assert_eq!(mid.valid_until_ms, NOW + DAY);
         let view = model::project(
             Principal::from_slice(&[6]),
             &mut subject,
             &catalog(),
-            NOW + model::APP_STORE_LEASE_MS,
+            NOW + DAY,
             None,
         )
         .unwrap();
         assert_eq!(view.source_status, SourceStatus::Unverifiable);
+
+        // A subsequent current-state check can renew only the rest of this term.
+        t.checked_at_ms = NOW + DAY;
+        apply(
+            &mut subject,
+            &t,
+            &StoreProductKind::Plan(PlanId::Plus),
+            &catalog(),
+            t.checked_at_ms,
+        )
+        .unwrap();
+        let renewed = model::project(
+            Principal::from_slice(&[6]),
+            &mut subject,
+            &catalog(),
+            t.checked_at_ms,
+            None,
+        )
+        .unwrap();
+        assert_eq!(renewed.source_status, SourceStatus::Active);
+        assert_eq!(renewed.valid_until_ms, expiry);
     }
 
     #[test]
