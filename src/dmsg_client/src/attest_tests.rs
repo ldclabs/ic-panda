@@ -280,6 +280,7 @@ fn finished(device: Hash, text: &str, created_at: u64) -> Attestation {
                 hardware: None,
             },
             pq_signature: None,
+            pq_signing_pub: None,
         }),
         stage: Stage::Complete,
         artifact: Some(SignedArtifact {

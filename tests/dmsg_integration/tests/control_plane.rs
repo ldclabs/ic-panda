@@ -640,6 +640,7 @@ impl Fixture {
                 hardware: None,
             },
             pq_signature: None,
+            pq_signing_pub: None,
         };
         request.approval.signature = key(n)
             .sign(attest_approval(self.user, &request).as_slice())

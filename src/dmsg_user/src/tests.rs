@@ -230,6 +230,7 @@ fn attest_request(s: &AccountState, n: u8, statement: Statement, time: u64) -> A
             hardware: None,
         },
         pq_signature: None,
+        pq_signing_pub: None,
     };
     r.approval.signature = sk(n)
         .sign(
@@ -1137,6 +1138,7 @@ fn stored_callbacks_preserve_concurrent_account_changes_and_other_executions() {
         master_secret: Some(Hash::new([7; 32])),
         execution_months: Vec::new(),
         cert_migration: CertMigration::Ready,
+        store_pq_blobs: true,
     });
     let request = derive_request(&s, 4, 1, at);
     let first = derive(&mut s, p(4), &request, at).unwrap();
@@ -2258,6 +2260,7 @@ fn home_totals_keep_the_latest_charged_months() {
         master_secret: None,
         execution_months: Vec::new(),
         cert_migration: CertMigration::Ready,
+        store_pq_blobs: true,
     });
     let month = |at: u64| dmsg_protocol::billing::month_utc(at).unwrap();
     let row = |id: AccountId, at: u64| {
@@ -2325,6 +2328,7 @@ fn principal_details_initialize_cas_and_preserve_controller_authority() {
         master_secret: None,
         execution_months: vec![],
         cert_migration: CertMigration::Ready,
+        store_pq_blobs: true,
     });
     let mut s = fixture();
     let mut principal = None;
@@ -3181,6 +3185,7 @@ fn first_update_principal_requires_principal_control_under_hardware_policy() {
         master_secret: None,
         execution_months: vec![],
         cert_migration: CertMigration::Ready,
+        store_pq_blobs: true,
     });
     let mut s = fixture();
     apply(&mut s, set_key(1, Some(key_input(1, 31))), 10).unwrap();
@@ -3228,6 +3233,7 @@ fn commerce_charge_handles_out_of_order_months_and_rejects_zero_weight() {
         master_secret: None,
         execution_months: Vec::new(),
         cert_migration: CertMigration::Ready,
+        store_pq_blobs: true,
     });
     let id = AccountId([55; 12]);
     let feb = 1_771_070_400_000; // 2026-02-14

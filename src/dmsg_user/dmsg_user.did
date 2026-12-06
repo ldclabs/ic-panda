@@ -434,6 +434,9 @@ type AppActionAttestRequest = record {
   // Optional ML-DSA-65 signature over the hybrid COSE_Sign PQ Sig_structure;
   // required once the approving device has registered a PQ signing key.
   pq_signature : opt blob;
+  // Optional raw ML-DSA-65 public key for hybrid attestations when the home
+  // stores PQ commitments only; verified against the certified `sig_digest`.
+  pq_signing_pub : opt blob;
   // Issuer must match the user's fixed account namespace.
   issuer : text;
   // Exact device approval and original execution identity.
@@ -549,6 +552,9 @@ type AttestRequest = record {
   // Optional ML-DSA-65 signature over the hybrid COSE_Sign PQ Sig_structure;
   // required once the approving device has registered a PQ signing key.
   pq_signature : opt blob;
+  // Optional raw ML-DSA-65 public key for hybrid attestations when the home
+  // stores PQ commitments only; verified against the certified `sig_digest`.
+  pq_signing_pub : opt blob;
   // Prepared or parsed document claims and content.
   statement : Statement;
   // Checked browser origin; part of device approval, not of the portable statement.
@@ -1477,6 +1483,10 @@ service : (UserInit) -> {
   // Set or clear the Ed25519 key whose tickets admit new accounts. Clearing it
   // admits any authenticated caller, within the account limits.
   admin_set_admission_key : (opt blob) -> (Result);
+  // Control whether newly registered raw device PQ public keys are stored on-chain
+  // in `DEVICE_PQ_KEYS`. Disable only after off-chain PQ key blob distribution and
+  // dual-read clients are live; commitments and certification are always retained.
+  admin_set_pq_blob_storage : (bool) -> (Result);
   approve_application : (ApplicationApproval, Approval) -> (Result_1);
   approve_authentication : (blob, AuthenticationRequest, Approval) -> (
       Result_2,
@@ -1528,6 +1538,12 @@ service : (UserInit) -> {
   inspect_app_action : (blob, AppAction) -> (Result);
   mutate_account : (AccountMutation) -> (Result_14);
   my_account : () -> (opt blob) query;
+  // Whether raw device PQ public keys are currently persisted in `DEVICE_PQ_KEYS`.
+  pq_blob_storage_enabled : () -> (bool) query;
+  // Remove up to 64 raw `DEVICE_PQ_KEYS` entries after `after` (controller or
+  // governance only), backfilling inline commitments first. Returns `None` while
+  // on-chain PQ blob storage remains enabled or when no blobs remain.
+  prune_device_pq_blobs : (blob) -> (opt blob);
   // Release expired terminal results across accounts, one page of execution
   // records after the cursor (controller or governance only). Start from an empty
   // cursor and continue with the returned key until it returns None.
@@ -1561,6 +1577,7 @@ service : (UserInit) -> {
   user_stats : () -> (UserStats) query;
   validate_admin_set_account_limits : (nat64, nat32) -> (Result_19) query;
   validate_admin_set_admission_key : (opt blob) -> (Result_19) query;
+  validate_admin_set_pq_blob_storage : (bool) -> (Result_19) query;
   // Read-only revalidation by the fixed consumer. It creates no product order or claim.
   verify_application_authorization : (blob, ApplicationApproval) -> (Result_20);
   // A registered product may check whether its own account beneficiary still exists.

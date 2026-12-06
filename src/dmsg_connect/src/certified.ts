@@ -120,6 +120,11 @@ const userIdl: IDL.InterfaceFactory = () =>
       [IDL.Variant({ Ok: IDL.Tuple(SecuritySnapshot, IDL.Vec(IDL.Tuple(IDL.Vec(IDL.Nat8), Device))), Err: Error })],
       ['query']
     ),
+    get_device_pq_commitments: IDL.Func(
+      [IDL.Vec(IDL.Nat8)],
+      [IDL.Variant({ Ok: DevicePqKeysBundle, Err: Error })],
+      ['query']
+    ),
     get_device_pq_keys: IDL.Func(
       [IDL.Vec(IDL.Nat8), IDL.Vec(IDL.Vec(IDL.Nat8))],
       [IDL.Variant({ Ok: DevicePqKeysBundle, Err: Error })],
@@ -241,16 +246,40 @@ export function buildPqCommitmentMap(
 
 export class Certified {
   readonly config: IcConfig
+  readonly relayOrigin?: string
   private agent: Promise<HttpAgent>
 
-  constructor(config: IcConfig) {
+  constructor(config: IcConfig, relayOrigin?: string) {
     this.config = config
+    this.relayOrigin = relayOrigin?.replace(/\/$/, '')
     this.agent = HttpAgent.create({
       host: config.host,
       rootKey: config.rootKey,
       shouldFetchRootKey: false,
       verifyQuerySignatures: true
     })
+  }
+
+  private async fetchRelayKemKey(digestBytes: Uint8Array): Promise<'missing' | 'unavailable' | Uint8Array> {
+    if (!this.relayOrigin) return 'missing'
+    let response: Response
+    try {
+      response = await fetch(`${this.relayOrigin}/public/pq-keys/kem/${hex(digestBytes)}`, {
+        method: 'GET',
+        credentials: 'omit',
+        redirect: 'error',
+        mode: 'cors'
+      })
+    } catch {
+      return 'unavailable'
+    }
+    if (response.status === 404) return 'missing'
+    if (response.status !== 200) return 'unavailable'
+    const declared = Number(response.headers.get('content-length') ?? '0')
+    ensure(!Number.isNaN(declared) && declared <= 4096, 'INTEGRITY_FAILED', 'PQ key response too large')
+    const raw = new Uint8Array(await response.arrayBuffer())
+    ensure(raw.length <= 4096, 'INTEGRITY_FAILED', 'PQ key response too large')
+    return raw
   }
 
   private async actor(idl: IDL.InterfaceFactory, canisterId: string | Principal) {
@@ -324,30 +353,80 @@ export class Certified {
           pqSnap.pq_keys_root instanceof Uint8Array,
         'INTEGRITY_FAILED'
       )
-      const pqBundle = ok(
-        (await user.get_device_pq_keys(account, [])) as Answer<{
-          commitments: [Uint8Array | number[], CandidPqCommitment][]
-          keys: { device_id: Uint8Array | number[]; kem_suite: string; kem_pub: Uint8Array | number[]; kem_digest: Uint8Array | number[] }[]
-        }>
-      )
+      type RawPqBundle = {
+        commitments: [Uint8Array | number[], CandidPqCommitment][]
+        keys: {
+          device_id: Uint8Array | number[]
+          kem_suite: string
+          kem_pub: Uint8Array | number[]
+          kem_digest: Uint8Array | number[]
+        }[]
+      }
+      let pqBundle: RawPqBundle
+      let queriedKeys = false
+      if (typeof user.get_device_pq_commitments === 'function') {
+        try {
+          pqBundle = ok((await user.get_device_pq_commitments(account)) as Answer<RawPqBundle>)
+        } catch (error) {
+          if (!String(error).includes("has no query method 'get_device_pq_commitments'")) throw error
+          queriedKeys = true
+          pqBundle = ok((await user.get_device_pq_keys(account, [])) as Answer<RawPqBundle>)
+        }
+      } else {
+        queriedKeys = true
+        pqBundle = ok((await user.get_device_pq_keys(account, [])) as Answer<RawPqBundle>)
+      }
       const commitmentMap = buildPqCommitmentMap(pqBundle.commitments)
       ensure(equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', commitmentMap)), 'INTEGRITY_FAILED')
-      const commitmentHex = new Map<string, WirePqCommitment>()
-      for (const [id, c] of commitmentMap) {
-        commitmentHex.set(hex(id), c)
+      const commitmentHex = new Map<string, { id: Uint8Array; entry: WirePqCommitment }>()
+      for (const [id, entry] of commitmentMap) {
+        commitmentHex.set(hex(id), { id, entry })
       }
-      for (const entry of pqBundle.keys) {
-        const idHex = hex(bytes(entry.device_id))
-        const expected = commitmentHex.get(idHex)
-        ensure(expected && !pqPubByDevice.has(idHex) && entry.kem_suite === expected.kem_suite, 'INTEGRITY_FAILED')
-        const kemPub = bytes(entry.kem_pub)
-        const kemDigest = bytes(entry.kem_digest)
-        ensure(entry.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
-        xwingValidatePublic(kemPub)
-        ensure(equal(kemDigest, expected.kem_digest) && equal(pqKemKeyDigest(entry.kem_suite, kemPub), kemDigest), 'INTEGRITY_FAILED')
-        pqPubByDevice.set(idHex, kemPub)
+      const acceptCanisterKeys = (keys: RawPqBundle['keys']) => {
+        for (const entry of keys) {
+          const idHex = hex(bytes(entry.device_id))
+          const expected = commitmentHex.get(idHex)?.entry
+          ensure(expected && !pqPubByDevice.has(idHex) && entry.kem_suite === expected.kem_suite, 'INTEGRITY_FAILED')
+          const kemPub = bytes(entry.kem_pub)
+          const kemDigest = bytes(entry.kem_digest)
+          ensure(entry.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
+          xwingValidatePublic(kemPub)
+          ensure(
+            equal(kemDigest, expected.kem_digest) && equal(pqKemKeyDigest(entry.kem_suite, kemPub), kemDigest),
+            'INTEGRITY_FAILED'
+          )
+          pqPubByDevice.set(idHex, kemPub)
+        }
       }
-      ensure(pqPubByDevice.size === commitmentHex.size, 'INTEGRITY_FAILED', 'Missing committed PQ key')
+      acceptCanisterKeys(pqBundle.keys)
+      const missingIds: Uint8Array[] = []
+      let relayUnavailable = false
+      for (const [idHex, { id, entry: expected }] of commitmentHex) {
+        if (pqPubByDevice.has(idHex)) continue
+        if (this.relayOrigin && !relayUnavailable) {
+          const fetched = await this.fetchRelayKemKey(expected.kem_digest)
+          if (fetched instanceof Uint8Array) {
+            ensure(expected.kem_suite === XWING_SUITE, 'UNSUPPORTED_PROTOCOL')
+            xwingValidatePublic(fetched)
+            ensure(equal(pqKemKeyDigest(expected.kem_suite, fetched), expected.kem_digest), 'INTEGRITY_FAILED')
+            pqPubByDevice.set(idHex, fetched)
+            continue
+          }
+          if (fetched === 'unavailable') relayUnavailable = true
+        }
+        missingIds.push(id)
+      }
+      if (missingIds.length > 0 && !queriedKeys) {
+        const fallback = ok((await user.get_device_pq_keys(account, missingIds)) as Answer<RawPqBundle>)
+        ensure(
+          equal(pqSnap.pq_keys_root, digest('dmsg/pq-keys/v1', buildPqCommitmentMap(fallback.commitments))),
+          'INTEGRITY_FAILED'
+        )
+        acceptCanisterKeys(fallback.keys)
+      }
+      if (pqPubByDevice.size !== commitmentHex.size) {
+        fail(relayUnavailable ? 'UNAVAILABLE' : 'INTEGRITY_FAILED', 'Missing committed PQ key')
+      }
     }
     return {
       issuer: snapshot.issuer as string,

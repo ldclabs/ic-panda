@@ -64,9 +64,61 @@ test('bridge reads certified legacy and opt-in recovery policies, rejecting miss
     Ok: { ...proof, schema: 1, canister: Principal.fromUint8Array(f.home), entries }
   }))
   const keys = [{ ...commitment, device_id: id, kem_pub: pk }]
-  Object.assign(user, { get_device_pq_keys: async () => ({ Ok: { commitments: [[id, commitment]], keys } }) })
+  let getKeysCalls = 0
+  Object.assign(user, {
+    get_device_pq_commitments: async () => {
+      throw new Error("Canister has no query method 'get_device_pq_commitments'")
+    },
+    get_device_pq_keys: async () => {
+      getKeysCalls += 1
+      return { Ok: { commitments: [[id, commitment]], keys } }
+    }
+  })
   assert.deepEqual((await reader.account(home, f.accountId)).devices[0].pq_pub, pk)
+  assert.equal(getKeysCalls, 1)
+
+  // Prefer `get_device_pq_commitments` + public relay content-addressed blob fetch,
+  // avoiding on-chain `get_device_pq_keys` completely on cache hit.
+  let fetchMode: 'ok' | 'miss' | 'tamper' = 'ok'
+  let fetchedUrl = ''
+  const wrongPk = xwingPublic(new Uint8Array(32).fill(99))
+  t.mock.method(globalThis, 'fetch', async (url: string | URL) => {
+    fetchedUrl = String(url)
+    if (fetchMode === 'miss') return new Response(null, { status: 404 })
+    const body = new Uint8Array(fetchMode === 'ok' ? pk : wrongPk)
+    return new Response(body, {
+      status: 200,
+      headers: { 'content-type': 'application/octet-stream', 'content-length': String(body.length) }
+    })
+  })
+  Object.assign(user, {
+    get_device_pq_commitments: async () => ({ Ok: { commitments: [[id, commitment]], keys: [] } })
+  })
+  const relayReader = new Certified(
+    { host: 'http://127.0.0.1:1', rootKey: f.rootKey, handle: 'aaaaa-aa', commerce: 'aaaaa-aa' },
+    'https://relay.example/'
+  )
+  getKeysCalls = 0
+  assert.deepEqual((await relayReader.account(home, f.accountId)).devices[0].pq_pub, pk)
+  assert.equal(getKeysCalls, 0)
+  assert.ok(fetchedUrl.startsWith('https://relay.example/public/pq-keys/kem/'))
+
+  // Relay 404 falls back to `get_device_pq_keys(account, missingIds)`.
+  fetchMode = 'miss'
+  assert.deepEqual((await relayReader.account(home, f.accountId)).devices[0].pq_pub, pk)
+  assert.equal(getKeysCalls, 1)
+
+  // Tampered relay bytes fail closed without accepting forged keys.
+  fetchMode = 'tamper'
+  await assert.rejects(
+    () => relayReader.account(home, f.accountId),
+    error => error instanceof ConnectError && error.code === 'INTEGRITY_FAILED'
+  )
+
+  // Missing from both relay and canister fails closed.
+  fetchMode = 'miss'
   keys.length = 0
+  await assert.rejects(() => relayReader.account(home, f.accountId), /Missing committed PQ key/)
   await assert.rejects(() => reader.account(home, f.accountId), /Missing committed PQ key/)
   entries[1].value = []
   await assert.rejects(() => reader.account(home, f.accountId), error => error instanceof Error && error.message.includes('INTEGRITY_FAILED'))

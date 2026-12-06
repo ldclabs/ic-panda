@@ -116,6 +116,7 @@ fn init(args: UserInit) {
         master_secret: None,
         execution_months: Vec::new(),
         cert_migration: CertMigration::Ready,
+        store_pq_blobs: true,
     });
     CERT.with_borrow(|c| c.publish());
     ensure_master_secret();
@@ -168,6 +169,9 @@ fn post_upgrade() {
         // and `DEVICE_PQ_KEYS` rows while decoding all schema 14..=21 rows unchanged,
         // caches inline PQ `commitments` on `PQ_ACCOUNTS`, and initializes fresh canisters
         // with 256-page (16 MiB) `MemoryManager` buckets (512 GiB cap).
+        // Schema 23 adds governance-controlled `store_pq_blobs` (defaults to true for
+        // smooth rollout), `prune_device_pq_blobs` (backfilling inline commitments before
+        // removing `DEVICE_PQ_KEYS` rows), and optional `pq_signing_pub` on hybrid attestations.
         cfg.schema = STABLE_SCHEMA;
         save_config(&cfg);
     }
@@ -224,10 +228,12 @@ fn inspect_message() {
             }
             // Only a registered product adapter, always a canister, calls it.
             "verify_product_account" => false,
-            "admin_set_account_limits" | "admin_set_admission_key" => {
+            "admin_set_account_limits" | "admin_set_admission_key" | "admin_set_pq_blob_storage" => {
                 args.len() <= 256 && is_admin()
             }
-            "prune_executions" | "prune_external_approvals" => args.len() <= 256 && is_admin(),
+            "prune_executions" | "prune_external_approvals" | "prune_device_pq_blobs" => {
+                args.len() <= 256 && is_admin()
+            }
             "publish_principal" => {
                 args.len() <= 256
                     && candid::decode_one::<AccountId>(&args).is_ok_and(|id| {
@@ -375,6 +381,49 @@ fn validate_admin_set_admission_key(key: Option<Hash>) -> Validation {
             admin::unchanged(current != key, "Same key"),
         )
     }))
+}
+
+/// Control whether newly registered raw device PQ public keys are stored on-chain
+/// in `DEVICE_PQ_KEYS`. Disable only after off-chain PQ key blob distribution and
+/// dual-read clients are live; commitments and certification are always retained.
+#[ic_cdk::update]
+fn admin_set_pq_blob_storage(enabled: bool) -> Result<()> {
+    let mut cfg = config();
+    admin::check_admin(ic_cdk::api::msg_caller(), cfg.init.governance)?;
+    cfg.store_pq_blobs = enabled;
+    save_config(&cfg);
+    Ok(())
+}
+
+#[ic_cdk::query]
+fn validate_admin_set_pq_blob_storage(enabled: bool) -> Validation {
+    let current = with_config(|cfg| cfg.store_pq_blobs);
+    let label = |flag: bool| if flag { "enabled (on-chain blobs)" } else { "disabled (commitments only)" };
+    validation(Ok(format!(
+        "Set on-chain device PQ public-key blob storage to {} (currently {}).{}",
+        label(enabled),
+        label(current),
+        admin::unchanged(current != enabled, "Same setting"),
+    )))
+}
+
+/// Whether raw device PQ public keys are currently persisted in `DEVICE_PQ_KEYS`.
+#[ic_cdk::query]
+fn pq_blob_storage_enabled() -> bool {
+    with_config(|cfg| cfg.store_pq_blobs)
+}
+
+/// Remove up to 64 raw `DEVICE_PQ_KEYS` entries after `after` (controller or
+/// governance only), backfilling inline commitments first. Returns `None` while
+/// on-chain PQ blob storage remains enabled or when no blobs remain.
+#[ic_cdk::update]
+fn prune_device_pq_blobs(after: ByteBuf) -> Option<ByteBuf> {
+    let (governance, store_pq_blobs) =
+        with_config(|cfg| (cfg.init.governance, cfg.store_pq_blobs));
+    if admin::check_admin(ic_cdk::api::msg_caller(), governance).is_err() || store_pq_blobs {
+        return None;
+    }
+    pqc::prune_device_pq_blobs(after.into_vec()).map(Into::into)
 }
 
 /// Installed configuration with the current account limits. Services check it
@@ -535,13 +584,14 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     let uses_pq = !replay && pqc::command_uses_pq(&input.command);
     let before_epoch = s.security_epoch;
     let before_root_gen = s.current_root.as_ref().map_or(0, |r| r.generation);
+    let (handle_canister, store_pq_blobs) =
+        with_config(|cfg| (cfg.init.handle_canister, cfg.store_pq_blobs));
     let before_pq = if uses_pq {
-        pqc::load_context_for_command(&s, &input.command)
+        pqc::load_context_for_command(&s, &input.command, store_pq_blobs)
     } else {
         pqc::PqContext::default()
     };
     let mut after_pq = before_pq.clone();
-    let handle_canister = with_config(|cfg| cfg.init.handle_canister);
     let r = account::apply_with_pq_cached(
         &mut s,
         &mut after_pq,
@@ -561,7 +611,8 @@ async fn mutate_account(input: AccountMutation) -> Result<OperationReceipt> {
     let after_root_gen = s.current_root.as_ref().map_or(0, |r| r.generation);
     let pq_header_changed = s.security_epoch != before_epoch || after_root_gen != before_root_gen;
     if uses_pq {
-        let pq_changed = pqc::persist_context(&s, &before_pq, &mut after_pq);
+        let pq_changed =
+            pqc::persist_context_with_blobs(&s, &before_pq, &mut after_pq, store_pq_blobs);
         let pq_snapshot = if pq_changed || pq_header_changed {
             after_pq.state.as_ref().map(|pq| {
                 let root = pq
@@ -688,6 +739,7 @@ async fn attest(input: AttestRequest) -> Result<SignedArtifact> {
         input.origin,
         input.signature,
         input.pq_signature,
+        input.pq_signing_pub,
         input.approval,
         None,
     )
@@ -718,6 +770,7 @@ async fn attest_app_action(input: AppActionAttestRequest) -> Result<SignedArtifa
         input.action.origin.clone(),
         input.signature,
         input.pq_signature,
+        input.pq_signing_pub,
         input.approval,
         Some(input.action),
     )
@@ -732,12 +785,14 @@ fn existing_artifact(e: AuthorizedExecution, fingerprint: Hash) -> Result<Signed
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn attest_statement(
     account_id: AccountId,
     statement: Statement,
     origin: String,
     signature: Ed25519Signature,
     pq_signature: Option<ByteBuf>,
+    pq_signing_pub: Option<ByteBuf>,
     approval: Approval,
     action: Option<dmsg_types::app_action::AppAction>,
 ) -> Result<SignedArtifact> {
@@ -748,6 +803,9 @@ async fn attest_statement(
         pq_signature
             .as_ref()
             .is_none_or(|b| b.len() <= MAX_PAYLOAD)
+            && pq_signing_pub
+                .as_ref()
+                .is_none_or(|b| b.len() <= MAX_PAYLOAD)
             && origin.len() <= MAX_PAYLOAD,
         Error::QuotaExceeded,
     )?;
@@ -774,11 +832,40 @@ async fn attest_statement(
     // Each check rereads configuration and device PQ signing key, as it does the account,
     // while reusing pure signature verification results when the signing keys did not change.
     let check = |s: &AccountState, at: u64, previous: Option<execution::CheckedAttestation>| {
-        let pq_sig_pub = pqc::load_device_pq_key(&account_id, &approval.device_id).and_then(|e| {
-            (e.sig_suite.as_deref() == Some(MLDSA65_SUITE))
-                .then_some(e.sig_pub)
-                .flatten()
-        });
+        let committed_sig =
+            pqc::device_pq_commitment(&account_id, &approval.device_id).and_then(|c| {
+                (c.sig_suite.as_deref() == Some(MLDSA65_SUITE))
+                    .then_some(c.sig_digest)
+                    .flatten()
+            });
+        let pq_sig_pub: Option<ByteBuf> = match committed_sig {
+            Some(expected_digest) => {
+                // Enforce anti-stripping even when raw blobs are pruned off-chain.
+                ensure(pq_signature.is_some(), Error::Forbidden)?;
+                if let Some(provided) = &pq_signing_pub {
+                    ensure(
+                        pq_sig_key_digest(MLDSA65_SUITE, provided.as_slice()) == expected_digest,
+                        Error::IntegrityFailed,
+                    )?;
+                    Some(provided.clone())
+                } else {
+                    let stored = pqc::load_device_pq_key(&account_id, &approval.device_id)
+                        .and_then(|e| {
+                            (e.sig_suite.as_deref() == Some(MLDSA65_SUITE))
+                                .then_some(e.sig_pub)
+                                .flatten()
+                        })
+                        .ok_or_else(|| {
+                            invalid("pq_signing_pub is required when device PQ key blobs are off-chain")
+                        })?;
+                    Some(stored)
+                }
+            }
+            None => {
+                ensure(pq_signing_pub.is_none(), Error::Forbidden)?;
+                None
+            }
+        };
         with_config(|cfg| {
             execution::check_attestation_with_cache(
                 s,
@@ -1000,8 +1087,7 @@ fn request_recovery(
     let mut s = load(&account_id)?;
     let pq_ctx = pqc::PqContext {
         state: pqc::load_state(&account_id),
-        device_keys: Default::default(),
-        commitments_only: true,
+        ..Default::default()
     };
     recovery::begin_recovery_with_pq(&mut s, &pq_ctx, caller, &request, &device_proof, now())?;
     save_with_cert(&s, false, None);
@@ -1028,7 +1114,8 @@ fn complete_recovery(account_id: AccountId, request_id: OpId) -> Result<()> {
         }
         t.put(caller.as_slice(), &account_id);
     });
-    pqc::persist_context(&s, &before_pq, &mut after_pq);
+    let store_pq_blobs = with_config(|cfg| cfg.store_pq_blobs);
+    pqc::persist_context_with_blobs(&s, &before_pq, &mut after_pq, store_pq_blobs);
     let pq_snapshot = after_pq.state.as_ref().map(|pq| {
         let root = pq
             .pq_keys_root

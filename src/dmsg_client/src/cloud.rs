@@ -72,6 +72,20 @@ pub fn check_deadline(deadline: u64, now: u64) -> Result<()> {
     )
 }
 
+/// One raw post-quantum public-key blob mirrored to the relay's
+/// content-addressed public store (`POST /v1/accounts/{account}/pq-keys`).
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PqKeyUploadItem {
+    /// 64-character lowercase hex device ID.
+    pub device_id: String,
+    /// `"kem"` or `"sig"`.
+    pub kind: &'static str,
+    /// Protocol suite identifier.
+    pub suite: String,
+    /// Full raw public key bytes.
+    pub public_key: ByteBuf,
+}
+
 /// Certified account evidence the relay verifies before trusting a device.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Evidence {
@@ -752,6 +766,8 @@ impl Cloud {
         let mutation = method != reqwest::Method::GET && !admission && !evidence && !promo_preview;
         let inventory = !mutation && url.path().contains("/exports/");
         let upload_urls = method == reqwest::Method::GET && url.path().ends_with("/upload-urls");
+        let pq_key_read =
+            method == reqwest::Method::GET && url.path().starts_with("/public/pq-keys/");
         let mut request = self.http.request(method, url);
         if let Some((bytes, content_type)) = body {
             request = request
@@ -767,11 +783,19 @@ impl Cloud {
         let request = request
             .build()
             .map_err(|_| dmsg_types::invalid("request"))?;
-        let limit = if binary { MAX_CHUNK } else { MAX_JSON };
+        let limit = if pq_key_read {
+            4096
+        } else if binary {
+            MAX_CHUNK
+        } else {
+            MAX_JSON
+        };
         let policy = if finalize {
             crate::transport::FINALIZE
         } else if mutation {
             crate::transport::WRITE
+        } else if pq_key_read {
+            crate::transport::READ
         } else if binary {
             crate::transport::BULK
         } else if inventory {
@@ -1040,6 +1064,62 @@ impl Cloud {
         )
         .await
         .and_then(Reply::json)
+    }
+
+    /// Fetch an immutable raw post-quantum public-key blob from the relay's
+    /// public content-addressed store. Callers must validate suite syntax and
+    /// domain-separated digest against the account's IC-certified commitment.
+    ///
+    /// Returns `Ok(None)` when the relay has no copy (`404 NotFound`).
+    ///
+    /// # Errors
+    /// Returns `Error::InvalidInput` for an unknown `kind`,
+    /// `Error::IntegrityFailed` for oversized or non-binary replies, and
+    /// `Error::Unavailable` on transport errors.
+    pub async fn public_pq_key(&self, kind: &str, digest: &Hash) -> Result<Option<Vec<u8>>> {
+        ensure(self.network_enabled(), crate::local::only())?;
+        ensure(
+            matches!(kind, "kem" | "sig"),
+            Error::InvalidInput("pq key kind".into()),
+        )?;
+        let path = format!("/public/pq-keys/{kind}/{}", hex::encode(**digest));
+        let url = self
+            .origin
+            .join(&path)
+            .map_err(|_| Error::IntegrityFailed)?;
+        match self
+            .exchange(reqwest::Method::GET, url, None, None, true)
+            .await
+        {
+            Ok(Reply::Bytes(bytes)) => Ok(Some(bytes)),
+            Ok(Reply::Json(_)) | Err(Error::InvalidInput(_)) => Err(Error::IntegrityFailed),
+            Err(Error::NotFound) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Prepare a device-authenticated upload of committed PQ public-key blobs
+    /// (`POST /v1/accounts/{account}/pq-keys`) for sending outside the client lock.
+    pub(crate) fn prepare_publish_pq_keys(
+        &self,
+        signer: &Signer<'_>,
+        account: &dmsg_types::AccountId,
+        items: &[PqKeyUploadItem],
+        evidence: Option<&Evidence>,
+        now: u64,
+    ) -> Result<Prepared> {
+        #[derive(Serialize)]
+        struct Body<'a> {
+            items: &'a [PqKeyUploadItem],
+            #[serde(skip_serializing_if = "Option::is_none")]
+            evidence: Option<&'a Evidence>,
+        }
+        ensure(
+            !items.is_empty() && items.len() <= 32,
+            Error::InvalidInput("pq key upload items".into()),
+        )?;
+        let path = format!("/v1/accounts/{account}/pq-keys");
+        self.prepare_raw(signer, &path, &Body { items, evidence }, now)
     }
 
     /// Hand the relay certified account evidence.

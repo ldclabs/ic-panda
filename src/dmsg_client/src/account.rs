@@ -7,7 +7,7 @@
 //! operation ID and never signs a second request for the same intent.
 
 use crate::client::{Client, LoginUnlock};
-use crate::cloud::{Evidence, EvidenceEntry};
+use crate::cloud::{Cloud, Evidence, EvidenceEntry, PqKeyUploadItem};
 use crate::codec::{MAX_RECORD, b64, canonical, decode, digest, unb64};
 use crate::config::Config;
 use crate::crypto::{random_id, sign};
@@ -1004,14 +1004,21 @@ pub(crate) async fn fetch_pq_commitments_if_present(
     Ok(Some(bundle.commitments))
 }
 
-/// Fetch full active device PQ keys for `account` from `home` and verify every
-/// key against `commitments` (already authenticated via `PqSnapshot.pq_keys_root`).
+/// Fetch full active device PQ keys for `account` and verify every key against
+/// `commitments` (already authenticated via `PqSnapshot.pq_keys_root`).
+///
+/// When `cloud` is provided, reads immutable raw KEM blobs from
+/// `/public/pq-keys/kem/{digest}` first and falls back to `dmsg_user`'s
+/// `get_device_pq_keys` query for any missing or unavailable devices.
 ///
 /// # Errors
 /// Returns `Error::IntegrityFailed` if any returned key mismatches its certified
-/// commitment or fails X-Wing syntax validation.
+/// commitment, fails X-Wing syntax validation, or is absent from both sources;
+/// returns `Error::Unavailable` when the relay is unreachable and the canister
+/// no longer retains raw blobs.
 pub(crate) async fn fetch_verified_device_pq_keys(
     ic: &Ic,
+    cloud: Option<&Cloud>,
     home: Principal,
     account: &AccountId,
     commitments: &BTreeMap<Hash, DevicePqCommitment>,
@@ -1020,35 +1027,90 @@ pub(crate) async fn fetch_verified_device_pq_keys(
     if commitments.is_empty() {
         return Ok(BTreeMap::new());
     }
-    let requested = device_ids.clone();
-    let reply: Result<DevicePqKeysBundle> = ic
-        .query(home, "get_device_pq_keys", (account, device_ids))
-        .await?;
-    let Some(bundle) = query_value(reply)? else {
-        return Err(Error::PolicyStale);
-    };
-    ensure(bundle.commitments == *commitments, Error::PolicyStale)?;
-    let mut verified = BTreeMap::new();
-    for entry in bundle.keys {
-        let Some(expected) = commitments.get(&entry.device_id) else {
-            continue;
-        };
-        validate_pq_kem_public(&entry.kem_suite, entry.kem_pub.as_slice())?;
-        let computed = pq_kem_key_digest(&entry.kem_suite, entry.kem_pub.as_slice());
-        ensure(
-            entry.kem_suite == expected.kem_suite
-                && entry.kem_digest == expected.kem_digest
-                && computed == expected.kem_digest,
-            Error::IntegrityFailed,
-        )?;
-        verified.insert(entry.device_id, entry);
-    }
-    if requested.is_empty() {
-        ensure(verified.len() == commitments.len(), Error::IntegrityFailed)?;
+    let mut targets: Vec<Hash> = if device_ids.is_empty() {
+        commitments.keys().copied().collect()
     } else {
-        for id in &requested {
-            if commitments.contains_key(id) {
-                ensure(verified.contains_key(id), Error::IntegrityFailed)?;
+        device_ids
+            .into_iter()
+            .filter(|id| commitments.contains_key(id))
+            .collect()
+    };
+    targets.sort();
+    targets.dedup();
+    if targets.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+
+    let mut verified = BTreeMap::new();
+    let mut missing = Vec::new();
+    let mut relay_unavailable: Option<Error> = None;
+
+    if let Some(cloud) = cloud {
+        for id in targets {
+            let expected = &commitments[&id];
+            if relay_unavailable.is_some() {
+                missing.push(id);
+                continue;
+            }
+            match cloud.public_pq_key("kem", &expected.kem_digest).await {
+                Ok(Some(bytes)) => {
+                    validate_pq_kem_public(&expected.kem_suite, &bytes)?;
+                    ensure(
+                        pq_kem_key_digest(&expected.kem_suite, &bytes) == expected.kem_digest,
+                        Error::IntegrityFailed,
+                    )?;
+                    verified.insert(
+                        id,
+                        DevicePqKeyEntry {
+                            device_id: id,
+                            kem_suite: expected.kem_suite.clone(),
+                            kem_pub: serde_bytes::ByteBuf::from(bytes),
+                            kem_digest: expected.kem_digest,
+                            registered_at: 0,
+                            registered_by: Hash::default(),
+                            sig_suite: expected.sig_suite.clone(),
+                            sig_pub: None,
+                            sig_digest: expected.sig_digest,
+                        },
+                    );
+                }
+                Ok(None) => missing.push(id),
+                Err(error @ Error::Unavailable(_)) => {
+                    relay_unavailable = Some(error);
+                    missing.push(id);
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    } else {
+        missing = targets;
+    }
+
+    if !missing.is_empty() {
+        let reply: Result<DevicePqKeysBundle> = ic
+            .query(home, "get_device_pq_keys", (account, missing.clone()))
+            .await?;
+        let Some(bundle) = query_value(reply)? else {
+            return Err(Error::PolicyStale);
+        };
+        ensure(bundle.commitments == *commitments, Error::PolicyStale)?;
+        for entry in bundle.keys {
+            let Some(expected) = commitments.get(&entry.device_id) else {
+                continue;
+            };
+            validate_pq_kem_public(&entry.kem_suite, entry.kem_pub.as_slice())?;
+            let computed = pq_kem_key_digest(&entry.kem_suite, entry.kem_pub.as_slice());
+            ensure(
+                entry.kem_suite == expected.kem_suite
+                    && entry.kem_digest == expected.kem_digest
+                    && computed == expected.kem_digest,
+                Error::IntegrityFailed,
+            )?;
+            verified.insert(entry.device_id, entry);
+        }
+        for id in &missing {
+            if !verified.contains_key(id) {
+                return Err(relay_unavailable.unwrap_or(Error::IntegrityFailed));
             }
         }
     }
@@ -1890,9 +1952,54 @@ impl Client {
         fixed: Option<(Hash, u64)>,
     ) -> Result<AccountState> {
         let account = self.account()?.clone();
+        let mirror = pq_upload_item_for_command(&command);
         self.dispatch_mutation_with_state(state, command, fixed)
             .await?;
-        self.refresh(account.home, &account.id).await
+        let refreshed = self.refresh(account.home, &account.id).await?;
+        if let Some(entry) = mirror {
+            self.mirror_pq_items_best_effort(&account.id, &refreshed.security, vec![entry])
+                .await;
+        }
+        Ok(refreshed)
+    }
+
+    /// Best-effort upload of already-committed raw PQ public-key blobs to the
+    /// relay's content-addressed store. Never fails the caller; marks uploaded
+    /// digests (and `404` pre-upgrade relays) as handled for this session.
+    pub(crate) async fn mirror_pq_items_best_effort(
+        &mut self,
+        account: &AccountId,
+        security: &Security,
+        candidates: Vec<(Hash, PqKeyUploadItem)>,
+    ) {
+        let pending: Vec<(Hash, PqKeyUploadItem)> = candidates
+            .into_iter()
+            .filter(|(digest, _)| !self.pq_mirrored.contains(digest))
+            .collect();
+        if pending.is_empty() {
+            return;
+        }
+        let items: Vec<PqKeyUploadItem> = pending.iter().map(|(_, item)| item.clone()).collect();
+        let Ok(signer) = self.signer(security) else {
+            return;
+        };
+        let Ok(prepared) = self.cloud.prepare_publish_pq_keys(
+            &signer,
+            account,
+            &items,
+            Some(&security.evidence),
+            now_ms(),
+        ) else {
+            return;
+        };
+        match self.cloud.send(prepared).await {
+            Ok(_) | Err(Error::NotFound) => {
+                for (digest, _) in pending {
+                    self.pq_mirrored.insert(digest);
+                }
+            }
+            Err(_) => {}
+        }
     }
 
     /// Sign, journal and dispatch one device-approved mutation against `state`,
@@ -2317,6 +2424,20 @@ impl Client {
             .get(&device_id)
             .is_some_and(|c| c.kem_suite == XWING_SUITE && c.kem_digest == expected_digest)
         {
+            self.mirror_pq_items_best_effort(
+                &account.id,
+                &state.security,
+                vec![(
+                    expected_digest,
+                    PqKeyUploadItem {
+                        device_id: hex::encode(*device_id),
+                        kind: "kem",
+                        suite: XWING_SUITE.into(),
+                        public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
+                    },
+                )],
+            )
+            .await;
             return Ok(false);
         }
         self.mutate_with_state(
@@ -2368,6 +2489,20 @@ impl Client {
                     && c.sig_digest == Some(expected_digest)
             })
         {
+            self.mirror_pq_items_best_effort(
+                &account.id,
+                &state.security,
+                vec![(
+                    expected_digest,
+                    PqKeyUploadItem {
+                        device_id: hex::encode(*device_id),
+                        kind: "sig",
+                        suite: crate::pqc::MLDSA65_SUITE.into(),
+                        public_key: serde_bytes::ByteBuf::from(pq_sig_pub.to_vec()),
+                    },
+                )],
+            )
+            .await;
             return Ok(false);
         }
         let pop_msg = crate::pqc::pq_signing_key_message(
@@ -2533,7 +2668,9 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
             {
                 let maybe_upgrade = sec.snapshot.content_root_digest != c.pq_v4_vetkd_root
                     && can_upgrade_pq_root(sec, &device_id);
-                if !maybe_upgrade {
+                let mirrored =
+                    c.pq_mirrored.contains(&kem_digest) && c.pq_mirrored.contains(&sig_digest);
+                if !maybe_upgrade && mirrored {
                     return Ok(None);
                 }
             }
@@ -2707,8 +2844,159 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
         }
     }
 
+    mirror_device_pq_keys_hold(
+        h,
+        &account.id,
+        generation,
+        &state.security,
+        device_id,
+        &pq_pub,
+        kem_digest,
+        &pq_sig_pub,
+        sig_digest,
+    )
+    .await;
+
     outcome.root_upgrade_ready = is_pq_root_upgrade_ready(&state, &device_id);
     Ok(outcome)
+}
+
+fn pq_upload_item_for_command(command: &AccountCommand) -> Option<(Hash, PqKeyUploadItem)> {
+    match command {
+        AccountCommand::AddDevice {
+            device,
+            pq_public_key: Some(public_key),
+            ..
+        }
+        | AccountCommand::AddSuccessor {
+            device,
+            pq_public_key: Some(public_key),
+            ..
+        } => Some((
+            pq_kem_key_digest(XWING_SUITE, public_key.as_slice()),
+            PqKeyUploadItem {
+                device_id: hex::encode(*device.device_id),
+                kind: "kem",
+                suite: XWING_SUITE.into(),
+                public_key: public_key.clone(),
+            },
+        )),
+        AccountCommand::SetDevicePqKey {
+            device_id,
+            suite,
+            public_key,
+        } => Some((
+            pq_kem_key_digest(suite, public_key.as_slice()),
+            PqKeyUploadItem {
+                device_id: hex::encode(**device_id),
+                kind: "kem",
+                suite: suite.clone(),
+                public_key: public_key.clone(),
+            },
+        )),
+        AccountCommand::SetDevicePqSigningKey {
+            device_id,
+            suite,
+            public_key,
+            ..
+        } => Some((
+            crate::pqc::pq_sig_key_digest(suite, public_key.as_slice()),
+            PqKeyUploadItem {
+                device_id: hex::encode(**device_id),
+                kind: "sig",
+                suite: suite.clone(),
+                public_key: public_key.clone(),
+            },
+        )),
+        _ => None,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn mirror_device_pq_keys_hold<H: Hold>(
+    h: &H,
+    account: &AccountId,
+    generation: u64,
+    security: &Security,
+    device_id: Hash,
+    pq_pub: &[u8; XWING_PUBLIC_LEN],
+    kem_digest: Hash,
+    pq_sig_pub: &[u8; crate::pqc::MLDSA65_PUBLIC_LEN],
+    sig_digest: Hash,
+) {
+    let Some(commitment) = security.pq_commitments.get(&device_id) else {
+        return;
+    };
+    let mut candidates = Vec::new();
+    if commitment.kem_suite == XWING_SUITE && commitment.kem_digest == kem_digest {
+        candidates.push((
+            kem_digest,
+            PqKeyUploadItem {
+                device_id: hex::encode(*device_id),
+                kind: "kem",
+                suite: XWING_SUITE.into(),
+                public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
+            },
+        ));
+    }
+    if commitment.sig_suite.as_deref() == Some(crate::pqc::MLDSA65_SUITE)
+        && commitment.sig_digest == Some(sig_digest)
+    {
+        candidates.push((
+            sig_digest,
+            PqKeyUploadItem {
+                device_id: hex::encode(*device_id),
+                kind: "sig",
+                suite: crate::pqc::MLDSA65_SUITE.into(),
+                public_key: serde_bytes::ByteBuf::from(pq_sig_pub.to_vec()),
+            },
+        ));
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    let prepared = h
+        .with(|c| {
+            if c.session_generation != generation {
+                return Ok(None);
+            }
+            let pending: Vec<(Hash, PqKeyUploadItem)> = candidates
+                .into_iter()
+                .filter(|(digest, _)| !c.pq_mirrored.contains(digest))
+                .collect();
+            if pending.is_empty() {
+                return Ok(None);
+            }
+            let digests: Vec<Hash> = pending.iter().map(|(d, _)| *d).collect();
+            let items: Vec<PqKeyUploadItem> = pending.into_iter().map(|(_, i)| i).collect();
+            let Ok(signer) = c.signer(security) else {
+                return Ok(None);
+            };
+            let Ok(req) = c.cloud.prepare_publish_pq_keys(
+                &signer,
+                account,
+                &items,
+                Some(&security.evidence),
+                now_ms(),
+            ) else {
+                return Ok(None);
+            };
+            Ok(Some((c.cloud.clone(), req, digests)))
+        })
+        .await;
+    let Ok(Some((cloud, req, digests))) = prepared else {
+        return;
+    };
+    if matches!(cloud.send(req).await, Ok(_) | Err(Error::NotFound)) {
+        let _ = h
+            .with(|c| {
+                for digest in digests {
+                    c.pq_mirrored.insert(digest);
+                }
+                Ok(())
+            })
+            .await;
+    }
 }
 
 async fn fetch_unlock_secret_once(

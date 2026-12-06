@@ -267,6 +267,14 @@ pub(crate) struct Config {
     // Online certification tree migration state (defaults to Legacy for pre-schema-22 configs).
     #[serde(default)]
     pub(crate) cert_migration: CertMigration,
+    // Whether raw X-Wing / ML-DSA-65 public keys are persisted in DEVICE_PQ_KEYS (`memory(12)`).
+    // Defaults to true for smooth upgrade until off-chain relay blobs & dual-read clients roll out.
+    #[serde(default = "default_store_pq_blobs")]
+    pub(crate) store_pq_blobs: bool,
+}
+
+pub(crate) fn default_store_pq_blobs() -> bool {
+    true
 }
 
 fn try_with_config<R>(f: impl FnOnce(&Config) -> R) -> Option<R> {
@@ -539,4 +547,4 @@ pub(crate) fn prune_executions(after: Vec<u8>, now: u64) -> Option<Vec<u8>> {
     cursor
 }
 
-pub(crate) const STABLE_SCHEMA: u16 = 22;
+pub(crate) const STABLE_SCHEMA: u16 = 23;

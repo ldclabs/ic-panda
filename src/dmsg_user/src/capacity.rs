@@ -216,6 +216,7 @@ fn capacity_image() {
         master_secret: Some(digest("capacity master", &home)),
         execution_months: Vec::new(),
         cert_migration: CertMigration::Ready,
+        store_pq_blobs: true,
     };
     save_config(&base_config(&allocator));
     for target in SIZES {

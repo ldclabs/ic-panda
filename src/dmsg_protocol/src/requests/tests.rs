@@ -222,6 +222,7 @@ fn attestation_approvals_bind_statement_origin_and_signature() {
         signature: [6; 64].into(),
         approval: approval(),
         pq_signature: None,
+        pq_signing_pub: None,
     };
     let message = |r: &AttestRequest| {
         approval_message(

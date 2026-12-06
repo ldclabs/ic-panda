@@ -327,14 +327,12 @@ fn required_command_purpose(
 ) -> Option<HardwarePurpose> {
     match &m.command {
         AccountCommand::SetDevicePqKey { device_id, .. } => {
-            let rotating = pq_ctx.is_some_and(|p| p.device_keys.contains_key(device_id));
+            let rotating = pq_ctx.is_some_and(|p| p.has_device_key(device_id));
             (*device_id != m.approval.device_id || rotating)
                 .then_some(HardwarePurpose::DeviceControl)
         }
         AccountCommand::SetDevicePqSigningKey { device_id, .. } => {
-            let rotating = pq_ctx
-                .and_then(|p| p.device_keys.get(device_id))
-                .is_some_and(|e| e.sig_pub.is_some());
+            let rotating = pq_ctx.is_some_and(|p| p.has_sig_key(device_id));
             (*device_id != m.approval.device_id || rotating)
                 .then_some(HardwarePurpose::DeviceControl)
         }
@@ -445,7 +443,7 @@ fn enroll(
 ) -> Result<()> {
     if let Some(key) = public_key {
         validate_pq_kem_public(XWING_SUITE, key)?;
-        pq.device_keys.insert(
+        pq.set_entry(
             device.device_id,
             DevicePqKeyEntry {
                 device_id: device.device_id,
@@ -734,7 +732,7 @@ pub(crate) fn apply_with_pq_cached(
             ensure(d.revoked_at.is_none(), Error::DeviceNotApproved)?;
             d.revoked_at = Some(now);
             next.approval_keys.remove(device_id);
-            next_pq.device_keys.remove(device_id);
+            next_pq.remove_device(device_id);
             // Revoking either device ends its succession.
             next.successions
                 .retain(|old, new| old != device_id && new != device_id);
@@ -1035,12 +1033,16 @@ pub(crate) fn apply_with_pq_cached(
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
             validate_pq_kem_public(suite, public_key.as_slice())?;
             let kem_digest = pq_kem_key_digest(suite, public_key.as_slice());
-            let (sig_suite, sig_pub, sig_digest) = next_pq
+            let prev_commitment = next_pq.commitment(device_id);
+            let sig_pub = next_pq
                 .device_keys
                 .get(device_id)
-                .map(|e| (e.sig_suite.clone(), e.sig_pub.clone(), e.sig_digest))
-                .unwrap_or((None, None, None));
-            let prev = next_pq.device_keys.insert(
+                .and_then(|e| e.sig_pub.clone());
+            let (sig_suite, sig_digest) = prev_commitment
+                .as_ref()
+                .map(|c| (c.sig_suite.clone(), c.sig_digest))
+                .unwrap_or((None, None));
+            next_pq.set_entry(
                 *device_id,
                 DevicePqKeyEntry {
                     device_id: *device_id,
@@ -1057,12 +1059,12 @@ pub(crate) fn apply_with_pq_cached(
             if next_pq.state.is_none() {
                 next_pq.state = Some(AccountPqState::default_for(&next));
             }
-            let unchanged = prev
+            let unchanged = prev_commitment
                 .as_ref()
-                .is_some_and(|e| e.kem_suite == *suite && e.kem_pub == *public_key);
+                .is_some_and(|c| c.kem_suite == *suite && c.kem_digest == kem_digest);
             let is_root_recipient = device.input.capabilities.contains(&Capability::VaultUnlock);
             if !unchanged {
-                if prev.is_some() {
+                if prev_commitment.is_some() {
                     if is_root_recipient && next.current_root.is_some() {
                         next.vault_write_state = VaultWriteState::RekeyRequired;
                     }
@@ -1083,10 +1085,7 @@ pub(crate) fn apply_with_pq_cached(
             let device = next.devices.get(device_id).ok_or(Error::NotFound)?;
             ensure(device.revoked_at.is_none(), Error::DeviceNotApproved)?;
             ensure(suite == MLDSA65_SUITE, Error::UnsupportedProtocol)?;
-            ensure(
-                next_pq.device_keys.contains_key(device_id),
-                Error::Forbidden,
-            )?;
+            let prev = next_pq.commitment(device_id).ok_or(Error::Forbidden)?;
             let pop = pq_signing_key_message(
                 s.home_user,
                 &s.account_id,
@@ -1095,27 +1094,22 @@ pub(crate) fn apply_with_pq_cached(
                 public_key.as_slice(),
             );
             verify_mldsa65(public_key.as_slice(), pop.as_slice(), proof.as_slice())?;
-            let entry = next_pq
-                .device_keys
-                .get_mut(device_id)
-                .ok_or(Error::Forbidden)?;
-            let prev_sig = entry
-                .sig_suite
-                .as_ref()
-                .zip(entry.sig_pub.as_ref())
-                .map(|(s, p)| (s.clone(), p.clone()));
-            let unchanged = prev_sig
-                .as_ref()
-                .is_some_and(|(s, p)| s == suite && p == public_key);
-            entry.sig_suite = Some(suite.clone());
-            entry.sig_pub = Some(public_key.clone());
-            entry.sig_digest = Some(pq_sig_key_digest(suite, public_key.as_slice()));
-            entry.registered_at = now;
-            entry.registered_by = m.approval.device_id;
+            let sig_digest = pq_sig_key_digest(suite, public_key.as_slice());
+            let had_sig = prev.sig_digest.is_some();
+            let unchanged =
+                prev.sig_suite.as_deref() == Some(suite.as_str()) && prev.sig_digest == Some(sig_digest);
+            next_pq.set_signing_commitment(
+                *device_id,
+                suite.clone(),
+                public_key.clone(),
+                sig_digest,
+                now,
+                m.approval.device_id,
+            );
             if next_pq.state.is_none() {
                 next_pq.state = Some(AccountPqState::default_for(&next));
             }
-            if prev_sig.is_some() && !unchanged {
+            if had_sig && !unchanged {
                 invalidate_approvals(&mut next);
             }
         }

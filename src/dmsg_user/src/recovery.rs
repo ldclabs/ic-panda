@@ -131,7 +131,7 @@ pub(crate) fn complete_recovery_with_pq(
     let allow_vetkd = matches!(pq.content_recovery, ContentRecoveryMode::VetKdClassic);
     let current_gen = s.current_root.as_ref().map(|root| root.generation);
     s.devices.clear();
-    pq_ctx.device_keys.clear();
+    pq_ctx.clear_all_devices();
     // A request accepted before the upgrade may contain a retired permission.
     r.request
         .device

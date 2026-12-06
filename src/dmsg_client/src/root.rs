@@ -2015,6 +2015,7 @@ impl Client {
                     .collect();
                 fetch_verified_device_pq_keys(
                     &ic,
+                    Some(&self.cloud),
                     account.home,
                     &account.id,
                     &state.security.pq_commitments,

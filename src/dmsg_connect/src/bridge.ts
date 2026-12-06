@@ -186,7 +186,7 @@ export class Bridge {
   constructor(config: BridgeConfig, store: BridgeStore = new MemoryStore()) {
     this.config = config
     this.relay = new Relay(config.relay)
-    this.certified = new Certified(config.ic)
+    this.certified = new Certified(config.ic, config.relay)
     this.store = store
   }
 

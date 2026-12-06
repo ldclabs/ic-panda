@@ -1674,10 +1674,12 @@ async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current>
     };
     let peers = member_security(h, accounts.iter().map(String::as_str)).await?;
     let needs_pq_fetch = peers.iter().any(|(_, s)| !s.pq_commitments.is_empty());
-    let ic = if needs_pq_fetch {
-        Some(h.reader().await?)
+    let (ic, cloud) = if needs_pq_fetch {
+        let ic = h.reader().await?;
+        let cloud = h.with(|c| Ok(c.cloud.clone())).await?;
+        (Some(ic), Some(cloud))
     } else {
-        None
+        (None, None)
     };
     for (id, security) in peers {
         let account = id.to_string();
@@ -1699,6 +1701,7 @@ async fn read_recipients<H: Hold>(h: &H, accounts: &[String]) -> Result<Current>
             if !content_devices.is_empty() {
                 let verified = fetch_verified_device_pq_keys(
                     ic,
+                    cloud.as_ref(),
                     security.snapshot.home_user,
                     &id,
                     &security.pq_commitments,

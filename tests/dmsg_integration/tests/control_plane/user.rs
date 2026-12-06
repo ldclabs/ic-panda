@@ -683,6 +683,7 @@ fn user_capacity_profile() {
                 hardware: None,
             },
             pq_signature: None,
+            pq_signing_pub: None,
         };
         request.approval.signature = key
             .sign(attest_approval(user, &request).as_slice())

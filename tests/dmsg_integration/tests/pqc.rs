@@ -1022,6 +1022,7 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
             hardware: None,
         },
         pq_signature: None,
+        pq_signing_pub: None,
     };
     classic_req.approval.signature = sign_key(1)
         .sign(
@@ -1068,7 +1069,8 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
             signature: Default::default(),
             hardware: None,
         },
-        pq_signature: Some(ByteBuf::from(pq_sig)),
+        pq_signature: Some(ByteBuf::from(pq_sig.clone())),
+        pq_signing_pub: None,
     };
     hybrid_req.approval.signature = sign_key(1)
         .sign(
@@ -1189,6 +1191,313 @@ fn phase3_hybrid_attestation_schema3_anti_stripping_and_upgrade() {
             .as_ref()
             .map(|b| b.as_slice()),
         Some(pq_sig_pub.as_slice())
+    );
+
+    // 6. Governance switches raw PQ blob storage off-chain, prunes `DEVICE_PQ_KEYS`,
+    //    preserves certified commitments, keeps anti-stripping active, requires inline
+    //    `pq_signing_pub` matching the committed digest, and supports rotation off-chain.
+    let enabled: bool = query(
+        &env.ic,
+        env.user,
+        Principal::anonymous(),
+        "pq_blob_storage_enabled",
+        (),
+    );
+    assert!(enabled);
+    assert!(
+        env.ic
+            .update_call(
+                env.user,
+                person(1),
+                "admin_set_pq_blob_storage",
+                candid::encode_args((false,)).unwrap(),
+            )
+            .is_err()
+    );
+    assert!(
+        env.ic
+            .update_call(
+                env.user,
+                person(1),
+                "prune_device_pq_blobs",
+                candid::encode_args((ByteBuf::new(),)).unwrap(),
+            )
+            .is_err()
+    );
+    let noop_prune: Option<ByteBuf> = update(
+        &env.ic,
+        env.user,
+        governance,
+        "prune_device_pq_blobs",
+        (ByteBuf::new(),),
+    );
+    assert_eq!(noop_prune, None);
+    assert_eq!(env.pq_keys_bundle(&id).keys.len(), 1);
+
+    let val_same: std::result::Result<String, String> = query(
+        &env.ic,
+        env.user,
+        Principal::anonymous(),
+        "validate_admin_set_pq_blob_storage",
+        (true,),
+    );
+    assert!(val_same.unwrap().contains("Same setting"));
+    let val_off: std::result::Result<String, String> = query(
+        &env.ic,
+        env.user,
+        Principal::anonymous(),
+        "validate_admin_set_pq_blob_storage",
+        (false,),
+    );
+    assert!(val_off.unwrap().contains("disabled"));
+
+    update::<_, Result<()>>(
+        &env.ic,
+        env.user,
+        governance,
+        "admin_set_pq_blob_storage",
+        (false,),
+    )
+    .unwrap();
+    assert!(!query::<_, bool>(
+        &env.ic,
+        env.user,
+        Principal::anonymous(),
+        "pq_blob_storage_enabled",
+        (),
+    ));
+
+    // Toggle persists across in-place canister upgrade.
+    env.ic
+        .upgrade_canister(
+            env.user,
+            user_wasm(),
+            candid::encode_args(()).unwrap(),
+            None,
+        )
+        .expect("in-place upgrade preserves store_pq_blobs=false");
+    assert!(!query::<_, bool>(
+        &env.ic,
+        env.user,
+        Principal::anonymous(),
+        "pq_blob_storage_enabled",
+        (),
+    ));
+
+    // Drain raw `DEVICE_PQ_KEYS` rows while preserving commitments + certified `pq/<account>`.
+    let mut cursor = ByteBuf::new();
+    for _ in 0..8 {
+        match update::<_, Option<ByteBuf>>(
+            &env.ic,
+            env.user,
+            governance,
+            "prune_device_pq_blobs",
+            (cursor,),
+        ) {
+            Some(next) => cursor = next,
+            None => break,
+        }
+    }
+    let pruned_bundle = env.pq_keys_bundle(&id);
+    assert!(pruned_bundle.keys.is_empty());
+    assert_eq!(pruned_bundle.commitments, keys_bundle.commitments);
+    let comm_only: DevicePqKeysBundle = query::<_, Result<DevicePqKeysBundle>>(
+        &env.ic,
+        env.user,
+        Principal::anonymous(),
+        "get_device_pq_commitments",
+        (id,),
+    )
+    .unwrap();
+    assert!(comm_only.keys.is_empty());
+    assert_eq!(comm_only.commitments, keys_bundle.commitments);
+    let pruned_batch = env.snapshot_with_pq(&id);
+    let (_sec2, pq_snap2) =
+        verify_security_and_pq(&pruned_batch, env.user, &id, &env.root_key, now_ms(&env.ic));
+    assert_eq!(
+        pq_snap2.unwrap().pq_keys_root,
+        pq_keys_root(&comm_only.commitments)
+    );
+
+    // Anti-stripping still refuses classical `attest` with 0 on-chain blobs.
+    let info2 = env.account(1, &id);
+    let seq2 = info2.devices[&dev1_id].next_sequence;
+    let req_id2 = execution_request_id(&id, info2.security_epoch, dev1_id, seq2);
+    let at2 = now_ms(&env.ic);
+    let mut classic_req2 = AttestRequest {
+        account_id: id,
+        statement: statement.clone(),
+        origin: origin.into(),
+        signature: classic_sig,
+        approval: Approval {
+            device_id: dev1_id,
+            security_epoch: info2.security_epoch,
+            sequence: seq2,
+            request_id: req_id2,
+            expires_at: at2 + MINUTE,
+            signature: Default::default(),
+            hardware: None,
+        },
+        pq_signature: None,
+        pq_signing_pub: None,
+    };
+    classic_req2.approval.signature = sign_key(1)
+        .sign(
+            approval_message(
+                env.user,
+                &id,
+                ATTEST_APPROVAL_DOMAIN,
+                &attest_approval_command(
+                    &classic_req2.statement,
+                    &classic_req2.origin,
+                    &classic_req2.signature,
+                ),
+                &classic_req2.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    assert_eq!(
+        update::<_, Result<SignedArtifact>>(&env.ic, env.user, person(1), "attest", (classic_req2,)),
+        Err(Error::Forbidden)
+    );
+
+    // Hybrid `attest` after pruning requires inline `pq_signing_pub` matching the commitment.
+    let mut offchain_req = AttestRequest {
+        account_id: id,
+        statement: statement.clone(),
+        origin: origin.into(),
+        signature: ed_sig,
+        approval: Approval {
+            device_id: dev1_id,
+            security_epoch: info2.security_epoch,
+            sequence: seq2,
+            request_id: req_id2,
+            expires_at: at2 + MINUTE,
+            signature: Default::default(),
+            hardware: None,
+        },
+        pq_signature: Some(ByteBuf::from(pq_sig.clone())),
+        pq_signing_pub: None,
+    };
+    offchain_req.approval.signature = sign_key(1)
+        .sign(
+            approval_message(
+                env.user,
+                &id,
+                ATTEST_APPROVAL_DOMAIN_V2,
+                &attest_approval_command_v2(
+                    &offchain_req.statement,
+                    &offchain_req.origin,
+                    &offchain_req.signature,
+                    offchain_req.pq_signature.as_ref().unwrap().as_slice(),
+                ),
+                &offchain_req.approval,
+            )
+            .as_slice(),
+        )
+        .to_bytes()
+        .into();
+    assert!(matches!(
+        update::<_, Result<SignedArtifact>>(
+            &env.ic,
+            env.user,
+            person(1),
+            "attest",
+            (offchain_req.clone(),)
+        ),
+        Err(Error::InvalidInput(_))
+    ));
+    let mut wrong_pub_req = offchain_req.clone();
+    wrong_pub_req.pq_signing_pub = Some(ByteBuf::from(
+        dmsg_client::pqc::mldsa65_public(&[0x99u8; 32]).to_vec(),
+    ));
+    assert_eq!(
+        update::<_, Result<SignedArtifact>>(
+            &env.ic,
+            env.user,
+            person(1),
+            "attest",
+            (wrong_pub_req,)
+        ),
+        Err(Error::IntegrityFailed)
+    );
+    offchain_req.pq_signing_pub = Some(ByteBuf::from(pq_sig_pub.to_vec()));
+    let offchain_artifact = update::<_, Result<SignedArtifact>>(
+        &env.ic,
+        env.user,
+        person(1),
+        "attest",
+        (offchain_req,),
+    )
+    .unwrap();
+    let offchain_receipt = query::<_, Result<CertifiedBatch>>(
+        &env.ic,
+        env.user,
+        person(1),
+        "get_execution_receipt",
+        (id, req_id2),
+    )
+    .unwrap();
+    let (offchain_stmt, offchain_leaf, _) = verify_attestation(
+        &offchain_artifact,
+        &offchain_receipt,
+        &id,
+        req_id2,
+        env.user,
+        &env.root_key,
+    )
+    .unwrap();
+    assert_eq!(offchain_stmt, statement);
+    assert_eq!(offchain_leaf.schema, 3);
+    assert_eq!(
+        offchain_leaf.pq_public_key_fingerprint,
+        Some(hybrid_prep.pq_thumbprint)
+    );
+
+    // KEM and ML-DSA-65 rotations succeed while `store_pq_blobs == false` and persist 0 blobs.
+    let rotated_xwing_pub = xwing_public(&[0x29; 32]);
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqKey {
+            device_id: dev1_id,
+            suite: XWING_SUITE.into(),
+            public_key: ByteBuf::from(rotated_xwing_pub.to_vec()),
+        },
+    )
+    .unwrap();
+    let rotated_sig_seed = [0x49u8; 32];
+    let rotated_sig_pub = dmsg_client::pqc::mldsa65_public(&rotated_sig_seed);
+    let rotated_pop_msg =
+        pq_signing_key_message(env.user, &id, dev1_id, MLDSA65_SUITE, &rotated_sig_pub);
+    let rotated_pop =
+        dmsg_client::pqc::mldsa65_sign_deterministic(&rotated_sig_seed, rotated_pop_msg.as_slice())
+            .unwrap();
+    env.mutate(
+        1,
+        1,
+        &id,
+        AccountCommand::SetDevicePqSigningKey {
+            device_id: dev1_id,
+            suite: MLDSA65_SUITE.into(),
+            public_key: ByteBuf::from(rotated_sig_pub.to_vec()),
+            proof: ByteBuf::from(rotated_pop),
+        },
+    )
+    .unwrap();
+    let rotated_bundle = env.pq_keys_bundle(&id);
+    assert!(rotated_bundle.keys.is_empty());
+    let rotated_comm = &rotated_bundle.commitments[&dev1_id];
+    assert_eq!(
+        rotated_comm.kem_digest,
+        pq_kem_key_digest(XWING_SUITE, &rotated_xwing_pub)
+    );
+    assert_eq!(
+        rotated_comm.sig_digest,
+        Some(pq_sig_key_digest(MLDSA65_SUITE, &rotated_sig_pub))
     );
 }
 

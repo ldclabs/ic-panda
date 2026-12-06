@@ -326,15 +326,21 @@ impl<H: Hold> Devices for Certified<'_, H> {
         if !state.security.pq_commitments.contains_key(device) {
             return Ok(None);
         }
-        let (ic, home, account) = self
+        let (ic, cloud, home, account) = self
             .0
             .with(|c| {
                 let account = c.account()?;
-                Ok((c.session()?.ic.clone(), account.home, account.id))
+                Ok((
+                    c.session()?.ic.clone(),
+                    c.cloud.clone(),
+                    account.home,
+                    account.id,
+                ))
             })
             .await?;
         let verified = crate::account::fetch_verified_device_pq_keys(
             &ic,
+            Some(&cloud),
             home,
             &account,
             &state.security.pq_commitments,

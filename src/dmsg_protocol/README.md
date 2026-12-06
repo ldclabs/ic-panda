@@ -137,6 +137,7 @@ let mut request = AttestRequest {
         hardware: None, // An approval-key proof, where the account requires one.
     },
     pq_signature: None, // Required when the approving device registered ML-DSA-65.
+    pq_signing_pub: None, // Optional ML-DSA-65 public key matching the device's certified commitment.
 };
 let home_user = Principal::from_slice(&[1, 1]); // Deployment fixture.
 let digest = approval_message(

@@ -503,3 +503,80 @@ async fn direct_downloads_are_bounded_verified_and_send_no_device_credentials() 
         );
     }
 }
+
+#[tokio::test]
+async fn public_pq_key_and_upload_preparation_enforce_bounds_and_wire_shape() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let digest = Hash::new([0xab; 32]);
+    let expected_path = format!("get /public/pq-keys/kem/{}", hex::encode(*digest));
+    let payload = vec![0x5a; 1216];
+    let oversized = vec![0x33; 4097];
+    let not_found = br#"{"ok":false,"error":{"code":"NOT_FOUND","message":"missing"}}"#.to_vec();
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let payload_srv = payload.clone();
+    let server = tokio::spawn(async move {
+        let cases = [
+            (200, "application/octet-stream", payload_srv),
+            (404, "application/json", not_found),
+            (200, "application/octet-stream", oversized),
+        ];
+        for (status, content_type, body) in cases {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buffer = [0u8; 4096];
+            let n = socket.read(&mut buffer).await.unwrap();
+            let request = String::from_utf8_lossy(&buffer[..n]).to_lowercase();
+            assert!(request.starts_with(&expected_path));
+            assert!(!request.contains("x-dmsg-pop"));
+            let head = format!(
+                "HTTP/1.1 {status} Test\r\ncontent-type: {content_type}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                body.len()
+            );
+            socket.write_all(head.as_bytes()).await.unwrap();
+            socket.write_all(&body).await.unwrap();
+        }
+    });
+
+    let cloud = Cloud::new(&origin, true).unwrap();
+    assert_eq!(
+        cloud.public_pq_key("kem", &digest).await.unwrap(),
+        Some(payload.clone())
+    );
+    assert_eq!(cloud.public_pq_key("kem", &digest).await.unwrap(), None);
+    assert_eq!(
+        cloud.public_pq_key("kem", &digest).await,
+        Err(Error::IntegrityFailed)
+    );
+    assert!(matches!(
+        cloud.public_pq_key("other", &digest).await,
+        Err(Error::InvalidInput(_))
+    ));
+    server.await.unwrap();
+
+    let seed = [7u8; 32];
+    let signer = Signer {
+        issuer: "https://dmsg.test/u/040g2081040g2081040g",
+        device_id: Hash::new([7; 32]),
+        security_epoch: 1,
+        seed: &seed,
+        expires_at: u64::MAX,
+    };
+    let account = dmsg_types::AccountId([1; 12]);
+    let items = vec![PqKeyUploadItem {
+        device_id: hex::encode([7u8; 32]),
+        kind: "kem",
+        suite: dmsg_types::user::XWING_SUITE.into(),
+        public_key: ByteBuf::from(payload),
+    }];
+    let prepared = cloud
+        .prepare_publish_pq_keys(&signer, &account, &items, None, 1_000)
+        .unwrap();
+    assert_eq!(prepared.url.path(), format!("/v1/accounts/{account}/pq-keys"));
+    let decoded = decode_value(prepared.body.as_ref().unwrap(), 16 * 1024).unwrap();
+    let Value::Map(entries) = decoded else {
+        panic!("expected CBOR map");
+    };
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].0, Value::from("items"));
+}

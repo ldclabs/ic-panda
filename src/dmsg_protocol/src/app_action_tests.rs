@@ -429,6 +429,7 @@ fn app_action_attestations_require_the_signing_account_and_a_bounded_approval() 
             hardware: None,
         },
         pq_signature: None,
+        pq_signing_pub: None,
     };
     let statement = app_action_statement(&request).unwrap();
     assert_eq!(statement.issuer, request.issuer);

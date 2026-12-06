@@ -136,6 +136,7 @@ let mut request = AttestRequest {
         hardware: None, // 若账户要求，则附加硬件批准钥匙证明。
     },
     pq_signature: None, // 设备登记 ML-DSA-65 签名公钥后必须附带。
+    pq_signing_pub: None, // 可选的 ML-DSA-65 公钥，须匹配设备已认证承诺。
 };
 let home_user = Principal::from_slice(&[1, 1]); // 部署示例值。
 let digest = approval_message(

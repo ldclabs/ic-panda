@@ -452,6 +452,7 @@ fn external_action_authority_signature_receipt_replay_and_callback_pause() {
                 hardware: None,
             },
             pq_signature: None,
+            pq_signing_pub: None,
         };
         let statement = app_action_statement(&request).unwrap();
         let prepared =

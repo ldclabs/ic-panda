@@ -248,6 +248,10 @@ pub struct ConfigRepr {
     #[cbor(key = 10)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cert_migration_cursor: Option<serde_bytes::ByteBuf>,
+    // None or Some(true) = store raw PQ public keys on-chain; Some(false) = commitments only.
+    #[cbor(key = 11)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub store_pq_blobs: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Cbor)]
@@ -293,6 +297,7 @@ impl StableCodec for Config {
                 .collect(),
             cert_migration,
             cert_migration_cursor,
+            store_pq_blobs: (!self.store_pq_blobs).then_some(false),
         }
     }
 
@@ -324,6 +329,7 @@ impl StableCodec for Config {
                 })
                 .collect(),
             cert_migration,
+            store_pq_blobs: repr.store_pq_blobs.unwrap_or(true),
         }
     }
 }
@@ -1780,9 +1786,11 @@ mod tests {
             cert_migration: CertMigration::Migrating {
                 cursor: Some(vec![1, 2, 3]),
             },
+            store_pq_blobs: false,
         };
         let decoded = compact_from_bytes::<Config>(&compact_bytes(&config));
         assert_eq!(decoded.cert_migration, config.cert_migration);
+        assert!(!decoded.store_pq_blobs);
         assert_eq!(decoded.schema, crate::store::STABLE_SCHEMA);
         assert_eq!(decoded.master_secret, config.master_secret);
         assert_eq!(decoded.init, config.init);

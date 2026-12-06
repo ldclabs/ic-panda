@@ -105,6 +105,10 @@ pub struct AttestRequest {
     /// required once the approving device has registered a PQ signing key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pq_signature: Option<ByteBuf>,
+    /// Optional raw ML-DSA-65 public key for hybrid attestations when the home
+    /// stores PQ commitments only; verified against the certified `sig_digest`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signing_pub: Option<ByteBuf>,
 }
 
 /// Explicit application-action attestation. The user home confirms the exact
@@ -127,6 +131,10 @@ pub struct AppActionAttestRequest {
     /// required once the approving device has registered a PQ signing key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pq_signature: Option<ByteBuf>,
+    /// Optional raw ML-DSA-65 public key for hybrid attestations when the home
+    /// stores PQ commitments only; verified against the certified `sig_digest`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pq_signing_pub: Option<ByteBuf>,
 }
 
 /// Certified attestation evidence binding an approved statement to the signed

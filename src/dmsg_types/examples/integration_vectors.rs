@@ -81,6 +81,7 @@ fn main() {
                 hardware: None,
             },
             pq_signature: None,
+            pq_signing_pub: None,
         };
         let statement = app_action_statement(&request).unwrap();
         let prepared = prepare_attestation(&statement, &public).unwrap();

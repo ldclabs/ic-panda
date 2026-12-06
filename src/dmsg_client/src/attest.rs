@@ -1208,7 +1208,7 @@ impl Client {
                 .flatten()
         });
         let keys = self.keys()?;
-        let (signature, pq_signature, message) =
+        let (signature, pq_signature, pq_signing_pub, message) =
             if let Some(expected_sig_digest) = registered_pq_sig {
                 let pq_sig_seed = keys.pq_signing.as_deref().ok_or(Error::PolicyStale)?;
                 let pq_sig_pub = crate::pqc::mldsa65_public(pq_sig_seed);
@@ -1236,7 +1236,12 @@ impl Client {
                     &attest_approval_command_v2(&statement, &origin, &signature, &pq_sig),
                     &approval_fields,
                 );
-                (signature, Some(serde_bytes::ByteBuf::from(pq_sig)), message)
+                (
+                    signature,
+                    Some(serde_bytes::ByteBuf::from(pq_sig)),
+                    Some(serde_bytes::ByteBuf::from(pq_sig_pub.to_vec())),
+                    message,
+                )
             } else {
                 let prepared = prepare_attestation(&statement, &self.workspace.meta.signing_pub)?;
                 ensure(
@@ -1251,7 +1256,7 @@ impl Client {
                     &attest_approval_command(&statement, &origin, &signature),
                     &approval_fields,
                 );
-                (signature, None, message)
+                (signature, None, None, message)
             };
         approval_fields.signature = Ed25519Signature::new(sign(&keys.signing, message.as_slice()));
         let request = match subject {
@@ -1262,6 +1267,7 @@ impl Client {
                 signature,
                 approval: approval_fields,
                 pq_signature,
+                pq_signing_pub,
             }),
             Subject::Action(action) => {
                 let request = AppActionAttestRequest {
@@ -1271,6 +1277,7 @@ impl Client {
                     signature,
                     approval: approval_fields,
                     pq_signature,
+                    pq_signing_pub,
                 };
                 ensure(
                     app_action_statement(&request)? == statement,
