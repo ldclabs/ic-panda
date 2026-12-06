@@ -643,8 +643,8 @@ pub struct Client {
     /// Accounts whose user home rejected PQ commands in this session so
     /// background enrollment does not retry on every sync pass.
     pub(crate) pq_unsupported: BTreeSet<(Principal, AccountId)>,
-    /// PQ public-key commitment digests already mirrored to the relay (or
-    /// skipped because the relay does not expose `/pq-keys`) in this session.
+    /// PQ public-key commitment digests this session already tried to mirror
+    /// to the relay, so the PQ sync fast path makes no network calls.
     pub(crate) pq_mirrored: BTreeSet<Hash>,
     /// A verified v4 root using vetKD stays non-strict until the user changes recovery.
     pub(crate) pq_v4_vetkd_root: Option<Hash>,

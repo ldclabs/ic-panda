@@ -1952,54 +1952,9 @@ impl Client {
         fixed: Option<(Hash, u64)>,
     ) -> Result<AccountState> {
         let account = self.account()?.clone();
-        let mirror = pq_upload_item_for_command(&command);
         self.dispatch_mutation_with_state(state, command, fixed)
             .await?;
-        let refreshed = self.refresh(account.home, &account.id).await?;
-        if let Some(entry) = mirror {
-            self.mirror_pq_items_best_effort(&account.id, &refreshed.security, vec![entry])
-                .await;
-        }
-        Ok(refreshed)
-    }
-
-    /// Best-effort upload of already-committed raw PQ public-key blobs to the
-    /// relay's content-addressed store. Never fails the caller; marks uploaded
-    /// digests (and `404` pre-upgrade relays) as handled for this session.
-    pub(crate) async fn mirror_pq_items_best_effort(
-        &mut self,
-        account: &AccountId,
-        security: &Security,
-        candidates: Vec<(Hash, PqKeyUploadItem)>,
-    ) {
-        let pending: Vec<(Hash, PqKeyUploadItem)> = candidates
-            .into_iter()
-            .filter(|(digest, _)| !self.pq_mirrored.contains(digest))
-            .collect();
-        if pending.is_empty() {
-            return;
-        }
-        let items: Vec<PqKeyUploadItem> = pending.iter().map(|(_, item)| item.clone()).collect();
-        let Ok(signer) = self.signer(security) else {
-            return;
-        };
-        let Ok(prepared) = self.cloud.prepare_publish_pq_keys(
-            &signer,
-            account,
-            &items,
-            Some(&security.evidence),
-            now_ms(),
-        ) else {
-            return;
-        };
-        match self.cloud.send(prepared).await {
-            Ok(_) | Err(Error::NotFound) => {
-                for (digest, _) in pending {
-                    self.pq_mirrored.insert(digest);
-                }
-            }
-            Err(_) => {}
-        }
+        self.refresh(account.home, &account.id).await
     }
 
     /// Sign, journal and dispatch one device-approved mutation against `state`,
@@ -2424,20 +2379,6 @@ impl Client {
             .get(&device_id)
             .is_some_and(|c| c.kem_suite == XWING_SUITE && c.kem_digest == expected_digest)
         {
-            self.mirror_pq_items_best_effort(
-                &account.id,
-                &state.security,
-                vec![(
-                    expected_digest,
-                    PqKeyUploadItem {
-                        device_id: hex::encode(*device_id),
-                        kind: "kem",
-                        suite: XWING_SUITE.into(),
-                        public_key: serde_bytes::ByteBuf::from(pq_pub.to_vec()),
-                    },
-                )],
-            )
-            .await;
             return Ok(false);
         }
         self.mutate_with_state(
@@ -2489,20 +2430,6 @@ impl Client {
                     && c.sig_digest == Some(expected_digest)
             })
         {
-            self.mirror_pq_items_best_effort(
-                &account.id,
-                &state.security,
-                vec![(
-                    expected_digest,
-                    PqKeyUploadItem {
-                        device_id: hex::encode(*device_id),
-                        kind: "sig",
-                        suite: crate::pqc::MLDSA65_SUITE.into(),
-                        public_key: serde_bytes::ByteBuf::from(pq_sig_pub.to_vec()),
-                    },
-                )],
-            )
-            .await;
             return Ok(false);
         }
         let pop_msg = crate::pqc::pq_signing_key_message(
@@ -2633,8 +2560,9 @@ pub(crate) fn is_pq_root_upgrade_ready(state: &AccountState, device_id: &Hash) -
 /// the client lock.
 ///
 /// Fast-paths with zero network calls once both keys are already committed in
-/// cached certified security (unless an administrator sees all `VaultUnlock`
-/// devices are ready to upgrade from a classical root to `RootBundle v4`).
+/// cached certified security and this session has tried to mirror them to the
+/// relay (unless an administrator sees all `VaultUnlock` devices are ready to
+/// upgrade from a classical root to `RootBundle v4`).
 /// Degrades silently against pre-upgrade canisters.
 ///
 /// # Errors
@@ -2861,57 +2789,6 @@ pub async fn sync_device_pq_keys<H: Hold>(h: &H) -> Result<SyncPqOutcome> {
     Ok(outcome)
 }
 
-fn pq_upload_item_for_command(command: &AccountCommand) -> Option<(Hash, PqKeyUploadItem)> {
-    match command {
-        AccountCommand::AddDevice {
-            device,
-            pq_public_key: Some(public_key),
-            ..
-        }
-        | AccountCommand::AddSuccessor {
-            device,
-            pq_public_key: Some(public_key),
-            ..
-        } => Some((
-            pq_kem_key_digest(XWING_SUITE, public_key.as_slice()),
-            PqKeyUploadItem {
-                device_id: hex::encode(*device.device_id),
-                kind: "kem",
-                suite: XWING_SUITE.into(),
-                public_key: public_key.clone(),
-            },
-        )),
-        AccountCommand::SetDevicePqKey {
-            device_id,
-            suite,
-            public_key,
-        } => Some((
-            pq_kem_key_digest(suite, public_key.as_slice()),
-            PqKeyUploadItem {
-                device_id: hex::encode(**device_id),
-                kind: "kem",
-                suite: suite.clone(),
-                public_key: public_key.clone(),
-            },
-        )),
-        AccountCommand::SetDevicePqSigningKey {
-            device_id,
-            suite,
-            public_key,
-            ..
-        } => Some((
-            crate::pqc::pq_sig_key_digest(suite, public_key.as_slice()),
-            PqKeyUploadItem {
-                device_id: hex::encode(**device_id),
-                kind: "sig",
-                suite: suite.clone(),
-                public_key: public_key.clone(),
-            },
-        )),
-        _ => None,
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 async fn mirror_device_pq_keys_hold<H: Hold>(
     h: &H,
@@ -2987,16 +2864,17 @@ async fn mirror_device_pq_keys_hold<H: Hold>(
     let Ok(Some((cloud, req, digests))) = prepared else {
         return;
     };
-    if matches!(cloud.send(req).await, Ok(_) | Err(Error::NotFound)) {
-        let _ = h
-            .with(|c| {
-                for digest in digests {
-                    c.pq_mirrored.insert(digest);
-                }
-                Ok(())
-            })
-            .await;
-    }
+    // One attempt per session: a relay that keeps refusing must not cost every
+    // sync pass and attestation an IC read and a relay write.
+    let _ = cloud.send(req).await;
+    let _ = h
+        .with(|c| {
+            for digest in digests {
+                c.pq_mirrored.insert(digest);
+            }
+            Ok(())
+        })
+        .await;
 }
 
 async fn fetch_unlock_secret_once(
