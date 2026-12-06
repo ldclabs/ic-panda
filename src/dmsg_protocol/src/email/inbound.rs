@@ -11,8 +11,8 @@ use zeroize::Zeroizing;
 pub const SUITE: &str = "xwing-hkdfsha256-aes256gcm/1";
 /// Plaintext bytes per nonfinal chunk.
 pub const CHUNK_SIZE: usize = 1 << 20;
-/// Maximum inline ciphertext bytes, including its tag.
-pub const INLINE_LIMIT: usize = 4096;
+/// Maximum inline ciphertext bytes, including its tag (16 KiB).
+pub const INLINE_LIMIT: usize = 16 * 1024;
 /// Maximum sealed metadata bytes, including its tag.
 pub const META_LIMIT: usize = 8192;
 /// Length of the X-Wing encapsulation and wrapped 32-byte secret.

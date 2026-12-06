@@ -1876,6 +1876,8 @@ fn internal_sender_label(c: &Client, sender: &str) -> String {
 struct EmailPage {
     entries: Vec<Json>,
     next_cursor: u64,
+    #[serde(default)]
+    has_more: bool,
 }
 
 async fn email_page<H: Hold>(h: &Unlocked<'_, H>, stream: &str, after: u64) -> Result<EmailPage> {
@@ -1889,7 +1891,9 @@ async fn email_page<H: Hold>(h: &Unlocked<'_, H>, stream: &str, after: u64) -> R
         cursor = next;
     }
     ensure(
-        page.entries.len() <= 100 && page.next_cursor == cursor,
+        page.entries.len() <= 100
+            && page.next_cursor == cursor
+            && (!page.has_more || !page.entries.is_empty()),
         Error::IntegrityFailed,
     )?;
     Ok(page)
@@ -1938,7 +1942,7 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
         loop {
             let page = email_page(&h, stream, cursor).await?;
             changed |= !page.entries.is_empty();
-            let full = page.entries.len() == 100;
+            let full = page.has_more || page.entries.len() == 100;
             if key == EMAIL_CURSOR_KEY {
                 inbox_cursor = page.next_cursor;
                 // The list contains only the latest row for each ID. A gap can hide a

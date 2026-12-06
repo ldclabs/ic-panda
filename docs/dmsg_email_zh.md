@@ -231,13 +231,13 @@ flowchart TD
 | 参数 | 数值 | 说明 |
 | --- | --- | --- |
 | 原生邮件上限（`MAX_EMAIL_NATIVE_BYTES`） | **25 MiB** | 站内 `dmsg-email/1` 与外部 SMTP 入站统一上限，转发/回复无尺寸断层 |
-| 极短内联阈值（`MAX_EMAIL_INLINE_BYTES`） | **4 KiB** | `<= 4 KiB` 密文直接随元数据内联投递，省去对象存储往返 |
+| 极短内联阈值（`MAX_EMAIL_INLINE_BYTES`） | **16 KiB** | `<= 16 KiB` 密文直接随元数据内联投递，省去对象存储往返 |
 | 统一分块大小（`CHUNK`） | **1 MiB**（`1 << 20`） | 站内上传、下载与外部 SMTP 流式加密全链路统一 1 MiB 分块 |
 | 最大分块数（`EMAIL_MAX_CHUNKS`） | **25** | 25 × 1 MiB 覆盖完整 25 MiB 邮件，单槽传输上限 `1 MiB + 64 B` |
 | 单封原生群发上限（`MAX_EMAIL_RECIPIENTS`） | **20 人** | 覆盖 `To` + `Cc` + `Bcc` |
 | 投递去重窗口（`EMAIL_DEDUP_WINDOW_MS`） | **72 小时** | 确定性去重键 `digest("dmsg/email-dedup/1", (recipient, scope, sender, content_digest))` |
 
-对于 `> 4 KiB` 的站内邮件，发件端将密文按 1 MiB 切片并计算每片 SHA-256 摘要，附带轻量规范 CBOR manifest 上传一次；投递命令提交后，服务端将密文分块复制到每位收件人独立的存储命名空间，发件人自身的“已发送”副本独立留存在发件人名下。由此实现**真正的邮件独立所有权**：任何一方清空已发送、回收站或注销账号，都不会影响其他收件人已收到的正文与附件。
+对于 `> 16 KiB` 的站内邮件，发件端将密文按 1 MiB 切片并计算每片 SHA-256 摘要，附带轻量规范 CBOR manifest 上传一次；投递命令提交后，服务端将密文分块复制到每位收件人独立的存储命名空间，发件人自身的“已发送”副本独立留存在发件人名下。由此实现**真正的邮件独立所有权**：任何一方清空已发送、回收站或注销账号，都不会影响其他收件人已收到的正文与附件。
 
 ### 4.2 25–100 MiB 大附件自动转为加密云附件
 
@@ -259,7 +259,7 @@ flowchart TD
 为了在接收全球互联网普通 SMTP 邮件时做到**内存流式处理、零明文落盘、防截断与防重排**，公开协议库 `src/dmsg_protocol/src/email/inbound.rs` 严格定义了外部入站静态加密的字节契约：
 
 - **算法套件标识**：`"xwing-hkdfsha256-aes256gcm/1"`。
-- **常量边界**：分块明文 `CHUNK_SIZE = 1 MiB`、内联上限 `INLINE_LIMIT = 4,096 B`、密封元数据上限 `META_LIMIT = 8,192 B`、封装密钥块固定长度 `WRAPPED_SIZE = 1,168 B`（`1,120 B X-Wing enc + 32 B secret + 16 B GCM tag`）。
+- **常量边界**：分块明文 `CHUNK_SIZE = 1 MiB`、内联上限 `INLINE_LIMIT = 16,384 B`、密封元数据上限 `META_LIMIT = 8,192 B`、封装密钥块固定长度 `WRAPPED_SIZE = 1,168 B`（`1,120 B X-Wing enc + 32 B secret + 16 B GCM tag`）。
 - **步骤 1 — 封装 32 字节随机根秘密**：入站边缘为每位收件人独立生成 32 字节均匀随机秘密 `secret`，以收件人认证 `email_xwing_pub` 在 HPKE Base 模式下封装，HPKE `info` 与 AEAD AAD 均使用：
   ```text
   kem_info = "dmsg/email-inbound-kem/v2" || 0x00 || suite || 0x00 || recipient || 0x00 || email_id || 0x00 || generation_be64

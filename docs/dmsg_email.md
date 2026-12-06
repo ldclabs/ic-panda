@@ -231,13 +231,13 @@ The sender checks the complete MIME size, including folded headers, against the 
 | Parameter | Value | Purpose |
 | --- | --- | --- |
 | Native email ceiling (`MAX_EMAIL_NATIVE_BYTES`) | **25 MiB** | Unified across native `dmsg-email/1` and inbound SMTP so forwarding/replying never hits size cliffs |
-| Inline storage threshold (`MAX_EMAIL_INLINE_BYTES`) | **4 KiB** | Tiny ciphertexts (`<= 4 KiB`) travel inline with metadata, avoiding extra object-storage round trips |
+| Inline storage threshold (`MAX_EMAIL_INLINE_BYTES`) | **16 KiB** | Small ciphertexts (`<= 16 KiB`) travel inline with metadata, avoiding extra object-storage round trips |
 | Unified chunk size (`CHUNK`) | **1 MiB** (`1 << 20`) | Single chunk size shared by native upload/download and streaming inbound SMTP encryption |
 | Maximum chunks (`EMAIL_MAX_CHUNKS`) | **25** | 25 × 1 MiB covers the full 25 MiB email budget; per-slot transport ceiling is `1 MiB + 64 B` |
 | Native fan-out ceiling (`MAX_EMAIL_RECIPIENTS`) | **20** | Combined `To` + `Cc` + `Bcc` recipients per delivery |
 | Deduplication window (`EMAIL_DEDUP_WINDOW_MS`) | **72 hours** | Deterministic key `digest("dmsg/email-dedup/1", (recipient, scope, sender, content_digest))` |
 
-For native emails larger than 4 KiB, the sender slices the ciphertext into 1 MiB chunks, computes per-chunk SHA-256 digests, and uploads the encrypted chunks plus a small canonical CBOR manifest once. On delivery commit, the server copies those ciphertext chunks into each recipient's independent storage namespace while keeping the sender's Sent copy in the sender's own namespace. Because ownership is strictly per-mailbox, purging Sent/Trash or deleting an account never breaks any recipient's mail or attachments.
+For native emails larger than 16 KiB, the sender slices the ciphertext into 1 MiB chunks, computes per-chunk SHA-256 digests, and uploads the encrypted chunks plus a small canonical CBOR manifest once. On delivery commit, the server copies those ciphertext chunks into each recipient's independent storage namespace while keeping the sender's Sent copy in the sender's own namespace. Because ownership is strictly per-mailbox, purging Sent/Trash or deleting an account never breaks any recipient's mail or attachments.
 
 ### 4.2 Automatic conversion of 25–100 MiB attachments to encrypted cloud links
 
@@ -259,7 +259,7 @@ When composing with large attachments or library files, `plan_attachment_modes` 
 To process standard Internet SMTP mail with **bounded streaming memory, zero plaintext on disk, and protection against truncation or chunk reordering**, `src/dmsg_protocol/src/email/inbound.rs` defines the public inbound encryption byte contract:
 
 - **Suite identifier**: `"xwing-hkdfsha256-aes256gcm/1"`.
-- **Fixed bounds**: `CHUNK_SIZE = 1 MiB`, `INLINE_LIMIT = 4,096 B`, `META_LIMIT = 8,192 B`, and fixed `WRAPPED_SIZE = 1,168 B` (`1,120 B X-Wing enc + 32 B secret + 16 B GCM tag`).
+- **Fixed bounds**: `CHUNK_SIZE = 1 MiB`, `INLINE_LIMIT = 16,384 B`, `META_LIMIT = 8,192 B`, and fixed `WRAPPED_SIZE = 1,168 B` (`1,120 B X-Wing enc + 32 B secret + 16 B GCM tag`).
 - **Step 1 — Wrap a random 32-byte per-recipient secret**: the inbound edge generates an independent uniformly random 32-byte secret and wraps it under the recipient's certified `email_xwing_pub` in HPKE Base mode, using the following byte string as both HPKE `info` and AEAD AAD:
   ```text
   kem_info = "dmsg/email-inbound-kem/v2" || 0x00 || suite || 0x00 || recipient || 0x00 || email_id || 0x00 || generation_be64

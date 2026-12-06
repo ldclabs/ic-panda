@@ -33,8 +33,8 @@ pub const EMAIL_SIG_AAD: &str = "dmsg/email-sig/1";
 /// Maximum native email payload + attachments size before `ShareDO` cloud attachments (25 MiB).
 pub const MAX_EMAIL_NATIVE_BYTES: usize = 25 * 1024 * 1024;
 
-/// Inline SQLite storage threshold for tiny emails (4 KiB); larger emails use `ContentDO` R2 chunks.
-pub const MAX_EMAIL_INLINE_BYTES: usize = 4 * 1024;
+/// Inline SQLite storage threshold for small emails (16 KiB); larger emails use `ContentDO` R2 chunks.
+pub const MAX_EMAIL_INLINE_BYTES: usize = 16 * 1024;
 
 /// Maximum recipients in a single internal `dmsg-email/1` fan-out delivery.
 pub const MAX_EMAIL_RECIPIENTS: usize = 20;
