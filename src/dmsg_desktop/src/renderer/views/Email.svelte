@@ -108,6 +108,7 @@
   let error = $state.raw<unknown>(null)
   let composeOpen = $state(false)
   let composeTo = $state('')
+  let composeAccount = $state('')
   let composeCc = $state('')
   let composeSubject = $state('')
   let composeInReplyTo = $state('')
@@ -456,10 +457,11 @@
     await Promise.all([reloadLocal(), refreshCounts()])
   }
 
-  function startCompose(opts?: { to?: string; cc?: string; subject?: string; inReplyTo?: string; threadId?: string; from?: string }) {
+  function startCompose(opts?: { to?: string; account?: string; cc?: string; subject?: string; inReplyTo?: string; threadId?: string; from?: string }) {
     returnFromCompose = document.activeElement instanceof HTMLElement ? document.activeElement : null
     composeFrom = opts?.from ?? ''
     composeTo = opts?.to ?? ''
+    composeAccount = opts?.account ?? ''
     composeCc = opts?.cc ?? ''
     composeSubject = opts?.subject ?? ''
     composeInReplyTo = opts?.inReplyTo ?? ''
@@ -603,8 +605,10 @@
   })
 
   $effect(() => {
-    if (wantedTo && wantedTo !== handledQueryTo && unlocked) startCompose({ to: wantedTo })
-    handledQueryTo = wantedTo
+    const account = routeParams.get('account') ?? ''
+    const key = wantedTo && route
+    if (key && key !== handledQueryTo && unlocked) startCompose({ to: wantedTo, account })
+    handledQueryTo = key
   })
 
   $effect(() => {
@@ -1200,10 +1204,11 @@
     </div>
   </div>
 
-  {#key composeInReplyTo || composeTo || composeCc || 'compose'}
+  {#key composeInReplyTo || composeAccount || composeTo || composeCc || 'compose'}
   <ComposeEmail
     bind:open={composeOpen}
     to={composeTo}
+    account={composeAccount}
     cc={composeCc}
     replyFrom={composeFrom}
     subjectInit={composeSubject}

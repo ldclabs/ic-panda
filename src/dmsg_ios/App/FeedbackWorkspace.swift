@@ -8,8 +8,8 @@ func feedbackSendFailure(_ error: Error) -> String {
         if code == "QUOTA_EXCEEDED" {
             return String(localized: "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.")
         }
-        if code == "VERSION_CONFLICT" {
-            return letterSendFailure(error)
+        if code == "FEEDBACK_LEGACY_PENDING_CONTACT" {
+            return letterSendFailure(MobileError.Failure(code: "VERSION_CONFLICT"))
         }
     }
     return emailSendFailure(error)

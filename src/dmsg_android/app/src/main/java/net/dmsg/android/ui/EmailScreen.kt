@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.dmsg.android.R
 import net.dmsg.android.core.*
 import net.dmsg.android.platform.localizedNumber
+import net.dmsg.android.platform.AppLanguage
 import net.dmsg.android.platform.str
 import net.dmsg.android.ui.kit.*
 
@@ -471,7 +472,8 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                 }
                 TextButton(onClick = { recipientsOpen = !recipientsOpen }, modifier = Modifier.testTag("mail-recipients-toggle")) {
                     val first = (summary.to.firstOrNull() ?: summary.rcptTo)?.let { preferredMailRecipient(it, contactHandles) }
-                    Text(if (first.isNullOrBlank()) str(R.string.mail_recipients) else str(R.string.text_to_50fd5b7) + " · " + first,
+                    Text(if (first.isNullOrBlank()) str(R.string.mail_recipients) else str(R.string.text_to_50fd5b7) + " · " +
+                        android.text.BidiFormatter.getInstance(AppLanguage.locale()).unicodeWrap(first),
                         modifier = Modifier.weight(1f, fill = false), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Icon(if (recipientsOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                 }

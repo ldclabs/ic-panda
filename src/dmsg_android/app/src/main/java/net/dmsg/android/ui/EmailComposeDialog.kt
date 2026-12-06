@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.focus.FocusRequester
@@ -25,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -505,7 +507,7 @@ internal fun emailSendError(code: String): String = when (code) {
     "FORBIDDEN" -> str(R.string.mail_send_refused)
     "REKEY_REQUIRED" -> str(R.string.mail_recipient_key_stale)
     "POLICY_STALE" -> str(R.string.mail_policy_stale)
-    "NOT_FOUND" -> str(R.string.mail_recipient_key_missing)
+    "EMAIL_RECIPIENT_KEY_MISSING" -> str(R.string.mail_recipient_key_missing)
     else -> errorText(code)
 }
 
@@ -525,7 +527,7 @@ private fun MailContactPicker(client: ClientController, close: () -> Unit, pick:
                 items(hits.valueOrNull().orEmpty(), key = { it.entry.id }) { hit ->
                     val rec = hit.entry.record
                     rec.mailTargets(projection).forEach { target ->
-                        ListRow(rec.effectiveName, supporting = target.address) { pick(target) }
+                        ListRow(rec.effectiveName, supporting = android.text.BidiFormatter.getInstance(AppLanguage.locale()).unicodeWrap(target.address)) { pick(target) }
                     }
                 }
             }
@@ -552,7 +554,10 @@ private fun ComposeMailField(editors: MailEditorStore, field: String, initialFoc
         if (next.text != value) change(next.text)
     }, enabled = enabled, singleLine = !multiline,
         modifier = modifier.focusRequester(focus).onFocusChanged { if (it.isFocused) editors.focused = field }.semantics { contentDescription = label }, keyboardOptions = keyboard,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(
+            color = colors.onSurface,
+            textDirection = if (keyboard.keyboardType == KeyboardType.Email) TextDirection.Ltr else TextDirection.Unspecified,
+        ),
         cursorBrush = SolidColor(colors.primary), decorationBox = { input ->
             Box {
                 if (placeholder && value.isEmpty()) Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)

@@ -263,6 +263,26 @@ class MailContactsFlowTest {
         compose.onNodeWithTag("mail-subject").assert(hasText("Re: Original subject"))
     }
 
+    @Test fun quickComposeKeepsTheContactAccountDraftKey() {
+        prepare()
+        route("contacts")
+        val link = ContactDmsgLink("dbckt3mu97gecq800000", "icpandadao", "ICPandaDAO")
+        var saved: ContactEntry? = null
+        compose.runOnIdle {
+            client.contacts.upsert(null, null, ContactInput(nickname = "Treasury", dmsg = link,
+                externalEmails = listOf(ContactExternalEmail("treasury@example.test")))) { saved = it }
+        }
+        compose.waitUntil(15_000) { saved != null && client.contacts.hits.value().orEmpty().any { it.entry.id == saved?.id } }
+        compose.onNodeWithText("Treasury").performScrollTo().performClick()
+        compose.onNodeWithTag("contact-quick-compose").performScrollTo().performClick()
+        val target = compose.onNode(hasText("@ICPandaDAO") and hasAnyAncestor(isPopup()))
+        target.assertIsDisplayed()
+        capture("contact-address-menu")
+        target.performClick()
+        compose.onNodeWithTag("mail-to").assert(hasText("@ICPandaDAO"))
+        compose.runOnIdle { assertEquals("to:" + link.accountId, client.email.editors.composition.value?.key) }
+    }
+
     @Test fun typedContactSurvivesRotationAndCanAddressMailWithoutCopying() {
         prepare()
         route("contacts")
@@ -314,7 +334,7 @@ class MailContactsFlowTest {
         val instructions = ClaimedDomainResponse("studio.test", DomainVerifyRecord("_verify.studio.test", "review-token"), listOf(7 to "mx.studio.test"))
         compose.runOnIdle {
             client.email.settings.accept(client.email.settings.begin(false), EmailSettings(aliasAnnualUsed = 2, aliasAnnualCap = 2,
-                domains = listOf(EmailDomainItem("studio.test", "pending_verify", true, listOf("team"), false, instructions))))
+                domains = listOf(EmailDomainItem("studio.test", "pending_verify", true, listOf("team"), false, instructions = instructions))))
         }
         compose.onNodeWithText(str(R.string.email_create_alias)).performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText(str(R.string.email_verify_dns)).performScrollTo().performClick()

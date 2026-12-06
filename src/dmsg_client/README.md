@@ -451,6 +451,13 @@ network waits, and uploads batch up to eight device envelopes plus their
 manifest before finalizing. These are client optimizations; they neither
 change the wire contract nor relax security-evidence freshness.
 
+## Contacts
+
+A mixed-case contact handle uses a typed entry in the encrypted v1 contact's
+custom fields. Older devices can read the same contact and verify its lowercase
+pin. When all 32 custom fields are occupied, the canonical handle is shown
+and all user fields are preserved.
+
 ## Letters
 
 `feedback` composes a private `dmsg-email/1` email to support account
@@ -462,7 +469,11 @@ independent encrypted `ShareDO` links lasting 30 days, attaches them strictly as
 email under its original ID with a deterministic `dedup_key` (72-hour relay
 deduplication) so retries reconcile instead of duplicating. Sent reports also
 write encrypted `SentMeta` for multi-device sync in Sent. Both share publication
-and email delivery recover unknown outcomes before reporting success. Failed
+and email delivery recover unknown outcomes before reporting success. A delivery
+retry reuses the original encrypted envelope, upload and Sent metadata. When
+the 72-hour deduplication window expires, or an older unconfirmed submission
+has no replay data or cached Sent copy, the report stays unconfirmed. The user
+can start a new report with a new ID. Failed
 attempts retain the draft and share journals; editing is allowed only before an
 ambiguous delivery submission (a confirmed first-attempt recipient refusal stays
 editable, and any pre-upgrade prepared legacy letter continues to reconcile via

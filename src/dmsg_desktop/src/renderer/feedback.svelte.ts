@@ -2,7 +2,7 @@ import { call, code } from './rpc'
 
 export const feedbackRecipient = 'dbrt466u97gecq800000'
 export interface FeedbackScreenshot { file: string; version: string; name: string; size: number; operation?: string; url?: string; expires_at?: number }
-export interface FeedbackRecord { id: string; revision: number; recipient: string; text: string; context: string; screenshots: FeedbackScreenshot[]; state: 'draft' | 'pending' | 'sent'; error: string | null; editable: boolean }
+export interface FeedbackRecord { id: string; revision: number; recipient: string; text: string; context: string; screenshots: FeedbackScreenshot[]; state: 'draft' | 'pending' | 'sent' | 'expired'; error: string | null; editable: boolean }
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('')
 
 /** Account-scoped editing survives navigation; only sealed core records survive lock. */

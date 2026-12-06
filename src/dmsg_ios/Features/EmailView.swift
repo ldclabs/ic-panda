@@ -1214,6 +1214,7 @@ struct EmailDraft: Equatable, Codable {
 
 struct EmailComposition: Identifiable, Equatable, Codable {
     var initialTo = ""
+    var contactAccountId: String? = nil
     var initialCc = ""
     var initialFrom = ""
     var initialSubject = ""
@@ -1222,7 +1223,7 @@ struct EmailComposition: Identifiable, Equatable, Codable {
     var replyDraftID: String? = nil
     var inReplyTo: String? = nil
     var threadId: String? = nil
-    var id: String { legacyDraftID.map { "legacy:" + $0 } ?? replyDraftID.map { "reply:" + $0 } ?? "to:" + initialTo }
+    var id: String { legacyDraftID.map { "legacy:" + $0 } ?? replyDraftID.map { "reply:" + $0 } ?? "to:" + (contactAccountId ?? initialTo) }
 }
 
 struct EmailComposeSheet: View {
@@ -1725,7 +1726,7 @@ func emailSendFailure(_ error: Error) -> String {
             return String(localized: "The recipient’s receiving settings need updating. Ask them to unlock dMsg and sync, then retry this letter.")
         case "POLICY_STALE":
             return String(localized: "Sending or receiving settings have changed. Retry this letter. If it still fails, both you and the recipient should unlock dMsg and sync before trying again.")
-        case "NOT_FOUND":
+        case "EMAIL_RECIPIENT_KEY_MISSING":
             return String(localized: "Recipient has not published a dMsg Email key yet.")
         default: break
         }

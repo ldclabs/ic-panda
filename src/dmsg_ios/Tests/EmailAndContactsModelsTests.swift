@@ -159,6 +159,8 @@ final class EmailAndContactsModelsTests: XCTestCase {
         XCTAssertEqual(entry.record.effectiveName, "Alice")
         XCTAssertEqual(entry.record.dmsg?.pinnedHandle, "alice")
         XCTAssertEqual(entry.record.dmsg?.mailRecipient, "@alice")
+        XCTAssertEqual(EmailComposition(initialTo: "@Alice", contactAccountId: "ac_alice").id,
+                       EmailComposition(initialTo: "ac_alice").id)
         XCTAssertEqual(entry.record.mailTargets(projection: nil), [
             ContactMailTarget(address: "@alice", accountId: "ac_alice"),
             ContactMailTarget(address: "alice@example.com", accountId: nil)
@@ -195,7 +197,7 @@ final class EmailAndContactsModelsTests: XCTestCase {
 
     @MainActor
     func testEmailSendFailureUsesLocalizedMessagesWithoutRawCodes() {
-        for code in ["FORBIDDEN", "REKEY_REQUIRED", "POLICY_STALE", "NOT_FOUND"] {
+        for code in ["FORBIDDEN", "REKEY_REQUIRED", "POLICY_STALE", "EMAIL_RECIPIENT_KEY_MISSING"] {
             let text = emailSendFailure(MobileError.Failure(code: code))
             XCTAssertFalse(text.contains(code), text)
         }

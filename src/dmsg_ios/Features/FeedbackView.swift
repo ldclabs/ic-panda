@@ -67,6 +67,7 @@ struct FeedbackView: View {
                     if form.saving { Text("Saving encrypted draft…").font(.footnote) }
                     else if form.dirty { Text("Your latest changes have not been saved.").font(.footnote).accessibilityIdentifier("feedback.unsaved") }
                     else if form.record?.state == "sent" { Label("Feedback delivered. This does not mean it has been read.", systemImage: "checkmark.circle").accessibilityIdentifier("feedback.sent") }
+                    else if form.record?.state == "expired" { Text("Unconfirmed").font(.footnote) }
                     else if form.record?.state == "pending" { Text("Delivery is unconfirmed. Retry keeps the original report.").font(.footnote) }
                     else if form.record != nil { Text("Draft saved encrypted on this device.").font(.footnote).foregroundStyle(.secondary) }
                     if let failure = importFailure ?? form.failure ?? form.record?.error.map({ feedbackSendFailure(MobileError.Failure(code: $0)) }) {
@@ -75,6 +76,8 @@ struct FeedbackView: View {
                     if form.dirty, form.failure != nil { SettingsAction("Retry") { Task { await form.flush(model) } }.disabled(form.saving || form.busy).accessibilityIdentifier("feedback.retry-save") }
                     if form.record?.state == "sent" {
                         SettingsAction("New feedback", prominent: true) { Task { await form.clear(model) } }.accessibilityIdentifier("feedback.new")
+                    } else if form.record?.state == "expired" {
+                        SettingsAction("New feedback", prominent: true) { discarding = true }.disabled(form.busy)
                     } else {
                         SettingsAction(form.record?.state == "pending" ? "Retry" : "Send", prominent: true, working: form.busy) { writing = false; form.send(model) }
                             .disabled(importing || !form.valid).accessibilityIdentifier("feedback.send")

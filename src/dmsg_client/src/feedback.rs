@@ -3,7 +3,9 @@ use crate::{
     Client,
     email::{
         CloudAttachmentRef, ComposeEmailInput,
-        operations::{FixedInternalDelivery, flush_sent_meta_job, send_email_fixed},
+        operations::{
+            FixedInternalDelivery, fixed_delivery_key, flush_sent_meta_job, send_email_fixed,
+        },
         validate_email_id,
     },
     hold::{Hold, Unlocked},
@@ -62,7 +64,7 @@ pub struct Feedback {
     pub context: String,
     /// Selected immutable screenshots.
     pub screenshots: Vec<Screenshot>,
-    /// `draft`, `pending`, or `sent`; pending is never reported as success.
+    /// `draft`, `pending`, `sent`, or `expired` when an uncertain delivery can no longer be retried.
     pub state: String,
     /// Safe error code from the last attempt.
     pub error: Option<String>,
@@ -78,9 +80,8 @@ impl Client {
     pub fn feedback(&self) -> Result<Option<Feedback>> {
         let mut value = self.workspace.private::<Feedback>(self.keys()?, DRAFT)?;
         if let Some(value) = &mut value {
-            value.editable = value.state != "sent"
-                && !value.submitted
-                && !self.inbox_has_outgoing(&value.id)?;
+            value.editable =
+                value.state != "sent" && !value.submitted && !self.inbox_has_outgoing(&value.id)?;
         }
         Ok(value)
     }
@@ -216,6 +217,7 @@ impl Client {
         )?;
         self.workspace.store.atomic(|_| {
             self.forget_feedback_shares()?;
+            self.workspace.delete_private(&fixed_delivery_key(id))?;
             self.workspace.delete_private(DRAFT)
         })
     }
@@ -237,7 +239,7 @@ fn discard_unprepared_legacy_letter(c: &Client, id: &str) -> Result<()> {
     }
 }
 
-fn mark_email_submitted(c: &mut Client, id: &str) -> Result<()> {
+fn mark_email_submitted(c: &Client, id: &str) -> Result<()> {
     if let Some(mut value) = c.workspace.private::<Feedback>(c.keys()?, DRAFT)?
         && value.id == id
         && !value.submitted
@@ -249,7 +251,7 @@ fn mark_email_submitted(c: &mut Client, id: &str) -> Result<()> {
     Ok(())
 }
 
-fn clear_email_submitted(c: &mut Client, id: &str) -> Result<()> {
+fn clear_email_submitted(c: &Client, id: &str) -> Result<()> {
     if let Some(mut value) = c.workspace.private::<Feedback>(c.keys()?, DRAFT)?
         && value.id == id
         && value.state != "sent"
@@ -259,10 +261,6 @@ fn clear_email_submitted(c: &mut Client, id: &str) -> Result<()> {
         value.editable = !c.inbox_has_outgoing(id)?;
         c.workspace.put_private(c.keys()?, DRAFT, &value)?;
     }
-    Ok(())
-}
-
-fn keep_email_submitted(_: &mut Client, _: &str) -> Result<()> {
     Ok(())
 }
 
@@ -291,7 +289,10 @@ fn email_body(value: &Feedback) -> String {
     }
 }
 
-fn compose_email(value: &Feedback, cloud_attachments: Vec<CloudAttachmentRef>) -> ComposeEmailInput {
+fn compose_email(
+    value: &Feedback,
+    cloud_attachments: Vec<CloudAttachmentRef>,
+) -> ComposeEmailInput {
     ComposeEmailInput {
         from_address: None,
         from_display_name: None,
@@ -345,6 +346,7 @@ pub async fn send<H: Hold>(h: &H, id: &str, revision: u64) -> Result<Feedback> {
                 value.id == id && value.revision == revision,
                 Error::VersionConflict,
             )?;
+            ensure(value.state != "expired", Error::ResultExpired)?;
             ensure_valid(
                 value.text.len() <= MAX_TEXT
                     && (!value.text.trim().is_empty() || !value.screenshots.is_empty()),
@@ -375,9 +377,8 @@ pub async fn send<H: Hold>(h: &H, id: &str, revision: u64) -> Result<Feedback> {
             {
                 value.submitted = persisted.submitted;
             }
-            value.editable = value.state != "sent"
-                && !value.submitted
-                && !c.inbox_has_outgoing(id)?;
+            value.editable =
+                value.state != "sent" && !value.submitted && !c.inbox_has_outgoing(id)?;
             c.workspace.put_private(c.keys()?, DRAFT, &value)?;
             Ok(value.clone())
         })
@@ -389,7 +390,12 @@ pub async fn send<H: Hold>(h: &H, id: &str, revision: u64) -> Result<Feedback> {
 async fn submit<H: Hold>(h: &Unlocked<'_, H>, value: &mut Feedback) -> Result<()> {
     // Reconcile any pre-upgrade legacy feedback letter already sealed for the old inbox route.
     if h.with(|c| c.inbox_has_outgoing(&value.id)).await? {
-        let sent = crate::letters::send_free_letter(h, &value.id).await?;
+        let sent = crate::letters::send_free_letter(h, &value.id)
+            .await
+            .map_err(|error| match error {
+                Error::VersionConflict => dmsg_types::invalid("FEEDBACK_LEGACY_PENDING_CONTACT"),
+                other => other,
+            })?;
         ensure(sent["state"] == "visible", Error::ExecutionUnknown)?;
         value.state = "sent".into();
         value.error = None;
@@ -440,35 +446,23 @@ async fn submit<H: Hold>(h: &Unlocked<'_, H>, value: &mut Feedback) -> Result<()
                 .await?;
         }
     }
-    for screenshot in &mut value.screenshots {
-        if screenshot.sha256.is_empty() {
-            let (file, version) = (screenshot.file.clone(), screenshot.version.clone());
-            screenshot.sha256 = h
-                .with(|c| Ok(c.library_manifest(&file, Some(&version))?.2.sha256))
-                .await?;
-        }
-    }
     let attachments = cloud_attachments(&value.screenshots)?;
     let input = compose_email(value, attachments);
-    let sent = send_email_fixed(
+    let delivered = send_email_fixed(
         h,
         input,
         FixedInternalDelivery {
             email_id: &value.id,
             on_before_deliver: mark_email_submitted,
-            on_rejected: if was_submitted {
-                keep_email_submitted
-            } else {
-                clear_email_submitted
-            },
+            previously_submitted: was_submitted,
+            on_rejected: clear_email_submitted,
         },
     )
-    .await?;
-    let accepted = sent["delivery"]["results"]
-        .as_array()
-        .and_then(|rows| rows.first())
-        .is_some_and(|row| row["ok"] == true);
-    ensure(accepted, Error::ExecutionUnknown)?;
+    .await;
+    if was_submitted && delivered == Err(Error::ResultExpired) {
+        value.state = "expired".into();
+    }
+    delivered?;
     value.submitted = true;
     value.state = "sent".into();
     value.error = None;
@@ -728,16 +722,16 @@ mod tests {
         let draft = c
             .save_feedback(&id, 0, "Submitted before crash", "Android", &[])
             .unwrap();
-        mark_email_submitted(&mut c, &id).unwrap();
+        mark_email_submitted(&c, &id).unwrap();
         let current = c.feedback().unwrap().unwrap();
         assert!(current.submitted);
         assert!(!current.editable);
         assert!(matches!(c.edit_feedback(&id), Err(Error::Pending)));
         // Confirmed first-attempt rejection returns the report to editable.
-        clear_email_submitted(&mut c, &id).unwrap();
+        clear_email_submitted(&c, &id).unwrap();
         assert!(c.feedback().unwrap().unwrap().editable);
         // Once cached in Sent after an ambiguous crash, retrying completes without re-sending.
-        mark_email_submitted(&mut c, &id).unwrap();
+        mark_email_submitted(&c, &id).unwrap();
         let local_id = c.local_sent_id(&id).unwrap();
         let me = c.account().unwrap().id.to_string();
         c.save_cached_email(&CachedEmailItem {
@@ -790,6 +784,32 @@ mod tests {
         assert!(!recovered.editable);
         assert!(recovered.submitted);
         assert!(recovered.error.is_none());
+    }
+
+    #[tokio::test]
+    async fn an_unconfirmed_report_without_replay_data_can_be_replaced_without_resending() {
+        let dir = TempDir::new();
+        let mut c = unlocked(&dir.0, false, None);
+        let id = random_hex();
+        let draft = c.save_feedback(&id, 0, "Original", "desktop", &[]).unwrap();
+        mark_email_submitted(&c, &id).unwrap();
+        for _ in 0..2 {
+            assert!(matches!(
+                send(&c.hold(), &id, draft.revision).await,
+                Err(Error::ResultExpired)
+            ));
+            let record = c.feedback().unwrap().unwrap();
+            assert_eq!(record.state, "expired");
+            assert!(!record.editable);
+        }
+        c.clear_feedback(&id, draft.revision).unwrap();
+        assert!(c.feedback().unwrap().is_none());
+        assert_eq!(
+            c.save_feedback(&random_hex(), 0, "New report", "", &[])
+                .unwrap()
+                .state,
+            "draft"
+        );
     }
 
     #[tokio::test]

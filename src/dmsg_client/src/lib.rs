@@ -121,6 +121,8 @@ pub fn error_code(error: &Error) -> String {
             code.as_str(),
             "RESPONSE_TOO_LARGE"
                 | "REQUEST_TOO_LARGE"
+                | "EMAIL_RECIPIENT_KEY_MISSING"
+                | "FEEDBACK_LEGACY_PENDING_CONTACT"
                 | "LOCAL_ACCOUNT_ONLY"
                 | "LOCAL_UNLOCK_FAILED"
                 | "KDF_BUSY"

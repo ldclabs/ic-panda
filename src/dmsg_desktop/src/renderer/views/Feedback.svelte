@@ -20,14 +20,14 @@
   const valid = () => alive && status.state === 'unlocked' && status.account === owner
   const frozen = $derived(form.busy || importing || !form.loaded || (!!form.record && form.record.state !== 'draft'))
   const bytes = $derived(new TextEncoder().encode(form.text).length)
-  const recordLabels = { draft: 'feedbackSaved', pending: 'feedbackPending', sent: 'feedbackSent' } as const
+  const recordLabels = { draft: 'feedbackSaved', pending: 'feedbackPending', sent: 'feedbackSent', expired: 'emailSendUnconfirmed' } as const
   const saveLabel = $derived(form.saving ? 'feedbackSaving' : form.dirty ? 'feedbackUnsaved' : form.record ? recordLabels[form.record.state] : null)
   const failure = $derived(importError || form.failure || form.record?.error || '')
-  const failureText = $derived(failure === 'VERSION_CONFLICT' && form.record?.state === 'pending' ? t('letterPendingContact')
+  const failureText = $derived(failure === 'FEEDBACK_LEGACY_PENDING_CONTACT' ? t('letterPendingContact')
     : failure === 'QUOTA_EXCEEDED' ? t('feedbackQuotaExceeded')
     : failure === 'REKEY_REQUIRED' ? t('letterRecipientKeyStale')
     : failure === 'POLICY_STALE' ? t('letterPolicyStale')
-    : failure === 'NOT_FOUND' ? t('emailRecipientKeyMissing')
+    : failure === 'EMAIL_RECIPIENT_KEY_MISSING' ? t('emailRecipientKeyMissing')
     : failure === 'FORBIDDEN' ? t('emailSafetyOrPolicyBlocked')
     : failure ? errorText(new CallError(failure)) : '')
 
@@ -111,6 +111,8 @@
         <div class="flex flex-wrap justify-end gap-2">
           {#if form.record?.state === 'sent'}
             <button class={buttonClass('primary')} onclick={() => form.clear()} data-testid="feedback-new">{t('feedbackNew')}</button>
+          {:else if form.record?.state === 'expired'}
+            <button class={buttonClass('primary')} disabled={form.busy} onclick={() => discarding = true} data-testid="feedback-new">{t('feedbackNew')}</button>
           {:else}
             {#if form.record?.state === 'pending' && form.record.editable}<button class={buttonClass('secondary')} disabled={form.busy} onclick={() => form.edit()}>{t('edit')}</button>{/if}
             {#if !form.record || form.record.state === 'draft'}<button class={buttonClass('ghost')} disabled={form.busy || importing || (!form.record && !form.text && !form.screenshots.length)} onclick={() => discarding = true}>{t('discard')}</button>{/if}

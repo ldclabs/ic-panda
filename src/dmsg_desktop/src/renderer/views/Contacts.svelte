@@ -176,6 +176,33 @@
 
   const selected = $derived(hits.find((h) => h.entry.id === selectedId)?.entry ?? null)
 
+  const blockedEmails = $derived(new Set([...(projection?.blocked_external ?? []), ...(projection?.standalone_blocked_external ?? [])]))
+
+  function emailBlocked(address: string) {
+    return blockedEmails.has(address) || blockedEmails.has(address.split('@')[1])
+  }
+
+  function composeTargets(rec: ContactRecord) {
+    const targets = rec.external_emails.map(({ address }) => ({
+      address, recipient: address,
+      blocked: emailBlocked(address)
+    }))
+    if (rec.dmsg) {
+      const account = rec.dmsg.account_id
+      targets.unshift({
+        address: dmsgMailRecipient(account, rec.dmsg.pinned_handle, rec.dmsg.display_handle),
+        recipient: account, blocked: blockedAccounts.includes(account)
+      })
+    }
+    return targets
+  }
+
+  function composeTo(target: { address: string; recipient: string }) {
+    const params = new URLSearchParams({ to: target.address })
+    if (target.recipient !== target.address) params.set('account', target.recipient)
+    go?.(`/inbox?${params}`)
+  }
+
   function effectiveName(rec: ContactRecord): string {
     if (rec.nickname.trim()) return rec.nickname.trim()
     if (rec.display_name?.trim()) return rec.display_name.trim()
@@ -776,16 +803,13 @@
 
             <div class="flex flex-wrap items-center gap-2">
               {#if (rec.dmsg || rec.external_emails.length) && go && !rec.blocked}
-                {@const composeTargets = [
-                  ...(rec.dmsg ? [dmsgMailRecipient(rec.dmsg.account_id, rec.dmsg.pinned_handle, rec.dmsg.display_handle)] : []),
-                  ...rec.external_emails.map((email) => email.address)
-                ]}
-                {#if composeTargets.length > 1}
+                {@const targets = composeTargets(rec)}
+                {#if targets.length > 1}
                   <DropdownMenu.Root dir={localeDir(locale())}>
-                    <DropdownMenu.Trigger class={buttonClass('primary', 'sm')}><Icon name="mail" />{t('emailWrite')}<Icon name="chevron-down" /></DropdownMenu.Trigger>
+                    <DropdownMenu.Trigger class={buttonClass('primary', 'sm')} disabled={targets.every(target => target.blocked)} data-testid="contact-compose"><Icon name="mail" />{t('emailWrite')}<Icon name="chevron-down" /></DropdownMenu.Trigger>
                     <DropdownMenu.Portal><DropdownMenu.Content class={menuContentClass}>
-                      {#each composeTargets as address (address)}
-                        <DropdownMenu.Item class={menuItemClass} onSelect={() => go?.(`/inbox?to=${encodeURIComponent(address)}`)}><bdi dir="ltr">{address}</bdi></DropdownMenu.Item>
+                      {#each targets as target (target.recipient)}
+                        <DropdownMenu.Item class={menuItemClass} disabled={target.blocked} onSelect={() => composeTo(target)}><bdi dir="ltr">{target.address}</bdi></DropdownMenu.Item>
                       {/each}
                     </DropdownMenu.Content></DropdownMenu.Portal>
                   </DropdownMenu.Root>
@@ -793,7 +817,8 @@
                   <button
                     type="button"
                     class={buttonClass('primary', 'sm')}
-                    onclick={() => go(`/inbox?to=${encodeURIComponent(composeTargets[0])}`)}
+                    disabled={targets[0].blocked}
+                    onclick={() => composeTo(targets[0])}
                   >
                     <Icon name="mail" />{t('emailWrite')}
                   </button>
@@ -852,7 +877,7 @@
                   <div class="flex min-w-0 items-center gap-2">
                     <Id id={email.address} full wrap copyLabel={t('copy')} />
                     {#if go && !rec.blocked}
-                      <button class={iconButtonClass('ghost', 'md', 'shrink-0')} title={t('emailWrite')} aria-label={t('emailWrite') + ' · ' + email.address} onclick={() => go(`/inbox?to=${encodeURIComponent(email.address)}`)}><Icon name="mail" /></button>
+                      <button class={iconButtonClass('ghost', 'md', 'shrink-0')} title={t('emailWrite')} aria-label={t('emailWrite') + ' · ' + email.address} disabled={emailBlocked(email.address)} onclick={() => go(`/inbox?to=${encodeURIComponent(email.address)}`)}><Icon name="mail" /></button>
                     {/if}
                   </div>
                   <Collapsible class="text-callout text-muted">

@@ -39,7 +39,9 @@ data class ContactDmsgLink(
 internal data class ContactMailTarget(
     val address: String,
     val accountId: String? = null,
-)
+) {
+    fun composition() = MailComposition(to = address, key = "to:" + (accountId ?: address))
+}
 
 data class ContactFieldItem(
     val label: String,

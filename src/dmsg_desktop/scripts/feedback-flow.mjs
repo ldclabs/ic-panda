@@ -98,6 +98,13 @@ export async function feedbackFlow({ app, main, shots, methods, calls, account, 
   await main.waitForFunction(() => !document.querySelector('[data-testid="feedback-form"]').textContent.includes('Saving encrypted'))
   await main.reload(); await text.waitFor()
   assert.equal(await text.inputValue(), '信'.repeat(1501), 'an oversized draft remains recoverable')
+  draft = { ...draft, state: 'expired', editable: false, error: 'RESULT_EXPIRED' }
+  await main.reload()
+  await main.getByTestId('feedback-new').click()
+  assert.equal(await send.count(), 0)
+  await main.getByTestId('feedback-discard-dialog').getByRole('button', { name: 'Discard', exact: true }).click()
+  await waitFor(() => draft === null)
+  assert.equal(await text.inputValue(), '')
   methods['files/import'] = originalImport
   console.log('Feedback: empty, autosave, reload, clipboard screenshot, failure, original-ID retry, new report, navigation, keyboard and locale/theme screenshots and UTF-8 draft limits passed.')
 }

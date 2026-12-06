@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -370,13 +371,13 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                         var chooseAddress by remember(entry.id) { mutableStateOf(false) }
                         val dmsgBlocked = blocked || !review?.warnings.isNullOrEmpty()
                         val targets = buildList {
-                            rec.dmsg?.let { add(it.mailRecipient to !dmsgBlocked) }
-                            rec.externalEmails.forEach { add(it.address to (!blocked && !projection.blocksAddress(it.address))) }
+                            rec.dmsg?.let { add(ContactMailTarget(it.mailRecipient, it.accountId) to !dmsgBlocked) }
+                            rec.externalEmails.forEach { add(ContactMailTarget(it.address) to (!blocked && !projection.blocksAddress(it.address))) }
                         }
                         if (targets.isNotEmpty()) Box {
                             Button(modifier = Modifier.testTag("contact-quick-compose"), enabled = targets.any { it.second },
                                 onClick = {
-                                    if (targets.size == 1) client.email.editors.open(MailComposition(to = targets.single().first))
+                                    if (targets.size == 1) client.email.editors.open(targets.single().first.composition())
                                     else chooseAddress = true
                                 }) {
                                 Icon(Icons.Outlined.MailOutline, null)
@@ -384,9 +385,11 @@ fun ContactDetailScreen(client: ClientController, state: UiState, contactId: Str
                                 Text(str(R.string.email_compose))
                             }
                             DropdownMenu(chooseAddress, { chooseAddress = false }) {
-                                targets.forEach { (address, enabled) ->
-                                    DropdownMenuItem(text = { Text(address) }, enabled = enabled,
-                                        onClick = { chooseAddress = false; client.email.editors.open(MailComposition(to = address)) })
+                                targets.forEach { (target, enabled) ->
+                                    DropdownMenuItem(text = {
+                                        Text(target.address, style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr))
+                                    }, enabled = enabled,
+                                        onClick = { chooseAddress = false; client.email.editors.open(target.composition()) })
                                 }
                             }
                         }

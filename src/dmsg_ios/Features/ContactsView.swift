@@ -588,8 +588,8 @@ struct ContactDetailView: View {
     @State private var safetyReport: ContactSafetyReportData?
     @State private var showingSafety = false
 
-    private func compose(to address: String) {
-        model.mailEditor.open(EmailComposition(initialTo: address), model: model)
+    private func compose(to address: String, accountId: String? = nil) {
+        model.mailEditor.open(EmailComposition(initialTo: address, contactAccountId: accountId), model: model)
     }
 
     private var isBlocked: Bool {
@@ -627,7 +627,7 @@ struct ContactDetailView: View {
                         let anyEnabled = (rec.dmsg != nil && !dmsgDisabled) || rec.externalEmails.contains { !isBlocked && !working && projection?.blocks($0.address) != true }
                         layout {
                             if totalChoices == 1, let dmsg = rec.dmsg {
-                                Button("Compose", systemImage: "envelope") { compose(to: dmsg.mailRecipient) }
+                                Button("Compose", systemImage: "envelope") { compose(to: dmsg.mailRecipient, accountId: dmsg.accountId) }
                                     .accessibilityIdentifier("contacts.quick.compose")
                                     .disabled(dmsgDisabled)
                             } else if totalChoices == 1, let email = rec.externalEmails.first {
@@ -637,7 +637,7 @@ struct ContactDetailView: View {
                             } else if totalChoices > 1 {
                                 Menu("Compose", systemImage: "envelope") {
                                     if let dmsg = rec.dmsg {
-                                        Button(dmsg.mailRecipient) { compose(to: dmsg.mailRecipient) }
+                                        Button(dmsg.mailRecipient) { compose(to: dmsg.mailRecipient, accountId: dmsg.accountId) }
                                             .disabled(dmsgDisabled)
                                     }
                                     ForEach(rec.externalEmails) { email in

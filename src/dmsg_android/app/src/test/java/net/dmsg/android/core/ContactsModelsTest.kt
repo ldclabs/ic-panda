@@ -63,6 +63,9 @@ class ContactsModelsTest {
         assertEquals("Alice Work", rec.effectiveName)
         assertEquals("@alice · alice@example.com", rec.subtitle)
         assertEquals("@alice", rec.dmsg?.mailRecipient)
+        val target = rec.mailTargets(null).first()
+        assertEquals(MailComposition(to = target.accountId!!).key, target.composition().key)
+        assertEquals("@alice", target.composition().to)
         assertEquals(listOf("@alice", "alice@example.com"), rec.mailRecipients(null))
         assertEquals(
             listOf("alice@example.com"),

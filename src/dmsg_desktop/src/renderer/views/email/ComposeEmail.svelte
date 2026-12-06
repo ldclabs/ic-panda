@@ -25,6 +25,7 @@
   let {
     open = $bindable(false),
     to = '',
+    account = '',
     cc = '',
     subjectInit = '',
     replyFrom = '',
@@ -39,6 +40,7 @@
   }: {
     open?: boolean
     to?: string
+    account?: string
     cc?: string
     subjectInit?: string
     replyFrom?: string
@@ -55,7 +57,7 @@
   const initialTo = untrack(() => to)
   const initialCc = untrack(() => cc)
   const initialSubject = untrack(() => subjectInit)
-  const draftKey = untrack(() => inReplyTo ? `email.reply.${inReplyTo}` : initialTo ? `email.to.${initialTo}` : 'email.compose')
+  const draftKey = untrack(() => inReplyTo ? `email.reply.${inReplyTo}` : initialTo ? `email.to.${account || initialTo}` : 'email.compose')
   const initialFrom = untrack(() => {
     const address = replyFrom.toLowerCase()
     if (!address.includes('@')) return 'primary'
@@ -372,7 +374,7 @@
               ? t('letterRecipientKeyStale')
               : code(e) === 'POLICY_STALE'
                 ? t('letterPolicyStale')
-                : code(e) === 'NOT_FOUND'
+                : code(e) === 'EMAIL_RECIPIENT_KEY_MISSING'
                   ? t('emailRecipientKeyMissing')
                   : errorText(e)
       }

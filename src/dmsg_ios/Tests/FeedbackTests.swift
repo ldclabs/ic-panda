@@ -24,7 +24,7 @@ import XCTest
         XCTAssertNotEqual(quota, InboxLoading.message(MobileError.Failure(code: "QUOTA_EXCEEDED")))
         XCTAssertEqual(
             feedbackSendFailure(MobileError.Failure(code: "NOT_FOUND")),
-            emailSendFailure(MobileError.Failure(code: "NOT_FOUND"))
+            InboxLoading.message(MobileError.Failure(code: "NOT_FOUND"))
         )
         XCTAssertEqual(
             feedbackSendFailure(MobileError.Failure(code: "FORBIDDEN")),

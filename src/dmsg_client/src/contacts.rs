@@ -53,6 +53,10 @@ pub const MAX_CONTACT_FIELDS: usize = 32;
 /// Maximum notes byte length per contact.
 pub const MAX_CONTACT_NOTES: usize = 4096;
 
+// Released v1 readers reject additional CBOR map keys. Their extensible field list
+// can carry display casing while the identity pin remains canonical on every device.
+const DISPLAY_HANDLE_FIELD: &str = "dmsg.display_handle";
+
 const PROJECTION_JOB_PREFIX: &str = "contact-projection-job:";
 const PROJECTION_META_KEY: &str = "contact-projection-meta";
 const PROJECTION_ACTION: &str = "dmsg/inbox/projection/v1";
@@ -225,6 +229,39 @@ pub struct ContactRecord {
 }
 
 impl ContactRecord {
+    fn encode_v1(&self) -> Zeroizing<Vec<u8>> {
+        let mut wire = self.clone();
+        if let Some(handle) = wire
+            .dmsg
+            .as_mut()
+            .and_then(|link| link.display_handle.take())
+        {
+            wire.fields.push(ContactField {
+                label: "Handle".into(),
+                kind: DISPLAY_HANDLE_FIELD.into(),
+                value: handle,
+            });
+        }
+        Zeroizing::new(canonical(&wire))
+    }
+
+    fn decode_v1(bytes: &[u8]) -> Result<Self> {
+        let mut record: Self = decode(bytes, crate::content::MAX_OBJECT)?;
+        ensure(record.format == CONTACT_FORMAT, Error::IntegrityFailed)?;
+        if let Some(link) = &mut record.dmsg
+            && let Some(pinned) = &link.pinned_handle
+            && let Some(i) = record.fields.iter().rposition(|field| {
+                field.kind == DISPLAY_HANDLE_FIELD
+                    && field.label == "Handle"
+                    && field.value.eq_ignore_ascii_case(pinned)
+            })
+        {
+            link.display_handle
+                .get_or_insert(record.fields.remove(i).value);
+        }
+        Ok(record)
+    }
+
     /// Effective UI display title (private nickname > display_name > handle > email > account_id).
     pub fn effective_name(&self) -> String {
         if !self.nickname.trim().is_empty() {
@@ -619,7 +656,7 @@ fn normalize_contact_input(
         ensure_valid(n.len() <= MAX_CONTACT_NOTES, "notes")?;
     }
 
-    let dmsg = match input.dmsg {
+    let mut dmsg = match input.dmsg {
         Some(mut link) => {
             let parsed = link
                 .account_id
@@ -669,6 +706,14 @@ fn normalize_contact_input(
         fields.push(ContactField { label, kind, value });
     }
 
+    // A full v1 card must remain editable even on devices that count the display
+    // field against the 32-field limit. Keep every user field and the canonical pin.
+    if fields.len() == MAX_CONTACT_FIELDS
+        && let Some(link) = &mut dmsg
+    {
+        link.display_handle = None;
+    }
+
     ensure_valid(
         !nickname.is_empty()
             || display_name.is_some()
@@ -700,8 +745,7 @@ impl Client {
         let obj = record(row)?;
         ensure(obj.kind == CONTACT_KIND, Error::NotFound)?;
         let plain = obj.open(self.environment(), self.roots()?)?;
-        let contact: ContactRecord = decode(&plain, crate::content::MAX_OBJECT)?;
-        ensure(contact.format == CONTACT_FORMAT, Error::IntegrityFailed)?;
+        let contact = ContactRecord::decode_v1(&plain)?;
         Ok((obj, contact))
     }
 
@@ -1045,7 +1089,7 @@ impl Client {
         let parent_rev = parent
             .map(str::to_owned)
             .or_else(|| existing.map(|e| e.revision.clone()));
-        let payload = Zeroizing::new(canonical(&rec));
+        let payload = rec.encode_v1();
         let (obj, conflict) =
             self.write(CONTACT_KIND, contact_id, parent_rev, false, &payload, None)?;
         let ops = if conflict {
@@ -1134,7 +1178,7 @@ impl Client {
             .unwrap_or_else(|| existing.revision.clone());
         let mut rec = existing.record.clone();
         rec.updated_at = now;
-        let payload = Zeroizing::new(canonical(&rec));
+        let payload = rec.encode_v1();
         let (obj, conflict) = self.write(
             CONTACT_KIND,
             existing.id.clone(),
@@ -2903,6 +2947,17 @@ mod tests {
         assert_eq!(link.visible_handle(), Some("ICPandaDAO"));
         assert_eq!(saved.record.effective_name(), "@ICPandaDAO");
 
+        let wire = saved.record.encode_v1();
+        let fields: serde_json::Value = decode(&wire, crate::content::MAX_OBJECT).unwrap();
+        assert!(fields["dmsg"].get("display_handle").is_none());
+        assert_eq!(fields["dmsg"]["pinned_handle"], "icpandadao");
+        assert_eq!(ContactRecord::decode_v1(&wire).unwrap(), saved.record);
+        // Also read the intermediate format written by clients that first added display_handle.
+        assert_eq!(
+            ContactRecord::decode_v1(&canonical(&saved.record)).unwrap(),
+            saved.record
+        );
+
         let hits = c
             .search_contacts("icpanda", ContactFilter::Dmsg, 10)
             .unwrap();
@@ -2963,6 +3018,29 @@ mod tests {
             )
             .unwrap_err();
         assert!(matches!(err, Error::InvalidInput(_)));
+
+        let full = normalize_contact_input(
+            saved.id.clone(),
+            ContactInput {
+                dmsg: saved.record.dmsg.clone(),
+                fields: (0..MAX_CONTACT_FIELDS)
+                    .map(|n| ContactField {
+                        kind: "text".into(),
+                        label: format!("Field {n}"),
+                        value: n.to_string(),
+                    })
+                    .collect(),
+                ..Default::default()
+            },
+            saved.record.updated_at,
+        )
+        .unwrap();
+        assert_eq!(full.fields.len(), MAX_CONTACT_FIELDS);
+        assert_eq!(
+            full.dmsg.as_ref().unwrap().visible_handle(),
+            Some("icpandadao")
+        );
+        assert_eq!(ContactRecord::decode_v1(&full.encode_v1()).unwrap(), full);
 
         let lowered = c
             .contact_confirm_identity_change(&saved.id, None, Some("icpandadao"), None)

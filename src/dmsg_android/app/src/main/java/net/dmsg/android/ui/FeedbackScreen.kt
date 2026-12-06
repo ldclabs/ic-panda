@@ -49,6 +49,7 @@ import net.dmsg.android.core.*
                     Text(
                         when (it.state) {
                             "sent" -> str(R.string.text_sent_a16d792)
+                            "expired" -> str(R.string.text_unconfirmed_a60145e)
                             "pending" -> str(R.string.text_waiting_for_confirmation_9c87aad)
                             else -> str(R.string.text_encrypted_draft_on_this_device_52e89e4)
                         },
@@ -96,7 +97,7 @@ import net.dmsg.android.core.*
                     Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text(str(R.string.text_add_screenshot_8363406))
                 }
             }
-            if (value?.state != "sent") Button(onClick = { confirming = true }, enabled = (form.text.isNotBlank() || form.files.isNotEmpty()) && bytes <= 4500 && !busy, modifier = Modifier.fillMaxWidth()) {
+            if (value?.state != "sent" && value?.state != "expired") Button(onClick = { confirming = true }, enabled = (form.text.isNotBlank() || form.files.isNotEmpty()) && bytes <= 4500 && !busy, modifier = Modifier.fillMaxWidth()) {
                 Text(if (value?.state == "pending") str(R.string.text_retry_original_report_4bb9eaa) else str(R.string.text_review_and_send_1d7f384))
             }
             if (value?.state == "pending" && value.editable) OutlinedButton(onClick = client.feedback::edit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
@@ -104,8 +105,8 @@ import net.dmsg.android.core.*
             }
             if (value != null && value.state != "pending") TextButton(onClick = { discard = true }, enabled = !busy) {
                 Text(
-                    if (value.state == "sent") str(R.string.text_new_feedback_c97ee75) else str(R.string.text_discard_draft_6008f2b),
-                    color = if (value.state == "sent") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    if (value.state != "draft") str(R.string.text_new_feedback_c97ee75) else str(R.string.text_discard_draft_6008f2b),
+                    color = if (value.state != "draft") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
             }
         }
@@ -138,5 +139,6 @@ import net.dmsg.android.core.*
 
 private fun feedbackSendError(code: String): String = when (code) {
     "QUOTA_EXCEEDED" -> str(R.string.feedback_quota_exceeded)
+    "FEEDBACK_LEGACY_PENDING_CONTACT" -> errorText("VERSION_CONFLICT")
     else -> emailSendError(code)
 }
