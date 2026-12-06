@@ -394,8 +394,9 @@ impl Client {
         }
         self.with_notification_store(&account, |store| {
             store.atomic(|store| {
-                if store
-                    .meta::<ReceiveContext>(RECEIVE)?
+                let previous = store.meta::<ReceiveContext>(RECEIVE)?;
+                if previous
+                    .as_ref()
                     .is_none_or(|previous| previous.registration != credential.context.registration)
                 {
                     // A revoked/removed registration starts a fresh account CAS
@@ -404,6 +405,16 @@ impl Client {
                     preference.remote_revision = 0;
                     store.set_meta("notification:settings", &preference)?;
                     store.delete_meta(SYNC)?;
+                }
+                if previous
+                    .as_ref()
+                    .is_some_and(|previous| previous.protocol_version < 2)
+                    && credential.context.protocol_version >= 2
+                {
+                    // v1 feeds filtered out Target::Email(None); rebuild from cursor 0 so an
+                    // existing mailbox entry behind the old cursor is not skipped.
+                    store.delete_meta("notification:snapshot")?;
+                    store.set_meta("notification:cursor", &0u64)?;
                 }
                 if self.secure().is_none() {
                     store.set_meta(CREDENTIAL, credential)?;
@@ -790,6 +801,7 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                     if is_email
                         && s.meta::<super::EmailFeed>(super::EMAIL_FEED)?
                             .is_some_and(|feed| feed.seq >= item.sync_seq)
+                        && old.as_ref().is_none_or(|old| item.version <= old.version)
                     {
                         // The local user may already have changed the mailbox after this feed entry.
                         continue;
@@ -802,12 +814,22 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                     }
                     let record_feed = is_email
                         && old.as_ref().is_none_or(|old| {
-                            item.version >= old.version && item.sync_seq >= old.sync_seq
+                            item.version > old.version
+                                || (item.version == old.version && item.sync_seq >= old.sync_seq)
                         });
                     let seq = item.sync_seq;
                     upsert(s, item)?;
                     if record_feed {
-                        s.set_meta(super::EMAIL_FEED, &super::EmailFeed { seq, pending: true })?;
+                        let next_seq = s
+                            .meta::<super::EmailFeed>(super::EMAIL_FEED)?
+                            .map_or(seq, |feed| feed.seq.max(seq));
+                        s.set_meta(
+                            super::EMAIL_FEED,
+                            &super::EmailFeed {
+                                seq: next_seq,
+                                pending: true,
+                            },
+                        )?;
                     }
                 }
                 if page["complete"] == true {
@@ -883,6 +905,7 @@ pub async fn revoke_receiver(h: &impl Hold, context: &ReceiveContext) -> Result<
                 s.delete_meta(SYNC)?;
                 s.delete_meta(RECEIVE)?;
                 s.delete_meta(CREDENTIAL)?;
+                super::clear_email_feed_pending(s)?;
                 s.delete_meta("notification:revoke_pending")
             })
         })
@@ -1144,8 +1167,19 @@ mod tests {
             )],
         )
         .await;
+        c.workspace
+            .store
+            .set_meta("notification:cursor", &42u64)
+            .unwrap();
         let renewed = register(&c.hold(), "en", None).await.unwrap().unwrap();
         assert_eq!((renewed.protocol_version, renewed.revision), (2, 2));
+        assert_eq!(
+            c.workspace
+                .store
+                .meta::<u64>("notification:cursor")
+                .unwrap(),
+            Some(0)
+        );
         assert_eq!(
             register(&c.hold(), "en", None).await.unwrap(),
             Some(renewed)
@@ -1639,8 +1673,9 @@ mod tests {
         // A local view that still lacks remote mail cannot replace the aggregate.
         let behind = c.pending_email_update().unwrap();
         assert!(
-            !c.project_email_notification(now_ms(), None, behind)
+            c.project_email_notification(now_ms(), None, behind)
                 .unwrap()
+                .is_none()
         );
         c.workspace
             .store
@@ -1651,9 +1686,10 @@ mod tests {
             .store
             .set_meta(crate::email::EMAIL_UNREAD_KEY, &0u64)
             .unwrap();
-        assert!(
+        assert_eq!(
             c.project_email_notification(now_ms(), None, caught_up)
-                .unwrap()
+                .unwrap(),
+            Some(true)
         );
         let after_local = c
             .workspace
@@ -1674,6 +1710,102 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!((after_stale.unread, after_stale.sync_seq), (Some(0), 6));
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn notifications_email_feed_accepts_higher_version_with_same_seq_and_clears_pending_on_opt_out()
+     {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let mut cred = credential(&c);
+        c.save_notification_credential(&cred).unwrap();
+        let context = cred.context.clone();
+        let mut first = Item::new(context.account.clone(), Target::Email(None), 5, now_ms());
+        first.unread = Some(1);
+        first.sync_seq = 0;
+        let mut newer_version = first.clone();
+        newer_version.version = 6;
+        newer_version.unread = Some(3);
+        let responses = [first.clone(), newer_version]
+            .into_iter()
+            .enumerate()
+            .map(|(index, entry)| {
+                (
+                    "GET",
+                    path(&context, &format!("feed?after={index}&limit=100")),
+                    Some(json!({"ok":true,"data":{"entries":[entry],"next_cursor":(index + 1).to_string(),"complete":true,"gap":false}})),
+                )
+            })
+            .collect();
+        let server = crate::testing::scripted_relay(&mut c, responses).await;
+        refresh(&c.hold(), &context).await.unwrap();
+        refresh(&c.hold(), &context).await.unwrap();
+        let stored = c
+            .workspace
+            .store
+            .notification_item(&first.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!((stored.version, stored.unread), (6, Some(3)));
+        assert!(c.pending_email_update().unwrap().is_some());
+
+        // Local mailbox has cursor=6 but unread=1; disabling notifications clears pending
+        // so offline/local projections stop staying pinned to the old remote count.
+        c.workspace
+            .store
+            .set_meta(crate::email::EMAIL_CURSOR_KEY, &6u64)
+            .unwrap();
+        c.workspace
+            .store
+            .set_meta(crate::email::EMAIL_UNREAD_KEY, &1u64)
+            .unwrap();
+        c.workspace
+            .store
+            .set_meta(crate::inbox::UNREAD, &0u64)
+            .unwrap();
+        let mut pref = settings(&c.workspace.store).unwrap();
+        pref.enabled = false;
+        super::super::configure(&c.workspace.store, pref.revision, pref).unwrap();
+        assert!(c.pending_email_update().unwrap().is_none());
+        assert_eq!(
+            c.project_email_notification(now_ms(), None, None).unwrap(),
+            Some(true)
+        );
+        assert_eq!(
+            c.workspace
+                .store
+                .notification_item(&first.id)
+                .unwrap()
+                .unwrap()
+                .unread,
+            Some(1)
+        );
+
+        // An expired receiver also unblocks stale pending state without losing feed.seq.
+        c.workspace
+            .store
+            .set_meta(
+                super::super::EMAIL_FEED,
+                &super::super::EmailFeed {
+                    seq: 9,
+                    pending: true,
+                },
+            )
+            .unwrap();
+        cred.context.expires_at = 1;
+        c.save_notification_credential(&cred).unwrap();
+        assert_eq!(
+            c.project_email_notification(now_ms(), None, None).unwrap(),
+            Some(false)
+        );
+        let feed = c
+            .workspace
+            .store
+            .meta::<super::super::EmailFeed>(super::super::EMAIL_FEED)
+            .unwrap()
+            .unwrap();
+        assert_eq!((feed.seq, feed.pending), (9, false));
         server.await.unwrap();
     }
 

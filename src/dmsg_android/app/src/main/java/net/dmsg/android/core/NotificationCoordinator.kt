@@ -44,20 +44,38 @@ class NotificationCoordinator(private val client: ClientController) {
                 target.id?.let { client.navigation.select("legacy:" + it) }
             }
             "email" -> {
+                val wasInbox = client.navigation.state.value.current.let {
+                    it.page == "email" && (it.folder.isEmpty() || it.folder == "inbox")
+                }
                 client.navigation.messageScope("email", "inbox")
                 val inbox = client.navigation.state.value.current
                 val intent = client.navigationIntent
-                target.id?.let { emailId ->
+                val emailId = target.id
+                if (emailId == null) {
+                    if (wasInbox) client.email.browse("inbox", syncRemote = true)
+                } else {
                     client.perform({ core ->
                         try {
                             core.emailGet(emailId, false)
+                            true to false
                         } catch (error: Exception) {
                             if (client.errorCode(error) != "NOT_FOUND") throw error
-                            core.emailsSync()
-                            core.emailGet(emailId, false)
+                            val synced = core.emailsSync().decode().objectValue().flag("changed")
+                            val found = try {
+                                core.emailGet(emailId, false)
+                                true
+                            } catch (retry: Exception) {
+                                if (client.errorCode(retry) != "NOT_FOUND") throw retry
+                                false
+                            }
+                            found to synced
                         }
-                    }, key = "notices:email-open", replace = true, quiet = true) {
-                        if (client.navigationIntent == intent && client.navigation.state.value.current == inbox) {
+                    }, key = "notices:email-open", replace = true, quiet = true) { (found, synced) ->
+                        if (synced) {
+                            client.email.browse()
+                            client.notices.refresh()
+                        }
+                        if (found && client.navigationIntent == intent && client.navigation.state.value.current == inbox) {
                             client.navigation.select(emailId)
                         }
                     }

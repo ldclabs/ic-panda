@@ -1971,10 +1971,11 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                                 }
                                 let arrival = store.meta::<(u64, String)>(EMAIL_PENDING_ARRIVAL)?;
                                 let before = if full { None } else { pending_before };
-                                let pending = arrival.is_some() || before.is_some();
-                                if c.project_email_notification(now_ms(), arrival, before)? {
+                                if let Some(updated) =
+                                    c.project_email_notification(now_ms(), arrival, before)?
+                                {
                                     store.delete_meta(EMAIL_PENDING_ARRIVAL)?;
-                                    return Ok(pending);
+                                    return Ok(updated);
                                 }
                                 Ok(false)
                             })

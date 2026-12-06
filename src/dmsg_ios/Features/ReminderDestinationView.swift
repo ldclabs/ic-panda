@@ -196,6 +196,11 @@ struct ReminderDestinationView: View {
                     } catch MobileError.Failure("NOT_FOUND") {
                         _ = try await engine.emailsSync()
                         guard epoch == model.epoch, !Task.isCancelled else { return }
+                        model.emailRevision &+= 1
+                        await model.loadEmailCounts()
+                        guard epoch == model.epoch, !Task.isCancelled else { return }
+                        await model.notifications.refresh(model)
+                        guard epoch == model.epoch, !Task.isCancelled else { return }
                         do { _ = try await engine.emailGet(emailId: id, allowRemoteImages: false) }
                         catch MobileError.Failure("NOT_FOUND") { resolvedId = nil }
                     }

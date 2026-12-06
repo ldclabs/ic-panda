@@ -647,6 +647,7 @@ pub fn configure(store: &Store, expected: u64, mut draft: Settings) -> Result<Se
         // inactive account, without waiting for device signing authority.
         if !draft.enabled {
             store.set_meta("notification:revoke_pending", &true)?;
+            clear_email_feed_pending(store)?;
         } else if store
             .meta::<serde_json::Value>("notification:receive")?
             .is_none()
@@ -664,6 +665,16 @@ const EMAIL_FEED: &str = "notification:email-feed";
 struct EmailFeed {
     seq: u64,
     pending: bool,
+}
+
+pub(super) fn clear_email_feed_pending(store: &Store) -> Result<()> {
+    if let Some(mut feed) = store.meta::<EmailFeed>(EMAIL_FEED)?
+        && feed.pending
+    {
+        feed.pending = false;
+        store.set_meta(EMAIL_FEED, &feed)?;
+    }
+    Ok(())
 }
 
 impl crate::Client {
@@ -700,14 +711,15 @@ impl crate::Client {
         }
     }
 
-    /// Project local business unread. False leaves a pending arrival for the
-    /// next sync when newer remote data still precedes the local mailbox.
+    /// Project local business unread. `None` leaves a pending arrival for the
+    /// next sync when newer remote data still precedes the local mailbox;
+    /// `Some(changed)` reports whether the stored summary row actually changed.
     pub(crate) fn project_email_notification(
         &self,
         now: u64,
         arrival: Option<(u64, String)>,
         before: Option<(u64, u64)>,
-    ) -> Result<bool> {
+    ) -> Result<Option<bool>> {
         let Some(account) = self
             .workspace
             .meta
@@ -715,7 +727,7 @@ impl crate::Client {
             .as_ref()
             .map(|a| a.id.to_string())
         else {
-            return Ok(true);
+            return Ok(Some(false));
         };
         let target = Target::Email(None);
         let id = item_id(&account, &target);
@@ -725,7 +737,13 @@ impl crate::Client {
             .meta::<u64>(crate::email::EMAIL_CURSOR_KEY)?
             .unwrap_or(0);
         if old.as_ref().is_some_and(|item| item.version > cursor) {
-            return Ok(false);
+            return Ok(None);
+        }
+        if store
+            .meta::<remote::ReceiveContext>("notification:receive")?
+            .is_some_and(|ctx| ctx.expires_at <= now)
+        {
+            clear_email_feed_pending(store)?;
         }
         let pending = store
             .meta::<EmailFeed>(EMAIL_FEED)?
@@ -734,7 +752,7 @@ impl crate::Client {
             && old.is_some()
             && before.map(|(seq, _)| seq) != Some(feed.seq)
         {
-            return Ok(false);
+            return Ok(None);
         }
         let previous = old.as_ref().map_or(0, |item| item.version);
         let arrival = match arrival {
@@ -751,13 +769,13 @@ impl crate::Client {
                 && unread != remote
                 && arrival.is_none()
             {
-                return Ok(false);
+                return Ok(None);
             }
             feed.pending = false;
             store.set_meta(EMAIL_FEED, &feed)?;
         }
         if old.is_none() && arrival.is_none() && unread == 0 {
-            return Ok(true);
+            return Ok(Some(false));
         }
         // A quiet local baseline has no arrival watermark yet. In particular,
         // legacy unread must not consume native mail cursor 1.
@@ -781,8 +799,7 @@ impl crate::Client {
                 item.hint_id = Some(id.clone());
             }
         }
-        upsert(store, item)?;
-        Ok(true)
+        Ok(Some(upsert(store, item)?))
     }
 
     /// Rebuild the unlocked account's projections from local authoritative data,

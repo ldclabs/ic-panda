@@ -187,6 +187,56 @@ async fn email_sync_keeps_a_full_pages_arrival_until_the_empty_tail_confirms_the
     server.await.unwrap();
 }
 
+#[tokio::test]
+async fn email_sync_empty_echo_clears_pending_without_reporting_changed() {
+    let dir = crate::testing::TempDir::new();
+    let mut c = crate::testing::unlocked(&dir.0, false, None);
+    let account = c.account().unwrap().id.to_string();
+    let mut item = Item::new(account.clone(), Target::Email(None), 5, 1);
+    item.sync_seq = 6;
+    item.unread = Some(2);
+    item.notified = 5;
+    item.quiet = true;
+    upsert(&c.workspace.store, item).unwrap();
+    c.workspace
+        .store
+        .set_meta(crate::email::EMAIL_CURSOR_KEY, &5u64)
+        .unwrap();
+    c.workspace
+        .store
+        .set_meta(crate::email::EMAIL_UNREAD_KEY, &2u64)
+        .unwrap();
+    c.workspace
+        .store
+        .set_meta(crate::inbox::UNREAD, &0u64)
+        .unwrap();
+    c.workspace
+        .store
+        .set_meta(
+            EMAIL_FEED,
+            &EmailFeed {
+                seq: 6,
+                pending: true,
+            },
+        )
+        .unwrap();
+    let requests = [("emails", 5), ("emails-index", 0), ("emails-sent", 0)]
+        .into_iter()
+        .map(|(stream, after)| {
+            (
+                "GET",
+                format!("/v1/inboxes/{account}/{stream}?after={after}&limit=100"),
+                Some(json!({"ok":true,"data":{"entries":[],"next_cursor":after}})),
+            )
+        })
+        .collect();
+    let server = crate::testing::scripted_relay(&mut c, requests).await;
+    let report = crate::email::sync_emails(&c.hold()).await.unwrap();
+    assert_eq!(report["changed"], false);
+    assert!(c.pending_email_update().unwrap().is_none());
+    server.await.unwrap();
+}
+
 #[test]
 fn notifications_action_center_lists_only_actionable_items_in_priority_order() {
     let dir = crate::testing::TempDir::new();
