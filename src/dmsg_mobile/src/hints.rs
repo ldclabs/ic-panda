@@ -12,7 +12,7 @@ use tokio::sync::Notify;
 #[uniffi::export(callback_interface)]
 pub trait HintObserver: Send + Sync {
     fn connected(&self, connected: bool);
-    /// `news`: a `content` hint this device has not read yet.
+    /// `news`: unseen content, or an email arrival that also warrants a notification feed read.
     fn hint(&self, kind: String, resource: Option<String>, news: bool);
 }
 
@@ -64,10 +64,12 @@ async fn listen<H: Hold>(
                 if hint.account != account {
                     continue;
                 }
-                let news = hint.kind == "content"
-                    && h.with(|c| Ok(dmsg_client::sync::hint_is_news(c, hint.cursor)))
-                        .await
-                        .map_err(failure)?;
+                let news = match hint.kind.as_str() {
+                    "content" => h.with(|c| Ok(dmsg_client::sync::hint_is_news(c, hint.cursor)))
+                        .await.map_err(failure)?,
+                    "email" => !hint.is_control(),
+                    _ => false,
+                };
                 observer.hint(hint.kind, hint.resource, news);
             }
         }

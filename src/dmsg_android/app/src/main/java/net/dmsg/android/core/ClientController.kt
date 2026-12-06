@@ -191,7 +191,7 @@ class ClientController internal constructor(private val application: Application
         }
     }
     internal val isAppForeground get() = appForeground
-    internal fun receivedHint(kind: String, resource: String?) {
+    internal fun receivedHint(kind: String, resource: String?, news: Boolean) {
         when (kind) {
             "channel", "message" -> messages.hint(resource)
             "read" -> messages.hintRead(resource)
@@ -199,7 +199,7 @@ class ClientController internal constructor(private val application: Application
             "inbox", "letter", "email" -> {
                 if (kind != "email") letters.refresh()
                 email.browse(syncRemote = true)
-                notices.refresh(receive = true)
+                if (kind != "email" || news) notices.refresh(receive = true)
             }
             "notification" -> notices.refresh(receive = true)
             "file-request" -> fileRequests.browse()

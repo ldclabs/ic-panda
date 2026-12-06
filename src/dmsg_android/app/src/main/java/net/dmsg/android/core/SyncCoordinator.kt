@@ -57,7 +57,7 @@ class SyncCoordinator(private val client: ClientController, private val scope: C
                             scope.launch {
                                 if (!client.accepts(stamp)) return@launch
                                 if (kind == "content" && news) hintsCore.requestContentSync()
-                                client.receivedHint(kind, resource)
+                                client.receivedHint(kind, resource, news)
                             }
                         }
                     }, operation) }

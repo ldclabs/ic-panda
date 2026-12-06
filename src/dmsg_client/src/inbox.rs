@@ -746,6 +746,7 @@ impl Client {
         if letters.is_empty() {
             return Ok(());
         }
+        let before = self.pending_email_update()?;
         let keys = self.keys()?;
         let account = self.me()?;
         let blocked = self.blocked_account_set()?;
@@ -763,7 +764,8 @@ impl Client {
             self.workspace.put_private(keys, &key, letter)?;
         }
         self.workspace.store.set_meta(UNREAD, &unread)?;
-        self.project_email_notification(now, None)
+        self.project_email_notification(now, None, before)?;
+        Ok(())
     }
 
     /// Unread visible letters from unblocked accounts other than this account.

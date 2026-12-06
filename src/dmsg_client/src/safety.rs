@@ -78,6 +78,7 @@ impl Client {
 
     fn save_blocks(&self, value: &Blocks, changed: bool) -> Result<()> {
         self.workspace.store.atomic(|_| {
+            let before = self.pending_email_update()?;
             self.workspace.put_private(self.keys()?, BLOCKS, value)?;
             if changed {
                 let now = crate::now_ms();
@@ -86,7 +87,7 @@ impl Client {
                 self.workspace
                     .store
                     .delete_meta(crate::email::EMAIL_UNREAD_KEY)?;
-                self.project_email_notification(now, None)?;
+                self.project_email_notification(now, None, before)?;
             }
             Ok(())
         })

@@ -1929,6 +1929,11 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
         ("emails-sent", EMAIL_SENT_CURSOR_KEY),
     ] {
         let saved = h.with(|c| c.workspace.store.meta::<u64>(key)).await?;
+        let pending_before = if key == EMAIL_CURSOR_KEY {
+            h.with(|c| c.pending_email_update()).await?
+        } else {
+            None
+        };
         let mut cursor = saved.unwrap_or(0);
         loop {
             let page = email_page(&h, stream, cursor).await?;
@@ -1948,23 +1953,33 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
                             || !contiguous)
                     })
                     .await?;
-                if !page.entries.is_empty() || saved.is_none() || catchup {
+                if !page.entries.is_empty()
+                    || saved.is_none()
+                    || catchup
+                    || pending_before.is_some()
+                {
                     incoming +=
                         apply_incoming_page(&h, trust.as_ref(), page.entries, !catchup).await?;
-                    h.with(|c| {
-                        c.workspace.store.atomic(|store| {
-                            save_email_cursor(c, key, cursor, inbox_cursor)?;
-                            if full && catchup {
-                                store.set_meta(EMAIL_CATCHUP, &true)?;
-                            } else {
-                                store.delete_meta(EMAIL_CATCHUP)?;
-                            }
-                            let arrival = store.meta::<(u64, String)>(EMAIL_PENDING_ARRIVAL)?;
-                            c.project_email_notification(now_ms(), arrival)?;
-                            store.delete_meta(EMAIL_PENDING_ARRIVAL)
+                    changed |= h
+                        .with(|c| {
+                            c.workspace.store.atomic(|store| {
+                                save_email_cursor(c, key, cursor, inbox_cursor)?;
+                                if full && catchup {
+                                    store.set_meta(EMAIL_CATCHUP, &true)?;
+                                } else {
+                                    store.delete_meta(EMAIL_CATCHUP)?;
+                                }
+                                let arrival = store.meta::<(u64, String)>(EMAIL_PENDING_ARRIVAL)?;
+                                let before = if full { None } else { pending_before };
+                                let pending = arrival.is_some() || before.is_some();
+                                if c.project_email_notification(now_ms(), arrival, before)? {
+                                    store.delete_meta(EMAIL_PENDING_ARRIVAL)?;
+                                    return Ok(pending);
+                                }
+                                Ok(false)
+                            })
                         })
-                    })
-                    .await?;
+                        .await?;
                 }
             } else {
                 sent += h
@@ -3000,17 +3015,20 @@ pub async fn decide_screener<H: Hold>(
     .await?;
 
     h.with(|c| {
-        if decision == "allow" {
-            if let Some(mut item) = c.load_cached_email(email_id)? {
-                item.summary.folder = "inbox".into();
-                item.summary.expires_at = None;
-                c.save_cached_email(&item)?;
+        c.workspace.store.atomic(|_| {
+            let before = c.pending_email_update()?;
+            if decision == "allow" {
+                if let Some(mut item) = c.load_cached_email(email_id)? {
+                    item.summary.folder = "inbox".into();
+                    item.summary.expires_at = None;
+                    c.save_cached_email(&item)?;
+                }
+            } else {
+                c.delete_cached_email(email_id)?;
             }
-        } else {
-            c.delete_cached_email(email_id)?;
-        }
-        c.project_email_notification(now_ms(), None)?;
-        Ok(())
+            c.project_email_notification(now_ms(), None, before)?;
+            Ok(())
+        })
     })
     .await?;
     Ok(res)
@@ -3059,21 +3077,24 @@ pub async fn mark_email<H: Hold>(
     .await?;
 
     h.with(|c| {
-        if let Some(mut item) = c.load_cached_email(email_id)? {
-            if let Some(f) = folder {
-                // The relay returns a Sent copy moved to `inbox` to Sent.
-                item.summary.folder = if is_sent && f == "inbox" { "sent" } else { f }.into();
+        c.workspace.store.atomic(|_| {
+            let before = c.pending_email_update()?;
+            if let Some(mut item) = c.load_cached_email(email_id)? {
+                if let Some(f) = folder {
+                    // The relay returns a Sent copy moved to `inbox` to Sent.
+                    item.summary.folder = if is_sent && f == "inbox" { "sent" } else { f }.into();
+                }
+                if let Some(r) = read {
+                    item.summary.read = r;
+                }
+                if let Some(s) = starred {
+                    item.summary.starred = s;
+                }
+                c.save_cached_email(&item)?;
             }
-            if let Some(r) = read {
-                item.summary.read = r;
-            }
-            if let Some(s) = starred {
-                item.summary.starred = s;
-            }
-            c.save_cached_email(&item)?;
-        }
-        c.project_email_notification(now_ms(), None)?;
-        Ok(())
+            c.project_email_notification(now_ms(), None, before)?;
+            Ok(())
+        })
     })
     .await?;
     Ok(res)

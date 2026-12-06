@@ -21,17 +21,25 @@ const SILENCE: Duration = Duration::from_secs(60);
 pub struct Hint {
     /// The account the hint is for.
     pub account: String,
-    /// `connect`, `mcp-event`, `channel`, `inbox`, `notification`, `content` or `read`.
+    /// `connect`, `mcp-event`, `channel`, `inbox`, `email`, `notification`, `content` or `read`.
     pub kind: String,
     /// The channel of a `channel` or `read` hint.
     #[serde(default)]
     pub resource: Option<String>,
-    /// A `channel` hint's `message` or `control`.
+    /// A channel or email event subtype.
     #[serde(default)]
     pub event: Option<String>,
     /// How far a `content` hint's account content moved.
     #[serde(default)]
     pub cursor: Option<u64>,
+}
+
+impl Hint {
+    /// A state-only change wakes unlocked business sync without announcing an arrival.
+    pub fn is_control(&self) -> bool {
+        matches!(self.kind.as_str(), "channel" | "email")
+            && self.event.as_deref() == Some("control")
+    }
 }
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
@@ -139,6 +147,11 @@ mod tests {
 
     #[test]
     fn only_hint_frames_are_hints_and_extra_fields_stay_optional() {
+        let email = parse(r#"{"type":"hint","account":"a","kind":"email"}"#).unwrap();
+        assert!(!email.is_control());
+        let control =
+            parse(r#"{"type":"hint","account":"a","kind":"email","event":"control"}"#).unwrap();
+        assert!(control.is_control());
         assert_eq!(
             parse(r#"{"type":"hint","account":"a","kind":"content","cursor":7}"#),
             Some(Hint {

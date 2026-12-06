@@ -386,3 +386,58 @@ async fn notifications_fresh_install_stays_opt_in() {
     assert_eq!(read["global"]["enabled"], false);
     assert!(read["account"].is_null());
 }
+
+#[tokio::test]
+async fn notifications_email_control_hint_wakes_unlocked_sync_without_locked_alert() {
+    let dir = testing::TempDir::new();
+    let d = std::sync::Arc::new(daemon(
+        &dir,
+        testing::unlocked(&dir.path("workspace"), false, None),
+    ));
+    let account = d.client().lock().await.session_state().account.unwrap();
+    let control = dmsg_client::hint_channel::Hint {
+        account: account.clone(),
+        kind: "email".into(),
+        resource: None,
+        event: Some("control".into()),
+        cursor: None,
+    };
+
+    // Unlocked: wakes email sync without triggering a spurious feed poll.
+    let email_wake = d.notifications.email.notified();
+    let receive_wake = d.notifications.receive.notified();
+    tokio::pin!(email_wake);
+    tokio::pin!(receive_wake);
+    email_wake.as_mut().enable();
+    receive_wake.as_mut().enable();
+    crate::hints::handle(&d, &account, &control).await;
+    tokio::time::timeout(std::time::Duration::from_millis(200), email_wake)
+        .await
+        .expect("unlocked email control hint should wake email sync");
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_millis(50), receive_wake)
+            .await
+            .is_err(),
+        "unlocked email control hint should not wake notification feed"
+    );
+
+    // Locked without receiver credential: ignored without unverified alert or feed wake.
+    d.client().lock().await.lock();
+    let receive_locked = d.notifications.receive.notified();
+    tokio::pin!(receive_locked);
+    receive_locked.as_mut().enable();
+    crate::hints::handle(&d, &account, &control).await;
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_millis(50), receive_locked)
+            .await
+            .is_err(),
+        "locked email control hint should not wake notification feed"
+    );
+    let status = d
+        .call_notifications("notifications/status", &json!({}))
+        .await
+        .unwrap();
+    assert_eq!(status["counts"]["actionable"], 0);
+    assert_eq!(status["counts"]["unread"], 0);
+    assert_eq!(status["counts"]["unverified"], false);
+}

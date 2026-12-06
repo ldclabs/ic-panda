@@ -751,7 +751,7 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                     ensure(
                         item.account == context.account
                             && item.id == super::item_id(&item.account, &item.target)
-                            && item.version > 0
+                            && (item.version > 0 || item.target == Target::Email(None))
                             && !item.target.local_only(),
                         Error::IntegrityFailed,
                     )?;
@@ -786,13 +786,29 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                         };
                     }
                     let old = s.notification_item(&item.id)?;
+                    let is_email = item.target == Target::Email(None);
+                    if is_email
+                        && s.meta::<super::EmailFeed>(super::EMAIL_FEED)?
+                            .is_some_and(|feed| feed.seq >= item.sync_seq)
+                    {
+                        // The local user may already have changed the mailbox after this feed entry.
+                        continue;
+                    }
                     if let Some(old) = old.as_ref().filter(|old| old.version == item.version) {
                         item.quiet |= old.quiet;
                     } else if cursor == 0 && item.category() != Category::Security {
                         item.quiet = true;
                         item.pending_since = now;
                     }
+                    let record_feed = is_email
+                        && old.as_ref().is_none_or(|old| {
+                            item.version >= old.version && item.sync_seq >= old.sync_seq
+                        });
+                    let seq = item.sync_seq;
                     upsert(s, item)?;
+                    if record_feed {
+                        s.set_meta(super::EMAIL_FEED, &super::EmailFeed { seq, pending: true })?;
+                    }
                 }
                 if page["complete"] == true {
                     if let Some(generation) = snapshot {
@@ -1536,12 +1552,128 @@ mod tests {
                 (seq, Some(3), notified)
             );
             assert_eq!(before.hint_id, None);
-            c.project_email_notification(now_ms(), None).unwrap();
+            c.project_email_notification(now_ms(), None, None).unwrap();
             assert_eq!(
                 c.workspace.store.notification_item(&mail.id).unwrap(),
                 Some(before)
             );
         }
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn notifications_email_feed_accepts_version_zero_and_local_writes_do_not_stall() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let credential = credential(&c);
+        c.save_notification_credential(&credential).unwrap();
+        let context = &credential.context;
+        let mut baseline = Item::new(context.account.clone(), Target::Email(None), 0, now_ms());
+        baseline.unread = Some(1);
+        baseline.sync_seq = 1;
+        baseline.notified = 0;
+        let mut blocked_bump = baseline.clone();
+        blocked_bump.version = 5;
+        blocked_bump.notified = 5;
+        blocked_bump.sync_seq = 6;
+        blocked_bump.unread = Some(2);
+        let mut stale = blocked_bump.clone();
+        stale.sync_seq = 5;
+        stale.unread = Some(9);
+        let responses = [baseline.clone(), blocked_bump.clone(), stale, blocked_bump]
+            .into_iter()
+            .enumerate()
+            .map(|(index, entry)| {
+                (
+                    "GET",
+                    path(context, &format!("feed?after={index}&limit=100")),
+                    Some(json!({"ok":true,"data":{"entries":[entry],"next_cursor":(index + 1).to_string(),"complete":true,"gap":false}})),
+                )
+            })
+            .collect();
+        let server = crate::testing::scripted_relay(&mut c, responses).await;
+        // Quiet version=0 baseline from legacy unread is accepted and stays silent.
+        refresh(&c.hold(), context).await.unwrap();
+        let stored = c
+            .workspace
+            .store
+            .notification_item(&baseline.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (
+                stored.version,
+                stored.notified,
+                stored.sync_seq,
+                stored.unread
+            ),
+            (0, 0, 1, Some(1))
+        );
+
+        // Non-email_items server sequence bump (sync_seq=6 > EMAIL_CURSOR_KEY=5):
+        // offline reconcile preserves remote state, while an authoritative local write
+        // updates unread immediately and keeps sync_seq=6 against delayed feed entries.
+        c.workspace
+            .store
+            .set_meta(crate::email::EMAIL_CURSOR_KEY, &5u64)
+            .unwrap();
+        c.workspace
+            .store
+            .set_meta(crate::email::EMAIL_UNREAD_KEY, &0u64)
+            .unwrap();
+        c.workspace
+            .store
+            .set_meta(crate::inbox::UNREAD, &0u64)
+            .unwrap();
+        refresh(&c.hold(), context).await.unwrap();
+        c.project_email_notification(now_ms(), None, None).unwrap();
+        assert_eq!(
+            c.workspace
+                .store
+                .notification_item(&baseline.id)
+                .unwrap()
+                .unwrap()
+                .unread,
+            Some(2)
+        );
+        // A local view that still lacks remote mail cannot replace the aggregate.
+        let behind = c.pending_email_update().unwrap();
+        assert!(
+            !c.project_email_notification(now_ms(), None, behind)
+                .unwrap()
+        );
+        c.workspace
+            .store
+            .set_meta(crate::email::EMAIL_UNREAD_KEY, &2u64)
+            .unwrap();
+        let caught_up = c.pending_email_update().unwrap();
+        c.workspace
+            .store
+            .set_meta(crate::email::EMAIL_UNREAD_KEY, &0u64)
+            .unwrap();
+        assert!(
+            c.project_email_notification(now_ms(), None, caught_up)
+                .unwrap()
+        );
+        let after_local = c
+            .workspace
+            .store
+            .notification_item(&baseline.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (after_local.unread, after_local.open, after_local.sync_seq),
+            (Some(0), false, 6)
+        );
+        refresh(&c.hold(), context).await.unwrap();
+        refresh(&c.hold(), context).await.unwrap(); // replay of seq=6 after the local write
+        let after_stale = c
+            .workspace
+            .store
+            .notification_item(&baseline.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!((after_stale.unread, after_stale.sync_seq), (Some(0), 6));
         server.await.unwrap();
     }
 

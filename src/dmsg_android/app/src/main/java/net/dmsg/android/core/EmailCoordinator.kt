@@ -563,10 +563,13 @@ class EmailCoordinator(private val client: ClientController) {
         }, key = "email:browse", replace = true, quiet = true, onError = { emails.fail(request, it) }) { (list, counts) ->
             if (emails.accept(request, list)) countsValue.value = counts
         }
-        if (syncRemote) client.perform({ it.emailsSync() }, key = "email:sync", quiet = true,
-            onError = { syncError.value = it }) {
+        if (syncRemote) client.perform({ it.emailsSync().decode().objectValue().flag("changed") }, key = "email:sync", quiet = true,
+            onError = { syncError.value = it }) { changed ->
             syncError.value = null
-            browse()
+            if (changed) {
+                browse()
+                client.notices.refresh()
+            }
         }
         if (folder == "screener") client.perform({ parseScreenerStatus(it.emailScreenerStatus().decode()) },
             key = "email:pool", replace = true, quiet = true) { screenerValue.value = it }

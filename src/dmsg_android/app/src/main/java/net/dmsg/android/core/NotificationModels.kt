@@ -113,10 +113,11 @@ data class ReminderItem(val id: String, val account: String, val target: NoticeT
 }
 fun parseReminder(value: JsonElement) = value.objectValue().let {
     val id = it.required("id"); val version = canonicalNoticeVersion(it.required("version"))
+    val target = parseNoticeTarget(it["target"]!!)
     val syncSeq = it.text("sync_seq")?.let(::canonicalNoticeVersion) ?: version
     val hintId = it.text("hint_id")?.also { h -> check(noticeHash(h)) { "INTEGRITY_FAILED" } }
-    check(noticeHash(id) && validAccount(it.required("account")) && version > 0u) { "INTEGRITY_FAILED" }
-    ReminderItem(id, it.required("account"), parseNoticeTarget(it["target"]!!), version, syncSeq, hintId, it.requiredFlag("open"), it.unsigned("unread"), it.requiredFlag("unverified"), it.requiredUnsigned("updated_at"), it.unsigned("deadline"), it.unsigned("snoozed_until"))
+    check(noticeHash(id) && validAccount(it.required("account")) && (version > 0u || (target.kind == "email" && target.id == null))) { "INTEGRITY_FAILED" }
+    ReminderItem(id, it.required("account"), target, version, syncSeq, hintId, it.requiredFlag("open"), it.unsigned("unread"), it.requiredFlag("unverified"), it.requiredUnsigned("updated_at"), it.unsigned("deadline"), it.unsigned("snoozed_until"))
 }
 data class ReminderPage(val items: List<ReminderItem>, val next: UInt?)
 fun parseReminderPage(value: JsonElement): ReminderPage {

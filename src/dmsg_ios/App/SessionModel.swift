@@ -1157,7 +1157,7 @@ final class SessionModel {
             inboxHints &+= 1
             Task { await refreshHintedInbox() }
         case "email":
-            Task { await refreshHintedInbox(email: true) }
+            Task { await refreshHintedInbox(email: true, receive: news) }
         case "notification":
             Task { await notifications.refresh(self, receive: true) }
         case "connect":
@@ -1166,7 +1166,7 @@ final class SessionModel {
         }
     }
 
-    private func refreshHintedInbox(email: Bool = false) async {
+    private func refreshHintedInbox(email: Bool = false, receive: Bool = true) async {
         guard let engine, unlocked, !concealed else { return }
         let current = epoch
         if email {
@@ -1178,7 +1178,7 @@ final class SessionModel {
         }
         guard current == epoch, !Task.isCancelled else { return }
         await loadEmailCounts()
-        if current == epoch { await notifications.refresh(self, receive: true) }
+        if current == epoch { await notifications.refresh(self, receive: receive) }
     }
 
     /// The delayed read also updates the list when no conversation is open.

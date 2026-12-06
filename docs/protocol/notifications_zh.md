@@ -8,7 +8,8 @@ v2 回归**业务状态 + 展示去重**二态模型，移除 v1 的视口查看
 
 - **业务状态（唯一真相源，对用户可见）**：决定待办中心列表、导航角标与 App 图标角标。
   - 频道通知使用读者私有的跨设备已读游标 `max(cursor.seen, cursor.read)` 判断 `open`（`cursor.seen` 仅用于读者本人通知投影与 `read` hint，绝不暴露给其他频道成员；对外已读回执仍仅使用显式开启时写入的 `cursor.read`）。
-  - 原生 PQ 邮件（`dmsg-email/1`）使用单邮箱汇总投影 `Target::Email(None)`：`inbox` 他人直达新邮件递增 `version`（`arrival_cursor`），触发提醒与未读计数；`screener` 仅计入邮件页待筛选数，不弹通知、不计入 App 角标；Screener 批准入箱（`allow`）、已读、重标未读、归档与删除更新 `sync_seq`（`email_items.cursor`）与 `unread` / `open`，**不递增 `version`**，因此重标未读与放行入箱会立即更新角标而**绝不重复弹窗**。
+  - 原生 PQ 邮件（`dmsg-email/1`）使用单邮箱汇总投影 `Target::Email(None)`：首次直达新邮件之前的静默基线保持 `version = "0"`（`notified = "0"`），不占用原生 `email_items.cursor = 1`；`inbox` 他人直达新邮件递增 `version`（`arrival_cursor`），触发提醒与未读计数；`screener` 仅计入邮件页待筛选数，不弹通知、不计入 App 角标；Screener 批准入箱（`allow`）、已读、重标未读、归档、删除、旧私信状态及屏蔽变更更新与 `email_items.cursor` 解耦的单调 `sync_seq` 及 `unread` / `open`，**不递增 `version`**，因此重标未读与放行入箱会立即更新角标而**绝不重复弹窗**。筛查到达、自发邮件与邮箱状态变更通过 `hint("email", {event: "control"})` 仅唤醒在线已解锁设备同步，不触发锁定态提醒或旧推送。
+    本地邮件分页游标只记录这台设备已同步的位置。邮箱汇总的 `sync_seq` 保留最近一次接受的服务端水位，首次收到通知流前为 `"0"`。
   - 旧私信（`legacy letters`）为只读历史兼容，未读数合并计入 `Target::Email(None)`，不再新建独立 `Target::Inbox(Some(_))` 提醒，也不重复累加角标；仍保留历史路由点击打开 `legacy:<order_id>`。
   - 铃铛入口为**纯待办中心**，仅展示并计数当前账户的 `is_actionable(now)` 事项：认证待执行恢复（`security`）、待审批与可投票多签钱包提案（`action`）、阻塞本地任务（`task`）、设备服务告警（`service`）以及距到期 ≤ 24 小时的正式会员（`plan`）。
 - **展示去重状态（纯内部，不对用户暴露已读/未读）**：`notified`、`stage`、`attempted_at`、`pending_since`、`snoozed_until` 与投递记录。系统受理、点击、划掉横幅均不能推进业务已读、商业通知签收或 Agent handled 状态。

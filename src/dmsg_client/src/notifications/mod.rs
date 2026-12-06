@@ -658,6 +658,14 @@ pub fn configure(store: &Store, expected: u64, mut draft: Settings) -> Result<Se
     Ok(draft)
 }
 
+const EMAIL_FEED: &str = "notification:email-feed";
+
+#[derive(Serialize, Deserialize)]
+struct EmailFeed {
+    seq: u64,
+    pending: bool,
+}
+
 impl crate::Client {
     /// Project the connector host's committed receive watermark. The Mail watch
     /// does not opt the owner into system alerts; that is a separate preference.
@@ -684,13 +692,22 @@ impl crate::Client {
         Ok(())
     }
 
-    /// Project the single per-account email mailbox summary (PQ Email `inbox` +
-    /// unread legacy letters; excludes `screener`, `sent`, `archive`, `trash`).
+    /// Capture the feed revision and local unread count before a mailbox write or sync.
+    pub(crate) fn pending_email_update(&self) -> Result<Option<(u64, u64)>> {
+        match self.workspace.store.meta::<EmailFeed>(EMAIL_FEED)? {
+            Some(feed) if feed.pending => Ok(Some((feed.seq, self.email_inbox_unread()?))),
+            _ => Ok(None),
+        }
+    }
+
+    /// Project local business unread. False leaves a pending arrival for the
+    /// next sync when newer remote data still precedes the local mailbox.
     pub(crate) fn project_email_notification(
         &self,
         now: u64,
         arrival: Option<(u64, String)>,
-    ) -> Result<()> {
+        before: Option<(u64, u64)>,
+    ) -> Result<bool> {
         let Some(account) = self
             .workspace
             .meta
@@ -698,7 +715,7 @@ impl crate::Client {
             .as_ref()
             .map(|a| a.id.to_string())
         else {
-            return Ok(());
+            return Ok(true);
         };
         let target = Target::Email(None);
         let id = item_id(&account, &target);
@@ -707,23 +724,46 @@ impl crate::Client {
         let cursor = store
             .meta::<u64>(crate::email::EMAIL_CURSOR_KEY)?
             .unwrap_or(0);
-        // The v2 feed already includes legacy letters. Keep a newer aggregate
-        // intact until the local mailbox has actually caught up with it.
-        if old.as_ref().is_some_and(|item| item.sync_seq > cursor) {
-            return Ok(());
+        if old.as_ref().is_some_and(|item| item.version > cursor) {
+            return Ok(false);
         }
+        let pending = store
+            .meta::<EmailFeed>(EMAIL_FEED)?
+            .filter(|feed| feed.pending);
+        if let Some(feed) = &pending
+            && old.is_some()
+            && before.map(|(seq, _)| seq) != Some(feed.seq)
+        {
+            return Ok(false);
+        }
+        let previous = old.as_ref().map_or(0, |item| item.version);
+        let arrival = match arrival {
+            Some((seq, id)) if seq > previous && self.is_unread_email(&id)? => Some((seq, id)),
+            _ => None,
+        };
         let native_unread = self.native_email_unread()?;
         let unread = native_unread.saturating_add(self.inbox_unread()?);
+        if let Some(mut feed) = pending {
+            // A native sync cannot by itself verify missing legacy letters or blocks.
+            // Keep the feed unless the counts agree or a verified newer arrival supersedes it.
+            if let Some(remote) = old.as_ref().and_then(|item| item.unread)
+                && before.map(|(_, count)| count) != Some(remote)
+                && unread != remote
+                && arrival.is_none()
+            {
+                return Ok(false);
+            }
+            feed.pending = false;
+            store.set_meta(EMAIL_FEED, &feed)?;
+        }
         if old.is_none() && arrival.is_none() && unread == 0 {
-            return Ok(());
+            return Ok(true);
         }
         // A quiet local baseline has no arrival watermark yet. In particular,
         // legacy unread must not consume native mail cursor 1.
-        let previous = old.as_ref().map_or(0, |item| item.version);
-        let arrival = arrival.filter(|(seq, _)| *seq > previous);
         let version = arrival.as_ref().map_or(previous, |(seq, _)| *seq);
         let mut item = Item::new(account, target, version, now);
-        item.sync_seq = cursor;
+        item.sync_seq = old.as_ref().map_or(0, |item| item.sync_seq);
         item.quiet = old
             .as_ref()
             .is_some_and(|old| old.version == version && old.quiet);
@@ -733,17 +773,16 @@ impl crate::Client {
             item.notified = version;
         }
         if unread == 1 && native_unread == 1 {
-            let hint = arrival
-                .map(|(_, id)| id)
-                .or_else(|| old.as_ref()?.hint_id.clone());
-            if let Some(id) = hint
-                && self.is_unread_email(&id)?
-            {
+            if let Some((_, id)) = arrival {
                 item.hint_id = Some(id);
+            } else if let Some(id) = old.as_ref().and_then(|item| item.hint_id.as_ref())
+                && self.is_unread_email(id)?
+            {
+                item.hint_id = Some(id.clone());
             }
         }
         upsert(store, item)?;
-        Ok(())
+        Ok(true)
     }
 
     /// Rebuild the unlocked account's projections from local authoritative data,
@@ -755,7 +794,7 @@ impl crate::Client {
         for row in self.workspace.store.approvals(&[])? {
             self.project_approval_notification(&self.approval_record(&row.id)?)?;
         }
-        self.project_email_notification(now, None)?;
+        self.project_email_notification(now, None, None)?;
         // Close legacy per-letter items (now represented by Target::Email(None))
         // and unlocked summary placeholders.
         for mut item in self.workspace.store.notification_items()? {

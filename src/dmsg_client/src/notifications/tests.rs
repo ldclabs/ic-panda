@@ -122,6 +122,71 @@ fn notifications_v2_policy_matches_shared_vectors() {
     }
 }
 
+#[tokio::test]
+async fn email_sync_keeps_a_full_pages_arrival_until_the_empty_tail_confirms_the_feed() {
+    let dir = crate::testing::TempDir::new();
+    let mut c = crate::testing::unlocked(&dir.0, false, None);
+    let account = c.account().unwrap().id.to_string();
+    let mut baseline = Item::new(account.clone(), Target::Email(None), 0, 1);
+    baseline.sync_seq = 8;
+    upsert(&c.workspace.store, baseline.clone()).unwrap();
+    c.workspace
+        .store
+        .set_meta(
+            EMAIL_FEED,
+            &EmailFeed {
+                seq: 8,
+                pending: true,
+            },
+        )
+        .unwrap();
+    c.workspace
+        .store
+        .set_meta(crate::email::EMAIL_CURSOR_KEY, &0u64)
+        .unwrap();
+    let rows = (1..=100).map(|cursor| json!({
+        "cursor":cursor,"value":{"email_id":format!("{cursor:064x}"),"source":"dmsg_internal","stored_at":1}
+    })).collect::<Vec<_>>();
+    let mut requests = Vec::new();
+    for (stream, after, next, entries) in [
+        ("emails", 0, 100, rows),
+        ("emails", 100, 100, vec![]),
+        ("emails-index", 0, 0, vec![]),
+        ("emails-sent", 0, 0, vec![]),
+    ] {
+        requests.push((
+            "GET",
+            format!("/v1/inboxes/{account}/{stream}?after={after}&limit=100"),
+            Some(json!({"ok":true,"data":{"entries":entries,"next_cursor":next}})),
+        ));
+    }
+    requests.insert(
+        1,
+        (
+            "GET",
+            format!("/v1/inboxes/{account}/emails?after=100&limit=100"),
+            Some(json!({"ok":false,"error":{"code":"UNAVAILABLE"}})),
+        ),
+    );
+    let server = crate::testing::scripted_relay(&mut c, requests).await;
+    assert!(crate::email::sync_emails(&c.hold()).await.is_err());
+    let retry = crate::email::sync_emails(&c.hold()).await.unwrap();
+    assert_eq!(retry["synced_incoming"], 0);
+    assert_eq!(retry["changed"], true);
+    let item = c
+        .workspace
+        .store
+        .notification_item(&baseline.id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        (item.version, item.sync_seq, item.unread, item.notified),
+        (100, 8, Some(100), 0)
+    );
+    assert!(c.pending_email_update().unwrap().is_none());
+    server.await.unwrap();
+}
+
 #[test]
 fn notifications_action_center_lists_only_actionable_items_in_priority_order() {
     let dir = crate::testing::TempDir::new();

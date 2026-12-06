@@ -2011,7 +2011,11 @@ mod tests {
                 .notification_item(&mailbox)
                 .unwrap()
                 .unwrap();
-            assert_eq!((item.version, item.sync_seq, item.notified), (1, cursor, 0));
+            assert_eq!((item.version, item.sync_seq, item.notified), (1, 0, 0));
+            assert_eq!(
+                c.workspace.store.meta::<u64>(EMAIL_CURSOR_KEY).unwrap(),
+                Some(cursor)
+            );
             assert_eq!(item.unread, Some(unread));
             assert_eq!(item.hint_id, (cursor <= 2).then(|| format!("{:064x}", 1)));
             assert_eq!(c.status().unwrap().inbox_unread, unread);

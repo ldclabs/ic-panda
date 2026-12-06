@@ -211,8 +211,9 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
     if hint.account != expected_account {
         return;
     }
+    let control = hint.is_control();
     if session.account.as_deref() != Some(expected_account) {
-        if matches!(kind, "channel" | "inbox" | "email" | "notification") {
+        if matches!(kind, "channel" | "inbox" | "email" | "notification") && !control {
             daemon.notifications.receive.notify_one();
         }
         if kind == "connect" {
@@ -242,7 +243,9 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
             } else {
                 daemon.notifications.inbox.notify_one();
             }
-            daemon.notifications.receive.notify_one();
+            if !control {
+                daemon.notifications.receive.notify_one();
+            }
         }
         "channel" if unlocked => {
             let channel = hint.resource.as_deref().unwrap_or("*");
@@ -252,7 +255,7 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
         // Another device of this account read further: the read of the head takes it.
         "read" if unlocked => daemon.hint_channel(hint.resource.as_deref().unwrap_or("*")),
         "read" => {}
-        "channel" if hint.event.as_deref() == Some("control") => {}
+        _ if control => {}
         "channel" | "inbox" | "email" => {
             daemon.notifications.receive.notify_one();
             let supported = daemon
