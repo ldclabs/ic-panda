@@ -649,7 +649,8 @@ pub struct Client {
     /// Newly enrolled peer/paired device PQ KEM keys awaiting relay acknowledgement
     /// (keyed by `(account_id, kem_digest)` -> `(device_id, upload_item)`), reused
     /// locally against certified commitments and retried outside the lock by `sync_device_pq_keys`.
-    pub(crate) pending_pq_mirrors: BTreeMap<(AccountId, Hash), (Hash, crate::cloud::PqKeyUploadItem)>,
+    pub(crate) pending_pq_mirrors:
+        BTreeMap<(AccountId, Hash), (Hash, crate::cloud::PqKeyUploadItem)>,
     /// A verified v4 root using vetKD stays non-strict until the user changes recovery.
     pub(crate) pq_v4_vetkd_root: Option<Hash>,
     /// Set from outside the client to stop the imports under way; checked

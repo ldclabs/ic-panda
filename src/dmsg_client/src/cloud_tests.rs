@@ -583,7 +583,10 @@ async fn public_pq_key_and_upload_preparation_enforce_bounds_and_wire_shape() {
     let prepared = cloud
         .prepare_publish_pq_keys(&signer, &account, &items, None, 1_000)
         .unwrap();
-    assert_eq!(prepared.url.path(), format!("/v1/accounts/{account}/pq-keys"));
+    assert_eq!(
+        prepared.url.path(),
+        format!("/v1/accounts/{account}/pq-keys")
+    );
     let decoded = decode_value(prepared.body.as_ref().unwrap(), 16 * 1024).unwrap();
     let Value::Map(entries) = decoded else {
         panic!("expected CBOR map");

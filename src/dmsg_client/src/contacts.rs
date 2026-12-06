@@ -260,9 +260,12 @@ impl ContactRecord {
                     && field.value != *pinned
             })
         {
-            link.display_handle.get_or_insert_with(|| field.value.clone());
+            link.display_handle
+                .get_or_insert_with(|| field.value.clone());
         }
-        record.fields.retain(|field| !is_display_handle_field(field));
+        record
+            .fields
+            .retain(|field| !is_display_handle_field(field));
         Ok(record)
     }
 
@@ -3073,7 +3076,12 @@ mod tests {
         ];
         let decoded_stale = ContactRecord::decode_v1(&canonical(&stale)).unwrap();
         assert_eq!(
-            decoded_stale.dmsg.as_ref().unwrap().display_handle.as_deref(),
+            decoded_stale
+                .dmsg
+                .as_ref()
+                .unwrap()
+                .display_handle
+                .as_deref(),
             Some("Other")
         );
         assert_eq!(decoded_stale.fields.len(), 1);

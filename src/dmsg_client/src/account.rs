@@ -2935,10 +2935,9 @@ async fn mirror_device_pq_keys_hold<H: Hold>(
                     }
                     mirror_after.get(digest) != Some(&u64::MAX)
                         && security.active(dev_id).is_ok()
-                        && security
-                            .pq_commitments
-                            .get(dev_id)
-                            .is_some_and(|cm| cm.kem_suite == item.suite && cm.kem_digest == *digest)
+                        && security.pq_commitments.get(dev_id).is_some_and(|cm| {
+                            cm.kem_suite == item.suite && cm.kem_digest == *digest
+                        })
                 });
             let now = now_ms();
             let mut pending: Vec<(Hash, PqKeyUploadItem)> = candidates

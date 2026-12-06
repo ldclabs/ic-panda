@@ -1397,7 +1397,11 @@ async fn paired_pq_kem_is_reused_locally_and_retried_by_sync_until_acknowledged(
             paired_kem.to_vec(),
         )
         .await;
-    assert!(client.pending_pq_mirrors.contains_key(&(account, paired_digest)));
+    assert!(
+        client
+            .pending_pq_mirrors
+            .contains_key(&(account, paired_digest))
+    );
     let local = client.local_pq_kem_keys(&account);
     assert!(local.iter().any(|(id, k)| *id == own_id && k == &own_kem));
     assert!(
@@ -1414,15 +1418,21 @@ async fn paired_pq_kem_is_reused_locally_and_retried_by_sync_until_acknowledged(
     );
 
     // After cooldown, sync retries outside the lock, clears pending + stale entries, and locks at u64::MAX.
-    client
-        .pq_mirror_after
-        .insert(paired_digest, now_ms() - 1);
+    client.pq_mirror_after.insert(paired_digest, now_ms() - 1);
     assert_eq!(
         sync_device_pq_keys(&client.hold()).await.unwrap(),
         SyncPqOutcome::default()
     );
-    assert!(!client.pending_pq_mirrors.contains_key(&(account, paired_digest)));
-    assert!(!client.pending_pq_mirrors.contains_key(&(account, stale_digest)));
+    assert!(
+        !client
+            .pending_pq_mirrors
+            .contains_key(&(account, paired_digest))
+    );
+    assert!(
+        !client
+            .pending_pq_mirrors
+            .contains_key(&(account, stale_digest))
+    );
     assert_eq!(client.pq_mirror_after.get(&paired_digest), Some(&u64::MAX));
     assert_eq!(server.await.unwrap().len(), 2);
 }

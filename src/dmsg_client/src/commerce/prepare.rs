@@ -204,11 +204,10 @@ async fn quote<H: Hold>(
                 )
                 .await
             };
-            let (quote, assets): (Result<CheckoutQuote>, Vec<SettlementAssetView>) =
-                futures_util::try_join!(
-                    quote_fut,
-                    anonymous.query(services.commerce, "settlement_assets", ())
-                )?;
+            let (quote, assets): (Result<CheckoutQuote>, Vec<SettlementAssetView>) = futures_util::try_join!(
+                quote_fut,
+                anonymous.query(services.commerce, "settlement_assets", ())
+            )?;
             let quote = quote?;
             check_cash_asset(&quote, ledger, &assets)?;
             // The service's terms must be exactly those it would compute.
