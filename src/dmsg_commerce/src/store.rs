@@ -62,6 +62,12 @@ impl Config {
     }
 }
 
+struct CertifiedCatalog {
+    version: u64,
+    bytes: Vec<u8>,
+    hash: [u8; 32],
+}
+
 thread_local! {
     // Stable memory itself; on the host a shared vector the capacity image exports.
     pub(crate) static RAW: DefaultMemoryImpl = DefaultMemoryImpl::default();
@@ -72,6 +78,8 @@ thread_local! {
         RefCell::new(StableCell::init(memory(0), CompactStored::new(&None)));
     static CONFIG: RefCell<Option<Config>> = RefCell::new(STABLE_CONFIG.with_borrow(|t| t.get().value()));
     static CATALOG_CACHE: RefCell<Vec<Catalog>> = const { RefCell::new(Vec::new()) };
+    static CERTIFIED_CATALOG: RefCell<Option<CertifiedCatalog>> = const { RefCell::new(None) };
+    static SETTLEMENT_BUDGET: RefCell<(u64, u32)> = const { RefCell::new((0, 0)) };
     pub static SUBJECTS: RefCell<StableBTreeMap<Vec<u8>, CompactStored<Subject>, Memory>> =
         RefCell::new(StableBTreeMap::init(memory(1)));
     pub static CATALOGS: RefCell<StableBTreeMap<Vec<u8>, Stored<Catalog>, Memory>> =
@@ -93,15 +101,44 @@ pub fn set_config(c: Config) {
     CONFIG.with_borrow_mut(|value| *value = Some(c));
 }
 
+/// Clear per-minute call budgets once their UTC minute has elapsed.
+fn prune_budgets(c: &mut Config, at: u64) {
+    let minute = at / MINUTE;
+    if c.minute != minute {
+        c.minute = minute;
+        c.reads = Budget::default();
+        c.refreshes = Budget::default();
+        c.authorizations = Budget::default();
+    }
+}
+
 /// Budgets commit at ordinary message boundaries; governance changes and upgrades persist.
+/// Transient per-caller maps remain heap-only so high call-rate limits cannot bloat the
+/// `StableCell` during upgrades or emergency `set_admission_pause`.
 pub fn persist_config() {
     CONFIG.with_borrow(|c| {
-        STABLE_CONFIG.with_borrow_mut(|t| t.set(CompactStored::new(c)));
+        let compact = c.as_ref().map(|cfg| {
+            let mut copy = cfg.clone();
+            copy.reads.callers.clear();
+            copy.refreshes.callers.clear();
+            copy.authorizations.callers.clear();
+            copy
+        });
+        STABLE_CONFIG.with_borrow_mut(|t| t.set(CompactStored::new(&compact)));
     });
 }
 
-pub fn set_paused(paused: bool) {
-    config_mut(|c| c.paused = paused);
+/// Prune expired minute budgets before persisting configuration.
+pub fn persist_config_at(at: u64) {
+    config_mut(|c| prune_budgets(c, at));
+    persist_config();
+}
+
+pub fn set_paused(paused: bool, at: u64) {
+    config_mut(|c| {
+        prune_budgets(c, at);
+        c.paused = paused;
+    });
     persist_config();
 }
 
@@ -123,8 +160,11 @@ pub fn check_user_home(homes: &[Principal], home: Principal) -> Result<bool> {
     Ok(true)
 }
 
-pub fn add_user_home(home: Principal) {
-    config_mut(|c| c.user_homes.push(home));
+pub fn add_user_home(home: Principal, at: u64) {
+    config_mut(|c| {
+        prune_budgets(c, at);
+        c.user_homes.push(home);
+    });
     persist_config();
 }
 
@@ -153,32 +193,46 @@ pub fn check_limits(l: &CommerceLimits) -> Result<()> {
     )
 }
 
-pub fn set_limits(limits: CommerceLimits) {
-    config_mut(|c| c.limits = limits);
+pub fn set_limits(limits: CommerceLimits, at: u64) {
+    config_mut(|c| {
+        prune_budgets(c, at);
+        c.limits = limits;
+    });
     persist_config();
 }
 
 pub enum CallBudget {
     Funds(Principal),
+    Settlement,
     Refresh(Principal),
     Authorization(Principal),
 }
 
 pub fn reserve_call(at: u64, kind: CallBudget) -> Result<()> {
-    config_mut(|c| {
+    if matches!(kind, CallBudget::Settlement) {
         let minute = at / MINUTE;
-        if c.minute != minute {
-            c.minute = minute;
-            c.reads = Budget::default();
-            c.refreshes = Budget::default();
-            c.authorizations = Budget::default();
-        }
+        // Internal automatic settlement has its own dedicated per-minute allowance
+        // so external `check_checkout_funding` traffic cannot starve payouts past TooOld.
+        let limit = config(|c| c.limits.calls_per_caller.max(64));
+        return SETTLEMENT_BUDGET.with_borrow_mut(|(m, used)| {
+            if *m != minute {
+                *m = minute;
+                *used = 0;
+            }
+            ensure(*used < limit, Error::QuotaExceeded)?;
+            *used += 1;
+            Ok(())
+        });
+    }
+    config_mut(|c| {
+        prune_budgets(c, at);
         let l = c.limits.clone();
         // A user home serves all of its accounts, so it may use the whole refresh budget.
         let (budget, caller, global, per_caller) = match kind {
             CallBudget::Funds(caller) => {
                 (&mut c.reads, caller, l.calls_per_minute, l.calls_per_caller)
             }
+            CallBudget::Settlement => unreachable!(),
             CallBudget::Refresh(caller) if c.user_homes.contains(&caller) => (
                 &mut c.refreshes,
                 caller,
@@ -261,10 +315,21 @@ pub fn latest_catalog() -> Catalog {
     CATALOG_CACHE.with_borrow(|cache| cache.last().expect("initial catalog").clone())
 }
 
-pub fn catalog(at: u64) -> Catalog {
+pub fn with_catalog<R>(at: u64, f: impl FnOnce(&Catalog) -> R) -> R {
     CATALOG_CACHE.with_borrow(|cache| {
         let i = cache.partition_point(|c| c.effective_at_ms <= at);
-        cache[i.saturating_sub(1)].clone()
+        f(&cache[i.saturating_sub(1)])
+    })
+}
+
+pub fn catalog(at: u64) -> Catalog {
+    with_catalog(at, Clone::clone)
+}
+
+pub fn list_cached_catalogs(after_version: Option<u64>, limit: usize) -> Vec<Catalog> {
+    CATALOG_CACHE.with_borrow(|cache| {
+        let start = after_version.map_or(0, |v| cache.partition_point(|c| c.version <= v));
+        cache[start..].iter().take(limit).cloned().collect()
     })
 }
 
@@ -304,21 +369,64 @@ pub fn certify<T: Serialize>(key: Vec<u8>, value: &T) {
     CERT.with_borrow_mut(|c| c.insert(key, &dmsg_protocol::canonical(value)));
 }
 
+/// Certify the catalog effective at `at`, skipping CBOR encoding and stable
+/// writes when that version is already cached as certified.
+pub fn certify_catalog(at: u64) -> Catalog {
+    with_catalog(at, |c| {
+        let already = CERTIFIED_CATALOG.with_borrow(|cached| {
+            cached.as_ref().is_some_and(|entry| entry.version == c.version)
+        });
+        if !already {
+            let bytes = dmsg_protocol::canonical(c);
+            let hash = leaf_hash(&bytes);
+            CERT.with_borrow_mut(|tree| tree.insert(catalog_key().to_vec(), &bytes));
+            CERTIFIED_CATALOG.with_borrow_mut(|cached| {
+                *cached = Some(CertifiedCatalog {
+                    version: c.version,
+                    bytes,
+                    hash,
+                });
+            });
+        }
+        c.clone()
+    })
+}
+
 /// The catalog the certified leaf holds: the one effective at its last refresh.
 pub fn certified_catalog() -> Option<Vec<u8>> {
     let hash = CERT.with_borrow(|c| c.get(catalog_key().as_slice()))?;
+    if let Some(bytes) = CERTIFIED_CATALOG.with_borrow(|cached| {
+        cached
+            .as_ref()
+            .filter(|entry| entry.hash == hash)
+            .map(|entry| entry.bytes.clone())
+    }) {
+        return Some(bytes);
+    }
     CATALOG_CACHE.with_borrow(|cache| {
         cache
             .iter()
             .rev()
-            .map(dmsg_protocol::canonical)
-            .find(|bytes| leaf_hash(bytes) == hash)
+            .find_map(|c| {
+                let bytes = dmsg_protocol::canonical(c);
+                (leaf_hash(&bytes) == hash).then(|| {
+                    CERTIFIED_CATALOG.with_borrow_mut(|cached| {
+                        *cached = Some(CertifiedCatalog {
+                            version: c.version,
+                            bytes: bytes.clone(),
+                            hash,
+                        });
+                    });
+                    bytes
+                })
+            })
     })
 }
 
 /// Certification nodes persist in stable memory. Only the catalog leaf, which
 /// follows time, is refreshed before the root is republished.
 pub fn publish_certification(at: u64) {
-    certify(catalog_key().to_vec(), &catalog(at));
+    CERTIFIED_CATALOG.with_borrow_mut(|cached| *cached = None);
+    let _ = certify_catalog(at);
     CERT.with_borrow(|c| c.publish());
 }

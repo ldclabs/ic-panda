@@ -331,10 +331,11 @@ impl<M: Memory> CertMap<M> {
     /// Returns false when the key already certifies the same hash.
     pub fn set(&mut self, key: Vec<u8>, child: Hash) -> bool {
         assert!(key.len() <= MAX_KEY, "certified key longer than {MAX_KEY}");
-        let old = self.leaves.insert(key.clone(), child);
+        let old = self.leaves.get(&key);
         if old == Some(child) {
             return false;
         }
+        self.leaves.insert(key.clone(), child);
         let leaf = Child {
             at: Ref::Leaf(key.clone()),
             hash: labeled_hash(&key, &child),

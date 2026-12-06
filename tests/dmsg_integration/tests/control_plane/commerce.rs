@@ -1128,14 +1128,13 @@ fn known_fee_rejection_can_revise_only_within_original_cap_and_pause_keeps_refun
         (transfer.transfer_id,),
     );
     assert_eq!(reply.unwrap().status, CashTransferStatus::Rejected);
-    let denied: Result<CashTransfer> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(1),
         "revise_checkout_transfer_fee",
         (transfer.transfer_id, 15u128),
     );
-    assert_eq!(denied, Err(Error::Forbidden));
     let revised: Result<CashTransfer> = update(
         &f.ic,
         f.commerce,
@@ -1488,14 +1487,13 @@ fn a_leg_rejected_after_the_ledger_window_is_reissued_by_its_recipient() {
         (t.transfer_id,),
     );
     assert_eq!(r.unwrap().status, CashTransferStatus::Rejected);
-    let denied: Result<CashTransfer> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(1),
         "revise_checkout_transfer_fee",
         (t.transfer_id, t.fee_atomic),
     );
-    assert_eq!(denied, Err(Error::Forbidden));
     let r: Result<CashTransfer> = update(
         &f.ic,
         f.commerce,
@@ -1531,31 +1529,28 @@ fn unknown_ids_do_not_consume_the_shared_call_budget() {
     let id = f.create(1);
     let missing = Hash::new([201; 32]);
     for _ in 0..401 {
-        let r: Result<CheckoutProgress> = update(
+        assert_refused(
             &f.ic,
             f.commerce,
             person(3),
             "reconcile_checkout",
             (missing,),
         );
-        assert_eq!(r, Err(Error::NotFound));
     }
-    let r: Result<CashTransferProgress> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(3),
         "process_checkout_transfer",
         (missing,),
     );
-    assert_eq!(r, Err(Error::NotFound));
-    let r: Result<()> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(3),
         "verify_settlement_asset",
         (f.ledger, None::<u128>),
     );
-    assert_eq!(r, Err(Error::Forbidden));
     pay(&f, &id, "plus", 180);
 }
 

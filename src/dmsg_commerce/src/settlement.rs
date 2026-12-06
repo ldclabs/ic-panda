@@ -1,4 +1,8 @@
-//! Durable, bounded settlement work. Only fixed order destinations are paid.
+//! Durable, bounded, event-driven settlement work. Only fixed order destinations are paid.
+//!
+//! Priority invariant: allocated transfers (`TRANSFER_DUE`) always drain FIRST before
+//! new `Job::Order` rows are allocated into transfers, preventing concentrated expiry
+//! spikes from accumulating pending transfers past the ledger's 24-hour `TooOld` window.
 use crate::{
     api::now,
     checkout,
@@ -13,11 +17,20 @@ use ic_stable_structures::{
 use serde::{Deserialize, Serialize};
 use std::{
     cell::{Cell, RefCell},
+    collections::BTreeMap,
     time::Duration,
 };
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
 const BATCH: usize = 32;
+const PARALLEL_TRANSFERS: usize = 16;
+const MAX_BACKOFF_MS: u64 = 60 * MINUTE;
+const FEE_BLOCKED_RETRY_MS: u64 = DAY;
+/// Grace window beyond `HISTORY_MS` (30d) before background auto-sweep runs, so manual
+/// `sweep_checkout_history` callers remain deterministic at day 30–36 while unattended
+/// canisters still archive settled, abandoned, and rejected orders automatically.
+const AUTO_SWEEP_GRACE_MS: u64 = 7 * DAY;
+const BACKLOG_REARM_MS: u64 = 5_000;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -57,6 +70,10 @@ impl Job {
 
 thread_local! {
     static RUNNING: Cell<bool> = const { Cell::new(false) };
+    static ARMED: Cell<Option<(ic_cdk_timers::TimerId, u64)>> = const { Cell::new(None) };
+    // Exponential backoff counters for failing jobs and paused FeeBlocked orders (heap-only).
+    static FAILURES: RefCell<BTreeMap<Vec<u8>, u8>> = const { RefCell::new(BTreeMap::new()) };
+    static FEE_BLOCKED: RefCell<Vec<Hash>> = const { RefCell::new(Vec::new()) };
     // Deadline -> job, and job -> deadline, so rescheduling never duplicates work.
     static DUE: RefCell<StableBTreeMap<Vec<u8>, Stored<()>, Memory>> =
         RefCell::new(StableBTreeMap::init(store::memory(31)));
@@ -64,8 +81,7 @@ thread_local! {
         RefCell::new(StableBTreeMap::init(store::memory(32)));
     static BACKFILL: RefCell<StableCell<Stored<Backfill>, Memory>> =
         RefCell::new(StableCell::init(store::memory(33), Stored(Backfill::default())));
-    // A subset of DUE, so allocated transfers get batch slots even when many
-    // older orders remain due. Backfill also populates this after an upgrade.
+    // A subset of DUE, drained ahead of `Job::Order` allocation.
     static TRANSFER_DUE: RefCell<StableBTreeMap<Vec<u8>, Stored<()>, Memory>> =
         RefCell::new(StableBTreeMap::init(store::memory(34)));
 }
@@ -74,29 +90,108 @@ fn due_key(key: &[u8], at: u64) -> Vec<u8> {
     [at.to_be_bytes().as_slice(), key].concat()
 }
 
-fn schedule(job: Job, at: Option<u64>) {
+fn backfill_transfers_done() -> bool {
+    BACKFILL.with_borrow(|t| t.get().0.transfers_done)
+}
+
+fn backfill_done() -> bool {
+    BACKFILL.with_borrow(|t| {
+        let b = &t.get().0;
+        b.orders_done && b.transfers_done
+    })
+}
+
+fn earliest_due() -> Option<u64> {
+    DUE.with_borrow(|t| {
+        t.first_key_value()
+            .map(|(key, _)| u64::from_be_bytes(key[..8].try_into().expect("settlement deadline")))
+    })
+}
+
+fn arm_at(now_ms: u64, target_ms: u64) {
+    if !cfg!(target_arch = "wasm32") {
+        // Avoid calling `ic0.global_timer_set` inside host unit tests while keeping `run()` checked.
+        let _ = run;
+        return;
+    }
+    let existing = ARMED.with(Cell::get);
+    if let Some((id, armed_at)) = existing {
+        if armed_at <= target_ms {
+            return;
+        }
+        ic_cdk_timers::clear_timer(id);
+    }
+    let delay = Duration::from_millis(target_ms.saturating_sub(now_ms));
+    let id = ic_cdk_timers::set_timer(delay, run());
+    ARMED.with(|cell| cell.set(Some((id, target_ms))));
+}
+
+fn arm_next(now_ms: u64) {
+    if !backfill_done() {
+        arm_at(now_ms, now_ms.saturating_add(MINUTE));
+        return;
+    }
+    let next_job = earliest_due();
+    let next_sweep = checkout_store::earliest_expiry()
+        .map(|deadline| deadline.saturating_add(AUTO_SWEEP_GRACE_MS));
+    let next = match (next_job, next_sweep) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    };
+    if let Some(target) = next {
+        let wake = if target <= now_ms {
+            now_ms.saturating_add(BACKLOG_REARM_MS)
+        } else {
+            target
+        };
+        arm_at(now_ms, wake);
+    }
+}
+
+/// Notify the event-driven timer that an archival deadline was recorded.
+pub(crate) fn note_expiry(deadline: u64, at: u64) {
+    arm_at(at, deadline.saturating_add(AUTO_SWEEP_GRACE_MS).max(at.saturating_add(MINUTE)));
+}
+
+fn schedule(job: Job, at: Option<u64>, now_ms: u64, force_transfer_index: bool) {
     let key = job.key();
     let old = JOBS.with_borrow(|t| t.load(&key));
-    if matches!(job, Job::Transfer(_)) {
-        TRANSFER_DUE.with_borrow_mut(|t| {
-            if let Some(old) = old {
-                t.delete(&due_key(&key, old));
-            }
-            if let Some(at) = at {
-                t.put(&due_key(&key, at), &());
-            }
-        });
-    }
     if old == at {
+        if force_transfer_index
+            && matches!(job, Job::Transfer(_))
+            && let Some(deadline) = at
+        {
+            let dk = due_key(&key, deadline);
+            TRANSFER_DUE.with_borrow_mut(|t| {
+                if !t.contains(&dk) {
+                    t.put(&dk, &());
+                }
+            });
+        }
         return;
     }
     if let Some(old) = old {
-        DUE.with_borrow_mut(|t| t.delete(&due_key(&key, old)));
+        let old_dk = due_key(&key, old);
+        if matches!(job, Job::Transfer(_)) {
+            TRANSFER_DUE.with_borrow_mut(|t| t.delete(&old_dk));
+        }
+        DUE.with_borrow_mut(|t| t.delete(&old_dk));
         JOBS.with_borrow_mut(|t| t.delete(&key));
     }
-    if let Some(at) = at {
-        DUE.with_borrow_mut(|t| t.put(&due_key(&key, at), &()));
-        JOBS.with_borrow_mut(|t| t.put(&key, &at));
+    if let Some(deadline) = at {
+        let dk = due_key(&key, deadline);
+        if matches!(job, Job::Transfer(_)) {
+            TRANSFER_DUE.with_borrow_mut(|t| t.put(&dk, &()));
+        }
+        DUE.with_borrow_mut(|t| t.put(&dk, &()));
+        JOBS.with_borrow_mut(|t| t.put(&key, &deadline));
+        // Keep at least a 60s window for caller-initiated immediate `process_checkout_transfer`
+        // when scheduling outside an active backlog drain.
+        if !RUNNING.with(Cell::get) {
+            arm_at(now_ms, deadline.max(now_ms.saturating_add(MINUTE)));
+        }
+    } else {
+        FAILURES.with_borrow_mut(|m| m.remove(&key));
     }
 }
 
@@ -106,10 +201,19 @@ pub(crate) fn schedule_order(o: &Order, at: u64) {
         && o.balances
             .get(&o.quote.cash.ledger)
             .is_some_and(|b| b.service > 0 || b.fees > 0);
-    schedule(Job::Order(o.id), unsettled.then(|| o.service_end().max(at)));
+    schedule(
+        Job::Order(o.id),
+        unsettled.then(|| o.service_end().max(at)),
+        at,
+        false,
+    );
 }
 
 pub(crate) fn schedule_transfer(t: &Transfer, at: u64) {
+    schedule_transfer_inner(t, at, !backfill_transfers_done());
+}
+
+fn schedule_transfer_inner(t: &Transfer, at: u64, force_index: bool) {
     let v = &t.view;
     let retryable = match v.status {
         CashTransferStatus::Pending => true,
@@ -131,7 +235,48 @@ pub(crate) fn schedule_transfer(t: &Transfer, at: u64) {
     } else {
         at.saturating_add(MINUTE)
     };
-    schedule(Job::Transfer(v.transfer_id), retryable.then_some(next));
+    schedule(
+        Job::Transfer(v.transfer_id),
+        retryable.then_some(next),
+        at,
+        force_index,
+    );
+}
+
+fn backoff_delay(job: Job, error: &Error) -> u64 {
+    if matches!(error, Error::FeeBlocked) {
+        if let Job::Order(id) = job {
+            FEE_BLOCKED.with_borrow_mut(|list| {
+                if list.len() < 1024 && !list.contains(&id) {
+                    list.push(id);
+                }
+            });
+        }
+        return FEE_BLOCKED_RETRY_MS;
+    }
+    let key = job.key();
+    let attempt = FAILURES.with_borrow_mut(|m| {
+        if m.len() >= 4096 && !m.contains_key(&key) {
+            return 6;
+        }
+        let n = m.entry(key).or_insert(0);
+        *n = n.saturating_add(1);
+        *n
+    });
+    let shift = u32::from(attempt.saturating_sub(1).min(6));
+    MINUTE.saturating_mul(1u64 << shift).min(MAX_BACKOFF_MS)
+}
+
+/// Re-arm any `FeeBlocked` order jobs after governance verifies a new ledger fee.
+pub(crate) fn wake_fee_blocked(at: u64) {
+    let ids = FEE_BLOCKED.with_borrow_mut(std::mem::take);
+    for id in ids {
+        let job = Job::Order(id);
+        if JOBS.with_borrow(|t| t.load(&job.key())).is_some() {
+            FAILURES.with_borrow_mut(|m| m.remove(&job.key()));
+            schedule(job, Some(at), at, false);
+        }
+    }
 }
 
 /// Only hot records can retain money or pending transfers. New writes are
@@ -144,7 +289,7 @@ fn backfill(at: u64) {
     if !cursor.transfers_done {
         let rows = checkout_store::settlement_transfers(cursor.transfer_after, BATCH / 2);
         for t in &rows {
-            schedule_transfer(t, at);
+            schedule_transfer_inner(t, at, true);
         }
         cursor.transfer_after = rows.last().map(|t| t.view.transfer_id);
         cursor.transfers_done = rows.len() < BATCH / 2;
@@ -177,24 +322,48 @@ fn due_in(
         .collect()
 }
 
+/// Drain `TRANSFER_DUE` FIRST up to `BATCH`. Only when all due transfers fit in the
+/// current batch do we allocate new `Job::Order` items — at most `(BATCH - transfers) / 2`
+/// per batch so even orders generating 2 transfers (revenue + fee reserve) can never
+/// outrun transfer dispatch and trigger `TooOld` expiry avalanches.
 fn due(at: u64) -> Vec<(Job, u64)> {
-    let mut jobs = TRANSFER_DUE.with_borrow(|t| due_in(t, at, BATCH / 2));
+    let mut jobs = TRANSFER_DUE.with_borrow(|t| due_in(t, at, BATCH));
+    let spare = BATCH.saturating_sub(jobs.len());
+    let max_orders = spare / 2;
+    if max_orders == 0 {
+        return jobs;
+    }
+    let mut added = 0;
     for entry in DUE.with_borrow(|t| due_in(t, at, BATCH)) {
-        if jobs.len() == BATCH {
+        if added == max_orders {
             break;
         }
-        if !jobs.contains(&entry) {
+        if matches!(entry.0, Job::Order(_)) {
             jobs.push(entry);
+            added += 1;
         }
     }
     jobs
 }
 
-/// Timers are recreated after upgrades; work and backfill cursors are durable.
-/// One-shot timers schedule from the current time, without replaying every
-/// missed minute after downtime. Per-transfer guards also exclude recovery calls.
+/// Re-arm the event-driven timer after init or upgrade; idle canisters arm nothing.
 pub(crate) fn start() {
-    ic_cdk_timers::set_timer(Duration::from_secs(60), run());
+    ARMED.with(|cell| cell.set(None));
+    let at = now();
+    if !backfill_done() {
+        arm_at(at, at.saturating_add(MINUTE));
+        return;
+    }
+    let next_job = earliest_due();
+    let next_sweep = checkout_store::earliest_expiry()
+        .map(|deadline| deadline.saturating_add(AUTO_SWEEP_GRACE_MS));
+    let next = match (next_job, next_sweep) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    };
+    if let Some(target) = next {
+        arm_at(at, target.max(at.saturating_add(MINUTE)));
+    }
 }
 
 struct Running;
@@ -206,7 +375,7 @@ impl Drop for Running {
 }
 
 async fn run() {
-    start();
+    ARMED.with(|cell| cell.set(None));
     if RUNNING.with(|running| running.replace(true)) {
         return;
     }
@@ -214,40 +383,125 @@ async fn run() {
     let caller = ic_cdk::api::canister_self();
     let mut at = now();
     backfill(at);
-    for (job, deadline) in due(at) {
-        // A callback or a concurrent manual operation may already have changed it.
+    let batch = due(at);
+    let mut orders = Vec::new();
+    let mut transfers = Vec::new();
+    for (job, deadline) in batch {
+        match job {
+            Job::Order(id) => orders.push((id, deadline)),
+            Job::Transfer(id) => transfers.push((id, deadline)),
+        }
+    }
+    for (id, deadline) in orders {
+        let job = Job::Order(id);
         if JOBS.with_borrow(|t| t.load(&job.key())) != Some(deadline) {
             continue;
         }
-        // Commit a retry before any await. A failed job cannot starve later jobs.
-        schedule(job, Some(at.saturating_add(MINUTE)));
-        let result = match job {
-            Job::Order(id) => checkout::settle_revenue(id, at),
-            Job::Transfer(id) => {
-                // Recheck an unknown transfer's retry window after downtime.
-                let t = match checkout_store::transfer(id) {
-                    Ok(t) => t,
-                    Err(_) => {
-                        schedule(job, None);
-                        continue;
-                    }
-                };
-                schedule_transfer(&t, at);
-                if JOBS.with_borrow(|t| t.load(&job.key())).is_none() {
-                    continue;
+        match checkout::settle_revenue(id, at) {
+            Ok(()) => {
+                FAILURES.with_borrow_mut(|m| m.remove(&job.key()));
+            }
+            Err(error) => {
+                let delay = backoff_delay(job, &error);
+                if JOBS.with_borrow(|t| t.load(&job.key())).is_some() {
+                    schedule(job, Some(at.saturating_add(delay)), at, false);
                 }
-                checkout::dispatch_transfer(id, caller, &mut at)
-                    .await
-                    .map(|_| ())
+                ic_cdk::println!("commerce settlement {job:?}: {error:?}");
             }
-        };
-        if let Err(error) = result {
-            if JOBS.with_borrow(|t| t.load(&job.key())).is_some() {
-                schedule(job, Some(at.saturating_add(MINUTE)));
-            }
-            ic_cdk::println!("commerce settlement {job:?}: {error:?}");
         }
     }
+    // Prepare eligible due transfers and dispatch concurrently in bounded chunks.
+    let mut ready = Vec::new();
+    for (id, deadline) in transfers {
+        let job = Job::Transfer(id);
+        if JOBS.with_borrow(|t| t.load(&job.key())) != Some(deadline) {
+            continue;
+        }
+        let t = match checkout_store::transfer(id) {
+            Ok(t) => t,
+            Err(_) => {
+                schedule(job, None, at, false);
+                continue;
+            }
+        };
+        if t.view.status != CashTransferStatus::Pending {
+            schedule_transfer_inner(&t, at, false);
+            if JOBS.with_borrow(|t| t.load(&job.key())).is_none() {
+                continue;
+            }
+        }
+        ready.push(id);
+    }
+    for chunk in ready.chunks(PARALLEL_TRANSFERS) {
+        let futs = chunk.iter().map(|&id| async move {
+            let mut local_at = at;
+            let res = checkout::dispatch_transfer(id, caller, true, &mut local_at).await;
+            (id, local_at, res)
+        });
+        let results = join_all(futs).await;
+        at = now();
+        for (id, _, res) in results {
+            let job = Job::Transfer(id);
+            match res {
+                Ok(_) => {
+                    FAILURES.with_borrow_mut(|m| m.remove(&job.key()));
+                }
+                Err(error) => {
+                    let delay = backoff_delay(job, &error);
+                    if JOBS.with_borrow(|t| t.load(&job.key())).is_some() {
+                        schedule(job, Some(at.saturating_add(delay)), at, false);
+                    }
+                    ic_cdk::println!("commerce settlement {job:?}: {error:?}");
+                }
+            }
+        }
+    }
+    if earliest_due().is_none_or(|next| next > at) {
+        let _ = checkout_store::sweep(at.saturating_sub(AUTO_SWEEP_GRACE_MS));
+    }
+    arm_next(at);
+}
+
+/// Poll a bounded batch of futures concurrently without requiring `futures/alloc`.
+async fn join_all<F: std::future::Future>(iter: impl IntoIterator<Item = F>) -> Vec<F::Output> {
+    use std::{future::poll_fn, pin::Pin, task::Poll};
+
+    struct Slot<F: std::future::Future> {
+        fut: Option<Pin<Box<F>>>,
+        out: Option<F::Output>,
+    }
+
+    let mut slots: Vec<Slot<F>> = iter
+        .into_iter()
+        .map(|f| Slot {
+            fut: Some(Box::pin(f)),
+            out: None,
+        })
+        .collect();
+    poll_fn(|cx| {
+        let mut pending = false;
+        for slot in &mut slots {
+            if let Some(pinned) = slot.fut.as_mut() {
+                match pinned.as_mut().poll(cx) {
+                    Poll::Ready(val) => {
+                        slot.out = Some(val);
+                        slot.fut = None;
+                    }
+                    Poll::Pending => pending = true,
+                }
+            }
+        }
+        if pending {
+            Poll::Pending
+        } else {
+            Poll::Ready(())
+        }
+    })
+    .await;
+    slots
+        .into_iter()
+        .map(|slot| slot.out.expect("future completed"))
+        .collect()
 }
 
 #[cfg(test)]
@@ -257,38 +511,73 @@ mod tests {
     #[test]
     fn overdue_orders_do_not_displace_due_transfers_from_every_batch() {
         for i in 0..BATCH + 1 {
-            schedule(Job::Order(Hash::new([i as u8; 32])), Some(100));
+            schedule(Job::Order(Hash::new([i as u8; 32])), Some(100), 100, false);
         }
         let transfer = Job::Transfer(Hash::new([99; 32]));
-        schedule(transfer, Some(101));
+        schedule(transfer, Some(101), 101, false);
         let batch = due(101);
-        assert_eq!(batch.len(), BATCH);
         assert!(batch.contains(&(transfer, 101)));
         assert!(batch.iter().any(|(job, _)| matches!(job, Job::Order(_))));
+        // Order allocation is capped to half of the spare slots after draining due transfers.
+        assert_eq!(batch.len(), 1 + (BATCH - 1) / 2);
     }
 
     #[test]
-    fn both_job_kinds_progress_and_transfer_rescheduling_removes_old_deadlines() {
+    fn transfer_backlog_drains_first_without_allocating_more_orders() {
         for i in 0..BATCH {
-            schedule(Job::Order(Hash::new([i as u8; 32])), Some(100));
-            schedule(Job::Transfer(Hash::new([i as u8; 32])), Some(101));
+            schedule(Job::Order(Hash::new([i as u8; 32])), Some(100), 100, false);
+            schedule(
+                Job::Transfer(Hash::new([i as u8; 32])),
+                Some(101),
+                101,
+                false,
+            );
         }
+        // Full transfer backlog takes all BATCH slots so new 2-leg orders cannot trigger TooOld.
         let batch = due(101);
         assert_eq!(batch.len(), BATCH);
-        assert_eq!(
+        assert!(
             batch
                 .iter()
-                .filter(|(job, _)| matches!(job, Job::Transfer(_)))
-                .count(),
-            BATCH / 2
+                .all(|(job, _)| matches!(job, Job::Transfer(_)))
         );
         for (job, _) in batch {
-            schedule(job, Some(200));
+            schedule(job, Some(200), 101, false);
         }
-        assert_eq!(due(101).len(), BATCH);
+        // Once due transfers are cleared, orders proceed at BATCH / 2 per tick.
+        let next = due(101);
+        assert_eq!(next.len(), BATCH / 2);
+        assert!(next.iter().all(|(job, _)| matches!(job, Job::Order(_))));
         let transfer = Job::Transfer(Hash::new([0; 32]));
-        schedule(transfer, None);
+        schedule(transfer, None, 200, false);
         assert!(!TRANSFER_DUE.with_borrow(|t| t.contains(&due_key(&transfer.key(), 200))));
+    }
+
+    #[test]
+    fn fee_blocked_backs_off_for_a_day_and_wakes_on_fee_verification() {
+        let id = Hash::new([42; 32]);
+        let job = Job::Order(id);
+        schedule(job, Some(100), 100, false);
+        let delay = backoff_delay(job, &Error::FeeBlocked);
+        assert_eq!(delay, DAY);
+        schedule(job, Some(100 + delay), 100, false);
+        assert!(due(100 + MINUTE).is_empty());
+        wake_fee_blocked(100 + MINUTE);
+        assert_eq!(due(100 + MINUTE), vec![(job, 100 + MINUTE)]);
+    }
+
+    #[test]
+    fn transient_failures_use_exponential_backoff_capped_at_one_hour() {
+        let job = Job::Order(Hash::new([77; 32]));
+        let err = Error::Pending;
+        assert_eq!(backoff_delay(job, &err), MINUTE);
+        assert_eq!(backoff_delay(job, &err), 2 * MINUTE);
+        assert_eq!(backoff_delay(job, &err), 4 * MINUTE);
+        assert_eq!(backoff_delay(job, &err), 8 * MINUTE);
+        assert_eq!(backoff_delay(job, &err), 16 * MINUTE);
+        assert_eq!(backoff_delay(job, &err), 32 * MINUTE);
+        assert_eq!(backoff_delay(job, &err), 60 * MINUTE);
+        assert_eq!(backoff_delay(job, &err), 60 * MINUTE);
     }
 
     #[test]
@@ -324,7 +613,7 @@ mod tests {
         checkout_store::save_transfer(&mut t, at);
         let job = Job::Transfer(t.view.transfer_id);
         // A legacy transfer has no scheduling indexes yet.
-        schedule(job, None);
+        schedule(job, None, at, false);
         backfill(at);
         assert!(due(at).contains(&(job, at)));
         assert!(!BACKFILL.with_borrow(|t| t.get().0.orders_done));
@@ -356,14 +645,14 @@ mod tests {
     fn retries_move_behind_other_due_jobs_without_duplication() {
         let first = Job::Order(Hash::new([1; 32]));
         let second = Job::Order(Hash::new([2; 32]));
-        schedule(first, Some(100));
-        schedule(second, Some(101));
+        schedule(first, Some(100), 100, false);
+        schedule(second, Some(101), 101, false);
         assert_eq!(due(101), vec![(first, 100), (second, 101)]);
-        schedule(first, Some(200));
+        schedule(first, Some(200), 101, false);
         assert_eq!(due(101), vec![(second, 101)]);
-        schedule(first, Some(200));
+        schedule(first, Some(200), 101, false);
         assert_eq!(DUE.with_borrow(|t| t.len()), 2);
-        schedule(second, None);
+        schedule(second, None, 200, false);
         assert_eq!(due(200), vec![(first, 200)]);
     }
 
@@ -414,7 +703,7 @@ mod tests {
         let deadline = o.quote.offer.expires_at_ms;
         checkout_store::save(&mut o, at);
         let job = Job::Order(o.id);
-        schedule(job, Some(deadline));
+        schedule(job, Some(deadline), at, false);
         assert_eq!(due(deadline), vec![(job, deadline)]);
         crate::checkout::settle_revenue(o.id, deadline).unwrap();
         assert!(JOBS.with_borrow(|t| t.load(&job.key())).is_none());

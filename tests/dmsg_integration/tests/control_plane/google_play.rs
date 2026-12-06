@@ -189,14 +189,13 @@ fn play_receipts_authorization_replacement_refund_and_upgrade_are_durable() {
     let other = f.create(2);
     let configured = configure(&f);
     let mut t = transaction(&f, &owner);
-    let denied: Result<EntitlementView> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(1),
         "apply_google_play_transaction",
         (&t,),
     );
-    assert_eq!(denied, Err(Error::Forbidden));
     let first = deliver(&f, &t).unwrap();
     assert_eq!(first.plan_snapshot.plan_id, PlanId::Plus);
     assert_eq!(first.valid_until_ms, t.checked_at_ms + DAY);

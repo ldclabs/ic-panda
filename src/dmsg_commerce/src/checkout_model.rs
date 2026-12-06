@@ -5,6 +5,9 @@ use dmsg_types::{integration::*, integration_billing::*, *};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// Bounded tolerance for independent ICP subnet clocks (e.g. fiduciary ckUSDC/ckUSDT vs app subnet).
+pub const CLOCK_SKEW_MS: u64 = 30_000;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Balance {
     pub incoming: u128,
@@ -70,16 +73,27 @@ impl Order {
         self.input_hash == digest("dmsg/checkout/input/v2", input)
     }
 
-    /// Archive only settled money and a definite product outcome. Late deposits
-    /// can restore this record; the original input hash permanently prevents replay.
-    pub fn archive_after(&self) -> Option<u64> {
-        if self.pending_transfers != 0
+    /// Whether any ledger still holds claimable funds or an unsettled workflow
+    /// requiring the order to live in the hot `ORDERS` table. Dust `refundable <= fee`
+    /// remains preserved on the record so a later deposit from the same sender can
+    /// still consolidate and refund it, without letting 1-atomic-unit transfers pin
+    /// archived orders back into the hot table forever.
+    pub fn has_claimable_obligation(&self, fee_of: impl Fn(&Principal) -> Option<u128>) -> bool {
+        self.pending_transfers != 0
             || self.cancellation_pending
-            || self
-                .balances
-                .values()
-                .any(|b| b.refundable != 0 || b.service != 0 || b.fees != 0)
-        {
+            || self.balances.iter().any(|(ledger, b)| {
+                b.service != 0
+                    || b.fees != 0
+                    || (b.refundable != 0 && fee_of(ledger).is_none_or(|fee| b.refundable > fee))
+            })
+    }
+
+    /// Archive only settled money (or unclaimable dust `<= fee`) and a definite
+    /// product outcome (or an abandoned `AwaitingFunding` order well past its
+    /// activation deadline). Late claimable deposits restore the record; the
+    /// original input hash permanently prevents replay.
+    pub fn archive_after_for(&self, fee_of: impl Fn(&Principal) -> Option<u128>) -> Option<u64> {
+        if self.has_claimable_obligation(fee_of) {
             return None;
         }
         let end = match self.status {
@@ -89,9 +103,15 @@ impl Order {
             {
                 self.quote.cash.activation_deadline_ms
             }
+            CheckoutStatus::AwaitingFunding => self.quote.cash.activation_deadline_ms,
             _ => return None,
         };
         Some(self.updated_at_ms.max(end).saturating_add(30 * DAY))
+    }
+
+    #[cfg(test)]
+    pub fn archive_after(&self) -> Option<u64> {
+        self.archive_after_for(|_| None)
     }
 
     pub fn progress(&self) -> CheckoutProgress {
@@ -136,7 +156,7 @@ impl Order {
     ) -> Result<CheckoutDeposit> {
         let quote = &self.quote;
         ensure(
-            tx.to == quote.cash.deposit && tx.committed_at <= at,
+            tx.to == quote.cash.deposit && tx.committed_at <= at.saturating_add(CLOCK_SKEW_MS),
             Error::IntegrityFailed,
         )?;
         let mut balance = self.balances.get(&ledger).cloned().unwrap_or_default();
@@ -163,7 +183,7 @@ impl Order {
             && ledger == quote.cash.ledger
             && tx.from == quote.cash.payer
             && tx.amount >= total
-            && tx.committed_at >= quote.quoted_at_ms
+            && tx.committed_at.saturating_add(CLOCK_SKEW_MS) >= quote.quoted_at_ms
             && tx.committed_at < quote.cash.funding_deadline_ms
             && at < quote.cash.activation_deadline_ms;
         if apply {
@@ -344,12 +364,27 @@ pub fn transfer(
     max_fee: u128,
     at: u64,
 ) -> Result<Transfer> {
+    transfer_with_id(order, None, ledger, to, debit, fee, max_fee, at)
+}
+
+/// Freeze one outgoing obligation using an explicit deterministic ID (e.g. refund operation ID)
+/// without consuming a sequential `next_transfer` slot.
+#[allow(clippy::too_many_arguments)]
+pub fn transfer_with_id(
+    order: &mut Order,
+    explicit_id: Option<Hash>,
+    ledger: Principal,
+    to: icrc_ledger_types::icrc1::account::Account,
+    debit: u128,
+    fee: u128,
+    max_fee: u128,
+    at: u64,
+) -> Result<Transfer> {
     ensure(fee > 0 && fee <= max_fee && debit > fee, Error::FeeBlocked)?;
     let pending = order
         .pending_transfers
         .checked_add(1)
         .ok_or(Error::QuotaExceeded)?;
-    let id = order.next_transfer_id()?;
     let source_subaccount = Hash::new(
         order
             .quote
@@ -358,13 +393,17 @@ pub fn transfer(
             .subaccount
             .ok_or(Error::IntegrityFailed)?,
     );
-    let balance = order.balances.get_mut(&ledger).ok_or(Error::NotFound)?;
+    let balance = order.balances.get(&ledger).ok_or(Error::NotFound)?;
     let outgoing = balance
         .outgoing
         .checked_add(debit)
         .ok_or(Error::QuotaExceeded)?;
     let created_at_time_ns = millis_to_nanos(at)?;
-    balance.outgoing = outgoing;
+    let id = match explicit_id {
+        Some(id) => id,
+        None => order.next_transfer_id()?,
+    };
+    order.balances.get_mut(&ledger).expect("checked").outgoing = outgoing;
     order.pending_transfers = pending;
     Ok(Transfer {
         view: CashTransfer {
@@ -707,6 +746,35 @@ mod tests {
                 }))
             ),
             Ok(Some(7))
+        );
+    }
+
+    #[test]
+    fn cross_subnet_clock_skew_within_tolerance_accepts_funding() {
+        let mut o = order();
+        let total = o.quote.cash.amount_atomic + o.quote.cash.fee_reserve_atomic;
+        // Ledger slightly behind commerce quote time (within CLOCK_SKEW_MS).
+        let d = o
+            .deposit(principal(6), &tx(&o, 9, total, NOW - 5_000), NOW)
+            .unwrap();
+        assert_eq!(d.refundable_atomic, 0);
+        assert_eq!(o.status, CheckoutStatus::Applying);
+        // Ledger slightly ahead of commerce current time (within CLOCK_SKEW_MS).
+        let mut ahead = order();
+        let d2 = ahead
+            .deposit(principal(6), &tx(&ahead, 9, total, NOW + 5_000), NOW)
+            .unwrap();
+        assert_eq!(d2.refundable_atomic, 0);
+        assert_eq!(ahead.status, CheckoutStatus::Applying);
+        // Beyond tolerance is still rejected.
+        let mut way_ahead = order();
+        assert_eq!(
+            way_ahead.deposit(
+                principal(6),
+                &tx(&way_ahead, 9, total, NOW + CLOCK_SKEW_MS + 1),
+                NOW
+            ),
+            Err(Error::IntegrityFailed)
         );
     }
 }

@@ -3,7 +3,7 @@ use crate::{api, model, product, store};
 use candid::Principal;
 use dmsg_protocol::{authenticated, digest};
 use dmsg_runtime::{
-    admin::{Validation, validation},
+    admin::{self, Validation, validation},
     storage::{MapExt, Stored},
 };
 use dmsg_types::{
@@ -49,10 +49,15 @@ fn set_promo_config(config: PromoConfig) -> Result<()> {
 #[ic_cdk::query]
 fn validate_set_promo_config(config: PromoConfig) -> Validation {
     validation(validate(&config).map(|()| {
+        let verifiers: Vec<String> = config.verifiers.iter().map(Principal::to_text).collect();
         format!(
-            "Set promotional grants enabled={} with {} verifiers",
+            "Set promotional grants enabled={} with verifiers [{}].{}",
             config.enabled,
-            config.verifiers.len()
+            verifiers.join(", "),
+            admin::unchanged(
+                CONFIG.with_borrow(|c| c.get().0 != config),
+                "Already set"
+            ),
         )
     }))
 }
@@ -71,12 +76,13 @@ fn promo_stats() -> Vec<PromoCount> {
     COUNTS.with_borrow(|c| c.get().0.clone())
 }
 
+pub(crate) fn is_authorized(caller: Principal, allow_admin: bool) -> bool {
+    CONFIG.with_borrow(|c| c.get().0.verifiers.contains(&caller))
+        || (allow_admin && store::check_admin(caller).is_ok())
+}
+
 fn authorized(caller: Principal, allow_admin: bool) -> Result<()> {
-    ensure(
-        CONFIG.with_borrow(|c| c.get().0.verifiers.contains(&caller))
-            || (allow_admin && store::check_admin(caller).is_ok()),
-        Error::Forbidden,
-    )
+    ensure(is_authorized(caller, allow_admin), Error::Forbidden)
 }
 
 fn count(grant: &PromoGrant, revoked: bool) {
@@ -130,12 +136,18 @@ fn validate_grant(g: &PromoGrant) -> Result<()> {
 }
 
 /// Attribute a real purchase to the latest marketing grant. The receipt survives pruning.
-pub(crate) fn observe_purchase(s: &model::Subject, at: u64) {
+/// Clears `attribution_grant_id` once converted or past its attribution window so later
+/// daily store refreshes never perform lifelong dead reads against `RECEIPTS`.
+pub(crate) fn observe_purchase(s: &mut model::Subject, at: u64) {
     let Some(id) = s.attribution_grant_id else {
         return;
     };
-    let Some(mut r) = receipt(&id) else { return };
+    let Some(mut r) = receipt(&id) else {
+        s.attribution_grant_id = None;
+        return;
+    };
     if r.outcome != PromoOutcome::Applied {
+        s.attribution_grant_id = None;
         return;
     }
     let limit = r.grant.expires_at_ms.saturating_add(30 * DAY);
@@ -156,6 +168,9 @@ pub(crate) fn observe_purchase(s: &model::Subject, at: u64) {
     {
         r.conversion = Some((display(c).source_kind, c.starts_at_ms));
         record(r);
+        s.attribution_grant_id = None;
+    } else if r.conversion.is_some() || at > limit {
+        s.attribution_grant_id = None;
     }
 }
 
@@ -230,25 +245,29 @@ fn apply_promo_grant(grant: PromoGrant) -> Result<PromoReceipt> {
         PromoOutcome::Rejected(reason.to_owned())
     } else {
         let plan = model::plan(&store::catalog(at), &grant.plan)?;
-        s.contracts.push(MembershipContract {
-            term_starts_at_ms: grant.starts_at_ms,
-            resource_pauses: vec![],
-            contract_id: contract_id(&grant),
-            plan,
-            source: if grant.compensation {
-                ContractSource::Compensation
-            } else {
-                ContractSource::Promo {
-                    grant_id: grant.grant_id,
-                }
+        model::push_contract(
+            &mut s,
+            MembershipContract {
+                term_starts_at_ms: grant.starts_at_ms,
+                resource_pauses: vec![],
+                contract_id: contract_id(&grant),
+                plan,
+                source: if grant.compensation {
+                    ContractSource::Compensation
+                } else {
+                    ContractSource::Promo {
+                        grant_id: grant.grant_id,
+                    }
+                },
+                starts_at_ms: grant.starts_at_ms,
+                expires_at_ms: grant.expires_at_ms,
+                terminated_at_ms: None,
+                eligibility: Eligibility::Eligible,
+                observed_at_ms: at,
+                qualified_until_ms: grant.expires_at_ms,
             },
-            starts_at_ms: grant.starts_at_ms,
-            expires_at_ms: grant.expires_at_ms,
-            terminated_at_ms: None,
-            eligibility: Eligibility::Eligible,
-            observed_at_ms: at,
-            qualified_until_ms: grant.expires_at_ms,
-        });
+            at,
+        )?;
         s.contracts.sort_by_key(|c| c.starts_at_ms);
         if !grant.compensation {
             s.attribution_grant_id = Some(grant.grant_id);

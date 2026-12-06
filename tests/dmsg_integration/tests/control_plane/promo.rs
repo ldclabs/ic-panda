@@ -61,9 +61,7 @@ fn fixed_grants_replay_pause_revoke_six_products_and_legacy_readers() {
     {
         let a = f.create(i as u8 + 1);
         let g = grant(&f, &a, i as u8 + 1, plan.clone(), days);
-        let forbidden: Result<PromoReceipt> =
-            update(&f.ic, f.commerce, person(1), "apply_promo_grant", (&g,));
-        assert_eq!(forbidden, Err(Error::Forbidden));
+        assert_refused(&f.ic, f.commerce, person(1), "apply_promo_grant", (&g,));
         let r = apply(&f, &g).unwrap();
         assert_eq!(r.outcome, PromoOutcome::Applied);
         assert_eq!(apply(&f, &g).unwrap(), r);

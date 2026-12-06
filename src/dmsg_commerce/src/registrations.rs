@@ -6,7 +6,7 @@ use dmsg_runtime::admin::{self, Validation, hex, validation};
 use dmsg_runtime::storage::{MapExt, Stored};
 use dmsg_types::{integration::*, *};
 use ic_stable_structures::{DefaultMemoryImpl, StableBTreeMap, memory_manager::VirtualMemory};
-use std::cell::RefCell;
+use std::{cell::RefCell, collections::BTreeMap};
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
 const MAX_APPS: u64 = 64;
@@ -16,6 +16,53 @@ thread_local! {
         RefCell::new(StableBTreeMap::init(store::memory(8)));
     static PRODUCTS: RefCell<StableBTreeMap<Vec<u8>, Stored<ProductRegistration>, Memory>> =
         RefCell::new(StableBTreeMap::init(store::memory(9)));
+    // Bounded small tables (<= 64 apps, <= 256 products) mirrored on heap to avoid
+    // repeated stable CBOR decodes on checkout, auth config, and query paths.
+    static APP_CACHE: RefCell<Option<BTreeMap<String, AppRegistration>>> =
+        const { RefCell::new(None) };
+    static PRODUCT_CACHE: RefCell<Option<BTreeMap<String, ProductRegistration>>> =
+        const { RefCell::new(None) };
+}
+
+fn ensure_caches() {
+    APP_CACHE.with_borrow_mut(|cache| {
+        if cache.is_none() {
+            let map = APPS.with_borrow(|t| {
+                t.page(vec![], MAX_APPS as usize)
+                    .into_iter()
+                    .map(|(_, app)| (app.app_id.clone(), app))
+                    .collect()
+            });
+            *cache = Some(map);
+        }
+    });
+    PRODUCT_CACHE.with_borrow_mut(|cache| {
+        if cache.is_none() {
+            let map = PRODUCTS.with_borrow(|t| {
+                t.page(vec![], MAX_PRODUCTS as usize)
+                    .into_iter()
+                    .map(|(_, product)| (product.product_id.clone(), product))
+                    .collect()
+            });
+            *cache = Some(map);
+        }
+    });
+}
+
+pub(crate) fn reload_caches() {
+    APP_CACHE.with_borrow_mut(|c| *c = None);
+    PRODUCT_CACHE.with_borrow_mut(|c| *c = None);
+    ensure_caches();
+}
+
+fn load_app(id: &str) -> Option<AppRegistration> {
+    ensure_caches();
+    APP_CACHE.with_borrow(|c| c.as_ref().and_then(|m| m.get(id).cloned()))
+}
+
+fn load_product(id: &str) -> Option<ProductRegistration> {
+    ensure_caches();
+    PRODUCT_CACHE.with_borrow(|c| c.as_ref().and_then(|m| m.get(id).cloned()))
 }
 
 fn app_key(id: &str) -> Vec<u8> {
@@ -86,16 +133,14 @@ fn check_app(app: &AppRegistration) -> Result<bool> {
         store::config(|c| c.environment == app.environment),
         Error::Forbidden,
     )?;
-    let old = APPS.with_borrow(|t| t.load(app.app_id.as_bytes()));
+    let old = load_app(&app.app_id);
     check_app_update(old.as_ref(), app)?;
     ensure(
         old.is_some() || APPS.with_borrow(|t| t.len()) < MAX_APPS,
         Error::QuotaExceeded,
     )?;
     for id in &app.product_ids {
-        PRODUCTS
-            .with_borrow(|t| t.load(id.as_bytes()))
-            .ok_or(Error::NotFound)?;
+        load_product(id).ok_or(Error::NotFound)?;
     }
     Ok(old.as_ref() != Some(app))
 }
@@ -107,6 +152,11 @@ fn register_integration_app(app: AppRegistration) -> Result<()> {
     store::check_admin(ic_cdk::api::msg_caller())?;
     if check_app(&app)? {
         APPS.with_borrow_mut(|t| t.put(app.app_id.as_bytes(), &app));
+        APP_CACHE.with_borrow_mut(|c| {
+            if let Some(m) = c.as_mut() {
+                m.insert(app.app_id.clone(), app.clone());
+            }
+        });
         store::certify(app_key(&app.app_id), &app);
     }
     Ok(())
@@ -146,7 +196,7 @@ fn check_product(product: &ProductRegistration) -> Result<bool> {
         store::config(|c| c.environment == product.environment),
         Error::Forbidden,
     )?;
-    let old = PRODUCTS.with_borrow(|t| t.load(product.product_id.as_bytes()));
+    let old = load_product(&product.product_id);
     check_product_update(old.as_ref(), product)?;
     ensure(
         old.is_some() || PRODUCTS.with_borrow(|t| t.len()) < MAX_PRODUCTS,
@@ -161,6 +211,11 @@ fn register_integration_product(product: ProductRegistration) -> Result<()> {
     store::check_admin(ic_cdk::api::msg_caller())?;
     if check_product(&product)? {
         PRODUCTS.with_borrow_mut(|t| t.put(product.product_id.as_bytes(), &product));
+        PRODUCT_CACHE.with_borrow_mut(|c| {
+            if let Some(m) = c.as_mut() {
+                m.insert(product.product_id.clone(), product.clone());
+            }
+        });
         store::certify(product_key(&product.product_id), &product);
     }
     Ok(())
@@ -201,17 +256,11 @@ pub(crate) fn configuration(
     product_id: Option<&str>,
 ) -> Result<(AppRegistration, Option<ProductRegistration>)> {
     validate_identifier(app_id)?;
-    let app = APPS
-        .with_borrow(|t| t.load(app_id.as_bytes()))
-        .ok_or(Error::NotFound)?;
+    let app = load_app(app_id).ok_or(Error::NotFound)?;
     let product = if let Some(id) = product_id {
         validate_identifier(id)?;
         ensure(app.product_ids.iter().any(|p| p == id), Error::Forbidden)?;
-        Some(
-            PRODUCTS
-                .with_borrow(|t| t.load(id.as_bytes()))
-                .ok_or(Error::NotFound)?,
-        )
+        Some(load_product(id).ok_or(Error::NotFound)?)
     } else {
         None
     };
@@ -233,21 +282,18 @@ fn integration_configuration_certificate(
     app_id: String,
     product_id: Option<String>,
 ) -> Result<CertifiedBatch> {
-    configuration(&app_id, product_id.as_deref())?;
-    let mut keys = vec![app_key(&app_id)];
+    let (app, product) = configuration(&app_id, product_id.as_deref())?;
+    let akey = app_key(&app_id);
+    let mut keys = vec![akey.clone()];
     if let Some(id) = &product_id {
         keys.push(product_key(id));
     }
     store::CERT.with_borrow(|c| {
         c.batch(ic_cdk::api::canister_self(), keys, |key| {
-            if key == app_key(&app_id) {
-                APPS.with_borrow(|t| t.load(app_id.as_bytes()))
-                    .map(|a| canonical(&a))
+            if key == akey.as_slice() {
+                Some(canonical(&app))
             } else {
-                let id = product_id.as_ref()?;
-                PRODUCTS
-                    .with_borrow(|t| t.load(id.as_bytes()))
-                    .map(|p| canonical(&p))
+                product.as_ref().map(canonical)
             }
         })
     })

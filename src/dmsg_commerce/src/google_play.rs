@@ -3,7 +3,7 @@
 use crate::{api, model, store};
 use dmsg_protocol::{billing::beneficiary_account, digest, google_play::*};
 use dmsg_runtime::{
-    admin::{Validation, validation},
+    admin::{self, Validation, hex, validation},
     storage::{MapExt, Stored},
 };
 use dmsg_types::{billing::*, google_play::*, membership::Eligibility, *};
@@ -117,9 +117,64 @@ fn set_google_play_config(config: GooglePlayConfig) -> Result<()> {
 
 #[ic_cdk::query]
 fn validate_set_google_play_config(config: GooglePlayConfig) -> Validation {
-    validation(validate_config(&config, &store::config(|c| c.environment.clone())).map(|()| {
-        format!("Set Google Play config for {} ({:?}, accept test: {}): {} verifier(s), {} product selection(s).", config.package_name, config.environment, config.accept_test, config.verifiers.len(), config.products.len())
-    }))
+    validation(
+        validate_config(&config, &store::config(|c| c.environment.clone())).map(|()| {
+            let verifiers: Vec<String> = config.verifiers.iter().map(|v| v.to_text()).collect();
+            let products: Vec<String> = config
+                .products
+                .iter()
+                .map(|p| {
+                    let offer = p
+                        .offer_id
+                        .as_deref()
+                        .map_or(String::new(), |o| format!(" offer={o}"));
+                    let status = if p.enabled { "enabled" } else { "disabled" };
+                    match &p.kind {
+                        PlayProductKind::Plan {
+                            plan,
+                            base_plan_id,
+                        } => format!(
+                            "{}:{base_plan_id}{offer} ({status}) => {plan:?} plan",
+                            p.product_id
+                        ),
+                        PlayProductKind::Storage {
+                            product,
+                            purchase_option_id,
+                        } => format!(
+                            "{}:{purchase_option_id}{offer} ({status}) => storage {}",
+                            p.product_id,
+                            hex(product.as_slice())
+                        ),
+                    }
+                })
+                .collect();
+            format!(
+                "Set Google Play config for {} ({:?}, accept test: {}): verifiers [{}], products [{}].{}",
+                config.package_name,
+                config.environment,
+                config.accept_test,
+                verifiers.join(", "),
+                products.join(", "),
+                admin::unchanged(
+                    CONFIG.with_borrow(|c| c.get().0.as_ref() != Some(&config)),
+                    "Already set"
+                ),
+            )
+        }),
+    )
+}
+
+pub(crate) fn is_verifier(caller: candid::Principal) -> bool {
+    CONFIG.with_borrow(|c| {
+        c.get()
+            .0
+            .as_ref()
+            .is_some_and(|cfg| cfg.verifiers.contains(&caller))
+    })
+}
+
+fn with_config<R>(f: impl FnOnce(&GooglePlayConfig) -> Result<R>) -> Result<R> {
+    CONFIG.with_borrow(|c| f(c.get().0.as_ref().ok_or(Error::Forbidden)?))
 }
 
 #[ic_cdk::query]
@@ -193,7 +248,8 @@ fn validate_transaction(
             ensure_valid(t.base_contract_id.is_none(), "subscription base")?;
             ensure_valid(
                 t.order_id.is_some()
-                    && t.expires_at_ms.is_some_and(|e| e >= t.purchased_at_ms)
+                    && t.expires_at_ms
+                        .is_some_and(|e| e >= t.purchased_at_ms && e - t.purchased_at_ms <= 400 * DAY)
                     && t.term_starts_at_ms
                         .is_none_or(|start| start <= t.purchased_at_ms),
                 "subscription period",
@@ -317,12 +373,26 @@ fn apply(
                     Some(receipt.base_term_expires.unwrap_or(0).max(expires));
             }
             // An inactive first observation can be retained without admission.
-            // Restoring it must satisfy the same rule as a newly delivered plan.
+            // Restoring it must satisfy the same rule as a newly delivered plan,
+            // checking full interval overlap so delayed receipts cannot coexist with
+            // another formal provider or unlinked Play token.
             if active && t.environment == PlayEnvironment::Production {
-                ensure(s.active(t.purchased_at_ms).is_none_or(|c| {
-                    c.source.priority() < 2 || matches!(&c.source, ContractSource::GooglePlay { token_hash, environment, .. }
-                        if *environment == t.environment && (*token_hash == t.token_hash || Some(*token_hash) == t.linked_token_hash))
-                }), Error::Forbidden)?;
+                ensure(
+                    !s.contracts.iter().any(|c| {
+                        let end = model::end(c);
+                        c.source.priority() == 2
+                            && c.starts_at_ms < expires
+                            && t.purchased_at_ms < end
+                            && !matches!(
+                                &c.source,
+                                ContractSource::GooglePlay { token_hash, environment, .. }
+                                    if *environment == t.environment
+                                        && (*token_hash == t.token_hash
+                                            || Some(*token_hash) == t.linked_token_hash)
+                            )
+                    }),
+                    Error::Forbidden,
+                )?;
             }
             // Only an actual paid/owned replacement can end the predecessor.
             // PENDING observations are refused before reaching this transition.
@@ -367,30 +437,34 @@ fn apply(
                 )?;
                 receipt.delivered |= active && existing.terminated_at_ms.is_none_or(|end| end > at);
             } else if active && receipt.replaced_at.is_none_or(|cut| cut > at) {
-                s.contracts.push(MembershipContract {
-                    term_starts_at_ms: t.term_starts_at_ms.unwrap_or(t.purchased_at_ms),
-                    // A pruned, previously closed receipt cannot backfill the gap
-                    // when a later verified provider observation restores it.
-                    resource_pauses: if prior.is_some() {
-                        vec![(t.purchased_at_ms, Some(t.checked_at_ms))]
-                    } else {
-                        vec![]
+                model::push_contract(
+                    s,
+                    MembershipContract {
+                        term_starts_at_ms: t.term_starts_at_ms.unwrap_or(t.purchased_at_ms),
+                        // A pruned, previously closed receipt cannot backfill the gap
+                        // when a later verified provider observation restores it.
+                        resource_pauses: if prior.is_some() {
+                            vec![(t.purchased_at_ms, Some(t.checked_at_ms))]
+                        } else {
+                            vec![]
+                        },
+                        contract_id: id,
+                        plan: model::plan(catalog, plan)?,
+                        source: ContractSource::GooglePlay {
+                            transaction_id: id,
+                            token_hash: t.token_hash,
+                            environment: t.environment.clone(),
+                        },
+                        starts_at_ms: t.purchased_at_ms,
+                        expires_at_ms: expires,
+                        terminated_at_ms: receipt.replaced_at,
+                        eligibility: Eligibility::Eligible,
+                        observed_at_ms: t.checked_at_ms,
+                        qualified_until_ms: expires
+                            .min(t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS)),
                     },
-                    contract_id: id,
-                    plan: model::plan(catalog, plan)?,
-                    source: ContractSource::GooglePlay {
-                        transaction_id: id,
-                        token_hash: t.token_hash,
-                        environment: t.environment.clone(),
-                    },
-                    starts_at_ms: t.purchased_at_ms,
-                    expires_at_ms: expires,
-                    terminated_at_ms: receipt.replaced_at,
-                    eligibility: Eligibility::Eligible,
-                    observed_at_ms: t.checked_at_ms,
-                    qualified_until_ms: expires
-                        .min(t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS)),
-                });
+                    at,
+                )?;
                 receipt.delivered = true;
                 s.contracts.sort_by_key(|c| c.starts_at_ms);
             }
@@ -471,21 +545,23 @@ fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<Entitle
     let caller = ic_cdk::api::msg_caller();
     let home = ic_cdk::api::canister_self();
     let at = api::now();
-    let config = CONFIG
-        .with_borrow(|c| c.get().0.clone())
-        .ok_or(Error::Forbidden)?;
-    ensure(config.verifiers.contains(&caller), Error::Forbidden)?;
-    ensure(
-        !store::config(|c| c.paused) || !eligible(&transaction.state) || transaction.replaced,
-        Error::Forbidden,
-    )?;
+    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
     let token = token_id(
         &transaction.environment,
         &transaction.package_name,
         &transaction.token_hash,
     );
     let previous = TOKENS.with_borrow(|m| m.load(token.as_slice()));
-    let kind = validate_transaction(&transaction, &config, previous.as_ref(), at)?;
+    // Pausing new admissions still permits revocations, replacements, and status refreshes
+    // of already-recorded tokens so existing paid subscribers do not lapse after 24 hours.
+    ensure(
+        !store::config(|c| c.paused)
+            || previous.is_some()
+            || !eligible(&transaction.state)
+            || transaction.replaced,
+        Error::Forbidden,
+    )?;
+    let kind = with_config(|cfg| validate_transaction(&transaction, cfg, previous.as_ref(), at))?;
     let linked = transaction
         .linked_token_hash
         .map(|hash| {
@@ -535,7 +611,8 @@ fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<Entitle
             }
         }
     }
-    if previous.as_ref().is_none_or(|p| p.fingerprint != facts) {
+    let business_changed = previous.as_ref().is_none_or(|p| p.fingerprint != facts);
+    if business_changed {
         subject.business_revision = subject
             .business_revision
             .checked_add(1)
@@ -543,6 +620,8 @@ fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<Entitle
     }
     let view = model::project(home, &mut subject, &catalog, at, store::next_catalog_at(at))?;
     // No fallible operation or await follows this atomic message's commit point.
+    replaced.sort_unstable();
+    replaced.dedup();
     for old_id in replaced {
         if let Some(mut old) = RECEIPTS.with_borrow(|m| m.load(old_id.as_slice())) {
             old.replaced_at = Some(
@@ -580,9 +659,10 @@ fn apply_google_play_transaction(transaction: PlayTransaction) -> Result<Entitle
             },
         )
     });
+    if business_changed {
+        crate::promo::observe_purchase(&mut subject, at);
+    }
     store::save(&subject);
-    crate::promo::observe_purchase(&subject, at);
-    store::publish_certification(at);
     Ok(view)
 }
 
@@ -592,11 +672,11 @@ fn get_google_play_receipt(
     token_hash: Hash,
 ) -> Result<Option<PlayReceipt>> {
     let caller = ic_cdk::api::msg_caller();
-    let config = CONFIG
-        .with_borrow(|c| c.get().0.clone())
-        .ok_or(Error::Forbidden)?;
-    ensure(config.verifiers.contains(&caller), Error::Forbidden)?;
-    let token = token_id(&environment, &config.package_name, &token_hash);
+    let package_name = with_config(|cfg| {
+        ensure(cfg.verifiers.contains(&caller), Error::Forbidden)?;
+        Ok(cfg.package_name.clone())
+    })?;
+    let token = token_id(&environment, &package_name, &token_hash);
     let Some(current) = TOKENS.with_borrow(|m| m.load(token.as_slice())) else {
         return Ok(None);
     };
@@ -1197,5 +1277,28 @@ mod tests {
         )
         .unwrap();
         assert_eq!(stale.source_status, SourceStatus::Unverifiable);
+    }
+
+    #[test]
+    fn delayed_play_receipt_cannot_overlap_later_cash_term_and_rejects_overlong_expiry() {
+        let mut t = transaction();
+        t.expires_at_ms = Some(t.purchased_at_ms + 401 * DAY);
+        assert!(matches!(
+            validate_transaction(&t, &config(), None, NOW),
+            Err(Error::InvalidInput(_))
+        ));
+        let (mut s, _, _) = initial();
+        s.contracts[0].starts_at_ms = NOW;
+        s.contracts[0].source = ContractSource::Cash {
+            order_id: Hash::new([9; 32]),
+        };
+        let mut delayed = transaction();
+        delayed.token_hash = Hash::new([88; 32]);
+        delayed.purchased_at_ms = NOW - DAY;
+        delayed.expires_at_ms = Some(NOW + 300 * DAY);
+        assert!(matches!(
+            apply(&mut s, &delayed, &kind(), None, None, &catalog(), NOW),
+            Err(Error::Forbidden)
+        ));
     }
 }

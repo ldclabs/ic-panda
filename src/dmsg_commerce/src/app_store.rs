@@ -35,8 +35,10 @@ fn validate_config(config: &AppStoreConfig, environment: &Environment) -> Result
         !config.verifiers.is_empty() && config.verifiers.len() <= 8,
         "verifiers",
     )?;
+    let mut verifiers = std::collections::BTreeSet::new();
     for verifier in &config.verifiers {
         dmsg_protocol::authenticated(*verifier)?;
+        ensure_valid(verifiers.insert(*verifier), "duplicate verifier")?;
     }
     ensure_valid(
         !config.bundle_id.is_empty() && config.bundle_id.len() <= 200 && config.app_apple_id > 0,
@@ -110,13 +112,28 @@ fn get_app_store_config() -> Option<AppStoreConfig> {
     CONFIG.with_borrow(|c| c.get().0.clone())
 }
 
+pub(crate) fn is_verifier(caller: candid::Principal) -> bool {
+    CONFIG.with_borrow(|c| {
+        c.get()
+            .0
+            .as_ref()
+            .is_some_and(|cfg| cfg.verifiers.contains(&caller))
+    })
+}
+
+fn with_config<R>(f: impl FnOnce(&AppStoreConfig) -> Result<R>) -> Result<R> {
+    CONFIG.with_borrow(|c| f(c.get().0.as_ref().ok_or(Error::Forbidden)?))
+}
+
 pub(crate) fn transaction_environment(id: &Hash) -> Option<StoreEnvironment> {
     TRANSACTIONS.with_borrow(|m| m.load(id.as_slice()).map(|o| o.transaction.environment))
 }
 
-fn validate_transaction(
+fn validate_transaction_with(
     t: &StoreTransaction,
     config: &AppStoreConfig,
+    owner: Option<&Beneficiary>,
+    previous: Option<&Observation>,
     at: u64,
 ) -> Result<StoreProductKind> {
     ensure(
@@ -124,28 +141,8 @@ fn validate_transaction(
             && (config.accepts(&t.environment)
                 || (config.environment == StoreEnvironment::Production
                     && t.environment == StoreEnvironment::Sandbox
-                    && (OWNERS
-                        .with_borrow(|m| {
-                            m.load(
-                                digest(
-                                    "dmsg/app-store/original/v1",
-                                    &(&t.environment, &t.original_transaction_id),
-                                )
-                                .as_slice(),
-                            )
-                        })
-                        .is_some_and(|owner| owner == t.beneficiary)
-                        || TRANSACTIONS
-                            .with_borrow(|m| {
-                                m.load(
-                                    digest(
-                                        "dmsg/app-store/transaction/v1",
-                                        &(&t.environment, &t.transaction_id),
-                                    )
-                                    .as_slice(),
-                                )
-                            })
-                            .is_some_and(|o| o.transaction.beneficiary == t.beneficiary)))),
+                    && (owner.is_some_and(|o| *o == t.beneficiary)
+                        || previous.is_some_and(|o| o.transaction.beneficiary == t.beneficiary)))),
         Error::Forbidden,
     )?;
     for id in [&t.transaction_id, &t.original_transaction_id] {
@@ -189,6 +186,43 @@ fn validate_transaction(
         Error::UnsupportedProtocol,
     )?;
     Ok(kind)
+}
+
+#[cfg(test)]
+fn validate_transaction(
+    t: &StoreTransaction,
+    config: &AppStoreConfig,
+    at: u64,
+) -> Result<StoreProductKind> {
+    let owner = OWNERS.with_borrow(|m| {
+        m.load(
+            digest(
+                "dmsg/app-store/original/v1",
+                &(&t.environment, &t.original_transaction_id),
+            )
+            .as_slice(),
+        )
+    });
+    let previous = TRANSACTIONS.with_borrow(|m| {
+        m.load(
+            digest(
+                "dmsg/app-store/transaction/v1",
+                &(&t.environment, &t.transaction_id),
+            )
+            .as_slice(),
+        )
+    });
+    validate_transaction_with(t, config, owner.as_ref(), previous.as_ref(), at)
+}
+
+fn overlaps_other_formal(s: &model::Subject, start: u64, expiry: u64) -> bool {
+    s.contracts.iter().any(|c| {
+        let end = model::end(c);
+        c.source.priority() == 2
+            && !matches!(c.source, ContractSource::AppStore { .. })
+            && c.starts_at_ms < expiry
+            && start < end
+    })
 }
 
 fn apply(
@@ -239,9 +273,14 @@ fn apply(
             existing.terminated_at_ms =
                 Some(existing.terminated_at_ms.unwrap_or(replaced).min(replaced));
         }
-        existing.expires_at_ms = t
+        let expiry = t
             .expires_at_ms
             .ok_or_else(|| dmsg_types::invalid("subscription expiry"))?;
+        ensure_valid(
+            expiry - t.purchased_at_ms <= 400 * DAY,
+            "subscription interval",
+        )?;
+        existing.expires_at_ms = expiry;
         existing.observed_at_ms = t.checked_at_ms;
         existing.qualified_until_ms = existing
             .expires_at_ms
@@ -273,10 +312,7 @@ fn apply(
                 t.revoked_at_ms.is_some()
                     || t.is_upgraded == Some(true)
                     || t.environment == StoreEnvironment::Sandbox
-                    || s.active(t.purchased_at_ms).is_none_or(|c| {
-                        c.source.priority() < 2
-                            || matches!(c.source, ContractSource::AppStore { .. })
-                    }),
+                    || !overlaps_other_formal(s, t.purchased_at_ms, expiry),
                 Error::Forbidden,
             )?;
             // StoreKit upgrades replace only overlapping Apple subscriptions.
@@ -291,31 +327,35 @@ fn apply(
             // Even a refunded upgrade that was never granted must end its
             // predecessor. Keep a zero-service tombstone, not retroactive credit.
             let stopped = t.revoked_at_ms.is_some() || t.is_upgraded == Some(true);
-            s.contracts.push(MembershipContract {
-                term_starts_at_ms: t.purchased_at_ms,
-                resource_pauses: if stopped {
-                    vec![(t.purchased_at_ms, None)]
-                } else {
-                    vec![]
+            model::push_contract(
+                s,
+                MembershipContract {
+                    term_starts_at_ms: t.purchased_at_ms,
+                    resource_pauses: if stopped {
+                        vec![(t.purchased_at_ms, None)]
+                    } else {
+                        vec![]
+                    },
+                    contract_id: id,
+                    plan: model::plan(catalog, plan)?,
+                    source: ContractSource::AppStore {
+                        transaction_id: id,
+                        environment: Some(t.environment.clone()),
+                    },
+                    starts_at_ms: t.purchased_at_ms,
+                    expires_at_ms: expiry,
+                    terminated_at_ms: if stopped {
+                        Some(t.purchased_at_ms)
+                    } else {
+                        replaced_at
+                    },
+                    eligibility: Eligibility::Eligible,
+                    observed_at_ms: t.checked_at_ms,
+                    qualified_until_ms: expiry
+                        .min(t.checked_at_ms.saturating_add(model::APP_STORE_LEASE_MS)),
                 },
-                contract_id: id,
-                plan: model::plan(catalog, plan)?,
-                source: ContractSource::AppStore {
-                    transaction_id: id,
-                    environment: Some(t.environment.clone()),
-                },
-                starts_at_ms: t.purchased_at_ms,
-                expires_at_ms: expiry,
-                terminated_at_ms: if stopped {
-                    Some(t.purchased_at_ms)
-                } else {
-                    replaced_at
-                },
-                eligibility: Eligibility::Eligible,
-                observed_at_ms: t.checked_at_ms,
-                qualified_until_ms: expiry
-                    .min(t.checked_at_ms.saturating_add(model::APP_STORE_LEASE_MS)),
-            });
+                at,
+            )?;
             s.contracts.sort_by_key(|c| c.starts_at_ms);
         }
         StoreProductKind::Storage(product) => {
@@ -327,12 +367,18 @@ fn apply(
                 matches!(current.source, ContractSource::AppStore { ref environment, .. } if environment.as_ref() == Some(&t.environment)),
                 Error::Forbidden,
             )?;
+            ensure(
+                current.eligibility == Eligibility::Eligible && at < current.qualified_until_ms,
+                Error::MembershipStale,
+            )?;
             let expiry = model::end(current).min(t.expires_at_ms.unwrap_or(u64::MAX));
             let product = catalog
                 .storage_products
                 .iter()
                 .find(|p| p.product_id == *product)
                 .ok_or(Error::NotFound)?;
+            // One-time Apple storage add-ons are not polled independently on a 24h lease;
+            // ongoing entitlement relies on the base subscription lease and refund notices.
             model::add_storage(
                 s,
                 StorageAddon {
@@ -367,11 +413,10 @@ fn restore_refund(
     ensure(t.signed_at_ms > old.signed_at_ms, Error::VersionConflict)?;
     // A refund may be recorded even when its original purchase was ineligible.
     // Reversing it must satisfy the same admission rule as a new subscription.
+    let expiry = t.expires_at_ms.unwrap_or(t.purchased_at_ms);
     ensure(
         t.environment == StoreEnvironment::Sandbox
-            || s.active(t.purchased_at_ms).is_none_or(|c| {
-                c.source.priority() < 2 || matches!(c.source, ContractSource::AppStore { .. })
-            }),
+            || !overlaps_other_formal(s, t.purchased_at_ms, expiry),
         Error::Forbidden,
     )?;
     let id = digest(
@@ -449,21 +494,12 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
     let caller = ic_cdk::api::msg_caller();
     let home = ic_cdk::api::canister_self();
     let at = api::now();
-    let config = CONFIG
-        .with_borrow(|c| c.get().0.clone())
-        .ok_or(Error::Forbidden)?;
-    ensure(config.verifiers.contains(&caller), Error::Forbidden)?;
+    with_config(|cfg| ensure(cfg.verifiers.contains(&caller), Error::Forbidden))?;
     let mut transaction = transaction;
     // Absence and false have the same meaning; preserve legacy fingerprints.
     if transaction.is_upgraded == Some(false) {
         transaction.is_upgraded = None;
     }
-    ensure(
-        !store::config(|c| c.paused) || transaction.revoked_at_ms.is_some(),
-        Error::Forbidden,
-    )?;
-    let kind = validate_transaction(&transaction, &config, at)?;
-    let mut subject = api::get_subject(&transaction.beneficiary)?;
     let key = digest(
         "dmsg/app-store/transaction/v1",
         &(&transaction.environment, &transaction.transaction_id),
@@ -475,13 +511,24 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
             &transaction.original_transaction_id,
         ),
     );
+    let owner = OWNERS.with_borrow(|m| m.load(original.as_slice()));
+    let previous = TRANSACTIONS.with_borrow(|m| m.load(key.as_slice()));
+    let new_transaction = previous.is_none();
+    // Pausing new admissions must still allow revocations and status refreshes of
+    // already-recorded transactions so existing paid users do not lapse after 24 hours.
+    ensure(
+        !store::config(|c| c.paused) || !new_transaction || transaction.revoked_at_ms.is_some(),
+        Error::Forbidden,
+    )?;
+    let kind = with_config(|cfg| {
+        validate_transaction_with(&transaction, cfg, owner.as_ref(), previous.as_ref(), at)
+    })?;
+    let mut subject = api::get_subject(&transaction.beneficiary)?;
     let mut apple_facts = transaction.clone();
     apple_facts.checked_at_ms = 0;
     let fingerprint = digest("dmsg/app-store/observation/v1", &apple_facts);
     let mut business_changed = true;
-    let owner = OWNERS.with_borrow(|m| m.load(original.as_slice()));
-    let previous = TRANSACTIONS.with_borrow(|m| m.load(key.as_slice()));
-    let new_transaction = previous.is_none();
+    let catalog = store::catalog(at);
     if let Some(previous) = previous {
         let old = previous.transaction;
         ensure(old.beneficiary == transaction.beneficiary, Error::Forbidden)?;
@@ -503,17 +550,14 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
             )?;
         }
         ensure(
-            transaction.signed_at_ms >= old.signed_at_ms,
+            transaction.signed_at_ms >= old.signed_at_ms
+                && transaction.checked_at_ms >= old.checked_at_ms,
             Error::VersionConflict,
         )?;
         if transaction.signed_at_ms == old.signed_at_ms {
             ensure(
                 previous.fingerprint == fingerprint,
                 Error::IdempotencyConflict,
-            )?;
-            ensure(
-                transaction.checked_at_ms >= old.checked_at_ms,
-                Error::VersionConflict,
             )?;
             if transaction.checked_at_ms == old.checked_at_ms {
                 return subject.view.ok_or(Error::NotFound);
@@ -530,14 +574,7 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
                 || old.revoked_at_ms == transaction.revoked_at_ms,
             Error::VersionConflict,
         )?;
-        restore_refund(
-            &mut subject,
-            &old,
-            &transaction,
-            &kind,
-            &store::catalog(at),
-            at,
-        )?;
+        restore_refund(&mut subject, &old, &transaction, &kind, &catalog, at)?;
     } else if let Some(owner) = &owner
         && owner != &transaction.beneficiary
     {
@@ -548,20 +585,14 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
             at,
         )?;
     }
-    apply(&mut subject, &transaction, &kind, &store::catalog(at), at)?;
+    apply(&mut subject, &transaction, &kind, &catalog, at)?;
     if business_changed {
         subject.business_revision = subject
             .business_revision
             .checked_add(1)
             .ok_or(Error::QuotaExceeded)?;
     }
-    let view = model::project(
-        home,
-        &mut subject,
-        &store::catalog(at),
-        at,
-        store::next_catalog_at(at),
-    )?;
+    let view = model::project(home, &mut subject, &catalog, at, store::next_catalog_at(at))?;
     // No await splits these durable changes.
     if new_transaction {
         OWNERS.with_borrow_mut(|m| m.put(original.as_slice(), &transaction.beneficiary));
@@ -575,9 +606,10 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
             },
         )
     });
+    if business_changed {
+        crate::promo::observe_purchase(&mut subject, at);
+    }
     store::save(&subject);
-    crate::promo::observe_purchase(&subject, at);
-    store::publish_certification(at);
     Ok(view)
 }
 
@@ -1301,5 +1333,54 @@ mod tests {
             .unwrap();
             assert_eq!(subject.active(NOW).unwrap().plan.plan_id, PlanId::Pro);
         }
+    }
+
+    #[test]
+    fn delayed_apple_receipt_cannot_overlap_later_cash_term_and_storage_requires_fresh_base() {
+        let mut cat = catalog();
+        let storage_id = Hash::new([77; 32]);
+        cat.storage_products.push(StorageProduct {
+            product_id: storage_id,
+            storage_bytes: 1_000_000,
+            price_cents: 100,
+        });
+        let mut cash = transaction("401", NOW);
+        cash.environment = StoreEnvironment::Production;
+        let mut s = model::Subject::new(cash.beneficiary.clone());
+        apply(&mut s, &cash, &StoreProductKind::Plan(PlanId::Plus), &cat, NOW).unwrap();
+        s.contracts[0].source = ContractSource::Cash {
+            order_id: Hash::new([9; 32]),
+        };
+        // Delayed Apple purchase started earlier than Cash but overlaps `[NOW, NOW + 365d)`.
+        let mut delayed = transaction("402", NOW - DAY);
+        delayed.environment = StoreEnvironment::Production;
+        assert_eq!(
+            apply(&mut s, &delayed, &StoreProductKind::Plan(PlanId::Pro), &cat, NOW),
+            Err(Error::Forbidden)
+        );
+        // Apple storage add-on rejects a stale base subscription lease, and accepts once fresh.
+        let mut apple_sub = transaction("403", NOW - DAY);
+        apple_sub.environment = StoreEnvironment::Production;
+        let mut s2 = model::Subject::new(apple_sub.beneficiary.clone());
+        apply(&mut s2, &apple_sub, &StoreProductKind::Plan(PlanId::Plus), &cat, NOW).unwrap();
+        let mut addon = transaction("404", NOW);
+        addon.environment = StoreEnvironment::Production;
+        addon.expires_at_ms = None;
+        s2.contracts[0].qualified_until_ms = NOW;
+        assert_eq!(
+            apply(&mut s2, &addon, &StoreProductKind::Storage(storage_id), &cat, NOW),
+            Err(Error::MembershipStale)
+        );
+        s2.contracts[0].qualified_until_ms = NOW + model::APP_STORE_LEASE_MS;
+        apply(&mut s2, &addon, &StoreProductKind::Storage(storage_id), &cat, NOW).unwrap();
+        assert_eq!(s2.addons.len(), 1);
+        // Reject updating an existing contract beyond 400 days.
+        let mut s3 = model::Subject::new(apple_sub.beneficiary.clone());
+        apply(&mut s3, &apple_sub, &StoreProductKind::Plan(PlanId::Plus), &cat, NOW).unwrap();
+        apple_sub.expires_at_ms = Some(apple_sub.purchased_at_ms + 401 * DAY);
+        assert!(matches!(
+            apply(&mut s3, &apple_sub, &StoreProductKind::Plan(PlanId::Plus), &cat, NOW),
+            Err(Error::InvalidInput(_))
+        ));
     }
 }

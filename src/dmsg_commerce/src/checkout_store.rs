@@ -14,7 +14,7 @@ use ic_stable_structures::{
 use serde::{Deserialize, Serialize};
 use std::{
     cell::RefCell,
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     ops::Bound::{Excluded, Included},
 };
 
@@ -47,6 +47,32 @@ thread_local! {
     static TRANSFER_EXPIRY: RefCell<Table<Stored<()>>> = RefCell::new(StableBTreeMap::init(store::memory(27)));
     // Applied orders with uncollected revenue by merchant owner and term end.
     static COLLECTIONS: RefCell<Table<Stored<()>>> = RefCell::new(StableBTreeMap::init(store::memory(30)));
+    // Heap mirror of the at-most-2 settlement assets to skip repeated stable CBOR decodes.
+    static ASSET_CACHE: RefCell<Option<BTreeMap<Principal, Asset>>> = const { RefCell::new(None) };
+}
+
+fn ensure_asset_cache() {
+    ASSET_CACHE.with_borrow_mut(|cache| {
+        if cache.is_none() {
+            let map = ASSETS.with_borrow(|t| {
+                t.page(vec![], 2)
+                    .into_iter()
+                    .map(|(_, a)| (a.policy.ledger, a))
+                    .collect()
+            });
+            *cache = Some(map);
+        }
+    });
+}
+
+pub(crate) fn reload_caches() {
+    ASSET_CACHE.with_borrow_mut(|c| *c = None);
+    ensure_asset_cache();
+}
+
+pub(crate) fn asset_fee(ledger: &Principal) -> Option<u128> {
+    ensure_asset_cache();
+    ASSET_CACHE.with_borrow(|c| c.as_ref().and_then(|m| m.get(ledger).map(|a| a.fee)))
 }
 
 /// Live counts for `commerce_stats`.
@@ -65,13 +91,19 @@ pub(crate) fn stats(subjects: u64, certified_leaves: u64) -> CommerceStats {
 }
 
 pub(crate) fn asset(ledger: Principal) -> Result<Asset> {
-    ASSETS
-        .with_borrow(|t| t.load(ledger.as_slice()))
+    ensure_asset_cache();
+    ASSET_CACHE
+        .with_borrow(|c| c.as_ref().and_then(|m| m.get(&ledger).cloned()))
         .ok_or(Error::NotFound)
 }
 
 pub(crate) fn assets() -> Vec<Asset> {
-    ASSETS.with_borrow(|t| t.page(vec![], 2).into_iter().map(|(_, a)| a).collect())
+    ensure_asset_cache();
+    ASSET_CACHE.with_borrow(|c| {
+        c.as_ref()
+            .map(|m| m.values().cloned().collect())
+            .unwrap_or_default()
+    })
 }
 
 fn price_prefix(ledger: Principal) -> Vec<u8> {
@@ -84,6 +116,9 @@ fn price_key(ledger: Principal, version: u64) -> Vec<u8> {
 
 /// Only governance/price-authority publications enter history. Ledger fee observations
 /// change the verified fee, never the already published pricing snapshot.
+/// Expired snapshots are pruned first; if `MAX_PRICE_HISTORY` live entries are reached,
+/// the oldest snapshots (by monotonic `policy_version`) are evicted FIFO so a noisy or
+/// compromised price authority can never block governance fee updates or asset pauses.
 pub(crate) fn save_asset(a: &Asset, at: u64) -> Result<()> {
     let prefix = price_prefix(a.policy.ledger);
     let rows = PRICES.with_borrow(|t| {
@@ -95,24 +130,30 @@ pub(crate) fn save_asset(a: &Asset, at: u64) -> Result<()> {
     let old = PRICES.with_borrow(|t| t.load(&key));
     if let Some(old) = &old {
         ensure(*old == a.policy, Error::IdempotencyConflict)?;
-    } else {
-        ensure(
-            rows.iter()
-                .filter(|(_, p)| p.price_valid_until_ms > at)
-                .count()
-                < MAX_PRICE_HISTORY,
-            Error::QuotaExceeded,
-        )?;
     }
     PRICES.with_borrow_mut(|t| {
+        let mut live_keys = Vec::new();
         for (k, p) in rows {
             if p.price_valid_until_ms <= at {
                 t.delete(&k);
+            } else if k != key {
+                live_keys.push(k);
+            }
+        }
+        let max_kept = MAX_PRICE_HISTORY.saturating_sub(1);
+        if live_keys.len() > max_kept {
+            for k in &live_keys[..live_keys.len() - max_kept] {
+                t.delete(k);
             }
         }
         t.put(&key, &a.policy);
     });
     ASSETS.with_borrow_mut(|t| t.put(a.policy.ledger.as_slice(), a));
+    ASSET_CACHE.with_borrow_mut(|c| {
+        if let Some(m) = c.as_mut() {
+            m.insert(a.policy.ledger, a.clone());
+        }
+    });
     Ok(())
 }
 
@@ -120,6 +161,11 @@ pub(crate) fn observe_fee(ledger: Principal, fee: u128) -> Result<()> {
     let mut a = asset(ledger)?;
     a.fee = fee;
     ASSETS.with_borrow_mut(|t| t.put(ledger.as_slice(), &a));
+    ASSET_CACHE.with_borrow_mut(|c| {
+        if let Some(m) = c.as_mut() {
+            m.insert(ledger, a);
+        }
+    });
     Ok(())
 }
 
@@ -140,11 +186,22 @@ pub(crate) fn set_price_authority(authority: Principal) {
     PRICE_AUTHORITY.with_borrow_mut(|t| t.set(Stored(Some(authority))));
 }
 
-pub(crate) fn order(id: Hash) -> Result<Order> {
-    ORDERS
+pub(crate) fn order_with_origin(id: Hash) -> Option<(Order, bool)> {
+    if let Some(o) = ORDERS.with_borrow(|t| t.load(id.as_slice())) {
+        return Some((o, false));
+    }
+    ARCHIVED_ORDERS
         .with_borrow(|t| t.load(id.as_slice()))
-        .or_else(|| ARCHIVED_ORDERS.with_borrow(|t| t.load(id.as_slice())))
-        .ok_or(Error::NotFound)
+        .map(|o| (o, true))
+}
+
+pub(crate) fn order(id: Hash) -> Result<Order> {
+    order_with_origin(id).map(|(o, _)| o).ok_or(Error::NotFound)
+}
+
+pub(crate) fn has_order(id: Hash) -> bool {
+    ORDERS.with_borrow(|t| t.contains(id.as_slice()))
+        || ARCHIVED_ORDERS.with_borrow(|t| t.contains(id.as_slice()))
 }
 
 pub(crate) fn check_capacity() -> Result<()> {
@@ -156,11 +213,24 @@ pub(crate) fn check_capacity() -> Result<()> {
     )
 }
 
+fn transfer_with_origin(id: Hash) -> Option<(Transfer, bool)> {
+    if let Some(t) = TRANSFERS.with_borrow(|m| m.load(id.as_slice())) {
+        return Some((t, false));
+    }
+    ARCHIVED_TRANSFERS
+        .with_borrow(|m| m.load(id.as_slice()))
+        .map(|t| (t, true))
+}
+
 pub(crate) fn transfer(id: Hash) -> Result<Transfer> {
-    TRANSFERS
-        .with_borrow(|t| t.load(id.as_slice()))
-        .or_else(|| ARCHIVED_TRANSFERS.with_borrow(|t| t.load(id.as_slice())))
+    transfer_with_origin(id)
+        .map(|(t, _)| t)
         .ok_or(Error::NotFound)
+}
+
+pub(crate) fn has_transfer(id: Hash) -> bool {
+    TRANSFERS.with_borrow(|m| m.contains(id.as_slice()))
+        || ARCHIVED_TRANSFERS.with_borrow(|m| m.contains(id.as_slice()))
 }
 
 fn block_key(block: &CashBlock) -> Hash {
@@ -345,7 +415,11 @@ pub(crate) fn collectable(
     authenticated(caller)?;
     ensure_valid((1..=32).contains(&take), "page size")?;
     let after = after
-        .map(|id| order(id).map(|o| collection_suffix(&o)))
+        .map(|id| -> Result<Vec<u8>> {
+            let o = order(id)?;
+            ensure(o.quote.product.merchant.owner == caller, Error::Forbidden)?;
+            Ok(collection_suffix(&o))
+        })
         .transpose()?;
     let (ids, next) =
         COLLECTIONS.with_borrow(|t| page_ids(t, collection_prefix(caller), after, take));
@@ -394,8 +468,14 @@ pub(crate) fn save_state(o: &Order) {
 
 pub(crate) fn save(o: &mut Order, at: u64) {
     assert!(o.conserved(), "per-ledger money conservation");
-    let old = order(o.id).ok();
-    if let Some(deadline) = old.as_ref().and_then(Order::archive_after) {
+    let loaded = order_with_origin(o.id);
+    let was_archived = loaded.as_ref().is_some_and(|(_, archived)| *archived);
+    let old = loaded.map(|(o, _)| o);
+    if !was_archived
+        && let Some(deadline) = old
+            .as_ref()
+            .and_then(|prev| prev.archive_after_for(asset_fee))
+    {
         ORDER_EXPIRY.with_borrow_mut(|t| t.delete(&expiry_key(deadline, o.id)));
     }
     if old.is_none() {
@@ -406,10 +486,24 @@ pub(crate) fn save(o: &mut Order, at: u64) {
         });
     }
     o.updated_at_ms = at;
-    ARCHIVED_ORDERS.with_borrow_mut(|t| t.delete(o.id.as_slice()));
-    ORDERS.with_borrow_mut(|t| t.put(o.id.as_slice(), o));
-    if let Some(deadline) = o.archive_after() {
-        ORDER_EXPIRY.with_borrow_mut(|t| t.put(&expiry_key(deadline, o.id), &()));
+    // Keep already-archived orders cold when only unclaimable dust (refundable <= fee) arrived.
+    let keep_archived = was_archived
+        && !o.has_claimable_obligation(asset_fee)
+        && matches!(
+            o.status,
+            CheckoutStatus::Applied | CheckoutStatus::RefundCommitted | CheckoutStatus::Rejected
+        );
+    if keep_archived {
+        ARCHIVED_ORDERS.with_borrow_mut(|t| t.put(o.id.as_slice(), o));
+    } else {
+        if was_archived {
+            ARCHIVED_ORDERS.with_borrow_mut(|t| t.delete(o.id.as_slice()));
+        }
+        ORDERS.with_borrow_mut(|t| t.put(o.id.as_slice(), o));
+        if let Some(deadline) = o.archive_after_for(asset_fee) {
+            ORDER_EXPIRY.with_borrow_mut(|t| t.put(&expiry_key(deadline, o.id), &()));
+            crate::settlement::note_expiry(deadline, at);
+        }
     }
     let was = old.as_ref().and_then(collectable_key);
     let now = collectable_key(o);
@@ -427,8 +521,12 @@ pub(crate) fn save(o: &mut Order, at: u64) {
 }
 
 pub(crate) fn save_transfer(t: &mut Transfer, at: u64) {
-    let old = transfer(t.view.transfer_id).ok();
-    if let Some(deadline) = old.as_ref().and_then(transfer_expiry) {
+    let loaded = transfer_with_origin(t.view.transfer_id);
+    let was_archived = loaded.as_ref().is_some_and(|(_, archived)| *archived);
+    let old = loaded.map(|(t, _)| t);
+    if !was_archived
+        && let Some(deadline) = old.as_ref().and_then(transfer_expiry)
+    {
         TRANSFER_EXPIRY.with_borrow_mut(|m| m.delete(&expiry_key(deadline, t.view.transfer_id)));
     }
     if old.is_none() {
@@ -442,12 +540,29 @@ pub(crate) fn save_transfer(t: &mut Transfer, at: u64) {
         });
     }
     t.updated_at_ms = at;
-    ARCHIVED_TRANSFERS.with_borrow_mut(|m| m.delete(t.view.transfer_id.as_slice()));
+    if was_archived {
+        ARCHIVED_TRANSFERS.with_borrow_mut(|m| m.delete(t.view.transfer_id.as_slice()));
+    }
     TRANSFERS.with_borrow_mut(|m| m.put(t.view.transfer_id.as_slice(), t));
     if let Some(deadline) = transfer_expiry(t) {
         TRANSFER_EXPIRY.with_borrow_mut(|m| m.put(&expiry_key(deadline, t.view.transfer_id), &()));
+        crate::settlement::note_expiry(deadline, at);
     }
     crate::settlement::schedule_transfer(t, at);
+}
+
+pub(crate) fn earliest_expiry() -> Option<u64> {
+    let first = |t: &Table<Stored<()>>| {
+        t.first_key_value().map(|(key, _)| {
+            u64::from_be_bytes(key[..8].try_into().expect("expiry deadline"))
+        })
+    };
+    let o = ORDER_EXPIRY.with_borrow(first);
+    let t = TRANSFER_EXPIRY.with_borrow(first);
+    match (o, t) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    }
 }
 
 /// Bounded backfill for the automatic settlement indexes on an existing schema 8 instance.
@@ -486,8 +601,14 @@ pub(crate) fn sweep(at: u64) -> CheckoutHistorySweep {
     for key in keys {
         let id = Hash::new(key[8..].try_into().expect("expiry key"));
         if let Some(mut o) = ORDERS.with_borrow(|t| t.load(id.as_slice()))
-            && o.archive_after().is_some_and(|end| end <= at)
+            && o.archive_after_for(asset_fee)
+                .is_some_and(|end| end <= at)
         {
+            if o.status == CheckoutStatus::AwaitingFunding
+                && at >= o.quote.cash.activation_deadline_ms
+            {
+                o.status = CheckoutStatus::RefundCommitted;
+            }
             o.authorization = None;
             o.decision = None;
             o.reservation_released = true;
@@ -680,15 +801,10 @@ mod tests {
         for o in &mut orders {
             save(o, NOW);
         }
-        // Whichever index sorts first, a cursor from the other merchant only
-        // positions the page inside the caller's own index.
+        // A foreign merchant's order ID must be rejected instead of leaking its
+        // service_end() timestamp through cursor positioning.
         for (caller, cursor) in [(a, orders[2].id), (b, orders[0].id)] {
-            let page = collectable(caller, Some(cursor), 32).unwrap();
-            assert!(
-                page.orders
-                    .iter()
-                    .all(|o| o.order.quote.product.merchant.owner == caller)
-            );
+            assert_eq!(collectable(caller, Some(cursor), 32), Err(Error::Forbidden));
         }
     }
 
@@ -776,6 +892,76 @@ mod tests {
         save(&mut o, at);
         assert_eq!(sweep(at).orders, 0);
         assert_eq!(sweep(at + HISTORY_MS).orders, 1);
+    }
+
+    #[test]
+    fn price_history_evicts_oldest_fifo_without_blocking_governance() {
+        let mut a = Asset {
+            policy: fixture::asset(),
+            verified: true,
+            fee: 10,
+        };
+        a.policy.price_valid_until_ms = NOW + 365 * DAY;
+        for v in 1..=(MAX_PRICE_HISTORY as u64 + 10) {
+            a.policy.policy_version = v;
+            a.policy.price_usd_micros = 1_000_000 + u128::from(v % 5);
+            save_asset(&a, NOW).unwrap();
+        }
+        assert_eq!(PRICES.with_borrow(|t| t.len()), MAX_PRICE_HISTORY as u64);
+        let mut oldest = a.policy.clone();
+        oldest.policy_version = 1;
+        assert_eq!(check_price(&oldest, NOW), Err(Error::PolicyStale));
+        assert!(check_price(&a.policy, NOW).is_ok());
+    }
+
+    #[test]
+    fn dust_deposit_keeps_archived_order_cold_and_abandoned_orders_archive() {
+        setup();
+        save_asset(
+            &Asset {
+                policy: fixture::asset(),
+                verified: true,
+                fee: 10_000,
+            },
+            NOW,
+        )
+        .unwrap();
+        let mut o = closed(10);
+        save(&mut o, NOW);
+        let due = o.archive_after_for(asset_fee).unwrap();
+        assert_eq!(sweep(due).orders, 1);
+        assert!(!hot(o.id));
+        // 1-unit dust (<= fee 10_000) keeps the order archived while conserving balance.
+        let mut dust = order(o.id).unwrap();
+        dust.balances.insert(
+            fixture::asset().ledger,
+            crate::checkout_model::Balance {
+                incoming: 1,
+                refundable: 1,
+                ..Default::default()
+            },
+        );
+        save(&mut dust, due + 1);
+        assert!(!hot(o.id));
+        assert_eq!(order(o.id).unwrap().balances[&fixture::asset().ledger].refundable, 1);
+        // A later deposit bringing refundable > fee promotes the order back to hot.
+        dust.balances.get_mut(&fixture::asset().ledger).unwrap().incoming = 10_001;
+        dust.balances.get_mut(&fixture::asset().ledger).unwrap().refundable = 10_001;
+        save(&mut dust, due + 2);
+        assert!(hot(o.id));
+
+        // Abandoned AwaitingFunding order automatically archives 30d after activation_deadline.
+        let mut abandoned = closed(11);
+        abandoned.status = CheckoutStatus::AwaitingFunding;
+        abandoned.reservation_released = false;
+        save(&mut abandoned, NOW);
+        let deadline = abandoned.quote.cash.activation_deadline_ms + HISTORY_MS;
+        assert_eq!(sweep(deadline - 1).orders, 0);
+        assert_eq!(sweep(deadline).orders, 1);
+        let cold = order(abandoned.id).unwrap();
+        assert_eq!(cold.status, CheckoutStatus::RefundCommitted);
+        assert!(cold.reservation_released);
+        assert!(!hot(abandoned.id));
     }
 
     #[test]

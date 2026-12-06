@@ -539,14 +539,13 @@ fn app_store_verifier_binding_idempotence_refunds_and_upgrade() {
             .unwrap()
             .starts_with("Set App Store config for net.dmsg.ios")
     );
-    let denied: Result<()> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(1),
         "set_app_store_config",
         (config.clone(),),
     );
-    assert_eq!(denied, Err(Error::Forbidden));
     let applied: Result<()> = update(
         &f.ic,
         f.commerce,
@@ -572,14 +571,13 @@ fn app_store_verifier_binding_idempotence_refunds_and_upgrade() {
         signed_at_ms: now,
         checked_at_ms: now,
     };
-    let denied: Result<EntitlementView> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(1),
         "apply_app_store_transaction",
         (transaction.clone(),),
     );
-    assert_eq!(denied, Err(Error::Forbidden));
     let view: Result<EntitlementView> = update(
         &f.ic,
         f.commerce,

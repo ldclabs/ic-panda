@@ -236,8 +236,7 @@ fn immediate_limits_reach_existing_members_without_resetting_usage_or_contracts(
         plan.limits.active_channels = units;
         plan.limits.monthly_execution_units = units;
     }
-    let denied: Result<()> = update(&f.ic, f.commerce, person(1), "schedule_policy", (&next,));
-    assert_eq!(denied, Err(Error::Forbidden));
+    assert_refused(&f.ic, f.commerce, person(1), "schedule_policy", (&next,));
     let earliest = time(&f.ic);
     let applied: Result<()> = update(&f.ic, f.commerce, f.sns, "schedule_policy", (&next,));
     applied.unwrap();
@@ -1080,4 +1079,172 @@ fn commerce_capacity_profile() {
             status.memory_metrics.stable_memory_size,
         );
     }
+}
+
+#[test]
+fn ingress_guard_pause_store_refresh_and_price_eviction() {
+    use dmsg_types::app_store::*;
+
+    let f = Fixture::commercial();
+    let owner = f.create(1);
+    let other = f.create(2);
+
+    // Anonymous and unauthorized ingress are refused before consensus.
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        Principal::anonymous(),
+        "check_checkout_funding",
+        (
+            Hash::new([1; 32]),
+            CashBlock {
+                ledger: f.ledger,
+                block_index: 1,
+            },
+        ),
+    );
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "set_admission_pause",
+        (true,),
+    );
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "publish_settlement_price",
+        (f.ledger, 1_000_000u128, 60 * MINUTE),
+    );
+    assert_refused(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "get_execution_entitlement",
+        (beneficiary(f.user, &owner), month_utc(time(&f.ic)).unwrap(), time(&f.ic)),
+    );
+
+    // Pause blocks new App Store & Google Play purchases while keeping existing tx refreshes open.
+    let apple_verifier = person(88);
+    let apple_cfg = AppStoreConfig {
+        environment: StoreEnvironment::Production,
+        verifiers: vec![apple_verifier],
+        bundle_id: "net.dmsg.ios".into(),
+        app_apple_id: 42,
+        products: vec![StoreProduct {
+            product_id: "test.plus.annual".into(),
+            kind: StoreProductKind::Plan(PlanId::Plus),
+        }],
+        accept_sandbox: Some(false),
+    };
+    update::<_, Result<()>>(&f.ic, f.commerce, f.sns, "set_app_store_config", (apple_cfg,))
+        .unwrap();
+    super::google_play::configure(&f);
+
+    let now = time(&f.ic);
+    let mut apple_tx = StoreTransaction {
+        beneficiary: beneficiary(f.user, &owner),
+        transaction_id: "2001".into(),
+        original_transaction_id: "2000".into(),
+        product_id: "test.plus.annual".into(),
+        app_account_token: dmsg_protocol::app_store::account_token(f.user, &owner),
+        bundle_id: "net.dmsg.ios".into(),
+        environment: StoreEnvironment::Production,
+        purchased_at_ms: now,
+        expires_at_ms: Some(now + 365 * DAY),
+        revoked_at_ms: None,
+        is_upgraded: None,
+        signed_at_ms: now,
+        checked_at_ms: now,
+    };
+    update::<_, Result<EntitlementView>>(
+        &f.ic,
+        f.commerce,
+        apple_verifier,
+        "apply_app_store_transaction",
+        (&apple_tx,),
+    )
+    .unwrap();
+    let mut play_tx = super::google_play::transaction(&f, &other);
+    super::google_play::deliver(&f, &play_tx).unwrap();
+
+    update::<_, Result<()>>(&f.ic, f.commerce, f.sns, "set_admission_pause", (true,)).unwrap();
+
+    // New transactions are blocked while paused.
+    let new_apple = StoreTransaction {
+        transaction_id: "2002".into(),
+        original_transaction_id: "2003".into(),
+        ..apple_tx.clone()
+    };
+    let res: Result<EntitlementView> = update(
+        &f.ic,
+        f.commerce,
+        apple_verifier,
+        "apply_app_store_transaction",
+        (&new_apple,),
+    );
+    assert_eq!(res, Err(Error::Forbidden));
+    let mut new_play = super::google_play::transaction(&f, &owner);
+    new_play.token_hash = Hash::new([99; 32]);
+    new_play.order_id = Some("GPA.NEW-PAUSED".into());
+    assert_eq!(super::google_play::deliver(&f, &new_play), Err(Error::Forbidden));
+
+    // Existing transactions still refresh/revoke while paused.
+    f.ic.advance_time(std::time::Duration::from_secs(10 * 60));
+    let refreshed_at = time(&f.ic);
+    apple_tx.checked_at_ms = refreshed_at;
+    apple_tx.signed_at_ms = refreshed_at;
+    apple_tx.revoked_at_ms = Some(refreshed_at);
+    let revoked: Result<EntitlementView> = update(
+        &f.ic,
+        f.commerce,
+        apple_verifier,
+        "apply_app_store_transaction",
+        (&apple_tx,),
+    );
+    assert_eq!(revoked.unwrap().plan_snapshot.plan_id, PlanId::Free);
+
+    play_tx.checked_at_ms = refreshed_at;
+    assert_eq!(
+        super::google_play::deliver(&f, &play_tx)
+            .unwrap()
+            .valid_until_ms,
+        play_tx.checked_at_ms + DAY
+    );
+    update::<_, Result<()>>(&f.ic, f.commerce, f.sns, "set_admission_pause", (false,)).unwrap();
+
+    // Over 256 live price updates FIFO-evict oldest snapshots and never block governance disable.
+    let oracle = person(77);
+    update::<_, Result<()>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "set_settlement_price_authority",
+        (oracle,),
+    )
+    .unwrap();
+    let mut latest = None;
+    for i in 0..260u128 {
+        let asset = update::<_, Result<SettlementAsset>>(
+            &f.ic,
+            f.commerce,
+            oracle,
+            "publish_settlement_price",
+            (f.ledger, 1_000_000 + (i % 5), DAY),
+        )
+        .unwrap();
+        latest = Some(asset);
+    }
+    let mut disabled = latest.unwrap();
+    disabled.policy_version += 1;
+    disabled.enabled = false;
+    update::<_, Result<()>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "register_settlement_asset",
+        (disabled,),
+    )
+    .unwrap();
 }

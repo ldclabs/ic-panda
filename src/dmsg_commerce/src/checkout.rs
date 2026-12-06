@@ -183,7 +183,9 @@ async fn verify_settlement_asset(ledger: Principal, sample_transfer: Option<u128
     )?;
     current.verified = true;
     current.fee = fee;
-    save_asset(&current, now())
+    save_asset(&current, now())?;
+    crate::settlement::wake_fee_blocked(now());
+    Ok(())
 }
 
 #[ic_cdk::query]
@@ -222,11 +224,26 @@ async fn quote_checkout(
     ledger: Principal,
     payer: Account,
 ) -> Result<CheckoutQuote> {
+    let home = ic_cdk::api::canister_self();
     let (app, product) = configuration(&offer)?;
     let at = now();
     validate_billing_offer(&offer, &app, &product, at)?;
+    authenticated(payer.owner)?;
     ensure(!store::config(|c| c.paused), Error::Locked)?;
-    quotable_asset(ledger)?;
+    ensure(
+        offer
+            .allowed_settlement_methods
+            .contains(&SettlementMethod::Cash)
+            && product.ledgers.contains(&ledger),
+        Error::Forbidden,
+    )?;
+    let a = quotable_asset(ledger)?;
+    asset_available(&a.policy, at)?;
+    ensure(a.policy.environment == offer.environment, Error::Forbidden)?;
+    if product.quote_authority == home {
+        crate::product::verify_billing_offer_local(home, &offer, at)?;
+        return checkout_quote(home, offer, &app, &product, a.policy, payer, at);
+    }
     store::reserve_call(
         at,
         store::CallBudget::Authorization(ic_cdk::api::msg_caller()),
@@ -245,15 +262,7 @@ async fn quote_checkout(
         Error::PolicyStale,
     )?;
     let a = quotable_asset(ledger)?;
-    checkout_quote(
-        ic_cdk::api::canister_self(),
-        offer,
-        &app,
-        &product,
-        a.policy,
-        payer,
-        at,
-    )
+    checkout_quote(home, offer, &app, &product, a.policy, payer, at)
 }
 
 /// Returns the time read after the authority replies.
@@ -297,6 +306,9 @@ async fn authorize(
         a.verified && a.fee == a.policy.network_fee_atomic && !store::config(|c| c.paused),
         Error::PolicyStale,
     )?;
+    // Reserve authorization budget only after all local validation passes so invalid
+    // inputs cannot exhaust the shared global quota without issuing remote calls.
+    store::reserve_call(at, store::CallBudget::Authorization(caller))?;
     // The product and account authorities are independent; ask both at once.
     let (product_auth, approved) = futures::future::join(
         // The subject's own authority, which the registration lists.
@@ -355,7 +367,6 @@ async fn open_checkout(input: OpenCheckout) -> Result<CheckoutView> {
     let at = now();
     ensure(canonical(&input).len() <= MAX_PAYLOAD, Error::QuotaExceeded)?;
     check_capacity()?;
-    store::reserve_call(at, store::CallBudget::Authorization(caller))?;
     let at = authorize(&input, caller, home, at).await?;
     if let Ok(old) = order(id) {
         ensure(old.matches_input(&input), Error::IdempotencyConflict)?;
@@ -365,43 +376,74 @@ async fn open_checkout(input: OpenCheckout) -> Result<CheckoutView> {
     store::reserve_order(at)?;
     let mut o = Order::new(home, input);
     save(&mut o, at);
-    reserve(id, caller, at).await?;
+    reserve(id, caller, at, true).await?;
     Ok(order(id)?.view())
 }
 
-async fn reserve(id: Hash, caller: Principal, at: u64) -> Result<()> {
+async fn reserve(
+    id: Hash,
+    caller: Principal,
+    at: u64,
+    account_already_verified: bool,
+) -> Result<()> {
     let old = order(id)?;
     if old.status != CheckoutStatus::Reserving {
         return Ok(());
     }
+    let home = ic_cdk::api::canister_self();
     let _call = CallGuard::product(id)?;
-    store::reserve_call(at, store::CallBudget::Funds(caller))?;
-    let result: Result<Result<()>> = call(
-        old.quote.product.adapter,
-        "reserve_product_billing",
-        (
-            old.authorization.clone().ok_or(Error::IntegrityFailed)?,
+    let auth = old.authorization.clone().ok_or(Error::IntegrityFailed)?;
+    let result: Result<Result<()>> = if old.quote.product.adapter == home {
+        if !account_already_verified {
+            store::reserve_call(at, store::CallBudget::Funds(caller))?;
+        }
+        Ok(crate::product::reserve_local(
+            home,
+            auth,
             old.quote.cash.activation_deadline_ms,
-        ),
-    )
-    .await;
+            home,
+            at,
+            account_already_verified,
+        )
+        .await)
+    } else {
+        store::reserve_call(at, store::CallBudget::Funds(caller))?;
+        call(
+            old.quote.product.adapter,
+            "reserve_product_billing",
+            (auth, old.quote.cash.activation_deadline_ms),
+        )
+        .await
+    };
     let at = now();
     let mut current = order(id)?;
     if current.status != CheckoutStatus::Reserving {
         return Ok(());
     }
+    let mut release_late_local = false;
     match result {
         Ok(Ok(())) => {
-            current.status = if at < current.quote.cash.funding_deadline_ms {
-                CheckoutStatus::AwaitingFunding
+            if at < current.quote.cash.funding_deadline_ms {
+                current.status = CheckoutStatus::AwaitingFunding;
             } else {
-                CheckoutStatus::RefundCommitted
+                current.status = CheckoutStatus::RefundCommitted;
+                release_late_local = current.quote.product.adapter == home;
             }
         }
         // The adapter could not reach its own authority; the reservation may still succeed.
         Ok(Err(e @ (Error::Unavailable(_) | Error::ExecutionUnknown))) => return Err(e),
-        Ok(Err(_)) => current.status = CheckoutStatus::Rejected,
+        Ok(Err(_)) => {
+            current.status = CheckoutStatus::Rejected;
+            // Definite rejection never created a reservation, so the order can archive on schedule.
+            current.reservation_released = true;
+        }
         Err(_) => return Err(Error::ExecutionUnknown),
+    }
+    if release_late_local
+        && let Some(auth) = current.authorization.as_ref()
+        && crate::product::release_local(auth).is_ok()
+    {
+        current.reservation_released = true;
     }
     save(&mut current, at);
     Ok(())
@@ -431,7 +473,7 @@ async fn reconcile_checkout(id: Hash) -> Result<CheckoutProgress> {
         || release
     {
         if current.status == CheckoutStatus::Reserving {
-            reserve(id, caller, at).await?;
+            reserve(id, caller, at, false).await?;
         } else if current.status == CheckoutStatus::Applying {
             deliver(id, true, caller, at).await?;
         } else if current.cancellation_pending {
@@ -446,6 +488,7 @@ async fn reconcile_checkout(id: Hash) -> Result<CheckoutProgress> {
 #[ic_cdk::update]
 async fn check_checkout_funding(id: Hash, block: CashBlock) -> Result<CheckoutProgress> {
     let caller = ic_cdk::api::msg_caller();
+    authenticated(caller)?;
     if let Some(old) = block_owner(&block) {
         ensure(old == id, Error::IdempotencyConflict)?;
         return Ok(order(id)?.progress());
@@ -500,23 +543,35 @@ async fn deliver(id: Hash, reconcile: bool, caller: Principal, mut at: u64) -> R
     let _call = CallGuard::product(id)?;
     let decision = o.decision.clone().ok_or(Error::NotFound)?;
     let adapter = o.quote.product.adapter;
-    let receipt = if reconcile {
-        store::reserve_call(at, store::CallBudget::Funds(caller))?;
-        let found: Result<Option<ProductReceipt>> =
-            call(adapter, "get_product_decision", (decision.decision_id,)).await?;
-        at = now();
-        found?
+    let home = ic_cdk::api::canister_self();
+    let receipt = if adapter == home {
+        if let Some(found) = reconcile.then(|| crate::product::get_decision_local(decision.decision_id)).flatten() {
+            found
+        } else {
+            store::reserve_call(at, store::CallBudget::Funds(caller))?;
+            let found = crate::product::apply_decision_local(home, decision.clone(), at).await?;
+            at = now();
+            found
+        }
     } else {
-        None
-    };
-    let receipt = if let Some(value) = receipt {
-        value
-    } else {
-        store::reserve_call(at, store::CallBudget::Funds(caller))?;
-        let result: Result<ProductReceipt> =
-            call(adapter, "apply_product_decision", (decision.clone(),)).await?;
-        at = now();
-        result?
+        let found = if reconcile {
+            store::reserve_call(at, store::CallBudget::Funds(caller))?;
+            let found: Result<Option<ProductReceipt>> =
+                call(adapter, "get_product_decision", (decision.decision_id,)).await?;
+            at = now();
+            found?
+        } else {
+            None
+        };
+        if let Some(value) = found {
+            value
+        } else {
+            store::reserve_call(at, store::CallBudget::Funds(caller))?;
+            let result: Result<ProductReceipt> =
+                call(adapter, "apply_product_decision", (decision.clone(),)).await?;
+            at = now();
+            result?
+        }
     };
     let mut current = order(id)?;
     if current.receipt.is_some() {
@@ -589,27 +644,36 @@ async fn cancel(id: Hash, reconcile: bool, caller: Principal, mut at: u64) -> Re
     };
     let decision = o.decision.as_ref().ok_or(Error::NotFound)?;
     let hash = product_decision_hash(decision);
-    let found = if reconcile {
-        store::reserve_call(at, store::CallBudget::Funds(caller))?;
-        let result: Result<Option<CashCancellationReceipt>> =
-            call(o.quote.product.adapter, "get_cash_cancellation", (id,)).await?;
-        at = now();
-        result?
+    let home = ic_cdk::api::canister_self();
+    let result = if o.quote.product.adapter == home {
+        if let Some(value) = reconcile.then(|| crate::product::get_cancellation_local(id)).flatten() {
+            value
+        } else {
+            crate::product::cancel_cash_local(home, id, contract_id, hash, at)?
+        }
     } else {
-        None
-    };
-    let result = if let Some(value) = found {
-        value
-    } else {
-        store::reserve_call(at, store::CallBudget::Funds(caller))?;
-        let value: Result<CashCancellationReceipt> = call(
-            o.quote.product.adapter,
-            "cancel_cash_contract",
-            (id, contract_id, hash),
-        )
-        .await?;
-        at = now();
-        value?
+        let found = if reconcile {
+            store::reserve_call(at, store::CallBudget::Funds(caller))?;
+            let result: Result<Option<CashCancellationReceipt>> =
+                call(o.quote.product.adapter, "get_cash_cancellation", (id,)).await?;
+            at = now();
+            result?
+        } else {
+            None
+        };
+        if let Some(value) = found {
+            value
+        } else {
+            store::reserve_call(at, store::CallBudget::Funds(caller))?;
+            let value: Result<CashCancellationReceipt> = call(
+                o.quote.product.adapter,
+                "cancel_cash_contract",
+                (id, contract_id, hash),
+            )
+            .await?;
+            at = now();
+            value?
+        }
     };
     let mut current = order(id)?;
     if current.cancellation.is_some() {
@@ -659,15 +723,21 @@ async fn release_reservation(id: Hash, caller: Principal, at: u64) -> Result<()>
         return Ok(());
     }
     let _call = CallGuard::product(id)?;
-    store::reserve_call(at, store::CallBudget::Funds(caller))?;
-    let result: Result<()> = call(
-        o.quote.product.adapter,
-        "release_product_billing",
-        (o.authorization.clone().ok_or(Error::IntegrityFailed)?,),
-    )
-    .await?;
-    result?;
-    let at = now();
+    let auth = o.authorization.clone().ok_or(Error::IntegrityFailed)?;
+    let at = if o.quote.product.adapter == ic_cdk::api::canister_self() {
+        crate::product::release_local(&auth)?;
+        at
+    } else {
+        store::reserve_call(at, store::CallBudget::Funds(caller))?;
+        let result: Result<()> = call(
+            o.quote.product.adapter,
+            "release_product_billing",
+            (auth,),
+        )
+        .await?;
+        result?;
+        now()
+    };
     let mut current = order(id)?;
     current.reservation_released = true;
     save(&mut current, at);
@@ -736,8 +806,11 @@ fn claim_checkout_refund(
     } else {
         a.policy.max_network_fee_atomic
     };
-    let mut leg = model::transfer(
+    // The operation id includes the exact selected blocks. Passing it directly avoids
+    // wasting a sequential `next_transfer` slot and guarantees idempotent allocation.
+    let mut leg = model::transfer_with_id(
         &mut o,
+        Some(refund_id),
         ledger,
         destination.ok_or(Error::NotFound)?,
         total,
@@ -745,9 +818,6 @@ fn claim_checkout_refund(
         cap,
         at,
     )?;
-    // The operation id includes the exact selected blocks. Retrying cannot allocate them twice.
-    leg.view.transfer_id = refund_id;
-    leg.view.memo = refund_id;
     ensure(o.conserved(), Error::IntegrityFailed)?;
     for mut d in deposits {
         d.refundable_atomic = 0;
@@ -758,10 +828,8 @@ fn claim_checkout_refund(
     Ok(leg.view)
 }
 
-/// Allocate the final earned income after service ends. The timer, rather than
-/// the merchant's signing identity, owns this fixed-destination operation.
-fn collect_revenue(id: Hash, at: u64) -> Result<CashTransfer> {
-    let mut o = order(id)?;
+/// Allocate the final earned income after service ends on an already-loaded order.
+fn allocate_revenue(o: &mut Order, at: u64) -> Result<CashTransfer> {
     ensure(at >= o.service_end(), Error::Pending)?;
     let earned = o.earned(at)?;
     let total = o.service_total()?;
@@ -788,11 +856,10 @@ fn collect_revenue(id: Hash, at: u64) -> Result<CashTransfer> {
     balance.fees -= subsidized;
     let merchant = o.quote.product.merchant;
     let cap = o.quote.cash.max_network_fee_atomic;
-    let mut leg = model::transfer(&mut o, ledger, merchant, debit, a.fee, cap, at)?;
+    let mut leg = model::transfer(o, ledger, merchant, debit, a.fee, cap, at)?;
     o.earned_allocated = earned;
     ensure(o.conserved(), Error::IntegrityFailed)?;
     save_transfer(&mut leg, at);
-    save(&mut o, at);
     Ok(leg.view)
 }
 
@@ -800,11 +867,14 @@ fn collect_revenue(id: Hash, at: u64) -> Result<CashTransfer> {
 /// Anyone may trigger it: the destination is the payer frozen in the quote.
 #[ic_cdk::update]
 fn claim_checkout_fee_reserve(id: Hash) -> Result<CashTransfer> {
-    return_fee_reserve(id, now())
+    let at = now();
+    let mut o = order(id)?;
+    let view = allocate_fee_reserve(&mut o, at)?;
+    save(&mut o, at);
+    Ok(view)
 }
 
-fn return_fee_reserve(id: Hash, at: u64) -> Result<CashTransfer> {
-    let mut o = order(id)?;
+fn allocate_fee_reserve(o: &mut Order, at: u64) -> Result<CashTransfer> {
     ensure(
         o.status == CheckoutStatus::Applied
             && !o.cancellation_pending
@@ -818,31 +888,45 @@ fn return_fee_reserve(id: Hash, at: u64) -> Result<CashTransfer> {
     balance.fees = 0;
     let payer = o.quote.cash.payer;
     let cap = o.quote.cash.max_network_fee_atomic;
-    let mut leg = model::transfer(&mut o, ledger, payer, total, a.fee, cap, at)?;
+    let mut leg = model::transfer(o, ledger, payer, total, a.fee, cap, at)?;
     ensure(o.conserved(), Error::IntegrityFailed)?;
     save_transfer(&mut leg, at);
-    save(&mut o, at);
     Ok(leg.view)
 }
 
 /// Both allocations are idempotent through the order's remaining obligations.
-/// If returning the reserve fails, the next pass only retries that remainder.
+/// Loads and persists the order once per settled batch instead of five times.
 pub(crate) fn settle_revenue(id: Hash, at: u64) -> Result<()> {
-    let o = order(id)?;
+    let mut o = order(id)?;
     ensure(at >= o.service_end(), Error::Pending)?;
+    let mut dirty = false;
     if o.earned_allocated < o.service_total()? {
-        collect_revenue(id, at)?;
+        allocate_revenue(&mut o, at)?;
+        dirty = true;
     }
-    if order(id)?
-        .balances
-        .get(&o.quote.cash.ledger)
-        .is_some_and(|b| b.fees > 0)
-    {
-        return_fee_reserve(id, at)?;
+    let ledger = o.quote.cash.ledger;
+    let fee_err = if o.balances.get(&ledger).is_some_and(|b| b.fees > 0) {
+        let mut candidate = o.clone();
+        match allocate_fee_reserve(&mut candidate, at) {
+            Ok(_) => {
+                o = candidate;
+                dirty = true;
+                None
+            }
+            Err(e) => Some(e),
+        }
+    } else {
+        None
+    };
+    if dirty {
+        save(&mut o, at);
+    } else {
+        // The timer may have reserved a slot; resync so a settled order stops waking.
+        crate::settlement::schedule_order(&o, at);
     }
-    // The timer reserved this batch slot before settlement. Resync it so a
-    // fully settled order stops waking every minute.
-    crate::settlement::schedule_order(&order(id)?, at);
+    if let Some(e) = fee_err {
+        return Err(e);
+    }
     Ok(())
 }
 
@@ -885,14 +969,18 @@ fn complete_transfer(id: Hash, block: u128, at: u64) -> Result<CashTransfer> {
 async fn process_checkout_transfer(id: Hash) -> Result<CashTransferProgress> {
     let caller = ic_cdk::api::msg_caller();
     let mut at = now();
-    dispatch_transfer(id, caller, &mut at).await.map(Into::into)
+    dispatch_transfer(id, caller, false, &mut at)
+        .await
+        .map(Into::into)
 }
 
 /// Share the execution segment's clock with the timer batch; refresh it once
-/// when the ledger reply resumes this message.
+/// when the ledger reply resumes this message. Internal settlement transfers
+/// draw from their own isolated concurrency pool and per-minute budget.
 pub(crate) async fn dispatch_transfer(
     id: Hash,
     caller: Principal,
+    is_settlement: bool,
     at: &mut u64,
 ) -> Result<CashTransfer> {
     let mut t = transfer(id)?;
@@ -903,12 +991,21 @@ pub(crate) async fn dispatch_transfer(
         t.view.status != CashTransferStatus::Superseded,
         Error::VersionConflict,
     )?;
-    let _call = CallGuard::transfer(id)?;
+    let _call = if is_settlement {
+        CallGuard::settlement_transfer(id)?
+    } else {
+        CallGuard::transfer(id)?
+    };
     let was_unknown = matches!(
         t.view.status,
         CashTransferStatus::Unknown | CashTransferStatus::InFlight
     );
-    store::reserve_call(*at, store::CallBudget::Funds(caller))?;
+    let budget = if is_settlement {
+        store::CallBudget::Settlement
+    } else {
+        store::CallBudget::Funds(caller)
+    };
+    store::reserve_call(*at, budget)?;
     t.view.status = CashTransferStatus::InFlight;
     save_transfer(&mut t, *at);
     let v = &t.view;
@@ -966,7 +1063,18 @@ async fn verify_transfer(id: Hash, block: CashBlock) -> Result<CashTransfer> {
         u64::try_from(block.block_index).map_err(|_| Error::QuotaExceeded)?,
     )
     .await?;
-    let v = &t.view;
+    let current = transfer(id)?;
+    if current.view.status == CashTransferStatus::Succeeded {
+        return Ok(current.view);
+    }
+    let v = &current.view;
+    ensure(
+        matches!(
+            v.status,
+            CashTransferStatus::InFlight | CashTransferStatus::Unknown
+        ),
+        Error::VersionConflict,
+    )?;
     ensure(
         tx.from
             == Account {
@@ -1097,8 +1205,13 @@ fn validate_publish_settlement_price(
 ) -> Validation {
     validation(
         check_observation(ledger, price_usd_micros, valid_for_ms).map(|a| {
+            let depeg = if price_usd_micros.abs_diff(1_000_000) > MAX_DEPEG_USD_MICROS {
+                " WARNING: deviates by more than 1% from 1 USD and will halt new cash quotes and checkouts until replaced."
+            } else {
+                ""
+            };
             format!(
-                "Publish a {:?} reference price of {price_usd_micros} USD micros on ledger {ledger}, valid for {valid_for_ms} ms after execution.",
+                "Publish a {:?} reference price of {price_usd_micros} USD micros on ledger {ledger}, valid for {valid_for_ms} ms after execution.{depeg}",
                 a.policy.asset,
             )
         }),

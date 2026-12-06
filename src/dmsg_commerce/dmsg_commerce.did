@@ -1511,8 +1511,8 @@ service : (CommerceInit) -> {
   // Announce a catalog at least 7 days ahead. With effective_at_ms = 0,
   // apply a limits-only increase now, preserving prices, terms and weights.
   schedule_policy : (Catalog) -> (Result);
-  // Pause or resume new cash checkouts; reconciliation, refunds, lease
-  // refresh and expiry continue.
+  // Pause or resume new admissions; reconciliation, refunds, store status refreshes,
+  // PANDA lease refreshes, and expiry continue.
   set_admission_pause : (bool) -> (Result);
   set_app_store_config : (AppStoreConfig) -> (Result);
   set_google_play_config : (GooglePlayConfig) -> (Result);

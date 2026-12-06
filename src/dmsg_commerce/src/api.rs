@@ -37,9 +37,45 @@ pub(crate) fn get_subject(b: &Beneficiary) -> Result<Subject> {
 }
 
 fn publish(canister_id: Principal, s: &mut Subject, at: u64) -> Result<EntitlementView> {
-    let v = model::project(canister_id, s, &catalog(at), at, next_catalog_at(at))?;
+    let v = with_catalog(at, |cat| {
+        model::project(canister_id, s, cat, at, next_catalog_at(at))
+    })?;
     save(s);
     Ok(v)
+}
+
+/// Reproject only when the emitted view materially changes or extends `valid_until_ms`.
+/// Prevents unthrottled `SUBJECTS` and `CERT` rewrites on `Unverifiable`/`Suspended`
+/// subjects (`valid_until_ms == at`) and within the last 10 minutes before a fixed boundary.
+fn publish_if_changed(canister_id: Principal, s: &mut Subject, at: u64) -> Result<EntitlementView> {
+    if let Some(old) = s.view.clone() {
+        let mut candidate = s.clone();
+        let next = with_catalog(at, |cat| {
+            model::project(canister_id, &mut candidate, cat, at, next_catalog_at(at))
+        })?;
+        let unchanged = old.business_revision == next.business_revision
+            && old.active_contract_id == next.active_contract_id
+            && old.plan_snapshot == next.plan_snapshot
+            && old.addons == next.addons
+            && old.effective_limits == next.effective_limits
+            && old.next_limit_change_at_ms == next.next_limit_change_at_ms
+            && old.lease_source_contract_ids == next.lease_source_contract_ids
+            && old.source_status == next.source_status
+            && old.eligibility_status == next.eligibility_status
+            && old.observed_at_ms == next.observed_at_ms
+            && old.service_terminated_at_ms == next.service_terminated_at_ms
+            && same_catalog(old.issued_at_ms, at)
+            && (next.valid_until_ms <= old.valid_until_ms
+                || (old.source_status == SourceStatus::Unverifiable && next.valid_until_ms == at)
+                || (old.source_status == SourceStatus::Suspended && next.valid_until_ms == at));
+        if unchanged {
+            return Ok(old);
+        }
+        *s = candidate;
+        save(s);
+        return Ok(next);
+    }
+    publish(canister_id, s, at)
 }
 
 /// Reproject catalog changes using the qualification already recorded. This
@@ -53,6 +89,140 @@ fn current_projection(canister_id: Principal, s: &mut Subject, at: u64) -> Resul
         return Ok(v.clone());
     }
     publish(canister_id, s, at)
+}
+
+/// Refuse ingress before consensus execution when caller, method, or payload size
+/// would unconditionally fail. Inter-canister calls bypass this hook and remain
+/// guarded inside each update entry.
+#[ic_cdk::inspect_message]
+fn inspect_message() {
+    use dmsg_types::integration_billing::{CashBlock, CashTransferStatus, OpenCheckout};
+    const MAX_ADMIN_ARG: usize = 64 * 1024;
+    const MAX_OPEN_ARG: usize = MAX_PAYLOAD + 8 * 1024;
+    let caller = ic_cdk::api::msg_caller();
+    let home = ic_cdk::api::canister_self();
+    let args = ic_cdk::api::msg_arg_data();
+    let method = ic_cdk::api::msg_method_name();
+    let is_admin = || check_admin(caller).is_ok();
+    let allowed = match method.as_str() {
+        "admin_set_limits" | "admin_add_user_home" | "set_admission_pause"
+        | "set_settlement_price_authority" => args.len() <= 512 && is_admin(),
+        "verify_settlement_asset" | "register_settlement_asset" | "schedule_policy"
+        | "register_integration_app" | "register_integration_product" | "set_app_store_config"
+        | "set_google_play_config" | "set_promo_config" => args.len() <= MAX_ADMIN_ARG && is_admin(),
+        "publish_settlement_price" => {
+            args.len() <= 512
+                && (crate::checkout_store::price_authority() == Some(caller) || is_admin())
+        }
+        "apply_app_store_transaction" => {
+            args.len() <= 8 * 1024 && crate::app_store::is_verifier(caller)
+        }
+        "apply_google_play_transaction" => {
+            args.len() <= 8 * 1024 && crate::google_play::is_verifier(caller)
+        }
+        "apply_promo_grant" | "check_guest_pass_issuer" => {
+            args.len() <= 4 * 1024 && crate::promo::is_authorized(caller, false)
+        }
+        "get_promo_receipt" | "revoke_promo_grant" => {
+            args.len() <= 256 && crate::promo::is_authorized(caller, true)
+        }
+        // Strictly inter-canister endpoints (matching canister principal permits PocketIC tests
+        // while rejecting all human-signed ingress on mainnet).
+        "get_execution_entitlement" => {
+            args.len() <= 1024 && config(|c| c.user_homes.contains(&caller))
+        }
+        "verify_billing_offer"
+        | "reserve_product_billing"
+        | "release_product_billing"
+        | "apply_product_decision"
+        | "get_product_decision" => {
+            args.len() <= MAX_OPEN_ARG
+                && (caller == home || caller == config(|c| c.membership_canister))
+        }
+        "cancel_cash_contract" | "get_cash_cancellation" => args.len() <= 512 && caller == home,
+        "get_checkout_for_product" => {
+            args.len() <= 256
+                && candid::decode_one::<Hash>(&args).is_ok_and(|id| {
+                    crate::checkout_store::order(id)
+                        .is_ok_and(|o| o.quote.product.adapter == caller)
+                })
+        }
+        "read_integration_configuration" => {
+            args.len() <= 512 && authenticated(caller).is_ok()
+        }
+        "open_checkout" => {
+            args.len() <= MAX_OPEN_ARG
+                && authenticated(caller).is_ok()
+                && candid::decode_one::<OpenCheckout>(&args).is_ok_and(|input| {
+                    caller == input.quote.cash.payer.owner
+                        || crate::checkout_store::order(
+                            dmsg_protocol::commerce_v2::checkout_id(home, &input.quote.offer),
+                        )
+                        .is_ok_and(|o| crate::checkout_store::read_access(&o, caller).is_ok())
+                })
+        }
+        "cancel_checkout" => {
+            args.len() <= 256
+                && authenticated(caller).is_ok()
+                && candid::decode_one::<Hash>(&args).is_ok_and(|id| {
+                    crate::checkout_store::order(id)
+                        .is_ok_and(|o| o.quote.cash.payer.owner == caller)
+                })
+        }
+        "claim_checkout_refund" => {
+            args.len() <= 4 * 1024
+                && authenticated(caller).is_ok()
+                && candid::decode_args::<(Hash, Principal, Vec<u128>, Hash)>(&args)
+                    .is_ok_and(|(id, _, blocks, _)| {
+                        !blocks.is_empty()
+                            && blocks.len() <= 32
+                            && crate::checkout_store::has_order(id)
+                    })
+        }
+        "revise_checkout_transfer_fee" => {
+            args.len() <= 256
+                && authenticated(caller).is_ok()
+                && candid::decode_args::<(Hash, u128)>(&args).is_ok_and(|(id, _)| {
+                    crate::checkout_store::transfer(id).is_ok_and(|t| {
+                        t.view.to.owner == caller
+                            && !matches!(
+                                t.view.status,
+                                CashTransferStatus::Succeeded | CashTransferStatus::Superseded
+                            )
+                    })
+                })
+        }
+        "check_checkout_funding" => {
+            args.len() <= 512
+                && authenticated(caller).is_ok()
+                && candid::decode_args::<(Hash, CashBlock)>(&args)
+                    .is_ok_and(|(id, _)| crate::checkout_store::has_order(id))
+        }
+        "reconcile_checkout" | "claim_checkout_fee_reserve" => {
+            args.len() <= 256
+                && candid::decode_one::<Hash>(&args)
+                    .is_ok_and(crate::checkout_store::has_order)
+        }
+        "process_checkout_transfer" => {
+            args.len() <= 256
+                && candid::decode_one::<Hash>(&args)
+                    .is_ok_and(crate::checkout_store::has_transfer)
+        }
+        "reconcile_checkout_transfer" => {
+            args.len() <= 512
+                && candid::decode_args::<(Hash, CashBlock)>(&args)
+                    .is_ok_and(|(id, _)| crate::checkout_store::has_transfer(id))
+        }
+        "prepare_account_subscription" => args.len() <= 2 * 1024,
+        "quote_checkout" => args.len() <= 8 * 1024,
+        // Keep anonymous calls accepted while Core workers use an anonymous agent.
+        "refresh_entitlement" => args.len() <= 1024,
+        "refresh_catalog" | "sweep_checkout_history" => args.len() <= 64,
+        _ => false,
+    };
+    if allowed {
+        ic_cdk::api::accept_message();
+    }
 }
 
 #[ic_cdk::init]
@@ -80,7 +250,7 @@ fn init(args: CommerceInit) {
 
 #[ic_cdk::pre_upgrade]
 fn pre_upgrade() {
-    persist_config();
+    persist_config_at(now());
 }
 
 #[ic_cdk::post_upgrade]
@@ -89,6 +259,8 @@ fn post_upgrade() {
     // Decoding the configuration rejects another stable schema before any call runs.
     config(|_| ());
     load_catalogs();
+    crate::registrations::reload_caches();
+    crate::checkout_store::reload_caches();
     publish_certification(now());
     crate::settlement::start();
     ic_cdk::println!(
@@ -103,7 +275,7 @@ fn post_upgrade() {
 fn admin_set_limits(limits: CommerceLimits) -> Result<()> {
     check_admin(ic_cdk::api::msg_caller())?;
     check_limits(&limits)?;
-    set_limits(limits);
+    set_limits(limits, now());
     Ok(())
 }
 
@@ -146,7 +318,7 @@ fn commerce_stats() -> CommerceStats {
 fn admin_add_user_home(home: Principal) -> Result<()> {
     check_admin(ic_cdk::api::msg_caller())?;
     if config(|c| check_user_home(&c.user_homes, home))? {
-        add_user_home(home);
+        add_user_home(home, now());
     }
     Ok(())
 }
@@ -245,9 +417,7 @@ fn validate_schedule_policy(c: Catalog) -> Validation {
 
 #[ic_cdk::update]
 fn refresh_catalog() -> Catalog {
-    let c = catalog(now());
-    certify(catalog_key().to_vec(), &c);
-    c
+    certify_catalog(now())
 }
 
 #[ic_cdk::query]
@@ -263,24 +433,15 @@ fn get_catalog() -> Result<CertifiedBatch> {
 
 #[ic_cdk::query]
 fn list_catalogs(after_version: Option<u64>) -> Vec<Catalog> {
-    CATALOGS
-        .with_borrow(|t| {
-            t.page(
-                after_version.map_or_else(Vec::new, |v| v.to_be_bytes().to_vec()),
-                64,
-            )
-        })
-        .into_iter()
-        .map(|(_, c)| c)
-        .collect()
+    list_cached_catalogs(after_version, 64)
 }
 
-/// Pause or resume new cash checkouts; reconciliation, refunds, lease
-/// refresh and expiry continue.
+/// Pause or resume new admissions; reconciliation, refunds, store status refreshes,
+/// PANDA lease refreshes, and expiry continue.
 #[ic_cdk::update]
 fn set_admission_pause(paused: bool) -> Result<()> {
     check_admin(ic_cdk::api::msg_caller())?;
-    set_paused(paused);
+    set_paused(paused, now());
     Ok(())
 }
 
@@ -293,28 +454,29 @@ fn validate_set_admission_pause(paused: bool) -> Validation {
     ))
 }
 
-async fn refresh(
-    b: Beneficiary,
+async fn refresh_loaded(
+    mut s: Subject,
     canister_id: Principal,
     caller: Principal,
     mut at: u64,
-) -> Result<(EntitlementView, u64)> {
-    valid_subject(&b)?;
-    let mut s = load(&b)?;
+) -> Result<(Subject, EntitlementView, u64)> {
     if let Some(v) = &s.view
         && at.saturating_add(LEASE_RENEW_WINDOW_MS) < v.valid_until_ms
         && v.business_revision == s.business_revision
     {
-        return Ok((current_projection(canister_id, &mut s, at)?, at));
+        let view = current_projection(canister_id, &mut s, at)?;
+        return Ok((s, view, at));
     }
     let source = s.active(at).and_then(|c| match c.source {
         ContractSource::Sns { claim_id } => Some((c.contract_id, claim_id)),
         _ => None,
     });
     if let Some((contract, id)) = source {
+        let b = s.beneficiary.clone();
         let _call = crate::calls::CallGuard::entitlement(entitlement_key(&b))?;
         if at < s.retry_after_ms {
-            return Ok((current_projection(canister_id, &mut s, at)?, at));
+            let view = current_projection(canister_id, &mut s, at)?;
+            return Ok((s, view, at));
         }
         reserve_call(at, CallBudget::Refresh(caller))?;
         let response: Result<Result<dmsg_types::integration_membership::PandaClaimView>> =
@@ -332,7 +494,7 @@ async fn refresh(
                     && view.terms.offer.beneficiary == b
                     && view.terms.home_membership == config(|c| c.membership_canister) =>
             {
-                crate::product::observe(&view, at)?;
+                crate::product::observe(&mut s, &view, at)?;
             }
             // Membership coalesced or rate-limited the check, or the call did
             // not complete: nothing was learned, so the previous qualification
@@ -346,7 +508,8 @@ async fn refresh(
             | Err(_) => {
                 s.retry_after_ms = at.saturating_add(MINUTE);
                 save_subject(&s);
-                return Ok((current_projection(canister_id, &mut s, at)?, at));
+                let view = current_projection(canister_id, &mut s, at)?;
+                return Ok((s, view, at));
             }
             Ok(_) => {
                 s.retry_after_ms = at.saturating_add(MINUTE);
@@ -357,29 +520,39 @@ async fn refresh(
                     .map_or(Ok(()), |c| {
                         model::set_eligibility(c, Eligibility::Unverifiable, at)
                     });
-                save_subject(&s);
-                marked?;
+                if let Err(err) = marked {
+                    save_subject(&s);
+                    return Err(err);
+                }
             }
         }
-        s = load(&b)?;
+        let view = publish(canister_id, &mut s, at)?;
+        return Ok((s, view, at));
     }
-    Ok((publish(canister_id, &mut s, at)?, at))
+    let view = publish_if_changed(canister_id, &mut s, at)?;
+    Ok((s, view, at))
 }
 
 #[ic_cdk::update]
 async fn refresh_entitlement(b: Beneficiary) -> Result<EntitlementView> {
-    refresh(
-        b,
+    valid_subject(&b)?;
+    let s = load(&b)?;
+    refresh_loaded(
+        s,
         ic_cdk::api::canister_self(),
         ic_cdk::api::msg_caller(),
         now(),
     )
     .await
-    .map(|(view, _)| view)
+    .map(|(_, view, _)| view)
 }
 
 #[ic_cdk::query]
 fn get_entitlement_batch(subjects: Vec<Beneficiary>) -> Result<CertifiedBatch> {
+    ensure(
+        !subjects.is_empty() && subjects.len() <= MAX_BATCH,
+        Error::QuotaExceeded,
+    )?;
     for b in &subjects {
         valid_subject(b)?;
     }
@@ -471,10 +644,9 @@ async fn get_execution_entitlement(
         ensure(created == account_created_at_ms, Error::IntegrityFailed)?;
     } else {
         s.created_at_ms = Some(account_created_at_ms);
-        save(&s);
+        save_subject(&s);
     }
-    let (view, at) = refresh(b.clone(), home, caller, at).await?;
-    let s = load(&b)?;
+    let (s, view, at) = refresh_loaded(s, home, caller, at).await?;
     ensure(month_utc(at)? == month, Error::MembershipStale)?;
     let month = model::month(&s, &month_catalogs(month, at)?, month)?;
     Ok(ExecutionEntitlement { view, month })
@@ -572,5 +744,57 @@ mod tests {
             check_policy(next, at),
             Err(Error::InvalidInput("pending catalog".into()))
         );
+    }
+
+    #[test]
+    fn publish_if_changed_skips_redundant_writes_when_unverifiable_or_clamped() {
+        let init = fixture::init();
+        let cat = init.catalog.clone();
+        set_config(Config::new(init));
+        save_catalog(&cat);
+        let home = fixture::base::principal(8);
+        let at = fixture::base::NOW;
+        let b = beneficiary(home, &AccountId([9; 12]));
+        let mut s = Subject::new(b);
+        s.business_revision = 1;
+        s.contracts.push(MembershipContract {
+            term_starts_at_ms: at - DAY,
+            resource_pauses: vec![],
+            contract_id: Hash::new([3; 32]),
+            plan: model::plan(&cat, &PlanId::Plus).unwrap(),
+            source: ContractSource::AppStore {
+                transaction_id: Hash::new([3; 32]),
+                environment: Some(dmsg_types::app_store::StoreEnvironment::Production),
+            },
+            starts_at_ms: at - DAY,
+            expires_at_ms: at + 30 * DAY,
+            terminated_at_ms: None,
+            eligibility: Eligibility::Eligible,
+            observed_at_ms: at - DAY,
+            qualified_until_ms: at,
+        });
+        let first = publish_if_changed(home, &mut s, at).unwrap();
+        assert_eq!(first.source_status, SourceStatus::Unverifiable);
+        assert_eq!(first.lease_revision, 1);
+        // Repeated refresh while still unverifiable does not bump lease_revision.
+        let second = publish_if_changed(home, &mut s, at + 5_000).unwrap();
+        assert_eq!(second.lease_revision, 1);
+        assert_eq!(s.lease_revision, 1);
+    }
+
+    #[test]
+    fn persist_config_strips_transient_per_caller_maps() {
+        let init = fixture::init();
+        set_config(Config::new(init));
+        let at = fixture::base::NOW;
+        reserve_call(at, CallBudget::Funds(fixture::base::principal(1))).unwrap();
+        reserve_call(at, CallBudget::Authorization(fixture::base::principal(2))).unwrap();
+        persist_config_at(at);
+        // Still tracked in heap for the active minute.
+        assert_eq!(config(|c| c.reads.callers.len()), 1);
+        // Pruned when crossing into the next minute.
+        persist_config_at(at + MINUTE);
+        assert_eq!(config(|c| c.reads.calls), 0);
+        assert!(config(|c| c.reads.callers.is_empty()));
     }
 }

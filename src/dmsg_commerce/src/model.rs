@@ -108,7 +108,36 @@ pub fn refund_window(s: &Subject, at: u64) -> Option<RefundWindow> {
 
 /// Retained storage add-ons per subject; expired add-ons do not count.
 pub const MAX_ADDONS: usize = 64;
+/// Maximum retained base contracts per subject (after pruning prior months and
+/// evicting oldest ended sandbox contracts when space is needed).
+pub const MAX_CONTRACTS: usize = 64;
 const MAX_PAUSES: usize = 128;
+
+/// Push a base contract while keeping `s.contracts` bounded by [`MAX_CONTRACTS`].
+/// If full, evicts the oldest ended sandbox/test contract (recording its end in
+/// `last_sandbox_service_end_ms`) before rejecting with `QuotaExceeded`.
+pub fn push_contract(s: &mut Subject, contract: MembershipContract, at: u64) -> Result<()> {
+    if s.contracts.len() >= MAX_CONTRACTS {
+        prune(s, at)?;
+    }
+    if s.contracts.len() >= MAX_CONTRACTS
+        && let Some(pos) = s
+            .contracts
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.source.is_sandbox() && end(c) <= at)
+            .min_by_key(|(_, c)| end(c))
+            .map(|(i, _)| i)
+    {
+        let evicted = s.contracts.remove(pos);
+        let ended = end(&evicted);
+        s.last_sandbox_service_end_ms =
+            Some(s.last_sandbox_service_end_ms.unwrap_or(0).max(ended));
+    }
+    ensure(s.contracts.len() < MAX_CONTRACTS, Error::QuotaExceeded)?;
+    s.contracts.push(contract);
+    Ok(())
+}
 
 /// Record a qualification result. A loss pauses paid execution time immediately.
 pub fn set_eligibility(
@@ -122,7 +151,9 @@ pub fn set_eligibility(
         .is_some_and(|(_, end)| end.is_none());
     if eligibility == Eligibility::Eligible {
         if open {
-            c.resource_pauses.last_mut().expect("open pause").1 = Some(at);
+            let last = c.resource_pauses.last_mut().expect("open pause");
+            // Clock skew on provider timestamps must never create an inverted `(start > end)` pause.
+            last.1 = Some(at.max(last.0));
         }
     } else if !open {
         ensure(c.resource_pauses.len() < MAX_PAUSES, Error::QuotaExceeded)?;
@@ -481,6 +512,10 @@ pub fn month(s: &Subject, catalogs: &[Catalog], month: u32) -> Result<MonthEntit
             });
         }
     }
+    // `monthly_allowance` permits at most 64 segments. Frequent renewals or pauses
+    // (e.g. sandbox renewals or repeated qualification flapping) must not brick
+    // execution entitlement for the remainder of the UTC month.
+    compact_segments(&mut segments);
     let allowed = monthly_allowance(month, created, &segments)?;
     Ok(MonthEntitlement {
         beneficiary: s.beneficiary.clone(),
@@ -492,6 +527,43 @@ pub fn month(s: &Subject, catalogs: &[Catalog], month: u32) -> Result<MonthEntit
         allowed_units: allowed,
         calculation_version: 1,
     })
+}
+
+/// Keep `segments.len() <= 64` without inflating allowed units: first merge
+/// adjacent segments carrying identical `monthly_units` (across distinct
+/// contract IDs), then conservatively collapse the shortest non-Free segment
+/// into the smaller adjacent rate if more than 64 alternating segments remain.
+fn compact_segments(segments: &mut Vec<MonthSegment>) {
+    if segments.len() <= 64 {
+        return;
+    }
+    let mut merged: Vec<MonthSegment> = Vec::with_capacity(segments.len());
+    for seg in segments.drain(..) {
+        if let Some(last) = merged.last_mut().filter(|l| l.monthly_units == seg.monthly_units) {
+            last.end_ms = seg.end_ms;
+            if last.source_contract_id != seg.source_contract_id {
+                last.source_contract_id = None;
+            }
+        } else {
+            merged.push(seg);
+        }
+    }
+    while merged.len() > 64 {
+        // Merge the shortest adjacent pair using the minimum rate so allowance
+        // is never overstated when verifying via `monthly_allowance`.
+        let idx = (0..merged.len() - 1)
+            .min_by_key(|&i| {
+                (merged[i].end_ms - merged[i].start_ms)
+                    .saturating_add(merged[i + 1].end_ms - merged[i + 1].start_ms)
+            })
+            .expect("len > 64");
+        let next = merged.remove(idx + 1);
+        let cur = &mut merged[idx];
+        cur.end_ms = next.end_ms;
+        cur.monthly_units = cur.monthly_units.min(next.monthly_units);
+        cur.source_contract_id = None;
+    }
+    *segments = merged;
 }
 
 #[cfg(test)]
@@ -752,5 +824,54 @@ mod tests {
         assert!(s.contracts.is_empty());
         assert_eq!(v.source_status, SourceStatus::Expired);
         assert_eq!(v.service_terminated_at_ms, Some(end));
+    }
+
+    #[test]
+    fn excessive_pauses_and_sandbox_contracts_never_exceed_segment_limit_or_invert() {
+        let (start, end) = month_bounds(202609).unwrap();
+        let mut s = subject(start, end + DAY);
+        // Inverted provider clock on resume clamps pause end to start.
+        set_eligibility(&mut s.contracts[0], Eligibility::Ineligible, start + 1_000).unwrap();
+        set_eligibility(&mut s.contracts[0], Eligibility::Eligible, start + 500).unwrap();
+        assert_eq!(
+            s.contracts[0].resource_pauses,
+            vec![(start + 1_000, Some(start + 1_000))]
+        );
+        // 50 alternating pauses would produce 101 raw segments; compact_segments bounds to <= 64.
+        s.contracts[0].resource_pauses.clear();
+        for i in 0..50u64 {
+            let p_start = start + (i * 2 + 1) * MINUTE;
+            let p_end = p_start + MINUTE;
+            set_eligibility(&mut s.contracts[0], Eligibility::Unverifiable, p_start).unwrap();
+            set_eligibility(&mut s.contracts[0], Eligibility::Eligible, p_end).unwrap();
+        }
+        let m = month(&s, &[catalog()], 202609).unwrap();
+        assert!(m.segments.len() <= 64);
+        assert_eq!(
+            monthly_allowance(202609, 0, &m.segments).unwrap(),
+            m.allowed_units
+        );
+    }
+
+    #[test]
+    fn push_contract_evicts_ended_sandbox_before_enforcing_cap() {
+        let mut s = Subject::new(beneficiary(HOME, &AccountId([2; 12])));
+        let cat = catalog();
+        for i in 0..MAX_CONTRACTS as u64 {
+            let mut c = subject(1_000 + i * 10, 1_005 + i * 10).contracts.remove(0);
+            c.contract_id = Hash::new([i as u8; 32]);
+            c.source = ContractSource::AppStore {
+                transaction_id: c.contract_id,
+                environment: Some(dmsg_types::app_store::StoreEnvironment::Sandbox),
+            };
+            push_contract(&mut s, c, 10_000).unwrap();
+        }
+        assert_eq!(s.contracts.len(), MAX_CONTRACTS);
+        let mut extra = subject(9_000, 20_000).contracts.remove(0);
+        extra.contract_id = Hash::new([255; 32]);
+        extra.plan = plan(&cat, &PlanId::Plus).unwrap();
+        push_contract(&mut s, extra, 10_000).unwrap();
+        assert_eq!(s.contracts.len(), MAX_CONTRACTS);
+        assert_eq!(s.last_sandbox_service_end_ms, Some(1_005));
     }
 }

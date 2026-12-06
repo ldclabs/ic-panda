@@ -31,14 +31,13 @@ fn registrations(f: &Fixture) -> (AppRegistration, ProductRegistration) {
         action_schema: None,
         paused: false,
     };
-    let unauthorized: Result<()> = update(
+    assert_refused(
         &f.ic,
         f.commerce,
         person(1),
         "register_integration_product",
         (product.clone(),),
     );
-    assert_eq!(unauthorized, Err(Error::Forbidden));
     let registered: Result<()> = update(
         &f.ic,
         f.commerce,

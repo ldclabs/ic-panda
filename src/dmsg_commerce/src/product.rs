@@ -149,8 +149,15 @@ fn put_receipt(r: &ProductReceipt) {
     RECEIPTS.with_borrow_mut(|t| t.put(r.decision_id.as_slice(), r));
 }
 
+fn released_key(offer: &BillingOffer) -> Hash {
+    digest("dmsg/product/released/v2", &(&offer.app_id, offer.operation_id))
+}
+
 fn released(offer: &BillingOffer) -> bool {
-    RELEASED.with_borrow(|t| t.contains(offer.operation_id.as_slice()))
+    let scoped = released_key(offer);
+    RELEASED.with_borrow(|t| {
+        t.contains(scoped.as_slice()) || t.contains(offer.operation_id.as_slice())
+    })
 }
 
 /// A definite rejection frees only this decision's reservation.
@@ -257,22 +264,18 @@ fn offer(
             )?;
             let current = s
                 .active(at)
-                .filter(|c| c.source.priority() == 2)
+                .filter(|c| c.source.priority() == 2 && c.terminated_at_ms.is_none())
                 .ok_or(Error::MembershipIneligible)?;
             ensure(
                 current.eligibility == Eligibility::Eligible && at < current.qualified_until_ms,
                 Error::MembershipStale,
             )?;
             let item = storage_product(&catalog, id)?;
+            let end = model::end(current);
             (
                 at,
-                current.expires_at_ms,
-                prorate(
-                    item.price_cents,
-                    current.term_starts_at_ms,
-                    current.expires_at_ms,
-                    at,
-                )?,
+                end,
+                prorate(item.price_cents, current.term_starts_at_ms, end, at)?,
                 vec![SettlementMethod::Cash],
             )
         }
@@ -350,14 +353,11 @@ fn prepare_account_subscription(
     )
 }
 
-#[ic_cdk::update]
-fn verify_billing_offer(value: BillingOffer) -> Result<()> {
-    let home = ic_cdk::api::canister_self();
-    ensure(
-        [home, store::config(|c| c.membership_canister)].contains(&ic_cdk::api::msg_caller()),
-        Error::Forbidden,
-    )?;
-    let at = now();
+pub(crate) fn verify_billing_offer_local(
+    home: Principal,
+    value: &BillingOffer,
+    at: u64,
+) -> Result<()> {
     ensure(
         at < value.accept_by_ms
             && offer(
@@ -367,13 +367,23 @@ fn verify_billing_offer(value: BillingOffer) -> Result<()> {
                 value.sku.clone(),
                 value.operation_id,
                 value.issued_at_ms,
-            )? == value,
+            )? == *value,
         Error::VersionConflict,
     )
 }
 
-/// The entry has already matched its caller to `service`.
-async fn validate_request(
+#[ic_cdk::update]
+fn verify_billing_offer(value: BillingOffer) -> Result<()> {
+    let home = ic_cdk::api::canister_self();
+    ensure(
+        [home, store::config(|c| c.membership_canister)].contains(&ic_cdk::api::msg_caller()),
+        Error::Forbidden,
+    )?;
+    verify_billing_offer_local(home, &value, now())
+}
+
+/// Local structural/offer check before the optional `verify_product_account` call.
+fn validate_request_local(
     home: Principal,
     request: &ProductAuthorizationRequest,
     service: Principal,
@@ -401,29 +411,18 @@ async fn validate_request(
             && request.offer.beneficiary.subject_bytes.as_ref()
                 == request.account_approval.approving_account.as_slice(),
         Error::Forbidden,
-    )?;
-    let answer: Result<()> = call(
-        request.offer.beneficiary.authority_canister,
-        "verify_product_account",
-        (
-            request.offer.app_id.clone(),
-            request.offer.beneficiary.clone(),
-        ),
     )
-    .await?;
-    answer
 }
 
-#[ic_cdk::update]
-async fn reserve_product_billing(
+pub(crate) async fn reserve_local(
+    home: Principal,
     request: ProductAuthorizationRequest,
     until_ms: u64,
+    service: Principal,
+    mut at: u64,
+    account_already_verified: bool,
 ) -> Result<()> {
-    let home = ic_cdk::api::canister_self();
-    let service = service(home, settlement(&request.account_approval)?);
-    ensure(ic_cdk::api::msg_caller() == service, Error::Forbidden)?;
     ensure(!released(&request.offer), Error::Forbidden)?;
-    let at = now();
     let mut b = book(
         &request.offer,
         &api::get_subject(&request.offer.beneficiary)?,
@@ -434,18 +433,60 @@ async fn reserve_product_billing(
     {
         return b.reserve(request, until_ms, at);
     }
-    validate_request(home, &request, service, at).await?;
-    let at = now();
-    ensure(!released(&request.offer), Error::Forbidden)?;
-    let mut b = book(
-        &request.offer,
-        &api::get_subject(&request.offer.beneficiary)?,
-    );
+    validate_request_local(home, &request, service, at)?;
+    if !account_already_verified {
+        let answer: Result<()> = call(
+            request.offer.beneficiary.authority_canister,
+            "verify_product_account",
+            (
+                request.offer.app_id.clone(),
+                request.offer.beneficiary.clone(),
+            ),
+        )
+        .await?;
+        answer?;
+        at = now();
+        ensure(!released(&request.offer), Error::Forbidden)?;
+        b = book(
+            &request.offer,
+            &api::get_subject(&request.offer.beneficiary)?,
+        );
+    }
     // Check the interval as it will be after delivery, but keep the live contracts until then.
     let contracts = b.contracts.clone();
     retire_upgraded(&mut b, &request.offer);
     b.reserve(request.clone(), until_ms, at)?;
     b.contracts = contracts;
+    save(&request.offer, &b);
+    Ok(())
+}
+
+#[ic_cdk::update]
+async fn reserve_product_billing(
+    request: ProductAuthorizationRequest,
+    until_ms: u64,
+) -> Result<()> {
+    let home = ic_cdk::api::canister_self();
+    let service = service(home, settlement(&request.account_approval)?);
+    ensure(ic_cdk::api::msg_caller() == service, Error::Forbidden)?;
+    reserve_local(home, request, until_ms, service, now(), false).await
+}
+
+pub(crate) fn release_local(request: &ProductAuthorizationRequest) -> Result<()> {
+    let mut b = book(
+        &request.offer,
+        &api::get_subject(&request.offer.beneficiary)?,
+    );
+    b.release(&request.offer)?;
+    let hash = billing_offer_hash(&request.offer);
+    let scoped = released_key(&request.offer);
+    if let Some(old) = RELEASED.with_borrow(|t| {
+        t.load(scoped.as_slice())
+            .or_else(|| t.load(request.offer.operation_id.as_slice()))
+    }) {
+        ensure(old == hash, Error::IdempotencyConflict)?;
+    }
+    RELEASED.with_borrow_mut(|t| t.put(scoped.as_slice(), &hash));
     save(&request.offer, &b);
     Ok(())
 }
@@ -460,33 +501,14 @@ fn release_product_billing(request: ProductAuthorizationRequest) -> Result<()> {
             ),
         Error::Forbidden,
     )?;
-    let mut b = book(
-        &request.offer,
-        &api::get_subject(&request.offer.beneficiary)?,
-    );
-    b.release(&request.offer)?;
-    let hash = billing_offer_hash(&request.offer);
-    if let Some(old) = RELEASED.with_borrow(|t| t.load(request.offer.operation_id.as_slice())) {
-        ensure(old == hash, Error::IdempotencyConflict)?;
-    }
-    RELEASED.with_borrow_mut(|t| t.put(request.offer.operation_id.as_slice(), &hash));
-    save(&request.offer, &b);
-    Ok(())
+    release_local(&request)
 }
 
-/// Only a failed call to an authority leaves the decision unknown. Every other failure
-/// is a durable rejection, so the settlement service can refund without waiting.
-#[ic_cdk::update]
-async fn apply_product_decision(decision: ProductDecision) -> Result<ProductReceipt> {
-    let method = match decision.source {
-        SettlementSource::Cash { .. } => SettlementMethod::Cash,
-        SettlementSource::Panda { .. } => SettlementMethod::Panda,
-    };
-    let home = ic_cdk::api::canister_self();
-    ensure(
-        ic_cdk::api::msg_caller() == service(home, method),
-        Error::Forbidden,
-    )?;
+pub(crate) async fn apply_decision_local(
+    home: Principal,
+    decision: ProductDecision,
+    at: u64,
+) -> Result<ProductReceipt> {
     if let Some(old) = receipt(decision.decision_id) {
         ensure(
             old.decision_hash == product_decision_hash(&decision),
@@ -494,7 +516,6 @@ async fn apply_product_decision(decision: ProductDecision) -> Result<ProductRece
         )?;
         return Ok(old);
     }
-    let at = now();
     let begun = api::get_subject(&decision.offer.beneficiary).and_then(|s| {
         let mut b = book(&decision.offer, &s);
         b.begin_apply(&decision, at)?;
@@ -529,22 +550,29 @@ async fn apply_product_decision(decision: ProductDecision) -> Result<ProductRece
                 (*claim_id,),
             )
             .await?;
-            let v = view?;
-            ensure(
-                v.claim_id == *claim_id
-                    && v.terms.offer == decision.offer
-                    && v.terms.home_membership == store::config(|c| c.membership_canister)
-                    && panda_quote_hash(&v.terms.quote) == *quote_hash
-                    && v.terms.quote.committed_until_ms == *committed_until_ms
-                    && v.valid_until_ms >= *lease_until_ms
-                    && v.eligibility == Eligibility::Eligible
-                    && panda_application_hash(&v.terms) == request.account_approval.action_digest,
-                Error::IntegrityFailed,
-            )
-            .map(|()| SubscriptionSource::PandaClaim {
-                claim_id: *claim_id,
-                quote: v.terms.quote,
-            })
+            // Only a transport failure leaves the decision unknown; a definite
+            // membership application error turns into a durable rejection so the
+            // book's reservation is never wedged permanently.
+            match view {
+                Ok(v) => ensure(
+                    v.claim_id == *claim_id
+                        && v.terms.offer == decision.offer
+                        && v.terms.home_membership == store::config(|c| c.membership_canister)
+                        && panda_quote_hash(&v.terms.quote) == *quote_hash
+                        && v.terms.quote.committed_until_ms == *committed_until_ms
+                        && v.valid_until_ms >= *lease_until_ms
+                        && v.eligibility == Eligibility::Eligible
+                        && panda_application_hash(&v.terms)
+                            == request.account_approval.action_digest,
+                    Error::IntegrityFailed,
+                )
+                .map(|()| SubscriptionSource::PandaClaim {
+                    claim_id: *claim_id,
+                    quote: v.terms.quote,
+                }),
+                Err(e @ (Error::Unavailable(_) | Error::ExecutionUnknown)) => return Err(e),
+                Err(e) => Err(e),
+            }
         }
     };
     let active: Result<()> = call(
@@ -558,6 +586,10 @@ async fn apply_product_decision(decision: ProductDecision) -> Result<ProductRece
     .await?;
     let at = now();
     if let Some(old) = receipt(decision.decision_id) {
+        ensure(
+            old.decision_hash == product_decision_hash(&decision),
+            Error::IdempotencyConflict,
+        )?;
         return Ok(old);
     }
     let result = active
@@ -568,6 +600,22 @@ async fn apply_product_decision(decision: ProductDecision) -> Result<ProductRece
         Ok(r) => r,
         Err(e) => reject(&decision, rejection(&e), at),
     })
+}
+
+/// Only a failed call to an authority leaves the decision unknown. Every other failure
+/// is a durable rejection, so the settlement service can refund without waiting.
+#[ic_cdk::update]
+async fn apply_product_decision(decision: ProductDecision) -> Result<ProductReceipt> {
+    let method = match decision.source {
+        SettlementSource::Cash { .. } => SettlementMethod::Cash,
+        SettlementSource::Panda { .. } => SettlementMethod::Panda,
+    };
+    let home = ic_cdk::api::canister_self();
+    ensure(
+        ic_cdk::api::msg_caller() == service(home, method),
+        Error::Forbidden,
+    )?;
+    apply_decision_local(home, decision, now()).await
 }
 
 /// Build the contract, resources and receipt, then commit them together.
@@ -621,27 +669,31 @@ fn deliver(
         Sku::Plan(id) => Some((id, contract.offer.starts_at_ms)),
     };
     if let Some((id, term_starts_at_ms)) = plan {
-        s.contracts.push(MembershipContract {
-            term_starts_at_ms,
-            resource_pauses: vec![],
-            contract_id: contract.contract_id,
-            plan: model::plan(&catalog, &id)?,
-            source: match &contract.source {
-                SubscriptionSource::Cash { order_id, .. } => ContractSource::Cash {
-                    order_id: *order_id,
+        model::push_contract(
+            &mut s,
+            MembershipContract {
+                term_starts_at_ms,
+                resource_pauses: vec![],
+                contract_id: contract.contract_id,
+                plan: model::plan(&catalog, &id)?,
+                source: match &contract.source {
+                    SubscriptionSource::Cash { order_id, .. } => ContractSource::Cash {
+                        order_id: *order_id,
+                    },
+                    SubscriptionSource::PandaClaim { claim_id, .. } => ContractSource::Sns {
+                        claim_id: *claim_id,
+                    },
+                    _ => return Err(Error::UnsupportedProtocol),
                 },
-                SubscriptionSource::PandaClaim { claim_id, .. } => ContractSource::Sns {
-                    claim_id: *claim_id,
-                },
-                _ => return Err(Error::UnsupportedProtocol),
+                starts_at_ms: contract.offer.starts_at_ms.max(at),
+                expires_at_ms: contract.offer.expires_at_ms,
+                terminated_at_ms: None,
+                eligibility: Eligibility::Eligible,
+                observed_at_ms: at,
+                qualified_until_ms: contract.lease_until_ms,
             },
-            starts_at_ms: contract.offer.starts_at_ms.max(at),
-            expires_at_ms: contract.offer.expires_at_ms,
-            terminated_at_ms: None,
-            eligibility: Eligibility::Eligible,
-            observed_at_ms: at,
-            qualified_until_ms: contract.lease_until_ms,
-        });
+            at,
+        )?;
     }
     s.business_revision = b.business_revision;
     // Complete the fallible projection before writing the contract and receipt.
@@ -652,12 +704,18 @@ fn deliver(
         at,
         store::next_catalog_at(at),
     )?;
-    DELIVERED.with_borrow_mut(|t| t.put(contract.contract_id.as_slice(), decision));
+    if matches!(decision.source, SettlementSource::Cash { .. }) {
+        DELIVERED.with_borrow_mut(|t| t.put(contract.contract_id.as_slice(), decision));
+    }
+    crate::promo::observe_purchase(&mut s, at);
     store::save(&s);
-    crate::promo::observe_purchase(&s, at);
     save(offer, &b);
     put_receipt(&r);
     Ok(r)
+}
+
+pub(crate) fn get_decision_local(id: Hash) -> Option<ProductReceipt> {
+    receipt(id)
 }
 
 #[ic_cdk::update]
@@ -673,14 +731,13 @@ fn get_product_decision(id: Hash) -> Result<Option<ProductReceipt>> {
     Ok(receipt(id))
 }
 
-#[ic_cdk::update]
-fn cancel_cash_contract(
+pub(crate) fn cancel_cash_local(
+    home: Principal,
     order_id: Hash,
     contract_id: Hash,
     decision_hash: Hash,
+    at: u64,
 ) -> Result<CashCancellationReceipt> {
-    let home = ic_cdk::api::canister_self();
-    ensure(ic_cdk::api::msg_caller() == home, Error::Forbidden)?;
     if let Some(old) = CANCELLATIONS.with_borrow(|t| t.load(order_id.as_slice())) {
         ensure(
             old.contract_id == contract_id && old.decision_hash == decision_hash,
@@ -697,7 +754,6 @@ fn cancel_cash_contract(
     )?;
     let mut s = store::load(&decision.offer.beneficiary)?;
     let mut b = book(&decision.offer, &s);
-    let at = now();
     // A first cash purchase may be refunded early: its rights stop once the
     // resource lease it already supports runs out.
     let refund_from = model::refund_window(&s, at)
@@ -736,7 +792,23 @@ fn cancel_cash_contract(
     }
     save(&decision.offer, &b);
     CANCELLATIONS.with_borrow_mut(|t| t.put(order_id.as_slice(), &result));
+    DELIVERED.with_borrow_mut(|t| t.delete(contract_id.as_slice()));
     Ok(result)
+}
+
+#[ic_cdk::update]
+fn cancel_cash_contract(
+    order_id: Hash,
+    contract_id: Hash,
+    decision_hash: Hash,
+) -> Result<CashCancellationReceipt> {
+    let home = ic_cdk::api::canister_self();
+    ensure(ic_cdk::api::msg_caller() == home, Error::Forbidden)?;
+    cancel_cash_local(home, order_id, contract_id, decision_hash, now())
+}
+
+pub(crate) fn get_cancellation_local(id: Hash) -> Option<CashCancellationReceipt> {
+    CANCELLATIONS.with_borrow(|t| t.load(id.as_slice()))
 }
 
 #[ic_cdk::update]
@@ -749,8 +821,8 @@ fn get_cash_cancellation(id: Hash) -> Result<Option<CashCancellationReceipt>> {
 }
 
 /// Qualification updates never change a business CAS revision or revive terminated rights.
-pub(crate) fn observe(view: &PandaClaimView, at: u64) -> Result<()> {
-    let mut s = store::load(&view.terms.offer.beneficiary)?;
+/// Returns the updated subject without writing `SUBJECTS` yet when the caller will project it.
+pub(crate) fn observe(s: &mut Subject, view: &PandaClaimView, at: u64) -> Result<()> {
     let key = base_key(&s.beneficiary);
     let mut b = BOOKS
         .with_borrow(|t| t.load(key.as_slice()))
@@ -791,7 +863,6 @@ pub(crate) fn observe(view: &PandaClaimView, at: u64) -> Result<()> {
     model::set_eligibility(native, view.eligibility.clone(), at)?;
     native.observed_at_ms = view.observed_at_ms;
     native.qualified_until_ms = generic.lease_until_ms;
-    store::save_subject(&s);
     BOOKS.with_borrow_mut(|t| t.put(key.as_slice(), &b));
     Ok(())
 }
