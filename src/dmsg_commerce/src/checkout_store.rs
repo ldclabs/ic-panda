@@ -47,8 +47,71 @@ thread_local! {
     static TRANSFER_EXPIRY: RefCell<Table<Stored<()>>> = RefCell::new(StableBTreeMap::init(store::memory(27)));
     // Applied orders with uncollected revenue by merchant owner and term end.
     static COLLECTIONS: RefCell<Table<Stored<()>>> = RefCell::new(StableBTreeMap::init(store::memory(30)));
+    // Append-only snapshots referenced by committed schema-9 orders (`(digest(ledger), policy_version)`).
+    // Populated only on order save so unquoted price oracle updates never grow this table.
+    static PRICE_ARCHIVE: RefCell<
+        StableBTreeMap<store::FixedKey<40>, Stored<SettlementAsset>, Memory>,
+    > = RefCell::new(StableBTreeMap::init(store::memory(47)));
     // Heap mirror of the at-most-2 settlement assets to skip repeated stable CBOR decodes.
     static ASSET_CACHE: RefCell<Option<BTreeMap<Principal, Asset>>> = const { RefCell::new(None) };
+    static PRICE_ARCHIVE_CACHE: RefCell<BTreeMap<[u8; 40], SettlementAsset>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+fn price_archive_key(ledger: Principal, policy_version: u64) -> [u8; 40] {
+    let mut key = [0u8; 40];
+    key[..32].copy_from_slice(digest("dmsg/checkout/price-archive/v1", &ledger).as_slice());
+    key[32..40].copy_from_slice(&policy_version.to_be_bytes());
+    key
+}
+
+/// Record an asset snapshot referenced by an order; returns `false` if a distinct
+/// snapshot already occupies `(ledger, policy_version)` (triggering inline fallback).
+pub(crate) fn intern_asset_snapshot(asset: &SettlementAsset) -> bool {
+    let key = price_archive_key(asset.ledger, asset.policy_version);
+    if let Some(existing) = PRICE_ARCHIVE_CACHE.with_borrow(|c| c.get(&key).cloned()) {
+        return existing == *asset;
+    }
+    let stored = PRICE_ARCHIVE.with_borrow(|t| t.get(&store::FixedKey(key)).map(|v| v.0));
+    if let Some(existing) = stored {
+        let matched = existing == *asset;
+        PRICE_ARCHIVE_CACHE.with_borrow_mut(|c| {
+            if c.len() >= 512 {
+                c.clear();
+            }
+            c.insert(key, existing);
+        });
+        return matched;
+    }
+    PRICE_ARCHIVE.with_borrow_mut(|t| {
+        t.insert(store::FixedKey(key), Stored(asset.clone()));
+    });
+    PRICE_ARCHIVE_CACHE.with_borrow_mut(|c| {
+        if c.len() >= 512 {
+            c.clear();
+        }
+        c.insert(key, asset.clone());
+    });
+    true
+}
+
+/// Resolve an archived settlement asset snapshot referenced by a schema-9 order.
+pub(crate) fn load_asset_snapshot(
+    ledger: Principal,
+    policy_version: u64,
+) -> Option<SettlementAsset> {
+    let key = price_archive_key(ledger, policy_version);
+    if let Some(cached) = PRICE_ARCHIVE_CACHE.with_borrow(|c| c.get(&key).cloned()) {
+        return Some(cached);
+    }
+    let loaded = PRICE_ARCHIVE.with_borrow(|t| t.get(&store::FixedKey(key)).map(|v| v.0))?;
+    PRICE_ARCHIVE_CACHE.with_borrow_mut(|c| {
+        if c.len() >= 512 {
+            c.clear();
+        }
+        c.insert(key, loaded.clone());
+    });
+    Some(loaded)
 }
 
 fn ensure_asset_cache() {
@@ -67,6 +130,7 @@ fn ensure_asset_cache() {
 
 pub(crate) fn reload_caches() {
     ASSET_CACHE.with_borrow_mut(|c| *c = None);
+    PRICE_ARCHIVE_CACHE.with_borrow_mut(|c| c.clear());
     ensure_asset_cache();
 }
 
@@ -300,15 +364,49 @@ pub(crate) fn read_access(o: &Order, caller: Principal) -> Result<()> {
     )
 }
 
+/// Per-order reader principals indexed in `ORDER_READERS` / `TRANSFER_READERS`.
+/// Governance is omitted from per-record index rows and paged directly across hot + cold tables.
 fn readers(o: &Order) -> BTreeSet<Principal> {
     [
         o.quote.cash.payer.owner,
         o.quote.product.merchant.owner,
         o.quote.product.adapter,
-        store::config(|c| c.governance),
     ]
     .into_iter()
     .collect()
+}
+
+/// Merge-page 32-byte `Hash` keys in ascending byte order across paired hot and cold tables.
+fn merge_table_ids<V: ic_stable_structures::Storable>(
+    hot: &Table<V>,
+    cold: &Table<V>,
+    after: Option<Hash>,
+    take: u16,
+) -> (Vec<Hash>, Option<Hash>) {
+    let limit = usize::from(take) + 1;
+    let start = || after.map_or(Included(vec![]), |id| Excluded(id.to_vec()));
+    let mut merged = BTreeSet::new();
+    for row in hot.range((start(), std::ops::Bound::Unbounded)).take(limit) {
+        merged.insert(Hash::new(
+            row.key().as_slice().try_into().expect("table hash key"),
+        ));
+    }
+    for row in cold
+        .range((start(), std::ops::Bound::Unbounded))
+        .take(limit)
+    {
+        merged.insert(Hash::new(
+            row.key().as_slice().try_into().expect("table hash key"),
+        ));
+    }
+    let mut ids: Vec<Hash> = merged.into_iter().take(limit).collect();
+    let next = if ids.len() > usize::from(take) {
+        ids.pop();
+        ids.last().copied()
+    } else {
+        None
+    };
+    (ids, next)
 }
 
 fn reader_prefix(caller: Principal) -> Vec<u8> {
@@ -376,9 +474,14 @@ pub(crate) fn operations(
 ) -> Result<CheckoutOperationsPage> {
     authenticated(caller)?;
     ensure_valid((1..=32).contains(&take), "page size")?;
-    let after = after.map(|id| id.to_vec());
-    let (ids, next) =
-        ORDER_READERS.with_borrow(|t| page_ids(t, reader_prefix(caller), after, take));
+    let (ids, next) = if caller == store::config(|c| c.governance) {
+        ORDERS.with_borrow(|hot| {
+            ARCHIVED_ORDERS.with_borrow(|cold| merge_table_ids(hot, cold, after, take))
+        })
+    } else {
+        let after = after.map(|id| id.to_vec());
+        ORDER_READERS.with_borrow(|t| page_ids(t, reader_prefix(caller), after, take))
+    };
     let orders = ids.into_iter().map(audit).collect::<Result<_>>()?;
     Ok(CheckoutOperationsPage { orders, next })
 }
@@ -434,9 +537,14 @@ pub(crate) fn transfers(
 ) -> Result<CashTransfersPage> {
     authenticated(caller)?;
     ensure_valid((1..=32).contains(&take), "page size")?;
-    let after = after.map(|id| id.to_vec());
-    let (ids, next) =
-        TRANSFER_READERS.with_borrow(|t| page_ids(t, reader_prefix(caller), after, take));
+    let (ids, next) = if caller == store::config(|c| c.governance) {
+        TRANSFERS.with_borrow(|hot| {
+            ARCHIVED_TRANSFERS.with_borrow(|cold| merge_table_ids(hot, cold, after, take))
+        })
+    } else {
+        let after = after.map(|id| id.to_vec());
+        TRANSFER_READERS.with_borrow(|t| page_ids(t, reader_prefix(caller), after, take))
+    };
     let transfers = ids
         .into_iter()
         .map(|id| transfer(id).map(|t| t.view))
@@ -612,6 +720,7 @@ pub(crate) fn sweep(at: u64) -> CheckoutHistorySweep {
             o.authorization = None;
             o.decision = None;
             o.reservation_released = true;
+            crate::product::prune_archived_order(&o, at);
             ARCHIVED_ORDERS.with_borrow_mut(|t| t.put(id.as_slice(), &o));
             ORDERS.with_borrow_mut(|t| t.delete(id.as_slice()));
             orders += 1;
@@ -1012,5 +1121,37 @@ mod tests {
         println!(
             "archive_10000_ms={sweep_ms} active_record_bytes={before} archived_record_bytes={compacted}"
         );
+    }
+
+    #[test]
+    fn governance_pages_mixed_hot_and_cold_without_reader_index_rows() {
+        setup();
+        let gov = store::config(|c| c.governance);
+        let mut expected_orders = BTreeSet::new();
+        for i in 0..6u64 {
+            let mut o = closed(i);
+            save(&mut o, NOW + i * 10 * DAY);
+            expected_orders.insert(o.id);
+        }
+        // Archive only the first 3 orders so governance must merge hot + cold tables.
+        let swept = sweep(NOW + 25 * DAY + HISTORY_MS);
+        assert_eq!(swept.orders, 3);
+        let gov_prefix = reader_prefix(gov);
+        let gov_index_rows = ORDER_READERS.with_borrow(|t| {
+            t.range(gov_prefix.clone()..=[gov_prefix, vec![255; 32]].concat())
+                .count()
+        });
+        assert_eq!(gov_index_rows, 0);
+        let mut seen = Vec::new();
+        let mut cursor = None;
+        loop {
+            let page = operations(gov, cursor, 2).unwrap();
+            seen.extend(page.orders.into_iter().map(|a| a.order.progress.order_id));
+            cursor = page.next;
+            if cursor.is_none() {
+                break;
+            }
+        }
+        assert_eq!(seen, expected_orders.into_iter().collect::<Vec<_>>());
     }
 }

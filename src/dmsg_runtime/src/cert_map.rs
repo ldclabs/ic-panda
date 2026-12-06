@@ -491,12 +491,17 @@ impl<M: Memory> CertMap<M> {
 /// Longest key stored in [`CompactCertMap`]'s 48-byte small-leaf slab
 /// (covers 12-byte account IDs and 15-byte `pq/<account>` keys).
 pub const COMPACT_SMALL_KEY: usize = 15;
+/// Longest key stored in [`CompactCertMap::new_32`]'s 65-byte single leaf slab
+/// (covers 32-byte SHA-256 hash keys).
+pub const COMPACT_MEDIUM_KEY: usize = 32;
 const SMALL_LEAF_SLOT: usize = 1 + COMPACT_SMALL_KEY + 32;
+const MEDIUM_LEAF_SLOT: usize = 1 + COMPACT_MEDIUM_KEY + 32;
 const LARGE_LEAF_SLOT: usize = 1 + MAX_KEY + 32;
 const LEAF_FREE: u8 = 0xff;
 const KIND_SMALL_LEAF: u8 = 0;
 const KIND_LARGE_LEAF: u8 = 1;
 const KIND_NODE: u8 = 2;
+const KIND_MEDIUM_LEAF: u8 = 3;
 const COMPACT_CHILD: usize = 1 + 8 + 32;
 const COMPACT_NODE_SLOT: usize = 1 + 2 + 2 * COMPACT_CHILD;
 
@@ -598,6 +603,7 @@ impl<M: Memory, const SLOT_SIZE: usize> LeafSlab<M, SLOT_SIZE> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CompactRef {
     SmallLeaf(u64),
+    MediumLeaf(u64),
     LargeLeaf(u64),
     Node(u64),
 }
@@ -642,6 +648,7 @@ enum CompactShow {
 fn put_compact_child(out: &mut [u8], c: &CompactChild) {
     let (kind, id) = match c.at {
         CompactRef::SmallLeaf(id) => (KIND_SMALL_LEAF, id),
+        CompactRef::MediumLeaf(id) => (KIND_MEDIUM_LEAF, id),
         CompactRef::LargeLeaf(id) => (KIND_LARGE_LEAF, id),
         CompactRef::Node(id) => (KIND_NODE, id),
     };
@@ -654,6 +661,7 @@ fn take_compact_child(bytes: &[u8]) -> CompactChild {
     let id = u64_at(bytes, 1);
     let at = match bytes[0] {
         KIND_SMALL_LEAF => CompactRef::SmallLeaf(id),
+        KIND_MEDIUM_LEAF => CompactRef::MediumLeaf(id),
         KIND_LARGE_LEAF => CompactRef::LargeLeaf(id),
         KIND_NODE => CompactRef::Node(id),
         kind => panic!("compact cert child kind {kind}"),
@@ -716,24 +724,42 @@ fn decode_compact_node(bytes: &[u8; COMPACT_NODE_SLOT]) -> CompactSlot {
     }
 }
 
+enum LeafSlabs<M: Memory> {
+    Dual {
+        small: LeafSlab<M, SMALL_LEAF_SLOT>,
+        large: LeafSlab<M, LARGE_LEAF_SLOT>,
+    },
+    Fixed32(LeafSlab<M, MEDIUM_LEAF_SLOT>),
+}
+
 /// Certified crit-bit trie without a duplicate `leaves` B-tree.
 ///
 /// Produces byte-identical root hashes and Merkle witnesses to [`CertMap`]
-/// while storing internal nodes in 85-byte fixed slots and leaves in dedicated
-/// 48-byte (keys `<= 15` bytes) and 97-byte (keys `16..=64` bytes) slabs with
+/// while storing internal nodes in 85-byte fixed slots and leaves either in
+/// dedicated 48-byte (`<= 15` B) and 97-byte (`16..=64` B) slabs ([`Self::new`]),
+/// or in a single 65-byte slab for `<= 32`-byte keys ([`Self::new_32`]) with
 /// O(1) free-list reuse. Absence-proof neighbors are found directly in the trie.
 pub struct CompactCertMap<M: Memory> {
     nodes: M,
-    small_leaves: LeafSlab<M, SMALL_LEAF_SLOT>,
-    large_leaves: LeafSlab<M, LARGE_LEAF_SLOT>,
+    leaves: LeafSlabs<M>,
 }
 
 impl<M: Memory> CompactCertMap<M> {
     pub fn new(nodes: M, small_leaves: M, large_leaves: M) -> Self {
         Self {
             nodes,
-            small_leaves: LeafSlab::new(small_leaves),
-            large_leaves: LeafSlab::new(large_leaves),
+            leaves: LeafSlabs::Dual {
+                small: LeafSlab::new(small_leaves),
+                large: LeafSlab::new(large_leaves),
+            },
+        }
+    }
+
+    /// Construct a two-memory trie whose single 65-byte leaf slab holds keys up to 32 bytes.
+    pub fn new_32(nodes: M, leaves: M) -> Self {
+        Self {
+            nodes,
+            leaves: LeafSlabs::Fixed32(LeafSlab::new(leaves)),
         }
     }
 
@@ -768,34 +794,57 @@ impl<M: Memory> CompactCertMap<M> {
     }
 
     fn read_leaf(&self, at: CompactRef) -> (Vec<u8>, Hash) {
-        match at {
-            CompactRef::SmallLeaf(id) => self.small_leaves.read_leaf(id),
-            CompactRef::LargeLeaf(id) => self.large_leaves.read_leaf(id),
-            CompactRef::Node(id) => panic!("expected leaf, got node {id}"),
+        match (at, &self.leaves) {
+            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. }) => small.read_leaf(id),
+            (CompactRef::LargeLeaf(id), LeafSlabs::Dual { large, .. }) => large.read_leaf(id),
+            (CompactRef::MediumLeaf(id), LeafSlabs::Fixed32(slab)) => slab.read_leaf(id),
+            (CompactRef::Node(id), _) => panic!("expected leaf, got node {id}"),
+            _ => panic!("compact cert leaf slab mismatch"),
         }
     }
 
     fn update_leaf(&mut self, at: CompactRef, key: &[u8], child_hash: &Hash) {
-        match at {
-            CompactRef::SmallLeaf(id) => self.small_leaves.write_leaf(id, key, child_hash),
-            CompactRef::LargeLeaf(id) => self.large_leaves.write_leaf(id, key, child_hash),
-            CompactRef::Node(id) => panic!("expected leaf, got node {id}"),
+        match (at, &self.leaves) {
+            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. }) => {
+                small.write_leaf(id, key, child_hash)
+            }
+            (CompactRef::LargeLeaf(id), LeafSlabs::Dual { large, .. }) => {
+                large.write_leaf(id, key, child_hash)
+            }
+            (CompactRef::MediumLeaf(id), LeafSlabs::Fixed32(slab)) => {
+                slab.write_leaf(id, key, child_hash)
+            }
+            (CompactRef::Node(id), _) => panic!("expected leaf, got node {id}"),
+            _ => panic!("compact cert leaf slab mismatch"),
         }
     }
 
     fn alloc_leaf(&mut self, key: &[u8], child_hash: &Hash) -> CompactRef {
-        if key.len() <= COMPACT_SMALL_KEY {
-            CompactRef::SmallLeaf(self.small_leaves.allocate(key, child_hash))
-        } else {
-            CompactRef::LargeLeaf(self.large_leaves.allocate(key, child_hash))
+        match &self.leaves {
+            LeafSlabs::Dual { small, large } => {
+                if key.len() <= COMPACT_SMALL_KEY {
+                    CompactRef::SmallLeaf(small.allocate(key, child_hash))
+                } else {
+                    CompactRef::LargeLeaf(large.allocate(key, child_hash))
+                }
+            }
+            LeafSlabs::Fixed32(slab) => {
+                assert!(
+                    key.len() <= COMPACT_MEDIUM_KEY,
+                    "certified key longer than {COMPACT_MEDIUM_KEY}"
+                );
+                CompactRef::MediumLeaf(slab.allocate(key, child_hash))
+            }
         }
     }
 
     fn free_leaf(&mut self, at: CompactRef) {
-        match at {
-            CompactRef::SmallLeaf(id) => self.small_leaves.free(id),
-            CompactRef::LargeLeaf(id) => self.large_leaves.free(id),
-            CompactRef::Node(id) => panic!("expected leaf, got node {id}"),
+        match (at, &self.leaves) {
+            (CompactRef::SmallLeaf(id), LeafSlabs::Dual { small, .. }) => small.free(id),
+            (CompactRef::LargeLeaf(id), LeafSlabs::Dual { large, .. }) => large.free(id),
+            (CompactRef::MediumLeaf(id), LeafSlabs::Fixed32(slab)) => slab.free(id),
+            (CompactRef::Node(id), _) => panic!("expected leaf, got node {id}"),
+            _ => panic!("compact cert leaf slab mismatch"),
         }
     }
 
@@ -994,7 +1043,7 @@ impl<M: Memory> CompactCertMap<M> {
             return pruned(at.hash);
         }
         match at.at {
-            CompactRef::SmallLeaf(_) | CompactRef::LargeLeaf(_) => {
+            CompactRef::SmallLeaf(_) | CompactRef::MediumLeaf(_) | CompactRef::LargeLeaf(_) => {
                 let (key, show) = targets.into_iter().next().expect("one target");
                 match show {
                     CompactShow::Child(child) => labeled(key, child),
@@ -1372,8 +1421,11 @@ mod tests {
 
         // Delete half, check equivalence, re-insert and verify slab & node free lists reuse every slot.
         let node_next = compact.meta().next;
-        let (small_next, _) = compact.small_leaves.header();
-        let (large_next, _) = compact.large_leaves.header();
+        let LeafSlabs::Dual { small, large } = &compact.leaves else {
+            panic!("dual slabs")
+        };
+        let (small_next, _) = small.header();
+        let (large_next, _) = large.header();
         let mut removed = Vec::new();
         for (i, k) in keys.iter().enumerate() {
             if i % 2 == 0 {
@@ -1394,8 +1446,11 @@ mod tests {
         }
         assert_eq!(compact.meta().next, node_next);
         assert_eq!(compact.meta().free, 0);
-        assert_eq!(compact.small_leaves.header(), (small_next, 0));
-        assert_eq!(compact.large_leaves.header(), (large_next, 0));
+        let LeafSlabs::Dual { small, large } = &compact.leaves else {
+            panic!("dual slabs")
+        };
+        assert_eq!(small.header(), (small_next, 0));
+        assert_eq!(large.header(), (large_next, 0));
         assert_same(&legacy, &compact, &expected);
 
         // leaves_page + clear_fast support resumable migration from legacy CertMap.
@@ -1449,5 +1504,46 @@ mod tests {
             compact_bytes * 100 <= legacy_bytes * 50,
             "compact {compact_bytes} B is not <= 50% of legacy {legacy_bytes} B"
         );
+    }
+
+    #[test]
+    fn compact_cert_map_32_matches_legacy_and_saves_over_half() {
+        let legacy_leaves = VectorMemory::default();
+        let legacy_nodes = VectorMemory::default();
+        let mut legacy = CertMap::new(legacy_leaves.clone(), legacy_nodes.clone());
+        let c_nodes = VectorMemory::default();
+        let c_leaves = VectorMemory::default();
+        let mut compact = CompactCertMap::new_32(c_nodes.clone(), c_leaves.clone());
+        for i in 0u32..4_000 {
+            let k = leaf_hash(&i.to_be_bytes()).to_vec();
+            let v = leaf_hash(&(i + 10_000).to_be_bytes());
+            legacy.set(k.clone(), v);
+            compact.set(k, v);
+        }
+        assert_eq!(compact.len(), 4_000);
+        assert_eq!(compact.root_hash(), legacy.root_hash());
+        let present = leaf_hash(&42u32.to_be_bytes());
+        let absent = leaf_hash(&99_999u32.to_be_bytes());
+        let val = leaf_hash(&(42u32 + 10_000).to_be_bytes());
+        let lw = legacy.witness(&[&present[..], &absent[..]], |_| pruned(val));
+        let cw = compact.witness(&[&present[..], &absent[..]], |_| pruned(val));
+        assert_eq!(cw.digest(), lw.digest());
+        assert_eq!(cbor2::to_vec(&cw).unwrap(), cbor2::to_vec(&lw).unwrap());
+        let legacy_bytes = legacy_leaves.borrow().len() + legacy_nodes.borrow().len();
+        let compact_bytes = c_nodes.borrow().len() + c_leaves.borrow().len();
+        assert!(
+            compact_bytes * 100 <= legacy_bytes * 50,
+            "compact32 {compact_bytes} B is not <= 50% of legacy {legacy_bytes} B"
+        );
+        // Update & delete keep root identical.
+        let updated = leaf_hash(b"updated");
+        assert!(legacy.set(present.to_vec(), updated));
+        assert!(compact.set(present.to_vec(), updated));
+        assert!(!compact.set(present.to_vec(), updated));
+        assert_eq!(compact.root_hash(), legacy.root_hash());
+        assert!(legacy.delete(&present));
+        assert!(compact.delete(&present));
+        assert_eq!(compact.len(), 3_999);
+        assert_eq!(compact.root_hash(), legacy.root_hash());
     }
 }

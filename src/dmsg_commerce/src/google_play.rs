@@ -1,10 +1,18 @@
 //! Google Play adapter. Only governed verifier principals submit API facts;
 //! neither Android callbacks nor RTDN event types are entitlement authority.
-use crate::{api, model, store};
+use crate::{
+    api, model,
+    stable_codec::{
+        CompactBeneficiary, CompactPlayKind, Versioned, is_false, is_zero_u8, is_zero_u64,
+        play_env_from_u8, play_env_to_u8, play_state_from_u8, play_state_to_u8,
+    },
+    store,
+};
+use cbor2::Cbor;
 use dmsg_protocol::{billing::beneficiary_account, digest, google_play::*};
 use dmsg_runtime::{
     admin::{self, Validation, hex, validation},
-    storage::{MapExt, Stored},
+    storage::{CompactStored, MapExt, StableCodec, Stored},
 };
 use dmsg_types::{billing::*, google_play::*, membership::Eligibility, *};
 use ic_stable_structures::{
@@ -33,10 +41,256 @@ struct Receipt {
     replaced_at: Option<u64>,
 }
 
+#[derive(Clone, Cbor)]
+struct CompactPlayTransaction {
+    #[cbor(key = 1)]
+    beneficiary: CompactBeneficiary,
+    #[cbor(key = 2)]
+    token_hash: Hash,
+    #[cbor(key = 3)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    order_id: Option<String>,
+    #[cbor(key = 4)]
+    product_id: String,
+    /// Omitted when equal to `kind`'s option_id.
+    #[cbor(key = 5)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    option_id: Option<String>,
+    #[cbor(key = 6)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    offer_id: Option<String>,
+    /// Omitted when equal to derived `account_token(authority, account)`.
+    #[cbor(key = 7)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    account_binding: Option<String>,
+    #[cbor(key = 8)]
+    package_name: String,
+    #[cbor(key = 9)]
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    environment: u8,
+    #[cbor(key = 10)]
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    state: u8,
+    #[cbor(key = 11)]
+    purchased_at_ms: u64,
+    #[cbor(key = 12)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    term_starts_at_ms: Option<u64>,
+    #[cbor(key = 13)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    expires_at_ms: Option<u64>,
+    #[cbor(key = 14)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    linked_token_hash: Option<Hash>,
+    #[cbor(key = 15)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base_contract_id: Option<Hash>,
+    #[cbor(key = 16)]
+    #[serde(default, skip_serializing_if = "is_false")]
+    replaced: bool,
+    #[cbor(key = 17)]
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    revision: u64,
+    /// Omitted when equal to `purchased_at_ms`.
+    #[cbor(key = 18)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    checked_at_ms: Option<u64>,
+}
+
+impl CompactPlayTransaction {
+    fn encode(t: &PlayTransaction, kind: &PlayProductKind) -> Self {
+        let derived = beneficiary_account(&t.beneficiary)
+            .ok()
+            .map(|acct| account_token(t.beneficiary.authority_canister, &acct));
+        Self {
+            beneficiary: CompactBeneficiary::encode(&t.beneficiary),
+            token_hash: t.token_hash,
+            order_id: t.order_id.clone(),
+            product_id: t.product_id.clone(),
+            option_id: (t.option_id != option(kind)).then(|| t.option_id.clone()),
+            offer_id: t.offer_id.clone(),
+            account_binding: (derived.as_deref() != Some(t.account_binding.as_str()))
+                .then(|| t.account_binding.clone()),
+            package_name: t.package_name.clone(),
+            environment: play_env_to_u8(&t.environment),
+            state: play_state_to_u8(&t.state),
+            purchased_at_ms: t.purchased_at_ms,
+            term_starts_at_ms: t.term_starts_at_ms,
+            expires_at_ms: t.expires_at_ms,
+            linked_token_hash: t.linked_token_hash,
+            base_contract_id: t.base_contract_id,
+            replaced: t.replaced,
+            revision: t.revision,
+            checked_at_ms: (t.checked_at_ms != t.purchased_at_ms).then_some(t.checked_at_ms),
+        }
+    }
+
+    fn decode(self, kind: &PlayProductKind) -> PlayTransaction {
+        let beneficiary = self.beneficiary.decode();
+        let account_binding = self.account_binding.unwrap_or_else(|| {
+            let acct = beneficiary_account(&beneficiary).expect("play beneficiary");
+            account_token(beneficiary.authority_canister, &acct)
+        });
+        PlayTransaction {
+            beneficiary,
+            token_hash: self.token_hash,
+            order_id: self.order_id,
+            product_id: self.product_id,
+            option_id: self.option_id.unwrap_or_else(|| option(kind).to_string()),
+            offer_id: self.offer_id,
+            account_binding,
+            package_name: self.package_name,
+            environment: play_env_from_u8(self.environment),
+            state: play_state_from_u8(self.state),
+            purchased_at_ms: self.purchased_at_ms,
+            term_starts_at_ms: self.term_starts_at_ms,
+            expires_at_ms: self.expires_at_ms,
+            linked_token_hash: self.linked_token_hash,
+            base_contract_id: self.base_contract_id,
+            replaced: self.replaced,
+            revision: self.revision,
+            checked_at_ms: self.checked_at_ms.unwrap_or(self.purchased_at_ms),
+        }
+    }
+}
+
+/// Compact token record referencing `RECEIPTS[latest_tx_id]` to avoid storing a second
+/// full copy of `PlayTransaction` and `PlayProductKind` in `TOKENS`.
+#[derive(Clone, Cbor)]
+struct CompactObservation {
+    #[cbor(key = 1)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    latest_tx_id: Option<Hash>,
+    #[cbor(key = 2)]
+    fingerprint: Hash,
+    #[cbor(key = 3)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    superseded_at: Option<u64>,
+    #[cbor(key = 4)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    transaction: Option<CompactPlayTransaction>,
+    #[cbor(key = 5)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    kind: Option<CompactPlayKind>,
+}
+
+impl StableCodec for Observation {
+    type Repr = Versioned<Self, CompactObservation>;
+
+    fn to_repr(&self) -> Self::Repr {
+        let tx_id = transaction_id(&self.transaction, &self.kind);
+        let matches_receipt = RECEIPTS.with_borrow(|m| {
+            m.load(tx_id.as_slice())
+                .is_some_and(|r| r.transaction == self.transaction && r.kind == self.kind)
+        });
+        if matches_receipt {
+            Versioned::compact(CompactObservation {
+                latest_tx_id: Some(tx_id),
+                fingerprint: self.fingerprint,
+                superseded_at: self.superseded_at,
+                transaction: None,
+                kind: None,
+            })
+        } else {
+            Versioned::compact(CompactObservation {
+                latest_tx_id: None,
+                fingerprint: self.fingerprint,
+                superseded_at: self.superseded_at,
+                transaction: Some(CompactPlayTransaction::encode(&self.transaction, &self.kind)),
+                kind: Some(CompactPlayKind::encode(&self.kind)),
+            })
+        }
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        match repr {
+            Versioned::Legacy(obs) => *obs,
+            Versioned::Compact(c) => {
+                if let Some(tx_id) = c.latest_tx_id {
+                    let receipt = RECEIPTS
+                        .with_borrow(|m| m.load(tx_id.as_slice()))
+                        .expect("play receipt referenced by token");
+                    Self {
+                        transaction: receipt.transaction,
+                        kind: receipt.kind,
+                        fingerprint: c.fingerprint,
+                        superseded_at: c.superseded_at,
+                    }
+                } else {
+                    let kind = c.kind.expect("inline play kind").decode();
+                    let transaction = c
+                        .transaction
+                        .expect("inline play transaction")
+                        .decode(&kind);
+                    Self {
+                        transaction,
+                        kind,
+                        fingerprint: c.fingerprint,
+                        superseded_at: c.superseded_at,
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[derive(Clone, Cbor)]
+struct CompactReceipt {
+    #[cbor(key = 1)]
+    transaction: CompactPlayTransaction,
+    #[cbor(key = 2)]
+    kind: CompactPlayKind,
+    #[cbor(key = 3)]
+    #[serde(default, skip_serializing_if = "is_false")]
+    delivered: bool,
+    #[cbor(key = 4)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    storage_expires: Option<u64>,
+    #[cbor(key = 5)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base_term_expires: Option<u64>,
+    #[cbor(key = 6)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    replaced_at: Option<u64>,
+}
+
+impl StableCodec for Receipt {
+    type Repr = Versioned<Self, CompactReceipt>;
+
+    fn to_repr(&self) -> Self::Repr {
+        Versioned::compact(CompactReceipt {
+            transaction: CompactPlayTransaction::encode(&self.transaction, &self.kind),
+            kind: CompactPlayKind::encode(&self.kind),
+            delivered: self.delivered,
+            storage_expires: self.storage_expires,
+            base_term_expires: self.base_term_expires,
+            replaced_at: self.replaced_at,
+        })
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        match repr {
+            Versioned::Legacy(r) => *r,
+            Versioned::Compact(c) => {
+                let kind = c.kind.decode();
+                let transaction = c.transaction.decode(&kind);
+                Self {
+                    transaction,
+                    kind,
+                    delivered: c.delivered,
+                    storage_expires: c.storage_expires,
+                    base_term_expires: c.base_term_expires,
+                    replaced_at: c.replaced_at,
+                }
+            }
+        }
+    }
+}
+
 thread_local! {
     static CONFIG: RefCell<StableCell<Stored<Option<GooglePlayConfig>>, Memory>> = RefCell::new(StableCell::init(store::memory(38), Stored(None)));
-    static TOKENS: RefCell<StableBTreeMap<Vec<u8>, Stored<Observation>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(39)));
-    static RECEIPTS: RefCell<StableBTreeMap<Vec<u8>, Stored<Receipt>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(40)));
+    static TOKENS: RefCell<StableBTreeMap<Vec<u8>, CompactStored<Observation>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(39)));
+    static RECEIPTS: RefCell<StableBTreeMap<Vec<u8>, CompactStored<Receipt>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(40)));
 }
 
 fn valid_id(value: &str) -> bool {
@@ -1300,5 +1554,46 @@ mod tests {
             apply(&mut s, &delayed, &kind(), None, None, &catalog(), NOW),
             Err(Error::Forbidden)
         ));
+    }
+
+    #[test]
+    fn compact_play_token_references_receipt_and_decodes_legacy() {
+        use dmsg_runtime::storage::{compact_bytes, compact_from_bytes};
+
+        let t = transaction();
+        let k = kind();
+        let rec = Receipt {
+            transaction: t.clone(),
+            kind: k.clone(),
+            delivered: true,
+            storage_expires: None,
+            base_term_expires: t.expires_at_ms,
+            replaced_at: None,
+        };
+        let tx_id = transaction_id(&t, &k);
+        let legacy_rec = cbor2::to_vec(&rec).unwrap();
+        let compact_rec = compact_bytes(&rec);
+        RECEIPTS.with_borrow_mut(|m| m.put(tx_id.as_slice(), &rec));
+        assert_eq!(compact_from_bytes::<Receipt>(&legacy_rec).transaction, t);
+        assert_eq!(compact_from_bytes::<Receipt>(&compact_rec).transaction, t);
+
+        let obs = Observation {
+            transaction: t.clone(),
+            kind: k,
+            fingerprint: fingerprint(&t),
+            superseded_at: None,
+        };
+        let legacy_tok = cbor2::to_vec(&obs).unwrap();
+        let compact_tok = compact_bytes(&obs);
+        assert_eq!(compact_from_bytes::<Observation>(&legacy_tok).transaction, t);
+        assert_eq!(compact_from_bytes::<Observation>(&compact_tok).transaction, t);
+        // Token record stores only `latest_tx_id` + `fingerprint` (< 90 B vs ~700+ B legacy).
+        assert!(compact_tok.len() < 90, "compact token was {} B", compact_tok.len());
+        assert!(
+            (compact_rec.len() + compact_tok.len()) * 3 <= legacy_rec.len() + legacy_tok.len(),
+            "combined play compact={} B vs legacy={} B",
+            compact_rec.len() + compact_tok.len(),
+            legacy_rec.len() + legacy_tok.len()
+        );
     }
 }

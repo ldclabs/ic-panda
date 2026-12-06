@@ -259,6 +259,7 @@ fn post_upgrade() {
     // Decoding the configuration rejects another stable schema before any call runs.
     config(|_| ());
     load_catalogs();
+    resume_cert_migration();
     crate::registrations::reload_caches();
     crate::checkout_store::reload_caches();
     publish_certification(now());

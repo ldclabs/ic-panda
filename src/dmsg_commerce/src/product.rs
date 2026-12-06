@@ -153,6 +153,37 @@ fn released_key(offer: &BillingOffer) -> Hash {
     digest("dmsg/product/released/v2", &(&offer.app_id, offer.operation_id))
 }
 
+/// Remove local adapter artifacts that can no longer be exercised once `order` is archived:
+/// - `DELIVERED` decisions (only used for cash cancellation before term end),
+/// - single-use storage add-on `BOOKS` rows once expired,
+/// - `RELEASED` operation markers once both `accept_by_ms` and `expires_at_ms` have elapsed.
+pub(crate) fn prune_archived_order(order: &crate::checkout_model::Order, at: u64) {
+    #[cfg(target_arch = "wasm32")]
+    if order.quote.product.adapter != ic_cdk::api::canister_self() {
+        return;
+    }
+    let offer = &order.quote.offer;
+    if let Some(r) = &order.receipt
+        && let ProductOutcome::Applied { contract_id, .. } = r.outcome
+        && (order.cancellation.is_some()
+            || (order.service_end() <= at
+                && offer.starts_at_ms.saturating_add(CASH_REFUND_WINDOW_MS) <= at))
+    {
+        DELIVERED.with_borrow_mut(|t| t.delete(contract_id.as_slice()));
+    }
+    if matches!(Sku::parse(&offer.sku), Ok(Sku::Storage(_))) && offer.expires_at_ms <= at {
+        let key = topic(offer);
+        BOOKS.with_borrow_mut(|t| t.delete(key.as_slice()));
+    }
+    if offer.accept_by_ms <= at && offer.expires_at_ms <= at {
+        let scoped = released_key(offer);
+        RELEASED.with_borrow_mut(|t| {
+            t.delete(scoped.as_slice());
+            t.delete(offer.operation_id.as_slice());
+        });
+    }
+}
+
 fn released(offer: &BillingOffer) -> bool {
     let scoped = released_key(offer);
     RELEASED.with_borrow(|t| {

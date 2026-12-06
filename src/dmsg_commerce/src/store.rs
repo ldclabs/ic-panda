@@ -2,18 +2,216 @@ use crate::model::Subject;
 use candid::Principal;
 use dmsg_protocol::billing::*;
 use dmsg_runtime::{
-    cert_map::{CertMap, leaf_hash},
+    cert_map::{CertMap, CompactCertMap, leaf_hash},
     storage::{CompactStored, MapExt, Stored},
 };
 use dmsg_types::{billing::*, membership::*, *};
 use ic_stable_structures::{
-    DefaultMemoryImpl, StableBTreeMap, StableCell,
+    DefaultMemoryImpl, Memory as StableMemory, StableBTreeMap, StableCell, Storable,
     memory_manager::{MemoryId, MemoryManager, VirtualMemory},
+    storable::Bound,
 };
 use serde::{Deserialize, Serialize};
-use std::{cell::RefCell, collections::BTreeMap};
+use std::{borrow::Cow, cell::RefCell, collections::BTreeMap};
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
+
+/// Fixed-size inline key for new stable B-tree tables, avoiding variable-length `Vec<u8>` framing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct FixedKey<const N: usize>(pub [u8; N]);
+
+impl<const N: usize> Storable for FixedKey<N> {
+    const BOUND: Bound = Bound::Bounded {
+        max_size: N as u32,
+        is_fixed_size: true,
+    };
+
+    fn to_bytes(&self) -> Cow<'_, [u8]> {
+        Cow::Borrowed(&self.0)
+    }
+
+    fn into_bytes(self) -> Vec<u8> {
+        self.0.to_vec()
+    }
+
+    fn from_bytes(bytes: Cow<'_, [u8]>) -> Self {
+        Self(bytes.as_ref().try_into().expect("fixed key length"))
+    }
+}
+
+/// Persisted state of the zero-downtime migration from legacy [`CertMap`] (`memory(28..=29)`)
+/// to 32-byte-key [`CompactCertMap`] (`memory(44..=45)`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CertMigration {
+    /// Pre-schema-9 canister before compact certification tree migration starts.
+    #[default]
+    Legacy,
+    /// Dual-writing keys `<= cursor` while copying legacy leaves into `CompactCertMap`.
+    Migrating { cursor: Option<Vec<u8>> },
+    /// Fully served from `CompactCertMap::new_32` (`memory(44..=45)`).
+    Ready,
+}
+
+fn cert_migration_budget_exceeded() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        ic_cdk::api::performance_counter(0) >= 1_500_000_000
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        false
+    }
+}
+
+/// Certification tree facade supporting zero-downtime incremental migration
+/// from legacy [`CertMap`] to two-memory 32-byte [`CompactCertMap`].
+pub struct MigratingCertMap<M: StableMemory> {
+    legacy: Option<CertMap<M>>,
+    compact: CompactCertMap<M>,
+    mode: CertMigration,
+}
+
+impl<M: StableMemory> MigratingCertMap<M> {
+    pub fn new(compact_nodes: M, compact_leaves: M) -> Self {
+        Self {
+            legacy: None,
+            compact: CompactCertMap::new_32(compact_nodes, compact_leaves),
+            mode: CertMigration::Ready,
+        }
+    }
+
+    pub fn resume(&mut self, mode: CertMigration, legacy_leaves: M, legacy_nodes: M) {
+        self.legacy =
+            (mode != CertMigration::Ready).then(|| CertMap::new(legacy_leaves, legacy_nodes));
+        self.mode = mode;
+    }
+
+    #[cfg(test)]
+    pub fn mode(&self) -> &CertMigration {
+        &self.mode
+    }
+
+    fn legacy(&self) -> &CertMap<M> {
+        self.legacy.as_ref().expect("legacy migration active")
+    }
+
+    fn legacy_mut(&mut self) -> &mut CertMap<M> {
+        self.legacy.as_mut().expect("legacy migration active")
+    }
+
+    pub fn len(&self) -> u64 {
+        match self.mode {
+            CertMigration::Ready => self.compact.len(),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy().len(),
+        }
+    }
+
+    #[cfg(test)]
+    pub fn root_hash(&self) -> [u8; 32] {
+        match self.mode {
+            CertMigration::Ready => self.compact.root_hash(),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy().root_hash(),
+        }
+    }
+
+    pub fn get(&self, key: &[u8]) -> Option<[u8; 32]> {
+        match self.mode {
+            CertMigration::Ready => self.compact.get(key),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy().get(key),
+        }
+    }
+
+    pub fn publish(&self) {
+        match self.mode {
+            CertMigration::Ready => self.compact.publish(),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => self.legacy().publish(),
+        }
+    }
+
+    pub fn set(&mut self, key: Vec<u8>, child: [u8; 32]) -> bool {
+        match &self.mode {
+            CertMigration::Ready => self.compact.set(key, child),
+            CertMigration::Legacy => self.legacy_mut().set(key, child),
+            CertMigration::Migrating { cursor } => {
+                let mirror = cursor
+                    .as_ref()
+                    .is_some_and(|bound| key.as_slice() <= bound.as_slice());
+                let changed = self.legacy_mut().set(key.clone(), child);
+                if changed && mirror {
+                    self.compact.set(key, child);
+                }
+                changed
+            }
+        }
+    }
+
+    pub fn insert(&mut self, key: Vec<u8>, value: &[u8]) {
+        if self.set(key, leaf_hash(value)) {
+            self.publish();
+        }
+    }
+
+    pub fn batch(
+        &self,
+        canister: Principal,
+        keys: Vec<Vec<u8>>,
+        value: impl FnMut(&[u8]) -> Option<Vec<u8>>,
+    ) -> Result<CertifiedBatch> {
+        match self.mode {
+            CertMigration::Ready => self.compact.batch(canister, keys, value),
+            CertMigration::Legacy | CertMigration::Migrating { .. } => {
+                self.legacy().batch(canister, keys, value)
+            }
+        }
+    }
+
+    /// Copy up to `max_leaves` legacy certified entries into `CompactCertMap::new_32`,
+    /// stopping early if the instruction budget is reached. Once all legacy entries
+    /// match `len()` and `root_hash()`, clears the legacy map in O(1) and switches
+    /// atomically to [`CertMigration::Ready`].
+    pub fn step_migration(&mut self, max_leaves: usize) -> CertMigration {
+        let mut cursor = match &self.mode {
+            CertMigration::Ready => return CertMigration::Ready,
+            CertMigration::Legacy => None,
+            CertMigration::Migrating { cursor } => cursor.clone(),
+        };
+        if cursor.is_none() && self.legacy().is_empty() {
+            self.legacy = None;
+            self.mode = CertMigration::Ready;
+            return CertMigration::Ready;
+        }
+        let page = self
+            .legacy()
+            .leaves_page(cursor.as_deref(), max_leaves.saturating_add(1));
+        let mut has_more = page.len() > max_leaves;
+        for (processed, (key, child_hash)) in page.into_iter().take(max_leaves).enumerate() {
+            if processed > 0 && cert_migration_budget_exceeded() {
+                has_more = true;
+                break;
+            }
+            self.compact.set(key.clone(), child_hash);
+            cursor = Some(key);
+        }
+        if has_more {
+            self.mode = CertMigration::Migrating { cursor };
+        } else {
+            assert_eq!(
+                self.compact.len(),
+                self.legacy().len(),
+                "compact cert count mismatch"
+            );
+            assert_eq!(
+                self.compact.root_hash(),
+                self.legacy().root_hash(),
+                "compact cert root mismatch"
+            );
+            self.legacy_mut().clear_fast();
+            self.legacy = None;
+            self.mode = CertMigration::Ready;
+        }
+        self.mode.clone()
+    }
+}
 
 pub(crate) fn memory(id: u8) -> Memory {
     MEMORY.with_borrow(|m| m.get(MemoryId::new(id)))
@@ -41,6 +239,8 @@ pub struct Config {
     pub reads: Budget,
     pub refreshes: Budget,
     pub authorizations: Budget,
+    #[serde(default)]
+    pub cert_migration: CertMigration,
 }
 
 impl Config {
@@ -58,6 +258,7 @@ impl Config {
             reads: Budget::default(),
             refreshes: Budget::default(),
             authorizations: Budget::default(),
+            cert_migration: CertMigration::Ready,
         }
     }
 }
@@ -85,7 +286,62 @@ thread_local! {
     pub static CATALOGS: RefCell<StableBTreeMap<Vec<u8>, Stored<Catalog>, Memory>> =
         RefCell::new(StableBTreeMap::init(memory(6)));
     // Hashes only: each certified value is rebuilt from its record for a witness.
-    pub static CERT: RefCell<CertMap<Memory>> = RefCell::new(CertMap::new(memory(28), memory(29)));
+    // New canisters run directly on `CompactCertMap::new_32` (`memory(44..=45)`); upgraded
+    // schema-8 canisters migrate incrementally from legacy `CertMap` (`memory(28..=29)`).
+    pub static CERT: RefCell<MigratingCertMap<Memory>> =
+        RefCell::new(MigratingCertMap::new(memory(44), memory(45)));
+}
+
+/// Non-panicking index lookup into the append-only `user_homes` table for compact codecs.
+pub(crate) fn try_user_home_index(home: Principal) -> Option<u8> {
+    CONFIG.with_borrow(|c| {
+        let idx = c.as_ref()?.user_homes.iter().position(|p| *p == home)?;
+        u8::try_from(idx).ok()
+    })
+}
+
+/// Resolve a compact `user_homes` index back to its authoritative principal.
+pub(crate) fn try_user_home(idx: u8) -> Option<Principal> {
+    CONFIG.with_borrow(|c| c.as_ref()?.user_homes.get(usize::from(idx)).copied())
+}
+
+/// Look up an exact plan snapshot from `CATALOG_CACHE` without panicking in standalone tests.
+pub(crate) fn try_catalog_plan(catalog_version: u64, plan_id: &PlanId) -> Option<PlanVersion> {
+    CATALOG_CACHE.with_borrow(|cache| {
+        cache
+            .iter()
+            .find(|c| c.version == catalog_version)
+            .and_then(|c| c.plans.iter().find(|p| p.plan_id == *plan_id))
+            .cloned()
+    })
+}
+
+/// Resume (and advance inline up to `1_024` leaves) the compact certification tree migration.
+pub fn resume_cert_migration() {
+    let mode = config(|c| c.cert_migration.clone());
+    if mode == CertMigration::Ready {
+        return;
+    }
+    CERT.with_borrow_mut(|c| c.resume(mode, memory(28), memory(29)));
+    step_cert_migration(1_024);
+}
+
+/// Advance compact certification tree migration by at most `max_leaves` entries.
+pub fn step_cert_migration(max_leaves: usize) {
+    if !cert_migration_pending() {
+        return;
+    }
+    let next = CERT.with_borrow_mut(|c| c.step_migration(max_leaves));
+    config_mut(|c| c.cert_migration = next);
+    persist_config();
+}
+
+/// True while legacy `CertMap` leaves are still being copied into `CompactCertMap`.
+pub fn cert_migration_pending() -> bool {
+    CONFIG.with_borrow(|c| {
+        c.as_ref()
+            .is_some_and(|cfg| cfg.cert_migration != CertMigration::Ready)
+    })
 }
 
 /// Read configuration fields without cloning the whole record.
@@ -168,10 +424,10 @@ pub fn add_user_home(home: Principal, at: u64) {
     persist_config();
 }
 
-/// Upper bounds a governance limit may take; they bound stable memory and
-/// per-minute work to what the capacity profile has measured.
-pub const MAX_SUBJECTS: u64 = 10_000_000;
-pub const MAX_ORDERS: u64 = 10_000_000;
+/// Upper bounds a governance limit may take; decoupled so high lifetime order
+/// history (including archived renewals and rejections) does not cap subjects or vice versa.
+pub const MAX_SUBJECTS: u64 = 50_000_000;
+pub const MAX_ORDERS: u64 = 100_000_000;
 pub const MAX_DAILY_ORDERS: u32 = 1_000_000;
 pub const MAX_CALLS_PER_MINUTE: u32 = 100_000;
 

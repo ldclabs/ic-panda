@@ -1,10 +1,18 @@
 //! Verifier-authorized fixed grants. An application and its receipt are one IC message.
-use crate::{api, model, product, store};
+use crate::{
+    api, model, product,
+    stable_codec::{
+        CompactBeneficiary, Versioned, is_false, is_zero_u8, is_zero_u64, plan_id_from_u8,
+        plan_id_to_u8,
+    },
+    store,
+};
 use candid::Principal;
+use cbor2::Cbor;
 use dmsg_protocol::{authenticated, digest};
 use dmsg_runtime::{
     admin::{self, Validation, validation},
-    storage::{MapExt, Stored},
+    storage::{CompactStored, MapExt, StableCodec, Stored},
 };
 use dmsg_types::{
     billing::*,
@@ -19,9 +27,98 @@ use std::{cell::RefCell, collections::BTreeSet};
 
 type Memory = VirtualMemory<DefaultMemoryImpl>;
 
+#[derive(Clone)]
+struct ReceiptRow(PromoReceipt);
+
+#[derive(Clone, Cbor)]
+struct CompactPromoReceipt {
+    #[cbor(key = 1)]
+    grant_id: Hash,
+    #[cbor(key = 2)]
+    beneficiary: CompactBeneficiary,
+    #[cbor(key = 3)]
+    plan: u8,
+    #[cbor(key = 4)]
+    #[serde(default, skip_serializing_if = "is_false")]
+    compensation: bool,
+    #[cbor(key = 5)]
+    starts_at_ms: u64,
+    #[cbor(key = 6)]
+    expires_at_ms: u64,
+    /// `0` = Applied, `1` = Rejected, `2` = Revoked.
+    #[cbor(key = 7)]
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    outcome_tag: u8,
+    #[cbor(key = 8)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rejected_reason: Option<String>,
+    #[cbor(key = 9)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    revoked_at_ms: Option<u64>,
+    #[cbor(key = 10)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    conversion: Option<(String, u64)>,
+    #[cbor(key = 11)]
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    business_revision: u64,
+}
+
+impl StableCodec for ReceiptRow {
+    type Repr = Versioned<PromoReceipt, CompactPromoReceipt>;
+
+    fn to_repr(&self) -> Self::Repr {
+        let r = &self.0;
+        let (outcome_tag, rejected_reason, revoked_at_ms) = match &r.outcome {
+            PromoOutcome::Applied => (0, None, None),
+            PromoOutcome::Rejected(reason) => (1, Some(reason.clone()), None),
+            PromoOutcome::Revoked(at) => (2, None, Some(*at)),
+        };
+        Versioned::compact(CompactPromoReceipt {
+            grant_id: r.grant.grant_id,
+            beneficiary: CompactBeneficiary::encode(&r.grant.beneficiary),
+            plan: plan_id_to_u8(&r.grant.plan),
+            compensation: r.grant.compensation,
+            starts_at_ms: r.grant.starts_at_ms,
+            expires_at_ms: r.grant.expires_at_ms,
+            outcome_tag,
+            rejected_reason,
+            revoked_at_ms,
+            conversion: r.conversion.clone(),
+            business_revision: r.business_revision,
+        })
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        match repr {
+            Versioned::Legacy(r) => Self(*r),
+            Versioned::Compact(c) => {
+                let outcome = match c.outcome_tag {
+                    0 => PromoOutcome::Applied,
+                    1 => PromoOutcome::Rejected(c.rejected_reason.unwrap_or_default()),
+                    2 => PromoOutcome::Revoked(c.revoked_at_ms.expect("promo revoked_at_ms")),
+                    tag => panic!("incompatible commerce stable schema: promo outcome {tag}"),
+                };
+                Self(PromoReceipt {
+                    grant: PromoGrant {
+                        grant_id: c.grant_id,
+                        beneficiary: c.beneficiary.decode(),
+                        plan: plan_id_from_u8(c.plan),
+                        compensation: c.compensation,
+                        starts_at_ms: c.starts_at_ms,
+                        expires_at_ms: c.expires_at_ms,
+                    },
+                    outcome,
+                    conversion: c.conversion,
+                    business_revision: c.business_revision,
+                })
+            }
+        }
+    }
+}
+
 thread_local! {
     static CONFIG: RefCell<StableCell<Stored<PromoConfig>, Memory>> = RefCell::new(StableCell::init(store::memory(41), Stored(PromoConfig::default())));
-    static RECEIPTS: RefCell<StableBTreeMap<Vec<u8>, Stored<PromoReceipt>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(42)));
+    static RECEIPTS: RefCell<StableBTreeMap<Vec<u8>, CompactStored<ReceiptRow>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(42)));
     static COUNTS: RefCell<StableCell<Stored<Vec<PromoCount>>, Memory>> = RefCell::new(StableCell::init(store::memory(43), Stored(vec![])));
 }
 
@@ -115,11 +212,11 @@ fn count(grant: &PromoGrant, revoked: bool) {
 }
 
 fn receipt(id: &Hash) -> Option<PromoReceipt> {
-    RECEIPTS.with_borrow(|t| t.load(id.as_slice()))
+    RECEIPTS.with_borrow(|t| t.load(id.as_slice()).map(|row| row.0))
 }
 
 fn record(r: PromoReceipt) -> PromoReceipt {
-    RECEIPTS.with_borrow_mut(|t| t.put(r.grant.grant_id.as_slice(), &r));
+    RECEIPTS.with_borrow_mut(|t| t.put(r.grant.grant_id.as_slice(), &ReceiptRow(r.clone())));
     r
 }
 
@@ -424,4 +521,38 @@ fn get_membership_terms_v3(b: Beneficiary) -> std::result::Result<TermsDisplayV3
     display_terms(b, api::now()).map_err(|e| TermsErrorV3 {
         code: format!("{e:?}"),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dmsg_protocol::billing::beneficiary;
+    use dmsg_runtime::storage::{compact_bytes, compact_from_bytes};
+
+    #[test]
+    fn compact_promo_receipt_decodes_legacy_and_shrinks() {
+        let receipt = PromoReceipt {
+            grant: PromoGrant {
+                grant_id: Hash::new([3; 32]),
+                beneficiary: beneficiary(Principal::from_slice(&[7]), &AccountId([4; 12])),
+                plan: PlanId::Pro,
+                compensation: false,
+                starts_at_ms: 1_700_000_000_000,
+                expires_at_ms: 1_700_000_000_000 + 30 * DAY,
+            },
+            outcome: PromoOutcome::Applied,
+            conversion: Some(("cash".into(), 1_700_000_500_000)),
+            business_revision: 2,
+        };
+        let legacy = cbor2::to_vec(&receipt).unwrap();
+        let compact = compact_bytes(&ReceiptRow(receipt.clone()));
+        assert_eq!(compact_from_bytes::<ReceiptRow>(&legacy).0, receipt);
+        assert_eq!(compact_from_bytes::<ReceiptRow>(&compact).0, receipt);
+        assert!(
+            compact.len() * 2 <= legacy.len(),
+            "promo compact={} B was not <= 50% of legacy={} B",
+            compact.len(),
+            legacy.len()
+        );
+    }
 }

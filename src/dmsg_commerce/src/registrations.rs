@@ -16,12 +16,76 @@ thread_local! {
         RefCell::new(StableBTreeMap::init(store::memory(8)));
     static PRODUCTS: RefCell<StableBTreeMap<Vec<u8>, Stored<ProductRegistration>, Memory>> =
         RefCell::new(StableBTreeMap::init(store::memory(9)));
+    // Append-only versioned product snapshots (`(digest(product_id), config_version)`) so
+    // schema-9 orders store only `(product_id, config_version)` instead of repeating up to
+    // 64 `beneficiary_authorities` principals per order.
+    static PRODUCT_HISTORY: RefCell<
+        StableBTreeMap<store::FixedKey<40>, Stored<ProductRegistration>, Memory>,
+    > = RefCell::new(StableBTreeMap::init(store::memory(46)));
     // Bounded small tables (<= 64 apps, <= 256 products) mirrored on heap to avoid
     // repeated stable CBOR decodes on checkout, auth config, and query paths.
     static APP_CACHE: RefCell<Option<BTreeMap<String, AppRegistration>>> =
         const { RefCell::new(None) };
     static PRODUCT_CACHE: RefCell<Option<BTreeMap<String, ProductRegistration>>> =
         const { RefCell::new(None) };
+    static PRODUCT_HISTORY_CACHE: RefCell<BTreeMap<[u8; 40], ProductRegistration>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+fn product_version_key(product_id: &str, config_version: u64) -> [u8; 40] {
+    let mut key = [0u8; 40];
+    key[..32].copy_from_slice(digest("dmsg/registration/product-ver/v1", &product_id).as_slice());
+    key[32..40].copy_from_slice(&config_version.to_be_bytes());
+    key
+}
+
+/// Record an immutable product version snapshot and return whether `PRODUCT_HISTORY`
+/// stores an exact byte-for-byte match for `(product_id, config_version)`.
+pub(crate) fn intern_product(product: &ProductRegistration) -> bool {
+    let key = product_version_key(&product.product_id, product.config_version);
+    if let Some(existing) = PRODUCT_HISTORY_CACHE.with_borrow(|c| c.get(&key).cloned()) {
+        return existing == *product;
+    }
+    let stored = PRODUCT_HISTORY.with_borrow(|t| t.get(&store::FixedKey(key)).map(|v| v.0));
+    if let Some(existing) = stored {
+        let matched = existing == *product;
+        PRODUCT_HISTORY_CACHE.with_borrow_mut(|c| {
+            if c.len() >= 512 {
+                c.clear();
+            }
+            c.insert(key, existing);
+        });
+        return matched;
+    }
+    PRODUCT_HISTORY.with_borrow_mut(|t| {
+        t.insert(store::FixedKey(key), Stored(product.clone()));
+    });
+    PRODUCT_HISTORY_CACHE.with_borrow_mut(|c| {
+        if c.len() >= 512 {
+            c.clear();
+        }
+        c.insert(key, product.clone());
+    });
+    true
+}
+
+/// Resolve a versioned product snapshot stored in `PRODUCT_HISTORY`.
+pub(crate) fn load_product_version(
+    product_id: &str,
+    config_version: u64,
+) -> Option<ProductRegistration> {
+    let key = product_version_key(product_id, config_version);
+    if let Some(cached) = PRODUCT_HISTORY_CACHE.with_borrow(|c| c.get(&key).cloned()) {
+        return Some(cached);
+    }
+    let loaded = PRODUCT_HISTORY.with_borrow(|t| t.get(&store::FixedKey(key)).map(|v| v.0))?;
+    PRODUCT_HISTORY_CACHE.with_borrow_mut(|c| {
+        if c.len() >= 512 {
+            c.clear();
+        }
+        c.insert(key, loaded.clone());
+    });
+    Some(loaded)
 }
 
 fn ensure_caches() {
@@ -52,6 +116,7 @@ fn ensure_caches() {
 pub(crate) fn reload_caches() {
     APP_CACHE.with_borrow_mut(|c| *c = None);
     PRODUCT_CACHE.with_borrow_mut(|c| *c = None);
+    PRODUCT_HISTORY_CACHE.with_borrow_mut(|c| c.clear());
     ensure_caches();
 }
 
@@ -211,6 +276,7 @@ fn register_integration_product(product: ProductRegistration) -> Result<()> {
     store::check_admin(ic_cdk::api::msg_caller())?;
     if check_product(&product)? {
         PRODUCTS.with_borrow_mut(|t| t.put(product.product_id.as_bytes(), &product));
+        let _ = intern_product(&product);
         PRODUCT_CACHE.with_borrow_mut(|c| {
             if let Some(m) = c.as_mut() {
                 m.insert(product.product_id.clone(), product.clone());

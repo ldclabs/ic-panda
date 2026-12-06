@@ -127,6 +127,10 @@ fn arm_at(now_ms: u64, target_ms: u64) {
 }
 
 fn arm_next(now_ms: u64) {
+    if crate::store::cert_migration_pending() {
+        arm_at(now_ms, now_ms.saturating_add(BACKLOG_REARM_MS));
+        return;
+    }
     if !backfill_done() {
         arm_at(now_ms, now_ms.saturating_add(MINUTE));
         return;
@@ -350,6 +354,10 @@ fn due(at: u64) -> Vec<(Job, u64)> {
 pub(crate) fn start() {
     ARMED.with(|cell| cell.set(None));
     let at = now();
+    if crate::store::cert_migration_pending() {
+        arm_at(at, at.saturating_add(BACKLOG_REARM_MS));
+        return;
+    }
     if !backfill_done() {
         arm_at(at, at.saturating_add(MINUTE));
         return;
@@ -382,6 +390,7 @@ async fn run() {
     let _running = Running;
     let caller = ic_cdk::api::canister_self();
     let mut at = now();
+    crate::store::step_cert_migration(512);
     backfill(at);
     let batch = due(at);
     let mut orders = Vec::new();

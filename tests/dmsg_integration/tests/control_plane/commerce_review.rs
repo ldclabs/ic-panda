@@ -1248,3 +1248,212 @@ fn ingress_guard_pause_store_refresh_and_price_eviction() {
     )
     .unwrap();
 }
+
+#[test]
+#[ignore = "requires DMSG_PRE_COMPACT_COMMERCE_WASM built from schema 8 before compaction"]
+fn schema_8_to_9_upgrade_preserves_records_witnesses_and_governance_pages() {
+    use dmsg_types::{app_store::*, promo::*};
+
+    let old_wasm = std::fs::read(
+        std::env::var_os("DMSG_PRE_COMPACT_COMMERCE_WASM")
+            .expect("DMSG_PRE_COMPACT_COMMERCE_WASM"),
+    )
+    .expect("read old commerce wasm");
+    assert_ne!(
+        dmsg_protocol::sha256(&old_wasm),
+        dmsg_protocol::sha256(&wasm("dmsg_commerce"))
+    );
+    let f = Fixture::with_modules(
+        false,
+        |_| {},
+        [
+            wasm("dmsg_user"),
+            wasm("dmsg_directory"),
+            wasm("dmsg_handle"),
+            old_wasm,
+        ],
+    );
+
+    let cash_acct = f.create(1);
+    let apple_acct = f.create(2);
+    let play_acct = f.create(3);
+    let promo_acct = f.create(4);
+
+    let cash_order_id = pay(&f, &cash_acct, "plus", 10).0.progress.order_id;
+
+    let apple_verifier = person(88);
+    let apple_cfg = AppStoreConfig {
+        environment: StoreEnvironment::Production,
+        verifiers: vec![apple_verifier],
+        bundle_id: "net.dmsg.ios".into(),
+        app_apple_id: 42,
+        products: vec![StoreProduct {
+            product_id: "test.plus.annual".into(),
+            kind: StoreProductKind::Plan(PlanId::Plus),
+        }],
+        accept_sandbox: Some(false),
+    };
+    update::<_, Result<()>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "set_app_store_config",
+        (apple_cfg,),
+    )
+    .unwrap();
+    let now = time(&f.ic);
+    let mut apple_tx = StoreTransaction {
+        beneficiary: beneficiary(f.user, &apple_acct),
+        transaction_id: "9001".into(),
+        original_transaction_id: "9000".into(),
+        product_id: "test.plus.annual".into(),
+        app_account_token: dmsg_protocol::app_store::account_token(f.user, &apple_acct),
+        bundle_id: "net.dmsg.ios".into(),
+        environment: StoreEnvironment::Production,
+        purchased_at_ms: now,
+        expires_at_ms: Some(now + 365 * DAY),
+        revoked_at_ms: None,
+        is_upgraded: None,
+        signed_at_ms: now,
+        checked_at_ms: now,
+    };
+    update::<_, Result<EntitlementView>>(
+        &f.ic,
+        f.commerce,
+        apple_verifier,
+        "apply_app_store_transaction",
+        (&apple_tx,),
+    )
+    .unwrap();
+
+    let play_cfg = super::google_play::configure(&f);
+    let mut play_tx = super::google_play::transaction(&f, &play_acct);
+    super::google_play::deliver(&f, &play_tx).unwrap();
+
+    let promo_verifier = person(91);
+    update::<_, Result<()>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "set_promo_config",
+        (PromoConfig {
+            enabled: true,
+            verifiers: vec![promo_verifier],
+        },),
+    )
+    .unwrap();
+    let grant = PromoGrant {
+        grant_id: Hash::new([55; 32]),
+        beneficiary: beneficiary(f.user, &promo_acct),
+        plan: PlanId::Pro,
+        compensation: false,
+        starts_at_ms: now,
+        expires_at_ms: now + 30 * DAY,
+    };
+    let promo_before: PromoReceipt = update::<_, Result<PromoReceipt>>(
+        &f.ic,
+        f.commerce,
+        promo_verifier,
+        "apply_promo_grant",
+        (&grant,),
+    )
+    .unwrap();
+
+    let targets = vec![
+        beneficiary(f.user, &cash_acct),
+        beneficiary(f.user, &apple_acct),
+        beneficiary(f.user, &play_acct),
+        beneficiary(f.user, &promo_acct),
+    ];
+    let batch_before: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "get_entitlement_batch",
+        (targets.clone(),),
+    )
+    .unwrap();
+    let stats_before: CommerceStats = query(&f.ic, f.commerce, person(1), "commerce_stats", ());
+
+    // Upgrade from schema 8 -> schema 9 + CompactCertMap::new_32 (inline migration for <1024 leaves).
+    f.ic.upgrade_canister(
+        f.commerce,
+        wasm("dmsg_commerce"),
+        candid::encode_args(()).unwrap(),
+        None,
+    )
+    .unwrap();
+
+    let batch_after: CertifiedBatch = query::<_, Result<CertifiedBatch>>(
+        &f.ic,
+        f.commerce,
+        person(1),
+        "get_entitlement_batch",
+        (targets.clone(),),
+    )
+    .unwrap();
+    assert_eq!(batch_after.entries.len(), batch_before.entries.len());
+    for (before, after) in batch_before.entries.iter().zip(&batch_after.entries) {
+        assert_eq!(before.key, after.key);
+        assert_eq!(before.value, after.value);
+    }
+    let stats_after: CommerceStats = query(&f.ic, f.commerce, person(1), "commerce_stats", ());
+    assert_eq!(stats_after.subjects, stats_before.subjects);
+    assert_eq!(stats_after.certified_leaves, stats_before.certified_leaves);
+
+    // Pre-upgrade records decode lazily and re-save in compact schema 9.
+    let promo_after: Option<PromoReceipt> = update::<_, Result<Option<PromoReceipt>>>(
+        &f.ic,
+        f.commerce,
+        promo_verifier,
+        "get_promo_receipt",
+        (grant.grant_id,),
+    )
+    .unwrap();
+    assert_eq!(promo_after, Some(promo_before));
+
+    f.ic.advance_time(std::time::Duration::from_secs(600));
+    let refreshed_at = time(&f.ic);
+    apple_tx.checked_at_ms = refreshed_at;
+    let apple_refreshed = update::<_, Result<EntitlementView>>(
+        &f.ic,
+        f.commerce,
+        apple_verifier,
+        "apply_app_store_transaction",
+        (&apple_tx,),
+    )
+    .unwrap();
+    assert_eq!(apple_refreshed.source_status, SourceStatus::Active);
+
+    play_tx.checked_at_ms = refreshed_at;
+    let play_refreshed = super::google_play::deliver(&f, &play_tx).unwrap();
+    assert_eq!(play_refreshed.source_status, SourceStatus::Active);
+    let play_rec: Option<dmsg_types::google_play::PlayReceipt> = query::<_, Result<_>>(
+        &f.ic,
+        f.commerce,
+        play_cfg.verifiers[0],
+        "get_google_play_receipt",
+        (play_tx.environment.clone(), play_tx.token_hash),
+    )
+    .unwrap();
+    assert!(play_rec.is_some());
+
+    // Governance pagination merges pre-upgrade (schema 8) + post-upgrade (schema 9) orders without
+    // writing governance rows to ORDER_READERS.
+    let post_order_id = pay(&f, &cash_acct, "upgrade-pro", 11).0.progress.order_id;
+    let gov_page: CheckoutOperationsPage = query::<_, Result<CheckoutOperationsPage>>(
+        &f.ic,
+        f.commerce,
+        f.sns,
+        "checkout_operations",
+        (None::<Hash>, 32u16),
+    )
+    .unwrap();
+    let gov_ids: std::collections::BTreeSet<Hash> = gov_page
+        .orders
+        .into_iter()
+        .map(|o| o.order.progress.order_id)
+        .collect();
+    assert!(gov_ids.contains(&cash_order_id));
+    assert!(gov_ids.contains(&post_order_id));
+}

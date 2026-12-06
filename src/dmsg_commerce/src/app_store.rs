@@ -1,10 +1,15 @@
 //! Apple payment adapter. Only governed verifier principals submit facts after
 //! validating Apple JWS/certificates. Rights remain certified by this canister.
-use crate::{api, model, store};
+use crate::{
+    api, model,
+    stable_codec::{CompactBeneficiary, Versioned, store_env_from_u8, store_env_to_u8},
+    store,
+};
+use cbor2::Cbor;
 use dmsg_protocol::{app_store::account_token, billing::beneficiary_account, digest};
 use dmsg_runtime::{
     admin::{self, Validation, hex, validation},
-    storage::{MapExt, Stored},
+    storage::{CompactStored, MapExt, StableCodec, Stored},
 };
 use dmsg_types::{
     app_store::*,
@@ -24,10 +29,138 @@ struct Observation {
     transaction: StoreTransaction,
     fingerprint: Hash,
 }
+
+#[derive(Clone, Cbor)]
+struct CompactObservation {
+    #[cbor(key = 1)]
+    beneficiary: CompactBeneficiary,
+    #[cbor(key = 2)]
+    transaction_id: String,
+    /// Omitted when equal to `transaction_id`.
+    #[cbor(key = 3)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    original_transaction_id: Option<String>,
+    #[cbor(key = 4)]
+    product_id: String,
+    /// Omitted when equal to `account_token(authority, account)`.
+    #[cbor(key = 5)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    app_account_token: Option<String>,
+    #[cbor(key = 6)]
+    bundle_id: String,
+    #[cbor(key = 7)]
+    #[serde(default, skip_serializing_if = "crate::stable_codec::is_zero_u8")]
+    environment: u8,
+    #[cbor(key = 8)]
+    purchased_at_ms: u64,
+    #[cbor(key = 9)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    expires_at_ms: Option<u64>,
+    #[cbor(key = 10)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    revoked_at_ms: Option<u64>,
+    #[cbor(key = 11)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    is_upgraded: Option<bool>,
+    /// Omitted when equal to `purchased_at_ms`.
+    #[cbor(key = 12)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    signed_at_ms: Option<u64>,
+    /// Omitted when equal to `signed_at_ms`.
+    #[cbor(key = 13)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    checked_at_ms: Option<u64>,
+    #[cbor(key = 14)]
+    fingerprint: Hash,
+}
+
+impl StableCodec for Observation {
+    type Repr = Versioned<Self, CompactObservation>;
+
+    fn to_repr(&self) -> Self::Repr {
+        let t = &self.transaction;
+        let derived_token = beneficiary_account(&t.beneficiary)
+            .ok()
+            .map(|acct| account_token(t.beneficiary.authority_canister, &acct));
+        Versioned::compact(CompactObservation {
+            beneficiary: CompactBeneficiary::encode(&t.beneficiary),
+            transaction_id: t.transaction_id.clone(),
+            original_transaction_id: (t.original_transaction_id != t.transaction_id)
+                .then(|| t.original_transaction_id.clone()),
+            product_id: t.product_id.clone(),
+            app_account_token: (derived_token.as_deref() != Some(t.app_account_token.as_str()))
+                .then(|| t.app_account_token.clone()),
+            bundle_id: t.bundle_id.clone(),
+            environment: store_env_to_u8(&t.environment),
+            purchased_at_ms: t.purchased_at_ms,
+            expires_at_ms: t.expires_at_ms,
+            revoked_at_ms: t.revoked_at_ms,
+            is_upgraded: t.is_upgraded,
+            signed_at_ms: (t.signed_at_ms != t.purchased_at_ms).then_some(t.signed_at_ms),
+            checked_at_ms: (t.checked_at_ms != t.signed_at_ms).then_some(t.checked_at_ms),
+            fingerprint: self.fingerprint,
+        })
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        match repr {
+            Versioned::Legacy(obs) => *obs,
+            Versioned::Compact(c) => {
+                let beneficiary = c.beneficiary.decode();
+                let app_account_token = c.app_account_token.unwrap_or_else(|| {
+                    let acct = beneficiary_account(&beneficiary).expect("apple beneficiary");
+                    account_token(beneficiary.authority_canister, &acct)
+                });
+                let signed_at_ms = c.signed_at_ms.unwrap_or(c.purchased_at_ms);
+                let checked_at_ms = c.checked_at_ms.unwrap_or(signed_at_ms);
+                let original_transaction_id = c
+                    .original_transaction_id
+                    .unwrap_or_else(|| c.transaction_id.clone());
+                Self {
+                    transaction: StoreTransaction {
+                        beneficiary,
+                        transaction_id: c.transaction_id,
+                        original_transaction_id,
+                        product_id: c.product_id,
+                        app_account_token,
+                        bundle_id: c.bundle_id,
+                        environment: store_env_from_u8(c.environment),
+                        purchased_at_ms: c.purchased_at_ms,
+                        expires_at_ms: c.expires_at_ms,
+                        revoked_at_ms: c.revoked_at_ms,
+                        is_upgraded: c.is_upgraded,
+                        signed_at_ms,
+                        checked_at_ms,
+                    },
+                    fingerprint: c.fingerprint,
+                }
+            }
+        }
+    }
+}
+
+#[derive(Clone)]
+struct Owner(Beneficiary);
+
+impl StableCodec for Owner {
+    type Repr = Versioned<Beneficiary, CompactBeneficiary>;
+
+    fn to_repr(&self) -> Self::Repr {
+        Versioned::compact(CompactBeneficiary::encode(&self.0))
+    }
+
+    fn from_repr(repr: Self::Repr) -> Self {
+        match repr {
+            Versioned::Legacy(b) => Self(*b),
+            Versioned::Compact(c) => Self(c.decode()),
+        }
+    }
+}
+
 thread_local! {
     static CONFIG: RefCell<StableCell<Stored<Option<AppStoreConfig>>, Memory>> = RefCell::new(StableCell::init(store::memory(35), Stored(None)));
-    static TRANSACTIONS: RefCell<StableBTreeMap<Vec<u8>, Stored<Observation>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(36)));
-    static OWNERS: RefCell<StableBTreeMap<Vec<u8>, Stored<Beneficiary>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(37)));
+    static TRANSACTIONS: RefCell<StableBTreeMap<Vec<u8>, CompactStored<Observation>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(36)));
+    static OWNERS: RefCell<StableBTreeMap<Vec<u8>, CompactStored<Owner>, Memory>> = RefCell::new(StableBTreeMap::init(store::memory(37)));
 }
 
 fn validate_config(config: &AppStoreConfig, environment: &Environment) -> Result<()> {
@@ -202,6 +335,7 @@ fn validate_transaction(
             )
             .as_slice(),
         )
+        .map(|o| o.0)
     });
     let previous = TRANSACTIONS.with_borrow(|m| {
         m.load(
@@ -511,7 +645,7 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
             &transaction.original_transaction_id,
         ),
     );
-    let owner = OWNERS.with_borrow(|m| m.load(original.as_slice()));
+    let owner = OWNERS.with_borrow(|m| m.load(original.as_slice()).map(|o| o.0));
     let previous = TRANSACTIONS.with_borrow(|m| m.load(key.as_slice()));
     let new_transaction = previous.is_none();
     // Pausing new admissions must still allow revocations and status refreshes of
@@ -595,7 +729,7 @@ fn apply_app_store_transaction(transaction: StoreTransaction) -> Result<Entitlem
     let view = model::project(home, &mut subject, &catalog, at, store::next_catalog_at(at))?;
     // No await splits these durable changes.
     if new_transaction {
-        OWNERS.with_borrow_mut(|m| m.put(original.as_slice(), &transaction.beneficiary));
+        OWNERS.with_borrow_mut(|m| m.put(original.as_slice(), &Owner(transaction.beneficiary.clone())));
     }
     TRANSACTIONS.with_borrow_mut(|m| {
         m.put(
@@ -1382,5 +1516,31 @@ mod tests {
             apply(&mut s3, &apple_sub, &StoreProductKind::Plan(PlanId::Plus), &cat, NOW),
             Err(Error::InvalidInput(_))
         ));
+    }
+
+    #[test]
+    fn compact_apple_observation_and_owner_decode_legacy_and_shrink() {
+        use dmsg_runtime::storage::{compact_bytes, compact_from_bytes};
+
+        let tx = transaction("501", NOW);
+        let obs = Observation {
+            fingerprint: Hash::new([7; 32]),
+            transaction: tx.clone(),
+        };
+        let legacy_obs = cbor2::to_vec(&obs).unwrap();
+        let compact_obs = compact_bytes(&obs);
+        assert_eq!(compact_from_bytes::<Observation>(&legacy_obs).transaction, tx);
+        assert_eq!(compact_from_bytes::<Observation>(&compact_obs).transaction, tx);
+        assert!(
+            compact_obs.len() * 2 <= legacy_obs.len(),
+            "apple obs compact={} B was not <= 50% of legacy={} B",
+            compact_obs.len(),
+            legacy_obs.len()
+        );
+        let legacy_owner = cbor2::to_vec(&tx.beneficiary).unwrap();
+        let compact_owner = compact_bytes(&Owner(tx.beneficiary.clone()));
+        assert_eq!(compact_from_bytes::<Owner>(&legacy_owner).0, tx.beneficiary);
+        assert_eq!(compact_from_bytes::<Owner>(&compact_owner).0, tx.beneficiary);
+        assert!(compact_owner.len() < legacy_owner.len());
     }
 }
