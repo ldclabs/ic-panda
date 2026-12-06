@@ -4,7 +4,8 @@ use crate::{
     email::{
         CloudAttachmentRef, ComposeEmailInput,
         operations::{
-            FixedInternalDelivery, fixed_delivery_key, flush_sent_meta_job, send_email_fixed,
+            FixedInternalDelivery, FixedSendOutcome, fixed_delivery_key, flush_sent_meta_job,
+            send_email_fixed,
         },
         validate_email_id,
     },
@@ -446,9 +447,13 @@ async fn submit<H: Hold>(h: &Unlocked<'_, H>, value: &mut Feedback) -> Result<()
                 .await?;
         }
     }
-    let attachments = cloud_attachments(&value.screenshots)?;
+    let attachments = if was_submitted {
+        Vec::new()
+    } else {
+        cloud_attachments(&value.screenshots)?
+    };
     let input = compose_email(value, attachments);
-    let delivered = send_email_fixed(
+    match send_email_fixed(
         h,
         input,
         FixedInternalDelivery {
@@ -458,16 +463,20 @@ async fn submit<H: Hold>(h: &Unlocked<'_, H>, value: &mut Feedback) -> Result<()
             on_rejected: clear_email_submitted,
         },
     )
-    .await;
-    if was_submitted && delivered == Err(Error::ResultExpired) {
-        value.state = "expired".into();
+    .await?
+    {
+        FixedSendOutcome::Sent => {
+            value.submitted = true;
+            value.state = "sent".into();
+            value.error = None;
+            value.editable = false;
+            Ok(())
+        }
+        FixedSendOutcome::ReplayExpired => {
+            value.state = "expired".into();
+            Err(Error::ResultExpired)
+        }
     }
-    delivered?;
-    value.submitted = true;
-    value.state = "sent".into();
-    value.error = None;
-    value.editable = false;
-    Ok(())
 }
 
 #[cfg(test)]

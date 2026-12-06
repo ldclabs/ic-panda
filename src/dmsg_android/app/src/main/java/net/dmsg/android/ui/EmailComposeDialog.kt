@@ -527,7 +527,7 @@ private fun MailContactPicker(client: ClientController, close: () -> Unit, pick:
                 items(hits.valueOrNull().orEmpty(), key = { it.entry.id }) { hit ->
                     val rec = hit.entry.record
                     rec.mailTargets(projection).forEach { target ->
-                        ListRow(rec.effectiveName, supporting = android.text.BidiFormatter.getInstance(AppLanguage.locale()).unicodeWrap(target.address)) { pick(target) }
+                        ListRow(rec.effectiveName, supporting = android.text.BidiFormatter.getInstance(AppLanguage.locale()).unicodeWrap(target.address, android.text.TextDirectionHeuristics.LTR)) { pick(target) }
                     }
                 }
             }

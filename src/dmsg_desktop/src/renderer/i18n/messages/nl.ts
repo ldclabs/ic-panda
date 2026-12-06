@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Conceptmelding verwijderen?",
   "feedbackLocked": "Ontgrendel dMsg om een melding te versturen.",
   "feedbackQuotaExceeded": "Feedback kan nu niet worden verzonden. Ondersteuning accepteert maximaal één openstaande e-mail per 24 uur tot beoordeling, of het cloudopslagquotum is vol. Wacht even en probeer het later opnieuw.",
+  "feedbackExpired": "De bezorging kon niet worden bevestigd voordat de periode voor opnieuw proberen verliep. Start een nieuwe melding als u deze nog wilt verzenden.",
+  "feedbackClearExpiredTitle": "Onbevestigde melding wissen?",
+  "feedbackClearExpiredHint": "Reeds bezorgde kopieën kunnen niet worden teruggeroepen. Kopieën van schermafbeeldingen en bestaande deellinks blijven in Bestanden staan.",
 
   "linkShowProfile": "Mijn openbare profiel tonen",
   "linkShowProfileHint": "Iedereen met deze link kan je openbare profiel zien, zelfs voordat een wachtwoord is ingevoerd.",

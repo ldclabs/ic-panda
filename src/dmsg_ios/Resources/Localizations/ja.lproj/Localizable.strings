@@ -222,6 +222,8 @@
 	<string>許可されたアカウント ID (1 行に 1 つ)</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>すでに配信されたコピーは取り消せません。スクリーンショットのコピーと既存の共有リンクはファイルに残ります。</string>
 	<key>Already here</key>
 	<string>既存</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>検索をクリア</string>
 	<key>Clear selection</key>
 	<string>選択をクリアします</string>
+	<key>Clear unconfirmed report?</key>
+	<string>未確認のフィードバックを消去しますか？</string>
 	<key>Close</key>
 	<string>閉じる</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>削除状況</string>
 	<key>Deliver a secret to a local process</key>
 	<string>シークレットをローカルプロセスに配信する</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>再試行の期限内に配信を確認できませんでした。送信が必要な場合は新しいフィードバックを作成してください。</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>送信結果を確認できません。再送する前に送信済みフォルダを確認してください。</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

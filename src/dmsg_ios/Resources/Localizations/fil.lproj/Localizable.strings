@@ -222,6 +222,8 @@
 	<string>Mga pinapayagang account ID, isa bawat linya</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Hindi na mababawi ang mga kopyang naihatid na. Mananatili sa Mga File ang mga kopya ng screenshot at mga kasalukuyang link sa pagbabahagi.</string>
 	<key>Already here</key>
 	<string>Narito na</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Burahin ang paghahanap</string>
 	<key>Clear selection</key>
 	<string>Alisin ang pagpili</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Burahin ang hindi nakumpirmang ulat?</string>
 	<key>Close</key>
 	<string>Isara</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Katayuan ng pagtanggal</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Maghatid ng isang lihim sa isang lokal na proseso</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Hindi nakumpirma ang paghahatid bago mag-expire ang palugit ng muling pagsubok. Magsimula ng bagong ulat kung kailangan mo pa itong ipadala.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Hindi pa kumpirmado ang pagpapadala. Tingnan ang mga naipadalang mensahe bago ito ipadala muli.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

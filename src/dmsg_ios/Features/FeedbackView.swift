@@ -67,7 +67,7 @@ struct FeedbackView: View {
                     if form.saving { Text("Saving encrypted draft…").font(.footnote) }
                     else if form.dirty { Text("Your latest changes have not been saved.").font(.footnote).accessibilityIdentifier("feedback.unsaved") }
                     else if form.record?.state == "sent" { Label("Feedback delivered. This does not mean it has been read.", systemImage: "checkmark.circle").accessibilityIdentifier("feedback.sent") }
-                    else if form.record?.state == "expired" { Text("Unconfirmed").font(.footnote) }
+                    else if form.record?.state == "expired" { Text("Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.").font(.footnote) }
                     else if form.record?.state == "pending" { Text("Delivery is unconfirmed. Retry keeps the original report.").font(.footnote) }
                     else if form.record != nil { Text("Draft saved encrypted on this device.").font(.footnote).foregroundStyle(.secondary) }
                     if let failure = importFailure ?? form.failure ?? form.record?.error.map({ feedbackSendFailure(MobileError.Failure(code: $0)) }) {
@@ -77,7 +77,7 @@ struct FeedbackView: View {
                     if form.record?.state == "sent" {
                         SettingsAction("New feedback", prominent: true) { Task { await form.clear(model) } }.accessibilityIdentifier("feedback.new")
                     } else if form.record?.state == "expired" {
-                        SettingsAction("New feedback", prominent: true) { discarding = true }.disabled(form.busy)
+                        SettingsAction("New feedback", prominent: true) { discarding = true }.disabled(form.busy).accessibilityIdentifier("feedback.new")
                     } else {
                         SettingsAction(form.record?.state == "pending" ? "Retry" : "Send", prominent: true, working: form.busy) { writing = false; form.send(model) }
                             .disabled(importing || !form.valid).accessibilityIdentifier("feedback.send")
@@ -99,9 +99,19 @@ struct FeedbackView: View {
                 if case .success(let url) = result { Task { await importFiles([url]) } }
                 else if case .failure(let error) = result { importFailure = model.fileFailureMessage(error) }
             }
-            .confirmationDialog("Discard feedback draft?", isPresented: $discarding, titleVisibility: .visible) {
+            .confirmationDialog(
+                form.record?.state == "expired" ? String(localized: "Clear unconfirmed report?") : String(localized: "Discard feedback draft?"),
+                isPresented: $discarding,
+                titleVisibility: .visible
+            ) {
                 Button("Discard", role: .destructive) { Task { await form.clear(model) } }
-            } message: { Text("Only the draft is removed. Screenshot copies and existing share links remain in Files.") }
+            } message: {
+                Text(
+                    form.record?.state == "expired"
+                        ? String(localized: "Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.")
+                        : String(localized: "Only the draft is removed. Screenshot copies and existing share links remain in Files.")
+                )
+            }
     }
 
     private func append(_ url: URL, epoch: UInt64) async throws {

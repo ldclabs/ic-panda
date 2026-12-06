@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Supprimer le brouillon du signalement ?",
   "feedbackLocked": "Déverrouillez dMsg pour envoyer un signalement.",
   "feedbackQuotaExceeded": "Impossible d’envoyer le signalement pour le moment. Le support accepte au plus un e-mail en attente toutes les 24 heures avant examen, ou le quota de stockage cloud est atteint. Patientez puis réessayez.",
+  "feedbackExpired": "La remise n’a pas pu être confirmée avant l’expiration du délai de nouvelle tentative. Créez un nouveau signalement si vous devez encore l’envoyer.",
+  "feedbackClearExpiredTitle": "Effacer le signalement non confirmé ?",
+  "feedbackClearExpiredHint": "Les copies déjà remises ne peuvent pas être rappelées. Les copies de captures et les liens de partage existants restent dans Fichiers.",
 
   "linkShowProfile": "Afficher mon profil public",
   "linkShowProfileHint": "Toute personne disposant du lien peut consulter votre profil public, même avant de saisir un mot de passe.",

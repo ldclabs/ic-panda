@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "¿Descartar el borrador del informe?",
   "feedbackLocked": "Desbloquea dMsg para enviar el informe.",
   "feedbackQuotaExceeded": "No se pudieron enviar los comentarios ahora. El soporte acepta como máximo un correo pendiente cada 24 horas hasta revisarlo, o la cuota de almacenamiento en la nube está llena. Espera e inténtalo más tarde.",
+  "feedbackExpired": "No se pudo confirmar la entrega antes de que venciera el plazo de reintento. Inicia un nuevo informe si aún necesitas enviarlo.",
+  "feedbackClearExpiredTitle": "¿Borrar el informe sin confirmar?",
+  "feedbackClearExpiredHint": "Las copias ya entregadas no se pueden retirar. Las copias de capturas y los enlaces compartidos existentes permanecen en Archivos.",
 
   "linkShowProfile": "Mostrar mi perfil público",
   "linkShowProfileHint": "Cualquier persona con este enlace puede ver tu perfil público, incluso antes de introducir la contraseña.",

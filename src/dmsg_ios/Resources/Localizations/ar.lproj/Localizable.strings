@@ -222,6 +222,8 @@
 	<string>معرّفات الحسابات المسموح بها، واحد في كل سطر</string>
 	<key>Allowed sender prefixes</key>
 	<string>بادئات عناوين الإرسال المسموح بها</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>لا يمكن استرجاع النسخ التي تم تسليمها بالفعل. تبقى نسخ لقطات الشاشة وروابط المشاركة الحالية في الملفات.</string>
 	<key>Already here</key>
 	<string>موجودة مسبقًا</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>مسح البحث</string>
 	<key>Clear selection</key>
 	<string>إلغاء التحديد</string>
+	<key>Clear unconfirmed report?</key>
+	<string>مسح البلاغ غير المؤكد؟</string>
 	<key>Close</key>
 	<string>إغلاق</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>حالة الحذف</string>
 	<key>Deliver a secret to a local process</key>
 	<string>تسليم سر إلى عملية محلية</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>تعذر تأكيد التسليم قبل انتهاء مهلة إعادة المحاولة. ابدأ بلاغًا جديدًا إذا كنت لا تزال بحاجة إلى إرساله.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>لم يتأكد الإرسال. راجع البريد المرسل قبل إرسال هذه الرسالة مجددًا.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

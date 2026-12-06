@@ -222,6 +222,8 @@
 	<string>ID akaun yang dibenarkan, satu setiap baris</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Salinan yang telah dihantar tidak boleh ditarik balik. Salinan tangkapan skrin dan pautan kongsi sedia ada kekal dalam Fail.</string>
 	<key>Already here</key>
 	<string>Sudah ada</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Kosongkan carian</string>
 	<key>Clear selection</key>
 	<string>Kosongkan pilihan</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Kosongkan laporan yang belum disahkan?</string>
 	<key>Close</key>
 	<string>Tutup</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Status pemadaman</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Sampaikan rahsia kepada proses tempatan</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Penghantaran tidak dapat disahkan sebelum tempoh cuba semula tamat. Mulakan laporan baharu jika anda masih perlu menghantarnya.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Penghantaran belum disahkan. Semak mesej yang dihantar sebelum menghantar semula.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

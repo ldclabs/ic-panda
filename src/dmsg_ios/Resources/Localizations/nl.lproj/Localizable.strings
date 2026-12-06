@@ -222,6 +222,8 @@
 	<string>Toegestane account-ID's, één per regel</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Reeds bezorgde kopieën kunnen niet worden teruggeroepen. Kopieën van schermafbeeldingen en bestaande deellinks blijven in Bestanden staan.</string>
 	<key>Already here</key>
 	<string>Al aanwezig</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Zoekopdracht wissen</string>
 	<key>Clear selection</key>
 	<string>Selectie wissen</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Onbevestigde melding wissen?</string>
 	<key>Close</key>
 	<string>Sluiten</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Verwijderingsstatus</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Lever een geheim aan een lokaal proces</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>De bezorging kon niet worden bevestigd voordat de periode voor opnieuw proberen verliep. Start een nieuwe melding als u deze nog wilt verzenden.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>De verzending is niet bevestigd. Controleer de verzonden berichten voordat je dit bericht opnieuw verstuurt.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

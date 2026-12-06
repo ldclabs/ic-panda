@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Itapon ang draft ng ulat?",
   "feedbackLocked": "I-unlock ang dMsg upang magpadala ng ulat.",
   "feedbackQuotaExceeded": "Hindi maipadala ang feedback ngayon. Tumatanggap ang suporta ng hanggang isang nakabinbing email bawat 24 na oras hanggang masuri, o puno na ang quota ng cloud storage. Maghintay at subukan ulit mamaya.",
+  "feedbackExpired": "Hindi nakumpirma ang paghahatid bago mag-expire ang palugit ng muling pagsubok. Magsimula ng bagong ulat kung kailangan mo pa itong ipadala.",
+  "feedbackClearExpiredTitle": "Burahin ang hindi nakumpirmang ulat?",
+  "feedbackClearExpiredHint": "Hindi na mababawi ang mga kopyang naihatid na. Mananatili sa Mga File ang mga kopya ng screenshot at mga kasalukuyang link sa pagbabahagi.",
 
   "linkShowProfile": "Ipakita ang pampublikong profile ko",
   "linkShowProfileHint": "Sinumang may link na ito ay makakakita sa pampublikong profile mo, kahit bago maglagay ng password.",

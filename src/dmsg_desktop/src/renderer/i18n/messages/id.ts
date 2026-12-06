@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Buang draf laporan?",
   "feedbackLocked": "Buka kunci dMsg untuk mengirim laporan.",
   "feedbackQuotaExceeded": "Tidak dapat mengirim masukan saat ini. Dukungan menerima paling banyak satu email tertunda setiap 24 jam hingga ditinjau, atau kuota penyimpanan cloud penuh. Tunggu dan coba lagi nanti.",
+  "feedbackExpired": "Pengiriman tidak dapat dikonfirmasi sebelum batas waktu percobaan ulang berakhir. Buat laporan baru jika Anda masih perlu mengirimnya.",
+  "feedbackClearExpiredTitle": "Hapus laporan yang belum dikonfirmasi?",
+  "feedbackClearExpiredHint": "Salinan yang sudah terkirim tidak dapat ditarik kembali. Salinan tangkapan layar dan tautan berbagi yang ada tetap tersimpan di File.",
 
   "linkShowProfile": "Tampilkan profil publik saya",
   "linkShowProfileHint": "Siapa pun yang memiliki tautan ini dapat melihat profil publik Anda, bahkan sebelum memasukkan kata sandi.",

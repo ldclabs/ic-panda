@@ -91,6 +91,9 @@ const messages = {
   "feedbackDiscardTitle": "Discard feedback draft?",
   "feedbackLocked": "Unlock dMsg to send feedback.",
   "feedbackQuotaExceeded": "Could not send feedback right now. Support accepts at most one pending email every 24 hours until reviewed, or cloud storage quota is full. Wait and retry later.",
+  "feedbackExpired": "Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.",
+  "feedbackClearExpiredTitle": "Clear unconfirmed report?",
+  "feedbackClearExpiredHint": "Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.",
 
   "linkShowProfile": "Show my public profile",
   "linkShowProfileHint": "Anyone with this link can see your public profile, even before entering a password.",

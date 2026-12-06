@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Bildirim taslağı silinsin mi?",
   "feedbackLocked": "Bildirim göndermek için dMsg kilidini açın.",
   "feedbackQuotaExceeded": "Şu anda geri bildirim gönderilemedi. Destek ekibi incelenene kadar her 24 saatte en fazla bir bekleyen e-posta kabul eder veya bulut depolama kotası dolmuştur. Bekleyip daha sonra tekrar deneyin.",
+  "feedbackExpired": "Yeniden deneme süresi dolmadan teslimat doğrulanamadı. Hâlâ göndermeniz gerekiyorsa yeni bir bildirim başlatın.",
+  "feedbackClearExpiredTitle": "Doğrulanmamış bildirim temizlensin mi?",
+  "feedbackClearExpiredHint": "Zaten teslim edilmiş kopyalar geri alınamaz. Ekran görüntüsü kopyaları ve mevcut paylaşım bağlantıları Dosyalar’da kalır.",
 
   "linkShowProfile": "Herkese açık profilimi göster",
   "linkShowProfileHint": "Bu bağlantıya sahip herkes, parola girmeden önce bile herkese açık profilinizi görebilir.",

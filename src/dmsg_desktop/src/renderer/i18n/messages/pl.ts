@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Odrzucić szkic zgłoszenia?",
   "feedbackLocked": "Odblokuj dMsg, aby wysłać zgłoszenie.",
   "feedbackQuotaExceeded": "Nie można teraz wysłać zgłoszenia. Pomoc przyjmuje najwyżej jedną oczekującą wiadomość e-mail co 24 godziny do czasu jej rozpatrzenia lub limit miejsca w chmurze został wyczerpany. Poczekaj i spróbuj ponownie później.",
+  "feedbackExpired": "Nie udało się potwierdzić doręczenia przed upływem czasu ponowienia. Utwórz nowe zgłoszenie, jeśli nadal chcesz je wysłać.",
+  "feedbackClearExpiredTitle": "Wyczyścić niepotwierdzone zgłoszenie?",
+  "feedbackClearExpiredHint": "Już doręczonych kopii nie można cofnąć. Kopie zrzutów ekranu i istniejące linki udostępniania pozostają w Plikach.",
 
   "linkShowProfile": "Pokaż mój profil publiczny",
   "linkShowProfileHint": "Każdy, kto ma ten link, może zobaczyć Twój profil publiczny, nawet przed wpisaniem hasła.",

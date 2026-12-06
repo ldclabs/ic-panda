@@ -222,6 +222,8 @@
 	<string>รหัสบัญชีที่อนุญาต หนึ่งรายการต่อบรรทัด</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>ไม่สามารถเรียกคืนสำเนาที่ส่งไปแล้วได้ สำเนาภาพหน้าจอและลิงก์แชร์ที่มีอยู่จะยังคงอยู่ในไฟล์</string>
 	<key>Already here</key>
 	<string>มีอยู่แล้ว</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>ล้างการค้นหา</string>
 	<key>Clear selection</key>
 	<string>ล้างการเลือก</string>
+	<key>Clear unconfirmed report?</key>
+	<string>ล้างรายงานที่ยังไม่ยืนยันหรือไม่</string>
 	<key>Close</key>
 	<string>ปิด</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>สถานะการลบ</string>
 	<key>Deliver a secret to a local process</key>
 	<string>ส่งมอบความลับให้กับกระบวนการในท้องถิ่น</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>ไม่สามารถยืนยันการส่งได้ก่อนหมดช่วงเวลาลองใหม่ เริ่มรายงานใหม่หากคุณยังต้องการส่ง</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>ยังยืนยันการส่งไม่ได้ โปรดตรวจสอบกล่องส่งแล้วก่อนส่งข้อความนี้อีกครั้ง</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

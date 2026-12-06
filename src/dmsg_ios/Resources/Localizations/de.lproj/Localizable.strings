@@ -222,6 +222,8 @@
 	<string>Zulässige Konto-IDs, eine pro Zeile</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Bereits zugestellte Kopien können nicht zurückgerufen werden. Screenshot-Kopien und vorhandene Freigabelinks bleiben in „Dateien“ erhalten.</string>
 	<key>Already here</key>
 	<string>Bereits vorhanden</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Suche löschen</string>
 	<key>Clear selection</key>
 	<string>Löschen Sie die Auswahl</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Unbestätigte Meldung löschen?</string>
 	<key>Close</key>
 	<string>Schließen</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Löschstatus</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Übermitteln Sie einem lokalen Prozess ein Geheimnis</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Die Zustellung konnte vor Ablauf des Wiederholungszeitraums nicht bestätigt werden. Erstellen Sie eine neue Meldung, falls Sie sie noch senden möchten.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Der Versand ist unbestätigt. Prüfen Sie vor dem erneuten Senden den Ordner „Gesendet“.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

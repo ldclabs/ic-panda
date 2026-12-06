@@ -222,6 +222,8 @@
 	<string>Dozwolone identyfikatory kont, po jednym w wierszu</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Już doręczonych kopii nie można cofnąć. Kopie zrzutów ekranu i istniejące linki udostępniania pozostają w Plikach.</string>
 	<key>Already here</key>
 	<string>Już obecne</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Wyczyść wyszukiwanie</string>
 	<key>Clear selection</key>
 	<string>Wyczyść zaznaczenie</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Wyczyścić niepotwierdzone zgłoszenie?</string>
 	<key>Close</key>
 	<string>Zamknij</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Stan usunięcia</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Dostarcz sekret do lokalnego procesu</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Nie udało się potwierdzić doręczenia przed upływem czasu ponowienia. Utwórz nowe zgłoszenie, jeśli nadal chcesz je wysłać.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Wysyłka nie została potwierdzona. Przed ponowną wysyłką sprawdź folder Wysłane.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

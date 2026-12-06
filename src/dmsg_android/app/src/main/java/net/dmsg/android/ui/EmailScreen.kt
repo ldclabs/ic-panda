@@ -473,7 +473,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                 TextButton(onClick = { recipientsOpen = !recipientsOpen }, modifier = Modifier.testTag("mail-recipients-toggle")) {
                     val first = (summary.to.firstOrNull() ?: summary.rcptTo)?.let { preferredMailRecipient(it, contactHandles) }
                     Text(if (first.isNullOrBlank()) str(R.string.mail_recipients) else str(R.string.text_to_50fd5b7) + " · " +
-                        android.text.BidiFormatter.getInstance(AppLanguage.locale()).unicodeWrap(first),
+                        android.text.BidiFormatter.getInstance(AppLanguage.locale()).unicodeWrap(first, android.text.TextDirectionHeuristics.LTR),
                         modifier = Modifier.weight(1f, fill = false), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Icon(if (recipientsOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
                 }

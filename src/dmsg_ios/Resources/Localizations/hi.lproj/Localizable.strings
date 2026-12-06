@@ -222,6 +222,8 @@
 	<string>अनुमत खाता आईडी, प्रति पंक्ति एक</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>पहले ही डिलीवर हो चुकी प्रतियाँ वापस नहीं ली जा सकतीं। स्क्रीनशॉट की प्रतियाँ और मौजूदा शेयर लिंक फ़ाइलों में बने रहेंगे।</string>
 	<key>Already here</key>
 	<string>पहले से मौजूद</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>खोज साफ़ करें</string>
 	<key>Clear selection</key>
 	<string>चयन साफ़ करें</string>
+	<key>Clear unconfirmed report?</key>
+	<string>अपुष्ट रिपोर्ट हटाएँ?</string>
 	<key>Close</key>
 	<string>बंद करें</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>हटाने की स्थिति</string>
 	<key>Deliver a secret to a local process</key>
 	<string>किसी स्थानीय प्रक्रिया को रहस्य प्रदान करें</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>पुनः प्रयास की समय-सीमा समाप्त होने से पहले डिलीवरी की पुष्टि नहीं हो सकी। यदि आपको इसे अभी भी भेजना है तो नई रिपोर्ट शुरू करें।</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>भेजने की पुष्टि नहीं हुई है। दोबारा भेजने से पहले भेजे गए संदेश देखें।</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

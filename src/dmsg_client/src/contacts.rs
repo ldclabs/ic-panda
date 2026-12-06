@@ -228,6 +228,10 @@ pub struct ContactRecord {
     pub updated_at: u64,
 }
 
+fn is_display_handle_field(field: &ContactField) -> bool {
+    field.kind == DISPLAY_HANDLE_FIELD && field.label == "Handle"
+}
+
 impl ContactRecord {
     fn encode_v1(&self) -> Zeroizing<Vec<u8>> {
         let mut wire = self.clone();
@@ -250,15 +254,15 @@ impl ContactRecord {
         ensure(record.format == CONTACT_FORMAT, Error::IntegrityFailed)?;
         if let Some(link) = &mut record.dmsg
             && let Some(pinned) = &link.pinned_handle
-            && let Some(i) = record.fields.iter().rposition(|field| {
-                field.kind == DISPLAY_HANDLE_FIELD
-                    && field.label == "Handle"
+            && let Some(field) = record.fields.iter().rev().find(|field| {
+                is_display_handle_field(field)
                     && field.value.eq_ignore_ascii_case(pinned)
+                    && field.value != *pinned
             })
         {
-            link.display_handle
-                .get_or_insert(record.fields.remove(i).value);
+            link.display_handle.get_or_insert_with(|| field.value.clone());
         }
+        record.fields.retain(|field| !is_display_handle_field(field));
         Ok(record)
     }
 
@@ -703,7 +707,10 @@ fn normalize_contact_input(
                 && value.len() <= 1024,
             "contact field",
         )?;
-        fields.push(ContactField { label, kind, value });
+        let field = ContactField { label, kind, value };
+        if !is_display_handle_field(&field) {
+            fields.push(field);
+        }
     }
 
     // A full v1 card must remain editable even on devices that count the display
@@ -3041,6 +3048,54 @@ mod tests {
             Some("icpandadao")
         );
         assert_eq!(ContactRecord::decode_v1(&full.encode_v1()).unwrap(), full);
+
+        // Stale or duplicate synthetic display-handle fields left by older clients are stripped
+        // instead of leaking into visible custom fields; user fields with another kind stay intact.
+        let mut stale = saved.record.clone();
+        stale.dmsg.as_mut().unwrap().pinned_handle = Some("other".into());
+        stale.dmsg.as_mut().unwrap().display_handle = None;
+        stale.fields = vec![
+            ContactField {
+                label: "Handle".into(),
+                kind: DISPLAY_HANDLE_FIELD.into(),
+                value: "ICPandaDAO".into(),
+            },
+            ContactField {
+                label: "Handle".into(),
+                kind: DISPLAY_HANDLE_FIELD.into(),
+                value: "Other".into(),
+            },
+            ContactField {
+                label: "Handle".into(),
+                kind: "social".into(),
+                value: "@other".into(),
+            },
+        ];
+        let decoded_stale = ContactRecord::decode_v1(&canonical(&stale)).unwrap();
+        assert_eq!(
+            decoded_stale.dmsg.as_ref().unwrap().display_handle.as_deref(),
+            Some("Other")
+        );
+        assert_eq!(decoded_stale.fields.len(), 1);
+        assert_eq!(decoded_stale.fields[0].kind, "social");
+
+        stale.dmsg = None;
+        let decoded_unlinked = ContactRecord::decode_v1(&canonical(&stale)).unwrap();
+        assert_eq!(decoded_unlinked.fields.len(), 1);
+        assert_eq!(decoded_unlinked.fields[0].kind, "social");
+
+        let normalized = normalize_contact_input(
+            saved.id.clone(),
+            ContactInput {
+                dmsg: saved.record.dmsg.clone(),
+                fields: stale.fields,
+                ..Default::default()
+            },
+            saved.record.updated_at,
+        )
+        .unwrap();
+        assert_eq!(normalized.fields.len(), 1);
+        assert_eq!(normalized.fields[0].kind, "social");
 
         let lowered = c
             .contact_confirm_identity_change(&saved.id, None, Some("icpandadao"), None)

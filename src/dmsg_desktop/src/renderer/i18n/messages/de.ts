@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Meldungsentwurf verwerfen?",
   "feedbackLocked": "Entsperren Sie dMsg, um eine Meldung zu senden.",
   "feedbackQuotaExceeded": "Feedback konnte derzeit nicht gesendet werden. Der Support nimmt bis zur Prüfung höchstens eine ausstehende E-Mail alle 24 Stunden an, oder das Cloud-Speicherkontingent ist voll. Bitte warten Sie und versuchen Sie es später erneut.",
+  "feedbackExpired": "Die Zustellung konnte vor Ablauf des Wiederholungszeitraums nicht bestätigt werden. Erstellen Sie eine neue Meldung, falls Sie sie noch senden möchten.",
+  "feedbackClearExpiredTitle": "Unbestätigte Meldung löschen?",
+  "feedbackClearExpiredHint": "Bereits zugestellte Kopien können nicht zurückgerufen werden. Screenshot-Kopien und vorhandene Freigabelinks bleiben in „Dateien“ erhalten.",
 
   "linkShowProfile": "Mein öffentliches Profil anzeigen",
   "linkShowProfileHint": "Jeder mit diesem Link kann Ihr öffentliches Profil sehen, auch vor der Eingabe eines Passworts.",

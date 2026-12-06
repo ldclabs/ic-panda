@@ -222,6 +222,8 @@
 	<string>Allowed account IDs, one per line</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</string>
 	<key>Already here</key>
 	<string>Already here</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Clear search</string>
 	<key>Clear selection</key>
 	<string>Clear selection</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Clear unconfirmed report?</string>
 	<key>Close</key>
 	<string>Close</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Deletion status</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Deliver a secret to a local process</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Delivery is unconfirmed. Check Sent before sending again.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

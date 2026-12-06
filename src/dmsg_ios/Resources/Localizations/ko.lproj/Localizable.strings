@@ -222,6 +222,8 @@
 	<string>허용되는 계정 ID는 한 줄에 하나씩입니다.</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>이미 전송된 사본은 회수할 수 없습니다. 스크린샷 사본과 기존 공유 링크는 파일에 그대로 남습니다.</string>
 	<key>Already here</key>
 	<string>이미 있음</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>검색 지우기</string>
 	<key>Clear selection</key>
 	<string>선택 취소</string>
+	<key>Clear unconfirmed report?</key>
+	<string>확인되지 않은 의견을 지울까요?</string>
 	<key>Close</key>
 	<string>닫기</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>삭제 상태</string>
 	<key>Deliver a secret to a local process</key>
 	<string>로컬 프로세스에 비밀 전달</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>재시도 기간이 만료되기 전에 전송을 확인하지 못했습니다. 계속 보내려면 새 의견을 작성하세요.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>전송 결과를 확인할 수 없습니다. 다시 보내기 전에 보낸 편지함을 확인하세요.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

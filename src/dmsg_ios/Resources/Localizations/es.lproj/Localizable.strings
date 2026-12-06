@@ -222,6 +222,8 @@
 	<string>ID de cuentas permitidas, uno por línea</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Las copias ya entregadas no se pueden retirar. Las copias de capturas y los enlaces compartidos existentes permanecen en Archivos.</string>
 	<key>Already here</key>
 	<string>Ya presentes</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Borrar búsqueda</string>
 	<key>Clear selection</key>
 	<string>Quitar la selección</string>
+	<key>Clear unconfirmed report?</key>
+	<string>¿Borrar el informe sin confirmar?</string>
 	<key>Close</key>
 	<string>Cerrar</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Estado de eliminación</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Entregar un secreto a un proceso local</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>No se pudo confirmar la entrega antes de que venciera el plazo de reintento. Inicia un nuevo informe si aún necesitas enviarlo.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>El envío no está confirmado. Revisa los mensajes enviados antes de volver a enviarlo.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

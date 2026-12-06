@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Eliminare la bozza della segnalazione?",
   "feedbackLocked": "Sblocca dMsg per inviare una segnalazione.",
   "feedbackQuotaExceeded": "Impossibile inviare il feedback in questo momento. Il supporto accetta al massimo un’email in sospeso ogni 24 ore fino alla revisione, oppure la quota di archiviazione cloud è piena. Attendi e riprova più tardi.",
+  "feedbackExpired": "Impossibile confermare il recapito prima della scadenza della finestra di nuovo tentativo. Avvia una nuova segnalazione se devi ancora inviarla.",
+  "feedbackClearExpiredTitle": "Cancellare la segnalazione non confermata?",
+  "feedbackClearExpiredHint": "Le copie già recapitate non possono essere richiamate. Le copie delle schermate e i link di condivisione esistenti restano in File.",
 
   "linkShowProfile": "Mostra il mio profilo pubblico",
   "linkShowProfileHint": "Chiunque abbia questo link può vedere il tuo profilo pubblico, anche prima di inserire la password.",

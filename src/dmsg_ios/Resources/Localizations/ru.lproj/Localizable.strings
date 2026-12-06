@@ -222,6 +222,8 @@
 	<string>ID разрешённых аккаунтов, по одному в строке</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Уже доставленные копии нельзя отозвать. Копии снимков экрана и существующие ссылки для доступа останутся в разделе «Файлы».</string>
 	<key>Already here</key>
 	<string>Уже были</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Очистить поиск</string>
 	<key>Clear selection</key>
 	<string>Снять выделение</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Очистить неподтверждённый отзыв?</string>
 	<key>Close</key>
 	<string>Закрыть</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Состояние удаления</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Передать секрет локальному процессу</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Не удалось подтвердить доставку до истечения срока повторной отправки. Создайте новый отзыв, если его всё ещё нужно отправить.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Отправка не подтверждена. Прежде чем отправлять письмо повторно, проверьте папку «Отправленные».</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

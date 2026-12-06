@@ -20,7 +20,8 @@
   const valid = () => alive && status.state === 'unlocked' && status.account === owner
   const frozen = $derived(form.busy || importing || !form.loaded || (!!form.record && form.record.state !== 'draft'))
   const bytes = $derived(new TextEncoder().encode(form.text).length)
-  const recordLabels = { draft: 'feedbackSaved', pending: 'feedbackPending', sent: 'feedbackSent', expired: 'emailSendUnconfirmed' } as const
+  const recordLabels = { draft: 'feedbackSaved', pending: 'feedbackPending', sent: 'feedbackSent', expired: 'feedbackExpired' } as const
+  const expiredReport = $derived(form.record?.state === 'expired')
   const saveLabel = $derived(form.saving ? 'feedbackSaving' : form.dirty ? 'feedbackUnsaved' : form.record ? recordLabels[form.record.state] : null)
   const failure = $derived(importError || form.failure || form.record?.error || '')
   const failureText = $derived(failure === 'FEEDBACK_LEGACY_PENDING_CONTACT' ? t('letterPendingContact')
@@ -124,8 +125,8 @@
     </div>
   {/if}
 </Section>
-<Dialog bind:open={discarding} dismissible={!form.busy} testid="feedback-discard-dialog" title={t('discard')} description={t('feedbackDiscardHint')}>
-  <p class="text-body">{t('feedbackDiscardTitle')}</p>
+<Dialog bind:open={discarding} dismissible={!form.busy} testid="feedback-discard-dialog" title={expiredReport ? t('feedbackNew') : t('discard')} description={expiredReport ? t('feedbackClearExpiredHint') : t('feedbackDiscardHint')}>
+  <p class="text-body">{expiredReport ? t('feedbackClearExpiredTitle') : t('feedbackDiscardTitle')}</p>
   {#if form.failure}<Notice tone="danger">{errorText(new CallError(form.failure))}</Notice>{/if}
   {#snippet footer()}<button class={buttonClass('ghost')} disabled={form.busy} onclick={() => discarding = false}>{t('cancel')}</button><button class={buttonClass('danger')} disabled={form.busy} aria-busy={form.busy} onclick={async () => { await form.clear(); if (!form.failure) discarding = false }}>{t('discard')}</button>{/snippet}
 </Dialog>

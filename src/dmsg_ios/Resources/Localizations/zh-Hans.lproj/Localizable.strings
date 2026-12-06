@@ -222,6 +222,8 @@
 	<string>允许的账号 ID，每行一个</string>
 	<key>Allowed sender prefixes</key>
 	<string>允许发件前缀</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>已送达的副本无法撤回。截图副本和已有分享链接仍保留在文件库。</string>
 	<key>Already here</key>
 	<string>本机已有</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>清除搜索</string>
 	<key>Clear selection</key>
 	<string>取消选择</string>
+	<key>Clear unconfirmed report?</key>
+	<string>清除未确认的反馈？</string>
 	<key>Close</key>
 	<string>关闭</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>删除状态</string>
 	<key>Deliver a secret to a local process</key>
 	<string>向本地进程交付秘密</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>重试窗口已过期，无法确认是否送达。如需继续提交，请创建新的反馈。</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>发送结果尚未确认。再次发送前，请先查看「已发送」。</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

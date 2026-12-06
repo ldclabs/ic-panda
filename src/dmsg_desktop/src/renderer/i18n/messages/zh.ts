@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "丢弃反馈草稿？",
   "feedbackLocked": "解锁 dMsg 后可发送反馈。",
   "feedbackQuotaExceeded": "暂时无法发送反馈。在支持团队处理前，每 24 小时最多接收一封待审核反馈邮件，或当前云存储配额已满。请稍后重试。",
+  "feedbackExpired": "重试窗口已过期，无法确认是否送达。如需继续提交，请创建新的反馈。",
+  "feedbackClearExpiredTitle": "清除未确认的反馈？",
+  "feedbackClearExpiredHint": "已送达的副本无法撤回。截图副本和已有分享链接仍保留在文件库。",
 
   "linkShowProfile": "显示我的公开资料",
   "linkShowProfileHint": "持有此链接的人可以查看你的公开资料，无需先输入口令。",

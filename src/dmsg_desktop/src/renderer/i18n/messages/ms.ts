@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Buang draf laporan?",
   "feedbackLocked": "Buka kunci dMsg untuk menghantar laporan.",
   "feedbackQuotaExceeded": "Tidak dapat menghantar maklum balas buat masa ini. Sokongan menerima paling banyak satu e-mel belum selesai setiap 24 jam sehingga disemak, atau kuota storan awan telah penuh. Tunggu dan cuba lagi nanti.",
+  "feedbackExpired": "Penghantaran tidak dapat disahkan sebelum tempoh cuba semula tamat. Mulakan laporan baharu jika anda masih perlu menghantarnya.",
+  "feedbackClearExpiredTitle": "Kosongkan laporan yang belum disahkan?",
+  "feedbackClearExpiredHint": "Salinan yang telah dihantar tidak boleh ditarik balik. Salinan tangkapan skrin dan pautan kongsi sedia ada kekal dalam Fail.",
 
   "linkShowProfile": "Paparkan profil awam saya",
   "linkShowProfileHint": "Sesiapa yang mempunyai pautan ini boleh melihat profil awam anda, walaupun sebelum memasukkan kata laluan.",

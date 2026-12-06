@@ -222,6 +222,8 @@
 	<string>ID akun yang diizinkan, satu per baris</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Salinan yang sudah terkirim tidak dapat ditarik kembali. Salinan tangkapan layar dan tautan berbagi yang ada tetap tersimpan di File.</string>
 	<key>Already here</key>
 	<string>Sudah ada</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Hapus pencarian</string>
 	<key>Clear selection</key>
 	<string>Hapus pilihan</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Hapus laporan yang belum dikonfirmasi?</string>
 	<key>Close</key>
 	<string>Tutup</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Status penghapusan</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Kirimkan rahasia ke proses lokal</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Pengiriman tidak dapat dikonfirmasi sebelum batas waktu percobaan ulang berakhir. Buat laporan baru jika Anda masih perlu mengirimnya.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Pengiriman belum terkonfirmasi. Periksa folder Terkirim sebelum mengirim ulang pesan ini.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

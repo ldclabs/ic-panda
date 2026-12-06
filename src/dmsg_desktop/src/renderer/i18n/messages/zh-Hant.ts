@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "捨棄回報草稿？",
   "feedbackLocked": "解鎖 dMsg 後可傳送回報。",
   "feedbackQuotaExceeded": "暫時無法傳送回饋。在支援團隊處理前，每 24 小時最多接收一封待審核回饋郵件，或目前雲端儲存空間配額已滿。請稍後再試。",
+  "feedbackExpired": "重試視窗已過期，無法確認是否送達。如需繼續提交，請建立新的回饋。",
+  "feedbackClearExpiredTitle": "清除未確認的回饋？",
+  "feedbackClearExpiredHint": "已送達的副本無法撤回。截圖副本和已有分享連結仍保留在檔案庫。",
 
   "linkShowProfile": "顯示我的公開資料",
   "linkShowProfileHint": "持有此連結的人可以查看你的公開資料，無需先輸入口令。",

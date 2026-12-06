@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Bỏ bản nháp báo cáo?",
   "feedbackLocked": "Mở khóa dMsg để gửi báo cáo.",
   "feedbackQuotaExceeded": "Hiện không thể gửi phản hồi. Bộ phận hỗ trợ chỉ nhận tối đa một email đang chờ mỗi 24 giờ cho đến khi xem xét, hoặc hạn mức lưu trữ đám mây đã đầy. Vui lòng đợi và thử lại sau.",
+  "feedbackExpired": "Không thể xác nhận đã gửi trước khi hết thời hạn thử lại. Hãy tạo báo cáo mới nếu bạn vẫn cần gửi.",
+  "feedbackClearExpiredTitle": "Xóa báo cáo chưa được xác nhận?",
+  "feedbackClearExpiredHint": "Các bản sao đã được gửi không thể thu hồi. Bản sao ảnh chụp màn hình và các liên kết chia sẻ hiện có vẫn được giữ trong Tệp.",
 
   "linkShowProfile": "Hiển thị hồ sơ công khai của tôi",
   "linkShowProfileHint": "Bất kỳ ai có liên kết này đều có thể xem hồ sơ công khai của bạn, ngay cả trước khi nhập mật khẩu.",

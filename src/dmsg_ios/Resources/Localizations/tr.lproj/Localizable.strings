@@ -222,6 +222,8 @@
 	<string>İzin verilen hesap kimlikleri, her satıra bir tane</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Zaten teslim edilmiş kopyalar geri alınamaz. Ekran görüntüsü kopyaları ve mevcut paylaşım bağlantıları Dosyalar’da kalır.</string>
 	<key>Already here</key>
 	<string>Zaten vardı</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Aramayı temizle</string>
 	<key>Clear selection</key>
 	<string>Seçimi temizle</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Doğrulanmamış bildirim temizlensin mi?</string>
 	<key>Close</key>
 	<string>Kapat</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Silme durumu</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Yerel bir sürece bir sır teslim etme</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Yeniden deneme süresi dolmadan teslimat doğrulanamadı. Hâlâ göndermeniz gerekiyorsa yeni bir bildirim başlatın.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Gönderim doğrulanamadı. Yeniden göndermeden önce gönderilen iletileri kontrol edin.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

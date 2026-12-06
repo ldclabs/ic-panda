@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "報告の下書きを破棄しますか？",
   "feedbackLocked": "dMsg のロックを解除して報告を送信してください。",
   "feedbackQuotaExceeded": "現在フィードバックを送信できません。サポートは確認が完了するまで 24 時間につき未処理メールを最大 1 件受け付けます。またはクラウドストレージ容量が上限に達しています。しばらくしてから再試行してください。",
+  "feedbackExpired": "再試行の期限内に配信を確認できませんでした。送信が必要な場合は新しいフィードバックを作成してください。",
+  "feedbackClearExpiredTitle": "未確認のフィードバックを消去しますか？",
+  "feedbackClearExpiredHint": "すでに配信されたコピーは取り消せません。スクリーンショットのコピーと既存の共有リンクはファイルに残ります。",
 
   "linkShowProfile": "公開プロフィールを表示",
   "linkShowProfileHint": "このリンクを持つ人は、パスワードを入力する前でもあなたの公開プロフィールを閲覧できます。",

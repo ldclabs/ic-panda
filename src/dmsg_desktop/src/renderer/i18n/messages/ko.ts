@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "신고 초안을 삭제할까요?",
   "feedbackLocked": "dMsg 잠금을 해제하여 신고를 보내세요.",
   "feedbackQuotaExceeded": "지금은 의견을 보낼 수 없습니다. 지원팀은 검토 전까지 24시간마다 대기 중인 이메일을 최대 1건만 받거나 클라우드 저장 공간 할당량이 가득 찼습니다. 잠시 후 다시 시도하세요.",
+  "feedbackExpired": "재시도 기간이 만료되기 전에 전송을 확인하지 못했습니다. 계속 보내려면 새 의견을 작성하세요.",
+  "feedbackClearExpiredTitle": "확인되지 않은 의견을 지울까요?",
+  "feedbackClearExpiredHint": "이미 전송된 사본은 회수할 수 없습니다. 스크린샷 사본과 기존 공유 링크는 파일에 그대로 남습니다.",
 
   "linkShowProfile": "내 공개 프로필 표시",
   "linkShowProfileHint": "이 링크가 있는 사람은 비밀번호를 입력하기 전에도 내 공개 프로필을 볼 수 있습니다.",

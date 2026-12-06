@@ -222,6 +222,8 @@
 	<string>ID tài khoản được phép, mỗi ID một dòng</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>Các bản sao đã được gửi không thể thu hồi. Bản sao ảnh chụp màn hình và các liên kết chia sẻ hiện có vẫn được giữ trong Tệp.</string>
 	<key>Already here</key>
 	<string>Đã có sẵn</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>Xóa tìm kiếm</string>
 	<key>Clear selection</key>
 	<string>Bỏ chọn</string>
+	<key>Clear unconfirmed report?</key>
+	<string>Xóa báo cáo chưa được xác nhận?</string>
 	<key>Close</key>
 	<string>Đóng</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>Trạng thái xóa</string>
 	<key>Deliver a secret to a local process</key>
 	<string>Cung cấp bí mật cho một quy trình cục bộ</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>Không thể xác nhận đã gửi trước khi hết thời hạn thử lại. Hãy tạo báo cáo mới nếu bạn vẫn cần gửi.</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>Chưa xác nhận được kết quả gửi. Hãy kiểm tra thư đã gửi trước khi gửi lại.</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

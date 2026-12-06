@@ -89,6 +89,9 @@ export default {
   "feedbackDiscardTitle": "Descartar o rascunho do relato?",
   "feedbackLocked": "Desbloqueie o dMsg para enviar o relato.",
   "feedbackQuotaExceeded": "Não foi possível enviar o feedback agora. O suporte aceita no máximo um e-mail pendente a cada 24 horas até a análise, ou a cota de armazenamento na nuvem está cheia. Aguarde e tente novamente mais tarde.",
+  "feedbackExpired": "Não foi possível confirmar a entrega antes do fim do prazo de nova tentativa. Inicie um novo relatório se ainda precisar enviá-lo.",
+  "feedbackClearExpiredTitle": "Limpar relatório não confirmado?",
+  "feedbackClearExpiredHint": "Cópias já entregues não podem ser canceladas. As cópias das capturas e os links de compartilhamento existentes permanecem em Arquivos.",
 
   "linkShowProfile": "Mostrar meu perfil público",
   "linkShowProfileHint": "Qualquer pessoa com este link pode ver seu perfil público, mesmo antes de inserir a senha.",

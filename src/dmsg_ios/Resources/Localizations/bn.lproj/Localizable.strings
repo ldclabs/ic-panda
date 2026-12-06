@@ -222,6 +222,8 @@
 	<string>অনুমোদিত অ্যাকাউন্ট আইডি, প্রতি লাইনে একটি</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>ইতিমধ্যে ডেলিভার হওয়া কপি ফিরিয়ে নেওয়া যাবে না। স্ক্রিনশটের কপি এবং বিদ্যমান শেয়ার লিংক ফাইলে থেকে যাবে।</string>
 	<key>Already here</key>
 	<string>আগে থেকেই ছিল</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>অনুসন্ধান মুছুন</string>
 	<key>Clear selection</key>
 	<string>নির্বাচন সরান</string>
+	<key>Clear unconfirmed report?</key>
+	<string>অনিশ্চিত রিপোর্ট মুছবেন?</string>
 	<key>Close</key>
 	<string>বন্ধ করুন</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>মুছে ফেলার স্থিতি</string>
 	<key>Deliver a secret to a local process</key>
 	<string>একটি স্থানীয় প্রক্রিয়া একটি গোপন বিতরণ</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>পুনরায় চেষ্টার সময়সীমা শেষ হওয়ার আগে ডেলিভারি নিশ্চিত করা যায়নি। এখনো পাঠাতে চাইলে একটি নতুন রিপোর্ট শুরু করুন।</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>পাঠানো নিশ্চিত হয়নি। আবার পাঠানোর আগে প্রেরিত বার্তাগুলো দেখুন।</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>

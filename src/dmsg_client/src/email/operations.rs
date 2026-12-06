@@ -34,6 +34,25 @@ const VRK_EMAIL_INDEX_DOMAIN: &str = "dmsg/email-header-index/1";
 const VRK_EMAIL_SENT_DOMAIN: &str = "dmsg/email-sent-meta/1";
 /// LDK-sealed `emails-sent` payloads not yet stored by the relay.
 pub(super) const EMAIL_SENT_JOB_PREFIX: &str = "email-sent-job:";
+/// LDK-sealed fixed-ID internal delivery payloads kept for idempotent retry within the dedup window.
+const EMAIL_FIXED_PREFIX: &str = "email-fixed:";
+/// Leave a small safety margin against client clocks running slightly behind the relay's 72h dedup TTL.
+const DEDUP_REPLAY_SKEW_MARGIN_MS: u64 = 15 * 60 * 1000;
+const DEDUP_REPLAY_WINDOW_MS: u64 =
+    dmsg_protocol::email::EMAIL_DEDUP_WINDOW_MS - DEDUP_REPLAY_SKEW_MARGIN_MS;
+
+/// Outcome of [`send_email_fixed`], distinguishing local replay expiry from transient relay errors.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FixedSendOutcome {
+    /// Relay confirmed acceptance (initial delivery or deduplicated receipt).
+    Sent,
+    /// Local replay window expired or no original encrypted request was retained.
+    ReplayExpired,
+}
+
+fn within_dedup_replay_window(sent_at_ms: u64, now: u64) -> bool {
+    now.saturating_sub(sent_at_ms) < DEDUP_REPLAY_WINDOW_MS
+}
 
 async fn post_signed_command<H: Hold>(
     h: &Unlocked<'_, H>,
@@ -504,7 +523,7 @@ pub(crate) async fn send_email_fixed<H: Hold>(
     raw_h: &H,
     input: ComposeEmailInput,
     fixed: FixedInternalDelivery<'_>,
-) -> Result<()> {
+) -> Result<FixedSendOutcome> {
     validate_email_id(fixed.email_id)?;
     let h = Unlocked::new(raw_h).await?;
     let key = fixed_delivery_key(fixed.email_id);
@@ -512,18 +531,18 @@ pub(crate) async fn send_email_fixed<H: Hold>(
         .with(|c| c.workspace.private::<PendingInternalEmail>(c.keys()?, &key))
         .await?
     {
-        ensure(
-            now_ms().saturating_sub(pending.sent.meta.date_ms)
-                < dmsg_protocol::email::EMAIL_DEDUP_WINDOW_MS,
-            Error::ResultExpired,
-        )?;
-        return deliver_fixed_email(&h, &fixed, &pending, false)
-            .await
-            .map(drop);
+        if !within_dedup_replay_window(pending.sent.meta.date_ms, now_ms()) {
+            return Ok(FixedSendOutcome::ReplayExpired);
+        }
+        deliver_fixed_email(&h, &fixed, &pending, false).await?;
+        return Ok(FixedSendOutcome::Sent);
     }
     // Older clients recorded submission without retaining its ciphertext or timestamp.
-    ensure(!fixed.previously_submitted, Error::ResultExpired)?;
-    send_email_inner(&h, input, Some(fixed)).await.map(drop)
+    if fixed.previously_submitted {
+        return Ok(FixedSendOutcome::ReplayExpired);
+    }
+    send_email_inner(&h, input, Some(fixed)).await?;
+    Ok(FixedSendOutcome::Sent)
 }
 
 async fn send_email_inner<H: Hold>(
@@ -1243,7 +1262,7 @@ async fn send_email_inner<H: Hold>(
 }
 
 pub(crate) fn fixed_delivery_key(id: &str) -> String {
-    format!("email-fixed:{id}")
+    format!("{EMAIL_FIXED_PREFIX}{id}")
 }
 
 /// A retry signs a fresh relay command around exactly the same delivery payload.
@@ -1290,8 +1309,7 @@ async fn deliver_fixed_email<H: Hold>(
             let code = row["code"].as_str().unwrap_or_default();
             // The recipient checks its dedup receipt before validating the receiving key.
             receipt_missed = matches!(code, "REKEY_REQUIRED" | "NOT_FOUND")
-                && now_ms().saturating_sub(pending.sent.meta.date_ms)
-                    < dmsg_protocol::email::EMAIL_DEDUP_WINDOW_MS;
+                && within_dedup_replay_window(pending.sent.meta.date_ms, now_ms());
             return Err(crate::cloud::relay_error(
                 code,
                 row["message"].as_str().unwrap_or_default(),
@@ -1317,6 +1335,7 @@ async fn deliver_fixed_email<H: Hold>(
                         | Error::PolicyStale
                         | Error::AuthRequired
                         | Error::DeviceNotApproved
+                        | Error::InvalidInput(_)
                 )
             {
                 h.with(|c| {
@@ -3210,7 +3229,9 @@ mod tests {
         let delivery = "/v1/emails/deliver";
         let server = scripted_relay(&mut c, vec![
             ("post", delivery.into(), Some(json!({"ok":false,"error":{"code":"POLICY_STALE"}}))),
+            ("post", delivery.into(), Some(json!({"ok":true,"data":{"results":[{"ok":false,"recipient":recipient,"code":"TOO_LARGE"}]}}))),
             ("post", delivery.into(), Some(json!({"ok":true,"data":{"results":[{"ok":false,"recipient":recipient,"code":"UNAVAILABLE"}]}}))),
+            ("post", delivery.into(), Some(json!({"ok":true,"data":{"results":[{"ok":false,"recipient":recipient,"code":"RESULT_EXPIRED"}]}}))),
             ("post", delivery.into(), None),
             ("post", delivery.into(), Some(json!({"ok":true,"data":{"results":[{"ok":true,"recipient":recipient,"email_id":id,"status":"deduped"}]}}))),
             ("post", format!("/v1/inboxes/{from}/emails-sent"), Some(json!({"ok":true,"data":{}}))),
@@ -3245,6 +3266,23 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+        // Confirmed first-attempt TOO_LARGE (InvalidInput("REQUEST_TOO_LARGE")) also rolls back.
+        assert_eq!(
+            attempt(&mut c, fixed(), &pending).await,
+            Err(Error::InvalidInput("REQUEST_TOO_LARGE".into()))
+        );
+        assert_eq!(
+            c.workspace
+                .private::<bool>(c.keys().unwrap(), "test-submitted")
+                .unwrap(),
+            Some(false)
+        );
+        assert!(
+            c.workspace
+                .open_sealed(c.keys().unwrap(), &key)
+                .unwrap()
+                .is_none()
+        );
         assert!(matches!(
             attempt(&mut c, fixed(), &pending).await,
             Err(Error::Unavailable(_))
@@ -3263,12 +3301,26 @@ mod tests {
             previously_submitted: true,
             ..fixed()
         };
+        // Transient relay RESULT_EXPIRED inside the dedup window returns Err, keeping replay data.
+        assert_eq!(
+            send_email_fixed(&c.hold(), input.clone(), retry()).await,
+            Err(Error::ResultExpired)
+        );
+        assert!(
+            c.workspace
+                .open_sealed(c.keys().unwrap(), &key)
+                .unwrap()
+                .is_some()
+        );
         assert_eq!(
             send_email_fixed(&c.hold(), input.clone(), retry()).await,
             Err(Error::ExecutionUnknown)
         );
         assert!(c.load_cached_email(&id).unwrap().is_none());
-        send_email_fixed(&c.hold(), input, retry()).await.unwrap();
+        assert_eq!(
+            send_email_fixed(&c.hold(), input, retry()).await.unwrap(),
+            FixedSendOutcome::Sent
+        );
         let item = c.email_get_local(&id, false).unwrap();
         assert_eq!(item.summary.date_ms, payload.date_ms);
         assert_eq!(item.text, payload.text);
@@ -3289,10 +3341,10 @@ mod tests {
             )
             .unwrap()
         };
-        for request in &requests[..4] {
+        for request in &requests[..6] {
             assert_eq!(command(request, CMD_EMAIL_DELIVER), pending.request);
         }
-        let sent = command(&requests[4], CMD_EMAIL_SENT);
+        let sent = command(&requests[6], CMD_EMAIL_SENT);
         let synced: SentMeta = c
             .open_vrk_email_record(
                 VRK_EMAIL_SENT_DOMAIN,
@@ -3302,7 +3354,7 @@ mod tests {
             .unwrap();
         assert_eq!(synced, pending.sent.meta);
         let mut expired = pending;
-        expired.sent.meta.date_ms = now_ms() - dmsg_protocol::email::EMAIL_DEDUP_WINDOW_MS;
+        expired.sent.meta.date_ms = now_ms() - DEDUP_REPLAY_WINDOW_MS;
         c.workspace
             .put_private(c.keys().unwrap(), &key, &expired)
             .unwrap();
@@ -3312,7 +3364,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             send_email_fixed(&c.hold(), input, retry()).await,
-            Err(Error::ResultExpired)
+            Ok(FixedSendOutcome::ReplayExpired)
         );
     }
 

@@ -167,6 +167,7 @@ pub const PREFIXES: &[(&str, Class)] = &[
     ("pqmail-self-bundle:", Class::Stays),
     // Retry journals of this device: Sent copies and contact projections not yet stored.
     ("email-sent-job:", Class::Stays),
+    ("email-fixed:", Class::Stays),
     ("contact-projection-job:", Class::Stays),
     ("letter-intent:", Class::Stays),
     ("letter-draft:", Class::Stays),

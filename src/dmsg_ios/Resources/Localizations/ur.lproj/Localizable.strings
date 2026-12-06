@@ -222,6 +222,8 @@
 	<string>اجازت یافتہ اکاؤنٹ IDs، فی لائن ایک</string>
 	<key>Allowed sender prefixes</key>
 	<string>Allowed sender prefixes</string>
+	<key>Already delivered copies cannot be recalled. Screenshot copies and existing share links remain in Files.</key>
+	<string>پہلے سے موصول شدہ نقول واپس نہیں لی جا سکتیں۔ اسکرین شاٹ کی نقول اور موجودہ شیئر لنکس فائلوں میں برقرار رہیں گے۔</string>
 	<key>Already here</key>
 	<string>پہلے سے موجود</string>
 	<key>Already imported</key>
@@ -654,6 +656,8 @@
 	<string>تلاش صاف کریں</string>
 	<key>Clear selection</key>
 	<string>انتخاب صاف کریں</string>
+	<key>Clear unconfirmed report?</key>
+	<string>غیر تصدیق شدہ رپورٹ صاف کریں؟</string>
 	<key>Close</key>
 	<string>بند کریں</string>
 	<key>Close invitation</key>
@@ -1030,6 +1034,8 @@
 	<string>حذف کرنے کی حیثیت</string>
 	<key>Deliver a secret to a local process</key>
 	<string>مقامی عمل کو راز فراہم کریں</string>
+	<key>Delivery could not be confirmed before the retry window expired. Start a new report if you still need to send it.</key>
+	<string>دوبارہ کوشش کی مدت ختم ہونے سے پہلے ترسیل کی تصدیق نہیں ہو سکی۔ اگر آپ اب بھی اسے بھیجنا چاہتے ہیں تو نئی رپورٹ شروع کریں۔</string>
 	<key>Delivery is unconfirmed. Check Sent before sending again.</key>
 	<string>بھیجنے کی تصدیق نہیں ہوئی۔ دوبارہ بھیجنے سے پہلے بھیجے گئے پیغامات دیکھیں۔</string>
 	<key>Delivery is unconfirmed. Retry keeps the original report.</key>
