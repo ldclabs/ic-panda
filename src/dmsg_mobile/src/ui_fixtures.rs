@@ -83,7 +83,6 @@ impl MobileEngine {
                         9_007_199_254_740_993,
                         now,
                     );
-                    first.actionable = true;
                     first.deadline = Some(now + 3_600_000);
                     upsert(store, first.clone())?;
                     let mut second = Item::new(

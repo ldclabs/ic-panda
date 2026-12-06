@@ -24,7 +24,7 @@ const api: DesktopBridge = {
   notificationSettings: () => unwrap(ipcRenderer.invoke('dmsg:notification-settings')),
   notificationTest: () => unwrap(ipcRenderer.invoke('dmsg:notification-test')),
   notificationOpen: (account, id, version) => unwrap(ipcRenderer.invoke('dmsg:notification-open', account, id, version)),
-  notificationVisible: (value) => unwrap(ipcRenderer.invoke('dmsg:notification-visible', value)),
+  notificationActive: (value) => unwrap(ipcRenderer.invoke('dmsg:notification-active', value)),
   role,
   platform: process.platform,
   locale: isLocale(locale) ? locale : defaultLocale,

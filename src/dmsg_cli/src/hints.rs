@@ -212,7 +212,7 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
         return;
     }
     if session.account.as_deref() != Some(expected_account) {
-        if matches!(kind, "channel" | "inbox" | "notification") {
+        if matches!(kind, "channel" | "inbox" | "email" | "notification") {
             daemon.notifications.receive.notify_one();
         }
         if kind == "connect" {
@@ -236,9 +236,12 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
             daemon.mail_push().receive.notify_one();
             daemon.emit("hint", json!({"kind": kind}));
         }
-        "inbox" if unlocked => {
+        "inbox" | "email" if unlocked => {
             daemon.notifications.inbox.notify_one();
             daemon.notifications.receive.notify_one();
+            if kind == "email" {
+                daemon.emit("email/hint", json!({}));
+            }
         }
         "channel" if unlocked => {
             let channel = hint.resource.as_deref().unwrap_or("*");
@@ -249,7 +252,7 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
         "read" if unlocked => daemon.hint_channel(hint.resource.as_deref().unwrap_or("*")),
         "read" => {}
         "channel" if hint.event.as_deref() == Some("control") => {}
-        "channel" | "inbox" => {
+        "channel" | "inbox" | "email" => {
             daemon.notifications.receive.notify_one();
             let supported = daemon
                 .client()

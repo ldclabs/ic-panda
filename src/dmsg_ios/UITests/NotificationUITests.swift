@@ -7,8 +7,9 @@ import XCTest
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchArguments.append("--ui-reminder-list")
         app.launch()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
-        app.buttons["reminders.menu"].tap(); app.buttons["reminders.settings"].tap()
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.segmentedControls["reminders.scope"].exists)
+        app.buttons["reminders.settings"].tap()
         let test = app.buttons["notifications.test"]
         XCTAssertTrue(test.waitForExistence(timeout: 5))
         test.tap()
@@ -39,38 +40,28 @@ import XCTest
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--ui-reminder-services", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         if dark { app.launchArguments.append("--ui-dark") }
-        app.launchArguments.append("--ui-reminder-list"); app.launch(); XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
-        let menu = app.buttons["reminders.menu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        let unreadValue = app.buttons.matching(identifier: "reminders.item").element(boundBy: 0).value as? String
-        XCTAssertFalse((unreadValue ?? "").isEmpty)
-        XCTAssertFalse(app.buttons["reminders.read-all"].exists, "Bulk housekeeping does not occupy the list")
+        app.launchArguments.append("--ui-reminder-list"); app.launch()
+        let settings = app.buttons["reminders.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.segmentedControls["reminders.scope"].exists)
+        XCTAssertFalse(app.buttons["reminders.read-all"].exists, "Action center exposes no fake mark-read controls")
         XCTAssertEqual(app.buttons.matching(identifier: "reminders.item").count, 2)
         capture(app, "Compact service reminders · \(language)")
         let network = app.buttons.matching(identifier: "reminders.item").element(boundBy: 0)
-        if language == "ar" { network.swipeRight() } else { network.swipeLeft() }
-        app.buttons["reminders.read.network"].tap()
-        let readValue = network.value as? String
-        XCTAssertNotEqual(readValue, unreadValue)
         network.tap()
         XCTAssertTrue(app.buttons["account.sync"].waitForExistence(timeout: 5))
         capture(app, "Network reminder opens synchronization · \(language)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
         app.buttons.matching(identifier: "reminders.item").element(boundBy: 1).tap()
         let registration = app.buttons["notifications.registration"]
         XCTAssertTrue(registration.waitForExistence(timeout: 5))
         XCTAssertTrue(registration.isHittable, "The relevant recovery action is above settings")
         capture(app, "Registration reminder offers retry first · \(language)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        let read = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", readValue ?? ""), object: app.buttons.matching(identifier: "reminders.item").element(boundBy: 1))
-        XCTAssertEqual(XCTWaiter.wait(for: [read], timeout: 5), .completed)
-        menu.tap(); app.buttons["reminders.read-all"].tap()
-        app.buttons["reminders.confirm-read-all"].firstMatch.tap()
-        XCTAssertEqual(app.buttons.matching(identifier: "reminders.item").element(boundBy: 1).value as? String, readValue)
-        XCTAssertEqual(app.buttons.matching(identifier: "reminders.item").count, 2, "Read is not business completion")
-        capture(app, "Read reminders remain actionable · \(language)")
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "reminders.item").count, 2, "Opening a reminder does not resolve business work")
+        capture(app, "Unresolved reminders remain actionable · \(language)")
         app.terminate()
     }
 
@@ -87,8 +78,9 @@ import XCTest
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--ui-push-retry", "--ui-push-retry-fails", "--ui-reminder-list", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
-        app.buttons["reminders.menu"].tap(); app.buttons["reminders.settings"].tap()
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.segmentedControls["reminders.scope"].exists)
+        app.buttons["reminders.settings"].tap()
         let retry = app.buttons["notifications.registration"]
         for _ in 0..<8 where !retry.exists || !retry.isHittable { app.swipeUp() }
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
@@ -111,8 +103,9 @@ import XCTest
         if dark { app.launchArguments.append("--ui-dark") }
         app.launchArguments.append("--ui-reminder-list")
         app.launch()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
-        app.buttons["reminders.menu"].tap(); app.buttons["reminders.settings"].tap()
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.segmentedControls["reminders.scope"].exists)
+        app.buttons["reminders.settings"].tap()
         let retry = app.buttons["notifications.registration"]
         for _ in 0..<8 where !retry.exists || !retry.isHittable { app.swipeUp() }
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
@@ -143,15 +136,16 @@ import XCTest
         app.launchArguments = ["--ui-testing", "--ui-notification-slow-save", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchArguments.append("--ui-reminder-list")
         app.launch()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
-        app.buttons["reminders.menu"].tap(); app.buttons["reminders.settings"].tap()
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.segmentedControls["reminders.scope"].exists)
+        app.buttons["reminders.settings"].tap()
         let enabled = app.switches["notifications.enabled"]
         XCTAssertTrue(enabled.waitForExistence(timeout: 5))
         app.tapSwitch("notifications.enabled")
         let saving = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: enabled)
         XCTAssertEqual(XCTWaiter.wait(for: [saving], timeout: 3), .completed)
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 5))
         // This prompt observes the saved preferences, not the settings draft.
         XCTAssertTrue(app.buttons["notifications.setup.open"].waitForExistence(timeout: 10))
         capture(app, "Leaving settings finishes the notification save")
@@ -178,15 +172,14 @@ import XCTest
         app.terminate()
     }
 
-    func testEmptyReminderListHasDistinctScopes() {
+    func testEmptyReminderListShowsActionCenterEmptyState() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--ui-reminder-empty", "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Nothing needs your attention"].waitForExistence(timeout: 10))
-        capture(app, "No actions pending")
-        app.segmentedControls["reminders.scope"].buttons.element(boundBy: 1).tap()
-        XCTAssertTrue(app.staticTexts["No reminders yet"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.segmentedControls["reminders.scope"].exists)
         XCTAssertEqual(app.buttons.matching(identifier: "reminders.item").count, 0)
+        capture(app, "No actions pending")
         app.terminate()
     }
 
@@ -226,11 +219,8 @@ import XCTest
         XCTAssertTrue(app.buttons["notifications.registration"].waitForExistence(timeout: 5))
         capture(app, "Unlock continues original reminder · \(language)")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        let menu = app.buttons["reminders.menu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        let unreadValue = app.buttons.matching(identifier: "reminders.item").element(boundBy: 0).value as? String ?? ""
-        let read = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", unreadValue), object: app.buttons.matching(identifier: "reminders.item").element(boundBy: 1))
-        XCTAssertEqual(XCTWaiter.wait(for: [read], timeout: 5), .completed)
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "reminders.item").count, 2)
         app.terminate()
     }
 
@@ -271,7 +261,7 @@ import XCTest
             XCTAssertTrue(app.buttons["reminders.return"].waitForExistence(timeout: 10))
             capture(app, "Scoped reminder result \(flag)")
             app.buttons["reminders.return"].tap()
-            XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.staticTexts["This request has expired"].exists)
             XCTAssertFalse(app.staticTexts["Reminder unavailable"].exists)
             app.terminate()
@@ -303,7 +293,7 @@ import XCTest
         app.launchArguments = ["--ui-testing", "--ui-notification-setup", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launchArguments.append("--ui-reminder-list")
         app.launch()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 10))
         let later = app.buttons["notifications.setup.later"]
         XCTAssertTrue(later.waitForExistence(timeout: 5))
         capture(app, "Security alert prompt · zh-Hans")
@@ -320,7 +310,7 @@ import XCTest
         if dark { app.launchArguments.append("--ui-dark") }
         app.launchArguments.append("--ui-reminder-list")
         app.launch()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 10))
         let open = app.buttons["notifications.setup.open"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         capture(app, "Security alert prompt · \(language)")
@@ -350,12 +340,11 @@ import XCTest
         if dark { app.launchArguments.append("--ui-dark") }
         app.launchArguments.append("--ui-reminder-list")
         app.launch()
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.segmentedControls["reminders.scope"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["reminders.settings"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.segmentedControls["reminders.scope"].exists)
         XCTAssertFalse(app.buttons["reminders.account"].exists)
         XCTAssertFalse(app.buttons["reminders.switch"].exists)
         capture(app, "Reminders · \(language)")
-        app.buttons["reminders.menu"].tap()
         app.buttons["reminders.settings"].tap()
         let enabled = app.switches["notifications.enabled"]
         XCTAssertTrue(enabled.waitForExistence(timeout: 5))

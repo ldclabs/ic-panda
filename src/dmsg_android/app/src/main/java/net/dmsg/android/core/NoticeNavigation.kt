@@ -54,7 +54,7 @@ class NoticeNavigation(private val client: ClientController) {
         val stamp = client.currentStamp() ?: return
         if (value.ended || value.account != stamp.account || !client.accepts(stamp) || client.navigationIntent != intention || routed == (intention to stamp)) return
         routed = intention to stamp
-        client.notifications.openTarget(value.account, value.target, source)
+        client.notifications.openTarget(value.account, value.target)
         local = null
         client.finishNoticeRoute()
         destination.reset(); source = null; requestRoute = null

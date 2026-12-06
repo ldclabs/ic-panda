@@ -196,8 +196,8 @@ class ClientController internal constructor(private val application: Application
             "channel", "message" -> messages.hint(resource)
             "read" -> messages.hintRead(resource)
             "approval", "connect" -> refresh("approvals")
-            "inbox", "letter" -> {
-                letters.refresh()
+            "inbox", "letter", "email" -> {
+                if (kind != "email") letters.refresh()
                 email.browse(syncRemote = true)
                 notices.refresh(receive = true)
             }

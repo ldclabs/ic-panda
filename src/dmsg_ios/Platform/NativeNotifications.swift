@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import UIKit
 import UserNotifications
 @preconcurrency import DMsgCore
@@ -14,15 +15,23 @@ final class NativeNotifications {
     private(set) var working = false
     private(set) var fixtureItems: [ReminderItem] = []
     var presented: ReminderPlan?
-    var pendingOpenedReminder: ReminderItem?
     private var wake: Task<Void, Never>?
     private var retry = false
     private var receiveAgain = false
     private var receiving = false
-    private struct Viewport { let value: VisibleReminder; let active: @MainActor () -> Bool }
-    private var visible: [UUID: Viewport] = [:]
+    /// Coarse route override for pushed detail screens; suppresses alerts without advancing `notified`.
+    private var activeTargets: [(UUID, ReminderTarget)] = []
 
-    func clearVisibility() { visible.removeAll(); wake?.cancel(); wake = nil; presented = nil; pendingOpenedReminder = nil }
+    func clearVisibility() { activeTargets.removeAll(); wake?.cancel(); wake = nil; presented = nil }
+
+    func setActiveTarget(_ owner: UUID, target: ReminderTarget) {
+        activeTargets.removeAll { $0.0 == owner }
+        activeTargets.append((owner, target))
+    }
+
+    func clearActiveTarget(_ owner: UUID) {
+        activeTargets.removeAll { $0.0 == owner }
+    }
 
     func refresh(_ model: SessionModel, receive: Bool = false) async {
         guard !model.localAccount else { return }
@@ -51,8 +60,10 @@ final class NativeNotifications {
             preferences = nextPreferences; status = nextStatus
             let allowed = [.authorized, .provisional, .ephemeral].contains(permission)
             let foreground = UIApplication.shared.applicationState == .active && !model.concealed
+            let currentTarget = foreground && model.unlocked ? (activeTargets.last?.1 ?? model.activeNotificationTarget) : nil
+            let activeTargetJson = try currentTarget.map(NoticeEncoding.json)
             let batch: ReminderBatch = try model.decode(try await engine.notificationNext(context: NotificationPresentationContext(
-                allowed: allowed, foreground: foreground, quietUntil: NotificationTime.quietUntil(nextPreferences.global), visible: foreground ? visible.values.filter { $0.active() }.map(\.value) : [])))
+                allowed: allowed, foreground: foreground, quietUntil: NotificationTime.quietUntil(nextPreferences.global), activeTargetJson: activeTargetJson)))
             guard model.epoch == epoch, !Task.isCancelled else { return }
             if !nextStatus.counts.unverified || nextStatus.badge > 0 || nextPreferences.global.badge == "off" {
                 try? await UNUserNotificationCenter.current().setBadgeCount(Int(min(nextStatus.badge, UInt64(Int32.max))))
@@ -103,63 +114,16 @@ final class NativeNotifications {
         }
     }
 
-    func observed(_ model: SessionModel, owner: UUID, target: ReminderTarget, watermark: UInt64?, active: @escaping @MainActor () -> Bool) async {
-        guard model.unlocked, !model.concealed, UIApplication.shared.applicationState == .active,
-              active(), let engine = model.engine, let account = model.session?.account else { return }
-        let epoch = model.epoch
-        do {
-            let item: ReminderItem? = try model.decode(try await engine.notificationReference(selected: account, targetJson: NoticeEncoding.json(target)))
-            guard let item, !item.isUnverified, active(), model.epoch == epoch, model.unlocked, !model.concealed, UIApplication.shared.applicationState == .active else { return }
-            if let watermark, UInt64(item.version).map({ $0 > watermark }) ?? true { return }
-            if case .channel = target, watermark == nil { return }
-            let changed = (UInt64(item.observed) ?? 0) < (UInt64(item.version) ?? 0)
-            if changed {
-                try await engine.notificationObserved(selected: account, id: item.id, expectedVersion: item.version)
-            }
-            guard active(), model.epoch == epoch, UIApplication.shared.applicationState == .active, !model.concealed else { return }
-            visible[owner] = Viewport(value: VisibleReminder(id: item.id, version: item.version), active: active)
-            if changed {
-                await refresh(model, receive: true)
-            }
-        } catch { }
-    }
-    func hide(_ owner: UUID) { visible.removeValue(forKey: owner) }
-
-    func markRead(_ model: SessionModel, item: ReminderItem? = nil) async throws {
-        let epoch = model.epoch
-        if model.uiTesting {
-            for index in fixtureItems.indices where item == nil || (fixtureItems[index].id == item?.id && fixtureItems[index].account == item?.account) {
-                let version = item?.version ?? fixtureItems[index].version
-                if (UInt64(version) ?? 0) > (UInt64(fixtureItems[index].readVersion ?? "0") ?? 0) {
-                    fixtureItems[index].readVersion = version
-                }
-            }
-            let accounts = (status?.accounts ?? []).map { account in
-                let unread = fixtureItems.filter { $0.account == account.account && $0.open && $0.isUnread }
-                return ReminderStatus.Account(account: account.account, enabled: account.enabled,
-                    counts: .init(actionable: UInt64(unread.filter(\.actionable).count),
-                                  unread: unread.filter { $0.target.category == .message }.reduce(0) { $0 + ($1.unread ?? 0) }, unverified: false))
-            }
-            let counted = accounts.filter { $0.enabled || $0.account == model.session?.account }
-            let counts = ReminderCounts(actionable: counted.reduce(0) { $0 + $1.counts.actionable }, unread: counted.reduce(0) { $0 + $1.counts.unread }, unverified: false)
-            status = ReminderStatus(counts: counts, accounts: accounts, badge: counts.actionable + counts.unread, enabled: true)
-            return
-        }
-        guard let engine = model.engine else { throw MobileError.Failure(code: "LOCKED") }
-        if let item { try await engine.notificationMarkRead(selected: item.account, id: item.id, expectedVersion: item.version) }
-        else { try await engine.notificationMarkAllRead() }
-        guard epoch == model.epoch, !Task.isCancelled else { return }
-        await refresh(model)
-    }
-
     func installFixtures(account: String) {
         // --ui-notification-setup: this account has not opted in; another local account has.
         let setup = ProcessInfo.processInfo.arguments.contains("--ui-notification-setup")
         let categories = Dictionary(uniqueKeysWithValues: ReminderCategory.allCases.map { ($0.rawValue, NoticeCategoryPreference(enabled: true, sound: $0 == .security)) })
-        preferences = NoticePreferences(global: NoticeGlobalPreference(revision: 1, enabled: true, pausedUntil: nil, quietHours: nil, securityException: false, badge: "all"), account: NoticeAccountPreference(revision: setup ? 0 : 1, enabled: !setup, categories: categories, mergeDevices: true, agentMail: [:], remoteRevision: setup ? 0 : 1), accountId: account, remoteSupported: true)
+        preferences = NoticePreferences(global: NoticeGlobalPreference(revision: 1, enabled: true, pausedUntil: nil, quietHours: nil, securityException: false, badge: "all"), account: NoticeAccountPreference(revision: setup ? 0 : 1, enabled: !setup, categories: categories, agentMail: [:], remoteRevision: setup ? 0 : 1), accountId: account, remoteSupported: true)
         let now = NotificationTime.now
-        fixtureItems = [ReminderItem(id: String(repeating: "a", count: 64), account: account, target: .recovery(String(repeating: "b", count: 64)), version: "1", open: true, actionable: true, unread: nil, firstAt: now, updatedAt: now, deadline: now + 86_400_000, observed: "0", stage: 1, snoozedUntil: nil),
-            ReminderItem(id: String(repeating: "c", count: 64), account: account, target: .task("conflicts:1"), version: "1", open: true, actionable: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, observed: "0", stage: 1, snoozedUntil: nil)]
+        fixtureItems = [
+            ReminderItem(id: String(repeating: "a", count: 64), account: account, target: .recovery(String(repeating: "b", count: 64)), version: "1", open: true, unread: nil, firstAt: now, updatedAt: now, deadline: now + 86_400_000, stage: 1, snoozedUntil: nil),
+            ReminderItem(id: String(repeating: "c", count: 64), account: account, target: .task("conflicts:1"), version: "1", open: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, stage: 1, snoozedUntil: nil)
+        ]
         if ProcessInfo.processInfo.arguments.contains("--ui-reminder-empty") {
             fixtureItems = []
             status = ReminderStatus(counts: .init(actionable: 0, unread: 0, unverified: false), accounts: [], badge: 0, enabled: true)
@@ -168,12 +132,12 @@ final class NativeNotifications {
         if ProcessInfo.processInfo.arguments.contains("--ui-reminder-services") {
             let other = "040g2082040g2082040g"
             fixtureItems = [
-                ReminderItem(id: "network", account: account, target: .service("network:1"), version: "1", open: true, actionable: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, observed: "0", stage: 1, snoozedUntil: nil),
-                ReminderItem(id: "registration", account: account, target: .service("registration:1"), version: "1", open: true, actionable: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, observed: "0", stage: 1, snoozedUntil: nil),
-                ReminderItem(id: "other-message", account: other, target: .channel(String(repeating: "e", count: 64)), version: "1", open: true, actionable: false, unread: 1, firstAt: now, updatedAt: now, deadline: nil, observed: "0", stage: 1, snoozedUntil: nil)
+                ReminderItem(id: "network", account: account, target: .service("network:1"), version: "1", open: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, stage: 1, snoozedUntil: nil),
+                ReminderItem(id: "registration", account: account, target: .service("registration:1"), version: "1", open: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, stage: 1, snoozedUntil: nil),
+                ReminderItem(id: "other-message", account: other, target: .channel(String(repeating: "e", count: 64)), version: "1", open: true, unread: 1, firstAt: now, updatedAt: now, deadline: nil, stage: 1, snoozedUntil: nil)
             ]
             if ProcessInfo.processInfo.arguments.contains("--ui-reminder-other-account") {
-                fixtureItems.append(ReminderItem(id: "other-registration", account: other, target: .service("registration:2"), version: "1", open: true, actionable: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, observed: "0", stage: 1, snoozedUntil: nil))
+                fixtureItems.append(ReminderItem(id: "other-registration", account: other, target: .service("registration:2"), version: "1", open: true, unread: nil, firstAt: now, updatedAt: now, deadline: nil, stage: 1, snoozedUntil: nil))
             }
             preferences?.registrationRequired = true
             status = ReminderStatus(counts: .init(actionable: 2, unread: 1, unverified: false), accounts: [
@@ -199,5 +163,27 @@ final class NativeNotifications {
         let center = UNUserNotificationCenter.current()
         let content = UNMutableNotificationContent(); content.title = "dMsg"; content.body = NoticeCopy.text("noticeTest")
         try await center.add(UNNotificationRequest(identifier: "dmsg-test", content: content, trigger: nil))
+    }
+}
+
+private struct ActiveNotificationTargetModifier: ViewModifier {
+    let target: ReminderTarget
+    @Environment(SessionModel.self) private var model
+    @State private var owner = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { model.notifications.setActiveTarget(owner, target: target) }
+            .onChange(of: target) { _, next in model.notifications.setActiveTarget(owner, target: next) }
+            .onDisappear {
+                model.notifications.clearActiveTarget(owner)
+                Task { await model.notifications.refresh(model) }
+            }
+    }
+}
+
+extension View {
+    func activeNotificationTarget(_ target: ReminderTarget) -> some View {
+        modifier(ActiveNotificationTargetModifier(target: target))
     }
 }

@@ -19,17 +19,13 @@ use std::{
 };
 use tokio::sync::Notify;
 
-pub(crate) const METHODS: [&str; 13] = [
+pub(crate) const METHODS: [&str; 9] = [
     "notifications/migrate",
     "notifications/list",
     "notifications/status",
     "notifications/settings",
     "notifications/settings_set",
-    "notifications/observed",
-    "notifications/mark_read",
-    "notifications/mark_all_read",
     "notifications/snooze",
-    "notifications/clear_recent",
     "notifications/context",
     "notifications/next",
     "notifications/result",
@@ -144,6 +140,7 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
             d.note_result("notifications/blocks", &blocks);
             if matches!((previous, blocks), (Ok(before), Ok(after)) if before != after) {
                 d.emit("inbox/changed", Value::Null);
+                d.emit("email/changed", Value::Null);
                 d.emit("channel/changed", Value::Null);
             }
             if let Some(_read) = d.try_turn("inbox/read") {
@@ -155,6 +152,17 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
                     }
                     if report.more {
                         d.notifications.inbox.notify_one();
+                    }
+                }
+            }
+            if let Some(_email) = d.try_turn("email/sync") {
+                let result = dmsg_client::email::sync_emails(&h).await;
+                d.note_result("notifications/email", &result);
+                if let Ok(report) = &result {
+                    let incoming = report["synced_incoming"].as_u64().unwrap_or(0);
+                    let sent = report["synced_sent"].as_u64().unwrap_or(0);
+                    if incoming > 0 || sent > 0 {
+                        d.emit("email/changed", Value::Null);
                     }
                 }
             }
@@ -253,8 +261,6 @@ pub(crate) async fn receive_run(d: Arc<Daemon>) {
             let Some(_turn) = d.try_turn(&format!("notifications:{}", context.account)) else {
                 continue;
             };
-            // Actual view receipts are sent before catch-up, within the original merge window.
-            let _ = core::remote::send_observed(&h, &context).await;
             let result = core::remote::refresh(&h, &context).await;
             d.note_result("notifications/receive", &result);
             if result.is_ok()
@@ -294,22 +300,20 @@ impl Daemon {
         let h = self.hold();
         if method == "notifications/context" {
             let mut context: Context = parse(params, "context")?;
-            ensure(context.visible.len() <= 32, Error::QuotaExceeded)?;
             let generation = h
                 .with(|c| {
                     ensure(
                         params["session"] == self.session_token(c.session_generation()),
                         Error::Locked,
                     )?;
-                    if c.session_state().state != "unlocked" {
-                        context.visible.clear();
+                    if !context.foreground || c.session_state().state != "unlocked" {
+                        context.active_target = None;
                     }
                     Ok(c.session_generation())
                 })
                 .await?;
             context.now = 0; // The host never chooses the policy clock.
-            context.viewing = false;
-            context.remote_viewed = false;
+            context.active_account = None;
             context.unlocked_account = None;
             if let Some(locale) = params.get("locale").and_then(Value::as_str)
                 && !locale.is_empty()
@@ -422,7 +426,12 @@ impl Daemon {
                     };
                     let _ = generation;
                     context.now = now;
-                    context.unlocked_account = c.session_state().unlocked_account().map(str::to_string);
+                    let unlocked = c.session_state().unlocked_account().map(str::to_string);
+                    context.unlocked_account = unlocked.clone();
+                    context.active_account = if context.foreground { unlocked } else { None };
+                    if context.active_account.is_none() {
+                        context.active_target = None;
+                    }
                     let mut all = core::Batch { remove: std::mem::take(&mut runtime.removals), ..Default::default() };
                     if !all.remove.is_empty() { runtime.save(&path)?; }
                     for local in c.notification_accounts()? {
@@ -454,16 +463,8 @@ impl Daemon {
                     self.notifications.scheduled.notify_one();
                     Ok(serde_json::to_value(all).map_err(|_| Error::IntegrityFailed)?)
                 }
-                "notifications/mark_all_read" => {
-                    c.mark_all_notifications_read()?;
-                    Ok(Value::Null)
-                }
                 _ => {
                     let account = account.ok_or(Error::AuthRequired)?;
-                    if method == "notifications/observed" {
-                        ensure(c.session_state().unlocked_account() == Some(account.to_string().as_str())
-                            && params["session"] == self.session_token(c.session_generation()), Error::Locked)?;
-                    }
                     c.with_notification_store(&account, |store| match method {
                         "notifications/settings_set" if params["scope"] == "account" => {
                             let settings = core::configure(store, number(params, "expected_revision")?, parse(params, "settings")?)?;
@@ -474,35 +475,20 @@ impl Daemon {
                                 let item = store.notification_item(id)?;
                                 return Ok(json!({"items":item.into_iter().collect::<Vec<_>>(),"next_cursor":null}));
                             }
-                            let scope = params["scope"].as_str().unwrap_or("open");
-                            ensure(matches!(scope, "open" | "recent"), Error::InvalidInput("scope".into()))?;
-                            let prefix = format!("{account}:{scope}:");
+                            if let Some(scope) = params.get("scope").filter(|v| !v.is_null()) {
+                                ensure(scope.as_str() == Some("open"), Error::InvalidInput("scope".into()))?;
+                            }
+                            let prefix = format!("{account}:open:");
                             let offset = match params["cursor"].as_str() {
                                 Some(cursor) => cursor.strip_prefix(&prefix).and_then(|p| p.parse::<usize>().ok()).ok_or(Error::InvalidInput("cursor".into()))?,
                                 None => 0,
                             };
-                            let limit = params["limit"].as_u64().unwrap_or(50).clamp(1,100) as usize;
-                            let page = core::list(store, scope == "open", offset, limit, now)?;
+                            let limit = params["limit"].as_u64().unwrap_or(50).clamp(1, 100) as usize;
+                            let page = core::list(store, offset, limit, now)?;
                             let cursor = page.next.map(|next| format!("{prefix}{next}"));
                             Ok(json!({"items":page.items,"next_cursor":cursor}))
                         }
-                        "notifications/observed" => {
-                            let target = params.get("target").map(|target| serde_json::from_value::<Target>(target.clone()).map_err(|_| Error::InvalidInput("target".into()))).transpose()?;
-                            let id = match &target { Some(target) => core::item_id(&account.to_string(), target), None => text(params,"id")? };
-                            let item = store.notification_item(&id)?.ok_or(Error::NotFound)?;
-                            let version = if matches!(target, Some(Target::Channel(_))) && params.get("watermark").is_some() {
-                                ensure(sequence(params,"watermark")? >= item.version, Error::VersionConflict)?;
-                                item.version
-                            } else if matches!(target, Some(Target::Inbox(Some(_)))) && params.get("version").is_none() {
-                                // An accepted letter is immutable under its order ID.
-                                item.version
-                            } else { sequence(params,"version")? };
-                            core::observe(store, &id, version)?;
-                            Ok(json!({"id":id,"version":version.to_string(),"stage":item.stage}))
-                        }
                         "notifications/snooze" => { core::snooze(store, &text(params,"id")?, sequence(params,"version")?, number(params,"until")?, now)?; Ok(Value::Null) }
-                        "notifications/mark_read" => { core::mark_read(store, &text(params,"id")?, sequence(params,"version")?)?; Ok(Value::Null) }
-                        "notifications/clear_recent" => { store.set_meta("notification:cleared_at", &now)?; Ok(Value::Null) }
                         "notifications/result" => { core::result(store, &text(params,"system_id")?, &text(params,"delivery_id")?, parse(params,"result")?, now)?; Ok(Value::Null) }
                         _ => Err(Error::InvalidInput("notification method or scope".into())),
                     })
@@ -519,7 +505,7 @@ impl Daemon {
             self.notifications.wake.notify_one();
             if matches!(
                 method,
-                "notifications/settings_set" | "notifications/observed" | "notifications/snooze"
+                "notifications/settings_set" | "notifications/snooze"
             ) {
                 self.notifications.receive.notify_one();
             }
@@ -550,7 +536,7 @@ impl Daemon {
                             return Ok(());
                         }
                     }
-                    if !matches!(kind, "channel" | "inbox" | "connect") {
+                    if !matches!(kind, "channel" | "inbox" | "email" | "connect") {
                         return Ok(());
                     }
                     let target = Target::Summary(if kind == "connect" {

@@ -44,9 +44,6 @@ import net.dmsg.android.core.*
                     else str(R.string.text_account_synchronization_77ccb72),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.openedReminderVisible(client, true) {
-                        it.kind == "task" && it.id?.startsWith("sync_failed:") == true || it.kind == "service" && it.id?.startsWith("network:") == true
-                    },
                 )
                 if (current.running) {
                     if (current.total > 0u) Progress((current.entries.toDouble() / current.total.toDouble()).coerceIn(0.0, 1.0).toFloat())

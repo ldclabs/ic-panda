@@ -113,7 +113,6 @@ struct WalletProposalView: View {
     let wallet: String; let proposal: UInt64
     @Environment(SessionModel.self) private var model
     @State private var value: DisplayValue?
-    @State private var observedVersion: UInt64?
     @State private var request: ApprovalView?
     @State private var working = false
     @State private var execute = false
@@ -128,7 +127,7 @@ struct WalletProposalView: View {
     struct Cosign: Decodable { let collected: UInt64; let required: UInt64; let ready: Bool; let packet: String; let canCosign: Bool?; let stale: [UInt32]? }
     var body: some View {
         List {
-            if let value { CanonicalDetails(value: value).reminderVisible(.wallet(wallet, String(proposal)), watermark: observedVersion, ready: observedVersion != nil) } else { ProgressView() }
+            if let value { CanonicalDetails(value: value) } else { ProgressView() }
             if let cosign {
                 Section {
                     LabeledContent("Signatures collected", value: "\(cosign.collected) / \(cosign.required)")
@@ -170,17 +169,16 @@ struct WalletProposalView: View {
                 Button("Execute") { work = Task { await executeCollectedPlan() } }
             }
             .navigationDestination(isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } })) { if let request { ApprovalDetailView(request: request) } }
+            .activeNotificationTarget(.wallet(wallet, String(proposal)))
             .onDisappear { work?.cancel() }
     }
     private func load() async {
         let epoch = model.epoch
-        observedVersion = nil
         do {
-            guard let engine = model.engine, let account = model.session?.account else { return }
-            let before: ReminderItem? = try model.decode(try await engine.notificationReference(selected: account, targetJson: NoticeEncoding.json(ReminderTarget.wallet(wallet, String(proposal)))))
+            guard let engine = model.engine else { return }
             let snapshot = try await engine.walletProposal(wallet: wallet, proposal: proposal)
             guard epoch == model.epoch, !Task.isCancelled else { return }
-            value = try model.decode(snapshot); observedVersion = before.flatMap { UInt64($0.version) }
+            value = try model.decode(snapshot)
             // A proposal without cosigning, or a plan no longer live, has no status.
             let plans: Plans = try model.decode(snapshot)
             let status = try? await engine.walletCosignStatus(wallet: wallet, proposal: proposal, plan: plans.plans)

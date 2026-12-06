@@ -113,11 +113,7 @@ export async function accountsFlow({ app, main, shots, methods, emit, hold, wait
   assert.equal(await main.getByTestId('reminder-item').count(), 2)
   assert.equal(await main.getByTestId('reminders-original-account').count(), 0)
   assert.equal(calls.filter(call => call.method === 'approval/show' && call.params.id === otherApproval).length, 0, 'switching accounts leaves the workspace locked')
-  await main.getByTestId('reminders-scope').locator('[data-value="recent"]').focus()
-  await main.keyboard.press('Space')
-  await main.getByTestId('reminders-menu').click()
-  await main.getByRole('menuitem', { name: 'Clear finished reminders', exact: true }).click()
-  await waitFor(() => latest('notifications/clear_recent')?.params.account === other)
+  assert.equal(await main.getByTestId('reminders-scope').count(), 0, 'recent scope switcher removed in Action Center v2')
 
   await switchTo(account)
   await waitFor(async () => await main.getByTestId('reminder-item').count() === 1)
@@ -132,7 +128,7 @@ export async function accountsFlow({ app, main, shots, methods, emit, hold, wait
     await main.waitForFunction(([language, appearance]) => document.documentElement.lang === language && matchMedia('(prefers-color-scheme: dark)').matches === (appearance === 'dark'), [language === 'zh' ? 'zh-Hans' : language, appearance])
     for (const [page, path] of [['reminders', '/reminders'], ['settings', '/settings/session']]) {
       await go(path)
-      await main.getByTestId(page === 'reminders' ? 'reminders-scope' : 'session-state').waitFor()
+      await main.getByTestId(page === 'reminders' ? 'reminders-page' : 'session-state').waitFor()
       await main.evaluate(() => document.fonts.ready.then(() => undefined))
       await main.screenshot({ path: join(shots, `accounts-${page}-${language}-${appearance}.png`), animations: 'disabled' })
       assert.equal(await main.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)

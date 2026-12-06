@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { reminderVisibility } from '../../notification-visibility'
   import { daemonBlocked } from '../../connection-gate'
   import { onMount } from 'svelte'
   import { display, watchDisplays, type Mode } from '../../display.svelte'
@@ -37,8 +36,6 @@
   let executionNeedsLogin = $state(false)
   let errors = $state<Record<string, string>>({})
   let stale = $state<Record<string, boolean>>({})
-  const reportReminder = reminderVisibility(() => ({ status, ready: !!plan && !errors.plan }), '[data-testid="membership"]')
-  $effect(() => { void status; void plan; void errors.plan; reportReminder() })
   let busy = $state(false)
   /** The offer the checkout dialog pays: a plan card's or a storage pack's. */
   let buying = $state<any>(null)

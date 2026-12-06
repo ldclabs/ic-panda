@@ -1,5 +1,5 @@
 //! Named native notification operations. Shared policy stays in dmsg_client;
-//! Swift owns permission, actual visibility, presentation and navigation.
+//! native hosts own permission, coarse active route, presentation and navigation.
 use super::*;
 use dmsg_client::{notifications as notice, now_ms};
 use serde_json::json;
@@ -8,24 +8,12 @@ use std::sync::atomic::Ordering;
 /// How often a notification refresh also reads the plan, for its expiry reminders.
 const PLAN_CHECK_MS: u64 = 3_600_000;
 
-#[derive(Clone, Copy, uniffi::Enum)]
-pub enum ReminderScope {
-    NeedsAction,
-    Recent,
-}
-
-#[derive(Clone, uniffi::Record)]
-pub struct VisibleReminder {
-    pub id: String,
-    pub version: String,
-}
-
 #[derive(Clone, uniffi::Record)]
 pub struct NotificationPresentationContext {
     pub allowed: bool,
     pub foreground: bool,
     pub quiet_until: Option<u64>,
-    pub visible: Vec<VisibleReminder>,
+    pub active_target_json: Option<String>,
 }
 
 #[derive(Clone, Copy, uniffi::Enum)]
@@ -189,22 +177,13 @@ impl MobileEngine {
     pub async fn notification_items(
         &self,
         selected: String,
-        scope: ReminderScope,
         offset: u32,
     ) -> Result<ObjectSnapshot> {
         let selected = account(&selected)?;
         self.object(move |c| {
             Box::pin(async move {
                 let now = now_ms();
-                c.with_notification_store(&selected, |s| {
-                    notice::list(
-                        s,
-                        matches!(scope, ReminderScope::NeedsAction),
-                        offset as usize,
-                        100,
-                        now,
-                    )
-                })
+                c.with_notification_store(&selected, |s| notice::list(s, offset as usize, 100, now))
             })
         })
         .await
@@ -228,57 +207,6 @@ impl MobileEngine {
         .await
     }
 
-    pub async fn notification_observed(
-        &self,
-        selected: String,
-        id: String,
-        expected_version: String,
-    ) -> Result<()> {
-        let selected = account(&selected)?;
-        let expected_version = version(&expected_version)?;
-        self.host
-            .run(move |c| {
-                Box::pin(async move {
-                    ensure(
-                        c.session_state().unlocked_account() == Some(selected.to_string().as_str()),
-                        Error::Locked,
-                    )?;
-                    c.with_notification_store(&selected, |s| {
-                        notice::observe(s, &id, expected_version)
-                    })
-                })
-            })
-            .await
-            .map_err(Into::into)
-    }
-
-    pub async fn notification_mark_read(
-        &self,
-        selected: String,
-        id: String,
-        expected_version: String,
-    ) -> Result<()> {
-        let selected = account(&selected)?;
-        let expected_version = version(&expected_version)?;
-        self.host
-            .run(move |c| {
-                Box::pin(async move {
-                    c.with_notification_store(&selected, |s| {
-                        notice::mark_read(s, &id, expected_version)
-                    })
-                })
-            })
-            .await
-            .map_err(Into::into)
-    }
-
-    pub async fn notification_mark_all_read(&self) -> Result<()> {
-        self.host
-            .run(|c| Box::pin(async { c.mark_all_notifications_read() }))
-            .await
-            .map_err(Into::into)
-    }
-
     pub async fn notification_snooze(
         &self,
         selected: String,
@@ -293,20 +221,6 @@ impl MobileEngine {
                 Box::pin(async move {
                     c.with_notification_store(&selected, |s| {
                         notice::snooze(s, &id, expected_version, until, now_ms())
-                    })
-                })
-            })
-            .await
-            .map_err(Into::into)
-    }
-
-    pub async fn notification_clear_recent(&self, selected: String) -> Result<()> {
-        let selected = account(&selected)?;
-        self.host
-            .run(move |c| {
-                Box::pin(async move {
-                    c.with_notification_store(&selected, |s| {
-                        s.set_meta("notification:cleared_at", &now_ms())
                     })
                 })
             })
@@ -367,7 +281,6 @@ impl MobileEngine {
                         let _ = notice::remote::sync_snoozes(h, &context).await;
                         let _ = notice::remote::sync_recovery(h, &context).await;
                     }
-                    let _ = notice::remote::send_observed(h, &context).await;
                     for _ in 0..3 {
                         match notice::remote::refresh(h, &context).await {
                             Ok(more) => {
@@ -387,6 +300,9 @@ impl MobileEngine {
                         }
                     }
                 }
+                if session.unlocked_account().is_some() {
+                    let _ = h.with(|c| c.notification_health(now_ms())).await;
+                }
                 Ok(json!({"changed":changed}))
             })
         })
@@ -397,31 +313,41 @@ impl MobileEngine {
         &self,
         context: NotificationPresentationContext,
     ) -> Result<ObjectSnapshot> {
-        ensure_valid(context.visible.len() <= 32, "visible notifications")?;
-        let visible = context
-            .visible
-            .into_iter()
-            .map(|v| {
-                Ok(notice::Covered {
-                    id: v.id,
-                    version: version(&v.version)?,
-                    stage: 0,
-                })
-            })
-            .collect::<dmsg_types::Result<Vec<_>>>()?;
+        let parsed_target = match context.active_target_json {
+            Some(raw) => {
+                ensure_valid(raw.len() <= 2048, "notification target")?;
+                Some(
+                    serde_json::from_str::<notice::Target>(&raw)
+                        .map_err(|_| dmsg_types::invalid("notification target"))?,
+                )
+            }
+            None => None,
+        };
         self.object(move |c| {
             Box::pin(async move {
                 let now = now_ms();
                 let path = c.notification_runtime_path();
                 let mut runtime = notice::Runtime::load(&path, now)?;
+                let unlocked = c.session_state().unlocked_account().map(str::to_string);
+                let active_account = if context.foreground {
+                    unlocked.clone()
+                } else {
+                    None
+                };
+                let active_target = if active_account.is_some() {
+                    parsed_target
+                } else {
+                    None
+                };
                 let context = notice::policy::Context {
                     now,
                     allowed: context.allowed,
                     foreground: context.foreground,
+                    active_account,
+                    active_target,
                     quiet_until: context.quiet_until,
-                    visible,
                     remote_owner: true,
-                    unlocked_account: c.session_state().unlocked_account().map(str::to_string),
+                    unlocked_account: unlocked,
                     ..Default::default()
                 };
                 let mut all = notice::Batch {
@@ -440,6 +366,9 @@ impl MobileEngine {
                     if let Some(at) = batch.next_due {
                         all.next_due = Some(all.next_due.map_or(at, |old| old.min(at)));
                     }
+                }
+                if let Some(at) = c.notification_health(now)? {
+                    all.next_due = Some(all.next_due.map_or(at, |old| old.min(at)));
                 }
                 Ok(all)
             })

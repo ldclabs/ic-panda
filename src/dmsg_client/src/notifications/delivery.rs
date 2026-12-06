@@ -34,10 +34,15 @@ fn group_id(account: &str, category: Category, group: &str) -> String {
     ))
 }
 
+fn route_target(item: &Item) -> Target {
+    match &item.target {
+        Target::Email(None) => Target::Email(item.hint_id.clone()),
+        other => other.clone(),
+    }
+}
+
 /// Prepare local plans. `reserve` durably saves the installation budget before
 /// the account transaction; failed storage never permits an unreserved OS call.
-/// The caller serializes this through its Client and calls it only for a native
-/// consumer, not a daemon background loop.
 pub fn next(
     store: &Store,
     runtime: &mut Runtime,
@@ -48,17 +53,7 @@ pub fn next(
     let settings = settings(store)?;
     let items = store.notification_items()?;
     let prior = store.notification_deliveries()?;
-    let mut remote_observed = BTreeMap::new();
-    for item in &items {
-        if let Some(version) =
-            store.meta::<u64>(&format!("notification:remote-observed:{}", item.id))?
-        {
-            remote_observed.insert(item.id.clone(), version);
-        }
-    }
     let now = context.now;
-    // A cross-source summary still consumes the interval of every source it
-    // covers. The native summary ID is not a substitute for those source keys.
     let mut attempted: BTreeMap<(Category, &str), u64> = BTreeMap::new();
     for item in &items {
         if let Some(at) = item.attempted_at {
@@ -83,23 +78,14 @@ pub fn next(
                             || (item.category() == Category::Security
                                 && item.version > covered.version))
                         && item.open
-                        && item.read_version < covered.version
+                        && !(item.category() == Category::Message
+                            && item.unread == Some(0)
+                            && !item.unverified)
                         && !item.is_muted(now)
                         && (!matches!(&item.target, Target::AgentMail(agent)
                             if !settings.agent_mail.get(agent).copied().unwrap_or(false)))
-                        && !context.viewing
-                        && !context
-                            .visible
-                            .iter()
-                            .any(|seen| seen.id == item.id && seen.version == item.version)
+                        && !policy::is_active(&item.account, &item.target, context)
                         && item.snoozed_until.is_none()
-                        && (item.category() == Category::Security && covered.stage > 1
-                            || (item.observed < covered.version
-                                && (item.category() == Category::Security
-                                    || !settings.merge_devices
-                                    || remote_observed
-                                        .get(&item.id)
-                                        .is_none_or(|v| *v < covered.version))))
                         && !item.expired(now)
                 })
             });
@@ -158,9 +144,7 @@ pub fn next(
             batch.due(at, now);
             continue;
         }
-        // A context change cannot turn a retried background plan into a second
-        // foreground or audible notification.
-        if context.foreground != delivery.in_app || !context.allowed {
+        if context.foreground != delivery.in_app || (!context.allowed && !context.foreground) {
             delivery.result = DeliveryResult::Suppressed;
             delivery.next_at = None;
             store.set_notification_delivery(&delivery)?;
@@ -179,7 +163,7 @@ pub fn next(
 
     let mut ready: BTreeMap<(Category, String), Vec<Candidate>> = BTreeMap::new();
     for original in &items {
-        if retrying.contains(&original.id) {
+        if retrying.contains(&original.id) || matches!(original.target, Target::Inbox(_)) {
             continue;
         }
         let mut item = original.clone();
@@ -196,15 +180,7 @@ pub fn next(
         if let Some(previous) = prior.iter().find(|p| p.system_id == system_id) {
             item.attempted_at = Some(item.attempted_at.unwrap_or(0).max(previous.attempted_at));
         }
-        let mut local_context = context.clone();
-        local_context.remote_viewed |= remote_observed
-            .get(&item.id)
-            .is_some_and(|version| *version >= item.version);
-        local_context.viewing |= context
-            .visible
-            .iter()
-            .any(|seen| seen.id == item.id && seen.version == item.version);
-        match policy::evaluate(&item, &settings, runtime, &local_context) {
+        match policy::evaluate(&item, &settings, runtime, context) {
             Decision::Present {
                 stage,
                 sound,
@@ -223,9 +199,6 @@ pub fn next(
                 }
                 batch.due(until, now);
             }
-            // The delivery pass above removes a group only when none of its
-            // covered items remain eligible. One read item cannot remove a
-            // shared inbox/security notification for another unread item.
             Decision::Remove => {}
             Decision::Keep {
                 reason: Reason::Disabled | Reason::Permission,
@@ -238,8 +211,6 @@ pub fn next(
             Decision::Keep { .. } => {}
         }
     }
-    // A burst across conversations can be represented by one category summary.
-    // Every covered item remains in the plan; a count alone is never a watermark.
     let mut categories: BTreeMap<(Category, bool), Vec<Group>> = BTreeMap::new();
     for ((category, group), items) in ready {
         for in_app in [false, true] {
@@ -264,7 +235,6 @@ pub fn next(
         };
         let candidates: Vec<_> = groups.into_iter().flat_map(|(_, items)| items).collect();
         let (first, _, _, in_app) = &candidates[0];
-        // Earlier categories/accounts may have used a budget in this pass.
         let (sound, update) = match policy::evaluate(first, &settings, runtime, context) {
             Decision::Present { sound, update, .. } => (sound, update),
             Decision::Wait { until, .. } => {
@@ -299,7 +269,7 @@ pub fn next(
             account: first.account.clone(),
             category,
             target: if candidates.len() == 1 {
-                first.target.clone()
+                route_target(first)
             } else {
                 Target::Summary(category)
             },

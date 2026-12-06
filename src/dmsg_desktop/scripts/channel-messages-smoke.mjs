@@ -43,7 +43,7 @@ const methods = {
   'channel/queue': p => ({ message_id: p.message_id }),
   'channel/send': async p => { await new Promise(resolve => { releaseSend = resolve }); const message = { ...row(messages.length + 1, account, p.text), message_id: p.message_id }; messages.push(message); return { message, receipt: { seq: message.seq } } },
   'channel/hide': p => { const message = messages.find(m => m.seq === p.seq); message.hidden = p.hidden; return message },
-  'notifications/context': () => null, 'notifications/observed': () => null,
+  'notifications/context': () => null,
   'notifications/next': () => ({ plans: [], remove: [] }),
   'notifications/status': () => ({ counts: { action: 0, message: 0, security: 0, service: 0 }, badge: 0 })
 }

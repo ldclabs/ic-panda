@@ -268,7 +268,6 @@ private fun approvalSource(source: String): String = when {
                     banner?.let { (message, warning) -> Notice(message, warning) }
                     DetailCard {
                         Text(approvalTitle(value.kind),
-                            modifier = if (detail is ReadState.Ready) Modifier.reminderVisible(client, NoticeTarget("approval", value.id), revision = value) else Modifier,
                             style = MaterialTheme.typography.titleLarge)
                         if (value.state != "awaiting_user") Text(secretStateName(value.state), style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

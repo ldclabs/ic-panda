@@ -44,7 +44,6 @@ import net.dmsg.core.WalletChange
                             walletProposalState(value.status),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = if (proposal is ReadState.Ready) Modifier.reminderVisible(client, NoticeTarget("wallet", id.toString(), wallet), revision = value) else Modifier,
                         )
                         LabelValue(str(R.string.text_wallet_canister_id_a1a88b6), wallet, code = true)
                         LabelValue(str(R.string.text_proposer_397122c), value.proposer, code = true)

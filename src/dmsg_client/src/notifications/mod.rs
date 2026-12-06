@@ -1,6 +1,6 @@
-//! Content-free notification state shared by desktop and mobile hosts.
-//! Business adapters own authenticity and ordering; presentation never changes
-//! business read receipts, approval decisions or authorization.
+//! Content-free two-state notification model shared by desktop and mobile hosts.
+//! Business state is the sole source of truth for unread counts and action items;
+//! presentation state (`notified`, `stage`, `snoozed_until`) is internal deduplication only.
 
 mod delivery;
 pub mod policy;
@@ -18,9 +18,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Policy/wire version. Changing defaults requires new interoperability vectors.
-pub const VERSION: u8 = 1;
-/// Recent history retention, independent of domain audit retention.
+pub const VERSION: u8 = 2;
+/// Recent tombstone retention, independent of domain audit retention.
 pub const RETENTION_MS: u64 = 30 * 86_400_000;
+/// Formal plan contracts enter the action center within 24 hours of expiry.
+pub const PLAN_ACTIONABLE_MS: u64 = 86_400_000;
 
 /// Human notification categories; callers cannot supply a free-form urgency.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -47,7 +49,9 @@ pub enum Category {
 pub enum Target {
     /// Channel ID.
     Channel(String),
-    /// Inbox order ID, or the inbox summary.
+    /// Native PQ email mailbox summary (`None`), or single-message route (`Some`).
+    Email(Option<String>),
+    /// Legacy private letter order ID (read-only historical route compatibility).
     Inbox(Option<String>),
     /// Local approval request ID.
     Approval(String),
@@ -68,7 +72,7 @@ pub enum Target {
         /// Canonical decimal proposal ID.
         proposal: String,
     },
-    /// A content-free category awaiting reconciliation.
+    /// A content-free category awaiting reconciliation or representing a merged batch.
     Summary(Category),
 }
 
@@ -84,7 +88,7 @@ impl Target {
         }
     }
 
-    /// Agent mail remains local to the verified connector host.
+    /// Agent mail, local approvals, sync tasks and device service issues stay local.
     pub fn local_only(&self) -> bool {
         matches!(
             self,
@@ -118,7 +122,7 @@ pub mod decimal {
     }
 }
 
-/// Minimal projection, intentionally readable while the content root is locked.
+/// Minimal two-state projection, intentionally readable while the content root is locked.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Item {
@@ -130,32 +134,29 @@ pub struct Item {
     pub target: Target,
     /// Opaque verified source for action grouping; no origin/name in plaintext.
     pub group: String,
-    /// Domain adapter's validated version or watermark.
+    /// Domain alert watermark (advances only on alert-eligible arrivals/versions).
     #[serde(with = "decimal")]
     pub version: u64,
-    /// A business terminal state is the only way to resolve an item.
+    /// Monotonic outbox/sync cursor to guard against out-of-order updates at the same version.
+    #[serde(default, with = "decimal")]
+    pub sync_seq: u64,
+    /// Authoritative business unresolved state.
     pub open: bool,
-    /// Whether this owner can still take an action.
-    pub actionable: bool,
     /// Known ordinary unread count; None means awaiting verification.
     pub unread: Option<u64>,
     /// Last trusted count is retained while newer metadata awaits decryption.
     #[serde(default)]
     pub unverified: bool,
+    /// Optional single-item hint (e.g. sole unread email ID); excluded from `item_id`.
+    #[serde(default)]
+    pub hint_id: Option<String>,
     /// First observation of this incident, in UTC milliseconds.
     pub first_at: u64,
     /// Last domain change in UTC milliseconds.
     pub updated_at: u64,
     /// Business-verified deadline; never guessed from a recovery observation.
     pub deadline: Option<u64>,
-    /// Last actually visible version; listing reminders does not advance it.
-    #[serde(with = "decimal")]
-    pub observed: u64,
-    /// Explicitly acknowledged reminder version on this installation only.
-    /// This never changes business read receipts or completes an action.
-    #[serde(default, with = "decimal")]
-    pub read_version: u64,
-    /// Last attempted message version.
+    /// Last attempted message alert watermark (internal deduplication only).
     #[serde(with = "decimal")]
     pub notified: u64,
     /// Last attempted reminder phase (0 means none).
@@ -166,12 +167,78 @@ pub struct Item {
     pub pending_since: u64,
     /// User-selected reminder time, bounded by the business deadline.
     pub snoozed_until: Option<u64>,
-    /// Resource mute, including hidden/left channels.
+    /// Resource mute, including hidden/left/archived channels.
     pub muted: bool,
     /// Optional mute expiry. Expiry does not replay old unread messages.
     pub muted_until: Option<u64>,
-    /// Initial history and legacy untyped hints can only make quiet summaries.
+    /// Initial history, Screener allows, and legacy untyped hints stay quiet.
     pub quiet: bool,
+}
+
+/// Strict storage decoder accepting v1 legacy fields during in-place upgrade.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct StoredItem {
+    id: String,
+    account: String,
+    target: Target,
+    group: String,
+    #[serde(with = "decimal")]
+    version: u64,
+    #[serde(default, with = "decimal")]
+    sync_seq: u64,
+    open: bool,
+    #[serde(default, rename = "actionable")]
+    _actionable: Option<bool>,
+    unread: Option<u64>,
+    #[serde(default)]
+    unverified: bool,
+    #[serde(default)]
+    hint_id: Option<String>,
+    first_at: u64,
+    updated_at: u64,
+    deadline: Option<u64>,
+    #[serde(default, with = "decimal", rename = "observed")]
+    _observed: u64,
+    #[serde(default, with = "decimal", rename = "read_version")]
+    _read_version: u64,
+    #[serde(with = "decimal")]
+    notified: u64,
+    stage: u8,
+    attempted_at: Option<u64>,
+    pending_since: u64,
+    snoozed_until: Option<u64>,
+    muted: bool,
+    muted_until: Option<u64>,
+    quiet: bool,
+}
+
+impl From<StoredItem> for Item {
+    fn from(s: StoredItem) -> Self {
+        Self {
+            id: s.id,
+            account: s.account,
+            target: s.target,
+            group: s.group,
+            version: s.version,
+            sync_seq: s.sync_seq,
+            open: s.open,
+            unread: s.unread,
+            unverified: s.unverified,
+            hint_id: s.hint_id,
+            first_at: s.first_at,
+            updated_at: s.updated_at,
+            deadline: s.deadline,
+            notified: s.notified,
+            stage: s.stage,
+            attempted_at: s.attempted_at,
+            pending_since: s.pending_since,
+            snoozed_until: s.snoozed_until,
+            muted: s.muted,
+            muted_until: s.muted_until,
+            quiet: s.quiet,
+        }
+    }
 }
 
 impl Item {
@@ -184,15 +251,14 @@ impl Item {
             account,
             target,
             version,
+            sync_seq: 0,
             open: true,
-            actionable: false,
             unread: Some(0),
             unverified: false,
+            hint_id: None,
             first_at: now,
             updated_at: now,
             deadline: None,
-            observed: 0,
-            read_version: 0,
             notified: 0,
             stage: 0,
             attempted_at: None,
@@ -214,10 +280,32 @@ impl Item {
         self.muted && self.muted_until.is_none_or(|until| until > now)
     }
 
-    // A recovery deadline starts an action; it does not expire the incident.
-    fn expired(&self, now: u64) -> bool {
+    /// A recovery deadline starts an action window; it does not expire the incident.
+    pub fn expired(&self, now: u64) -> bool {
         (self.category() == Category::Action || matches!(self.target, Target::Plan(_)))
             && self.deadline.is_some_and(|at| at <= now)
+    }
+
+    /// Dynamic action-center membership so plan expiry transitions without a refresh.
+    pub fn is_actionable(&self, now: u64) -> bool {
+        if !self.open || self.expired(now) {
+            return false;
+        }
+        match self.target {
+            Target::Recovery(_)
+            | Target::Approval(_)
+            | Target::Wallet { .. }
+            | Target::Task(_)
+            | Target::Service(_) => true,
+            Target::Plan(_) => self
+                .deadline
+                .is_some_and(|at| now >= at.saturating_sub(PLAN_ACTIONABLE_MS)),
+            Target::Channel(_)
+            | Target::Email(_)
+            | Target::Inbox(_)
+            | Target::AgentMail(_)
+            | Target::Summary(_) => false,
+        }
     }
 }
 
@@ -241,12 +329,34 @@ pub struct Settings {
     pub enabled: bool,
     /// All four categories must be present.
     pub categories: BTreeMap<Category, CategorySettings>,
-    /// Use actual-view receipts from other devices.
-    pub merge_devices: bool,
     /// Explicit owner opt-ins, not the connector's Mail watch setting.
     pub agent_mail: BTreeMap<String, bool>,
     /// Last remote-acknowledged local revision (zero until supported/confirmed).
     pub remote_revision: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StoredSettings {
+    revision: u64,
+    enabled: bool,
+    categories: BTreeMap<Category, CategorySettings>,
+    #[serde(default, rename = "merge_devices")]
+    _merge_devices: Option<bool>,
+    agent_mail: BTreeMap<String, bool>,
+    remote_revision: u64,
+}
+
+impl From<StoredSettings> for Settings {
+    fn from(s: StoredSettings) -> Self {
+        Self {
+            revision: s.revision,
+            enabled: s.enabled,
+            categories: s.categories,
+            agent_mail: s.agent_mail,
+            remote_revision: s.remote_revision,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -254,7 +364,6 @@ impl Default for Settings {
         Self {
             revision: 0,
             enabled: false,
-            merge_devices: true,
             remote_revision: 0,
             agent_mail: BTreeMap::new(),
             categories: [
@@ -278,15 +387,15 @@ impl Default for Settings {
     }
 }
 
-/// Independent, state-derived badge counts.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+/// Independent, strictly business-derived badge counts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Counts {
-    /// Unique unresolved owner-actionable items not explicitly marked read here.
+    /// Unique unresolved owner-actionable items shown in the Action Center (bell).
     pub actionable: u64,
-    /// Ordinary unread messages whose reminder has not been marked read here,
-    /// excluding muted channels and Agent Mail. Business read cursors are separate.
+    /// Ordinary unread messages (channels + email including legacy letters),
+    /// excluding muted/hidden channels, Screener, and Agent Mail.
     pub unread: u64,
-    /// A generic hint or stale state needs reconciliation.
+    /// A generic hint or unverified watermark awaits reconciliation.
     pub unverified: bool,
 }
 
@@ -351,9 +460,9 @@ pub enum DeliveryResult {
     Shown,
 }
 
-/// Merge a domain projection, preserving presentation/view state.
-/// Stale domain sequences cannot revive resolved items. Errors are storage errors
-/// or invalid projections; adapters must authenticate their input first.
+/// Merge a domain projection while preserving internal presentation state.
+/// Message items allow same-version `open`/`unread` flips (e.g. mark unread) without
+/// resetting `notified`, guarded by `sync_seq` against out-of-order arrivals.
 pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
     ensure(
         item.id == item_id(&item.account, &item.target) && item.version > 0,
@@ -366,17 +475,25 @@ pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
         if item.version < old.version {
             return Ok(false);
         }
+        if item.version == old.version && item.sync_seq > 0 && item.sync_seq < old.sync_seq {
+            return Ok(false);
+        }
+        if item.version == old.version && old.sync_seq > item.sync_seq {
+            item.sync_seq = old.sync_seq;
+        }
         item.first_at = old.first_at;
-        item.observed = old.observed;
-        item.read_version = old.read_version;
-        item.notified = old.notified;
+        item.notified = if item.version == old.version {
+            old.notified.max(item.notified)
+        } else {
+            old.notified
+        };
         item.stage = old.stage.max(item.stage);
         item.attempted_at = old.attempted_at;
         item.snoozed_until = old.snoozed_until;
         if item.category() == Category::Message && item.unread.is_none() {
             item.unread = old.unread;
         }
-        // A delayed hint for a watermark already verified on this device
+        // A delayed unverified hint for a watermark already verified locally
         // cannot revive a read message or downgrade its known count.
         if item.category() == Category::Message
             && item.version == old.version
@@ -397,15 +514,15 @@ pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
         } else {
             item.updated_at
         };
-        // A trusted scope refresh may change counts or resolve the same version.
         if !old.open && item.version == old.version && item.category() != Category::Message {
             item.open = false;
         }
         if item.version == old.version
+            && item.sync_seq == old.sync_seq
             && item.open == old.open
-            && item.actionable == old.actionable
             && item.unread == old.unread
             && item.unverified == old.unverified
+            && item.hint_id == old.hint_id
             && item.deadline == old.deadline
             && item.muted == old.muted
             && item.muted_until == old.muted_until
@@ -417,8 +534,8 @@ pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
             return Ok(false);
         }
     }
-    // Muted arrivals advance the presentation watermark, never the business read
-    // cursor. Expiring the mute must not replay these messages.
+    // Muted arrivals and resolved message items advance `notified` so unmuting
+    // or marking an email unread later does not re-trigger an old alert.
     if item.category() == Category::Message {
         if item.unread == Some(0) && !item.unverified {
             item.open = false;
@@ -432,16 +549,15 @@ pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
 }
 
 /// Compute counts without networking or losing them when the workspace locks.
+/// Legacy `Target::Inbox(_)` rows are excluded because unread legacy letters are
+/// folded into `Target::Email(None)` via `email_counts().inbox_unread`.
 pub fn counts(items: &[Item], now: u64) -> Counts {
     let mut result = Counts::default();
-    for item in items
-        .iter()
-        .filter(|item| item.open && item.read_version < item.version)
-    {
-        result.actionable += u64::from(item.actionable && !item.expired(now));
+    for item in items.iter().filter(|item| item.open) {
+        result.actionable += u64::from(item.is_actionable(now));
         if item.category() == Category::Message
             && !item.is_muted(now)
-            && !matches!(item.target, Target::AgentMail(_))
+            && !matches!(item.target, Target::AgentMail(_) | Target::Inbox(_))
         {
             result.unread = result.unread.saturating_add(item.unread.unwrap_or(0));
             result.unverified |= item.unread.is_none() || item.unverified;
@@ -450,55 +566,29 @@ pub fn counts(items: &[Item], now: u64) -> Counts {
     result
 }
 
-/// Page of local reminders; unfinished work is never evicted by history limits.
+/// Page of unresolved actionable items for the Action Center (bell).
 #[derive(Serialize)]
 pub struct Page {
-    /// Content-free reminders in display order.
+    /// Content-free actionable items in priority order.
     pub items: Vec<Item>,
     /// Offset of the next bounded page.
     pub next: Option<usize>,
 }
 
-/// Shared desktop/mobile history filtering, independent of business storage.
-pub fn list(store: &Store, open_only: bool, offset: usize, limit: usize, now: u64) -> Result<Page> {
-    let cleared = store.meta::<u64>("notification:cleared_at")?.unwrap_or(0);
-    let mut items = store.notification_items()?;
-    let mut recent = 0;
-    items.retain(|item| {
-        let plan = matches!(item.target, Target::Plan(_));
-        // Contracts are scheduled well before they need attention. Superseded
-        // and expired terms are not useful reminder history (especially after
-        // short test subscriptions); keep their tombstones for replay safety.
-        if plan
-            && (!item.open
-                || item
-                    .deadline
-                    .is_none_or(|at| at <= now || now < at.saturating_sub(30 * 86_400_000)))
-        {
-            return false;
-        }
-        let actionable = item.open && item.actionable && !item.expired(now);
-        if actionable {
-            return true;
-        }
-        if open_only
-            || (!plan && item.updated_at < now.saturating_sub(RETENTION_MS))
-            || (!item.open && item.updated_at <= cleared)
-        {
-            return false;
-        }
-        recent += 1;
-        recent <= 1000
+/// Shared desktop/mobile Action Center query (security, approvals, wallet, tasks, service).
+pub fn list(store: &Store, offset: usize, limit: usize, now: u64) -> Result<Page> {
+    let mut items: Vec<Item> = store
+        .notification_items()?
+        .into_iter()
+        .filter(|item| item.is_actionable(now))
+        .collect();
+    items.sort_by_key(|i| {
+        (
+            i.category() != Category::Security,
+            i.deadline.unwrap_or(u64::MAX),
+            std::cmp::Reverse(i.first_at),
+        )
     });
-    if open_only {
-        items.sort_by_key(|i| {
-            (
-                i.category() != Category::Security,
-                i.deadline.unwrap_or(u64::MAX),
-                std::cmp::Reverse(i.first_at),
-            )
-        });
-    }
     let limit = limit.clamp(1, 100);
     let end = offset.saturating_add(limit);
     let next = (end < items.len()).then_some(end);
@@ -508,52 +598,17 @@ pub fn list(store: &Store, open_only: bool, offset: usize, limit: usize, now: u6
     })
 }
 
-/// Record actual visibility; this does not call any business read/ack API.
-pub fn observe(store: &Store, id: &str, version: u64) -> Result<()> {
-    let mut item = store.notification_item(id)?.ok_or(Error::NotFound)?;
-    ensure(version == item.version, Error::VersionConflict)?;
-    item.observed = version;
-    store.set_notification_item(&item)
-}
-
-/// Acknowledge the displayed version without claiming business visibility.
-/// A stale row leaves newer activity unread; delayed clicks never undo a read.
-pub fn mark_read(store: &Store, id: &str, version: u64) -> Result<()> {
-    let mut item = store.notification_item(id)?.ok_or(Error::NotFound)?;
-    ensure(
-        version > 0 && version <= item.version,
-        Error::VersionConflict,
-    )?;
-    item.read_version = item.read_version.max(version);
-    store.set_notification_item(&item)
-}
-
-/// Acknowledge every locally known reminder, including unloaded history pages.
-pub fn mark_all_read(store: &Store) -> Result<()> {
-    store.atomic(|store| {
-        for mut item in store.notification_items()? {
-            if item.read_version < item.version {
-                item.read_version = item.version;
-                store.set_notification_item(&item)?;
-            }
-        }
-        Ok(())
-    })
-}
-
 /// Snooze a still-actionable item without extending its business deadline.
 pub fn snooze(store: &Store, id: &str, version: u64, until: u64, now: u64) -> Result<()> {
     let mut item = store.notification_item(id)?.ok_or(Error::NotFound)?;
     ensure(item.version == version, Error::VersionConflict)?;
     ensure(
-        item.open
-            && item.actionable
+        item.is_actionable(now)
             && until > now
             && item.deadline.is_none_or(|deadline| until < deadline),
         Error::InvalidInput("notification snooze".into()),
     )?;
     item.snoozed_until = Some(until);
-    item.read_version = 0;
     store.atomic(|store| {
         store.set_notification_item(&item)?;
         if !item.target.local_only() {
@@ -566,9 +621,12 @@ pub fn snooze(store: &Store, id: &str, version: u64, until: u64, now: u64) -> Re
     })
 }
 
-/// Read local account/device preferences without decrypting content.
+/// Read local account/device preferences without decrypting content (v1 compatible).
 pub fn settings(store: &Store) -> Result<Settings> {
-    Ok(store.meta("notification:settings")?.unwrap_or_default())
+    Ok(store
+        .meta::<StoredSettings>("notification:settings")?
+        .map(Into::into)
+        .unwrap_or_default())
 }
 
 /// Commit a complete allowlisted preference draft at its expected revision.
@@ -600,16 +658,6 @@ pub fn configure(store: &Store, expected: u64, mut draft: Settings) -> Result<Se
 }
 
 impl crate::Client {
-    /// Clear this installation's reminder counters across its local accounts.
-    /// No account switch, decryption, business acknowledgement or network call.
-    pub fn mark_all_notifications_read(&self) -> Result<()> {
-        for local in self.notification_accounts()? {
-            let account = local.account.parse().map_err(|_| Error::IntegrityFailed)?;
-            self.with_notification_store(&account, mark_all_read)?;
-        }
-        Ok(())
-    }
-
     /// Project the connector host's committed receive watermark. The Mail watch
     /// does not opt the owner into system alerts; that is a separate preference.
     pub fn project_agent_mail_notification(
@@ -635,19 +683,76 @@ impl crate::Client {
         Ok(())
     }
 
-    /// Rebuild the unlocked account's projections from local authoritative data.
-    /// This reads no network, executes no actions, and does not reserve display.
+    /// Project the single per-account email mailbox summary (PQ Email `inbox` +
+    /// unread legacy letters; excludes `screener`, `sent`, `archive`, `trash`).
+    pub(crate) fn project_email_notification(
+        &self,
+        now: u64,
+        arrival: Option<(u64, String)>,
+        baseline: bool,
+    ) -> Result<()> {
+        let Some(account) = self
+            .workspace
+            .meta
+            .account
+            .as_ref()
+            .map(|a| a.id.to_string())
+        else {
+            return Ok(());
+        };
+        let target = Target::Email(None);
+        let id = item_id(&account, &target);
+        let old = self.workspace.store.notification_item(&id)?;
+        let unread = self.email_counts()?.inbox_unread as u64;
+        let cursor = self
+            .workspace
+            .store
+            .meta::<u64>(crate::email::EMAIL_CURSOR_KEY)?
+            .unwrap_or(0);
+        let arrival_cursor = arrival.as_ref().map_or(0, |(seq, _)| *seq);
+        let prev_version = old.as_ref().map_or(0, |item| item.version);
+        if arrival_cursor == 0 && unread == 0 && old.is_none() {
+            return Ok(());
+        }
+        let version = arrival_cursor.max(prev_version).max(1);
+        let mut item = Item::new(account, target, version, now);
+        item.sync_seq = cursor.max(old.as_ref().map_or(0, |o| o.sync_seq));
+        item.unread = Some(unread);
+        item.open = unread > 0;
+        item.hint_id = if unread == 1 {
+            arrival.map(|(_, email_id)| email_id).or_else(|| {
+                old.as_ref()
+                    .filter(|o| o.version == version)
+                    .and_then(|o| o.hint_id.clone())
+            })
+        } else {
+            None
+        };
+        if baseline || arrival_cursor == 0 {
+            item.quiet = true;
+            if old.is_none() {
+                item.notified = version;
+            }
+        }
+        upsert(&self.workspace.store, item)?;
+        Ok(())
+    }
+
+    /// Rebuild the unlocked account's projections from local authoritative data,
+    /// migrating legacy v1 metadata in place without replaying past alerts.
     pub fn reconcile_notifications(&self, now: u64) -> Result<()> {
         self.keys()?;
+        self.workspace.store.migrate_notifications_v2()?;
         self.reconcile_channel_notifications(now)?;
         for row in self.workspace.store.approvals(&[])? {
             self.project_approval_notification(&self.approval_record(&row.id)?)?;
         }
         self.reconcile_inbox_notifications(now, &self.blocked_account_set()?)?;
-        // Unlocked reads now own these states; a later locked hint opens a new
-        // placeholder rather than finding this one still open or covered.
+        self.project_email_notification(now, None, true)?;
+        // Close legacy per-letter items (now represented by Target::Email(None))
+        // and unlocked summary placeholders.
         for mut item in self.workspace.store.notification_items()? {
-            if matches!(item.target, Target::Summary(_)) && item.open {
+            if matches!(item.target, Target::Summary(_) | Target::Inbox(_)) && item.open {
                 item.open = false;
                 item.unread = Some(0);
                 item.unverified = false;
@@ -662,9 +767,9 @@ impl crate::Client {
             .prune_notifications(now.saturating_sub(RETENTION_MS))
     }
 
-    /// Installation counts for the app badge and reminder entry. The selected
-    /// account counts whether or not it alerts, as the badge did before system
-    /// notifications; another local account counts once its owner opted in.
+    /// Installation counts for the app badge, Action Center, and account switcher.
+    /// The selected account counts whether or not it alerts; other local accounts
+    /// count once opted in.
     pub fn notification_status(&self, runtime: &Runtime, now: u64) -> Result<serde_json::Value> {
         let selected = self.session_state().account;
         let mut total = Counts::default();
@@ -679,8 +784,12 @@ impl crate::Client {
                     total.unread = total.unread.saturating_add(counts.unread);
                     total.unverified |= counts.unverified;
                 }
-                accounts.push(serde_json::json!({"account": local.account, "enabled": settings.enabled,
-                    "counts": counts, "pending_sync": settings.revision > settings.remote_revision}));
+                accounts.push(serde_json::json!({
+                    "account": local.account,
+                    "enabled": settings.enabled,
+                    "counts": counts,
+                    "pending_sync": settings.revision > settings.remote_revision
+                }));
                 Ok(())
             })?;
         }
@@ -699,7 +808,6 @@ impl crate::Client {
 
     /// Project local user work requiring intervention. A transient failed sync
     /// is not a notification; an unfinished task blocked for 15 minutes is.
-    /// Returns the next health deadline without scheduling a native presentation.
     pub fn notification_health(&self, now: u64) -> Result<Option<u64>> {
         if self.keys.is_none() || self.root.is_none() {
             return Ok(None);
@@ -773,7 +881,6 @@ impl crate::Client {
                 };
                 let mut item = Item::new(account.into(), target, if active { 1 } else { 2 }, now);
                 item.open = active;
-                item.actionable = active;
                 store.atomic(|store| {
                     upsert(store, item)?;
                     store.set_meta(&key, &(episode, active))
@@ -782,8 +889,8 @@ impl crate::Client {
         )
     }
 
-    /// Project a successfully authenticated service status. This function only
-    /// accepts status built by the commerce adapter, not renderer/provider input.
+    /// Project a successfully authenticated service status. Actionability is
+    /// derived dynamically from `deadline` so the final 24h needs no extra refresh.
     pub(crate) fn project_plan_notification(
         &self,
         status: &serde_json::Value,
@@ -800,7 +907,6 @@ impl crate::Client {
         };
         let current = &status["current"];
         let revision = status["notification_revision"].as_u64().unwrap_or(1).max(1);
-        // Accelerated store test terms must not raise ordinary expiry reminders.
         let test_term = |term: &serde_json::Value| {
             matches!(term["store_environment"].as_str(), Some("Sandbox" | "Test"))
         };
@@ -816,7 +922,6 @@ impl crate::Client {
                 && item.open
             {
                 item.open = false;
-                item.actionable = false;
                 item.version = item.version.max(revision);
                 item.updated_at = now;
                 upsert(&self.workspace.store, item)?;
@@ -842,23 +947,33 @@ impl crate::Client {
 }
 
 /// Refresh the small capability declaration without borrowing Client during I/O.
-/// Unsupported services keep original message bodies. A failed request keeps
-/// the last answer instead of turning a transient error into "unsupported".
 pub async fn refresh_capabilities(h: &impl crate::hold::Hold) -> Result<()> {
     use crate::hold::{Hold, Unlocked};
     let h = Unlocked::new(h).await?;
     let cloud = h.with(|c| Ok(c.relay())).await?;
     let capabilities = cloud.public("/public/notifications/capabilities").await?;
     h.with(|c| {
-        let enabled = capabilities.as_ref().is_some_and(|value| {
-            value["protocol"] == "dmsg-notifications/1" && value["publish_metadata"] == true
+        let supports_v2 = capabilities.as_ref().is_some_and(|v| {
+            v["protocol"] == "dmsg-notifications/2"
+                || v["protocols"]
+                    .as_array()
+                    .is_some_and(|list| list.iter().any(|p| p == "dmsg-notifications/2"))
         });
+        let supports_any = supports_v2
+            || capabilities
+                .as_ref()
+                .is_some_and(|v| v["protocol"] == "dmsg-notifications/1");
+        let enabled = supports_any
+            && capabilities
+                .as_ref()
+                .is_some_and(|v| v["publish_metadata"] == true);
         c.workspace
             .store
             .set_meta("notification:publish_v1", &enabled)?;
-        let receive = capabilities.as_ref().is_some_and(|v| {
-            v["protocol"] == "dmsg-notifications/1" && v["feed"] == true && v["preferences"] == true
-        });
+        let receive = supports_v2
+            && capabilities
+                .as_ref()
+                .is_some_and(|v| v["feed"] == true && v["preferences"] == true);
         let android = receive
             && capabilities.as_ref().is_some_and(|v| {
                 v["platforms"]

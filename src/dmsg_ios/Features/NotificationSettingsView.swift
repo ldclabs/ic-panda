@@ -113,7 +113,6 @@ struct NotificationSettingsView: View {
                                     Text(category.title + " · " + NoticeCopy.text("noticeSound"))
                                 }.disabled(draft?.account?.categories[category.rawValue]?.enabled != true)
                             }
-                            Toggle(NoticeCopy.text("noticeMerge"), isOn: Binding(get: { draft?.account?.mergeDevices == true }, set: { draft?.account?.mergeDevices = $0 }))
                         }.accessibilityIdentifier("notifications.advanced")
                     }
                 }
@@ -154,7 +153,6 @@ struct NotificationSettingsView: View {
             }
         }
         .refreshable { await model.notifications.refresh(model, receive: true); await load() }
-        .reminderReadOnDisplay(ready: saved != nil && !loading && !failed)
         .accessibilityIdentifier("notifications.settings")
     }
 

@@ -692,7 +692,9 @@ impl Cloud {
     fn url(&self, path: &str) -> Result<Url> {
         ensure(self.network_enabled(), crate::local::only())?;
         ensure(
-            path.starts_with("/v1/") && !path.contains("//") && !path.contains('\\'),
+            (path.starts_with("/v1/") || path.starts_with("/v2/notifications/"))
+                && !path.contains("//")
+                && !path.contains('\\'),
             dmsg_types::invalid("path"),
         )?;
         let target = path.split('?').next().unwrap_or(path);
@@ -1395,10 +1397,8 @@ impl Cloud {
         ensure(
             matches!(
                 action,
-                "/v1/notifications/feed"
-                    | "/v1/notifications/observed"
-                    | "/v1/notifications/revoke"
-            ) || action.starts_with("/v1/notifications/routes/"),
+                "/v2/notifications/feed" | "/v2/notifications/revoke"
+            ) || action.starts_with("/v2/notifications/routes/"),
             Error::Forbidden,
         )?;
         let body = body.map(canonical);

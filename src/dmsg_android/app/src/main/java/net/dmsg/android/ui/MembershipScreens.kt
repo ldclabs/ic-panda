@@ -110,8 +110,7 @@ import net.dmsg.android.platform.numericExpression
                             if (current.source == "Expired") Text(str(R.string.text_your_paid_membership_has_ended_you_are_now_on_free_6b08968))
                         } else if (plan is ReadState.Ready) Notice(str(R.string.text_refresh_your_membership_to_verify_the_current_benefits_90b41c1))
                         current.term?.let { term ->
-                            if (tier != null && term.contract != null) Text(str(R.string.text_verified_service_term_33c14bd),
-                                Modifier.reminderVisible(client, NoticeTarget("plan", term.contract), revision = term), style = MaterialTheme.typography.labelMedium)
+                            if (tier != null && term.contract != null) Text(str(R.string.text_verified_service_term_33c14bd), style = MaterialTheme.typography.labelMedium)
                             LabelValue(str(if (tier == null) R.string.text_last_recorded_term_7f08136 else R.string.text_current_term_ends_b4c54ff), displayTime(term.endsAt))
                             if (term.method == "Promo" || term.method == "Compensation") {
                                 Text(str(R.string.promo_granted), style = MaterialTheme.typography.labelMedium)

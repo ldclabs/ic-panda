@@ -1224,13 +1224,21 @@ impl Client {
     }
 
     /// Return folder and unread counts across all local and migrated emails.
+    /// Excludes self-authored and blocked-account entries from `inbox_unread`.
     pub fn email_counts(&self) -> Result<EmailFolderCounts> {
         let mut counts = EmailFolderCounts::default();
+        let me = self.account()?.id.to_string();
+        let blocked = self.blocked_account_set()?;
         for item in self.emails_list(None)? {
             match item.folder.as_str() {
                 "inbox" => {
                     counts.inbox += 1;
-                    if !item.read {
+                    let from_self = item.sender_account.as_deref() == Some(me.as_str());
+                    let from_blocked = item
+                        .sender_account
+                        .as_deref()
+                        .is_some_and(|sender| blocked.contains(sender));
+                    if !item.read && !from_self && !from_blocked {
                         counts.inbox_unread += 1;
                     }
                 }

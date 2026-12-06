@@ -9,7 +9,7 @@
   import Count from '../components/Count.svelte'
   import { ContextMenu, DropdownMenu } from 'bits-ui'
   import { onMount, tick, untrack } from 'svelte'
-  import { noticeVisibility } from '../notification-visibility'
+  import { isNoticeHash } from '../../shared/notifications'
   import { tomorrowMorning } from '../../shared/notification-time'
   import { localeDir } from '../../shared/locales'
   import Avatar from '../components/Avatar.svelte'
@@ -619,16 +619,19 @@
     })
 
   let marked = 0
-  let noticeRead = $state<{ channel: string; seq: number } | null>(null)
-  const reportNotice = noticeVisibility(() => unlocked && !reading && channel && noticeRead && noticeRead.channel === channel.id
-    ? { account: status.account, session: status.session, target: { kind: 'channel', id: channel.id }, watermark: String(noticeRead!.seq) } : null,
-    '[data-testid="channel-messages"]')
-  $effect(() => { void reading; void noticeRead; void channel?.id; void status?.session; reportNotice() })
+  $effect(() => {
+    const target = unlocked && channel && isNoticeHash(channel.id) ? { kind: 'channel' as const, id: channel.id } : null
+    if (unlocked && status?.account && status?.session) {
+      void window.dmsg.notificationActive({ account: status.account, session: status.session, target }).catch(() => {})
+    } else {
+      void window.dmsg.notificationActive(null).catch(() => {})
+    }
+    return () => { void window.dmsg.notificationActive(null).catch(() => {}) }
+  })
   /** The messages shown through `seq` are read; a read receipt goes only when chosen (C04). */
   function markRead(seq: number) {
     if (reading) return
     seq = Math.min(seq, channel?.latest_cursor ?? channel?.message_cursor ?? 0)
-    if (channel && Number.isSafeInteger(seq) && seq > 0) noticeRead = { channel: channel.id, seq }
     if (!channel || seq <= Math.max(channel.read ?? 0, marked)) return
     marked = seq
     const id = channel.id

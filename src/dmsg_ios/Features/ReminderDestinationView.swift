@@ -67,7 +67,7 @@ struct ReminderDestinationView: View {
                         .controlSize(.large).accessibilityIdentifier("reminders.retry")
                 }
             } else if ready && loadedEpoch == model.epoch {
-                content.environment(\.openedReminder, item)
+                content
             } else {
                 state(title: String(localized: "Opening reminder…"), detail: "", symbol: "bell") { ProgressView() }
             }
@@ -110,8 +110,8 @@ struct ReminderDestinationView: View {
                     if failed { NoticeBar(text: String(localized: "Showing saved content. The latest sync did not finish.")) }
                 }
             }
-        case .inbox:
-            Color.clear.task { model.openWorkspaceReminder(account: destination.account, target: destination.target, item: item) }
+        case .inbox, .email:
+            Color.clear.task { model.openWorkspaceReminder(account: destination.account, target: destination.target) }
         case .approval: if let approval { ApprovalDetailView(request: approval) }
         case .recovery: RecoveryView()
         case .wallet:
@@ -119,9 +119,9 @@ struct ReminderDestinationView: View {
         case .plan: SubscriptionView()
         case .task(let id):
             if id.hasPrefix("conflicts:") { ConflictsView() }
-            else { SyncSettingsView().reminderReadOnDisplay() }
+            else { SyncSettingsView() }
         case .service(let id):
-            if id.hasPrefix("network:") { SyncSettingsView().reminderReadOnDisplay() }
+            if id.hasPrefix("network:") { SyncSettingsView() }
             else { NotificationSettingsView(focusRegistration: true) }
         case .summary: Color.clear.task { dismiss() }
         case .agentMail, nil:
@@ -168,26 +168,37 @@ struct ReminderDestinationView: View {
             case .channel(let id):
                 if let cached = try? await engine.channels(), let saved = cached.items.first(where: { $0.id == id }), epoch == model.epoch, !Task.isCancelled {
                     channel = saved; ready = true
-                    if model.openWorkspaceReminder(account: destination.account, target: destination.target, item: item) { return }
+                    if model.openWorkspaceReminder(account: destination.account, target: destination.target) { return }
                 }
                 _ = try await coreOperation { try await engine.refreshChannel(channel: id, operation: $0) }
                 await model.loadChannels()
                 let value = model.channels.first { $0.id == id }
                 guard epoch == model.epoch, !Task.isCancelled else { return }
                 channel = value; unavailable = value == nil ? .missing : nil
-                if value != nil, model.openWorkspaceReminder(account: destination.account, target: destination.target, item: item) { return }
+                if value != nil, model.openWorkspaceReminder(account: destination.account, target: destination.target) { return }
             case .inbox(let id):
                 if let value = try? await engine.inbox(refresh: false), let cached = try? model.decode(value) as [InboxLetter],
                    let saved = cached.first(where: { $0.orderId == id }), epoch == model.epoch, !Task.isCancelled {
                     letter = saved; ready = true
-                    if model.openWorkspaceReminder(account: destination.account, target: destination.target, item: item) { return }
+                    if model.openWorkspaceReminder(account: destination.account, target: destination.target) { return }
                 }
                 let rows: [InboxLetter] = try model.decode(try await engine.inbox(refresh: true))
                 guard epoch == model.epoch, !Task.isCancelled else { return }
                 await model.loadEmailCounts()
                 guard epoch == model.epoch, !Task.isCancelled else { return }
                 letter = rows.first { $0.orderId == id }; unavailable = id != nil && letter == nil ? .missing : nil
-                if unavailable == nil, model.openWorkspaceReminder(account: destination.account, target: destination.target, item: item) { return }
+                if unavailable == nil, model.openWorkspaceReminder(account: destination.account, target: destination.target) { return }
+            case .email(let id):
+                _ = try? await engine.emailsSync()
+                guard epoch == model.epoch, !Task.isCancelled else { return }
+                await model.loadEmailCounts()
+                guard epoch == model.epoch, !Task.isCancelled else { return }
+                var resolvedId = id
+                if let targetId = id, (try? await engine.emailGet(emailId: targetId, allowRemoteImages: false)) == nil {
+                    resolvedId = nil
+                }
+                guard epoch == model.epoch, !Task.isCancelled else { return }
+                if model.openWorkspaceReminder(account: destination.account, target: .email(resolvedId)) { return }
             case .approval(let id):
                 let value: ApprovalView = try model.decode(try await engine.approval(id: id))
                 guard epoch == model.epoch, !Task.isCancelled else { return }

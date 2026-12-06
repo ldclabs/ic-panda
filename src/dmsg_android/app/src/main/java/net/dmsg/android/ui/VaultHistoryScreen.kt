@@ -172,8 +172,7 @@ private fun historyChange(code: String) = str(when (code) {
     var confirmation by remember(selected, conflict?.current?.revision) { mutableStateOf<String?>(null) }
     LaunchedEffect(state.epoch) { client.vaultHistory.conflicts() }
     Column(
-        Modifier.fillMaxSize().openedReminderVisible(client, read is ReadState.Ready || read is ReadState.Empty) { it.kind == "task" && it.id?.startsWith("conflicts:") == true }
-            .verticalScroll(rememberScrollState()).padding(pagePadding()),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pagePadding()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ReadFeedback(read, client.vaultHistory::conflicts)

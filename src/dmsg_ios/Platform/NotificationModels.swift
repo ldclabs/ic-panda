@@ -16,7 +16,7 @@ enum ReminderCategory: String, Codable, CaseIterable {
 }
 
 enum ReminderTarget: Hashable, Codable {
-    case channel(String), inbox(String?), approval(String), recovery(String), agentMail(String)
+    case channel(String), inbox(String?), email(String?), approval(String), recovery(String), agentMail(String)
     case task(String), plan(String), service(String), wallet(String, String), summary(ReminderCategory)
     private enum Keys: String, CodingKey { case kind, id }
     private struct Wallet: Codable { let wallet: String; let proposal: String }
@@ -29,10 +29,10 @@ enum ReminderTarget: Hashable, Codable {
             guard UInt64(value.proposal).map(String.init) == value.proposal else { throw Self.invalid(decoder) }
             self = .wallet(value.wallet, value.proposal)
         case "summary": self = .summary(try c.decode(ReminderCategory.self, forKey: .id))
-        case "inbox":
+        case "inbox", "email":
             let id = try c.decodeIfPresent(String.self, forKey: .id)
             if let id, !validHexID(id) { throw Self.invalid(decoder) }
-            self = .inbox(id)
+            self = kind == "email" ? .email(id) : .inbox(id)
         default:
             let id = try c.decode(String.self, forKey: .id)
             switch kind {
@@ -52,6 +52,7 @@ enum ReminderTarget: Hashable, Codable {
         switch self {
         case .channel(let v): kind = "channel"; id = v
         case .inbox(let v): kind = "inbox"; id = v
+        case .email(let v): kind = "email"; id = v
         case .approval(let v): kind = "approval"; id = v
         case .recovery(let v): kind = "recovery"; id = v
         case .agentMail(let v): kind = "agent_mail"; id = v
@@ -78,6 +79,7 @@ enum ReminderTarget: Hashable, Codable {
         case .recovery: "shield"
         case .approval, .wallet: "signature"
         case .channel, .inbox, .agentMail: "bubble.left.and.bubble.right"
+        case .email: "envelope"
         case .task: "arrow.trianglehead.2.clockwise.rotate.90"
         case .service(let id): id.hasPrefix("network:") ? "wifi.slash" : "bell.badge"
         case .plan: "calendar"
@@ -89,19 +91,29 @@ enum ReminderTarget: Hashable, Codable {
 }
 
 struct ReminderItem: Decodable, Identifiable, Hashable {
+    static let planActionableMs: UInt64 = 86_400_000
     let id: String; let account: String; let target: ReminderTarget; let version: String
-    let open: Bool; let actionable: Bool; let unread: UInt64?
+    var syncSeq: String? = nil; var hintId: String? = nil
+    let open: Bool; let unread: UInt64?
     let firstAt: UInt64; let updatedAt: UInt64; let deadline: UInt64?
-    let observed: String; let stage: UInt8; let snoozedUntil: UInt64?
-    var readVersion: String?
+    let stage: UInt8; let snoozedUntil: UInt64?
     var unverified: Bool? = nil
     var isUnverified: Bool { unverified == true }
-    var isUnread: Bool { (UInt64(readVersion ?? "0") ?? 0) < (UInt64(version) ?? .max) }
+    func isActionable(at now: UInt64 = NotificationTime.now) -> Bool {
+        guard open else { return false }
+        switch target {
+        case .recovery, .approval, .wallet, .task, .service: return true
+        case .plan: return deadline.map { $0 <= now.addingReportingOverflow(Self.planActionableMs).partialValue } ?? false
+        case .summary(let category): return category == .security || category == .action
+        default: return false
+        }
+    }
     var title: String {
         switch target {
         case .service(let id): id.hasPrefix("network:") ? String(localized: "Sync paused") : String(localized: "Notification connection needs attention")
         case .task(let id): id.hasPrefix("conflicts:") ? String(localized: "Sync conflicts") : String(localized: "Sync paused")
         case .plan: String(localized: "Plan and usage")
+        case .email: String(localized: "Email")
         default: target.category.title
         }
     }
@@ -124,7 +136,12 @@ struct ReminderStatus: Decodable {
         return counts.actionable > 0 || counts.unread > 0 || counts.unverified
     }
 
-    /// Workspace reminders are independent of the system badge preference.
+    /// Workspace bell shows only unresolved actionable items for the selected account.
+    func actionableCount(for account: String?) -> UInt64 {
+        accounts.first(where: { $0.account == account })?.counts.actionable ?? 0
+    }
+
+    /// Account switcher shows combined actionable and unread counts independent of system badge preference.
     func reminderCount(for account: String) -> UInt64 {
         guard let counts = accounts.first(where: { $0.account == account })?.counts else { return 0 }
         let (total, overflow) = counts.actionable.addingReportingOverflow(counts.unread)
@@ -160,7 +177,7 @@ enum NotificationRoute {
 struct NoticeCategoryPreference: Codable, Equatable { var enabled: Bool; var sound: Bool }
 struct NoticeAccountPreference: Codable, Equatable {
     var revision: UInt64; var enabled: Bool; var categories: [String: NoticeCategoryPreference]
-    var mergeDevices: Bool; var agentMail: [String: Bool]; var remoteRevision: UInt64
+    var agentMail: [String: Bool]; var remoteRevision: UInt64
 }
 struct NoticeQuietHours: Codable, Equatable { var start: Int; var end: Int; var timezone: String }
 struct NoticeGlobalPreference: Codable, Equatable {
@@ -218,7 +235,6 @@ enum NoticeCopy {
         "noticeTitle": "Reminders",
         "noticeDetail": "Pending actions and recent updates",
         "noticeNeedsAction": "Needs action",
-        "noticeRecent": "Recent reminders",
         "noticeSettings": "Notifications",
         "noticeEnable": "System notifications on this device",
         "noticeAccount": "Receive notifications for this account",
@@ -238,7 +254,6 @@ enum NoticeCopy {
         "noticeBadgeAll": "Actions and unread messages",
         "noticeBadgeActions": "Actions only",
         "noticeBadgeOff": "Off",
-        "noticeMerge": "Merge duplicate alerts across devices",
         "noticeAgent": "Agent Mail alerts",
         "noticeTest": "Test notification",
         "noticeSystem": "Open system settings",
@@ -246,7 +261,6 @@ enum NoticeCopy {
         "noticeUnsupported": "Unavailable on this system",
         "noticePending": "Saved here; remote settings pending",
         "noticeRemote": "Remote notification filtering is not available yet",
-        "noticeClear": "Clear finished reminders",
         "noticeLater": "Remind me later",
         "noticeLate": "This time is after the deadline",
         "noticeEmpty": "No reminders",
@@ -258,9 +272,6 @@ enum NoticeCopy {
         "noticeMessageBody": "You have new messages.",
         "noticeServiceBody": "A service needs your attention.",
         "noticeTestSent": "Test notification submitted to the system",
-        "noticeRead": "Read",
-        "noticeMarkAllRead": "Mark all as read",
-        "noticeMarkReadHint": "Marks reminders for all accounts on this device as read. Pending actions and message read receipts stay unchanged.",
         "noticeReadOnlyHint": "Viewing reminders does not complete actions or mark messages as read.",
         "noticePendingHint": "Your settings apply here immediately. Remote alerts may use earlier settings until the update is confirmed.",
         "noticeScopeHint": "Quiet hours and sounds apply to this device. Channel mutes follow your account.",

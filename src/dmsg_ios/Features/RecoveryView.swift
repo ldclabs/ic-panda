@@ -59,7 +59,6 @@ struct RecoveryView: View {
                     if let pending = recovery.pending {
                         Section("Pending account recovery") {
                             LabeledContent("Waiting period ends") { Text(Date(timeIntervalSince1970: Double(pending.executeAfter) / 1000), format: .dateTime) }
-                                .reminderVisible(.recovery(model.recoveryWarning?.digest ?? ""), ready: model.recoveryWarning?.pending == true)
                             LabeledContent("Expires") { Text(Date(timeIntervalSince1970: Double(pending.expiresAt) / 1000), format: .dateTime) }
                             if Double(pending.expiresAt) <= timeline.date.timeIntervalSince1970 * 1000 { Text("Expired").foregroundStyle(.secondary) }
                             if model.unlocked && recovery.member {
@@ -94,7 +93,7 @@ struct RecoveryView: View {
                 }
                 SettingsLoadStatus(loading: working, failed: failed) { Task { await refresh(force: true) } }
             }.refreshable { await refresh(force: true) }
-        }.reminderReadOnDisplay(ready: recovery != nil && recovery?.pending == nil).privateScreen().navigationTitle("Account recovery")
+        }.activeNotificationTarget(.recovery(String(repeating: "0", count: 64))).privateScreen().navigationTitle("Account recovery")
             .onAppear { visible = true }.onDisappear { visible = false }
             .task(id: model.contentRevision) { await refresh() }
             .approvalDestination($request, receipts: receipts, model: model)

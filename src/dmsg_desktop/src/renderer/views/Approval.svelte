@@ -4,7 +4,7 @@
   import Notice from '../components/page/Notice.svelte'
   import UnlockRecovery, { showUnlockRecovery } from '../shell/UnlockRecovery.svelte'
   import { onMount, tick, untrack } from 'svelte'
-  import { noticeVisibility } from '../notification-visibility'
+  import { isNoticeHash } from '../../shared/notifications'
   import { locale, t, stateLabel, type Label } from '../i18n/index.svelte'
   import { bridge, call, code, errorText, onChange, single, size, storageSize, units, when } from '../rpc'
   import {
@@ -143,10 +143,15 @@
   }
 
   const reload = single(load)
-  const reportNotice = noticeVisibility(() => request && status?.state === 'unlocked' && request.id === id
-    ? { account: status.account, session: status.session, target: { kind: 'approval', id }, version: String(request.updated_at) } : null,
-    '[data-testid="approval-title"]')
-  $effect(() => { void request?.updated_at; void status?.session; reportNotice() })
+  $effect(() => {
+    const target = status?.state === 'unlocked' && isNoticeHash(id) ? { kind: 'approval' as const, id } : null
+    if (status?.state === 'unlocked' && status?.account && status?.session) {
+      void window.dmsg.notificationActive({ account: status.account, session: status.session, target }).catch(() => {})
+    } else {
+      void window.dmsg.notificationActive(null).catch(() => {})
+    }
+    return () => { void window.dmsg.notificationActive(null).catch(() => {}) }
+  })
 
   /** Whether signing can happen now: the request's purpose, this device's approval right, the policy and the login. */
   const loadReadiness = single(async () => {

@@ -1,8 +1,8 @@
-//! Deterministic policy: no I/O, clocks, locale, platform APIs or business writes.
+//! Deterministic two-state policy: no I/O, clocks, locale, platform APIs or business writes.
 use super::{Category, Item, Runtime, Settings, Target};
 use serde::{Deserialize, Serialize};
 
-/// Shared aggregation and cross-device coordination window (not two windows).
+/// Aggregation window for ordinary messages and approvals.
 pub const MERGE_MS: u64 = 3_000;
 /// Per-source interval and installation rolling-budget window.
 pub const WINDOW_MS: u64 = 60_000;
@@ -14,31 +14,29 @@ pub const VERIFY_MS: u64 = 10_000;
 
 /// Host-verified presentation context. The same timestamp is used for one turn.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Context {
     /// UTC milliseconds read once by the caller.
     pub now: u64,
     /// Native permission permits a request, or the owner opted in on a platform
     /// where permission is system-managed. This is never a delivery guarantee.
     pub allowed: bool,
-    /// The application is actually visible and focused.
+    /// The application is actually visible, focused, and not concealed or locked.
     pub foreground: bool,
-    /// This exact account/item/version is in the loaded viewport.
-    pub viewing: bool,
-    /// Exact loaded viewports reported through the native owner's session fence.
+    /// Currently unlocked account shown in the foreground host, if any.
     #[serde(default)]
-    pub visible: Vec<super::Covered>,
-    /// Another authenticated device viewed this exact version/watermark.
-    pub remote_viewed: bool,
+    pub active_account: Option<String>,
+    /// Coarse route currently open in the focused host; suppresses alerts without
+    /// advancing `notified` so unread items still alert if the user switches away.
+    #[serde(default)]
+    pub active_target: Option<Target>,
     /// Current daily quiet interval's UTC end, resolved by the host time zone.
     pub quiet_until: Option<u64>,
     /// Existing system group can be updated without another alert.
     pub can_update: bool,
     /// Mobile shared events have one remote OS owner, so local sync stays in-app.
     pub remote_owner: bool,
-    /// Currently unlocked account in this host; unverified foreground message
-    /// hints for this account wait up to [`VERIFY_MS`] for local verification
-    /// instead of flashing a generic echo or consuming the version's notified
-    /// watermark. A host that never verifies still shows the generic hint.
+    /// Currently unlocked account in this host for bounding unverified message waits.
     #[serde(default)]
     pub unlocked_account: Option<String>,
 }
@@ -86,8 +84,8 @@ pub enum Reason {
     Muted,
     /// App pause/quiet hours apply.
     Quiet,
-    /// The owner actually saw this version.
-    Viewed,
+    /// The focused route already shows this resource.
+    ActiveTarget,
     /// This exact version/phase was already attempted.
     Covered,
     /// Await the short collection window.
@@ -98,6 +96,22 @@ pub enum Reason {
     Deadline,
     /// Shared mobile notifications belong to the remote path.
     RemoteOwner,
+}
+
+/// Coarse foreground route match; does not mutate `notified` or business read state.
+pub fn is_active(account: &str, target: &Target, ctx: &Context) -> bool {
+    if !ctx.foreground || ctx.active_account.as_deref() != Some(account) {
+        return false;
+    }
+    let Some(active) = &ctx.active_target else {
+        return false;
+    };
+    match (target, active) {
+        (Target::Email(_) | Target::Inbox(_), Target::Email(_) | Target::Inbox(_)) => true,
+        (Target::Recovery(_), Target::Recovery(_)) => true,
+        (Target::Plan(_), Target::Plan(_)) => true,
+        (a, b) => a == b,
+    }
 }
 
 /// The current or next necessary phase, with its due time and presentation scope.
@@ -130,7 +144,7 @@ fn phase(item: &Item, now: u64) -> Option<(u8, u64, bool)> {
             if item.stage == 0 {
                 return Some((1, item.pending_since + MERGE_MS, false));
             }
-            if item.stage >= 2 || item.observed >= item.version {
+            if item.stage >= 2 {
                 return None;
             }
             item.deadline.and_then(|deadline| {
@@ -171,7 +185,6 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
     let now = ctx.now;
     let category = item.category();
     if !item.open
-        || item.read_version >= item.version
         || (category == Category::Message && item.unread == Some(0) && !item.unverified)
         || item.expired(now)
     {
@@ -208,14 +221,8 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
     if let Some(until) = item.snoozed_until.filter(|at| *at > now) {
         return wait(until, Reason::Deadline);
     }
-    if ctx.viewing {
-        return keep(Reason::Viewed);
-    }
-    if matches!(category, Category::Message | Category::Action)
-        && !snoozed
-        && (item.observed >= item.version || (settings.merge_devices && ctx.remote_viewed))
-    {
-        return keep(Reason::Viewed);
+    if is_active(&item.account, &item.target, ctx) {
+        return keep(Reason::ActiveTarget);
     }
     let Some((stage, due, only_in_app)) = (if snoozed {
         Some((item.stage.max(1), now, false))
@@ -224,14 +231,6 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
     }) else {
         return keep(Reason::Covered);
     };
-    // Actually reading the incident covers the initial alert on this device,
-    // while the verified 24-hour/one-hour phases remain independently eligible.
-    if category == Category::Security && stage == 1 && item.observed > 0 && !snoozed {
-        return item.deadline.map_or_else(
-            || keep(Reason::Viewed),
-            |deadline| wait(deadline.saturating_sub(86_400_000), Reason::Deadline),
-        );
-    }
     if due > now {
         return wait(
             due,
@@ -268,8 +267,6 @@ pub fn evaluate(item: &Item, settings: &Settings, runtime: &Runtime, ctx: &Conte
             .attempted_at
             .filter(|at| now < at.saturating_add(WINDOW_MS))
         {
-            // Updates do not consume a new banner or advance the final coverage:
-            // the scheduler preserves a pending summary for the interval end.
             return wait(last.saturating_add(WINDOW_MS), Reason::Budget);
         }
         let times = if category == Category::Message {
@@ -336,8 +333,6 @@ pub fn expires_at(category: Category, now: u64, deadline: Option<u64>) -> u64 {
     } else {
         86_400_000
     };
-    // Recovery's execute-after and a service term are reminder anchors, not
-    // expiry of the unresolved business item. Only an approval has this TTL cap.
     if category == Category::Action {
         deadline.unwrap_or(u64::MAX).min(now.saturating_add(ttl))
     } else {

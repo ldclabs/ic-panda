@@ -115,20 +115,18 @@ impl Client {
                 && Some(old) != digest.as_ref()
             {
                 item.open = false;
-                item.actionable = false;
                 item.version = security.snapshot.account_version.max(item.version);
                 item.updated_at = security.certified_at;
                 notifications::upsert(&self.workspace.store, item)?;
             }
         }
         if let Some(digest) = digest {
-            let mut item = Item::new(
+            let item = Item::new(
                 account.id.to_string(),
                 Target::Recovery(digest),
                 security.snapshot.account_version.max(1),
                 security.certified_at,
             );
-            item.actionable = true;
             notifications::upsert(&self.workspace.store, item)?;
         }
         Ok(())

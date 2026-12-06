@@ -114,12 +114,17 @@ impl Default for Runtime {
 }
 
 impl Runtime {
-    /// Read or initialize installation state. Corruption does not enable alerts.
-    /// I/O errors are returned; no secrets are loaded by this operation.
+    /// Read or initialize installation state, migrating v1 files in place.
+    /// Corruption does not enable alerts; I/O errors are returned.
     pub fn load(path: &Path, now: u64) -> Result<Self> {
         match std::fs::read(path) {
             Ok(bytes) => match serde_json::from_slice::<Self>(&bytes) {
                 Ok(value) if value.version == VERSION => Ok(value),
+                Ok(mut value) if value.version == 1 => {
+                    value.version = VERSION;
+                    value.save(path)?;
+                    Ok(value)
+                }
                 _ => {
                     let value = Self {
                         quiet_until: now.saturating_add(60_000),

@@ -8,7 +8,6 @@
   import Empty from '../components/page/Empty.svelte'
   import Icon from '../components/Icon.svelte'
   import Id from '../components/page/Id.svelte'
-  import Segmented from '../components/Segmented.svelte'
   import Dialog from '../components/Dialog.svelte'
   import NoticeSetup from './NoticeSetup.svelte'
   import ReminderRow from './reminders/ReminderRow.svelte'
@@ -19,11 +18,10 @@
   import { nextStep, openAccounts, unlocking } from '../shell/session'
   import { tomorrowMorning, validTimeZone } from '../../shared/notification-time'
   import type { NoticeItem, NoticePreferences, NoticeStatus } from '../../shared/notifications'
-  import { noNames, noticeNames, noticeUnread } from './reminders/notice'
+  import { noNames, noticeNames } from './reminders/notice'
 
   let { status, route, go }: { status: any; route: string; go: (path: string) => void } = $props()
   const selected = $derived<string>(status?.account ?? '')
-  let scope = $state('open')
   let items = $state<NoticeItem[]>([])
   let cursor = $state<string | null>(null)
   let summary = $state<NoticeStatus | null>(null)
@@ -44,18 +42,18 @@
   const valid = (turn: number) => alive && generation === turn
 
   async function load(append = false) {
-    const turn = ++generation, account = selected, filter = scope
+    const turn = ++generation, account = selected
     loading = true
     error = ''
     try {
       if (!account || incoming) { items = []; cursor = null; return }
       const [page, counts, prefs, known] = await Promise.all([
-        call<{ items: NoticeItem[]; next_cursor: string | null }>('notifications/list', { account, scope: filter, cursor: append ? cursor : null, limit: 50 }),
+        call<{ items: NoticeItem[]; next_cursor: string | null }>('notifications/list', { account, cursor: append ? cursor : null, limit: 50 }),
         call<NoticeStatus>('notifications/status'),
         call<NoticePreferences>('notifications/settings', { account }).catch(() => null),
         status?.state === 'unlocked' ? noticeNames() : Promise.resolve(noNames())
       ])
-      if (!valid(turn) || selected !== account || scope !== filter) return
+      if (!valid(turn) || selected !== account) return
       const previous = append ? items : []
       items = [...new Map([...previous, ...page.items].map((item) => [item.id, item])).values()]
       cursor = page.next_cursor
@@ -73,7 +71,6 @@
     void context
     untrack(() => {
       generation++
-      scope = query.get('scope') === 'recent' ? 'recent' : 'open'
       items = []
       cursor = null
       summary = null
@@ -86,7 +83,7 @@
       void reload()
     })
   })
-  $effect(() => { void selected; void scope; untrack(() => { items = []; cursor = null; void reload() }) })
+  $effect(() => { void selected; untrack(() => { items = []; cursor = null; void reload() }) })
 
   onMount(() => {
     const off = window.dmsg.onEvent((event) => { if (event.type === 'notifications/changed') void reload() })
@@ -115,23 +112,6 @@
     if (!query.has('item') || opened === context || query.has('ended') || wrongAccount || status?.state !== 'unlocked') return
     untrack(() => void continueOpening())
   })
-
-  async function clear() {
-    busy = true
-    try { await call('notifications/clear_recent', { account: selected }); if (alive) await reload() }
-    catch (cause) { if (alive) error = errorText(cause) }
-    finally { if (alive) busy = false }
-  }
-
-  async function markRead(item?: NoticeItem) {
-    busy = true; error = ''
-    try {
-      if (item) await call('notifications/mark_read', { account: item.account, id: item.id, version: item.version })
-      else await call('notifications/mark_all_read')
-      if (alive) await reload()
-    } catch (cause) { if (alive) error = errorText(cause) }
-    finally { if (alive) busy = false }
-  }
 
   async function snooze(until: number) {
     if (!laterItem) return
@@ -166,23 +146,14 @@
   {:else}
     <div class="grid gap-4">
       <div class="flex flex-wrap items-center gap-2">
-        <Segmented bind:value={scope} options={[{value:'open',label:t('noticeNeedsAction')},{value:'recent',label:t('noticeRecent')}]} label={t('noticeTitle')} disabled={busy} testid="reminders-scope" />
+        <span class="text-callout font-medium text-muted">{t('noticeNeedsAction')}</span>
         <span class="min-w-0 flex-1"></span>
         <button class={iconButtonClass()} title={t('refresh')} aria-label={t('refresh')} disabled={loading || busy} onclick={() => reload()}><Icon name="sync-now" /></button>
-        <DropdownMenu.Root dir={localeDir(locale())}>
-          <DropdownMenu.Trigger class={iconButtonClass()} aria-label={t('moreActions')} title={t('moreActions')} data-testid="reminders-menu"><Icon name="more" /></DropdownMenu.Trigger>
-          <DropdownMenu.Portal><DropdownMenu.Content class={`${menuContentClass} max-w-80`}>
-            <DropdownMenu.Item class={`${menuItemClass} whitespace-normal`} disabled={loading || busy || !(items.some(noticeUnread) || summary?.counts.actionable || summary?.counts.unread)} onSelect={() => markRead()} data-testid="reminders-read-all">{t('reminderReadAll')}</DropdownMenu.Item>
-            <p class="px-3 py-2 text-callout text-muted">{t('noticeMarkReadHint')}</p>
-            <DropdownMenu.Separator class="my-1 h-px bg-line" />
-            <DropdownMenu.Item class={menuItemClass} onSelect={() => go('/settings/notifications')}>{t('noticeSettings')}</DropdownMenu.Item>
-            {#if scope === 'recent'}<DropdownMenu.Item class={menuItemClass} disabled={busy || !selected} onSelect={clear}>{t('noticeClear')}</DropdownMenu.Item>{/if}
-          </DropdownMenu.Content></DropdownMenu.Portal>
-        </DropdownMenu.Root>
+        <button class={buttonClass('ghost', 'sm')} onclick={() => go('/settings/notifications')} data-testid="reminders-settings">{t('noticeSettings')}</button>
       </div>
       {#if error}<Notice failure={error} tone="danger">{error}</Notice><div><button class={buttonClass('secondary','sm')} disabled={loading || busy} onclick={() => reload()}>{t('retry')}</button></div>{/if}
       {#if step}<Notice icon="lock">{t('reminderUnlockHint')}{#snippet action()}<button class={buttonClass('secondary','sm')} disabled={$unlocking} onclick={step.run}>{t(step.label)}</button>{/snippet}</Notice>{/if}
-      {#if counts?.unverified}<div class="flex flex-wrap items-center gap-2 text-callout text-muted" role="status" data-testid="reminders-unverified"><span>{t('noticeVerifyHint')}</span>{#if scope === 'open'}<button class={buttonClass('ghost','xs')} onclick={() => scope = 'recent'}>{t('noticeRecent')}</button>{/if}</div>{/if}
+      {#if counts?.unverified}<div class="flex flex-wrap items-center gap-2 text-callout text-muted" role="status" data-testid="reminders-unverified"><span>{t('noticeVerifyHint')}</span></div>{/if}
       <ul class="divide-y divide-line" data-testid="reminders-list">
         {#each items as item (item.id)}
           <li class="flex items-start gap-1 rounded-lg pe-1 transition-colors duration-100 hover:bg-wash" data-testid="reminder-item">
@@ -190,15 +161,14 @@
             <DropdownMenu.Root dir={localeDir(locale())}>
               <DropdownMenu.Trigger class={iconButtonClass('ghost','md','mt-2 shrink-0')} aria-label={t('moreActions')} title={t('moreActions')} data-testid="reminder-menu"><Icon name="more" /></DropdownMenu.Trigger>
               <DropdownMenu.Portal><DropdownMenu.Content class={menuContentClass}>
-                {#if noticeUnread(item)}<DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => markRead(item)} data-testid="reminder-read">{t('markRead')}</DropdownMenu.Item>{/if}
                 <DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => open(item)}>{t('open')}</DropdownMenu.Item>
-                {#if item.open && item.actionable}<DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => { laterItem = item; laterNow = Date.now(); later = true }}>{t('noticeLater')}</DropdownMenu.Item>{/if}
+                {#if item.open}<DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => { laterItem = item; laterNow = Date.now(); later = true }}>{t('noticeLater')}</DropdownMenu.Item>{/if}
               </DropdownMenu.Content></DropdownMenu.Portal>
             </DropdownMenu.Root>
           </li>
         {:else}
           {#if error}{:else if loading}<Placeholder testid="reminders-loading" />
-          {:else}<li role="status"><Empty icon="bell" title={counts?.unverified ? t('noticeVerifyHint') : scope === 'open' ? t('reminderEmptyActions') : t('reminderEmpty')} description={!counts?.unverified && scope === 'open' ? t('reminderEmptyHint') : undefined} /></li>{/if}
+          {:else}<li role="status"><Empty icon="bell" title={t('reminderEmptyActions')} /></li>{/if}
         {/each}
       </ul>
       {#if cursor}<div><button class={buttonClass('secondary','sm')} disabled={loading || busy} onclick={() => load(true)}>{t('more')}</button></div>{/if}

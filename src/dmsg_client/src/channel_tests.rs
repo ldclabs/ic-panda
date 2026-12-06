@@ -332,7 +332,6 @@ fn notifications_timed_channel_mute_preserves_unread_and_never_replays_muted_arr
         .unwrap()
         .unwrap();
     assert_eq!(item.notified, item.version);
-    assert_eq!(item.observed, 0);
     assert!(!item.is_muted(until + 1));
     assert_eq!(crate::notifications::counts(&[item], until + 1).unread, 1);
 }

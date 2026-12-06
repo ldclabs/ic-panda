@@ -6,7 +6,6 @@
   import Empty from '../components/page/Empty.svelte'
   import { Tabs } from 'bits-ui'
   import { onMount, untrack } from 'svelte'
-  import { noticeVisibility } from '../notification-visibility'
   import { display, watchDisplays, type Mode } from '../display.svelte'
   import Avatar from '../components/Avatar.svelte'
   import { copyText } from '../components/clipboard'
@@ -90,11 +89,8 @@
   const order = $derived(box === 'sent' ? (outgoing.find((o) => o.order_id === selected) ?? null) : null)
   const wanted = $derived(new URLSearchParams(route.split('?')[1] ?? '').get('open'))
   const wantedTo = $derived(new URLSearchParams(route.split('?')[1] ?? '').get('to'))
-  const reportNotice = noticeVisibility(() => letter?.state === 'visible' && unlocked && loaded
-    ? { account: status.account, session: status.session, target: { kind: 'inbox', id: letter.order_id } } : null,
-    '[data-testid="letter"] > header', markOnOpen)
   $effect(() => { void openOrder; handledOrder = undefined })
-  $effect(() => { void selected; void letters; void loaded; void status?.session; reportNotice() })
+  $effect(() => { if (letter?.state === 'visible' && unlocked && loaded) markOnOpen() })
 
   const modeLabel: Record<string, Label> = { closed: 'closed', contacts: 'contactsOnly', free: 'free' }
   const orderStates: Record<string, Label> = { visible: 'orderDelivered', aborted: 'aborted' }

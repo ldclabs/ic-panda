@@ -9,7 +9,7 @@
   import { call, onChange, single } from '../rpc'
   import { lastRoute, noteRoute, visitRoute } from '../view-memory'
   import { namesChanged } from '../views/channels/names.svelte'
-  import type { NoticeStatus } from '../../shared/notifications'
+  import { routeNoticeTarget, type NoticeStatus } from '../../shared/notifications'
   import CommandPalette from './CommandPalette.svelte'
   import Moved from '../views/Moved.svelte'
   import LocalAccount from './LocalAccount.svelte'
@@ -87,7 +87,7 @@
   let reminderSnapshot = $state<{ session: string; account: string; accounts: NoticeStatus['accounts'] } | null>(null)
   const reminderAccounts = $derived(reminderSnapshot?.session === viewSession && reminderSnapshot?.account === status?.account ? reminderSnapshot?.accounts ?? [] : [])
   const activeCounts = $derived(reminderAccounts.find((entry) => entry.account === status?.account)?.counts)
-  const reminders = $derived(activeCounts ? activeCounts.actionable + activeCounts.unread : 0)
+  const reminders = $derived(activeCounts ? activeCounts.actionable : 0)
   let deliveries = $state<Delivery[]>([])
   const messageDeliveries = new MessageDeliveries((rows) => { deliveries = rows }, () => verified && status?.state === 'unlocked')
   let palette = $state(false)
@@ -127,6 +127,16 @@
   const unlocked = $derived(status?.state === 'unlocked')
   $effect(() => {
     if (!unlocked) nearbyReceiveOpen = false
+  })
+  $effect(() => {
+    if (!unlocked || local || !status?.account || !status?.session) {
+      void window.dmsg.notificationActive(null).catch(() => {})
+      return
+    }
+    // Channels tracks its active conversation in component state when no `?open=` query is present.
+    if (page === views.channels.path && !route.includes('?open=')) return
+    const target = routeNoticeTarget(route)
+    void window.dmsg.notificationActive({ account: status.account, session: status.session, target }).catch(() => {})
   })
   const legacyNotice = $derived(offers.some((nonce) => !dismissed.includes(nonce)))
   const setup = $derived(!!status && (setupStates.includes(status.state) || !!status.setup_pending))

@@ -6,7 +6,6 @@ struct RemindersView: View {
     @Environment(SessionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var recent = false
     @State private var items: [ReminderItem] = []
     @State private var next: UInt32?
     @State private var loading = false
@@ -17,33 +16,23 @@ struct RemindersView: View {
     @State private var request: UUID?
     @State private var itemScope = ""
     @State private var settingUp = false
-    @State private var reading: String?
-    @State private var confirmingRead = false
-    @State private var channelPreviews: [String: ChannelItem] = [:]
     private var selected: String { model.session?.account ?? "" }
-    private var scope: String { "\(model.unlocked):\(model.epoch):\(selected):\(recent):\(started):\(destination == nil)" }
+    private var scope: String { "\(model.unlocked):\(model.epoch):\(selected):\(started):\(destination == nil)" }
     private var category: ReminderCategory? {
         if selected == entry.account, case .summary(let category) = entry.target { return category }
         return nil
     }
     private var visibleItems: [ReminderItem] { items.filter { category == nil || $0.target.category == category } }
-    private var hasUnread: Bool {
-        items.contains(where: \.isUnread) || (model.notifications.status?.counts.actionable ?? 0) > 0 || (model.notifications.status?.counts.unread ?? 0) > 0
-    }
 
     var body: some View {
         List {
-            Section {
-                if (model.notifications.status?.accounts.count ?? 0) > 1 {
+            if (model.notifications.status?.accounts.count ?? 0) > 1 {
+                Section {
                     Label(model.accountIdentities[selected]?.name ?? selected, systemImage: "person.crop.circle")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .accessibilityIdentifier("reminders.current-account")
-                }
-                Picker(NoticeCopy.text("noticeTitle"), selection: $recent) {
-                    Text(NoticeCopy.text("noticeNeedsAction")).tag(false)
-                    Text(NoticeCopy.text("noticeRecent")).tag(true)
-                }.pickerStyle(.segmented).accessibilityIdentifier("reminders.scope")
-            }.listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }.listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
             if !model.unlocked, model.canUnlockWorkspace {
                 Section {
                     Button { Task { await model.fastUnlock() } } label: {
@@ -65,25 +54,24 @@ struct RemindersView: View {
                 }
                 ForEach(visibleItems) { item in
                     Button {
-                        if !model.openWorkspaceReminder(account: item.account, target: item.target, item: item) {
+                        if !model.openWorkspaceReminder(account: item.account, target: item.target) {
                             destination = ReminderDestination(account: item.account, target: item.target, item: item)
                         }
                     } label: {
-                        ReminderRow(item: item, channel: preview(for: item))
+                        ReminderRow(item: item)
                     }.buttonStyle(.plain).compactObjectRow().accessibilityIdentifier("reminders.item")
-                        .accessibilityValue(item.isUnread ? String(localized: "Unread reminder") : NoticeCopy.text("noticeRead"))
                         .swipeActions { itemActions(item) }
                         .contextMenu { itemActions(item) }
                         .accessibilityActions { itemActions(item) }
                 }
                 if !loading && !failed && visibleItems.isEmpty {
                     ContentUnavailableView {
-                        Label(recent ? String(localized: "No reminders yet") : String(localized: "Nothing needs your attention"), systemImage: "bell")
-                    } description: {
-                        if !recent { Text("You can find past reminders in Recent.") }
+                        Label(String(localized: "Nothing needs your attention"), systemImage: "bell")
                     }.listRowBackground(Color.clear)
                 }
                 if next != nil { LoadMoreRow(working: loading, trigger: items.count) { await load(more: true) } }
+            } header: {
+                Text(NoticeCopy.text("noticeNeedsAction"))
             }
             NotificationSetupPrompt { settingUp = true }
         }
@@ -92,23 +80,13 @@ struct RemindersView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
             ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Mark reminders for all accounts as read") { confirmingRead = true }
-                        .disabled(reading != nil || !hasUnread).accessibilityIdentifier("reminders.read-all")
-                        .accessibilityValue(String(model.notifications.status?.badge ?? 0))
-                    NavigationLink(NoticeCopy.text("noticeSettings")) { NotificationSettingsView() }.accessibilityIdentifier("reminders.settings")
-                    Button(NoticeCopy.text("noticeClear")) { Task { await clearRecent() } }.disabled(selected.isEmpty)
-                } label: { Label("More", systemImage: "ellipsis") }
-                    .accessibilityIdentifier("reminders.menu")
+                NavigationLink { NotificationSettingsView() } label: {
+                    Label(NoticeCopy.text("noticeSettings"), systemImage: "gearshape")
+                }.accessibilityIdentifier("reminders.settings")
             }
         }
-        .confirmationDialog("Mark reminders for all accounts as read", isPresented: $confirmingRead, titleVisibility: .visible) {
-            Button("Mark as read") { Task { await markRead() } }.accessibilityIdentifier("reminders.confirm-read-all")
-            Button("Cancel", role: .cancel) { }
-        } message: { Text(NoticeCopy.text("noticeMarkReadHint")) }
         .task {
             guard !started else { return }
-            if case .summary(let category) = entry.target { recent = category == .message || category == .service }
             if entry.ended || entry.retryRoute != nil || (entry.target != nil && (category == nil || entry.account != selected)) {
                 destination = ReminderDestination(account: entry.account ?? selected, target: entry.target, ended: entry.ended, retryRoute: entry.retryRoute)
             }
@@ -123,17 +101,8 @@ struct RemindersView: View {
         .accessibilityIdentifier("reminders.page")
     }
 
-    private func preview(for item: ReminderItem) -> ChannelItem? {
-        guard model.unlocked, selected == item.account, case .channel(let id) = item.target else { return nil }
-        return channelPreviews[id] ?? model.channels.first { $0.id == id }
-    }
-
     @ViewBuilder private func itemActions(_ item: ReminderItem) -> some View {
-        if item.isUnread {
-            Button("Mark as read") { Task { await markRead(item) } }
-                .tint(Theme.forest).disabled(reading != nil).accessibilityIdentifier("reminders.read.\(item.id)")
-        }
-        if item.open && item.actionable {
+        if item.open {
             Button(NoticeCopy.text("noticeLater")) { snoozing = item }.tint(Theme.forest)
         }
     }
@@ -142,59 +111,35 @@ struct RemindersView: View {
         guard !selected.isEmpty else { items = []; next = nil; return }
         let current = scope, offset = more ? next ?? 0 : 0
         let token = UUID(); request = token
-        let identity = "\(selected):\(recent)"
-        if itemScope != identity { items = []; next = nil; itemScope = identity }
-        loading = true; failed = false; channelPreviews = [:]
+        if itemScope != selected { items = []; next = nil; itemScope = selected }
+        loading = true; failed = false
         defer { if request == token { loading = false } }
-        if model.uiTesting { items = model.notifications.fixtureItems.filter { $0.account == selected && (recent || $0.open && $0.actionable) }; next = nil; return }
+        if model.uiTesting {
+            let now = NotificationTime.now
+            items = model.notifications.fixtureItems.filter { $0.account == selected && $0.isActionable(at: now) }
+            next = nil
+            return
+        }
         do {
             guard let engine = model.engine else { return }
-            let page: ReminderPage = try model.decode(try await engine.notificationItems(selected: selected, scope: recent ? .recent : .needsAction, offset: offset))
+            let page: ReminderPage = try model.decode(try await engine.notificationItems(selected: selected, offset: offset))
             guard scope == current, request == token, !Task.isCancelled else { return }
             items = more ? items + page.items : page.items; next = page.next
-            if model.unlocked {
-                let channels = try? await engine.channels()
-                guard scope == current, request == token, !Task.isCancelled else { return }
-                channelPreviews = Dictionary((channels?.items ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
-            }
         } catch { if scope == current && !Task.isCancelled { failed = true } }
-    }
-
-    private func clearRecent() async {
-        do { try await model.engine?.notificationClearRecent(selected: selected); await load() }
-        catch { model.report(error) }
-    }
-
-    private func markRead(_ item: ReminderItem? = nil) async {
-        guard reading == nil else { return }
-        let epoch = model.epoch
-        reading = item?.id ?? "all"
-        defer { reading = nil }
-        do {
-            try await model.notifications.markRead(model, item: item)
-            guard epoch == model.epoch, !Task.isCancelled else { return }
-            await load()
-            guard epoch == model.epoch, !Task.isCancelled else { return }
-            model.notice = String(localized: "Reminders marked as read")
-        } catch { if epoch == model.epoch { model.report(error) } }
     }
 }
 
 private struct ReminderRow: View {
     let item: ReminderItem
-    let channel: ChannelItem?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if !typeSize.isAccessibilitySize { ObjectIcon(name: item.target.symbol) }
             VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(channel?.name ?? item.title).font(.headline).foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if item.isUnread { Circle().fill(Theme.forest).frame(width: 7, height: 7).accessibilityHidden(true) }
-                }
-                Text(channel.flatMap { $0.preview.isEmpty ? nil : $0.preview } ?? item.body)
+                Text(item.title).font(.headline).foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(item.body)
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { metadata }
@@ -213,7 +158,7 @@ private struct ReminderRow: View {
 
     @ViewBuilder private var metadata: some View {
         Text(verbatim: listDateText(ConversationTimeline.date(item.updatedAt)))
-        if item.open && item.actionable { Text(NoticeCopy.text("noticeNeedsAction")) }
+        if item.open { Text(NoticeCopy.text("noticeNeedsAction")) }
     }
 }
 

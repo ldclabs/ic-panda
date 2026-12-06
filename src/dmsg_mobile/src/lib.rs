@@ -33,9 +33,7 @@ pub use messaging::LetterDraftInput;
 mod nearby;
 pub use nearby::{NearbyDestination, NearbyFileItem, NearbyFileReader, NearbyStagedFile};
 mod notifications;
-pub use notifications::{
-    NotificationPresentationContext, NotificationPresentationResult, ReminderScope, VisibleReminder,
-};
+pub use notifications::{NotificationPresentationContext, NotificationPresentationResult};
 mod operation;
 mod passkey;
 mod platform;

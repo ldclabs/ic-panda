@@ -49,7 +49,7 @@ import { Notifications } from './notifications'
 import { isNoticeAccount, isNoticeHash, isNoticeSequence, isNoticeTarget, noticeCategories, noticeRoute, type NoticeCategory, type NoticeBatch, type NoticeItem, type NoticePreferences, type NoticeStatus, type NoticeTarget } from '../shared/notifications'
 import { quietUntil, validTimeZone } from '../shared/notification-time'
 import { notificationBody, notificationText } from '../shared/notification-text'
-import type { NoticeVisibility } from '../shared/contract'
+import type { NoticeActive } from '../shared/contract'
 import { textFor } from './text'
 import { boundsOnScreen, isViewRoute, readDesktopState, type DesktopState } from './desktop-state'
 import { trayVariant } from './tray-state'
@@ -96,10 +96,7 @@ let noticeLegacyAttempted = false
 let noticeActivation: string | null = null
 let noticeLastResult: 'submitted' | 'shown' | 'failed' | undefined
 let screenLocked = false
-// Only the version explicitly opened may be acknowledged by its visible destination.
-const noticeReads = new Map<number, { account: string; session: string; id: string; version: string }>()
-const noticeViewports = new Map<number, { id: string; version: string; stage: number }>()
-const noticeViewEpoch = new Map<number, number>()
+const noticeActive = new Map<number, { account: string; session: string; target: NoticeTarget }>()
 let pendingLink: string | null = null
 let trayState = 'connecting'
 let trayLocal = false
@@ -204,25 +201,25 @@ function harden(window: BrowserWindow) {
   window.on('closed', resumeShortcuts)
   window.webContents.on('did-start-navigation', resumeShortcuts)
   window.webContents.on('render-process-gone', resumeShortcuts)
-  const clearViewport = () => {
-    const id = windowId
-    noticeViewports.delete(id)
-    noticeViewEpoch.set(id, (noticeViewEpoch.get(id) ?? 0) + 1)
+  const onFocusLoss = () => {
     noticeEpoch++
     void refreshNotices()
   }
   const windowId = window.webContents.id
-  window.on('closed', () => { noticeReads.delete(windowId); noticeViewports.delete(windowId); noticeViewEpoch.delete(windowId) })
-  window.on('blur', clearViewport)
-  window.on('hide', clearViewport)
-  window.on('minimize', clearViewport)
+  window.on('closed', () => { noticeActive.delete(windowId) })
+  window.on('blur', onFocusLoss)
+  window.on('hide', onFocusLoss)
+  window.on('minimize', onFocusLoss)
   window.on('focus', () => {
     noticeEpoch++
-    window.webContents.send('dmsg:event', { type: 'notifications/focus' })
     void refreshNotices()
   })
   window.on('show', () => void refreshNotices())
-  window.webContents.on('did-navigate-in-page', clearViewport)
+  window.webContents.on('did-navigate', () => {
+    noticeActive.delete(windowId)
+    noticeEpoch++
+    void refreshNotices()
+  })
 }
 
 /** The language the person picked in the main window, kept in the app's profile. */
@@ -485,7 +482,7 @@ handle('dmsg:contacts-pick-vcard', 'main', async () => {
 })
 
 handle('dmsg:call', 'any', (event, method: string, params: unknown) => {
-  if (['notifications/settings_set', 'notifications/snooze', 'notifications/clear_recent', 'notifications/mark_read', 'notifications/mark_all_read'].includes(method)) trust(event, 'main')
+  if (['notifications/settings_set', 'notifications/snooze'].includes(method)) trust(event, 'main')
   if (method === 'notifications/settings_set') {
     const zone = (params as { settings?: { quiet_hours?: { timezone?: unknown } } })?.settings?.quiet_hours?.timezone
     if (zone !== undefined && (typeof zone !== 'string' || !validTimeZone(zone))) throw new DaemonError('INVALID_INPUT', 'Time zone')
@@ -1207,7 +1204,7 @@ function noticePlatformResult(result: 'submitted' | 'shown' | 'failed') {
 
 async function openNotice(account: string, target: NoticeTarget, id?: string, native = false, version?: string) {
   if (!isNoticeAccount(account) || !isNoticeTarget(target)) throw new DaemonError('INVALID_INPUT', 'Notification target')
-  const entry = `/reminders?account=${account}${id ? `&item=${id}` : ''}${version ? `&version=${version}` : ''}${target.kind === 'summary' && ['message', 'service'].includes(target.id) ? '&scope=recent' : ''}`
+  const entry = `/reminders?account=${account}${id ? `&item=${id}` : ''}${version ? `&version=${version}` : ''}`
   const status = await daemon.call('daemon/status').catch(() => null) as { account?: string; state?: string; session?: string } | null
   if (!status) return showMain(entry)
   if (native) {
@@ -1215,18 +1212,30 @@ async function openNotice(account: string, target: NoticeTarget, id?: string, na
     if (!prefs?.account?.enabled) return showMain(`${entry}&ended=1`)
   }
   if (status.account !== account || status.state !== 'unlocked') return showMain(entry)
+  let resolvedTarget = target
   // Read through the original business interface before navigating. A completed
   // approval still opens that approval's result, never another waiting request.
   try {
-    switch (target.kind) {
-      case 'approval': await daemon.call('approval/show', { id: target.id }); break
-      case 'channel': await daemon.call('channel/show', { id: target.id }); break
+    switch (resolvedTarget.kind) {
+      case 'approval': await daemon.call('approval/show', { id: resolvedTarget.id }); break
+      case 'channel': await daemon.call('channel/show', { id: resolvedTarget.id }); break
       case 'inbox': await daemon.call('inbox/list'); break
+      case 'email':
+        if (resolvedTarget.id) {
+          try { await daemon.call('email/get', { email_id: resolvedTarget.id }) }
+          catch (error) {
+            if (error instanceof DaemonError && error.code === 'NOT_FOUND') resolvedTarget = { kind: 'email', id: null }
+            else throw error
+          }
+        } else {
+          await daemon.call('email/counts')
+        }
+        break
       case 'recovery': await daemon.call('account/security'); break
       case 'wallet': {
-        const proposal = Number(target.id.proposal)
+        const proposal = Number(resolvedTarget.id.proposal)
         if (!Number.isSafeInteger(proposal)) return showMain(`${entry}&ended=1`)
-        await daemon.call('wallet/proposal', { wallet: target.id.wallet, id: proposal })
+        await daemon.call('wallet/proposal', { wallet: resolvedTarget.id.wallet, id: proposal })
         break
       }
       case 'plan': await daemon.call('plan/status', { mode: 'fresh' }); break
@@ -1237,16 +1246,11 @@ async function openNotice(account: string, target: NoticeTarget, id?: string, na
   }
   const current = await daemon.call('daemon/status').catch(() => null) as { account?: string; state?: string; session?: string } | null
   if (!current || current.account !== account || current.state !== 'unlocked' || current.session !== status.session) return showMain(entry)
-  if (target.kind === 'approval') showApproval(target.id)
+  if (resolvedTarget.kind === 'approval') showApproval(resolvedTarget.id)
   else {
-    let route = noticeRoute(target)
-    if (target.kind === 'summary') route += `&account=${account}`
-    else if (id) route += `${route.includes('?') ? '&' : '?'}reminder=${id}`
+    let route = noticeRoute(resolvedTarget)
+    if (resolvedTarget.kind === 'summary' && route === '/reminders') route += `?account=${account}`
     showMain(route)
-  }
-  const window = target.kind === 'approval' ? approval : main
-  if (window && id && version && current.session) {
-    noticeReads.set(window.webContents.id, { account, session: current.session, id, version })
   }
 }
 
@@ -1263,7 +1267,7 @@ const refreshNotices = single(async () => {
   if (!daemon.connected || quitting) return
   const epoch = noticeEpoch
   try {
-    const status = await daemon.call('daemon/status') as { account_kind?: string; offline_mode?: boolean; state?: string; session?: string }
+    const status = await daemon.call('daemon/status') as { account?: string; account_kind?: string; offline_mode?: boolean; state?: string; session?: string }
     if (epoch !== noticeEpoch) return
     if (status.state !== 'unlocked') void forgetCopied()
     trayLocal = status.account_kind === 'local'
@@ -1294,10 +1298,14 @@ const refreshNotices = single(async () => {
     // not unread work and must not turn a zero count back into a Dock dot.
     if (process.platform === 'darwin') app.dock?.setBadge(badge > 99 ? '99+' : badge ? String(badge) : '')
     updateTray(state)
-    const visible = noticeForeground() ? [...noticeViewports.values()] : []
+    const foreground = noticeForeground()
+    const focusedWindow = foreground ? [main, approval].find((window) => window && !window.isDestroyed() && window.isFocused() && window.isVisible()) : undefined
+    const activeEntry = focusedWindow ? noticeActive.get(focusedWindow.webContents.id) : undefined
+    const activeTarget = foreground && status.state === 'unlocked' && activeEntry && activeEntry.account === status.account && activeEntry.session === status.session
+      ? activeEntry.target : null
     await daemon.call('notifications/context', { session: status.session, locale, context: {
       now: 0, allowed: Notification.isSupported() && preferences.global.enabled,
-      foreground: noticeForeground(), viewing: false, visible, remote_viewed: false,
+      foreground, active_target: activeTarget,
       quiet_until: quietUntil(preferences.global, Date.now()), can_update: false, remote_owner: false
     } })
     if (epoch !== noticeEpoch) return
@@ -1349,46 +1357,20 @@ handle('dmsg:notification-open', 'any', async (_event, account: string, id: stri
   if (version && BigInt(version) > BigInt(item.version)) throw new DaemonError('VERSION_CONFLICT', 'Notification version')
   await openNotice(account, item.target, id, false, version ?? item.version)
 })
-handle('dmsg:notification-visible', 'any', async (event, value: NoticeVisibility | null) => {
+handle('dmsg:notification-active', 'any', (event, value: NoticeActive | null) => {
   const sender = event.sender.id
-  const revision = (noticeViewEpoch.get(sender) ?? 0) + 1
-  noticeViewEpoch.set(sender, revision)
-  noticeViewports.delete(sender)
-  const window = BrowserWindow.fromWebContents(event.sender)
-  if (!value || !window?.isFocused() || !window.isVisible() || screenLocked) { void refreshNotices(); return false }
-  if (!isNoticeAccount(value.account) || typeof value.session !== 'string'
-    || (value.id !== undefined && !isNoticeHash(value.id))
-    || (value.target !== undefined && !isNoticeTarget(value.target))
-    || (value.version !== undefined && !isNoticeSequence(value.version))
-    || (value.watermark !== undefined && !isNoticeSequence(value.watermark))
-    || (value.acknowledgeOnly !== undefined && typeof value.acknowledgeOnly !== 'boolean')) throw new DaemonError('INVALID_INPUT', 'Notification visibility')
-  if (value.acknowledgeOnly) {
-    const opened = noticeReads.get(sender)
-    if (!opened || opened.id !== value.id || opened.account !== value.account || opened.session !== value.session) return false
-    const current = await daemon.call('daemon/status') as { account?: string; session?: string; state?: string }
-    if (noticeReads.get(sender) !== opened || current.account !== opened.account || current.session !== opened.session || current.state !== 'unlocked'
-      || noticeViewEpoch.get(sender) !== revision || window.isDestroyed() || !window.isFocused() || !window.isVisible() || screenLocked) return false
-    try {
-      await daemon.call('notifications/mark_read', { account: opened.account, id: opened.id, version: opened.version })
-      if (noticeReads.get(sender) === opened) noticeReads.delete(sender)
-      void refreshNotices()
-      return true
-    } catch { return false }
+  if (!value || value.target === null) {
+    noticeActive.delete(sender)
+    noticeEpoch++
+    void refreshNotices()
+    return
   }
-  const seen = await daemon.call('notifications/observed', value) as { id: string; version: string; stage: number }
-  if (noticeViewEpoch.get(sender) !== revision || window.isDestroyed() || !window.isFocused() || !window.isVisible() || screenLocked) return false
-  noticeViewports.set(sender, seen)
-  const opened = noticeReads.get(sender)
-  if (opened && opened.account === value.account && opened.session === value.session && opened.id === seen.id && BigInt(opened.version) <= BigInt(seen.version)) {
-    // Local acknowledgement is independent of business receipts and never blocks
-    // the loaded view. A newer reminder stays unread; a failed save can retry on focus.
-    try {
-      await daemon.call('notifications/mark_read', { account: opened.account, id: opened.id, version: opened.version })
-      if (noticeReads.get(sender) === opened) noticeReads.delete(sender)
-    } catch { /* Keep the original acknowledgement pending. */ }
+  if (!isNoticeAccount(value.account) || typeof value.session !== 'string' || !isNoticeTarget(value.target)) {
+    throw new DaemonError('INVALID_INPUT', 'Notification target')
   }
+  noticeActive.set(sender, { account: value.account, session: value.session, target: value.target })
+  noticeEpoch++
   void refreshNotices()
-  return true
 })
 
 
@@ -1586,8 +1568,7 @@ daemon.on('event', (event: DaemonEvent) => {
   broadcast('dmsg:event', event)
   if (['notifications/changed', 'session/changed', 'resync', 'sync/changed', 'sync/finished'].includes(event.type)) {
     noticeEpoch++
-    if (event.type === 'session/changed' || event.type === 'resync') noticeViewports.clear()
-    if (event.type === 'session/changed') noticeReads.clear()
+    if (event.type === 'session/changed' || event.type === 'resync') noticeActive.clear()
     void refreshNotices()
   }
 })
@@ -1663,7 +1644,7 @@ app.whenReady().then(async () => {
   const lockForAbsence = () => {
     if (desktop.lockOnScreenLock && daemon.connected) daemon.call('session/lock').catch(() => {})
   }
-  powerMonitor.on('lock-screen', () => { screenLocked = true; noticeViewports.clear(); noticeEpoch++; lockForAbsence(); void refreshNotices() })
+  powerMonitor.on('lock-screen', () => { screenLocked = true; noticeActive.clear(); noticeEpoch++; lockForAbsence(); void refreshNotices() })
   powerMonitor.on('suspend', lockForAbsence)
   powerMonitor.on('unlock-screen', () => { screenLocked = false; noticeEpoch++; void refreshNotices() })
   powerMonitor.on('resume', () => { noticeEpoch++; void refreshNotices(); networkReturned() })

@@ -5,7 +5,6 @@
   import Confirm from '../components/Confirm.svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import { focusListRow } from '../components/list-keys'
-  import { noticeVisibility } from '../notification-visibility'
   import LinkedText from '../components/LinkedText.svelte'
   import { followLink } from '../components/link-confirm.svelte'
   import { webDestination, emailHtmlContent } from './email/links'
@@ -92,12 +91,6 @@
   let openingLink = ''
   const dark = new MediaQuery('(prefers-color-scheme: dark)')
   let previousSearch = ''
-  const reportLetter = noticeVisibility(() => {
-    const id = detail?.summary.email_id
-    return unlocked && id?.startsWith('legacy:') && (!compact || reading)
-      ? { account: status.account, session: status.session, target: { kind: 'inbox', id: id.slice(7) } } : null
-  }, '[data-testid="email-reader-heading"]')
-  $effect(() => { void detail; void reading; void compact; reportLetter() })
   let savingAttachment = $state(false)
   let returnFromCompose: HTMLElement | null = null
   let composeFrom = $state('')
@@ -634,11 +627,12 @@
       if (selectedId && thread?.anchor === selectedId) void loadThread(selectedId)
       if (folder === 'screener') void pool()
     })
+    const offHint = onChange(['email/hint'], () => { void syncRemote() })
     const offSettings = onChange(['email/settings_changed'], refreshSettings)
     const offContacts = onChange(['contacts/changed'], () => {
       if (detail) void resolveContactHandles(detail)
     })
-    return () => { offList(); offSettings(); offContacts() }
+    return () => { offList(); offHint(); offSettings(); offContacts() }
   })
 
   onDestroy(() => {

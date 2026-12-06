@@ -1920,6 +1920,16 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     let mut incoming = 0;
     let mut sent = 0;
     let mut inbox_cursor = 0;
+    let email_baseline = h
+        .with(|c| {
+            Ok(c.workspace
+                .store
+                .meta::<u64>(EMAIL_CURSOR_KEY)?
+                .unwrap_or(0)
+                == 0)
+        })
+        .await?;
+    let mut latest_arrival: Option<(u64, String)> = None;
     for (stream, key) in [
         ("emails", EMAIL_CURSOR_KEY),
         ("emails-index", EMAIL_INDEX_CURSOR_KEY),
@@ -1932,10 +1942,22 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
             let page = email_page(&h, stream, cursor).await?;
             let full = page.entries.len() == 100;
             if key == EMAIL_CURSOR_KEY {
-                incoming += apply_incoming_page(&h, trust.as_ref(), page.entries).await?;
+                let (count, arrival) =
+                    apply_incoming_page(&h, trust.as_ref(), page.entries).await?;
+                incoming += count;
+                if let Some((seq, id)) = arrival
+                    && latest_arrival.as_ref().is_none_or(|(prev, _)| seq > *prev)
+                {
+                    latest_arrival = Some((seq, id));
+                }
                 inbox_cursor = page.next_cursor;
-                h.with(|c| save_email_cursor(c, key, cursor, page.next_cursor))
-                    .await?;
+                let now = now_ms();
+                let page_arrival = latest_arrival.clone();
+                h.with(|c| {
+                    save_email_cursor(c, key, cursor, page.next_cursor)?;
+                    c.project_email_notification(now, page_arrival, email_baseline)
+                })
+                .await?;
             } else {
                 sent += h
                     .with(|c| {
@@ -2095,12 +2117,18 @@ async fn apply_incoming_page<H: Hold>(
     h: &Unlocked<'_, H>,
     trust: Option<&crate::evidence::Trust>,
     entries: Vec<Json>,
-) -> Result<usize> {
+) -> Result<(usize, Option<(u64, String)>)> {
     let mut synced_incoming = 0usize;
+    let mut latest_arrival: Option<(u64, String)> = None;
     let mut header_writebacks: Vec<(String, u64, String)> = Vec::new();
+    let me = h.account.to_string();
 
     for row in entries {
         let val = &row["value"];
+        let row_cursor = row["cursor"]
+            .as_u64()
+            .or_else(|| val["cursor"].as_u64())
+            .unwrap_or(0);
         let Some(email_id) = val["email_id"].as_str() else {
             continue;
         };
@@ -2151,7 +2179,20 @@ async fn apply_incoming_page<H: Hold>(
                 synced_incoming += 1;
                 continue;
             }
-            other => other,
+            other => {
+                if other.is_none()
+                    && folder == "inbox"
+                    && !read
+                    && sender_account.as_deref() != Some(me.as_str())
+                    && row_cursor > 0
+                    && latest_arrival
+                        .as_ref()
+                        .is_none_or(|(prev, _)| row_cursor > *prev)
+                {
+                    latest_arrival = Some((row_cursor, email_id.to_string()));
+                }
+                other
+            }
         };
 
         // Try to decrypt inline messages immediately; larger R2 messages stay lazy-loaded on open or decrypted if small.
@@ -2534,7 +2575,7 @@ async fn apply_incoming_page<H: Hold>(
         .await;
     }
 
-    Ok(synced_incoming)
+    Ok((synced_incoming, latest_arrival))
 }
 
 fn apply_header_index(c: &Client, idx: EmailHeaderIndex) -> Result<()> {
@@ -2962,6 +3003,7 @@ pub async fn decide_screener<H: Hold>(
         } else {
             c.delete_cached_email(email_id)?;
         }
+        c.project_email_notification(now_ms(), None, true)?;
         Ok(())
     })
     .await?;
@@ -3024,6 +3066,7 @@ pub async fn mark_email<H: Hold>(
             }
             c.save_cached_email(&item)?;
         }
+        c.project_email_notification(now_ms(), None, true)?;
         Ok(())
     })
     .await?;

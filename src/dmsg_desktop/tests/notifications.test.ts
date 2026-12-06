@@ -111,12 +111,14 @@ test('only closed targets and lossless sequence strings reach the presenter', ()
   assert.equal(f.options.length, 0)
   assert.equal(noticeRoute({ kind: 'approval', id: 'c'.repeat(64) }), `/approvals?open=${'c'.repeat(64)}`)
   assert.equal(noticeRoute({ kind: 'inbox', id: 'c'.repeat(64) }), `/inbox?open=legacy:${'c'.repeat(64)}`)
+  assert.equal(noticeRoute({ kind: 'email', id: null }), '/inbox')
+  assert.equal(noticeRoute({ kind: 'email', id: 'c'.repeat(64) }), `/inbox?open=${'c'.repeat(64)}`)
   assert.equal(noticeRoute({ kind: 'recovery', id: 'c'.repeat(64) }), '/settings/recovery')
-  assert.equal(noticeRoute({ kind: 'summary', id: 'service' }), '/reminders?scope=recent')
+  assert.equal(noticeRoute({ kind: 'summary', id: 'service' }), '/reminders')
+  assert.equal(noticeRoute({ kind: 'summary', id: 'message' }), '/channels')
   assert.equal(noticeRoute({ kind: 'service', id: 'network:1' }), '/settings/session')
   assert.equal(noticeRoute({ kind: 'service', id: 'registration:1' }), '/settings/notifications')
-  for (const method of ['notifications/mark_read', 'notifications/mark_all_read']) assert.equal(isRead(method), false)
-  for (const method of ['notifications/next', 'notifications/result', 'notifications/context', 'notifications/observed']) assert.equal(isRead(method), false)
+  for (const method of ['notifications/next', 'notifications/result', 'notifications/context', 'notifications/observed', 'notifications/mark_read', 'notifications/mark_all_read', 'notifications/clear_recent']) assert.equal(isRead(method), false)
   for (const method of ['notifications/list', 'notifications/status', 'notifications/settings']) assert.equal(isRead(method), true)
 })
 
@@ -144,7 +146,7 @@ test('security alerts need the device, account and security category all on', ()
   const categories = { security: { enabled: true, sound: true }, action: { enabled: true, sound: false }, message: { enabled: true, sound: false }, service: { enabled: true, sound: false } }
   const preferences: NoticePreferences = {
     global: { revision: 0, enabled: false, paused_until: null, quiet_hours: null, security_exception: false, badge: 'all' },
-    account: { revision: 0, enabled: false, categories, merge_devices: true, agent_mail: {}, remote_revision: 0 },
+    account: { revision: 0, enabled: false, categories, agent_mail: {}, remote_revision: 0 },
     account_id: '040g2081040g2081040g', remote_supported: false
   }
   assert.equal(securityAlertsOn(preferences), false)

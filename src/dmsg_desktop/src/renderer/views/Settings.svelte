@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { reminderVisibility } from '../notification-visibility'
   import { syncState } from '../sync-state'
   import { onMount, untrack } from 'svelte'
   import { display, watchDisplays, type Mode } from '../display.svelte'
@@ -85,8 +84,6 @@
   let lastPart: SettingsPage | undefined
   let errors = $state<Record<string, string>>({})
   let loaded = $state<Record<string, boolean>>({})
-  const reportReminder = reminderVisibility(() => ({ status, ready: !local && part === 'session' && !!loaded.account && !errors.account }), '[data-testid="settings-sync"]')
-  $effect(() => { void status; void route; void loaded.account; void errors.account; reportReminder() })
   const sessionKey = $derived(`${status?.account ?? ''}:${status?.state ?? ''}`)
   const current = (turn: number) => alive && generation === turn
 

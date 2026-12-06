@@ -5,16 +5,18 @@ import UserNotifications
 @testable import dMsg
 
 final class NotificationTests: XCTestCase {
-    func testServiceRemindersDescribeTheIssueAndKeepAnIndependentReadState() throws {
-        let network = try decode(#"{"id":"network","account":"a","target":{"kind":"service","id":"network:1"},"version":"9","open":true,"actionable":true,"first_at":1,"updated_at":1,"observed":"9","stage":1}"#, as: ReminderItem.self)
-        XCTAssertTrue(network.isUnread, "Visibility is separate from explicit acknowledgement")
-        var read = network; read.readVersion = "9"
-        XCTAssertFalse(read.isUnread)
-        XCTAssertTrue(read.open && read.actionable)
-        read.readVersion = "8"; XCTAssertTrue(read.isUnread)
-        let registration = try decode(#"{"id":"registration","account":"a","target":{"kind":"service","id":"registration:1"},"version":"1","open":true,"actionable":true,"first_at":1,"updated_at":1,"observed":"0","stage":1}"#, as: ReminderItem.self)
+    func testServiceAndPlanRemindersComputeDynamicActionability() throws {
+        let network = try decode(#"{"id":"network","account":"a","target":{"kind":"service","id":"network:1"},"version":"9","sync_seq":"9","open":true,"first_at":1,"updated_at":1,"stage":1}"#, as: ReminderItem.self)
+        XCTAssertTrue(network.isActionable(at: 100))
+        let registration = try decode(#"{"id":"registration","account":"a","target":{"kind":"service","id":"registration:1"},"version":"1","sync_seq":"1","open":true,"first_at":1,"updated_at":1,"stage":1}"#, as: ReminderItem.self)
         XCTAssertNotEqual(network.title, registration.title)
         XCTAssertNotEqual(network.body, registration.body)
+        let plan = try decode(#"{"id":"plan","account":"a","target":{"kind":"plan","id":"\#(String(repeating: "b", count: 64))"},"version":"1","open":true,"first_at":1,"updated_at":1,"deadline":100000000,"stage":1}"#, as: ReminderItem.self)
+        XCTAssertFalse(plan.isActionable(at: 100_000_000 - 86_400_001))
+        XCTAssertTrue(plan.isActionable(at: 100_000_000 - 86_400_000))
+        let email = try decode(#"{"id":"email","account":"a","target":{"kind":"email","id":null},"version":"2","sync_seq":"3","hint_id":"\#(String(repeating: "c", count: 64))","open":true,"unread":2,"first_at":1,"updated_at":1,"stage":0}"#, as: ReminderItem.self)
+        XCTAssertFalse(email.isActionable(at: 100))
+        XCTAssertEqual(email.hintId, String(repeating: "c", count: 64))
     }
 
     @MainActor
@@ -132,6 +134,8 @@ final class NotificationTests: XCTestCase {
             .init(account: "current", enabled: true, counts: .init(actionable: 0, unread: 0, unverified: true))
         ], badge: 0, enabled: false)
         XCTAssertEqual(status.reminderCount(for: "current"), 0)
+        XCTAssertEqual(status.actionableCount(for: "current"), 0)
+        XCTAssertEqual(status.actionableCount(for: "other"), 2)
         XCTAssertEqual(status.reminderCount(for: "other"), 122)
         XCTAssertEqual(status.reminderCount(for: "missing"), 0)
         XCTAssertTrue(status.hasReminders(for: "current"))
@@ -141,6 +145,9 @@ final class NotificationTests: XCTestCase {
     func testTargetsKeepExactWalletVersionsAndRejectUnknownNavigation() throws {
         let target = ReminderTarget.wallet("aaaaa-aa", "18446744073709551615")
         XCTAssertEqual(try decode(NoticeEncoding.json(target), as: ReminderTarget.self), target)
+        XCTAssertEqual(try decode(#"{"kind":"email","id":null}"#, as: ReminderTarget.self), .email(nil))
+        let emailHash = String(repeating: "d", count: 64)
+        XCTAssertEqual(try decode(NoticeEncoding.json(ReminderTarget.email(emailHash)), as: ReminderTarget.self), .email(emailHash))
         for json in [
             #"{"kind":"url","id":"https://example.com"}"#,
             #"{"kind":"channel","id":"not-a-hash"}"#,
@@ -152,7 +159,7 @@ final class NotificationTests: XCTestCase {
     @MainActor
     func testDeliverySummaryIdentifiesWhichSettingControlsAlerts() {
         var preferences = NoticePreferences(global: .init(revision: 1, enabled: false, pausedUntil: nil, quietHours: nil, securityException: false, badge: "all"),
-            account: .init(revision: 1, enabled: false, categories: [:], mergeDevices: true, agentMail: [:], remoteRevision: 0), accountId: "test", remoteSupported: true)
+            account: .init(revision: 1, enabled: false, categories: [:], agentMail: [:], remoteRevision: 0), accountId: "test", remoteSupported: true)
         func text(_ permission: UNAuthorizationStatus, alerts: UNNotificationSetting = .enabled) -> String {
             NotificationSettingsView.deliverySummary(permission: permission, alerts: alerts, saved: preferences, at: .now)
         }
@@ -170,7 +177,7 @@ final class NotificationTests: XCTestCase {
     func testSecurityAlertsNeedDeviceAccountAndCategory() {
         let categories = Dictionary(uniqueKeysWithValues: ReminderCategory.allCases.map { ($0.rawValue, NoticeCategoryPreference(enabled: true, sound: false)) })
         var preferences = NoticePreferences(global: .init(revision: 0, enabled: false, pausedUntil: nil, quietHours: nil, securityException: false, badge: "all"),
-            account: .init(revision: 0, enabled: false, categories: categories, mergeDevices: true, agentMail: [:], remoteRevision: 0), accountId: "a", remoteSupported: true)
+            account: .init(revision: 0, enabled: false, categories: categories, agentMail: [:], remoteRevision: 0), accountId: "a", remoteSupported: true)
         XCTAssertFalse(preferences.securityAlertsOn)
         preferences.global.enabled = true
         XCTAssertFalse(preferences.securityAlertsOn)
@@ -229,10 +236,10 @@ final class NotificationTests: XCTestCase {
             XCTFail("Stale settings overwrote the saved revision")
         } catch MobileError.Failure(let code) { XCTAssertEqual(code, "VERSION_CONFLICT") }
         do {
-            _ = try await engine.notificationItems(selected: "080g2081040g2081040g", scope: .recent, offset: 0)
+            _ = try await engine.notificationItems(selected: "080g2081040g2081040g", offset: 0)
             XCTFail("Unbound account exposed reminder state")
         } catch MobileError.Failure { }
-        let batch = try decode(try await engine.notificationNext(context: .init(allowed: true, foreground: true, quietUntil: nil, visible: [])).json, as: ReminderBatch.self)
+        let batch = try decode(try await engine.notificationNext(context: .init(allowed: true, foreground: true, quietUntil: nil, activeTargetJson: nil)).json, as: ReminderBatch.self)
         XCTAssertTrue(batch.plans.isEmpty)
         engine.lockNow()
         do {
@@ -268,7 +275,7 @@ final class NotificationTests: XCTestCase {
         ]
         XCTAssertEqual(SessionModel.unreadConversationCount(channels), 2)
 
-        let unverified = try decode(#"{"id":"u","account":"a","target":{"kind":"channel","id":"\#(String(repeating: "a", count: 64))"},"version":"3","open":true,"actionable":false,"unread":1,"unverified":true,"first_at":1,"updated_at":1,"observed":"0","stage":0}"#, as: ReminderItem.self)
+        let unverified = try decode(#"{"id":"u","account":"a","target":{"kind":"channel","id":"\#(String(repeating: "a", count: 64))"},"version":"3","open":true,"unread":1,"unverified":true,"first_at":1,"updated_at":1,"stage":0}"#, as: ReminderItem.self)
         XCTAssertTrue(unverified.isUnverified)
     }
 }

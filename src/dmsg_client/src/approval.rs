@@ -724,7 +724,6 @@ impl Client {
             &(&item.account, &request.source),
         ));
         item.open = request.state == State::AwaitingUser;
-        item.actionable = item.open;
         item.deadline = Some(request.expires_at);
         notifications::upsert(&self.workspace.store, item)?;
         Ok(())

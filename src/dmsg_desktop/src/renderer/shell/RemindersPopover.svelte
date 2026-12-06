@@ -1,22 +1,20 @@
 <script lang="ts">
-  import { DropdownMenu, Popover } from 'bits-ui'
+  import { Popover } from 'bits-ui'
   import { onMount, untrack } from 'svelte'
   import Icon from '../components/Icon.svelte'
   import Notice from '../components/page/Notice.svelte'
-  import Segmented from '../components/Segmented.svelte'
   import ReminderRow from '../views/reminders/ReminderRow.svelte'
   import { localeDir } from '../../shared/locales'
-  import { buttonClass, iconButtonClass, menuContentClass, menuItemClass } from '../components/ui'
+  import { buttonClass, iconButtonClass } from '../components/ui'
   import { locale, t } from '../i18n/index.svelte'
   import { call, errorText, single } from '../rpc'
-  import { noNames, noticeNames, noticeUnread } from '../views/reminders/notice'
+  import { noNames, noticeNames } from '../views/reminders/notice'
   import type { NoticeItem } from '../../shared/notifications'
 
-  /** The bell in the title bar: what wants attention, without leaving the view. The full list stays a page. */
+  /** The bell in the title bar: unresolved actions for the active account. */
   let { status, count = 0, go }: { status: any; count?: number; go: (path: string) => void } = $props()
 
   let open = $state(false)
-  let scope = $state('open')
   let items = $state<NoticeItem[]>([])
   let names = $state.raw(noNames())
   let loading = $state(false)
@@ -30,16 +28,16 @@
 
   const load = single(async () => {
     const turn = ++run
-    const selected = account, filter = scope
+    const selected = account
     if (!account) { items = []; return }
     loading = true
     error = ''
     try {
       const [page, known] = await Promise.all([
-        call<{ items: NoticeItem[] }>('notifications/list', { account, scope, cursor: null, limit: 20 }),
+        call<{ items: NoticeItem[] }>('notifications/list', { account, cursor: null, limit: 20 }),
         status?.state === 'unlocked' ? noticeNames() : Promise.resolve(noNames())
       ])
-      if (turn !== run || selected !== account || filter !== scope) return
+      if (turn !== run || selected !== account) return
       items = page.items
       names = known
     } catch (e) {
@@ -50,7 +48,6 @@
   })
 
   $effect(() => {
-    void scope
     void account
     if (open) untrack(() => void load())
   })
@@ -64,16 +61,6 @@
     } catch (e) {
       if (alive && context === selected) { error = errorText(e); open = true }
     } finally { if (alive && context === selected) busy = false }
-  }
-
-  async function markRead(item: NoticeItem) {
-    const selected = context
-    busy = true; error = ''
-    try {
-      await call('notifications/mark_read', { account: item.account, id: item.id, version: item.version })
-      if (alive && selected === context) await load()
-    } catch (cause) { if (alive && selected === context) error = errorText(cause) }
-    finally { if (alive && selected === context) busy = false }
   }
 
   onMount(() => {
@@ -91,27 +78,21 @@
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content dir={localeDir(locale())} align="end" sideOffset={6} class="z-50 grid max-h-[min(460px,80vh)] w-[min(360px,calc(100vw-24px))] grid-rows-[auto_1fr_auto] rounded-xl border border-line bg-surface shadow-pop outline-none" data-testid="reminders-popover">
-      <div class="border-b border-line p-2.5">
-        <Segmented bind:value={scope} options={[{ value: 'open', label: t('noticeNeedsAction') }, { value: 'recent', label: t('noticeRecent') }]} label={t('noticeTitle')} testid="reminders-popover-scope" />
+      <div class="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+        <span class="text-callout font-semibold text-ink">{t('noticeNeedsAction')}</span>
+        <button class={buttonClass('ghost', 'xs')} onclick={() => { open = false; go('/settings/notifications') }} data-testid="reminders-popover-settings">{t('noticeSettings')}</button>
       </div>
       <div class="min-h-24 overflow-y-auto p-1.5">
         {#if error}<Notice failure={error} tone="danger">{error}</Notice>{/if}
         <ul data-testid="reminders-popover-list">
           {#each items as item (item.id)}
-            <li class="flex items-start gap-1">
-              <button class="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg px-2 py-2 text-start outline-none transition-colors duration-100 hover:bg-wash focus-visible:ring-3 focus-visible:ring-focus/35" disabled={busy} onclick={() => follow(item)} data-testid="reminder-row">
+            <li>
+              <button class="flex w-full min-w-0 items-start gap-2.5 rounded-lg px-2 py-2 text-start outline-none transition-colors duration-100 hover:bg-wash focus-visible:ring-3 focus-visible:ring-focus/35" disabled={busy} onclick={() => follow(item)} data-testid="reminder-row">
                 <ReminderRow {item} {names} compact />
               </button>
-              <DropdownMenu.Root dir={localeDir(locale())}>
-                <DropdownMenu.Trigger class={iconButtonClass('ghost','md','mt-1 shrink-0')} aria-label={t('moreActions')} title={t('moreActions')} data-testid="reminder-popover-menu"><Icon name="more" /></DropdownMenu.Trigger>
-                <DropdownMenu.Portal><DropdownMenu.Content class={menuContentClass}>
-                  <DropdownMenu.Item class={menuItemClass} onSelect={() => follow(item)}>{t('open')}</DropdownMenu.Item>
-                  {#if noticeUnread(item)}<DropdownMenu.Item class={menuItemClass} disabled={busy} onSelect={() => markRead(item)} data-testid="reminder-popover-read">{t('markRead')}</DropdownMenu.Item>{/if}
-                </DropdownMenu.Content></DropdownMenu.Portal>
-              </DropdownMenu.Root>
             </li>
           {:else}
-            <li class="px-3 py-6 text-center text-callout text-muted" role="status">{loading ? t('loading') : scope === 'open' ? t('reminderEmptyActions') : t('reminderEmpty')}</li>
+            <li class="px-3 py-6 text-center text-callout text-muted" role="status">{loading ? t('loading') : t('reminderEmptyActions')}</li>
           {/each}
         </ul>
       </div>

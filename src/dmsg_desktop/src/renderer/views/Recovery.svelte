@@ -3,7 +3,6 @@
   import { onDestroy, onMount, untrack } from 'svelte'
   import { refreshSettingsApprovals, settingsApprovals } from './settings-approvals.svelte'
   import { display, watchDisplays, type Mode } from '../display.svelte'
-  import { noticeVisibility } from '../notification-visibility'
   import Checkbox from '../components/Checkbox.svelte'
   import CopyButton from '../components/CopyButton.svelte'
   import Dialog from '../components/Dialog.svelte'
@@ -92,10 +91,6 @@
     } finally { if (alive) loading = false }
     await refreshSettingsApprovals(pending, () => alive)
   })
-
-  const reportNotice = noticeVisibility(() => security?.notification && status?.state === 'unlocked'
-    ? { account: status.account, session: status.session, ...security.notification } : null, '[data-testid="pending-recovery"]')
-  $effect(() => { void security?.notification; void status?.session; reportNotice() })
 
   function begin() {
     if (blocked) return

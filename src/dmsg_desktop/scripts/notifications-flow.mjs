@@ -3,22 +3,38 @@ import { join } from 'node:path'
 
 /** Presentation only: Rust tests cover filtering, deadline phases and replay. */
 export async function membershipRemindersFlow({ app, main, shots, methods, emit, waitFor, calls, model }) {
+  const simulatedFocus = process.env.DMSG_DESKTOP_NOTIFICATION_FOCUS === 'mock'
   const native = await app.browserWindow(main)
+  if (simulatedFocus) {
+    await app.evaluate(({ BrowserWindow }) => {
+      globalThis.__notificationFocusAllowed = true
+      BrowserWindow.prototype.isFocused = function () {
+        return globalThis.__notificationFocusAllowed && this.id === globalThis.__notificationFocusedWindow && this.isVisible() && !this.isMinimized()
+      }
+    })
+    await native.evaluate((window) => { globalThis.__notificationFocusedWindow = window.id })
+  }
   await app.evaluate(({ app }) => app.focus({ steal: true }))
   await native.evaluate(window => { window.show(); window.focus(); window.webContents.focus() })
-  await waitFor(() => main.evaluate(() => document.hasFocus()))
+  if (!simulatedFocus) await waitFor(() => main.evaluate(() => document.hasFocus()))
   model.items.clear()
   emit('notifications/changed')
-  await main.evaluate(() => location.hash = '/reminders?scope=recent')
+  await main.evaluate(() => location.hash = '/reminders')
   await main.getByTestId('reminders-list').waitFor()
   assert.equal(await main.getByTestId('reminder-item').count(), 0)
   const status = methods['plan/status']()
-  const plan = model.row({ kind: 'plan', id: status.current.contract }, {
-    deadline: status.current.ends_at_ms, stage: 2, notified: '1'
+  // Only plans within 24h of expiry enter the Action Center.
+  model.row({ kind: 'plan', id: status.current.contract }, {
+    deadline: Date.now() + 7 * 86_400_000, stage: 2, notified: '1'
+  })
+  emit('notifications/changed')
+  assert.equal(await main.getByTestId('reminder-item').count(), 0)
+  model.row({ kind: 'plan', id: status.current.contract }, {
+    deadline: Date.now() + 12 * 3_600_000, stage: 3, notified: '1'
   })
   emit('notifications/changed')
   await main.getByTestId('reminder-item').waitFor()
-  const businessActions = () => calls.filter(call => ['plan/notice_ack', 'plan/advance', 'notifications/observed'].includes(call.method)).length
+  const businessActions = () => calls.filter(call => ['plan/notice_ack', 'plan/advance', 'notifications/observed', 'notifications/mark_read', 'notifications/mark_all_read'].includes(call.method)).length
   const before = businessActions()
   for (const [language, appearance, width] of [['zh', 'light', 1180], ['zh', 'dark', 760], ['de', 'light', 760], ['ar', 'dark', 760]]) {
     await native.evaluate((window, width) => window.setContentSize(width, width === 760 ? 540 : 760), width)
@@ -26,15 +42,15 @@ export async function membershipRemindersFlow({ app, main, shots, methods, emit,
     await main.waitForFunction(([language, appearance]) => document.documentElement.lang === language && matchMedia('(prefers-color-scheme: dark)').matches === (appearance === 'dark'), [language === 'zh' ? 'zh-Hans' : language, appearance])
     await main.evaluate(() => document.fonts.ready.then(() => undefined))
     assert.equal(await main.getByTestId('reminder-item').count(), 1)
+    assert.equal(await main.getByTestId('reminders-scope').count(), 0)
     assert.equal(await main.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
     await main.screenshot({ path: join(shots, `membership-reminder-${language}-${appearance}-${width}.png`), animations: 'disabled' })
     await main.getByTestId('reminders-open').focus()
     await main.keyboard.press('Enter')
-    await main.getByTestId('reminders-popover-scope').locator('[data-value="recent"]').click()
     await main.getByTestId('reminder-row').waitFor()
+    assert.equal(await main.getByTestId('reminders-popover-scope').count(), 0)
     assert.equal(await main.getByTestId('reminder-row').count(), 1)
     assert.equal(await main.getByTestId('reminder-row').evaluate(el => getComputedStyle(el).direction), language === 'ar' ? 'rtl' : 'ltr')
-    assert.equal(plan.read_version, '0', 'Listing does not acknowledge the reminder')
     await main.screenshot({ path: join(shots, `membership-reminder-popover-${language}-${appearance}-${width}.png`), animations: 'disabled' })
     await main.keyboard.press('Escape')
     await waitFor(() => main.getByTestId('reminders-open').evaluate(el => el === document.activeElement))
@@ -42,10 +58,9 @@ export async function membershipRemindersFlow({ app, main, shots, methods, emit,
   await main.getByTestId('reminder-open').focus()
   await main.keyboard.press('Enter')
   await main.getByTestId('membership').waitFor()
-  await waitFor(() => plan.read_version === plan.version)
-  assert.equal(businessActions(), before, 'Reading membership only acknowledges the local reminder')
-  await main.evaluate(() => location.hash = '/reminders?scope=recent')
-  await main.getByTestId('reminder-read-state').waitFor()
+  await native.evaluate(window => { window.show(); window.focus(); window.emit('focus'); window.webContents.focus() })
+  await waitFor(() => model.context.active_target?.kind === 'plan')
+  assert.equal(businessActions(), before, 'Opening membership reports coarse route only')
 }
 
 export async function reminderReadFlow({ app, main, shots, methods, emit, waitFor, calls, model, account }) {
@@ -57,70 +72,43 @@ export async function reminderReadFlow({ app, main, shots, methods, emit, waitFo
   const other = methods['session/accounts']().find(item => item.account !== account).account
   model.settings.set(other, { ...structuredClone(model.settings.get(account)), enabled: true })
   model.items.clear()
-  const network = model.row({ kind: 'service', id: 'network:1' }, { actionable: true })
-  const registration = model.row({ kind: 'service', id: 'registration:1' }, { actionable: true })
+  const network = model.row({ kind: 'service', id: 'network:1' })
+  const registration = model.row({ kind: 'service', id: 'registration:1' })
   for (let i = 0; i < 120; i++) model.row({ kind: 'channel', id: i.toString(16).padStart(64, '0') })
   model.row({ kind: 'channel', id: 'f'.repeat(64) }, {}, other)
   emit('notifications/changed')
   await route('/reminders')
   await main.getByTestId('reminder-item').first().waitFor()
   assert.equal(await main.getByTestId('reminder-item').count(), 2)
-  const actions = calls.filter(call => ['approval/respond', 'inbox/mark', 'channel/seen', 'plan/notice_ack'].includes(call.method)).length
-  const original = methods['notifications/mark_read']
-  methods['notifications/mark_read'] = () => { throw { code: 'UNAVAILABLE', message: 'Temporary reminder save failure' } }
-  await main.getByTestId('reminder-menu').first().click()
-  await main.getByTestId('reminder-read').click()
-  await main.getByText('This service is temporarily unavailable. Please try again later.', { exact: true }).waitFor()
-  assert.equal(network.read_version, '0')
-  methods['notifications/mark_read'] = original
-  await main.getByTestId('reminder-menu').first().click()
-  await main.getByTestId('reminder-read').focus()
-  await main.keyboard.press('Enter')
-  await waitFor(() => network.read_version === '1')
-  await main.getByTestId('reminder-read-state').waitFor()
+  assert.equal(await main.getByTestId('reminders-count').textContent(), '2', 'bell counts active account actionable items only')
+  assert.equal(await main.getByTestId('reminder-unread').count(), 0)
+  assert.equal(await main.getByTestId('reminders-scope').count(), 0)
+  const actions = calls.filter(call => ['approval/respond', 'inbox/mark', 'channel/seen', 'plan/notice_ack', 'notifications/mark_read', 'notifications/mark_all_read', 'notifications/observed'].includes(call.method)).length
   await main.getByTestId('reminder-open').first().click()
   await main.waitForFunction(() => location.hash.startsWith('#/settings/session'))
   await route('/reminders')
   await main.getByTestId('reminder-open').nth(1).waitFor()
-  // A newer projection arrives after the list was displayed, before its click.
-  // Opening must succeed without acknowledging that unseen newer version.
   registration.version = '2'
   await main.getByTestId('reminder-open').nth(1).click()
   await main.waitForFunction(() => location.hash.startsWith('#/settings/notifications'))
-  await waitFor(() => registration.read_version === '1').catch(async error => {
-    console.log('reminder acknowledgement diagnostics', await main.evaluate(() => ({ route: location.hash, focus: document.hasFocus(), modal: !!document.querySelector('[aria-modal="true"]') })), await native.evaluate(w => ({ focused: w.isFocused(), visible: w.isVisible() })), calls.filter(c => c.method.startsWith('notifications/') || c.method === 'daemon/status').slice(-12))
-    throw error
-  })
-  assert.equal(methods['notifications/status']().counts.actionable, 1)
   await route('/reminders')
   for (const [language, appearance, width] of [['zh', 'light', 1180], ['zh', 'dark', 760], ['de', 'light', 760], ['ar', 'dark', 760]]) {
-    for (const item of model.items.values()) item.read_version = '0'
+    network.open = true
     emit('notifications/changed')
     await native.evaluate((window, width) => window.setContentSize(width, width === 760 ? 540 : 760), width)
     await main.evaluate(async ([language, appearance]) => { await window.dmsg.setLocale(language); await window.dmsg.setAppearance(appearance) }, [language, appearance])
     await main.waitForFunction(([language, appearance]) => document.documentElement.lang === language && matchMedia('(prefers-color-scheme: dark)').matches === (appearance === 'dark'), [language === 'zh' ? 'zh-Hans' : language, appearance])
     await main.evaluate(() => document.fonts.ready.then(() => undefined))
-    await main.getByTestId('reminder-unread').first().waitFor()
+    await waitFor(async () => await main.getByTestId('reminder-item').count() === 2)
     assert.equal(await main.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
-    await main.screenshot({ path: join(shots, `reminders-read-${language}-${appearance}-${width}.png`), animations: 'disabled' })
-    await main.getByTestId('reminders-open').click()
-    await main.getByTestId('reminder-popover-menu').first().click()
-    await main.getByTestId('reminder-popover-read').click()
-    await waitFor(() => network.read_version === '1')
-    await main.keyboard.press('Escape')
-    await main.getByTestId('reminders-menu').click()
-    await main.getByTestId('reminders-read-all').focus()
-    await main.keyboard.press('Enter')
-    await waitFor(() => [...model.items.values()].every(item => item.read_version === item.version))
-    await waitFor(() => app.evaluate(({ app }) => process.platform !== 'darwin' || app.dock.getBadge() === ''))
-    await main.keyboard.press('Escape')
-    await main.getByTestId('reminders-menu').click()
-    assert.equal(await main.getByTestId('reminders-read-all').getAttribute('aria-disabled'), 'true')
-    await main.keyboard.press('Escape')
-    assert.equal(await main.getByTestId('reminder-item').count(), 2)
-    await main.screenshot({ path: join(shots, `reminders-cleared-${language}-${appearance}-${width}.png`), animations: 'disabled' })
+    await main.screenshot({ path: join(shots, `reminders-action-center-${language}-${appearance}-${width}.png`), animations: 'disabled' })
+    network.open = false
+    emit('notifications/changed')
+    await waitFor(async () => await main.getByTestId('reminder-item').count() === 1)
+    assert.equal(await main.getByTestId('reminders-count').textContent(), '1')
+    await main.screenshot({ path: join(shots, `reminders-resolved-${language}-${appearance}-${width}.png`), animations: 'disabled' })
   }
-  assert.equal(calls.filter(call => ['approval/respond', 'inbox/mark', 'channel/seen', 'plan/notice_ack'].includes(call.method)).length, actions)
+  assert.equal(calls.filter(call => ['approval/respond', 'inbox/mark', 'channel/seen', 'plan/notice_ack', 'notifications/mark_read', 'notifications/mark_all_read', 'notifications/observed'].includes(call.method)).length, actions)
 }
 
 /** Exercise the real badge APIs with isolated daemon projections, including unknown counts. */
@@ -203,9 +191,9 @@ export async function remindersFlow({ app, main, shots, methods, emit, waitFor, 
   // Known counts clear on read/completion, even while the other account remains pending.
   // Turning system alerts off does not hide the selected account's business counts.
   for (const [actionable, unread, unverified, expected] of [
-    [0, 3, false, '3'], [0, 0, false, null],
-    [2, 3, false, '5'], [2, 0, false, '2'],
-    [0, 0, true, null], [0, 105, false, '99+']
+    [0, 3, false, null], [0, 0, false, null],
+    [2, 3, false, '2'], [2, 0, false, '2'],
+    [0, 0, true, null], [105, 0, false, '99+']
   ]) {
     currentCounts = { actionable, unread, unverified }
     emit('notifications/changed')
@@ -230,10 +218,7 @@ export async function remindersFlow({ app, main, shots, methods, emit, waitFor, 
     await main.screenshot({ path: join(shots, `reminders-unverified-${language}-${appearance}.png`), animations: 'disabled' })
   }
   await main.evaluate(async () => { await window.dmsg.setLocale('en'); await window.dmsg.setAppearance('light') })
-  const recent = main.getByTestId('reminders-unverified').getByRole('button', { name: 'Recent reminders', exact: true })
-  await recent.focus()
-  await main.keyboard.press('Enter')
-  await recent.waitFor({ state: 'detached' })
+  assert.equal(await main.getByTestId('reminders-unverified').getByRole('button', { name: 'Recent reminders', exact: true }).count(), 0)
   await main.getByTestId('reminders-unverified').waitFor()
   currentCounts.unverified = false
   await refreshReminders.focus()
@@ -464,47 +449,22 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   await main.keyboard.press('Escape')
   assert.equal(calls.filter((call) => ['approval/respond', 'inbox/mark', 'plan/notice_ack'].includes(call.method)).length, actions)
 
-  // Opening an unread letter marks it once and suppresses duplicate presentation.
-  const letters = await methods['inbox/list']({ refresh: false })
-  const letter = letters.find((letter) => letter.state === 'visible')
-  if (letter) {
-    const item = model.row({ kind: 'inbox', id: letter.order_id })
-    const marks = calls.filter((call) => call.method === 'inbox/mark').length
-    await route(`/inbox?open=${letter.order_id}`)
-    await main.getByTestId('letter').waitFor()
-    await focus()
-    await waitFor(() => item.observed === item.version).catch(async (error) => {
-      console.log('notification visibility diagnostics', await main.evaluate(async () => {
-        const node = document.querySelector('[data-testid="letter"] > header')
-        const intersection = await new Promise((resolve) => { const observer = new IntersectionObserver(([entry]) => { observer.disconnect(); resolve({ intersecting: entry.isIntersecting, ratio: entry.intersectionRatio }) }); observer.observe(node) })
-        return { focus: document.hasFocus(), inert: document.body.hasAttribute("data-daemon-unverified"), visible: document.visibilityState,
-          modal: !!document.querySelector('[aria-modal="true"]'), anchor: node?.getBoundingClientRect().toJSON(), intersection }
-      }), await native.evaluate((window) => ({ visible: window.isVisible(), focused: window.isFocused(), destroyed: window.isDestroyed() })), calls.filter((call) => call.method === 'notifications/observed').slice(-3))
-      await main.screenshot({ path: join(shots, 'notifications-visibility-diagnostic.png') })
-      throw error
-    })
-    const before = await notes()
-    model.enqueue(item)
-    await waitFor(() => latest('notifications/next')?.params !== undefined)
-    assert.equal(await notes(), before)
-    const openedMarks = calls.filter((call) => call.method === 'inbox/mark').slice(marks)
-    assert.deepEqual(openedMarks.map(call => call.params), [
-      { order: letter.order_id, read: true, archived: letter.archived, reopen_contact: false }
-    ])
-    if (simulatedFocus) {
-      const observed = calls.filter((call) => call.method === 'notifications/observed').length
-      await app.evaluate(() => { globalThis.__notificationFocusAllowed = false })
-      const accepted = await main.evaluate(async (id) => {
-        const status = await window.dmsg.call('daemon/status')
-        return window.dmsg.notificationVisible({account:status.account,session:status.session,target:{kind:'inbox',id}})
-      }, letter.order_id)
-      assert.equal(accepted, false, 'a focused DOM alone cannot claim actual visibility')
-      assert.equal(calls.filter((call) => call.method === 'notifications/observed').length, observed)
-      await app.evaluate(() => { globalThis.__notificationFocusAllowed = true })
-    }
-  }
+  // Viewing the Email route suppresses duplicate email alerts via coarse active_target without calling observed.
+  await route('/inbox')
+  await focus()
+  await waitFor(() => model.context.active_target?.kind === 'email')
+  const emailItem = model.row({ kind: 'email', id: null }, { unread: 1 })
+  const beforeEmailNotes = await notes()
+  model.enqueue(emailItem)
+  await waitFor(() => latest('notifications/next')?.params !== undefined)
+  assert.equal(await notes(), beforeEmailNotes)
+  assert.equal(calls.filter((call) => call.method === 'notifications/observed').length, 0)
 
+  // Leaving Email without marking read releases the deferred in-app hint.
   await route('/vault')
+  await main.getByTestId('notification-toast').waitFor()
+  await main.locator('.pointer-events-auto button[aria-label="Dismiss"]').click()
+  await main.getByTestId('notification-toast').waitFor({ state: 'detached' })
   // Timed mute is a channel preference, with shared menu/keyboard behavior.
   const channel = methods['channel/list']()[0]
   await route(`/channels?open=${channel.id}`)
@@ -540,10 +500,7 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
     { id: 'f'.repeat(64), version: '1', stage: 1 }
   ] })
   await main.getByTestId('notification-toast').getByRole('button', { name: 'Open', exact: true }).click()
-  await main.getByTestId('reminders-page').waitFor()
-  const summaryRoute = await main.evaluate(() => location.hash)
-  assert.ok(summaryRoute.includes(`account=${account}`))
-  assert.ok(summaryRoute.includes('scope=recent'))
+  await main.waitForFunction(() => location.hash.startsWith('#/channels'))
   await route('/vault')
   if (simulatedFocus) await app.evaluate(() => {globalThis.__notificationFocusAllowed = false})
   await native.evaluate((window) => {window.hide();window.emit('blur')})
@@ -679,39 +636,30 @@ export async function reminderJourneyFlow({ app, main, shots, methods, emit, wai
     return methods['daemon/status']()
   }
   model.items.clear()
-  const registration = model.row({ kind: 'service', id: 'registration:1' }, { actionable: true })
+  const registration = model.row({ kind: 'service', id: 'registration:1' })
   emit('session/changed', { state })
   await main.evaluate(async ({ account, id }) => window.dmsg.notificationOpen(account, id, '1'), { account, id: registration.id })
   await main.getByTestId('reminders-unlock').waitFor()
-  assert.equal(registration.read_version, '0')
   await main.getByTestId('reminders-unlock').focus()
   await main.keyboard.press('Enter')
   await waitFor(() => calls.some(call => call.method === 'session/unlock'))
-  assert.equal(registration.read_version, '0', 'cancelled authentication is not reading')
   assert.equal(await main.getByTestId('reminders-choose-account').count(), 0, 'the right locked account never asks for a switch')
   await main.screenshot({ path: join(shots, 'reminder-locked-cancelled.png'), animations: 'disabled' })
   decline = false
   await main.getByTestId('reminders-unlock').click()
   await main.getByTestId('notification-settings').waitFor()
-  await waitFor(() => registration.read_version === '1')
 
-  // Opening readable content is independent of a failed local acknowledgement.
   registration.version = '2'
-  const read = methods['notifications/mark_read']
-  methods['notifications/mark_read'] = () => { throw { code: 'UNAVAILABLE', message: 'Acknowledgement unavailable' } }
   await main.evaluate(() => { location.hash = '/reminders' })
   await main.getByTestId('reminder-open').waitFor()
   await main.getByTestId('reminder-open').click()
   await main.getByTestId('notification-settings').waitFor()
-  assert.equal(registration.read_version, '1')
-  methods['notifications/mark_read'] = read
 
   model.settings.set(other, { ...structuredClone(model.settings.get(account)), enabled: true })
-  const foreign = model.row({ kind: 'service', id: 'network:2' }, { actionable: true }, other)
+  const foreign = model.row({ kind: 'service', id: 'network:2' }, {}, other)
   await main.evaluate(async ({ account, id }) => window.dmsg.notificationOpen(account, id, '1'), { account: other, id: foreign.id })
   await main.getByTestId('reminders-choose-account').waitFor()
   assert.equal(active, account, 'notification click never selects an account')
-  assert.equal(foreign.read_version, '0')
   for (const [language, appearance, width] of [['zh', 'light', 1180], ['zh', 'dark', 760], ['de', 'light', 760], ['ar', 'dark', 760]]) {
     await native.evaluate((window, width) => window.setContentSize(width, width === 760 ? 540 : 760), width)
     await main.evaluate(async ([language, appearance]) => { await window.dmsg.setLocale(language); await window.dmsg.setAppearance(appearance) }, [language, appearance])
@@ -730,10 +678,8 @@ export async function reminderJourneyFlow({ app, main, shots, methods, emit, wai
   await main.locator(`[data-testid="account-menu"] [data-value="${other}"]`).click()
   await main.getByTestId('reminders-unlock').waitFor()
   assert.equal(active, other)
-  assert.equal(foreign.read_version, '0')
   await main.getByTestId('reminders-unlock').click()
   await main.getByTestId('settings-sync').waitFor()
-  await waitFor(() => foreign.read_version === '1')
 
   // Known terminal errors remain local to the original item, with a clear return.
   const gone = model.row({ kind: 'channel', id: 'e'.repeat(64) }, {}, other)
@@ -742,7 +688,6 @@ export async function reminderJourneyFlow({ app, main, shots, methods, emit, wai
   await main.evaluate(async ({ account, id }) => window.dmsg.notificationOpen(account, id, '1'), { account: other, id: gone.id })
   await main.getByTestId('reminders-back').waitFor()
   await main.screenshot({ path: join(shots, 'reminder-expired-rtl.png'), animations: 'disabled' })
-  assert.equal(gone.read_version, '0')
   await main.getByTestId('reminders-back').click()
   await main.getByTestId('reminders-list').waitFor()
   assert.equal(await main.getByTestId('reminder-state').count(), 0)

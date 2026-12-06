@@ -1,0 +1,592 @@
+{
+  "version": 2,
+  "base": {
+    "account": "account-a",
+    "target": {
+      "kind": "channel",
+      "id": "channel-a"
+    },
+    "version": "9",
+    "unread": 2,
+    "first_at": 1000,
+    "now": 4000,
+    "enabled": true
+  },
+  "cases": [
+    {
+      "name": "ordinary-after-three-seconds",
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "email-mailbox-after-three-seconds",
+      "item": {
+        "target": {
+          "kind": "email",
+          "id": null
+        },
+        "unread": 1
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "aggregation",
+      "context": {
+        "now": 3999
+      },
+      "expected": {
+        "decision": "wait",
+        "until": 4000,
+        "reason": "merge"
+      }
+    },
+    {
+      "name": "explicit-account-opt-in",
+      "enabled": false,
+      "expected": {
+        "decision": "keep",
+        "reason": "disabled"
+      }
+    },
+    {
+      "name": "no-permission",
+      "context": {
+        "allowed": false
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "permission"
+      }
+    },
+    {
+      "name": "active-channel-target-suppressed",
+      "context": {
+        "foreground": true,
+        "active_account": "account-a",
+        "active_target": {
+          "kind": "channel",
+          "id": "channel-a"
+        }
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "active_target"
+      }
+    },
+    {
+      "name": "active-email-target-matches-single-or-mailbox",
+      "item": {
+        "target": {
+          "kind": "email",
+          "id": null
+        }
+      },
+      "context": {
+        "foreground": true,
+        "active_account": "account-a",
+        "active_target": {
+          "kind": "email",
+          "id": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "active_target"
+      }
+    },
+    {
+      "name": "active-target-different-account-not-suppressed",
+      "context": {
+        "foreground": true,
+        "active_account": "account-b",
+        "active_target": {
+          "kind": "channel",
+          "id": "channel-a"
+        }
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": true,
+        "update": false
+      }
+    },
+    {
+      "name": "active-target-ignored-in-background",
+      "context": {
+        "foreground": false,
+        "active_account": "account-a",
+        "active_target": {
+          "kind": "channel",
+          "id": "channel-a"
+        }
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "foreground-other-page",
+      "context": {
+        "foreground": true,
+        "active_account": "account-a",
+        "active_target": {
+          "kind": "channel",
+          "id": "channel-b"
+        }
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": true,
+        "update": false
+      }
+    },
+    {
+      "name": "own-mobile-presentation",
+      "context": {
+        "remote_owner": true
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "remote_owner"
+      }
+    },
+    {
+      "name": "resource-mute",
+      "item": {
+        "muted": true
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "muted"
+      }
+    },
+    {
+      "name": "quiet-hours",
+      "context": {
+        "quiet_until": 9000
+      },
+      "expected": {
+        "decision": "wait",
+        "until": 9000,
+        "reason": "quiet"
+      }
+    },
+    {
+      "name": "covered-watermark",
+      "item": {
+        "notified": "9"
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "covered"
+      }
+    },
+    {
+      "name": "email-marked-unread-stays-covered",
+      "item": {
+        "target": {
+          "kind": "email",
+          "id": null
+        },
+        "version": "9",
+        "sync_seq": "15",
+        "open": true,
+        "unread": 1,
+        "notified": "9"
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "covered"
+      }
+    },
+    {
+      "name": "same-conversation-interval",
+      "item": {
+        "attempted_at": 1000
+      },
+      "expected": {
+        "decision": "wait",
+        "until": 61000,
+        "reason": "budget"
+      }
+    },
+    {
+      "name": "installation-budget",
+      "runtime": {
+        "messages": [
+          1000,
+          2000,
+          3000
+        ]
+      },
+      "expected": {
+        "decision": "wait",
+        "until": 61000,
+        "reason": "budget"
+      }
+    },
+    {
+      "name": "no-mail-opt-in",
+      "item": {
+        "target": {
+          "kind": "agent_mail",
+          "id": "agent"
+        }
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "disabled"
+      }
+    },
+    {
+      "name": "closed-domain",
+      "item": {
+        "open": false
+      },
+      "expected": {
+        "decision": "remove"
+      }
+    },
+    {
+      "name": "security-first-immediate",
+      "item": {
+        "target": {
+          "kind": "recovery",
+          "id": "digest"
+        }
+      },
+      "context": {
+        "now": 1000
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": true,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "security-does-not-borrow-message-budget",
+      "item": {
+        "target": {
+          "kind": "recovery",
+          "id": "digest"
+        }
+      },
+      "runtime": {
+        "messages": [
+          1000,
+          2000,
+          3000
+        ]
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": true,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "sound-budget",
+      "sound": true,
+      "runtime": {
+        "sound_at": 1000
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "retry-is-quiet",
+      "sound": true,
+      "item": {
+        "quiet": true
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "security-stage-with-verified-deadline",
+      "item": {
+        "target": {
+          "kind": "recovery",
+          "id": "digest"
+        },
+        "deadline": 100000,
+        "stage": 1
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 3,
+        "sound": true,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "unknown-recovery-deadline",
+      "item": {
+        "target": {
+          "kind": "recovery",
+          "id": "digest"
+        },
+        "stage": 1
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "covered"
+      }
+    },
+    {
+      "name": "expired-approval",
+      "item": {
+        "target": {
+          "kind": "approval",
+          "id": "request"
+        },
+        "deadline": 4000
+      },
+      "expected": {
+        "decision": "remove"
+      }
+    },
+    {
+      "name": "action-deadline",
+      "item": {
+        "target": {
+          "kind": "approval",
+          "id": "request"
+        },
+        "stage": 1,
+        "first_at": 0,
+        "deadline": 100000,
+        "attempted_at": 0
+      },
+      "expected": {
+        "decision": "wait",
+        "until": 80000,
+        "reason": "deadline"
+      }
+    },
+    {
+      "name": "short-approval-no-extra-nag",
+      "item": {
+        "target": {
+          "kind": "approval",
+          "id": "request"
+        },
+        "stage": 1,
+        "first_at": 0,
+        "deadline": 10000,
+        "attempted_at": 0
+      },
+      "expected": {
+        "decision": "keep",
+        "reason": "covered"
+      }
+    },
+    {
+      "name": "business-unread-resolved",
+      "item": {
+        "unread": 0
+      },
+      "expected": {
+        "decision": "remove"
+      }
+    },
+    {
+      "name": "service-final-stage-system-alert",
+      "item": {
+        "target": {
+          "kind": "plan",
+          "id": "contract"
+        },
+        "deadline": 86400000,
+        "stage": 2
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 3,
+        "sound": false,
+        "in_app": false,
+        "update": false
+      }
+    },
+    {
+      "name": "service-early-stage-in-app-only",
+      "item": {
+        "target": {
+          "kind": "plan",
+          "id": "contract"
+        },
+        "deadline": 604800000,
+        "stage": 1
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 2,
+        "sound": false,
+        "in_app": true,
+        "update": false
+      }
+    },
+    {
+      "name": "unknown-new-watermark-with-last-known-zero",
+      "item": {
+        "unread": 0,
+        "unverified": true
+      },
+      "expected": {
+        "decision": "present",
+        "stage": 1,
+        "sound": false,
+        "in_app": false,
+        "update": false
+      }
+    }
+  ],
+  "identities": [
+    {
+      "account": "00000000000000000000",
+      "target": {
+        "kind": "channel",
+        "id": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "id": "cd35adbb3687cebbe220a8f16593769603958c82f3ce00172dca6eaac3635d0a"
+    },
+    {
+      "account": "00000000000000000000",
+      "target": {
+        "kind": "email",
+        "id": null
+      },
+      "id": "a4ca32da3e73e1c37ca0170dd9bbf0f5e02f0c028ae1cf8a663200d3675437d6"
+    },
+    {
+      "account": "00000000000000000000",
+      "target": {
+        "kind": "inbox",
+        "id": null
+      },
+      "id": "8900b5b0962977d58b6bf77641e4d8b89ec63d0883873fe9c634bf1136da24cd"
+    },
+    {
+      "account": "00000000000000000000",
+      "target": {
+        "kind": "wallet",
+        "id": {
+          "wallet": "aaaaa-aa",
+          "proposal": "9007199254740993"
+        }
+      },
+      "id": "ce4a7fbc354390061ab2a54acbe19d023fcb39b88f4cac45af2b93289e023f72"
+    }
+  ],
+  "actionable": [
+    {
+      "name": "plan-over-24h-not-actionable",
+      "target": { "kind": "plan", "id": "contract" },
+      "open": true,
+      "deadline": 86404001,
+      "now": 4000,
+      "expected": false
+    },
+    {
+      "name": "plan-within-24h-actionable",
+      "target": { "kind": "plan", "id": "contract" },
+      "open": true,
+      "deadline": 86404000,
+      "now": 4000,
+      "expected": true
+    },
+    {
+      "name": "plan-expired-not-actionable",
+      "target": { "kind": "plan", "id": "contract" },
+      "open": true,
+      "deadline": 4000,
+      "now": 4000,
+      "expected": false
+    },
+    {
+      "name": "recovery-past-execute-after-still-actionable",
+      "target": { "kind": "recovery", "id": "digest" },
+      "open": true,
+      "deadline": 3000,
+      "now": 4000,
+      "expected": true
+    },
+    {
+      "name": "email-never-actionable",
+      "target": { "kind": "email", "id": null },
+      "open": true,
+      "deadline": null,
+      "now": 4000,
+      "expected": false
+    },
+    {
+      "name": "channel-never-actionable",
+      "target": { "kind": "channel", "id": "channel-a" },
+      "open": true,
+      "deadline": null,
+      "now": 4000,
+      "expected": false
+    }
+  ],
+  "lifetimes": [
+    {
+      "category": "security",
+      "now": 1000,
+      "deadline": 900,
+      "expires": 86401000
+    },
+    {
+      "category": "service",
+      "now": 1000,
+      "deadline": 900,
+      "expires": 86401000
+    },
+    {
+      "category": "message",
+      "now": 1000,
+      "deadline": 900,
+      "expires": 3601000
+    },
+    {
+      "category": "action",
+      "now": 1000,
+      "deadline": 900,
+      "expires": 900
+    }
+  ]
+}

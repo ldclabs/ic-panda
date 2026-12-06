@@ -562,7 +562,7 @@ class WorkspaceFlowTest {
         compose.onNodeWithText("Sample-only password").assertDoesNotExist()
         val snapshot = runBlocking { native.notificationReference(account, plan.target.json()) }
         val unchanged = net.dmsg.android.core.parseReminder(kotlinx.serialization.json.Json.parseToJsonElement(snapshot.json))
-        assertEquals(0uL, unchanged.readVersion); assertEquals(0uL, unchanged.observed)
+        assertTrue(unchanged.open)
         capture("qa-notice-foreground-banner")
         compose.runOnIdle { client.notices.dismiss() }
         compose.onNodeWithText("Open reminder").assertDoesNotExist()
@@ -592,7 +592,7 @@ class WorkspaceFlowTest {
         compose.onNodeWithText("This reminder belongs to another account").assertIsDisplayed()
         val current = runBlocking { native.notificationReference(item.account, item.target.json()) }
         val untouched = net.dmsg.android.core.parseReminder(kotlinx.serialization.json.Json.parseToJsonElement(current.json))
-        assertEquals(0uL, untouched.observed); assertEquals(0uL, untouched.readVersion)
+        assertTrue(untouched.open)
         compose.runOnIdle { client.lock(false) }
         compose.waitUntil(10_000) { !client.state.value.unlocked && !client.state.value.busy }
         compose.onNodeWithText("This reminder belongs to another account").assertIsDisplayed()
@@ -1239,27 +1239,24 @@ class WorkspaceFlowTest {
         capture("qa-notification-preferences")
     }
 
-    @Test fun reminderReadAndSnoozeDoNotObserveOrCompleteTheOriginalAction() {
+    @Test fun actionCenterShowsOnlyActionableItemsAndSnoozePreservesOpenState() {
         val seeded = runBlocking { kotlinx.serialization.json.Json.parseToJsonElement(native.seedUiReminders().json) as kotlinx.serialization.json.JsonArray }
         val action = net.dmsg.android.core.parseReminder(seeded[0])
         compose.runOnIdle { client.navigation.open("account"); client.navigation.push(net.dmsg.android.core.Route("reminders")) }
         compose.waitUntil(10_000) { client.notifications.reminders.value()?.items?.any { it.id == action.id } == true }
-        compose.onNodeWithText("Mark reminder read").performClick()
-        compose.waitUntil(10_000) { client.notifications.reminders.value()?.items?.find { it.id == action.id }?.isUnread == false }
-        val read = client.notifications.reminders.value()!!.items.single { it.id == action.id }
-        assertTrue(read.open); assertTrue(read.actionable); assertEquals(0uL, read.observed)
-        assertEquals(9007199254740993uL, read.readVersion)
+        assertEquals(1, client.notifications.reminders.value()!!.items.size)
+        assertEquals(9007199254740993uL, client.notifications.reminders.value()!!.items.single().version)
+        compose.onNodeWithText("Recent").assertDoesNotExist()
+        compose.onNodeWithText("Mark reminder read").assertDoesNotExist()
+        compose.onNodeWithText("Mark reminders for all accounts as read").assertDoesNotExist()
         compose.onNodeWithText("Remind later").performClick()
         compose.onNodeWithText("In 15 minutes").performClick()
         compose.waitUntil(10_000) { client.notifications.reminders.value()?.items?.find { it.id == action.id }?.snoozedUntil != null }
+        assertTrue(client.notifications.reminders.value()!!.items.single().open)
         capture("qa-reminders-action")
-        compose.onNodeWithText("Recent").performClick()
-        compose.waitUntil(10_000) { client.notifications.reminders.value()?.items?.size == 2 }
-        compose.onNodeWithTag("reminders-list").performScrollToNode(hasText("Mark reminders for all accounts as read"))
-        compose.onNodeWithText("Mark reminders for all accounts as read").performClick()
-        compose.onNodeWithText("Mark as read").performClick()
-        compose.waitUntil(10_000) { client.notifications.reminders.value()?.items?.all { !it.isUnread } == true }
-        assertTrue(client.notifications.reminders.value()!!.items.all { it.observed == 0uL })
+        compose.runOnIdle { client.dark(true) }
+        capture("qa-reminders-action-dark")
+        compose.runOnIdle { client.dark(false) }
         compose.runOnIdle { client.lock() }
         compose.waitUntil(10_000) { !client.state.value.unlocked }
         assertNull(client.notifications.reminders.value())
@@ -2458,6 +2455,7 @@ class WorkspaceFlowTest {
             captureRoute("file-transfers")
             captureRoute("security")
             captureRoute("notifications")
+            captureRoute("reminders")
             captureRoute("sync")
             captureRoute("accounts")
             captureRoute("agents")

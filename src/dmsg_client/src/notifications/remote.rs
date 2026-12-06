@@ -108,7 +108,7 @@ pub async fn sync_recovery(h: &impl Hold, context: &ReceiveContext) -> Result<()
             let state = c.fresh_state().ok_or(Error::PolicyStale)?;
             c.relay().prepare_raw(
                 &c.signer(state)?,
-                "/v1/notifications/recovery",
+                "/v2/notifications/recovery",
                 &body,
                 now_ms(),
             )
@@ -477,7 +477,7 @@ fn sequence(value: &Value) -> Result<u64> {
 fn path(context: &ReceiveContext, action: &str) -> String {
     let (action, query) = action.split_once('?').unwrap_or((action, ""));
     let base = format!(
-        "/v1/notifications/{action}?account={}&installation={}&registration={}",
+        "/v2/notifications/{action}?account={}&installation={}&registration={}",
         context.account, context.installation, context.registration
     );
     if query.is_empty() {
@@ -571,7 +571,7 @@ async fn register_provider(
         let mut body = details;
         body["proof"] = b64(&crypto::sign(&key,digest("dmsg/notification/installation/v1",&proof).as_ref())).into();
         let state = c.fresh_state().ok_or(Error::PolicyStale)?;
-        c.relay().prepare_raw_id(&c.signer(state)?,"/v1/notifications/register",&body,&request_id,now_ms())
+        c.relay().prepare_raw_id(&c.signer(state)?,"/v2/notifications/register",&body,&request_id,now_ms())
     }).await?;
     let context = ReceiveContext {
         account: account.to_string(),
@@ -593,7 +593,7 @@ async fn register_provider(
         .ok_or(Error::IntegrityFailed)?
         .to_string();
     ensure(
-        response["protocol"] == "dmsg-notifications/1"
+        response["protocol"] == "dmsg-notifications/2"
             && response["installation"] == context.installation
             && valid_hash(&context.registration)
             && valid_hash(&receiver)
@@ -743,17 +743,14 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                             | Target::Inbox(Some(id))
                             | Target::Recovery(id)
                             | Target::Plan(id) => valid_hash(id),
+                            Target::Email(None) => item.hint_id.as_deref().is_none_or(valid_hash),
                             _ => false,
                         },
                         Error::IntegrityFailed,
                     )?;
-                    s.set_meta(
-                        &format!("notification:remote-observed:{}", item.id),
-                        &item.observed,
-                    )?;
-                    item.observed = 0;
-                    item.read_version = 0;
-                    item.notified = 0;
+                    let silent_initial =
+                        item.category() == Category::Message && item.notified >= item.version;
+                    item.notified = if silent_initial { item.version } else { 0 };
                     item.stage = 0;
                     item.attempted_at = None;
                     s.set_meta(
@@ -791,7 +788,6 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
                                     })
                             {
                                 old.open = false;
-                                old.actionable = false;
                                 old.unread = Some(0);
                                 old.updated_at = now;
                                 upsert(s, old)?;
@@ -813,62 +809,6 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
     })
     .await?;
     Ok(page["complete"] == false)
-}
-
-/// Send only actual-view watermarks. Server acknowledgements never alter business read state.
-pub async fn send_observed(h: &impl Hold, context: &ReceiveContext) -> Result<()> {
-    let account = account_id(&context.account)?;
-    let items = h
-        .with(|c| {
-            c.with_notification_store(&account, |s| {
-                let mut result = Vec::new();
-                if s.meta::<bool>("notification:revoke_pending")?
-                    .unwrap_or(false)
-                {
-                    return Ok(result);
-                }
-                for item in s.notification_items()? {
-                    if matches!(
-                        item.target,
-                        Target::Channel(_) | Target::Inbox(Some(_)) | Target::Recovery(_)
-                    ) && item.observed
-                        > s.meta::<u64>(&format!("notification:observed-ack:{}", item.id))?
-                            .unwrap_or(0)
-                    {
-                        result.push((item.id, item.observed));
-                        if result.len() == 100 {
-                            break;
-                        }
-                    }
-                }
-                Ok(result)
-            })
-        })
-        .await?;
-    for (id, version) in items {
-        match receive(
-            h,
-            context,
-            "observed",
-            Some(
-                json!({"installation":context.installation,"id":id,"version":version.to_string()}),
-            ),
-        )
-        .await
-        {
-            Ok(_) => {}
-            // A business view can precede the server's durable projection.
-            Err(Error::NotFound | Error::InvalidInput(_)) => continue,
-            Err(error) => return Err(error),
-        }
-        h.with(|c| {
-            c.with_notification_store(&account, |s| {
-                s.set_meta(&format!("notification:observed-ack:{id}"), &version)
-            })
-        })
-        .await?;
-    }
-    Ok(())
 }
 
 /// Revoke with the restricted receiver even after sign-out discarded signing keys.
@@ -988,7 +928,7 @@ pub async fn sync_settings(h: &impl Hold, context: &ReceiveContext) -> Result<()
                 let state = c.fresh_state().ok_or(Error::PolicyStale)?;
                 c.relay().prepare_raw(
                     &c.signer(state)?,
-                    "/v1/notifications/settings",
+                    "/v2/notifications/settings",
                     &input,
                     now_ms(),
                 )
@@ -1002,7 +942,7 @@ pub async fn sync_settings(h: &impl Hold, context: &ReceiveContext) -> Result<()
             Err(Error::VersionConflict | Error::ExecutionUnknown) => {
                 let state = h
                     .get(&format!(
-                        "/v1/notifications/settings?installation={}",
+                        "/v2/notifications/settings?installation={}",
                         context.installation
                     ))
                     .await?;
@@ -1084,7 +1024,7 @@ pub async fn sync_snoozes(h: &impl Hold, context: &ReceiveContext) -> Result<()>
             let state = c.fresh_state().ok_or(Error::PolicyStale)?;
             c.relay().prepare_raw(
                 &c.signer(state)?,
-                "/v1/notifications/snooze",
+                "/v2/notifications/snooze",
                 &body,
                 now_ms(),
             )
@@ -1210,7 +1150,7 @@ mod tests {
             let mut bytes = vec![0; 8192];
             let n = socket.read(&mut bytes).await.unwrap();
             let request = String::from_utf8_lossy(&bytes[..n]);
-            assert!(request.starts_with("POST /v1/notifications/revoke?"));
+            assert!(request.starts_with("POST /v2/notifications/revoke?"));
             assert!(request.contains(&format!("Bearer {}", credential.receiver)));
             let body = json!({"ok":true,"data":{"removed":true}}).to_string();
             socket
@@ -1328,7 +1268,7 @@ mod tests {
                 let mut bytes = vec![0; 8192];
                 let n = socket.read(&mut bytes).await.unwrap();
                 let request = String::from_utf8_lossy(&bytes[..n]);
-                assert!(request.starts_with("POST /v1/notifications/revoke?"));
+                assert!(request.starts_with("POST /v2/notifications/revoke?"));
                 assert!(request.contains(&format!("Bearer {}", credential.receiver)));
                 let body = json!({"ok":true,"data":{"removed":true}}).to_string();
                 socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();

@@ -1475,7 +1475,10 @@ impl Client {
                 _ => 0,
             },
             inbox_unread: match session.state {
-                "unlocked" => self.inbox_unread().unwrap_or(0),
+                "unlocked" => self
+                    .email_counts()
+                    .map(|counts| counts.inbox_unread as u64)
+                    .unwrap_or(0),
                 _ => 0,
             },
         })

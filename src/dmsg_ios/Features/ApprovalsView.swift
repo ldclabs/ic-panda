@@ -125,7 +125,6 @@ struct ApprovalDetailView: View {
     @State private var reviewedScope: String?
     @State private var state: String?
     @State private var completedDecisions = 0
-    @State private var observedVersion: UInt64?
     @State private var supported = false
     @State private var readyAt = Date.distantFuture
     @State private var decisionTask: Task<Void, Never>?
@@ -208,7 +207,7 @@ struct ApprovalDetailView: View {
                         }
                     }
                 }.listRowBackground(Color.clear).listRowSeparator(.hidden)
-                    .reminderVisible(.approval(request.id), watermark: observedVersion, ready: observedVersion != nil)
+                    .activeNotificationTarget(.approval(request.id))
                     .id("approval.heading")
                 if let summary {
                     Text(summary).font(.body.weight(.medium)).fixedSize(horizontal: false, vertical: true)
@@ -314,7 +313,7 @@ struct ApprovalDetailView: View {
         let scope = "\(request.id):\(request.digest):\(epoch)"
         if reviewedScope != scope || model.concealed { state = nil; payload = nil }
         reviewedScope = scope
-        supported = false; decision = nil; readFailed = false; observedVersion = nil; readyAt = .distantFuture
+        supported = false; decision = nil; readFailed = false; readyAt = .distantFuture
         guard !model.concealed else { return }
         #if DEBUG
         if model.uiTesting {
@@ -354,7 +353,6 @@ struct ApprovalDetailView: View {
             guard fresh.digest == request.digest else { throw CocoaError(.coderInvalidValue) }
             let reviewed: DisplayValue = try model.decode(snapshot)
             state = fresh.state
-            observedVersion = fresh.updatedAt
             supported = fresh.mobileSupported == true
             payload = reviewed; readyAt = .now.addingTimeInterval(1)
         } catch {

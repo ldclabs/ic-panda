@@ -67,6 +67,9 @@ import kotlinx.coroutines.launch
     val fold = rememberWorkspaceFold()
     val route = navigation.current.page
     LaunchedEffect(route) { if (route !in setOf("vault-backup", "approvals")) client.vaultBackup.clear() }
+    LaunchedEffect(navigation.current, state.unlocked, state.concealed) {
+        if (state.unlocked && !local && !state.concealed) client.notices.refresh()
+    }
     val selected = navigation.current.id.orEmpty()
     val showEditor by client.vaultDrafts.presented.collectAsStateWithLifecycle()
     val previewSession by client.fullscreenPreview.session.collectAsStateWithLifecycle()
@@ -149,7 +152,7 @@ import kotlinx.coroutines.launch
                     val activityButton: @Composable () -> Unit = {
                         if (!local) Box {
                             var open by remember { mutableStateOf(false) }
-                            val reminders = noticeStatus.valueOrNull()?.counts?.total
+                            val reminders = noticeStatus.valueOrNull()?.actionableFor(state.session?.account)
                             val approvals = state.session?.approvalsWaiting
                             val syncError = syncStatus?.error != null
                             IconButton(onClick = { open = true }) {

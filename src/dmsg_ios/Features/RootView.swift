@@ -253,9 +253,9 @@ struct ActivityButton: View {
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
             let status = WorkspaceStatus.current(model, at: timeline.date)
             let approvals = model.session?.approvalsWaiting ?? 0
-            let reminders = model.notifications.status?.counts
-            let reminderCount = (reminders?.actionable ?? 0) + (reminders?.unread ?? 0)
-            let decisions = approvals > 0 || reminderCount > 0 || reminders?.unverified == true
+            let accountCounts = model.notifications.status?.accounts.first(where: { $0.account == model.session?.account })?.counts
+            let reminderCount = accountCounts?.actionable ?? 0
+            let decisions = approvals > 0 || reminderCount > 0 || accountCounts?.unverified == true
             let syncFirst = !model.localAccount && status != nil && (status?.urgent == true || !decisions)
             Menu {
                 if syncFirst { syncEntry(status) }

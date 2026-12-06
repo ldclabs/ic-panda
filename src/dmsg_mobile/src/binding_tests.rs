@@ -168,24 +168,32 @@ async fn capacity_reset_preserves_the_current_account_and_rejects_a_stale_comple
 }
 
 #[tokio::test]
-async fn reminder_acknowledgement_clears_badges_but_preserves_registration_health() {
+async fn action_center_lists_only_actionable_items_and_snooze_checks_version() {
     let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
     let selected = testing::account().id;
+    let now = dmsg_client::now_ms();
     let id = engine
         .host
         .run(move |c| {
             Box::pin(async move {
                 c.with_notification_store(&selected, |s| {
                     s.set_meta("notification:registration_required", &true)?;
-                    let mut item = dmsg_client::notifications::Item::new(
+                    let service = dmsg_client::notifications::Item::new(
                         selected.to_string(),
                         dmsg_client::notifications::Target::Service("registration:1".into()),
                         1,
-                        dmsg_client::now_ms(),
+                        now,
                     );
-                    item.actionable = true;
-                    let id = item.id.clone();
-                    dmsg_client::notifications::upsert(s, item)?;
+                    let id = service.id.clone();
+                    dmsg_client::notifications::upsert(s, service)?;
+                    let mut message = dmsg_client::notifications::Item::new(
+                        selected.to_string(),
+                        dmsg_client::notifications::Target::Channel("ab".repeat(32)),
+                        1,
+                        now,
+                    );
+                    message.unread = Some(3);
+                    dmsg_client::notifications::upsert(s, message)?;
                     Ok(id)
                 })
             })
@@ -193,13 +201,11 @@ async fn reminder_acknowledgement_clears_badges_but_preserves_registration_healt
         .await
         .unwrap();
     let before = engine.session_state().await.unwrap();
-    engine
-        .notification_mark_read(selected.to_string(), id.clone(), "1".into())
-        .await
-        .unwrap();
     let status: serde_json::Value =
         serde_json::from_str(&engine.notification_status().await.unwrap().json).unwrap();
-    assert_eq!(status["badge"], 0);
+    assert_eq!(status["counts"]["actionable"], 1);
+    assert_eq!(status["counts"]["unread"], 3);
+    assert_eq!(status["badge"], 4);
     let preferences: serde_json::Value = serde_json::from_str(
         &engine
             .notification_preferences(Some(selected.to_string()))
@@ -209,45 +215,32 @@ async fn reminder_acknowledgement_clears_badges_but_preserves_registration_healt
     )
     .unwrap();
     assert_eq!(preferences["registration_required"], true);
-    let updated = id.clone();
-    engine
-        .host
-        .run(move |c| {
-            Box::pin(async move {
-                c.with_notification_store(&selected, |s| {
-                    let mut item = s.notification_item(&updated)?.unwrap();
-                    item.version = 2;
-                    dmsg_client::notifications::upsert(s, item)
-                })
-            })
-        })
-        .await
-        .unwrap();
-    engine
-        .notification_mark_read(selected.to_string(), id, "1".into())
-        .await
-        .unwrap();
-    let status: serde_json::Value =
-        serde_json::from_str(&engine.notification_status().await.unwrap().json).unwrap();
-    assert_eq!(
-        status["badge"], 1,
-        "A stale row must not acknowledge the newer version"
-    );
-    engine.notification_mark_all_read().await.unwrap();
     let items: serde_json::Value = serde_json::from_str(
         &engine
-            .notification_items(
-                selected.to_string(),
-                crate::notifications::ReminderScope::NeedsAction,
-                0,
-            )
+            .notification_items(selected.to_string(), 0)
             .await
             .unwrap()
             .json,
     )
     .unwrap();
+    assert_eq!(items["items"].as_array().unwrap().len(), 1);
+    assert_eq!(items["items"][0]["id"], id);
     assert_eq!(items["items"][0]["open"], true);
-    assert_eq!(items["items"][0]["read_version"], "2");
+
+    // Snoozing requires the exact current version and does not resolve the action.
+    assert!(
+        engine
+            .notification_snooze(selected.to_string(), id.clone(), "2".into(), now + 60_000)
+            .await
+            .is_err()
+    );
+    engine
+        .notification_snooze(selected.to_string(), id.clone(), "1".into(), now + 60_000)
+        .await
+        .unwrap();
+    let after: serde_json::Value =
+        serde_json::from_str(&engine.notification_status().await.unwrap().json).unwrap();
+    assert_eq!(after["counts"]["actionable"], 1);
     assert_eq!(
         engine.session_state().await.unwrap().account,
         before.account

@@ -237,13 +237,9 @@ import net.dmsg.core.MessageItem
     var opened by remember(channel, anchorSequence) { mutableStateOf(false) }
     var scrolledAnchor by remember(channel) { mutableStateOf<ULong?>(null) }
     val scroll = workspaceListState(client.navigation, positionKey)
-    val noticeOwner = remember(channel) { java.util.UUID.randomUUID().toString() }
-    val noticeView = androidx.compose.ui.platform.LocalView.current
     val noticeFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     val pageActive by rememberUpdatedState(LocalPageActive.current)
-    var noticeActive by remember(channel) { mutableStateOf(true) }
-    var visibleThrough by remember(channel) { mutableStateOf<ULong?>(null) }
-    DisposableEffect(channel) { onDispose { noticeActive = false; client.notifications.hide(noticeOwner); client.messages.flushCursor(channel); client.messages.clearConversationSearch() } }
+    DisposableEffect(channel) { onDispose { client.messages.flushCursor(channel); client.messages.clearConversationSearch() } }
     val currentTimeline = timeline.valueOrNull()?.takeIf { it.channel == channel }
     val blockedAccounts = blocked.valueOrNull()
     val rows = remember(currentTimeline, blockedAccounts) { currentTimeline?.items.orEmpty().filter { blockedAccounts?.contains(it.account) == false } }
@@ -341,11 +337,7 @@ import net.dmsg.core.MessageItem
     val timelineReadable = timeline is ReadState.Ready || timeline is ReadState.Stale
     val tailSequence = currentTimeline?.items?.lastOrNull()?.sequence
     LaunchedEffect(channel, rows, tailSequence, currentTimeline?.hasAfter, pageActive, noticeFocused, timelineReadable, state.unlocked, state.concealed) {
-        if (!pageActive || currentTimeline?.hasAfter == true) {
-            visibleThrough = null
-            client.notifications.hide(noticeOwner)
-            return@LaunchedEffect
-        }
+        if (!pageActive || currentTimeline?.hasAfter == true) return@LaunchedEffect
         snapshotFlow { scroll.layoutInfo.visibleItemsInfo.mapNotNull { visible -> sequences[visible.key] }.maxOrNull() }
             .distinctUntilChanged().collect { through ->
                 if (through != null && pageActive && noticeFocused && state.unlocked && !state.concealed && timelineReadable) {
@@ -353,10 +345,6 @@ import net.dmsg.core.MessageItem
                         maxOf(through, tailSequence ?: through)
                     } else through
                     if (effectiveThrough > (info?.readThrough ?: 0u)) client.messages.markVisible(channel, effectiveThrough)
-                    visibleThrough = effectiveThrough
-                    client.notifications.observed(NoticeTarget("channel", channel), effectiveThrough, noticeOwner) { pageActive && noticeActive && noticeView.hasWindowFocus() && visibleThrough != null }
-                } else {
-                    visibleThrough = null; client.notifications.hide(noticeOwner)
                 }
             }
     }

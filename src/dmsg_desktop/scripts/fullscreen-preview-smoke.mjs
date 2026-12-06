@@ -320,7 +320,6 @@ const methods = {
   'channel/draft': () => null,
   'channel/names': (p) => Object.fromEntries((p.accounts ?? []).map((a) => [a, { name: a === account ? 'Me' : 'ICPanda', avatar_url: null, stale: false }])),
   'notifications/context': () => null,
-  'notifications/observed': () => null,
   'notifications/next': () => ({ plans: [], remove: [] }),
   'notifications/status': () => ({ counts: { action: 0, message: 0, security: 0, service: 0 }, badge: 0 })
 }

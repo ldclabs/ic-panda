@@ -33,9 +33,9 @@ data class NoticeGlobal(val revision: ULong, val enabled: Boolean, val pausedUnt
         put("security_exception", securityException); put("badge", badge)
     }.toString()
 }
-data class NoticeAccount(val revision: ULong, val enabled: Boolean, val categories: Map<String, NoticeCategory>, val mergeDevices: Boolean, val agentMail: Map<String, Boolean>, val remoteRevision: ULong) {
+data class NoticeAccount(val revision: ULong, val enabled: Boolean, val categories: Map<String, NoticeCategory>, val agentMail: Map<String, Boolean>, val remoteRevision: ULong) {
     fun json() = buildJsonObject {
-        put("revision", JsonPrimitive(revision)); put("enabled", enabled); put("merge_devices", mergeDevices); put("remote_revision", JsonPrimitive(remoteRevision))
+        put("revision", JsonPrimitive(revision)); put("enabled", enabled); put("remote_revision", JsonPrimitive(remoteRevision))
         putJsonObject("categories") { categories.forEach { (key, value) -> putJsonObject(key) { put("enabled", value.enabled); put("sound", value.sound) } } }
         putJsonObject("agent_mail") { agentMail.forEach { (key, value) -> put(key, value) } }
     }.toString()
@@ -56,7 +56,7 @@ fun parseNoticeAccount(row: JsonObject): NoticeAccount {
     val categories = row["categories"]!!.objectValue().mapValues { (_, value) -> value.objectValue().let { NoticeCategory(it.requiredFlag("enabled"), it.requiredFlag("sound")) } }
     check(categories.keys == noticeCategories.toSet()) { "INTEGRITY_FAILED" }
     val mail = row["agent_mail"]!!.objectValue()
-    return NoticeAccount(row.requiredUnsigned("revision"), row.requiredFlag("enabled"), categories, row.requiredFlag("merge_devices"), mail.keys.associateWith { mail.requiredFlag(it) }, row.requiredUnsigned("remote_revision"))
+    return NoticeAccount(row.requiredUnsigned("revision"), row.requiredFlag("enabled"), categories, mail.keys.associateWith { mail.requiredFlag(it) }, row.requiredUnsigned("remote_revision"))
 }
 fun parseNoticePreferences(value: JsonElement): NoticePreferences = value.objectValue().let {
     NoticePreferences(parseNoticeGlobal(it["global"]!!.objectValue()), it["account"]?.takeIf { it != JsonNull }?.objectValue()?.let(::parseNoticeAccount), it.text("account_id"), it.requiredFlag("remote_supported"), it.requiredFlag("global_pending_sync"), it.requiredFlag("global_conflict"), it.requiredFlag("account_conflict"), it.requiredFlag("registration_required"))
@@ -65,7 +65,9 @@ data class NoticeCounts(val actions: ULong, val unread: ULong, val unverified: B
     val total get() = if (ULong.MAX_VALUE - actions < unread) ULong.MAX_VALUE else actions + unread
 }
 data class NoticeAccountCounts(val account: String, val enabled: Boolean, val counts: NoticeCounts)
-data class NoticeStatus(val counts: NoticeCounts, val accounts: List<NoticeAccountCounts>, val badge: ULong)
+data class NoticeStatus(val counts: NoticeCounts, val accounts: List<NoticeAccountCounts>, val badge: ULong) {
+    fun actionableFor(account: String?): ULong = accounts.firstOrNull { it.account == account }?.counts?.actions ?: 0uL
+}
 private fun JsonObject.noticeCounts() = NoticeCounts(requiredUnsigned("actionable"), requiredUnsigned("unread"), requiredFlag("unverified"))
 fun parseNoticeStatus(value: JsonElement) = value.objectValue().let { row ->
     NoticeStatus(row["counts"]!!.objectValue().noticeCounts(), row.rows("accounts").map { NoticeAccountCounts(it.required("account"), it.requiredFlag("enabled"), it["counts"]!!.objectValue().noticeCounts()) }, row.requiredUnsigned("badge"))
@@ -88,7 +90,7 @@ fun parseNoticeTarget(value: JsonElement): NoticeTarget {
     val id = row.text("id")
     check(when (kind) {
         "channel", "approval", "recovery", "plan" -> noticeHash(id)
-        "inbox" -> id == null || noticeHash(id)
+        "inbox", "email" -> id == null || noticeHash(id)
         "summary" -> id in noticeCategories
         "task" -> id != null && id.length <= 256 && (id.startsWith("conflicts:") || id.startsWith("sync_failed:"))
         "service" -> id != null && id.length <= 256 && (id.startsWith("network:") || id.startsWith("registration:"))
@@ -97,13 +99,24 @@ fun parseNoticeTarget(value: JsonElement): NoticeTarget {
     }) { "INTEGRITY_FAILED" }
     return NoticeTarget(kind, id)
 }
-data class ReminderItem(val id: String, val account: String, val target: NoticeTarget, val version: ULong, val readVersion: ULong, val observed: ULong, val open: Boolean, val actionable: Boolean, val unread: ULong?, val unverified: Boolean, val updatedAt: ULong, val deadline: ULong?, val snoozedUntil: ULong?) {
-    val isUnread get() = readVersion < version
+private const val PLAN_ACTIONABLE_MS = 86_400_000uL
+data class ReminderItem(val id: String, val account: String, val target: NoticeTarget, val version: ULong, val syncSeq: ULong, val hintId: String?, val open: Boolean, val unread: ULong?, val unverified: Boolean, val updatedAt: ULong, val deadline: ULong?, val snoozedUntil: ULong?) {
+    fun isActionable(nowMs: ULong = System.currentTimeMillis().toULong()): Boolean {
+        if (!open) return false
+        return when (target.kind) {
+            "recovery", "approval", "wallet", "task", "service" -> true
+            "plan" -> deadline != null && deadline <= if (ULong.MAX_VALUE - nowMs < PLAN_ACTIONABLE_MS) ULong.MAX_VALUE else nowMs + PLAN_ACTIONABLE_MS
+            "summary" -> target.id == "security" || target.id == "action"
+            else -> false
+        }
+    }
 }
 fun parseReminder(value: JsonElement) = value.objectValue().let {
     val id = it.required("id"); val version = canonicalNoticeVersion(it.required("version"))
+    val syncSeq = it.text("sync_seq")?.let(::canonicalNoticeVersion) ?: version
+    val hintId = it.text("hint_id")?.also { h -> check(noticeHash(h)) { "INTEGRITY_FAILED" } }
     check(noticeHash(id) && validAccount(it.required("account")) && version > 0u) { "INTEGRITY_FAILED" }
-    ReminderItem(id, it.required("account"), parseNoticeTarget(it["target"]!!), version, canonicalNoticeVersion(it.required("read_version")), canonicalNoticeVersion(it.required("observed")), it.requiredFlag("open"), it.requiredFlag("actionable"), it.unsigned("unread"), it.requiredFlag("unverified"), it.requiredUnsigned("updated_at"), it.unsigned("deadline"), it.unsigned("snoozed_until"))
+    ReminderItem(id, it.required("account"), parseNoticeTarget(it["target"]!!), version, syncSeq, hintId, it.requiredFlag("open"), it.unsigned("unread"), it.requiredFlag("unverified"), it.requiredUnsigned("updated_at"), it.unsigned("deadline"), it.unsigned("snoozed_until"))
 }
 data class ReminderPage(val items: List<ReminderItem>, val next: UInt?)
 fun parseReminderPage(value: JsonElement): ReminderPage {

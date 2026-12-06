@@ -81,13 +81,9 @@ internal fun noticeCategoryTitle(category: String) = when (category) {
                 })
                 val deliveryFailed = push == PushCoordinator.Status.FAILED
                 preferenceProblem?.let { (message, warning) -> Notice(message, warning) }
-                Box(Modifier.openedReminderVisible(client, preferences is ReadState.Ready) {
-                    it.kind == "service" && it.id?.startsWith("registration:") == true
-                }) {
-                    if (preferenceProblem == null) Notice(delivery, deliveryFailed)
-                    else Text(delivery, style = MaterialTheme.typography.bodyMedium,
-                        color = if (deliveryFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                if (preferenceProblem == null) Notice(delivery, deliveryFailed)
+                else Text(delivery, style = MaterialTheme.typography.bodyMedium,
+                    color = if (deliveryFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (currentFailure != null) {
                     OutlinedButton(onClick = { confirmingRetry = true }, enabled = preferences is ReadState.Ready && !state.working("notices:save"), modifier = Modifier.fillMaxWidth()) {
                         Text(str(R.string.text_review_and_retry_saved_edits_3c4f724))
@@ -181,9 +177,6 @@ internal fun noticeCategoryTitle(category: String) = when (category) {
                         value.accountId?.takeIf(String::isNotBlank)?.let { CodeRow(str(R.string.text_account_id_43f0a66), it) }
                         NoticeSwitch(str(R.string.text_notify_for_this_account_f989be2), account.enabled) { enabled ->
                             if (enabled) confirmingAccount = true else client.notifications.edit(account = account.copy(enabled = false))
-                        }
-                        if (advanced) NoticeSwitch(str(R.string.text_coordinate_with_other_devices_c33e88f), account.mergeDevices) {
-                            client.notifications.edit(account = account.copy(mergeDevices = it))
                         }
                     }
                 }
@@ -287,11 +280,8 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
 
 @Composable fun RemindersScreen(client: ClientController) {
     val reminders by client.notifications.reminders.state.collectAsStateWithLifecycle()
-    val recent by client.notifications.recent.collectAsStateWithLifecycle()
     val status by client.notifications.status.state.collectAsStateWithLifecycle()
     val state by client.state.collectAsStateWithLifecycle()
-    var markAll by remember { mutableStateOf(false) }
-    var clearing by remember { mutableStateOf(false) }
     var snoozing by remember { mutableStateOf<ReminderItem?>(null) }
     LaunchedEffect(state.epoch) { client.notifications.list() }
     ScreenBar(null) {
@@ -305,34 +295,32 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
                 state.session?.account?.takeIf(String::isNotBlank)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                SegmentedChoice(listOf(str(R.string.text_needs_action_0368a31), str(R.string.text_recent_3afe2bb)), if (recent) 1 else 0) {
-                    client.notifications.selectRecent(it == 1)
-                }
+                Text(str(R.string.text_needs_action_0368a31), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ReadFeedback(reminders, { client.notifications.list() })
-                if (status.valueOrNull()?.counts?.unverified == true) Notice(str(R.string.text_some_updates_still_need_verification_the_last_known_count_is_reta_45abf79))
+                if (status.valueOrNull()?.accounts?.firstOrNull { it.account == state.session?.account }?.counts?.unverified == true) {
+                    Notice(str(R.string.text_some_updates_still_need_verification_the_last_known_count_is_reta_45abf79))
+                }
             }
         }
         items(reminders.valueOrNull()?.items.orEmpty(), key = { it.id }) { item ->
             DetailCard(Modifier.testTag("reminder-" + item.id)) {
                 Text(reminderTitle(item.target), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    (if (item.isUnread) str(R.string.text_unread_reminder_dea8c23) else str(R.string.text_read_e0ed4e0)) + " · " + displayTime(item.updatedAt),
+                    displayTime(item.updatedAt),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (item.isUnread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 item.deadline?.let { Text(str(R.string.text_due_051e317) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
                 item.snoozedUntil?.takeIf { it > System.currentTimeMillis().toULong() }?.let { Text(str(R.string.text_remind_after_ee1bbf6) + displayTime(it), style = MaterialTheme.typography.bodySmall) }
                 if (item.unverified) Text(str(R.string.text_updates_need_verification_4be083a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else item.unread?.takeIf { it > 0u }?.let { Text(str(R.string.text_last_verified_unread_count_9ef32ef) + localizedNumber(it), style = MaterialTheme.typography.bodySmall) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { client.notifications.open(item) }) { Text(str(R.string.text_open_item_37482aa)) }
-                    if (item.isUnread) TextButton(onClick = { client.notifications.markRead(item) }, enabled = !state.working("notices:read:" + item.id)) { Text(str(R.string.text_mark_reminder_read_004f9f9)) }
-                    if (item.open && item.actionable) TextButton(onClick = { snoozing = item }) { Text(str(R.string.text_remind_later_e978e2b)) }
+                    if (item.open) TextButton(onClick = { snoozing = item }) { Text(str(R.string.text_remind_later_e978e2b)) }
                 }
             }
         }
         if (reminders is ReadState.Empty) item {
-            EmptyState(if (recent) str(R.string.text_no_reminders_yet_13d6558) else str(R.string.text_nothing_needs_your_attention_e946421), icon = Icons.Outlined.NotificationsNone)
+            EmptyState(str(R.string.text_nothing_needs_your_attention_e946421), icon = Icons.Outlined.NotificationsNone)
         }
         if (reminders.valueOrNull()?.next != null) item {
             OutlinedButton(onClick = { client.notifications.list(true) }, enabled = reminders !is ReadState.Loading, modifier = Modifier.fillMaxWidth()) {
@@ -342,13 +330,9 @@ private fun minuteTime(minutes: Int) = (minutes / 60).toString().padStart(2, '0'
         item {
             Section {
                 ListRow(str(R.string.text_notification_preferences_d625ba4), icon = Icons.Outlined.Tune) { client.navigation.push(Route("notifications")) }
-                ListRow(str(R.string.text_mark_reminders_for_all_accounts_as_read_681d591), icon = Icons.Outlined.DoneAll) { markAll = true }
-                ListRow(str(R.string.text_clear_recent_history_d9e41d3), icon = Icons.Outlined.CleaningServices) { clearing = true }
             }
         }
     }
-    if (markAll) AlertDialog(onDismissRequest = { markAll = false }, title = { Text(str(R.string.text_mark_all_reminders_read_9114c6d)) }, text = { Text(str(R.string.text_this_affects_reminders_on_this_device_it_does_not_read_messages_a_3ad1bd5)) }, confirmButton = { TextButton(onClick = { markAll = false; client.notifications.markAllRead() }) { Text(str(R.string.text_mark_as_read_008b048)) } }, dismissButton = { TextButton(onClick = { markAll = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
-    if (clearing) AlertDialog(onDismissRequest = { clearing = false }, title = { Text(str(R.string.text_clear_ended_reminder_history_9d42924)) }, text = { Text(str(R.string.text_open_tasks_and_business_records_remain_605e91e)) }, confirmButton = { TextButton(onClick = { clearing = false; client.notifications.clearRecent() }) { Text(str(R.string.text_clear_a390bf3)) } }, dismissButton = { TextButton(onClick = { clearing = false }) { Text(str(R.string.text_cancel_998b9c4)) } })
     snoozing?.let { item ->
         val quietZone = client.notifications.preferences.value()?.global?.quiet?.timezone
         val now = System.currentTimeMillis().toULong()
@@ -371,5 +355,6 @@ internal fun reminderTitle(target: NoticeTarget) = when (target.kind) {
     "plan" -> str(R.string.text_plan_and_usage_acf1a9a)
     "task" -> if (target.id?.startsWith("conflicts:") == true) str(R.string.text_sync_conflicts_c35724e) else str(R.string.text_sync_needs_attention_19e8287)
     "service" -> if (target.id?.startsWith("network:") == true) str(R.string.text_connection_needs_attention_41c07bb) else str(R.string.text_notification_connection_1adea1d)
+    "email" -> str(R.string.text_inbox_2cd8ee3)
     else -> noticeCategoryTitle(target.category)
 }

@@ -553,19 +553,21 @@ fn inbox_unread_and_notifications_exclude_self_non_visible_and_blocked_senders()
     c.set_blocked_account(&blocked, true).unwrap();
     assert_eq!(c.inbox_unread().unwrap(), 1);
     assert_eq!(c.status().unwrap().inbox_unread, 1);
-    let blocked_item = c
+    let mailbox_item = c
         .workspace
         .store
         .notification_item(&crate::notifications::item_id(
             &me,
-            &crate::notifications::Target::Inbox(Some("blocked-unread".into())),
+            &crate::notifications::Target::Email(None),
         ))
         .unwrap()
         .unwrap();
-    assert!(!blocked_item.open);
+    assert!(mailbox_item.open);
+    assert_eq!(mailbox_item.unread, Some(1));
 
     c.set_blocked_account(&blocked, false).unwrap();
     assert_eq!(c.inbox_unread().unwrap(), 2);
+    assert_eq!(c.status().unwrap().inbox_unread, 2);
 }
 
 #[test]

@@ -22,7 +22,6 @@ export interface NoticeNames {
 }
 
 export const noNames = (): NoticeNames => ({ channels: new Map(), letters: new Map(), approvals: new Map() })
-export const noticeUnread = (item: NoticeItem): boolean => BigInt(item.read_version ?? '0') < BigInt(item.version)
 
 const listOf = (method: string, params?: Record<string, unknown>) => call<any[]>(method, params).then((list) => list ?? [], () => [])
 
@@ -55,6 +54,7 @@ export function noticeTitle(item: NoticeItem, names: NoticeNames): string {
       const sender = id && names.letters.get(id)
       return sender ? `${t('inbox')} · ${label(sender, false)}` : t('inbox')
     }
+    case 'email': return t('inbox')
     case 'channel': return names.channels.get(id) ?? t('channels')
     case 'agent_mail': return t('noticeAgent')
     default: return notificationBody(locale(), category(item), item.unread)

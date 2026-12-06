@@ -180,7 +180,6 @@ fn standalone_workspace_survives_restart_without_identity_or_outbox() {
         notifications["accounts"][0]["account"],
         crate::testing::account().id.to_string()
     );
-    target.mark_all_notifications_read().unwrap();
     assert_eq!(
         target.with_notification_store(&LOCAL_ACCOUNT_ID, |_| Ok(())),
         Err(Error::NotFound)

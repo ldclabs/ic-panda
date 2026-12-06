@@ -32,12 +32,12 @@ class NoticePresenter(private val client: ClientController, private val context:
         }
         if (running) { again = true; return }
         val stamp = client.currentStamp() ?: return
-        val visible = client.notifications.visible()
         val foreground = client.isAppForeground && !client.state.value.concealed
+        val activeTargetJson = if (foreground) client.notifications.activeTarget()?.json() else null
         running = true
         client.perform({ core ->
             val preferences = parseNoticePreferences(core.notificationPreferences(stamp.account).decode())
-            val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), foreground, preferences.global.quiet?.until(Instant.now()), if (foreground) visible else emptyList())).decode())
+            val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), foreground, preferences.global.quiet?.until(Instant.now()), activeTargetJson)).decode())
             val eligible = mutableSetOf<String>()
             for (plan in batch.plans) {
                 val current = parseNoticePreferences(core.notificationPreferences(plan.account).decode())
@@ -75,7 +75,7 @@ class NoticePresenter(private val client: ClientController, private val context:
     /** Deliver pending local-only reminders (approvals, sync tasks, service) when backgrounding. */
     suspend fun deliverBackgroundLocal(core: net.dmsg.core.MobileEngine) {
         val preferences = parseNoticePreferences(core.notificationPreferences(null).decode())
-        val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(Instant.now()), emptyList())).decode())
+        val batch = parseNoticeBatch(core.notificationNext(NotificationPresentationContext(system.allowed(), false, preferences.global.quiet?.until(Instant.now()), null)).decode())
         system.remove(batch.remove)
         val now = Instant.now()
         for (plan in batch.plans) {

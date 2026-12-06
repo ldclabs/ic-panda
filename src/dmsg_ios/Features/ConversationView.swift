@@ -10,6 +10,7 @@ struct ConversationView: View {
         _historyAnchor = State(initialValue: sequence)
     }
     @Environment(SessionModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var messages: [MessageItem] = []
@@ -144,13 +145,14 @@ struct ConversationView: View {
                     }
                     // The end of the conversation being on screen is what counts as read and as following along.
                     Color.clear.frame(height: 1)
-                        .reminderVisible(.channel(channel.id), watermark: !hasAfter ? readWatermark : nil,
-                                         ready: messagesKnown && initialPositionSettled && !hasAfter && nearBottom && readWatermark != nil) {
-                            if let seq = readWatermark, seq > currentChannel.readThrough {
-                                await model.channelRead(channel.id, through: seq)
-                            }
+                        .task(id: "\(model.epoch):\(model.unlocked):\(model.concealed):\(scenePhase == .active):\(messagesKnown):\(initialPositionSettled):\(hasAfter):\(nearBottom):\(readWatermark ?? 0)") {
+                            guard model.unlocked, !model.concealed, scenePhase == .active,
+                                  messagesKnown, initialPositionSettled, !hasAfter, nearBottom,
+                                  let seq = readWatermark, seq > currentChannel.readThrough else { return }
+                            await model.channelRead(channel.id, through: seq)
                         }
                 }.padding(Self.timelinePadding).motion(Motion.move, reduced: Motion.fade, value: pending.map(\.id))
+                    .activeNotificationTarget(.channel(channel.id))
             }.defaultScrollAnchor(.bottom)
                 .scrollPosition($scrollPosition)
                 .defaultScrollAnchor(shown.isEmpty && pending.isEmpty ? .center : .bottom, for: .alignment)

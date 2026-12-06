@@ -6,13 +6,12 @@ fn fixture(dir: &testing::TempDir) -> (Daemon, String) {
     let c = testing::unlocked(&dir.path("workspace"), false, None);
     let account = testing::account().id;
     let now = now_ms();
-    let mut item = notice::Item::new(
+    let item = notice::Item::new(
         account.to_string(),
         notice::Target::Approval("request".into()),
         1,
         now.saturating_sub(4_000),
     );
-    item.actionable = true;
     c.with_notification_store(&account, |store| {
         notice::configure(
             store,
@@ -164,72 +163,107 @@ async fn notifications_headless_queries_do_not_consume_the_native_presentation()
             Ok(store.notification_item(&id)?.unwrap())
         })
         .unwrap();
-    assert!(item.open && item.actionable);
-    assert_eq!(item.observed, 0);
+    assert!(item.open && item.is_actionable(now_ms()));
 }
 
 #[tokio::test]
-async fn notifications_explicit_read_clears_badges_without_resolving_actions() {
+async fn notifications_active_target_suppresses_without_advancing_notified() {
     let dir = testing::TempDir::new();
     let (d, id) = fixture(&dir);
-    assert_eq!(
-        d.call_notifications("notifications/mark_read", &json!({"id":id,"version":"2"}))
+    let session = d.status().await.unwrap()["session"].clone();
+    let context = notice::policy::Context {
+        allowed: true,
+        foreground: true,
+        active_target: Some(notice::Target::Approval("request".into())),
+        ..Default::default()
+    };
+    d.call_notifications(
+        "notifications/context",
+        &json!({"session":session,"context":context}),
+    )
+    .await
+    .unwrap();
+    let next = d
+        .call_notifications("notifications/next", &json!({}))
+        .await
+        .unwrap();
+    assert_eq!(next["plans"], json!([]));
+    let notified = d
+        .client()
+        .lock()
+        .await
+        .with_notification_store(&testing::account().id, |store| {
+            Ok(store.notification_item(&id)?.unwrap().notified)
+        })
+        .unwrap();
+    assert_eq!(notified, 0);
+
+    // Switching away to another route allows the alert without re-triggering from business state.
+    let away = notice::policy::Context {
+        allowed: true,
+        foreground: true,
+        active_target: Some(notice::Target::Email(None)),
+        ..Default::default()
+    };
+    d.call_notifications(
+        "notifications/context",
+        &json!({"session":session,"context":away}),
+    )
+    .await
+    .unwrap();
+    let next = d
+        .call_notifications("notifications/next", &json!({}))
+        .await
+        .unwrap();
+    assert_eq!(next["plans"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn notifications_removed_methods_recent_scope_and_foreign_cursors_are_rejected() {
+    let dir = testing::TempDir::new();
+    let (d, id) = fixture(&dir);
+    for method in [
+        "notifications/observed",
+        "notifications/mark_read",
+        "notifications/mark_all_read",
+        "notifications/clear_recent",
+    ] {
+        assert!(!crate::notifications::METHODS.contains(&method));
+        let err = d
+            .call_notifications(method, &json!({"id":id,"version":"1"}))
             .await
-            .unwrap_err(),
-        Error::VersionConflict
-    );
-    d.call_notifications("notifications/mark_read", &json!({"id":id,"version":"1"}))
-        .await
-        .unwrap();
-    let status = d
-        .call_notifications("notifications/status", &json!({}))
-        .await
-        .unwrap();
-    assert_eq!(status["badge"], 0);
-    let items = d
-        .call_notifications("notifications/list", &json!({"scope":"open"}))
-        .await
-        .unwrap();
-    assert_eq!(items["items"][0]["read_version"], "1");
-    assert_eq!(items["items"][0]["open"], true);
-    assert_eq!(items["items"][0]["observed"], "0");
-    d.call_notifications("notifications/mark_all_read", &json!({}))
-        .await
-        .unwrap();
-}
-
-#[tokio::test]
-async fn notifications_late_visibility_and_foreign_list_cursors_are_rejected() {
-    let dir = testing::TempDir::new();
-    let (d, id) = fixture(&dir);
+            .unwrap_err();
+        assert!(matches!(err, Error::InvalidInput(_)), "{method}: {err:?}");
+    }
     let session = d.status().await.unwrap()["session"].clone();
     d.client().lock().await.lock();
     assert_eq!(
         d.call_notifications(
-            "notifications/observed",
-            &json!({"id":id,"version":"1","session":session})
+            "notifications/context",
+            &json!({"session":session,"context":notice::policy::Context::default()})
         )
         .await
         .unwrap_err(),
         Error::Locked
     );
-    let refused = d
+    let refused_scope = d
+        .call_notifications("notifications/list", &json!({"scope":"recent"}))
+        .await;
+    assert!(matches!(refused_scope, Err(Error::InvalidInput(_))));
+    let refused_cursor = d
         .call_notifications(
             "notifications/list",
-            &json!({"scope":"open","cursor":format!("{}:recent:1",testing::account().id)}),
+            &json!({"cursor":format!("{}:recent:1",testing::account().id)}),
         )
         .await;
-    assert!(matches!(refused, Err(Error::InvalidInput(_))));
+    assert!(matches!(refused_cursor, Err(Error::InvalidInput(_))));
     let status = d
         .call_notifications("notifications/status", &json!({}))
         .await
         .unwrap();
     assert_eq!(status["counts"]["actionable"], 1);
-    d.call_notifications("notifications/clear_recent", &json!({}))
-        .await
-        .unwrap();
     let items = d
-        .call_notifications("notifications/list", &json!({"scope":"open"}))
+        .call_notifications("notifications/list", &json!({}))
         .await
         .unwrap();
     assert_eq!(items["items"].as_array().unwrap().len(), 1);
@@ -288,7 +322,7 @@ async fn notifications_legacy_stages_are_imported_once_without_guessing_the_acco
     let runtime = notice::Runtime::load(&path, now_ms()).unwrap();
     assert_eq!(runtime.legacy_plans.get(&contract), Some(&2));
     let rows = d
-        .call_notifications("notifications/list", &json!({"scope":"recent"}))
+        .call_notifications("notifications/list", &json!({}))
         .await
         .unwrap();
     assert!(

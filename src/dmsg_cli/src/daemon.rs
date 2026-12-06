@@ -950,6 +950,7 @@ impl Daemon {
                 | "channel/changed"
                 | "channel/read"
                 | "inbox/changed"
+                | "email/changed"
                 | "recovery/changed"
                 | "agent/mail"
                 | "wallet/changed"

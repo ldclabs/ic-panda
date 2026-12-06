@@ -23,7 +23,7 @@ class RemoteNoticeReceiverTest {
     private val system = "d".repeat(64)
     private fun preferences(): String {
         val global = NoticeGlobal(1u, true, null, null, false, "all")
-        val settings = NoticeAccount(1u, true, noticeCategories.associateWith { NoticeCategory(true, false) }, true, emptyMap(), 1u)
+        val settings = NoticeAccount(1u, true, noticeCategories.associateWith { NoticeCategory(true, false) }, emptyMap(), 1u)
         return JSONObject().put("global", JSONObject(global.json())).put("account", JSONObject(settings.json())).put("account_id", account).put("remote_supported", true).put("global_pending_sync", false).put("global_conflict", false).put("account_conflict", false).put("registration_required", false).toString()
     }
     private fun payload() = mapOf("version" to "1", "route" to installation + "e".repeat(64), "registration" to registration, "event_id" to "c".repeat(64), "system_id" to system, "category" to "message", "generic" to "message", "sound" to "true", "expires" to (System.currentTimeMillis() + 60_000).toString())

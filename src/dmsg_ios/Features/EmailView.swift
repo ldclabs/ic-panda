@@ -781,11 +781,7 @@ private struct EmailDetailView: View {
                             ? detail.text
                             : (detail.sanitizedHtml.map(stripBasicHTML) ?? "—")
                         if !readable.isEmpty, readable != "—" {
-                            let body = Text(verbatim: readable).textSelection(.enabled)
-                            if summary.emailId.hasPrefix("legacy:") {
-                                body.reminderVisible(.inbox(String(summary.emailId.dropFirst("legacy:".count))), watermark: 1,
-                                                     ready: !model.blockedAccounts.contains(summary.from))
-                            } else { body }
+                            Text(verbatim: readable).textSelection(.enabled)
                         }
                         if detail.sanitizedHtml?.isEmpty == false {
                             Button("View formatted message", systemImage: "doc.richtext") { showingHTML = true }

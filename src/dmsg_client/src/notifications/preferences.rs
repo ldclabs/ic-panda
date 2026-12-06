@@ -235,7 +235,7 @@ pub async fn sync(h: &impl Hold, context: &super::remote::ReceiveContext) -> Res
                 let state = c.fresh_state().ok_or(Error::PolicyStale)?;
                 c.relay().prepare_raw(
                     &c.signer(state)?,
-                    "/v1/notifications/settings",
+                    "/v2/notifications/settings",
                     &payload,
                     now_ms(),
                 )
@@ -249,7 +249,7 @@ pub async fn sync(h: &impl Hold, context: &super::remote::ReceiveContext) -> Res
             Err(Error::VersionConflict | Error::ExecutionUnknown) => {
                 let remote = h
                     .get(&format!(
-                        "/v1/notifications/settings?installation={}&resource={}",
+                        "/v2/notifications/settings?installation={}&resource={}",
                         context.installation, channel.id
                     ))
                     .await?;

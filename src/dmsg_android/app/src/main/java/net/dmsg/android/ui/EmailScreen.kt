@@ -589,9 +589,7 @@ private fun EmailReader(client: ClientController, state: UiState, emailId: Strin
                             androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() }.orEmpty() }
                     }
                     if (readable.isNotBlank()) SelectionContainer {
-                        Text(readable, modifier = if (summary.emailId.startsWith("legacy:"))
-                            Modifier.reminderVisible(client, NoticeTarget("inbox", summary.emailId.removePrefix("legacy:")), revision = detail)
-                            else Modifier, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
+                        Text(readable, style = MaterialTheme.typography.bodyLarge.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content))
                     }
                     if (html != null) {
                         TextButton(onClick = { showHtml = true }) { Text(str(R.string.mail_formatted)) }

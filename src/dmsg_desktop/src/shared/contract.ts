@@ -41,15 +41,10 @@ export interface AppUpdates {
   applying: boolean
 }
 
-export interface NoticeVisibility {
-  /** Loaded settings/plan destination: local acknowledgement only, never a business observation. */
-  acknowledgeOnly?: boolean
+export interface NoticeActive {
   account: string
   session: string
-  target?: NoticeTarget
-  id?: string
-  version?: string
-  watermark?: string
+  target: NoticeTarget | null
 }
 
 export interface DesktopSettings {
@@ -140,8 +135,8 @@ export interface DesktopBridge {
   notificationTest(): Promise<void>
   /** Open an item or category summary under its original local account. */
   notificationOpen(account: string, id: string, version?: string): Promise<void>
-  /** Report only loaded, actually visible business data; null clears this window's context. */
-  notificationVisible(value: NoticeVisibility | null): Promise<boolean>
+  /** Report the coarse route currently shown by this window; null clears it without advancing read state. */
+  notificationActive(value: NoticeActive | null): Promise<void>
   /** Which window this is: the main window or the approval window. */
   role: 'main' | 'approval'
   /** The operating system, for the window chrome: `darwin`, `win32` or `linux`. */

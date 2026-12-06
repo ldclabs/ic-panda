@@ -5,7 +5,7 @@ export const noticeCategories = ['security', 'action', 'message', 'service'] as 
 export type NoticeCategory = typeof noticeCategories[number]
 export type NoticeTarget =
   | { kind: 'channel' | 'approval' | 'recovery' | 'agent_mail' | 'task' | 'plan' | 'service'; id: string }
-  | { kind: 'inbox'; id: string | null }
+  | { kind: 'inbox' | 'email'; id: string | null }
   | { kind: 'summary'; id: NoticeCategory }
   | { kind: 'wallet'; id: { wallet: string; proposal: string } }
 
@@ -14,15 +14,14 @@ export interface NoticeItem {
   account: string
   target: NoticeTarget
   version: string
+  sync_seq?: string
+  hint_id?: string | null
   open: boolean
-  actionable: boolean
   unread: number | null
   unverified?: boolean
   first_at: number
   updated_at: number
   deadline: number | null
-  observed: string
-  read_version?: string
   notified: string
   stage: number
   snoozed_until: number | null
@@ -55,7 +54,6 @@ export interface NoticeSettings {
   revision: number
   enabled: boolean
   categories: Record<NoticeCategory, { enabled: boolean; sound: boolean }>
-  merge_devices: boolean
   agent_mail: Record<string, boolean>
   remote_revision: number
 }
@@ -110,7 +108,7 @@ export function isNoticeTarget(value: unknown): value is NoticeTarget {
   const { kind, id } = value as NoticeTarget
   switch (kind) {
     case 'channel': case 'approval': case 'recovery': case 'plan': return isNoticeHash(id)
-    case 'inbox': return id === null || isNoticeHash(id)
+    case 'inbox': case 'email': return id === null || isNoticeHash(id)
     case 'agent_mail': return typeof id === 'string' && /^did:agent:[A-Za-z0-9:_-]{1,200}$/.test(id)
     case 'task': return typeof id === 'string' && /^(conflicts|sync_failed):[1-9][0-9]*$/.test(id)
     case 'service': return typeof id === 'string' && /^(network|registration):[1-9][0-9]*$/.test(id)
@@ -134,8 +132,9 @@ export function isNoticePlan(value: unknown): value is NoticePlan {
 export function noticeRoute(target: NoticeTarget): string {
   switch (target.kind) {
     case 'channel': return `/channels?open=${target.id}`
-    // Inbox targets are private letters, which the Email view lists as `legacy:<order>`.
+    // Inbox targets are legacy private letters, listed by Email as `legacy:<order>`.
     case 'inbox': return target.id ? `/inbox?open=legacy:${target.id}` : '/inbox'
+    case 'email': return target.id ? `/inbox?open=${target.id}` : '/inbox'
     case 'approval': return `/approvals?open=${target.id}`
     case 'recovery': return '/settings/recovery'
     case 'agent_mail': return `/agents/mail/${encodeURIComponent(target.id)}`
@@ -143,6 +142,36 @@ export function noticeRoute(target: NoticeTarget): string {
     case 'plan': return '/plan'
     case 'task': return '/settings/session'
     case 'service': return target.id.startsWith('registration:') ? '/settings/notifications' : '/settings/session'
-    case 'summary': return `/reminders?scope=${['message', 'service'].includes(target.id) ? 'recent' : 'open'}`
+    case 'summary': return target.id === 'message' ? '/channels' : '/reminders'
   }
+}
+
+const ZERO_HASH = '0'.repeat(64)
+
+/** Coarse foreground route target used solely to suppress duplicate alerts without advancing read state. */
+export function routeNoticeTarget(route: string): NoticeTarget | null {
+  const [pathname, search = ''] = route.split('?')
+  const params = new URLSearchParams(search)
+  if (pathname === '/channels') {
+    const id = params.get('open')
+    return isNoticeHash(id) ? { kind: 'channel', id } : null
+  }
+  if (pathname === '/inbox') return { kind: 'email', id: null }
+  if (pathname === '/settings/recovery') return { kind: 'recovery', id: ZERO_HASH }
+  if (pathname === '/plan') return { kind: 'plan', id: ZERO_HASH }
+  if (pathname.startsWith('/wallet/')) {
+    const parts = pathname.slice('/wallet/'.length).split('/').filter(Boolean)
+    if (parts.length === 2 && validPrincipal(parts[0]) && isNoticeSequence(parts[1])) {
+      return { kind: 'wallet', id: { wallet: parts[0], proposal: parts[1] } }
+    }
+    return null
+  }
+  if (pathname.startsWith('/agents/mail/')) {
+    try {
+      const id = decodeURIComponent(pathname.slice('/agents/mail/'.length))
+      const target: NoticeTarget = { kind: 'agent_mail', id }
+      return isNoticeTarget(target) ? target : null
+    } catch { return null }
+  }
+  return null
 }

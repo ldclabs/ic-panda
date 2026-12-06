@@ -687,15 +687,27 @@ final class SessionModel {
         emailCounts = counts
     }
 
-    /// Route a message/inbox target for the currently unlocked account directly
+    /// Coarse route target used solely to suppress duplicate foreground alerts without advancing `notified`.
+    var activeNotificationTarget: ReminderTarget? {
+        guard unlocked, !localAccount, reminderEntry == nil else { return nil }
+        guard selectedTab == .messages else { return nil }
+        switch route.messagesMode {
+        case .conversations:
+            guard let id = route.message, validHexID(id) else { return nil }
+            return .channel(id)
+        case .email:
+            return .email(nil)
+        }
+    }
+
+    /// Route a message/email/inbox target for the currently unlocked account directly
     /// in the main Messages workspace instead of stacking a second copy inside
     /// the modal Reminders sheet.
     @discardableResult
-    func openWorkspaceReminder(account: String, target: ReminderTarget?, item: ReminderItem? = nil) -> Bool {
+    func openWorkspaceReminder(account: String, target: ReminderTarget?) -> Bool {
         guard unlocked, !localAccount, session?.account == account, let target else { return false }
         switch target {
         case .channel(let id):
-            if let item { notifications.pendingOpenedReminder = item }
             reminderEntry = nil
             selectedTab = .messages
             route.messagesMode = .conversations
@@ -705,12 +717,22 @@ final class SessionModel {
             }
             return true
         case .inbox(let id):
-            if let item { notifications.pendingOpenedReminder = item }
             reminderEntry = nil
             selectedTab = .messages
             route.messagesMode = .email
             route.emailFolder = .inbox
             route.message = id.map { "email:legacy:" + $0 }
+            return true
+        case .email(let id):
+            reminderEntry = nil
+            selectedTab = .messages
+            route.messagesMode = .email
+            route.emailFolder = .inbox
+            route.message = id.map { "email:" + $0 }
+            return true
+        case .summary(.message):
+            reminderEntry = nil
+            selectedTab = .messages
             return true
         default:
             return false
@@ -1128,9 +1150,9 @@ final class SessionModel {
                     await notifications.refresh(self)
                 }
             }
-        case "inbox":
+        case "inbox", "email":
             inboxHints &+= 1
-            Task { await refreshHintedInbox() }
+            Task { await refreshHintedInbox(email: kind == "email") }
         case "notification":
             Task { await notifications.refresh(self, receive: true) }
         case "connect":
@@ -1139,10 +1161,14 @@ final class SessionModel {
         }
     }
 
-    private func refreshHintedInbox() async {
+    private func refreshHintedInbox(email: Bool = false) async {
         guard let engine, unlocked, !concealed else { return }
         let current = epoch
-        _ = try? await engine.inbox(refresh: true)
+        if email {
+            _ = try? await engine.emailsSync()
+        } else {
+            _ = try? await engine.inbox(refresh: true)
+        }
         guard current == epoch, !Task.isCancelled else { return }
         await loadEmailCounts()
         if current == epoch { await notifications.refresh(self, receive: true) }

@@ -116,7 +116,6 @@ import net.dmsg.core.PasskeyOperation
             it.pending?.let { pending ->
                 DetailCard {
                     Text(str(R.string.text_pending_recovery_ae47425),
-                        modifier = if (recovery is ReadState.Ready && pending.digest != null) Modifier.reminderVisible(client, NoticeTarget("recovery", pending.digest), revision = pending) else Modifier,
                         style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     SelectionContainer { Text(pending.id, style = MaterialTheme.typography.bodySmall.code(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     LabelValue(str(R.string.text_waiting_period_ends_07bad56).trimEnd(' ', '·', ':'), messageTime(pending.executeAfter))

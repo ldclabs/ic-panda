@@ -534,9 +534,10 @@ impl Store {
             .map_err(storage)
     }
 
-    /// Read a content-free notification projection, including while locked.
+    /// Read a content-free notification projection, accepting v1 legacy fields during upgrade.
     pub fn notification_item(&self, id: &str) -> Result<Option<crate::notifications::Item>> {
-        self.get("notification_items", id)
+        self.get::<crate::notifications::StoredItem>("notification_items", id)
+            .map(|row| row.map(Into::into))
     }
 
     /// Save an already validated projection; usable inside a domain transaction.
@@ -556,7 +557,10 @@ impl Store {
         let rows = statement
             .query_map([], |row| row.get::<_, Vec<u8>>(0))
             .map_err(storage)?;
-        rows.map(|row| cbor(&row.map_err(storage)?)).collect()
+        rows.map(|row| {
+            cbor::<crate::notifications::StoredItem>(&row.map_err(storage)?).map(Into::into)
+        })
+        .collect()
     }
 
     /// Persisted attempt for one stable system group.
@@ -592,16 +596,54 @@ impl Store {
         self.delete("notification_deliveries", id)
     }
 
-    /// Trim expired resolved tombstones and their per-item receive, view and
-    /// snooze markers. Domain cursors and unresolved items stay.
+    /// One-time local migration from notification v1 metadata to v2.
+    /// Removes obsolete `observed` and `cleared_at` keys without discarding
+    /// `notified`, `stage`, `attempted_at`, or `snoozed_until`.
+    pub fn migrate_notifications_v2(&self) -> Result<()> {
+        if self
+            .meta::<bool>("notification:v2_migrated")?
+            .unwrap_or(false)
+        {
+            return Ok(());
+        }
+        self.atomic(|store| {
+            let removed = store
+                .conn()
+                .execute(
+                    "DELETE FROM meta WHERE key = 'notification:cleared_at' \
+                     OR key LIKE 'notification:remote-observed:%' \
+                     OR key LIKE 'notification:observed-ack:%'",
+                    [],
+                )
+                .map_err(storage)?;
+            let had_cursor = store.meta::<u64>("notification:cursor")?.unwrap_or(0) > 0;
+            if removed > 0 || had_cursor {
+                store.delete_meta("notification:snapshot")?;
+                store.set_meta("notification:cursor", &0u64)?;
+            }
+            for item in store.notification_items()? {
+                store.set_notification_item(&item)?;
+            }
+            let normalized = crate::notifications::settings(store)?;
+            if store
+                .meta::<serde_json::Value>("notification:settings")?
+                .is_some()
+            {
+                store.set_meta("notification:settings", &normalized)?;
+            }
+            store.set_meta("notification:v2_migrated", &true)
+        })
+    }
+
+    /// Trim expired resolved tombstones and their per-item receive and snooze
+    /// markers. Domain cursors and unresolved items stay.
     pub fn prune_notifications(&self, before: u64) -> Result<()> {
         let before = before.min(i64::MAX as u64) as i64;
         self.atomic(|store| {
             let conn = store.conn();
             conn.execute(
                 "DELETE FROM meta WHERE key IN (SELECT 'notification:' || kind || ':' || i.key \
-                 FROM notification_items AS i, (SELECT 'seen' AS kind UNION ALL SELECT 'remote-observed' \
-                 UNION ALL SELECT 'observed-ack' UNION ALL SELECT 'snooze') \
+                 FROM notification_items AS i, (SELECT 'seen' AS kind UNION ALL SELECT 'snooze') \
                  WHERE i.open = 0 AND i.updated_at < ?1)",
                 [before],
             )

@@ -1365,7 +1365,6 @@ async fn proposal_raw<H: Hold>(h: &H, wallet: Principal, id: u64) -> Result<Prop
             &wallet.to_text(),
         ));
         item.open = eligible;
-        item.actionable = eligible;
         notifications::upsert(&c.workspace.store, item)?;
         Ok(())
     })

@@ -754,16 +754,16 @@ impl Client {
         &self,
         letter: &Letter,
         now: u64,
-        baseline: bool,
-        blocked: &BTreeSet<String>,
+        _baseline: bool,
+        _blocked: &BTreeSet<String>,
     ) -> Result<()> {
         self.workspace.put_private(
             self.keys()?,
             &format!("{LETTER}{}", letter.order_id),
             letter,
         )?;
-        self.project_inbox_notification(letter, now, baseline, blocked)?;
-        self.workspace.store.delete_meta(UNREAD)
+        self.workspace.store.delete_meta(UNREAD)?;
+        self.project_email_notification(now, None, true)
     }
 
     pub(crate) fn reconcile_inbox_notifications(
@@ -775,40 +775,9 @@ impl Client {
         let mut unread = 0u64;
         for letter in self.inbox_cached()? {
             unread += u64::from(letter.is_unread(&account, blocked));
-            self.project_inbox_notification(&letter, now, true, blocked)?;
         }
-        self.workspace.store.set_meta(UNREAD, &unread)
-    }
-
-    fn project_inbox_notification(
-        &self,
-        letter: &Letter,
-        now: u64,
-        baseline: bool,
-        blocked: &BTreeSet<String>,
-    ) -> Result<()> {
-        use crate::notifications::{self, Item, Target};
-        let account = self.account()?.id.to_string();
-        let target = Target::Inbox(Some(letter.order_id.clone()));
-        let mut old = self
-            .workspace
-            .store
-            .notification_item(&notifications::item_id(&account, &target))?;
-        // The order is immutable. Device-specific first-fetch cursors cannot be
-        // shared viewing versions; normalize early local projections once.
-        if let Some(item) = old.as_mut().filter(|item| item.version != 1) {
-            item.version = 1;
-            item.observed = u64::from(item.observed > 0);
-            item.notified = u64::from(item.notified > 0);
-            self.workspace.store.set_notification_item(item)?;
-        }
-        let mut item = Item::new(account.clone(), target, 1, now);
-        item.group = notifications::item_id(&account, &Target::Inbox(None));
-        item.open = letter.is_unread(&account, blocked);
-        item.unread = Some(u64::from(item.open));
-        item.quiet = baseline && old.is_none();
-        notifications::upsert(&self.workspace.store, item)?;
-        Ok(())
+        self.workspace.store.set_meta(UNREAD, &unread)?;
+        self.project_email_notification(now, None, true)
     }
 
     /// Unread visible letters from unblocked accounts other than this account.
