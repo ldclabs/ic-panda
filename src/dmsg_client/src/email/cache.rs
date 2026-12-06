@@ -19,7 +19,71 @@ struct PqmailHeaders {
     dmarc_pass: Option<bool>,
 }
 
+impl EmailMessageSummary {
+    pub(super) fn is_inbox_unread(&self, me: &str, blocked: &BTreeSet<String>) -> bool {
+        self.folder == "inbox"
+            && !self.read
+            && self
+                .sender_account
+                .as_deref()
+                .is_none_or(|sender| sender != me && !blocked.contains(sender))
+    }
+}
+
 impl Client {
+    pub(crate) fn is_unread_email(&self, id: &str) -> Result<bool> {
+        let Some(item) = self.load_cached_email(id)? else {
+            return Ok(false);
+        };
+        Ok(item.summary.is_inbox_unread(
+            &self.account()?.id.to_string(),
+            &self.blocked_account_set()?,
+        ))
+    }
+
+    pub(crate) fn native_email_unread(&self) -> Result<u64> {
+        let store = &self.workspace.store;
+        if let Some(count) = store.meta(EMAIL_UNREAD_KEY)? {
+            return Ok(count);
+        }
+        self.migrate_email_cache()?;
+        let me = self.account()?.id.to_string();
+        let blocked = self.blocked_account_set()?;
+        let mut count = 0;
+        for key in store.sealed_keys(EMAIL_ITEM_PREFIX)? {
+            if let Ok(Some(item)) = self.load_cached_email(&key[EMAIL_ITEM_PREFIX.len()..])
+                && item.summary.is_inbox_unread(&me, &blocked)
+            {
+                count += 1;
+            }
+        }
+        store.set_meta(EMAIL_UNREAD_KEY, &count)?;
+        Ok(count)
+    }
+
+    // Called inside the item transaction. Existing workspaces build the count on first use.
+    fn update_email_unread(&self, id: &str, next: Option<&EmailMessageSummary>) -> Result<()> {
+        let store = &self.workspace.store;
+        let Some(count) = store.meta::<u64>(EMAIL_UNREAD_KEY)? else {
+            return Ok(());
+        };
+        let me = self.account()?.id.to_string();
+        let blocked = self.blocked_account_set()?;
+        let before = self
+            .load_cached_email(id)?
+            .is_some_and(|item| item.summary.is_inbox_unread(&me, &blocked));
+        let after = next.is_some_and(|summary| summary.is_inbox_unread(&me, &blocked));
+        if before != after {
+            let updated = if after {
+                count + 1
+            } else {
+                count.saturating_sub(1)
+            };
+            store.set_meta(EMAIL_UNREAD_KEY, &updated)?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn save_cached_email(&self, item: &CachedEmailItem) -> Result<()> {
         let id = &item.summary.email_id;
         let keys = self.keys()?;
@@ -75,6 +139,7 @@ impl Client {
             .ok_or(Error::IntegrityFailed)?
             .remove("is_bcc_copy");
         self.workspace.store.atomic(|_| {
+            self.update_email_unread(id, Some(&item.summary))?;
             let key = format!("{PQMAIL_ITEM_PREFIX}{id}");
             match &extension {
                 Some(extra) => self.workspace.put_private(keys, &key, extra)?,
@@ -166,6 +231,7 @@ impl Client {
 
     pub(crate) fn delete_cached_email(&self, id: &str) -> Result<()> {
         self.workspace.store.atomic(|store| {
+            self.update_email_unread(id, None)?;
             for prefix in [
                 EMAIL_ITEM_PREFIX,
                 EMAIL_BODY_PREFIX,

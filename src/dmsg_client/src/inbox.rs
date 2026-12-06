@@ -41,7 +41,7 @@ pub const MAX_LETTER: usize = 6000;
 const JOURNAL: &str = "inbox-job:";
 const LETTER: &str = "inbox-letter:";
 const CURSOR: &str = "inbox-cursor";
-const UNREAD: &str = "inbox-unread";
+pub(crate) const UNREAD: &str = "inbox-unread";
 
 const POLICY: &str = "dmsg/inbox/policy/v1";
 const PQ_KEY: &str = "dmsg/inbox/pq-key/v1";
@@ -731,16 +731,8 @@ impl Client {
             after = cursor;
         }
         // Only what changed is written, in one go.
-        let blocked = self.blocked_account_set()?;
         self.workspace.store.atomic(|_| {
-            let baseline = !self
-                .workspace
-                .store
-                .meta::<bool>("notification:inbox_initialized")?
-                .unwrap_or(false);
-            for letter in &changed {
-                self.save_letter(letter, now, baseline, &blocked)?;
-            }
+            self.save_letters(&changed, now)?;
             self.workspace.store.set_meta(CURSOR, &next)
         })?;
         if next == start {
@@ -750,34 +742,28 @@ impl Client {
     }
 
     // Called inside the transaction that commits a verified page or a mark acknowledgement.
-    fn save_letter(
-        &self,
-        letter: &Letter,
-        now: u64,
-        _baseline: bool,
-        _blocked: &BTreeSet<String>,
-    ) -> Result<()> {
-        self.workspace.put_private(
-            self.keys()?,
-            &format!("{LETTER}{}", letter.order_id),
-            letter,
-        )?;
-        self.workspace.store.delete_meta(UNREAD)?;
-        self.project_email_notification(now, None, true)
-    }
-
-    pub(crate) fn reconcile_inbox_notifications(
-        &self,
-        now: u64,
-        blocked: &BTreeSet<String>,
-    ) -> Result<()> {
+    fn save_letters(&self, letters: &[Letter], now: u64) -> Result<()> {
+        if letters.is_empty() {
+            return Ok(());
+        }
+        let keys = self.keys()?;
         let account = self.me()?;
-        let mut unread = 0u64;
-        for letter in self.inbox_cached()? {
-            unread += u64::from(letter.is_unread(&account, blocked));
+        let blocked = self.blocked_account_set()?;
+        let mut unread = self.inbox_unread()?;
+        for letter in letters {
+            let key = format!("{LETTER}{}", letter.order_id);
+            if self
+                .workspace
+                .private::<Letter>(keys, &key)?
+                .is_some_and(|old| old.is_unread(&account, &blocked))
+            {
+                unread = unread.saturating_sub(1);
+            }
+            unread += u64::from(letter.is_unread(&account, &blocked));
+            self.workspace.put_private(keys, &key, letter)?;
         }
         self.workspace.store.set_meta(UNREAD, &unread)?;
-        self.project_email_notification(now, None, true)
+        self.project_email_notification(now, None)
     }
 
     /// Unread visible letters from unblocked accounts other than this account.

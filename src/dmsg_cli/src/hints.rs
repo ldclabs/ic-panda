@@ -237,11 +237,12 @@ pub(crate) async fn handle(daemon: &Arc<Daemon>, expected_account: &str, hint: &
             daemon.emit("hint", json!({"kind": kind}));
         }
         "inbox" | "email" if unlocked => {
-            daemon.notifications.inbox.notify_one();
-            daemon.notifications.receive.notify_one();
             if kind == "email" {
-                daemon.emit("email/hint", json!({}));
+                daemon.notifications.email.notify_one();
+            } else {
+                daemon.notifications.inbox.notify_one();
             }
+            daemon.notifications.receive.notify_one();
         }
         "channel" if unlocked => {
             let channel = hint.resource.as_deref().unwrap_or("*");

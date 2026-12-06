@@ -175,7 +175,7 @@ extension View {
 }
 
 extension View {
-    func privateScreen(_ surface: ScreenSurface = .grouped) -> some View { modifier(PrivateScreen(surface: surface)) }
+    func privateScreen(_ surface: ScreenSurface = .grouped, host: UUID? = nil) -> some View { modifier(PrivateScreen(surface: surface, host: host)) }
 
     /// Two-line object rows are 56 pt at the default text size and grow with
     /// their content. Keep the full row tappable, including its outer insets.
@@ -212,8 +212,10 @@ private struct WorkspaceAlert: ViewModifier {
 
 private struct PrivateScreen: ViewModifier {
     let surface: ScreenSurface
+    let host: UUID?
     @Environment(SessionModel.self) private var model
-    @State private var noticeHost = UUID()
+    @State private var defaultHost = UUID()
+    private var noticeHost: UUID { host ?? defaultHost }
     @State private var bottomInset: CGFloat = 0
     func body(content: Content) -> some View {
         content.scrollDismissesKeyboard(.interactively).scrollContentBackground(.hidden).background(surface == .plain ? Theme.paper : Theme.paperGrouped).privacySensitive()

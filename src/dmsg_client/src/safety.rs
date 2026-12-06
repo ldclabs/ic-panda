@@ -82,7 +82,11 @@ impl Client {
             if changed {
                 let now = crate::now_ms();
                 self.reconcile_channel_unread_and_notifications(now, &value.accounts)?;
-                self.reconcile_inbox_notifications(now, &value.accounts)?;
+                self.workspace.store.delete_meta(crate::inbox::UNREAD)?;
+                self.workspace
+                    .store
+                    .delete_meta(crate::email::EMAIL_UNREAD_KEY)?;
+                self.project_email_notification(now, None)?;
             }
             Ok(())
         })

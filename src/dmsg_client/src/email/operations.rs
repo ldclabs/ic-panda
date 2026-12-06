@@ -1898,6 +1898,8 @@ async fn email_page<H: Hold>(h: &Unlocked<'_, H>, stream: &str, after: u64) -> R
 /// Synchronize all available pages. Each stream resumes from its last completed page.
 pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
     let h = Unlocked::new(raw_h).await?;
+    let turn = h.with(|c| Ok(c.email_sync.clone())).await?;
+    let _turn = turn.lock().await;
     let trust = h.trust().await.ok();
     // Retry Sent copies the relay has not stored yet.
     let pending: Vec<Json> = h
@@ -1919,45 +1921,51 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
 
     let mut incoming = 0;
     let mut sent = 0;
+    let mut changed = false;
     let mut inbox_cursor = 0;
-    let email_baseline = h
-        .with(|c| {
-            Ok(c.workspace
-                .store
-                .meta::<u64>(EMAIL_CURSOR_KEY)?
-                .unwrap_or(0)
-                == 0)
-        })
-        .await?;
-    let mut latest_arrival: Option<(u64, String)> = None;
     for (stream, key) in [
         ("emails", EMAIL_CURSOR_KEY),
         ("emails-index", EMAIL_INDEX_CURSOR_KEY),
         ("emails-sent", EMAIL_SENT_CURSOR_KEY),
     ] {
-        let mut cursor = h
-            .with(|c| Ok(c.workspace.store.meta::<u64>(key)?.unwrap_or(0)))
-            .await?;
+        let saved = h.with(|c| c.workspace.store.meta::<u64>(key)).await?;
+        let mut cursor = saved.unwrap_or(0);
         loop {
             let page = email_page(&h, stream, cursor).await?;
+            changed |= !page.entries.is_empty();
             let full = page.entries.len() == 100;
             if key == EMAIL_CURSOR_KEY {
-                let (count, arrival) =
-                    apply_incoming_page(&h, trust.as_ref(), page.entries).await?;
-                incoming += count;
-                if let Some((seq, id)) = arrival
-                    && latest_arrival.as_ref().is_none_or(|(prev, _)| seq > *prev)
-                {
-                    latest_arrival = Some((seq, id));
-                }
                 inbox_cursor = page.next_cursor;
-                let now = now_ms();
-                let page_arrival = latest_arrival.clone();
-                h.with(|c| {
-                    save_email_cursor(c, key, cursor, page.next_cursor)?;
-                    c.project_email_notification(now, page_arrival, email_baseline)
-                })
-                .await?;
+                // The list contains only the latest row for each ID. A gap can hide a
+                // Screener allow or mark-unread. Only the v2 feed knows that arrival watermark.
+                let contiguous = inbox_cursor - cursor == page.entries.len() as u64;
+                let catchup = h
+                    .with(|c| {
+                        Ok(c.workspace
+                            .store
+                            .meta::<bool>(EMAIL_CATCHUP)?
+                            .unwrap_or(saved.is_none())
+                            || !contiguous)
+                    })
+                    .await?;
+                if !page.entries.is_empty() || saved.is_none() || catchup {
+                    incoming +=
+                        apply_incoming_page(&h, trust.as_ref(), page.entries, !catchup).await?;
+                    h.with(|c| {
+                        c.workspace.store.atomic(|store| {
+                            save_email_cursor(c, key, cursor, inbox_cursor)?;
+                            if full && catchup {
+                                store.set_meta(EMAIL_CATCHUP, &true)?;
+                            } else {
+                                store.delete_meta(EMAIL_CATCHUP)?;
+                            }
+                            let arrival = store.meta::<(u64, String)>(EMAIL_PENDING_ARRIVAL)?;
+                            c.project_email_notification(now_ms(), arrival)?;
+                            store.delete_meta(EMAIL_PENDING_ARRIVAL)
+                        })
+                    })
+                    .await?;
+                }
             } else {
                 sent += h
                     .with(|c| {
@@ -2022,7 +2030,9 @@ pub async fn sync_emails<H: Hold>(raw_h: &H) -> Result<Json> {
             }
         }
     }
-    Ok(json!({"synced_incoming": incoming, "synced_sent": sent, "cursor": inbox_cursor}))
+    Ok(
+        json!({"synced_incoming": incoming, "synced_sent": sent, "cursor": inbox_cursor, "changed": changed}),
+    )
 }
 
 fn save_email_cursor(c: &Client, key: &str, previous: u64, next: u64) -> Result<()> {
@@ -2113,22 +2123,22 @@ fn open_smtp_inbound(
     })
 }
 
+const EMAIL_CATCHUP: &str = "email:quiet-catchup";
+const EMAIL_PENDING_ARRIVAL: &str = "email:pending-arrival";
+
 async fn apply_incoming_page<H: Hold>(
     h: &Unlocked<'_, H>,
     trust: Option<&crate::evidence::Trust>,
     entries: Vec<Json>,
-) -> Result<(usize, Option<(u64, String)>)> {
+    infer_arrivals: bool,
+) -> Result<usize> {
     let mut synced_incoming = 0usize;
-    let mut latest_arrival: Option<(u64, String)> = None;
     let mut header_writebacks: Vec<(String, u64, String)> = Vec::new();
     let me = h.account.to_string();
 
     for row in entries {
         let val = &row["value"];
-        let row_cursor = row["cursor"]
-            .as_u64()
-            .or_else(|| val["cursor"].as_u64())
-            .unwrap_or(0);
+        let row_cursor = row["cursor"].as_u64().ok_or(Error::IntegrityFailed)?;
         let Some(email_id) = val["email_id"].as_str() else {
             continue;
         };
@@ -2179,21 +2189,9 @@ async fn apply_incoming_page<H: Hold>(
                 synced_incoming += 1;
                 continue;
             }
-            other => {
-                if other.is_none()
-                    && folder == "inbox"
-                    && !read
-                    && sender_account.as_deref() != Some(me.as_str())
-                    && row_cursor > 0
-                    && latest_arrival
-                        .as_ref()
-                        .is_none_or(|(prev, _)| row_cursor > *prev)
-                {
-                    latest_arrival = Some((row_cursor, email_id.to_string()));
-                }
-                other
-            }
+            other => other,
         };
+        let new_mail = infer_arrivals && cached.is_none();
 
         // Try to decrypt inline messages immediately; larger R2 messages stay lazy-loaded on open or decrypted if small.
         let maybe_inline: Option<Vec<u8>> =
@@ -2534,7 +2532,7 @@ async fn apply_incoming_page<H: Hold>(
                         maybe_wb = Some((email_id.to_string(), rg, ct));
                     }
                 }
-                c.save_cached_email(&CachedEmailItem {
+                let item = CachedEmailItem {
                     summary,
                     upload_id: upload_id.clone(),
                     email_key_gen: Some(email_key_gen),
@@ -2549,6 +2547,14 @@ async fn apply_incoming_page<H: Hold>(
                     message_id,
                     references,
                     body_cached: body_opt.is_some(),
+                };
+                c.workspace.store.atomic(|store| {
+                    c.save_cached_email(&item)?;
+                    if new_mail && item.summary.is_inbox_unread(&me, &c.blocked_account_set()?) {
+                        // Keep the arrival with its cached row if a later row fails and the page is retried.
+                        store.set_meta(EMAIL_PENDING_ARRIVAL, &(row_cursor, email_id))?;
+                    }
+                    Ok(())
                 })?;
                 Ok(maybe_wb)
             })
@@ -2575,7 +2581,7 @@ async fn apply_incoming_page<H: Hold>(
         .await;
     }
 
-    Ok((synced_incoming, latest_arrival))
+    Ok(synced_incoming)
 }
 
 fn apply_header_index(c: &Client, idx: EmailHeaderIndex) -> Result<()> {
@@ -3003,7 +3009,7 @@ pub async fn decide_screener<H: Hold>(
         } else {
             c.delete_cached_email(email_id)?;
         }
-        c.project_email_notification(now_ms(), None, true)?;
+        c.project_email_notification(now_ms(), None)?;
         Ok(())
     })
     .await?;
@@ -3066,7 +3072,7 @@ pub async fn mark_email<H: Hold>(
             }
             c.save_cached_email(&item)?;
         }
-        c.project_email_notification(now_ms(), None, true)?;
+        c.project_email_notification(now_ms(), None)?;
         Ok(())
     })
     .await?;

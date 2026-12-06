@@ -39,6 +39,7 @@ const FALLBACK: Duration = Duration::from_secs(600);
 pub(crate) struct Notifications {
     pub(crate) wake: Notify,
     pub(crate) inbox: Notify,
+    pub(crate) email: Notify,
     pub(crate) receive: Notify,
     scheduled: Notify,
     deadline: AtomicU64,
@@ -87,7 +88,11 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
             continue;
         }
-        tokio::select! { _ = tick.tick() => {}, _ = d.notifications.inbox.notified() => {} }
+        let email_only = tokio::select! {
+            _ = tick.tick() => false,
+            _ = d.notifications.inbox.notified() => false,
+            _ = d.notifications.email.notified() => true,
+        };
         if d.stopping() {
             continue;
         }
@@ -135,40 +140,41 @@ pub(crate) async fn inbox_run(d: Arc<Daemon>) {
         // for them. A foreground refresh holds the same turn and commits the
         // same cursor, so this pass leaves it to that refresh.
         if !h.with(|c| Ok(c.offline_mode())).await.unwrap_or(true) {
-            let previous = h.with(|c| c.blocked_accounts()).await;
-            let blocks = dmsg_client::safety::sync_blocks(&h).await;
-            d.note_result("notifications/blocks", &blocks);
-            if matches!((previous, blocks), (Ok(before), Ok(after)) if before != after) {
-                d.emit("inbox/changed", Value::Null);
+            if !email_only {
+                let previous = h.with(|c| c.blocked_accounts()).await;
+                let blocks = dmsg_client::safety::sync_blocks(&h).await;
+                d.note_result("notifications/blocks", &blocks);
+                if matches!((previous, blocks), (Ok(before), Ok(after)) if before != after) {
+                    d.emit("inbox/changed", Value::Null);
+                    d.emit("email/changed", Value::Null);
+                    d.emit("channel/changed", Value::Null);
+                }
+                if let Some(_read) = d.try_turn("inbox/read") {
+                    let result = dmsg_client::inbox::sync(&h, 2).await;
+                    d.note_result("notifications/inbox", &result);
+                    if let Ok(report) = &result {
+                        if !report.changed.is_empty() {
+                            d.emit("inbox/changed", Value::Null);
+                        }
+                        if report.more {
+                            d.notifications.inbox.notify_one();
+                        }
+                    }
+                }
+            }
+            let result = dmsg_client::email::sync_emails(&h).await;
+            d.note_result("notifications/email", &result);
+            if result
+                .as_ref()
+                .is_ok_and(|report| report["changed"] == true)
+            {
                 d.emit("email/changed", Value::Null);
-                d.emit("channel/changed", Value::Null);
-            }
-            if let Some(_read) = d.try_turn("inbox/read") {
-                let result = dmsg_client::inbox::sync(&h, 2).await;
-                d.note_result("notifications/inbox", &result);
-                if let Ok(report) = &result {
-                    if !report.changed.is_empty() {
-                        d.emit("inbox/changed", Value::Null);
-                    }
-                    if report.more {
-                        d.notifications.inbox.notify_one();
-                    }
-                }
-            }
-            if let Some(_email) = d.try_turn("email/sync") {
-                let result = dmsg_client::email::sync_emails(&h).await;
-                d.note_result("notifications/email", &result);
-                if let Ok(report) = &result {
-                    let incoming = report["synced_incoming"].as_u64().unwrap_or(0);
-                    let sent = report["synced_sent"].as_u64().unwrap_or(0);
-                    if incoming > 0 || sent > 0 {
-                        d.emit("email/changed", Value::Null);
-                    }
-                }
             }
         }
         // A visible Inbox view refreshes on this hint.
-        d.emit("inbox/hint", Value::Null);
+        if !email_only {
+            d.emit("inbox/hint", Value::Null);
+        }
     }
 }
 
@@ -471,12 +477,12 @@ impl Daemon {
                             Ok(json!({"settings":settings,"pending_sync":true}))
                         }
                         "notifications/list" => {
+                            if let Some(scope) = params.get("scope").filter(|v| !v.is_null()) {
+                                ensure(scope.as_str() == Some("open"), Error::InvalidInput("scope".into()))?;
+                            }
                             if let Some(id) = params["id"].as_str() {
                                 let item = store.notification_item(id)?;
                                 return Ok(json!({"items":item.into_iter().collect::<Vec<_>>(),"next_cursor":null}));
-                            }
-                            if let Some(scope) = params.get("scope").filter(|v| !v.is_null()) {
-                                ensure(scope.as_str() == Some("open"), Error::InvalidInput("scope".into()))?;
                             }
                             let prefix = format!("{account}:open:");
                             let offset = match params["cursor"].as_str() {

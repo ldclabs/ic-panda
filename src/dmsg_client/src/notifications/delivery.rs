@@ -74,6 +74,7 @@ pub fn next(
             && delivery.covered.iter().any(|covered| {
                 items.iter().any(|item| {
                     item.id == covered.id
+                        && !matches!(item.target, Target::Inbox(_))
                         && (item.version == covered.version
                             || (item.category() == Category::Security
                                 && item.version > covered.version))

@@ -704,7 +704,7 @@ final class SessionModel {
     /// in the main Messages workspace instead of stacking a second copy inside
     /// the modal Reminders sheet.
     @discardableResult
-    func openWorkspaceReminder(account: String, target: ReminderTarget?) -> Bool {
+    func openWorkspaceReminder(account: String, target: ReminderTarget?, emailVerified: Bool = false) -> Bool {
         guard unlocked, !localAccount, session?.account == account, let target else { return false }
         switch target {
         case .channel(let id):
@@ -724,6 +724,7 @@ final class SessionModel {
             route.message = id.map { "email:legacy:" + $0 }
             return true
         case .email(let id):
+            guard id == nil || emailVerified else { return false }
             reminderEntry = nil
             selectedTab = .messages
             route.messagesMode = .email
@@ -733,6 +734,8 @@ final class SessionModel {
         case .summary(.message):
             reminderEntry = nil
             selectedTab = .messages
+            route.messagesMode = .conversations
+            route.message = nil
             return true
         default:
             return false
@@ -1150,9 +1153,11 @@ final class SessionModel {
                     await notifications.refresh(self)
                 }
             }
-        case "inbox", "email":
+        case "inbox":
             inboxHints &+= 1
-            Task { await refreshHintedInbox(email: kind == "email") }
+            Task { await refreshHintedInbox() }
+        case "email":
+            Task { await refreshHintedInbox(email: true) }
         case "notification":
             Task { await notifications.refresh(self, receive: true) }
         case "connect":
@@ -1165,7 +1170,9 @@ final class SessionModel {
         guard let engine, unlocked, !concealed else { return }
         let current = epoch
         if email {
-            _ = try? await engine.emailsSync()
+            if (try? await engine.emailsSync()) != nil, current == epoch {
+                emailRevision &+= 1
+            }
         } else {
             _ = try? await engine.inbox(refresh: true)
         }

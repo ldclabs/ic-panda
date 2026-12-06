@@ -189,16 +189,19 @@ struct ReminderDestinationView: View {
                 letter = rows.first { $0.orderId == id }; unavailable = id != nil && letter == nil ? .missing : nil
                 if unavailable == nil, model.openWorkspaceReminder(account: destination.account, target: destination.target) { return }
             case .email(let id):
-                _ = try? await engine.emailsSync()
-                guard epoch == model.epoch, !Task.isCancelled else { return }
-                await model.loadEmailCounts()
-                guard epoch == model.epoch, !Task.isCancelled else { return }
                 var resolvedId = id
-                if let targetId = id, (try? await engine.emailGet(emailId: targetId, allowRemoteImages: false)) == nil {
-                    resolvedId = nil
+                if let id {
+                    do {
+                        _ = try await engine.emailGet(emailId: id, allowRemoteImages: false)
+                    } catch MobileError.Failure("NOT_FOUND") {
+                        _ = try await engine.emailsSync()
+                        guard epoch == model.epoch, !Task.isCancelled else { return }
+                        do { _ = try await engine.emailGet(emailId: id, allowRemoteImages: false) }
+                        catch MobileError.Failure("NOT_FOUND") { resolvedId = nil }
+                    }
                 }
                 guard epoch == model.epoch, !Task.isCancelled else { return }
-                if model.openWorkspaceReminder(account: destination.account, target: .email(resolvedId)) { return }
+                if model.openWorkspaceReminder(account: destination.account, target: .email(resolvedId), emailVerified: true) { return }
             case .approval(let id):
                 let value: ApprovalView = try model.decode(try await engine.approval(id: id))
                 guard epoch == model.epoch, !Task.isCancelled else { return }

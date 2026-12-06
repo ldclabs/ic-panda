@@ -632,6 +632,8 @@ pub struct Client {
     pub(crate) library: Option<Catalog>,
     /// Unlocked in-memory search caches (vault summaries and decoded message buckets); cleared on lock.
     pub(crate) search_cache: crate::search::SearchCache,
+    /// Serialize mailbox cursor updates across foreground, hint and post-purge syncs.
+    pub(crate) email_sync: Arc<tokio::sync::Mutex<()>>,
     pub(crate) read_only_previews: bool,
     pub(crate) thumbnail_budget: crate::library::import::ThumbnailBudget,
     /// When the library's maintenance last ran.
@@ -1046,6 +1048,7 @@ impl Client {
             blobs: None,
             library: None,
             search_cache: crate::search::SearchCache::default(),
+            email_sync: Default::default(),
             thumbnail_budget: Default::default(),
             read_only_previews: false,
             library_maintained_at: None,
@@ -1475,10 +1478,7 @@ impl Client {
                 _ => 0,
             },
             inbox_unread: match session.state {
-                "unlocked" => self
-                    .email_counts()
-                    .map(|counts| counts.inbox_unread as u64)
-                    .unwrap_or(0),
+                "unlocked" => self.email_inbox_unread().unwrap_or(0),
                 _ => 0,
             },
         })

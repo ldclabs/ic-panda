@@ -21,6 +21,9 @@ const SYNC: &str = "notification:sync";
 /// No bearer secret is exposed to native UI or diagnostics.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReceiveContext {
+    /// The issuing endpoint. Older v1 credentials did not store this field.
+    #[serde(default)]
+    pub protocol_version: u8,
     /// Original local account.
     pub account: String,
     /// Device approved in that account.
@@ -309,7 +312,7 @@ impl Client {
     /// Capability state belongs to the requested local account, not the active UI.
     pub fn notification_remote_supported(&self, account: &AccountId) -> Result<bool> {
         self.with_notification_store(account, |s| {
-            Ok(s.meta::<bool>("notification:remote_v1")?.unwrap_or(false))
+            Ok(s.meta::<bool>("notification:remote_v2")?.unwrap_or(false))
         })
     }
 
@@ -476,8 +479,14 @@ fn sequence(value: &Value) -> Result<u64> {
 }
 fn path(context: &ReceiveContext, action: &str) -> String {
     let (action, query) = action.split_once('?').unwrap_or((action, ""));
+    let api =
+        if context.protocol_version < 2 && (action == "revoke" || action.starts_with("routes/")) {
+            "v1"
+        } else {
+            "v2"
+        };
     let base = format!(
-        "/v2/notifications/{action}?account={}&installation={}&registration={}",
+        "/{api}/notifications/{action}?account={}&installation={}&registration={}",
         context.account, context.installation, context.registration
     );
     if query.is_empty() {
@@ -547,9 +556,9 @@ async fn register_provider(
     if !needs_auth
         && apple.is_none()
         && android.is_none()
-        && let Some(context) = current
-            .as_ref()
-            .filter(|c| c.expires_at > now_ms() + 86_400_000)
+        && let Some(context) = current.as_ref().filter(|c| {
+            c.protocol_version == super::VERSION && c.expires_at > now_ms() + 86_400_000
+        })
     {
         return Ok(Some(context.clone()));
     }
@@ -561,7 +570,7 @@ async fn register_provider(
         ensure(c.account()?.id == account,Error::Locked)?;
         let mut details = json!({"installation":installation,"public_key":hex::encode(public_key),"platform":if android.is_some(){"android"}else if apple.is_some(){"ios"}else{"desktop"},"language":language,"apple":apple});
         if let Some(android) = &android {
-            ensure(c.workspace.store.meta::<bool>("notification:android_v1")?.unwrap_or(false), Error::UnsupportedProtocol)?;
+            ensure(c.workspace.store.meta::<bool>("notification:android_v2")?.unwrap_or(false), Error::UnsupportedProtocol)?;
             ensure(android.installation == installation && android.revision > 0, Error::IntegrityFailed)?;
             details["android"] = serde_json::to_value(android).map_err(|_| Error::IntegrityFailed)?;
         }
@@ -574,6 +583,7 @@ async fn register_provider(
         c.relay().prepare_raw_id(&c.signer(state)?,"/v2/notifications/register",&body,&request_id,now_ms())
     }).await?;
     let context = ReceiveContext {
+        protocol_version: super::VERSION,
         account: account.to_string(),
         device,
         installation,
@@ -643,6 +653,7 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
     let (cursor, revoke, snapshot) = h
         .with(|c| {
             c.with_notification_store(&account, |s| {
+                s.migrate_notifications_v2()?;
                 let cursor = s.meta::<u64>("notification:cursor")?.unwrap_or(0);
                 let mut snapshot = s.meta::<u64>("notification:snapshot")?;
                 if cursor == 0 && snapshot.is_none() {
@@ -666,6 +677,13 @@ pub async fn refresh(h: &impl Hold, context: &ReceiveContext) -> Result<bool> {
         .await?;
     if revoke {
         revoke_receiver(h, context).await?;
+        return Ok(false);
+    }
+    if context.protocol_version < 2
+        && !h
+            .with(|c| c.notification_remote_supported(&account))
+            .await?
+    {
         return Ok(false);
     }
     ensure(context.expires_at > now_ms(), Error::AuthRequired)?;
@@ -1067,6 +1085,7 @@ mod tests {
         }
         Credential {
             context: ReceiveContext {
+                protocol_version: super::super::VERSION,
                 account: c.account().unwrap().id.to_string(),
                 device: hex::encode(*c.workspace.meta.device_id),
                 installation: "11".repeat(32),
@@ -1076,6 +1095,46 @@ mod tests {
             },
             receiver: "33".repeat(32),
         }
+    }
+
+    #[tokio::test]
+    async fn notifications_upgrade_a_live_v1_registration_only_after_v2_is_advertised() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let mut old = credential(&c);
+        old.context.protocol_version = 0;
+        old.context.expires_at = now_ms() + 3 * 86_400_000;
+        old.context.installation =
+            hex_sha256(&crypto::signing_public(&c.installation_seed().unwrap()));
+        c.save_notification_credential(&old).unwrap();
+        assert!(path(&old.context, "revoke").starts_with("/v1/notifications/revoke?"));
+        c.workspace
+            .store
+            .set_meta("notification:remote_v1", &true)
+            .unwrap();
+        assert!(register(&c.hold(), "en", None).await.unwrap().is_none());
+        c.workspace
+            .store
+            .set_meta("notification:remote_v2", &true)
+            .unwrap();
+        let reply = json!({"protocol":"dmsg-notifications/2","installation":old.context.installation,
+            "registration":old.context.registration,"revision":2,"expires_at":old.context.expires_at,"receiver":old.receiver});
+        let server = crate::testing::scripted_relay(
+            &mut c,
+            vec![(
+                "POST",
+                "/v2/notifications/register".into(),
+                Some(json!({"ok":true,"data":reply})),
+            )],
+        )
+        .await;
+        let renewed = register(&c.hold(), "en", None).await.unwrap().unwrap();
+        assert_eq!((renewed.protocol_version, renewed.revision), (2, 2));
+        assert_eq!(
+            register(&c.hold(), "en", None).await.unwrap(),
+            Some(renewed)
+        );
+        server.await.unwrap();
     }
 
     #[test]
@@ -1438,6 +1497,52 @@ mod tests {
             })
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn notifications_email_feed_preserves_legacy_unread_and_newer_remote_state() {
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let credential = credential(&c);
+        c.save_notification_credential(&credential).unwrap();
+        let context = &credential.context;
+        let mut mail = Item::new(context.account.clone(), Target::Email(None), 4, now_ms());
+        mail.unread = Some(3); // The v2 mailbox already includes the two legacy letters.
+        mail.sync_seq = 4;
+        let mut silent = mail.clone();
+        silent.sync_seq = 8;
+        silent.version = 7;
+        silent.notified = 7;
+        let responses = [mail.clone(), silent].into_iter().enumerate().map(|(index, entry)| (
+            "GET",
+            path(context, &format!("feed?after={index}&limit=100")),
+            Some(json!({"ok":true,"data":{"entries":[entry],"next_cursor":(index + 1).to_string(),"complete":true,"gap":false}})),
+        )).collect();
+        let server = crate::testing::scripted_relay(&mut c, responses).await;
+        c.workspace
+            .store
+            .set_meta(crate::inbox::UNREAD, &2u64)
+            .unwrap();
+        for (seq, notified) in [(4, 0), (8, 7)] {
+            refresh(&c.hold(), context).await.unwrap();
+            let before = c
+                .workspace
+                .store
+                .notification_item(&mail.id)
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                (before.sync_seq, before.unread, before.notified),
+                (seq, Some(3), notified)
+            );
+            assert_eq!(before.hint_id, None);
+            c.project_email_notification(now_ms(), None).unwrap();
+            assert_eq!(
+                c.workspace.store.notification_item(&mail.id).unwrap(),
+                Some(before)
+            );
+        }
+        server.await.unwrap();
     }
 
     #[tokio::test]

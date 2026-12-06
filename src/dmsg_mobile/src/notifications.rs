@@ -352,6 +352,7 @@ impl MobileEngine {
                 };
                 let mut all = notice::Batch {
                     remove: std::mem::take(&mut runtime.removals),
+                    next_due: c.notification_health(now)?,
                     ..Default::default()
                 };
                 if !all.remove.is_empty() {
@@ -366,9 +367,6 @@ impl MobileEngine {
                     if let Some(at) = batch.next_due {
                         all.next_due = Some(all.next_due.map_or(at, |old| old.min(at)));
                     }
-                }
-                if let Some(at) = c.notification_health(now)? {
-                    all.next_due = Some(all.next_due.map_or(at, |old| old.min(at)));
                 }
                 Ok(all)
             })

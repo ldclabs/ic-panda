@@ -1224,11 +1224,15 @@ async function openNotice(account: string, target: NoticeTarget, id?: string, na
         if (resolvedTarget.id) {
           try { await daemon.call('email/get', { email_id: resolvedTarget.id }) }
           catch (error) {
-            if (error instanceof DaemonError && error.code === 'NOT_FOUND') resolvedTarget = { kind: 'email', id: null }
-            else throw error
+            if (!(error instanceof DaemonError) || error.code !== 'NOT_FOUND') throw error
+            // A push or feed entry can precede this device's mailbox sync.
+            await daemon.call('email/sync')
+            try { await daemon.call('email/get', { email_id: resolvedTarget.id }) }
+            catch (retry) {
+              if (!(retry instanceof DaemonError) || retry.code !== 'NOT_FOUND') throw retry
+              resolvedTarget = { kind: 'email', id: null }
+            }
           }
-        } else {
-          await daemon.call('email/counts')
         }
         break
       case 'recovery': await daemon.call('account/security'); break
@@ -1355,20 +1359,24 @@ handle('dmsg:notification-open', 'any', async (_event, account: string, id: stri
   const item = list.items.find((item) => item.id === id && item.account === account)
   if (!item) return showMain(`/reminders?account=${account}&ended=1`)
   if (version && BigInt(version) > BigInt(item.version)) throw new DaemonError('VERSION_CONFLICT', 'Notification version')
-  await openNotice(account, item.target, id, false, version ?? item.version)
+  const target = item.target.kind === 'email' && !item.target.id && item.open && item.unread === 1
+    && (!version || version === item.version) && isNoticeHash(item.hint_id)
+    ? { kind: 'email' as const, id: item.hint_id } : item.target
+  await openNotice(account, target, id, false, version ?? item.version)
 })
 handle('dmsg:notification-active', 'any', (event, value: NoticeActive | null) => {
   const sender = event.sender.id
   if (!value || value.target === null) {
-    noticeActive.delete(sender)
-    noticeEpoch++
-    void refreshNotices()
-    return
+    if (!noticeActive.delete(sender)) return
+  } else {
+    if (!isNoticeAccount(value.account) || typeof value.session !== 'string' || !isNoticeTarget(value.target)) {
+      throw new DaemonError('INVALID_INPUT', 'Notification target')
+    }
+    const current = noticeActive.get(sender)
+    if (current?.account === value.account && current.session === value.session
+      && JSON.stringify(current.target) === JSON.stringify(value.target)) return
+    noticeActive.set(sender, { account: value.account, session: value.session, target: value.target })
   }
-  if (!isNoticeAccount(value.account) || typeof value.session !== 'string' || !isNoticeTarget(value.target)) {
-    throw new DaemonError('INVALID_INPUT', 'Notification target')
-  }
-  noticeActive.set(sender, { account: value.account, session: value.session, target: value.target })
   noticeEpoch++
   void refreshNotices()
 })

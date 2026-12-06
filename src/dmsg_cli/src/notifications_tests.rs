@@ -250,6 +250,10 @@ async fn notifications_removed_methods_recent_scope_and_foreign_cursors_are_reje
         .call_notifications("notifications/list", &json!({"scope":"recent"}))
         .await;
     assert!(matches!(refused_scope, Err(Error::InvalidInput(_))));
+    let by_id = d
+        .call_notifications("notifications/list", &json!({"id":id, "scope":"recent"}))
+        .await;
+    assert!(matches!(by_id, Err(Error::InvalidInput(_))));
     let refused_cursor = d
         .call_notifications(
             "notifications/list",

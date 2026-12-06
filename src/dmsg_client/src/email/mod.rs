@@ -62,6 +62,7 @@ pub const EMAIL_KEY_KIND: &str = "email_key";
 pub(crate) const EMAIL_ITEM_PREFIX: &str = "email-item:";
 pub(crate) const EMAIL_BODY_PREFIX: &str = "email-body:";
 pub(crate) const EMAIL_CURSOR_KEY: &str = "email-cursor";
+pub(crate) const EMAIL_UNREAD_KEY: &str = "email-native-unread";
 pub(crate) const EMAIL_INDEX_CURSOR_KEY: &str = "email-index-cursor";
 pub(crate) const EMAIL_SENT_CURSOR_KEY: &str = "email-sent-cursor";
 
@@ -1223,6 +1224,11 @@ impl Client {
         Ok(out)
     }
 
+    /// Read the business badge without materializing or sorting the mailbox.
+    pub(crate) fn email_inbox_unread(&self) -> Result<u64> {
+        Ok(self.native_email_unread()? + self.inbox_unread()?)
+    }
+
     /// Return folder and unread counts across all local and migrated emails.
     /// Excludes self-authored and blocked-account entries from `inbox_unread`.
     pub fn email_counts(&self) -> Result<EmailFolderCounts> {
@@ -1233,12 +1239,7 @@ impl Client {
             match item.folder.as_str() {
                 "inbox" => {
                     counts.inbox += 1;
-                    let from_self = item.sender_account.as_deref() == Some(me.as_str());
-                    let from_blocked = item
-                        .sender_account
-                        .as_deref()
-                        .is_some_and(|sender| blocked.contains(sender));
-                    if !item.read && !from_self && !from_blocked {
+                    if item.is_inbox_unread(&me, &blocked) {
                         counts.inbox_unread += 1;
                     }
                 }
@@ -1963,6 +1964,65 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn email_notifications_follow_direct_arrivals_after_an_empty_sync() {
+        use crate::notifications::{Target, item_id};
+        let dir = crate::testing::TempDir::new();
+        let mut c = crate::testing::unlocked(&dir.0, false, None);
+        let account = c.account().unwrap().id.to_string();
+        let peer = AccountId([5; 12]).to_string();
+        let blocked = AccountId([6; 12]).to_string();
+        c.set_blocked_account(&blocked, true).unwrap();
+        let base = format!("/v1/inboxes/{account}");
+        let mailbox = item_id(&account, &Target::Email(None));
+        let row = |cursor: u64, id: u64, sender: &str, read| {
+            json!({
+                "cursor":cursor,"value":{"email_id":format!("{id:064x}"),"source":"dmsg_internal",
+                    "folder":"inbox","sender_account":sender,"read":read,"stored_at":1}
+            })
+        };
+        let mut requests = Vec::new();
+        for (after, next, rows) in [
+            (0, 0, vec![]),
+            (0, 1, vec![row(1, 1, &peer, false)]),
+            (1, 2, vec![row(2, 2, &blocked, false)]),
+            // An unseen Screener entry at cursor 3 was approved on another device.
+            (2, 4, vec![row(4, 3, &peer, false)]),
+            (4, 5, vec![row(5, 1, &peer, true)]),
+        ] {
+            for (stream, start, end, entries) in [
+                ("emails", after, next, rows),
+                ("emails-index", 0, 0, vec![]),
+                ("emails-sent", 0, 0, vec![]),
+            ] {
+                requests.push((
+                    "GET",
+                    format!("{base}/{stream}?after={start}&limit=100"),
+                    Some(json!({"ok":true,"data":{"entries":entries,"next_cursor":end}})),
+                ));
+            }
+        }
+        let server = crate::testing::scripted_relay(&mut c, requests).await;
+        sync_emails(&c.hold()).await.unwrap();
+        for (cursor, unread) in [(1, 1), (2, 1), (4, 2), (5, 1)] {
+            sync_emails(&c.hold()).await.unwrap();
+            let item = c
+                .workspace
+                .store
+                .notification_item(&mailbox)
+                .unwrap()
+                .unwrap();
+            assert_eq!((item.version, item.sync_seq, item.notified), (1, cursor, 0));
+            assert_eq!(item.unread, Some(unread));
+            assert_eq!(item.hint_id, (cursor <= 2).then(|| format!("{:064x}", 1)));
+            assert_eq!(c.status().unwrap().inbox_unread, unread);
+            assert_eq!(c.email_counts().unwrap().inbox_unread as u64, unread);
+        }
+        c.set_blocked_account(&blocked, false).unwrap();
+        assert_eq!(c.status().unwrap().inbox_unread, 2);
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
     async fn email_sync_drains_pages_and_retries_sent_after_root_recovery() {
         use crate::root::RootKeys;
         let dir = crate::testing::TempDir::new();
@@ -2042,6 +2102,18 @@ mod tests {
             Error::RecoveryIncomplete
         );
         assert_eq!(c.emails_list(Some("inbox")).unwrap().len(), 101);
+        let mailbox = crate::notifications::item_id(
+            &me.to_string(),
+            &crate::notifications::Target::Email(None),
+        );
+        let history = c
+            .workspace
+            .store
+            .notification_item(&mailbox)
+            .unwrap()
+            .unwrap();
+        assert_eq!(history.unread, Some(101));
+        assert_eq!(history.version, history.notified);
         assert_eq!(
             c.workspace
                 .store

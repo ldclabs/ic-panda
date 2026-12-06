@@ -453,7 +453,8 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   await route('/inbox')
   await focus()
   await waitFor(() => model.context.active_target?.kind === 'email')
-  const emailItem = model.row({ kind: 'email', id: null }, { unread: 1 })
+  const emailId = 'ea'.repeat(32)
+  const emailItem = model.row({ kind: 'email', id: null }, { unread: 1, hint_id: emailId })
   const beforeEmailNotes = await notes()
   model.enqueue(emailItem)
   await waitFor(() => latest('notifications/next')?.params !== undefined)
@@ -463,8 +464,20 @@ export async function notificationsFlow({ app, main, shots, methods, requests, e
   // Leaving Email without marking read releases the deferred in-app hint.
   await route('/vault')
   await main.getByTestId('notification-toast').waitFor()
-  await main.locator('.pointer-events-auto button[aria-label="Dismiss"]').click()
-  await main.getByTestId('notification-toast').waitFor({ state: 'detached' })
+  const readEmail = methods['email/get'], syncEmail = methods['email/sync']
+  let syncedEmail = false
+  methods['email/sync'] = () => { syncedEmail = true; return {} }
+  methods['email/get'] = (params) => {
+    if (params.email_id !== emailId) return readEmail(params)
+    if (!syncedEmail) throw { code: 'NOT_FOUND', message: 'Not yet cached' }
+    const message = readEmail({ email_id: 'notes' })
+    return { ...message, summary: { ...message.summary, email_id: emailId } }
+  }
+  await main.getByTestId('notification-toast').getByRole('button', { name: 'Open', exact: true }).click()
+  await main.waitForFunction(id => location.hash === '#/inbox?open=' + id, emailId)
+  assert.ok(syncedEmail)
+  methods['email/get'] = readEmail
+  methods['email/sync'] = syncEmail
   // Timed mute is a channel preference, with shared menu/keyboard behavior.
   const channel = methods['channel/list']()[0]
   await route(`/channels?open=${channel.id}`)

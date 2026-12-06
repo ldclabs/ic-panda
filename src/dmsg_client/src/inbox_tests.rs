@@ -537,8 +537,7 @@ fn inbox_unread_and_notifications_exclude_self_non_visible_and_blocked_senders()
             signed: None,
             abort_reason: None,
         };
-        c.save_letter(&letter, 100, false, &c.blocked_account_set().unwrap())
-            .unwrap();
+        c.save_letters(&[letter], 100).unwrap();
     };
     put("peer-unread", &peer, "visible", false, false);
     put("blocked-unread", &blocked, "visible", false, false);

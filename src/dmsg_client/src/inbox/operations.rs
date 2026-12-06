@@ -155,7 +155,7 @@ pub async fn mark_contact<H: Hold>(
             let now = now_ms();
             c.workspace
                 .store
-                .atomic(|_| c.save_letter(&letter, now, false, &c.blocked_account_set()?))?;
+                .atomic(|_| c.save_letters(&[letter], now))?;
         }
         Ok(())
     })

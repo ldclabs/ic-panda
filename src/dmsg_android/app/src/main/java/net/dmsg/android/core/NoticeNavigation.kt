@@ -24,12 +24,11 @@ class NoticeNavigation(private val client: ClientController) {
     private var requestRoute: NoticeRoute? = null
     private var owner: SessionStamp? = null
     private var intention = 0L
-    private var source: ReminderItem? = null
     private var local: NoticeDestination? = null
     private var routed: Pair<Long, SessionStamp>? = null
     fun open(item: ReminderItem) {
         client.beginNavigationIntent()
-        requestRoute = null; intention = client.navigationIntent; source = item; owner = client.currentStamp(); routed = null
+        requestRoute = null; intention = client.navigationIntent; owner = client.currentStamp(); routed = null
         local = NoticeDestination(item.account, item.target, false)
         destination.accept(destination.begin(false), local!!)
         client.persistNavigation()
@@ -39,7 +38,7 @@ class NoticeNavigation(private val client: ClientController) {
         val stamp = client.currentStamp() ?: return
         val intent = client.navigationIntent
         if (!force && requestRoute == route && owner == stamp && intention == intent && destination.state.value !is ReadState.Idle) { continueIfReady(); return }
-        requestRoute = route; owner = stamp; intention = intent; source = null; routed = null
+        requestRoute = route; owner = stamp; intention = intent; routed = null
         val request = destination.begin(false)
         client.perform({ parseNoticeDestination(it.notificationResolve(route.value).decode()) }, key = "notices:resolve", replace = true, quiet = true, onError = {
             if (intention == intent && client.navigationIntent == intent) destination.fail(request, it)
@@ -57,7 +56,7 @@ class NoticeNavigation(private val client: ClientController) {
         client.notifications.openTarget(value.account, value.target)
         local = null
         client.finishNoticeRoute()
-        destination.reset(); source = null; requestRoute = null
+        destination.reset(); requestRoute = null
     }
     fun switchAccount() { destination.value()?.takeIf { !it.ended }?.let { client.switchAccount(it.account) } }
     fun dismiss() { clear(discard = true); client.finishNoticeRoute() }
@@ -71,7 +70,7 @@ class NoticeNavigation(private val client: ClientController) {
         intention = if (client.navigationIntent == 0L) 1L else client.navigationIntent
     }
     fun clear(discard: Boolean = false) {
-        client.cancelOperation("notices:resolve"); destination.reset(); requestRoute = null; source = null; owner = null; routed = null
+        client.cancelOperation("notices:resolve"); destination.reset(); requestRoute = null; owner = null; routed = null
         if (discard) local = null
     }
 }

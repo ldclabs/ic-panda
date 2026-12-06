@@ -627,12 +627,11 @@
       if (selectedId && thread?.anchor === selectedId) void loadThread(selectedId)
       if (folder === 'screener') void pool()
     })
-    const offHint = onChange(['email/hint'], () => { void syncRemote() })
     const offSettings = onChange(['email/settings_changed'], refreshSettings)
     const offContacts = onChange(['contacts/changed'], () => {
       if (detail) void resolveContactHandles(detail)
     })
-    return () => { offList(); offHint(); offSettings(); offContacts() }
+    return () => { offList(); offSettings(); offContacts() }
   })
 
   onDestroy(() => {

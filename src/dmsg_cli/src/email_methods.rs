@@ -124,10 +124,7 @@ impl Daemon {
                 })
                 .await
             }
-            "email/sync" => {
-                let _turn = self.turn("email/sync").await;
-                sync_emails(&hold).await
-            }
+            "email/sync" => sync_emails(&hold).await,
             "email/plan_send" => {
                 let input: ComposeEmailInput = parse(params, "input")?;
                 Ok(to_json(

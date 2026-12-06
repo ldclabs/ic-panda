@@ -37,6 +37,8 @@ struct ConversationView: View {
     @State private var oldestLoaded: UInt64?
     @State private var preserveMessage: String?
     @State private var nearBottom = true
+    @State private var endVisible = false
+    @State private var readHost = UUID()
     @State private var scrollPosition = ScrollPosition()
     @State private var initialPositionSettled = false
     @State private var messageRequest: UUID?
@@ -82,6 +84,8 @@ struct ConversationView: View {
         let references = Dictionary(merged.map { ($0.sequence, $0) }, uniquingKeysWith: { _, next in next })
         let last = shown.last
         let readWatermark = merged.last?.sequence
+        let canRead = model.noticeHosts.last == readHost && scenePhase == .active && model.unlocked && !model.concealed &&
+            previewLaunch == nil && retracting == nil && messagesKnown && initialPositionSettled && !hasAfter && nearBottom && endVisible
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -145,15 +149,15 @@ struct ConversationView: View {
                     }
                     // The end of the conversation being on screen is what counts as read and as following along.
                     Color.clear.frame(height: 1)
-                        .task(id: "\(model.epoch):\(model.unlocked):\(model.concealed):\(scenePhase == .active):\(messagesKnown):\(initialPositionSettled):\(hasAfter):\(nearBottom):\(readWatermark ?? 0)") {
-                            guard model.unlocked, !model.concealed, scenePhase == .active,
-                                  messagesKnown, initialPositionSettled, !hasAfter, nearBottom,
-                                  let seq = readWatermark, seq > currentChannel.readThrough else { return }
+                        .onScrollVisibilityChange(threshold: 0.1) { endVisible = $0 }
+                        .onDisappear { endVisible = false }
+                        .task(id: "\(model.epoch):\(canRead):\(readWatermark ?? 0)") {
+                            guard canRead, !Task.isCancelled, let seq = readWatermark, seq > currentChannel.readThrough else { return }
                             await model.channelRead(channel.id, through: seq)
                         }
                 }.padding(Self.timelinePadding).motion(Motion.move, reduced: Motion.fade, value: pending.map(\.id))
                     .activeNotificationTarget(.channel(channel.id))
-            }.defaultScrollAnchor(.bottom)
+            }.defaultScrollAnchor(currentChannel.unread > 0 ? .top : .bottom)
                 .scrollPosition($scrollPosition)
                 .defaultScrollAnchor(shown.isEmpty && pending.isEmpty ? .center : .bottom, for: .alignment)
                 // The lazy stack may never mount the last row when opening at the first unread.
@@ -217,7 +221,7 @@ struct ConversationView: View {
                         MessageTiming.record(.ackVisible, since: confirmation.at)
                     }
                 }
-        }.privateScreen(.plain).navigationTitle(channel.name).navigationBarTitleDisplayMode(.inline)
+        }.privateScreen(.plain, host: readHost).navigationTitle(channel.name).navigationBarTitleDisplayMode(.inline)
             .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
             .safeAreaInset(edge: .top, spacing: 0) { if searching { searchBar } }
             .edgeBar(.bottom, fallback: .bar) {

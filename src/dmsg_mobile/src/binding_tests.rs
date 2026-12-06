@@ -249,6 +249,64 @@ async fn action_center_lists_only_actionable_items_and_snooze_checks_version() {
 }
 
 #[tokio::test]
+async fn due_network_warning_is_in_the_first_mobile_delivery_batch() {
+    use dmsg_client::notifications as notice;
+    let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
+    engine
+        .host
+        .with(|c| {
+            c.vault_create(
+                "login",
+                &dmsg_client::vault::Changes {
+                    title: Some("Pending sync".into()),
+                    ..Default::default()
+                },
+            )?;
+            let now = dmsg_client::now_ms();
+            let path = c.notification_runtime_path();
+            let mut runtime = notice::Runtime::load(&path, now)?;
+            runtime.settings.enabled = true;
+            runtime.save(&path)?;
+            c.with_notification_store(&testing::account().id, |s| {
+                notice::configure(
+                    s,
+                    0,
+                    notice::Settings {
+                        enabled: true,
+                        ..Default::default()
+                    },
+                )?;
+                s.set_meta(
+                    "last-sync",
+                    &serde_json::json!({
+                        "at":now - 900_000, "error":"NETWORK_UNAVAILABLE", "pushed":0, "pulled":0
+                    }),
+                )
+            })
+        })
+        .await
+        .unwrap();
+    let result = engine
+        .notification_next(NotificationPresentationContext {
+            allowed: true,
+            foreground: true,
+            quiet_until: None,
+            active_target_json: None,
+        })
+        .await
+        .unwrap();
+    let batch: serde_json::Value = serde_json::from_str(&result.json).unwrap();
+    assert!(
+        batch["plans"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["target"]["id"] == "network:1")
+    );
+    engine.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn ordinary_passkey_logout_still_ends_the_current_local_session() {
     let (engine, _dir, _) = fixture("http://127.0.0.1:9").await;
     let after = engine.finish_passkey_logout(None).await.unwrap();

@@ -1397,8 +1397,9 @@ impl Cloud {
         ensure(
             matches!(
                 action,
-                "/v2/notifications/feed" | "/v2/notifications/revoke"
-            ) || action.starts_with("/v2/notifications/routes/"),
+                "/v2/notifications/feed" | "/v2/notifications/revoke" | "/v1/notifications/revoke"
+            ) || action.starts_with("/v2/notifications/routes/")
+                || action.starts_with("/v1/notifications/routes/"),
             Error::Forbidden,
         )?;
         let body = body.map(canonical);

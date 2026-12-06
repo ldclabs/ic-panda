@@ -401,6 +401,10 @@ fn notifications_legacy_inbox_items_are_not_double_counted_with_email_summary() 
     );
     legacy.unread = Some(1);
     upsert(&store, legacy).unwrap();
+    assert_eq!(
+        counts(&store.notification_items().unwrap(), 2_000).unread,
+        1
+    );
 
     let mut email = Item::new(account.into(), Target::Email(None), 1, 1_000);
     email.unread = Some(3); // already includes legacy unread letter

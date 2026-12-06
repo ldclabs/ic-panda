@@ -465,7 +465,8 @@ pub enum DeliveryResult {
 /// resetting `notified`, guarded by `sync_seq` against out-of-order arrivals.
 pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
     ensure(
-        item.id == item_id(&item.account, &item.target) && item.version > 0,
+        item.id == item_id(&item.account, &item.target)
+            && (item.version > 0 || item.target == Target::Email(None)),
         Error::InvalidInput("notification identity".into()),
     )?;
     if item.category() == Category::Message && item.unread.is_none() {
@@ -475,18 +476,17 @@ pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
         if item.version < old.version {
             return Ok(false);
         }
-        if item.version == old.version && item.sync_seq > 0 && item.sync_seq < old.sync_seq {
+        if item.sync_seq < old.sync_seq
+            && (item.target == Target::Email(None)
+                || (item.version == old.version && item.sync_seq > 0))
+        {
             return Ok(false);
         }
         if item.version == old.version && old.sync_seq > item.sync_seq {
             item.sync_seq = old.sync_seq;
         }
         item.first_at = old.first_at;
-        item.notified = if item.version == old.version {
-            old.notified.max(item.notified)
-        } else {
-            old.notified
-        };
+        item.notified = old.notified.max(item.notified);
         item.stage = old.stage.max(item.stage);
         item.attempted_at = old.attempted_at;
         item.snoozed_until = old.snoozed_until;
@@ -509,7 +509,7 @@ pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
             item.deadline = old.deadline;
         }
         item.quiet |= old.quiet && old.notified < old.version;
-        item.pending_since = if old.notified < old.version {
+        item.pending_since = if item.version == old.version || old.notified < old.version {
             old.pending_since
         } else {
             item.updated_at
@@ -548,16 +548,17 @@ pub fn upsert(store: &Store, mut item: Item) -> Result<bool> {
     Ok(true)
 }
 
-/// Compute counts without networking or losing them when the workspace locks.
-/// Legacy `Target::Inbox(_)` rows are excluded because unread legacy letters are
-/// folded into `Target::Email(None)` via `email_counts().inbox_unread`.
+/// Compute one workspace's counts, including a locked v1 workspace which has
+/// not received or rebuilt its combined mailbox projection yet.
 pub fn counts(items: &[Item], now: u64) -> Counts {
     let mut result = Counts::default();
+    let has_mailbox = items.iter().any(|item| item.target == Target::Email(None));
     for item in items.iter().filter(|item| item.open) {
         result.actionable += u64::from(item.is_actionable(now));
         if item.category() == Category::Message
             && !item.is_muted(now)
-            && !matches!(item.target, Target::AgentMail(_) | Target::Inbox(_))
+            && !matches!(item.target, Target::AgentMail(_) | Target::Inbox(None))
+            && !(has_mailbox && matches!(item.target, Target::Inbox(Some(_))))
         {
             result.unread = result.unread.saturating_add(item.unread.unwrap_or(0));
             result.unverified |= item.unread.is_none() || item.unverified;
@@ -689,7 +690,6 @@ impl crate::Client {
         &self,
         now: u64,
         arrival: Option<(u64, String)>,
-        baseline: bool,
     ) -> Result<()> {
         let Some(account) = self
             .workspace
@@ -702,39 +702,47 @@ impl crate::Client {
         };
         let target = Target::Email(None);
         let id = item_id(&account, &target);
-        let old = self.workspace.store.notification_item(&id)?;
-        let unread = self.email_counts()?.inbox_unread as u64;
-        let cursor = self
-            .workspace
-            .store
+        let store = &self.workspace.store;
+        let old = store.notification_item(&id)?;
+        let cursor = store
             .meta::<u64>(crate::email::EMAIL_CURSOR_KEY)?
             .unwrap_or(0);
-        let arrival_cursor = arrival.as_ref().map_or(0, |(seq, _)| *seq);
-        let prev_version = old.as_ref().map_or(0, |item| item.version);
-        if arrival_cursor == 0 && unread == 0 && old.is_none() {
+        // The v2 feed already includes legacy letters. Keep a newer aggregate
+        // intact until the local mailbox has actually caught up with it.
+        if old.as_ref().is_some_and(|item| item.sync_seq > cursor) {
             return Ok(());
         }
-        let version = arrival_cursor.max(prev_version).max(1);
+        let native_unread = self.native_email_unread()?;
+        let unread = native_unread.saturating_add(self.inbox_unread()?);
+        if old.is_none() && arrival.is_none() && unread == 0 {
+            return Ok(());
+        }
+        // A quiet local baseline has no arrival watermark yet. In particular,
+        // legacy unread must not consume native mail cursor 1.
+        let previous = old.as_ref().map_or(0, |item| item.version);
+        let arrival = arrival.filter(|(seq, _)| *seq > previous);
+        let version = arrival.as_ref().map_or(previous, |(seq, _)| *seq);
         let mut item = Item::new(account, target, version, now);
-        item.sync_seq = cursor.max(old.as_ref().map_or(0, |o| o.sync_seq));
+        item.sync_seq = cursor;
+        item.quiet = old
+            .as_ref()
+            .is_some_and(|old| old.version == version && old.quiet);
         item.unread = Some(unread);
         item.open = unread > 0;
-        item.hint_id = if unread == 1 {
-            arrival.map(|(_, email_id)| email_id).or_else(|| {
-                old.as_ref()
-                    .filter(|o| o.version == version)
-                    .and_then(|o| o.hint_id.clone())
-            })
-        } else {
-            None
-        };
-        if baseline || arrival_cursor == 0 {
-            item.quiet = true;
-            if old.is_none() {
-                item.notified = version;
+        if native_unread == 0 {
+            item.notified = version;
+        }
+        if unread == 1 && native_unread == 1 {
+            let hint = arrival
+                .map(|(_, id)| id)
+                .or_else(|| old.as_ref()?.hint_id.clone());
+            if let Some(id) = hint
+                && self.is_unread_email(&id)?
+            {
+                item.hint_id = Some(id);
             }
         }
-        upsert(&self.workspace.store, item)?;
+        upsert(store, item)?;
         Ok(())
     }
 
@@ -747,8 +755,7 @@ impl crate::Client {
         for row in self.workspace.store.approvals(&[])? {
             self.project_approval_notification(&self.approval_record(&row.id)?)?;
         }
-        self.reconcile_inbox_notifications(now, &self.blocked_account_set()?)?;
-        self.project_email_notification(now, None, true)?;
+        self.project_email_notification(now, None)?;
         // Close legacy per-letter items (now represented by Target::Email(None))
         // and unlocked summary placeholders.
         for mut item in self.workspace.store.notification_items()? {
@@ -809,7 +816,7 @@ impl crate::Client {
     /// Project local user work requiring intervention. A transient failed sync
     /// is not a notification; an unfinished task blocked for 15 minutes is.
     pub fn notification_health(&self, now: u64) -> Result<Option<u64>> {
-        if self.keys.is_none() || self.root.is_none() {
+        if self.offline_mode() || self.keys.is_none() || self.root.is_none() {
             return Ok(None);
         }
         let account = self.account()?.id.to_string();
@@ -982,10 +989,10 @@ pub async fn refresh_capabilities(h: &impl crate::hold::Hold) -> Result<()> {
             });
         c.workspace
             .store
-            .set_meta("notification:android_v1", &android)?;
+            .set_meta("notification:android_v2", &android)?;
         c.workspace
             .store
-            .set_meta("notification:remote_v1", &receive)
+            .set_meta("notification:remote_v2", &receive)
     })
     .await
 }

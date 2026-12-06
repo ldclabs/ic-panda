@@ -45,10 +45,21 @@ class NotificationCoordinator(private val client: ClientController) {
             }
             "email" -> {
                 client.navigation.messageScope("email", "inbox")
-                client.email.browse(syncRemote = true)
+                val inbox = client.navigation.state.value.current
+                val intent = client.navigationIntent
                 target.id?.let { emailId ->
-                    client.perform({ core -> runCatching { core.emailGet(emailId, false) }.isSuccess }, key = "notices:email-open", replace = true, quiet = true) { exists ->
-                        if (exists) client.navigation.select(emailId)
+                    client.perform({ core ->
+                        try {
+                            core.emailGet(emailId, false)
+                        } catch (error: Exception) {
+                            if (client.errorCode(error) != "NOT_FOUND") throw error
+                            core.emailsSync()
+                            core.emailGet(emailId, false)
+                        }
+                    }, key = "notices:email-open", replace = true, quiet = true) {
+                        if (client.navigationIntent == intent && client.navigation.state.value.current == inbox) {
+                            client.navigation.select(emailId)
+                        }
                     }
                 }
             }
@@ -64,7 +75,7 @@ class NotificationCoordinator(private val client: ClientController) {
             "task" -> client.navigation.push(Route(if (target.id!!.startsWith("conflicts:")) "conflicts" else "sync"))
             "service" -> client.navigation.push(Route(if (target.id!!.startsWith("network:")) "sync" else "notifications"))
             "summary" -> {
-                if (target.category == "message") client.navigation.open("messages")
+                if (target.category == "message") client.navigation.messageScope("messages")
                 else client.navigation.push(Route("reminders"))
             }
             else -> client.showError("REMINDER_UNAVAILABLE")
