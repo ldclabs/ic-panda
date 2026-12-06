@@ -1064,7 +1064,11 @@ pub(crate) async fn dispatch_transfer(
     if let Some(fee) = current.view.expected_fee_atomic {
         observe_fee(current.view.ledger, fee)?;
     }
-    save_transfer(&mut current, *at);
+    if is_settlement {
+        save_transfer_only(&mut current, *at);
+    } else {
+        save_transfer(&mut current, *at);
+    }
     outcome.map(|_| current.view)
 }
 
@@ -1298,7 +1302,7 @@ fn collectable_checkouts(after: Option<Hash>, take: u16) -> Result<CheckoutOpera
 /// Bounded maintenance; funds, original-source refunds and idempotency survive archival.
 #[ic_cdk::update]
 fn sweep_checkout_history() -> CheckoutHistorySweep {
-    sweep(now())
+    sweep(ic_cdk::api::canister_self(), now())
 }
 
 #[cfg(test)]

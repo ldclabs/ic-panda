@@ -72,6 +72,7 @@ impl Job {
 thread_local! {
     static RUNNING: Cell<bool> = const { Cell::new(false) };
     static ARMED: Cell<Option<(ic_cdk_timers::TimerId, u64)>> = const { Cell::new(None) };
+    static NEXT_BACKFILL_AT: Cell<u64> = const { Cell::new(0) };
     // Exponential backoff counters for failing jobs and paused FeeBlocked orders (heap-only).
     static FAILURES: RefCell<BTreeMap<Vec<u8>, u8>> = const { RefCell::new(BTreeMap::new()) };
     static FEE_BLOCKED: RefCell<Vec<Hash>> = const { RefCell::new(Vec::new()) };
@@ -127,28 +128,37 @@ fn arm_at(now_ms: u64, target_ms: u64) {
     ARMED.with(|cell| cell.set(Some((id, target_ms))));
 }
 
-fn arm_next(now_ms: u64) {
+fn next_backfill_at(now_ms: u64) -> Option<u64> {
+    (!backfill_done()).then(|| {
+        let due_at = NEXT_BACKFILL_AT.with(Cell::get);
+        if due_at == 0 {
+            now_ms.saturating_add(MINUTE)
+        } else {
+            due_at
+        }
+    })
+}
+
+fn next_wake_at(now_ms: u64) -> Option<u64> {
     if crate::store::cert_migration_pending() {
-        arm_at(now_ms, now_ms.saturating_add(BACKLOG_REARM_MS));
-        return;
-    }
-    if !backfill_done() {
-        arm_at(now_ms, now_ms.saturating_add(MINUTE));
-        return;
+        return Some(now_ms.saturating_add(BACKLOG_REARM_MS));
     }
     let next_job = earliest_due();
     let next_sweep = checkout_store::earliest_expiry()
         .map(|deadline| deadline.saturating_add(AUTO_SWEEP_GRACE_MS));
-    let next = match (next_job, next_sweep) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (a, b) => a.or(b),
-    };
-    if let Some(target) = next {
-        let wake = if target <= now_ms {
-            now_ms.saturating_add(BACKLOG_REARM_MS)
-        } else {
-            target
-        };
+    let next = [next_job, next_sweep, next_backfill_at(now_ms)]
+        .into_iter()
+        .flatten()
+        .min()?;
+    Some(if next <= now_ms {
+        now_ms.saturating_add(BACKLOG_REARM_MS)
+    } else {
+        next
+    })
+}
+
+fn arm_next(now_ms: u64) {
+    if let Some(wake) = next_wake_at(now_ms) {
         arm_at(now_ms, wake);
     }
 }
@@ -215,10 +225,10 @@ pub(crate) fn schedule_order(o: &Order, at: u64) {
 }
 
 pub(crate) fn schedule_transfer(t: &Transfer, at: u64) {
-    schedule_transfer_inner(t, at, !backfill_transfers_done());
+    schedule_transfer_inner(t, at, !backfill_transfers_done(), false);
 }
 
-fn schedule_transfer_inner(t: &Transfer, at: u64, force_index: bool) {
+fn schedule_transfer_inner(t: &Transfer, at: u64, force_index: bool, backoff: bool) {
     let v = &t.view;
     let retryable = match v.status {
         CashTransferStatus::Pending => true,
@@ -235,17 +245,17 @@ fn schedule_transfer_inner(t: &Transfer, at: u64, force_index: bool) {
         }
         CashTransferStatus::Succeeded | CashTransferStatus::Superseded => false,
     };
-    let next = if v.status == CashTransferStatus::Pending {
-        at
+    let job = Job::Transfer(v.transfer_id);
+    let next = if !retryable {
+        None
+    } else if backoff {
+        Some(at.saturating_add(retry_delay(job)))
+    } else if v.status == CashTransferStatus::Pending {
+        Some(at)
     } else {
-        at.saturating_add(MINUTE)
+        Some(at.saturating_add(MINUTE))
     };
-    schedule(
-        Job::Transfer(v.transfer_id),
-        retryable.then_some(next),
-        at,
-        force_index,
-    );
+    schedule(job, next, at, force_index);
 }
 
 fn backoff_delay(job: Job, error: &Error) -> u64 {
@@ -298,7 +308,7 @@ fn backfill(at: u64) {
     if !cursor.transfers_done {
         let rows = checkout_store::settlement_transfers(cursor.transfer_after, BATCH / 2);
         for t in &rows {
-            schedule_transfer_inner(t, at, true);
+            schedule_transfer_inner(t, at, true, false);
         }
         cursor.transfer_after = rows.last().map(|t| t.view.transfer_id);
         cursor.transfers_done = rows.len() < BATCH / 2;
@@ -313,6 +323,19 @@ fn backfill(at: u64) {
         cursor.order_expiry_done = rows.len() < BATCH / 2;
     }
     BACKFILL.with_borrow_mut(|t| t.set(Stored(cursor)));
+}
+
+fn maybe_backfill(at: u64) {
+    if !backfill_done() && at >= NEXT_BACKFILL_AT.with(Cell::get) {
+        backfill(at);
+        NEXT_BACKFILL_AT.with(|cell| {
+            cell.set(if backfill_done() {
+                0
+            } else {
+                at.saturating_add(MINUTE)
+            });
+        });
+    }
 }
 
 fn due_in(
@@ -359,22 +382,25 @@ fn due(at: u64) -> Vec<(Job, u64)> {
 /// Re-arm the event-driven timer after init or upgrade; idle canisters arm nothing.
 pub(crate) fn start(at: u64) {
     ARMED.with(|cell| cell.set(None));
+    NEXT_BACKFILL_AT.with(|cell| {
+        cell.set(if backfill_done() {
+            0
+        } else {
+            at.saturating_add(MINUTE)
+        });
+    });
     if crate::store::cert_migration_pending() {
         arm_at(at, at.saturating_add(BACKLOG_REARM_MS));
-        return;
-    }
-    if !backfill_done() {
-        arm_at(at, at.saturating_add(MINUTE));
         return;
     }
     let next_job = earliest_due();
     let next_sweep = checkout_store::earliest_expiry()
         .map(|deadline| deadline.saturating_add(AUTO_SWEEP_GRACE_MS));
-    let next = match (next_job, next_sweep) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (a, b) => a.or(b),
-    };
-    if let Some(target) = next {
+    if let Some(target) = [next_job, next_sweep, next_backfill_at(at)]
+        .into_iter()
+        .flatten()
+        .min()
+    {
         arm_at(at, target.max(at.saturating_add(MINUTE)));
     }
 }
@@ -396,7 +422,7 @@ async fn run() {
     let caller = ic_cdk::api::canister_self();
     let mut at = now();
     crate::store::step_cert_migration(512);
-    backfill(at);
+    maybe_backfill(at);
     let batch = due(at);
     let mut orders = Vec::new();
     let mut transfers = Vec::new();
@@ -435,22 +461,20 @@ async fn run() {
                 return;
             };
             if t.view.status != CashTransferStatus::Pending {
-                schedule_transfer_inner(&t, at, false);
+                schedule_transfer_inner(&t, at, false, false);
                 if !JOBS.with_borrow(|t| t.contains(&job.key())) {
                     return;
                 }
             }
             let mut local_at = at;
             let result = checkout::dispatch_transfer(id, caller, true, &mut local_at).await;
-            // A ledger rejection is a successful call. The durable index tells us
-            // whether the recorded outcome still needs another attempt.
-            if JOBS.with_borrow(|t| t.contains(&job.key())) {
-                schedule(
-                    job,
-                    Some(local_at.saturating_add(retry_delay(job))),
-                    local_at,
-                    false,
-                );
+            // Settlement attempts persist their outcome without scheduling `at + MINUTE`,
+            // so retryable replies record exponential backoff in a single index write.
+            match checkout_store::transfer(id) {
+                Ok(current) => {
+                    schedule_transfer_inner(&current, local_at, !backfill_transfers_done(), true);
+                }
+                Err(_) => schedule(job, None, local_at, false),
             }
             if let Err(error) = result {
                 ic_cdk::println!("commerce settlement {job:?}: {error:?}");
@@ -460,7 +484,7 @@ async fn run() {
         at = now();
     }
     if earliest_due().is_none_or(|next| next > at) {
-        let _ = checkout_store::sweep(at.saturating_sub(AUTO_SWEEP_GRACE_MS));
+        let _ = checkout_store::sweep(caller, at.saturating_sub(AUTO_SWEEP_GRACE_MS));
     }
     arm_next(at);
 }
@@ -609,7 +633,7 @@ mod tests {
         assert_eq!(checkout_store::earliest_expiry(), None);
         backfill(deadline);
         assert_eq!(checkout_store::earliest_expiry(), Some(deadline));
-        assert_eq!(checkout_store::sweep(deadline).orders, 1);
+        assert_eq!(checkout_store::sweep(fixture::base::principal(8), deadline).orders, 1);
         assert_eq!(
             checkout_store::order(o.id).unwrap().authorization,
             o.authorization
@@ -704,5 +728,80 @@ mod tests {
         crate::checkout::settle_revenue(o.id, deadline).unwrap();
         assert!(JOBS.with_borrow(|t| t.load(&job.key())).is_none());
         assert!(due(deadline).is_empty());
+    }
+
+    #[test]
+    fn pending_backfill_does_not_throttle_due_settlement_backlog() {
+        use crate::checkout_model::fixture;
+        store::set_config(store::Config::new(fixture::init()));
+        let at = fixture::base::NOW;
+        for i in 0..(BATCH / 2 + 2) as u8 {
+            let mut open = fixture::open();
+            open.quote.offer.operation_id = Hash::new([i + 1; 32]);
+            let mut o = Order::new(fixture::base::principal(8), open);
+            o.status = CheckoutStatus::AwaitingFunding;
+            checkout_store::save_state(&o);
+        }
+        start(at);
+        assert_eq!(NEXT_BACKFILL_AT.with(Cell::get), at + MINUTE);
+        // Backfill does not run early during 5s backlog drain ticks.
+        maybe_backfill(at + BACKLOG_REARM_MS);
+        assert_eq!(
+            BACKFILL.with_borrow(|t| t.get().0.order_expiry_after),
+            None
+        );
+        // Due settlement work still wakes after BACKLOG_REARM_MS even while backfill is incomplete.
+        let job = Job::Transfer(Hash::new([9; 32]));
+        schedule(job, Some(at), at, false);
+        assert_eq!(next_wake_at(at), Some(at + BACKLOG_REARM_MS));
+        // Once the backlog drains, wake targets the scheduled backfill slot without starving it.
+        schedule(job, None, at + BACKLOG_REARM_MS, false);
+        assert_eq!(next_wake_at(at + BACKLOG_REARM_MS), Some(at + MINUTE));
+        // When the backfill slot arrives, one page advances and sets the next minute boundary.
+        maybe_backfill(at + MINUTE);
+        assert!(!backfill_done());
+        assert_eq!(NEXT_BACKFILL_AT.with(Cell::get), at + 2 * MINUTE);
+        assert_eq!(next_wake_at(at + MINUTE), Some(at + 2 * MINUTE));
+    }
+
+    #[test]
+    fn settlement_backoff_doubles_retry_delay_and_resets_on_terminal_status() {
+        use crate::checkout_model::{self, Balance, fixture};
+        let at = fixture::base::NOW;
+        let mut o = Order::new(fixture::base::principal(8), fixture::open());
+        let ledger = o.quote.cash.ledger;
+        o.balances.insert(ledger, Balance::default());
+        let mut t = checkout_model::transfer(
+            &mut o,
+            ledger,
+            fixture::base::principal(9).into(),
+            100,
+            10,
+            20,
+            at,
+        )
+        .unwrap();
+        let job = Job::Transfer(t.view.transfer_id);
+        t.view.status = CashTransferStatus::Rejected;
+        t.view.error_code = Some("TemporarilyUnavailable".into());
+        schedule_transfer_inner(&t, at, false, true);
+        assert_eq!(JOBS.with_borrow(|m| m.load(&job.key())), Some(at + MINUTE));
+        schedule_transfer_inner(&t, at, false, true);
+        assert_eq!(
+            JOBS.with_borrow(|m| m.load(&job.key())),
+            Some(at + 2 * MINUTE)
+        );
+        schedule_transfer_inner(&t, at, false, true);
+        assert_eq!(
+            JOBS.with_borrow(|m| m.load(&job.key())),
+            Some(at + 4 * MINUTE)
+        );
+        // Terminal rejections clear the job and reset the failure counter.
+        t.view.error_code = Some("BadFee".into());
+        schedule_transfer_inner(&t, at, false, true);
+        assert_eq!(JOBS.with_borrow(|m| m.load(&job.key())), None);
+        t.view.error_code = Some("TemporarilyUnavailable".into());
+        schedule_transfer_inner(&t, at, false, true);
+        assert_eq!(JOBS.with_borrow(|m| m.load(&job.key())), Some(at + MINUTE));
     }
 }

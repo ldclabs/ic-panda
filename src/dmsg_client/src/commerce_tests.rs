@@ -10,26 +10,45 @@ const NOW: u64 = 1_000 * DAY_MS;
 fn subscription_preview_must_match_the_requested_purchase() {
     let mut offer = fixture::base::offer();
     offer.app_id = DMSG_APP.into();
+    let commerce = offer.quote_authority;
     let b = offer.beneficiary.clone();
     let op = offer.operation_id;
     let sku = offer.sku.clone();
     assert_eq!(
-        prepare::check_subscription_preview(&offer, &b, &sku, op),
+        prepare::check_subscription_preview(&offer, commerce, &b, &sku, op),
         Ok(())
     );
     assert_eq!(
-        prepare::check_subscription_preview(&offer, &b, "different-plan", op),
+        prepare::check_subscription_preview(&offer, commerce, &b, "different-plan", op),
         Err(Error::IntegrityFailed)
     );
+    offer.product_id = "other-product".into();
+    assert_eq!(
+        prepare::check_subscription_preview(&offer, commerce, &b, &sku, op),
+        Err(Error::IntegrityFailed)
+    );
+    offer.product_id = b.product_id.clone();
+    offer.quote_authority = Principal::anonymous();
+    assert_eq!(
+        prepare::check_subscription_preview(&offer, commerce, &b, &sku, op),
+        Err(Error::IntegrityFailed)
+    );
+    offer.quote_authority = commerce;
+    offer.adapter = Principal::anonymous();
+    assert_eq!(
+        prepare::check_subscription_preview(&offer, commerce, &b, &sku, op),
+        Err(Error::IntegrityFailed)
+    );
+    offer.adapter = commerce;
     offer.operation_id = Hash::new([84; 32]);
     assert_eq!(
-        prepare::check_subscription_preview(&offer, &b, &sku, op),
+        prepare::check_subscription_preview(&offer, commerce, &b, &sku, op),
         Err(Error::IntegrityFailed)
     );
     offer.operation_id = op;
     offer.beneficiary.authority_canister = Principal::anonymous();
     assert_eq!(
-        prepare::check_subscription_preview(&offer, &b, &sku, op),
+        prepare::check_subscription_preview(&offer, commerce, &b, &sku, op),
         Err(Error::IntegrityFailed)
     );
 }

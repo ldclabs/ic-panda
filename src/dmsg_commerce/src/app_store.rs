@@ -381,20 +381,22 @@ fn apply(
         })
         .map(|c| c.starts_at_ms)
         .min();
-    if let Some(existing) = s.contracts.iter_mut().find(|c| c.contract_id == id) {
+    if let Some(idx) = s.contracts.iter().position(|c| c.contract_id == id) {
         ensure(
-            existing.starts_at_ms == t.purchased_at_ms,
+            s.contracts[idx].starts_at_ms == t.purchased_at_ms,
             Error::IdempotencyConflict,
         )?;
         // A refund never reopens a term an upgrade already ended.
         if let Some(revoked) = t.revoked_at_ms {
+            let existing = &mut s.contracts[idx];
             existing.terminated_at_ms = Some(
                 existing
                     .terminated_at_ms
                     .map_or(revoked, |end| end.min(revoked)),
             );
-            model::set_eligibility(existing, Eligibility::Ineligible, revoked)?;
+            model::set_eligibility(s, idx, Eligibility::Ineligible, revoked)?;
         }
+        let existing = &mut s.contracts[idx];
         if t.is_upgraded == Some(true) {
             existing.terminated_at_ms = Some(
                 existing
@@ -563,19 +565,19 @@ fn restore_refund(
         // Rebuild their zero-service boundary before restoring the paid term.
         apply(s, old, kind, catalog, at)?;
     }
-    if let Some(c) = s.contracts.iter_mut().find(|c| c.contract_id == id) {
-        let refund_stop = c
+    if let Some(idx) = s.contracts.iter().position(|c| c.contract_id == id) {
+        let refund_stop = s.contracts[idx]
             .resource_pauses
             .last()
             .filter(|(_, end)| end.is_none())
             .map(|(start, _)| *start)
             .or(old.revoked_at_ms);
-        if c.terminated_at_ms == refund_stop {
-            c.terminated_at_ms = None;
+        if s.contracts[idx].terminated_at_ms == refund_stop {
+            s.contracts[idx].terminated_at_ms = None;
         }
         // Legacy refunded contracts may not yet have a pause recorded.
-        model::set_eligibility(c, Eligibility::Ineligible, old.revoked_at_ms.unwrap())?;
-        model::set_eligibility(c, Eligibility::Eligible, t.checked_at_ms)?;
+        model::set_eligibility(s, idx, Eligibility::Ineligible, old.revoked_at_ms.unwrap())?;
+        model::set_eligibility(s, idx, Eligibility::Eligible, t.checked_at_ms)?;
     }
     Ok(())
 }

@@ -672,17 +672,21 @@ fn apply(
             if t.replaced {
                 receipt.replaced_at = Some(receipt.replaced_at.unwrap_or(u64::MAX).min(at));
             }
-            if let Some(existing) = s.contracts.iter_mut().find(|c| c.contract_id == id) {
-                existing.expires_at_ms = expires;
-                existing.observed_at_ms = t.checked_at_ms;
-                existing.qualified_until_ms =
-                    expires.min(t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS));
-                if let Some(cut) = receipt.replaced_at {
-                    existing.terminated_at_ms =
-                        Some(existing.terminated_at_ms.unwrap_or(u64::MAX).min(cut));
+            if let Some(idx) = s.contracts.iter().position(|c| c.contract_id == id) {
+                {
+                    let existing = &mut s.contracts[idx];
+                    existing.expires_at_ms = expires;
+                    existing.observed_at_ms = t.checked_at_ms;
+                    existing.qualified_until_ms =
+                        expires.min(t.checked_at_ms.saturating_add(model::GOOGLE_PLAY_LEASE_MS));
+                    if let Some(cut) = receipt.replaced_at {
+                        existing.terminated_at_ms =
+                            Some(existing.terminated_at_ms.unwrap_or(u64::MAX).min(cut));
+                    }
                 }
                 model::set_eligibility(
-                    existing,
+                    s,
+                    idx,
                     if active {
                         Eligibility::Eligible
                     } else {
@@ -694,7 +698,8 @@ fn apply(
                         expires.min(t.checked_at_ms).max(t.purchased_at_ms)
                     },
                 )?;
-                receipt.delivered |= active && existing.terminated_at_ms.is_none_or(|end| end > at);
+                receipt.delivered |=
+                    active && s.contracts[idx].terminated_at_ms.is_none_or(|end| end > at);
             } else if active && receipt.replaced_at.is_none_or(|cut| cut > at) {
                 model::push_contract(
                     s,

@@ -93,7 +93,7 @@ pub async fn plan_quote<H: Hold>(
         Err(error) => return Err(error),
     };
     let offer = offer?;
-    check_subscription_preview(&offer, &beneficiary, sku, operation)?;
+    check_subscription_preview(&offer, services.commerce, &beneficiary, sku, operation)?;
     let request = CheckoutRequest {
         offer,
         approving_account: account,
@@ -105,12 +105,16 @@ pub async fn plan_quote<H: Hold>(
 
 pub(super) fn check_subscription_preview(
     offer: &BillingOffer,
+    commerce: Principal,
     beneficiary: &Beneficiary,
     sku: &str,
     operation: Hash,
 ) -> Result<()> {
     ensure(
         offer.app_id == DMSG_APP
+            && offer.product_id == beneficiary.product_id
+            && offer.quote_authority == commerce
+            && offer.adapter == commerce
             && &offer.beneficiary == beneficiary
             && offer.sku == sku
             && offer.operation_id == operation,

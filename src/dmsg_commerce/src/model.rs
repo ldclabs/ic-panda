@@ -115,40 +115,100 @@ pub fn refund_window(s: &Subject, at: u64) -> Option<RefundWindow> {
 pub const MAX_ADDONS: usize = 64;
 /// Maximum retained base contracts per subject, including current-month history.
 pub const MAX_CONTRACTS: usize = 64;
+/// Maximum retained sandbox base contracts per subject, reserving capacity for
+/// formal subscriptions and grants within [`MAX_CONTRACTS`].
+pub const MAX_SANDBOX_CONTRACTS: usize = 48;
 const MAX_PAUSES: usize = 128;
+const MAX_SUBJECT_EXTRA_PAUSES: usize = 256;
+
+const _: () = assert!(
+    1 + 2 * MAX_CONTRACTS + 2 * (MAX_CONTRACTS + MAX_SUBJECT_EXTRA_PAUSES) + 256
+        == MAX_MONTH_SEGMENTS
+);
+
+fn extra_pauses(s: &Subject) -> usize {
+    s.contracts
+        .iter()
+        .map(|c| c.resource_pauses.len().saturating_sub(1))
+        .sum()
+}
+
+fn prune_old_pauses(s: &mut Subject, at: u64) -> Result<()> {
+    let month_start = month_bounds(month_utc(at)?)?.0;
+    for c in &mut s.contracts {
+        c.resource_pauses
+            .retain(|(_, end)| end.is_none_or(|end| end > month_start));
+    }
+    Ok(())
+}
 
 /// Push a base contract while keeping `s.contracts` bounded by [`MAX_CONTRACTS`].
-/// Keep the intervals needed for this month and any replayable store receipt.
+/// Keep the intervals needed for this month and any replayable store receipt,
+/// while reserving slots so sandbox churn never blocks formal purchases or grants.
 pub fn push_contract(s: &mut Subject, contract: MembershipContract, at: u64) -> Result<()> {
-    if s.contracts.len() >= MAX_CONTRACTS {
+    let added_extra = contract.resource_pauses.len().saturating_sub(1);
+    let sandbox_full = contract.source.is_sandbox()
+        && s.contracts.iter().filter(|c| c.source.is_sandbox()).count() >= MAX_SANDBOX_CONTRACTS;
+    if s.contracts.len() >= MAX_CONTRACTS
+        || sandbox_full
+        || extra_pauses(s).saturating_add(added_extra) > MAX_SUBJECT_EXTRA_PAUSES
+    {
         prune(s, at)?;
     }
-    ensure(s.contracts.len() < MAX_CONTRACTS, Error::QuotaExceeded)?;
+    if contract.source.is_sandbox() {
+        ensure(
+            s.contracts.iter().filter(|c| c.source.is_sandbox()).count() < MAX_SANDBOX_CONTRACTS,
+            Error::QuotaExceeded,
+        )?;
+    }
+    ensure(
+        s.contracts.len() < MAX_CONTRACTS
+            && contract.resource_pauses.len() <= MAX_PAUSES
+            && extra_pauses(s).saturating_add(added_extra) <= MAX_SUBJECT_EXTRA_PAUSES,
+        Error::QuotaExceeded,
+    )?;
     s.contracts.push(contract);
     Ok(())
 }
 
 /// Record a qualification result. A loss pauses paid execution time immediately.
+/// Each contract keeps one guaranteed pause slot so revocations on one contract
+/// are never blocked by repeated pauses on another.
 pub fn set_eligibility(
-    c: &mut MembershipContract,
+    s: &mut Subject,
+    index: usize,
     eligibility: Eligibility,
     at: u64,
 ) -> Result<()> {
-    let open = c
+    let open = s.contracts[index]
         .resource_pauses
         .last()
         .is_some_and(|(_, end)| end.is_none());
     if eligibility == Eligibility::Eligible {
         if open {
-            let last = c.resource_pauses.last_mut().expect("open pause");
+            let last = s.contracts[index]
+                .resource_pauses
+                .last_mut()
+                .expect("open pause");
             // Clock skew on provider timestamps must never create an inverted `(start > end)` pause.
             last.1 = Some(at.max(last.0));
         }
     } else if !open {
+        let needs_extra = !s.contracts[index].resource_pauses.is_empty();
+        if s.contracts[index].resource_pauses.len() >= MAX_PAUSES
+            || (needs_extra && extra_pauses(s) >= MAX_SUBJECT_EXTRA_PAUSES)
+        {
+            prune_old_pauses(s, at)?;
+        }
+        let extra = extra_pauses(s);
+        let c = &mut s.contracts[index];
         ensure(c.resource_pauses.len() < MAX_PAUSES, Error::QuotaExceeded)?;
+        if !c.resource_pauses.is_empty() {
+            ensure(extra < MAX_SUBJECT_EXTRA_PAUSES, Error::QuotaExceeded)?;
+        }
         c.resource_pauses.push((at, None));
     }
-    c.eligibility = eligibility;
+    s.contracts[index].eligibility = eligibility;
     Ok(())
 }
 
@@ -454,10 +514,12 @@ pub fn month(s: &Subject, catalogs: &[Catalog], month: u32) -> Result<MonthEntit
     let free = plan(current, &PlanId::Free)?;
     let mut points = vec![start, end_at];
     for c in &s.contracts {
-        for p in [c.starts_at_ms, end(c)].into_iter().chain(
+        let c_end = end(c);
+        for p in [c.starts_at_ms, c_end].into_iter().chain(
             c.resource_pauses
                 .iter()
-                .flat_map(|(a, b)| [*a, b.unwrap_or(end_at)]),
+                .flat_map(|(a, b)| [*a, b.unwrap_or(c_end)])
+                .filter(|p| *p > c.starts_at_ms && *p < c_end),
         ) {
             if p > start && p < end_at {
                 points.push(p);
@@ -588,10 +650,10 @@ mod tests {
         let (start, end) = month_bounds(202609).unwrap();
         let mid = start + (end - start) / 2;
         let mut s = subject(start, end + DAY);
-        set_eligibility(&mut s.contracts[0], Eligibility::Unverifiable, mid).unwrap();
-        set_eligibility(&mut s.contracts[0], Eligibility::Ineligible, mid + 1).unwrap();
+        set_eligibility(&mut s, 0, Eligibility::Unverifiable, mid).unwrap();
+        set_eligibility(&mut s, 0, Eligibility::Ineligible, mid + 1).unwrap();
         assert_eq!(s.contracts[0].resource_pauses, vec![(mid, None)]);
-        set_eligibility(&mut s.contracts[0], Eligibility::Eligible, end - 1).unwrap();
+        set_eligibility(&mut s, 0, Eligibility::Eligible, end - 1).unwrap();
         assert_eq!(s.contracts[0].resource_pauses, vec![(mid, Some(end - 1))]);
         let m = month(&s, &[catalog()], 202609).unwrap();
         assert_eq!(m.segments.len(), 3);
@@ -664,7 +726,7 @@ mod tests {
     fn known_ineligibility_suspends_the_view_immediately() {
         let mut s = subject(1_000, 1_000 + 365 * DAY);
         let at = 2_000;
-        set_eligibility(&mut s.contracts[0], Eligibility::Ineligible, at).unwrap();
+        set_eligibility(&mut s, 0, Eligibility::Ineligible, at).unwrap();
         s.contracts[0].observed_at_ms = at;
         let v = project(HOME, &mut s, &catalog(), at, None).unwrap();
         assert_eq!(v.source_status, SourceStatus::Suspended);
@@ -779,8 +841,8 @@ mod tests {
         let (start, end) = month_bounds(202609).unwrap();
         let mut s = subject(start, end + DAY);
         // Inverted provider clock on resume clamps pause end to start.
-        set_eligibility(&mut s.contracts[0], Eligibility::Ineligible, start + 1_000).unwrap();
-        set_eligibility(&mut s.contracts[0], Eligibility::Eligible, start + 500).unwrap();
+        set_eligibility(&mut s, 0, Eligibility::Ineligible, start + 1_000).unwrap();
+        set_eligibility(&mut s, 0, Eligibility::Eligible, start + 500).unwrap();
         assert_eq!(
             s.contracts[0].resource_pauses,
             vec![(start + 1_000, Some(start + 1_000))]
@@ -790,8 +852,8 @@ mod tests {
         for i in 0..50u64 {
             let p_start = start + (i * 2 + 1) * MINUTE;
             let p_end = p_start + MINUTE;
-            set_eligibility(&mut s.contracts[0], Eligibility::Unverifiable, p_start).unwrap();
-            set_eligibility(&mut s.contracts[0], Eligibility::Eligible, p_end).unwrap();
+            set_eligibility(&mut s, 0, Eligibility::Unverifiable, p_start).unwrap();
+            set_eligibility(&mut s, 0, Eligibility::Eligible, p_end).unwrap();
         }
         let m = month(&s, &[catalog()], 202609).unwrap();
         assert_eq!(m.segments.len(), 101);
@@ -811,32 +873,69 @@ mod tests {
     }
 
     #[test]
-    fn contract_cap_retains_current_month_sandbox_history() {
+    fn sandbox_cap_retains_current_month_history_without_blocking_formal_contracts() {
         let mut s = Subject::new(beneficiary(HOME, &AccountId([2; 12])));
         let cat = catalog();
-        for i in 0..MAX_CONTRACTS as u64 {
+        let make_sandbox = |i: u64| {
             let mut c = subject(1_000 + i * 10, 1_005 + i * 10).contracts.remove(0);
             c.contract_id = Hash::new([i as u8; 32]);
             c.source = ContractSource::AppStore {
                 transaction_id: c.contract_id,
                 environment: Some(dmsg_types::app_store::StoreEnvironment::Sandbox),
             };
-            push_contract(&mut s, c, 10_000).unwrap();
+            c
+        };
+        for i in 0..MAX_SANDBOX_CONTRACTS as u64 {
+            push_contract(&mut s, make_sandbox(i), 10_000).unwrap();
         }
-        assert_eq!(s.contracts.len(), MAX_CONTRACTS);
-        let mut extra = subject(9_000, 20_000).contracts.remove(0);
-        extra.contract_id = Hash::new([255; 32]);
-        extra.plan = plan(&cat, &PlanId::Plus).unwrap();
+        assert_eq!(s.contracts.len(), MAX_SANDBOX_CONTRACTS);
         assert_eq!(
-            push_contract(&mut s, extra.clone(), 10_000),
+            push_contract(&mut s, make_sandbox(200), 10_000),
             Err(Error::QuotaExceeded)
         );
-        assert_eq!(s.contracts.len(), MAX_CONTRACTS);
         assert_eq!(s.contracts[0].starts_at_ms, 1_000);
+        // Formal contracts still fit in the reserved slots without evicting current-month sandbox history.
+        let mut formal = subject(9_000, 20_000).contracts.remove(0);
+        formal.contract_id = Hash::new([255; 32]);
+        formal.plan = plan(&cat, &PlanId::Plus).unwrap();
+        push_contract(&mut s, formal.clone(), 10_000).unwrap();
+        assert_eq!(s.contracts.len(), MAX_SANDBOX_CONTRACTS + 1);
         let next_month = month_bounds(197002).unwrap().0;
-        extra.starts_at_ms = next_month;
-        extra.expires_at_ms = next_month + DAY;
-        push_contract(&mut s, extra, next_month).unwrap();
+        formal.contract_id = Hash::new([254; 32]);
+        formal.starts_at_ms = next_month;
+        formal.expires_at_ms = next_month + DAY;
+        push_contract(&mut s, formal, next_month).unwrap();
+        assert_eq!(s.contracts.len(), 50);
+        prune(&mut s, next_month).unwrap();
         assert_eq!(s.contracts.len(), 1);
+    }
+
+    #[test]
+    fn subject_pause_cap_preserves_first_pause_slot_per_contract() {
+        let (start, end) = month_bounds(202609).unwrap();
+        let mut s = subject(start, end + DAY);
+        for i in 1..4u8 {
+            let mut next = subject(start, end + DAY).contracts.remove(0);
+            next.contract_id = Hash::new([10 + i; 32]);
+            s.contracts.push(next);
+        }
+        // Fill 256 extra pauses across contracts 0 (127), 1 (127), and 2 (2).
+        for (idx, count) in [(0usize, 128u64), (1, 128), (2, 3)] {
+            for i in 0..count {
+                let p_start = start + (i * 2 + 1) * MINUTE;
+                set_eligibility(&mut s, idx, Eligibility::Unverifiable, p_start).unwrap();
+                set_eligibility(&mut s, idx, Eligibility::Eligible, p_start + MINUTE).unwrap();
+            }
+        }
+        assert_eq!(extra_pauses(&s), MAX_SUBJECT_EXTRA_PAUSES);
+        assert_eq!(
+            set_eligibility(&mut s, 2, Eligibility::Unverifiable, start + 500 * MINUTE),
+            Err(Error::QuotaExceeded)
+        );
+        // Contract 3 has no pauses yet, so its first revocation pause still succeeds.
+        set_eligibility(&mut s, 3, Eligibility::Ineligible, start + 500 * MINUTE).unwrap();
+        assert_eq!(s.contracts[3].resource_pauses.len(), 1);
+        let m = month(&s, &[catalog()], 202609).unwrap();
+        assert!(m.segments.len() <= MAX_MONTH_SEGMENTS);
     }
 }

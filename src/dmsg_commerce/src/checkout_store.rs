@@ -619,7 +619,7 @@ pub(crate) fn save(o: &mut Order, at: u64) {
         );
     if keep_archived {
         if o.reservation_released && o.authorization.take().is_some() {
-            crate::product::prune_archived_order(o, at);
+            crate::product::prune_archived_order(o.quote.cash.deposit.owner, o, at);
         }
         ARCHIVED_ORDERS.with_borrow_mut(|t| t.put(o.id.as_slice(), o));
     } else {
@@ -646,7 +646,7 @@ pub(crate) fn save(o: &mut Order, at: u64) {
     crate::settlement::schedule_order(o, at);
 }
 
-pub(crate) fn save_transfer(t: &mut Transfer, at: u64) {
+pub(crate) fn save_transfer_only(t: &mut Transfer, at: u64) {
     let loaded = transfer_with_origin(t.view.transfer_id);
     let was_archived = loaded.as_ref().is_some_and(|(_, archived)| *archived);
     let old = loaded.map(|(t, _)| t);
@@ -674,6 +674,10 @@ pub(crate) fn save_transfer(t: &mut Transfer, at: u64) {
         TRANSFER_EXPIRY.with_borrow_mut(|m| m.put(&expiry_key(deadline, t.view.transfer_id), &()));
         crate::settlement::note_expiry(deadline, at);
     }
+}
+
+pub(crate) fn save_transfer(t: &mut Transfer, at: u64) {
+    save_transfer_only(t, at);
     crate::settlement::schedule_transfer(t, at);
 }
 
@@ -721,7 +725,7 @@ fn due(t: &Table<Stored<()>>, at: u64) -> Vec<Vec<u8>> {
 
 /// Archive at most 32 orders and 32 transfers. All ledger obligations, deduplication
 /// keys, exact input hashes, reader indexes and final receipts remain in stable memory.
-pub(crate) fn sweep(at: u64) -> CheckoutHistorySweep {
+pub(crate) fn sweep(home: Principal, at: u64) -> CheckoutHistorySweep {
     let keys = ORDER_EXPIRY.with_borrow(|t| due(t, at));
     let mut orders = 0;
     for key in keys {
@@ -732,13 +736,18 @@ pub(crate) fn sweep(at: u64) -> CheckoutHistorySweep {
         {
             if o.status == CheckoutStatus::AwaitingFunding {
                 o.status = CheckoutStatus::RefundCommitted;
-                // Reconciliation still owes the adapter a release of this exact reservation.
+                if crate::product::release_local_for_archive(home, &o, at) {
+                    o.authorization = None;
+                    o.reservation_released = true;
+                }
+                // External adapters (or a failed local release) retain `authorization`
+                // so `reconcile_checkout` can still release this exact reservation.
             } else {
                 o.authorization = None;
                 o.reservation_released = true;
             }
             o.decision = None;
-            crate::product::prune_archived_order(&o, at);
+            crate::product::prune_archived_order(home, &o, at);
             ARCHIVED_ORDERS.with_borrow_mut(|t| t.put(id.as_slice(), &o));
             ORDERS.with_borrow_mut(|t| t.delete(id.as_slice()));
             orders += 1;
@@ -803,8 +812,8 @@ mod tests {
         let original = o.clone();
         save(&mut o, NOW);
         let due = o.archive_after().unwrap();
-        assert_eq!(sweep(due - 1).orders, 0);
-        assert_eq!(sweep(due).orders, 1);
+        assert_eq!(sweep(principal(8), due - 1).orders, 0);
+        assert_eq!(sweep(principal(8), due).orders, 1);
         let archived = order(o.id).unwrap();
         assert!(archived.authorization.is_none());
         assert_eq!(archived.input_hash, original.input_hash);
@@ -826,7 +835,7 @@ mod tests {
         );
         save(&mut restored, due + 1);
         assert!(hot(o.id));
-        assert_eq!(sweep(due + 100 * DAY).orders, 0);
+        assert_eq!(sweep(principal(8), due + 100 * DAY).orders, 0);
         assert_eq!(order(o.id).unwrap().input_hash, original.input_hash);
     }
 
@@ -1011,14 +1020,14 @@ mod tests {
             save(&mut next, NOW);
         }
         let at = NOW + 100 * DAY;
-        assert_eq!(sweep(at).orders, 32);
-        assert_eq!(sweep(at).orders, 32);
-        assert_eq!(sweep(at).orders, 5);
+        assert_eq!(sweep(principal(8), at).orders, 32);
+        assert_eq!(sweep(principal(8), at).orders, 32);
+        assert_eq!(sweep(principal(8), at).orders, 5);
         assert!(hot(o.id));
         o.pending_transfers = 0;
         save(&mut o, at);
-        assert_eq!(sweep(at).orders, 0);
-        assert_eq!(sweep(at + HISTORY_MS).orders, 1);
+        assert_eq!(sweep(principal(8), at).orders, 0);
+        assert_eq!(sweep(principal(8), at + HISTORY_MS).orders, 1);
     }
 
     #[test]
@@ -1056,7 +1065,7 @@ mod tests {
         let mut o = closed(10);
         save(&mut o, NOW);
         let due = o.archive_after_for(asset_fee).unwrap();
-        assert_eq!(sweep(due).orders, 1);
+        assert_eq!(sweep(principal(8), due).orders, 1);
         assert!(!hot(o.id));
         // 1-unit dust (<= fee 10_000) keeps the order archived while conserving balance.
         let mut dust = order(o.id).unwrap();
@@ -1077,19 +1086,58 @@ mod tests {
         save(&mut dust, due + 2);
         assert!(hot(o.id));
 
-        // Abandoned AwaitingFunding order automatically archives 30d after activation_deadline.
+        // External-adapter abandoned order retains its authorization for reconciliation.
         let mut abandoned = closed(11);
         abandoned.status = CheckoutStatus::AwaitingFunding;
         abandoned.reservation_released = false;
         save(&mut abandoned, NOW);
         let deadline = abandoned.quote.cash.activation_deadline_ms + HISTORY_MS;
-        assert_eq!(sweep(deadline - 1).orders, 0);
-        assert_eq!(sweep(deadline).orders, 1);
+        assert_eq!(sweep(principal(8), deadline - 1).orders, 0);
+        assert_eq!(sweep(principal(8), deadline).orders, 1);
         let cold = order(abandoned.id).unwrap();
         assert_eq!(cold.status, CheckoutStatus::RefundCommitted);
         assert!(!cold.reservation_released);
         assert_eq!(cold.authorization, abandoned.authorization);
         assert!(!hot(abandoned.id));
+
+        // Local-adapter abandoned order releases synchronously, drops authorization,
+        // and re-archives cleanly after a late deposit is refunded back to zero.
+        let mut local = closed(12);
+        local.quote.product.adapter = principal(8);
+        local.status = CheckoutStatus::AwaitingFunding;
+        local.reservation_released = false;
+        save(&mut local, NOW);
+        let local_deadline = local.quote.cash.activation_deadline_ms + HISTORY_MS;
+        assert_eq!(sweep(principal(8), local_deadline).orders, 1);
+        let mut local_cold = order(local.id).unwrap();
+        assert_eq!(local_cold.status, CheckoutStatus::RefundCommitted);
+        assert!(local_cold.reservation_released);
+        assert!(local_cold.authorization.is_none());
+        assert!(!hot(local.id));
+        local_cold.balances.insert(
+            fixture::asset().ledger,
+            crate::checkout_model::Balance {
+                incoming: 20_000,
+                refundable: 20_000,
+                ..Default::default()
+            },
+        );
+        save(&mut local_cold, local_deadline + 1);
+        assert!(hot(local.id));
+        local_cold
+            .balances
+            .get_mut(&fixture::asset().ledger)
+            .unwrap()
+            .refundable = 0;
+        local_cold
+            .balances
+            .get_mut(&fixture::asset().ledger)
+            .unwrap()
+            .outgoing = 20_000;
+        save(&mut local_cold, local_deadline + 2);
+        let rearchive = local_cold.archive_after_for(asset_fee).unwrap();
+        assert_eq!(sweep(principal(8), rearchive).orders, 1);
+        assert!(!hot(local.id));
     }
 
     #[test]
@@ -1133,7 +1181,7 @@ mod tests {
         }
         let before = compact_bytes(&order(closed(0).id).unwrap()).len();
         let started = std::time::Instant::now();
-        while sweep(NOW + 100 * DAY).orders > 0 {}
+        while sweep(principal(8), NOW + 100 * DAY).orders > 0 {}
         let archived = order(closed(0).id).unwrap();
         let compacted = compact_bytes(&archived).len();
         let sweep_ms = started.elapsed().as_millis();
@@ -1153,7 +1201,7 @@ mod tests {
             expected_orders.insert(o.id);
         }
         // Archive only the first 3 orders so governance must merge hot + cold tables.
-        let swept = sweep(NOW + 25 * DAY + HISTORY_MS);
+        let swept = sweep(principal(8), NOW + 25 * DAY + HISTORY_MS);
         assert_eq!(swept.orders, 3);
         let gov_prefix = reader_prefix(gov);
         let gov_index_rows = ORDER_READERS.with_borrow(|t| {

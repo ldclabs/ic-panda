@@ -13,10 +13,6 @@ pub(crate) fn now() -> u64 {
     nanos_to_millis(ic_cdk::api::time())
 }
 
-thread_local! {
-    static UPGRADED_AT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-}
-
 pub(crate) fn valid_subject(b: &Beneficiary) -> Result<()> {
     beneficiary_account(b)?;
     ensure(
@@ -269,7 +265,6 @@ fn pre_upgrade() {
 fn post_upgrade() {
     let started = ic_cdk::api::performance_counter(0);
     let at = now();
-    UPGRADED_AT.set(at);
     // Decoding the configuration rejects another stable schema before any call runs.
     config(|_| ());
     load_catalogs();
@@ -532,10 +527,10 @@ async fn refresh_loaded(
                 s.retry_after_ms = at.saturating_add(MINUTE);
                 let marked = s
                     .contracts
-                    .iter_mut()
-                    .find(|c| c.contract_id == contract)
-                    .map_or(Ok(()), |c| {
-                        model::set_eligibility(c, Eligibility::Unverifiable, at)
+                    .iter()
+                    .position(|c| c.contract_id == contract)
+                    .map_or(Ok(()), |idx| {
+                        model::set_eligibility(&mut s, idx, Eligibility::Unverifiable, at)
                     });
                 if let Err(err) = marked {
                     save_subject(&s);
@@ -665,15 +660,9 @@ async fn get_execution_entitlement(
         s.created_at_ms = Some(account_created_at_ms);
         save_subject(&s);
     }
-    let (mut s, mut view, at) = refresh_loaded(s, home, caller, at).await?;
+    let (s, view, at) = refresh_loaded(s, home, caller, at).await?;
     ensure(month_utc(at)? == month, Error::MembershipStale)?;
-    let mut month = model::month(&s, &month_catalogs(month, at)?, month)?;
-    // Earlier wasm collapsed long histories to 64 segments. A user home may
-    // already hold that digest and requires a new revision for the corrected month.
-    if month.segments.len() > 64 && view.issued_at_ms < UPGRADED_AT.get() {
-        view = publish(home, &mut s, at)?;
-        month.month_revision = view.lease_revision;
-    }
+    let month = model::month(&s, &month_catalogs(month, at)?, month)?;
     Ok(ExecutionEntitlement { view, month })
 }
 

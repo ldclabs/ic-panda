@@ -153,13 +153,67 @@ fn released_key(offer: &BillingOffer) -> Hash {
     digest("dmsg/product/released/v2", &(&offer.app_id, offer.operation_id))
 }
 
+fn release_marker_deadline(offer: &BillingOffer) -> u64 {
+    offer
+        .expires_at_ms
+        .min(offer.accept_by_ms.saturating_add(APPLICATION_TTL_MS))
+}
+
+/// Release a local adapter reservation synchronously when archiving an unfunded order.
+/// Avoids creating empty `BOOKS` rows or `RELEASED` markers that have already expired.
+pub(crate) fn release_local_for_archive(
+    home: Principal,
+    order: &crate::checkout_model::Order,
+    at: u64,
+) -> bool {
+    if order.quote.product.adapter != home {
+        return false;
+    }
+    if order.reservation_released {
+        return true;
+    }
+    let Some(auth) = &order.authorization else {
+        return false;
+    };
+    let offer = &auth.offer;
+    let scoped = released_key(offer);
+    let hash = billing_offer_hash(offer);
+    let needs_marker = at < release_marker_deadline(offer);
+    if needs_marker
+        && let Some(old) = RELEASED.with_borrow(|t| {
+            t.load(scoped.as_slice())
+                .or_else(|| t.load(offer.operation_id.as_slice()))
+        })
+        && old != hash
+    {
+        return false;
+    }
+    let key = topic(offer);
+    if let Some(mut b) = BOOKS.with_borrow(|t| t.load(key.as_slice())) {
+        let had_reservation = b.reservation.is_some();
+        if b.release(offer).is_err() {
+            return false;
+        }
+        if had_reservation && b.reservation.is_none() {
+            BOOKS.with_borrow_mut(|t| t.put(key.as_slice(), &b));
+        }
+    }
+    if needs_marker {
+        RELEASED.with_borrow_mut(|t| t.put(scoped.as_slice(), &hash));
+    }
+    true
+}
+
 /// Remove local adapter artifacts that can no longer be exercised once `order` is archived:
 /// - `DELIVERED` decisions (only used for cash cancellation before term end),
 /// - single-use storage add-on `BOOKS` rows once expired,
 /// - `RELEASED` operation markers after the latest possible reservation deadline.
-pub(crate) fn prune_archived_order(order: &crate::checkout_model::Order, at: u64) {
-    #[cfg(target_arch = "wasm32")]
-    if order.quote.product.adapter != ic_cdk::api::canister_self() {
+pub(crate) fn prune_archived_order(
+    home: Principal,
+    order: &crate::checkout_model::Order,
+    at: u64,
+) {
+    if order.quote.product.adapter != home {
         return;
     }
     let offer = &order.quote.offer;
@@ -184,11 +238,7 @@ pub(crate) fn prune_archived_order(order: &crate::checkout_model::Order, at: u64
             }
         });
     }
-    if at
-        >= offer
-            .expires_at_ms
-            .min(offer.accept_by_ms.saturating_add(APPLICATION_TTL_MS))
-    {
+    if at >= release_marker_deadline(offer) {
         let scoped = released_key(offer);
         let hash = billing_offer_hash(offer);
         RELEASED.with_borrow_mut(|t| {
@@ -916,18 +966,19 @@ pub(crate) fn observe(s: &mut Subject, view: &PandaClaimView, at: u64) -> Result
             at,
         )?;
     }
-    let native = s
+    let idx = s
         .contracts
-        .iter_mut()
-        .find(|c| c.contract_id == generic.contract_id)
+        .iter()
+        .position(|c| c.contract_id == generic.contract_id)
         .ok_or(Error::NotFound)?;
     if matches!(
         generic.status,
         SubscriptionStatus::Terminated | SubscriptionStatus::Expired
     ) {
-        native.terminated_at_ms.get_or_insert(at);
+        s.contracts[idx].terminated_at_ms.get_or_insert(at);
     }
-    model::set_eligibility(native, view.eligibility.clone(), at)?;
+    model::set_eligibility(s, idx, view.eligibility.clone(), at)?;
+    let native = &mut s.contracts[idx];
     native.observed_at_ms = view.observed_at_ms;
     native.qualified_until_ms = generic.lease_until_ms;
     BOOKS.with_borrow_mut(|t| t.put(key.as_slice(), &b));
@@ -950,11 +1001,82 @@ mod tests {
             t.put(offer.operation_id.as_slice(), &other);
             t.put(scoped.as_slice(), &this);
         });
-        prune_archived_order(&order, offer.accept_by_ms + APPLICATION_TTL_MS);
+        // External adapter orders do not prune local adapter release markers.
+        prune_archived_order(
+            fixture::base::principal(99),
+            &order,
+            offer.accept_by_ms + APPLICATION_TTL_MS,
+        );
+        assert_eq!(
+            RELEASED.with_borrow(|t| t.load(scoped.as_slice())),
+            Some(this)
+        );
+        prune_archived_order(
+            order.quote.product.adapter,
+            &order,
+            offer.accept_by_ms + APPLICATION_TTL_MS,
+        );
         RELEASED.with_borrow(|t| {
             assert_eq!(t.load(offer.operation_id.as_slice()), Some(other));
             assert_eq!(t.load(scoped.as_slice()), None);
         });
+    }
+
+    #[test]
+    fn archive_releases_unused_local_reservation_without_stale_markers() {
+        use crate::checkout_model::{Order, fixture};
+        let home = fixture::base::principal(8);
+        let mut order = Order::new(home, fixture::open());
+        let offer = order.quote.offer.clone();
+        let auth = order.authorization.clone().unwrap();
+        let key = topic(&offer);
+        let after_deadline = release_marker_deadline(&offer);
+
+        // External adapter orders stay untouched.
+        assert!(!release_local_for_archive(home, &order, after_deadline));
+
+        // Local adapter with no `BOOKS` row succeeds without creating an empty row or expired marker.
+        order.quote.product.adapter = home;
+        assert!(release_local_for_archive(home, &order, after_deadline));
+        assert!(BOOKS.with_borrow(|t| t.load(key.as_slice())).is_none());
+        assert!(
+            RELEASED
+                .with_borrow(|t| t.load(released_key(&offer).as_slice()))
+                .is_none()
+        );
+
+        // An unused reservation is cleared; an in-flight decision prevents release.
+        let mut b = ProductBook::new(offer.beneficiary.clone(), 0);
+        b.reservation = Some(dmsg_protocol::product_book::Reservation {
+            request: auth.clone(),
+            until_ms: offer.accept_by_ms,
+            decision_id: Some(Hash::new([3; 32])),
+        });
+        save(&offer, &b);
+        assert!(!release_local_for_archive(home, &order, after_deadline));
+        assert!(
+            BOOKS
+                .with_borrow(|t| t.load(key.as_slice()))
+                .unwrap()
+                .reservation
+                .is_some()
+        );
+
+        b.reservation.as_mut().unwrap().decision_id = None;
+        save(&offer, &b);
+        assert!(release_local_for_archive(home, &order, after_deadline));
+        assert!(
+            BOOKS
+                .with_borrow(|t| t.load(key.as_slice()))
+                .unwrap()
+                .reservation
+                .is_none()
+        );
+        assert!(
+            RELEASED
+                .with_borrow(|t| t.load(released_key(&offer).as_slice()))
+                .is_none()
+        );
     }
 
     #[test]

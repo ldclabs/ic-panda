@@ -81,8 +81,9 @@ pub fn month_bounds(month: u32) -> Result<(u64, u64)> {
     Ok((month_start_ms(start)?, month_start_ms(end)?))
 }
 
-// A month has at most two endpoints per contract and pause, plus catalog transitions.
-const MAX_MONTH_SEGMENTS: usize = 1 + 2 * 64 * (1 + 128) + 256;
+/// Maximum number of contiguous [`MonthSegment`] intervals accepted in one UTC month:
+/// two endpoints per contract (64), two per pause (64 first + 256 extra), plus catalog transitions (256).
+pub const MAX_MONTH_SEGMENTS: usize = 1 + 2 * 64 + 2 * (64 + 256) + 256;
 
 /// Sum exact weighted milliseconds, then round once for the entire month.
 /// Contiguous segments must cover the month from account creation
